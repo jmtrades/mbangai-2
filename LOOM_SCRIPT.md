@@ -42,7 +42,8 @@ It says your material doesn't cover it. It doesn't guess.
 ## 6. You stay in control (4:00 to 4:45, Approval Queue → Actions → Ads Ops)
 Every message lands here first. Edit it, approve it, or reject it.
 Copy that breaks your rules is held back, with the reason shown.
-Ad changes that spend money or go live need one tap from you, and every action rolls back.
+On the practice account, it builds a test campaign. Everything starts paused, at zero budget.
+Going live is one tap from you. And one tap puts it back.
 Diagnose reads the account and changes nothing.
 
 ## 7. Scale (4:45 to 5:45, Command Centre burst + Accountability)
