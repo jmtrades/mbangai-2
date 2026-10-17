@@ -140,6 +140,7 @@ button.sm,button.go{white-space:nowrap}
 .kpi span{white-space:normal;line-height:1.3;min-height:2.6em}
 .tiers{display:flex;gap:var(--s2);flex-wrap:wrap}
 .row>.card+.card{margin-top:0}
+.row>.card{align-self:stretch}
 /* responsive */
 @media(max-width:1000px){.grid,.sgrid{grid-template-columns:1fr}header .pill.tagline{display:none}}
 @media(max-width:720px){
@@ -252,11 +253,11 @@ async sales(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Sale
  $("#lq").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{off=0;load()},250)};load()},
 onb(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Onboarding Agent <span class="muted">intake → 30/60/90 plan → welcome + kickoff (queued)</span></h3>
  ${["name","email","niche","offer","goal","experience","hours_per_week"].map(k=>`<label>${k.replace(/_/g," ")}</label><input id="o_${k}">`).join("")}
- <div style="margin-top:8px"><button class="go" id="ob">Onboard</button> <button class="sm" id="ox">Fill DEMO student</button></div><div id="res"></div></div><div class="card"><h3>Live Agent Trace</h3><div id="tr">${empty("Pick a client and run fulfilment","The plan, tool calls and citations appear here")}</div></div></div>`;
+ <div style="margin-top:8px"><button class="go" id="ob">Onboard</button> <button class="sm" id="ox">Fill DEMO student</button></div><div id="res"></div></div><div class="card"><h3>Live Agent Trace</h3><div id="tr">${empty("Fill in the intake and build the plan","The plan, tool calls and citations appear here")}</div></div></div>`;
  $("#ox").onclick=()=>{Object.entries({name:"Noah Grant (DEMO)",email:"noah.demo@example.invalid",niche:"online fitness coaches",offer:"webinar-to-call funnel",goal:"first client in 45 days",experience:"ran ads for own side project",hours_per_week:"20"}).forEach(([k,v])=>$("#o_"+k).value=v)};
  $("#ob").onclick=()=>{const b={};["name","email","niche","offer","goal","experience","hours_per_week"].forEach(k=>b[k]=$("#o_"+k).value);b.demo=/DEMO/.test(b.name);
   runAgent("/api/onboarding",b,$("#tr"),r=>{const p=r.output?.plan||{};regEv(r.output?.evidence);$("#res").innerHTML=`<p>${md(p.summary)}</p>${["days_30","days_60","days_90","weekly_kpis"].map(k=>`<h4>${k.replace("_"," ")}</h4>${md((p[k]||[]).map(x=>"- "+x).join("\n"))}`).join("")}<p class="ok">Queued for approval: ${r.output?.queued?.length} items</p>${srcList(r.output?.evidence)}`})}},
-acc(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Accountability / Ops Agent <span class="muted">weekly sweep · risk flags · nudges · owner digest</span></h3><button class="go" id="ab">Run weekly sweep</button><div id="res"></div></div><div class="card"><h3>Live Agent Trace</h3><div id="tr">${empty("Pick a client and run fulfilment","The plan, tool calls and citations appear here")}</div></div></div>`;
+acc(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Accountability / Ops Agent <span class="muted">weekly sweep · risk flags · nudges · owner digest</span></h3><button class="go" id="ab">Run weekly sweep</button><div id="res"></div></div><div class="card"><h3>Live Agent Trace</h3><div id="tr">${empty("Run the weekly sweep","Risk scoring, interventions and the owner digest appear here")}</div></div></div>`;
  $("#ab").onclick=()=>runAgent("/api/accountability",{},$("#tr"),r=>{const o=r.output;regEv(o.evidence);$("#res").innerHTML=`<table><tr><th>Student</th><th>Risk</th><th>Flags</th></tr>${o.students.map(s=>`<tr><td>${esc(s.name)}</td><td class="risk-${s.level}">${s.risk}</td><td class="muted">${esc(s.flags.join('; '))}</td></tr>`).join("")}</table><h4>Owner digest</h4>${md(o.digest)}<p class="ok">${o.queued.length} nudges queued for approval</p>${srcList(o.evidence)}`})},
 async ful(){const cl=await api("/api/clients");$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Client Fulfilment Agent <span class="muted">money model · launch plan · assets · report (drafts only)</span></h3>
  <label>DEMO client</label><select id="fc">${cl.map(c=>`<option value='${esc(JSON.stringify({name:c.name,niche:c.niche,offer:c.offer,student:c.student,demo:1}))}'>${esc(c.name)} — ${esc(c.student)}</option>`).join("")}</select>
