@@ -1,4 +1,21 @@
-# Operator AI (v0)
+# Operator AI
+
+> **Status 17 Oct 2026 (v1, milestone 2).** 9 agents, login + roles, job queue, 2,000 DEMO students, 500-lead burst, one-button Demo run, mock ads/CRM behind an action gate. Architecture: `docs/ARCHITECTURE.md`. Pitch: `docs/PITCH.md`. Loom: `LOOM_SCRIPT.md`. The v0 tables further down are kept for history; current status is in the table below.
+>
+> | Area | Status |
+> |---|---|
+> | Coach (hybrid retrieval, citations, not-covered) | Working. hit@10 1.0 on 56 gold questions (xAI hybrid), groundedness 0.84, not-covered honesty 1.0 |
+> | Reviewer | Working. Audit eval flaw detection 1.0, cited fixes 1.0 |
+> | Sales | Working. Scoring with weights from Settings, hedged figure-first line 1 enforced in code, routing via mock CRM, drafts queued |
+> | Onboarding | Working multi-step: gap analysis, lessons per gap, 30/60/90, coach assignment + milestone tasks, welcome/kickoff queued |
+> | Accountability | Working at 2,000 students: risk + trend, interventions per signal (cited), nudges, coach escalation tasks, digest; DEMO check-in form |
+> | Fulfilment | Working multi-step: money model, bottleneck from metrics vs SOP thresholds, launch plan, Reviewer audits hooks + regenerates under 60 |
+> | Webinar Ops | Working: forecast, run-of-show, show-up/replay sequences, chat + offer-moment prompts, heat scoring, hand-off to sales |
+> | Ads Ops | Working on the MOCK adapter: diagnose + build (PAUSED), approvals, rollback. Real Meta adapter is coded but hard-gated off and has never been called |
+> | Roles / jobs / burst / health | Working. Burst 500 in 256 s, 0 failures. Load test in ARCHITECTURE.md |
+> | Not done | Live sends/calendar, real ad accounts, streaming answers, multi-tenant deploy, re-transcribing garbled lessons |
+>
+> DEMO sign-in: on the login screen tap a role (owner/coach/setter/closer/student), or use `owner_demo` with the DEMO password `demo-only`.
 
 A white-label, agentic AI operator for a growth-operator training programme. It runs on the programme's own course transcripts and SOPs. The brand is configurable (`OPERATOR_BRAND`, default "Operator AI"). It is a separate app from GrowthOps: own repo, own venv, own data dir, own port.
 

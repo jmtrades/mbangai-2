@@ -14,6 +14,9 @@ Competitor facts used here are in `research/jeremy_ai.md` (sourced). Framing: "p
 - Integrations/actions: claims ad accounts, CRMs, thousands of connections (utari.ai). We have none live.
 - Usage proof: 400k+ messages claimed. We have zero real users.
 
+## Done since v0 (17 Oct)
+Rerank + eval set (56 gold, 10 not-covered, 6 audits, stored per run), local embeddings (bge-small) hybrid search, Settings page, auth + roles, DEMO check-in form, job queue + burst, Webinar Ops, Ads Ops (mock + gated Meta adapter), mock CRM, demo run, external best-practice sources.
+
 ## Roadmap
 **Next 1-2 weeks (make the demo bullet-proof)**
 - Retrieval quality: add a reranking pass (LLM picks the best 6 of 20) and a small hand-made eval set (30 Q→expected file) run in CI. Known miss: the no-show benchmark (`if_this_then_that.txt` L102) on multi-part questions.
@@ -37,5 +40,5 @@ Competitor facts used here are in `research/jeremy_ai.md` (sourced). Framing: "p
 ## Gaps / risks
 - No real users or outcome data yet. Don't claim results.
 - Corpus licence: the course material belongs to the course owner. Use it only with their permission, inside their deployment.
-- BM25-only retrieval. xAI exposes no embedding models to this key, so vectors would need another provider.
+- Embeddings run locally (bge-small on CPU), because xAI exposes no embedding models to this key. Rebuilding the index takes about 5 minutes.
 - Port 8810 conflict with the GrowthOps demo (see README).

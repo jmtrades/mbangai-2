@@ -10,7 +10,7 @@ House rules applied: dollar figure is the first token, hedged (never "we're goin
 
 ## 1. Pitch angle (client-facing, 4 sentences)
 
-~$X a month is likely sitting in your programme.
+Let me make your programme ~$X a month through your webinars, starting with the no-shows.
 It comes from the students who stall in weeks 3-6 and quietly cancel, and from booked calls that never show.
 Operator AI runs your curriculum as a team of agents: a coach that cites your own lessons, a reviewer that scores student work against your SOPs, a sales desk, onboarding and an accountability agent that flags at-risk students early.
 Every message it drafts waits for your approval, under your brand. Want the 3-minute walkthrough with your numbers?
@@ -26,63 +26,24 @@ Formula, one lever at a time, conservative inputs, rounded down:
 Every input is an assumption until it's replaced with a public or stated number. Keep the worked maths here (internal); none of it goes into the opener.
 
 ## 3. INTERNAL ONLY: sourced comparison vs Jeremy AI
-"Publicly shown" = on the cited page on 17 Oct 2026. "Not publicly shown" means not found, not that it doesn't exist.
+"Publicly shown" = on the cited page on 17 Oct 2026. "Not publicly shown" means not found, not that it doesn't exist. **Correction vs v0:** Jeremy AI's public pages *claim* agentic actions such as running ad accounts and editing CRMs [2]. Don't pitch "we act, they only chat". We compete on citations, approvals/audit, cohort management and white-label.
 
-| Capability | Jeremy AI (public sources) | Operator AI v0 (verifiable in the app) |
+| Capability | Jeremy AI (public sources) | Operator AI (verifiable in the app today) |
 |---|---|---|
-| Knowledge base | Claims 11,400+ hrs calls, 85k+ DMs, 400+ SOPs, 1,200+ audits [1] | 100 lessons + 33 SOPs of the owner's own course |
-| Answer grounding | "Not a ChatGPT wrapper", private training data [1] | Passage-level citations (file + lines), invented refs stripped, explicit "not covered" |
-| Agentic work | Workers, skills, triggers, integrations [3][4]; "runs ad accounts, edits CRMs" claimed [2] | 6 role agents with visible plan → tool calls → result on every run |
-| Channels | Telegram, web, SMS, phone voice, team chats [1]; MCP [4] | Web app only (v0) |
-| Human approval / audit log | Not publicly shown | Every outbound item is guardrail-checked → approval queue → audit log; nothing auto-sends |
-| Student/cohort ops (onboarding, check-ins, churn flags, owner digest) | Not publicly shown | Built (scaffold, DEMO data) |
-| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations |
-| White-label for a course owner's own curriculum | Separate clone-building service, by application [2][3] | Brand-configurable; runs on the owner's corpus |
-| Integrations live | "Thousands of native connections" [2] | None yet (calendar/send are placeholders) |
+| Knowledge base | Claims 11,400+ hrs calls, 85k+ DMs, 400+ SOPs, 1,200+ audits [1] | The owner's own course: 100 lessons + 33 SOPs, plus 11 labelled external best-practice sources |
+| Answer grounding | "Not a ChatGPT wrapper", private training data [1] | Passage-level citations (file + line range), invented refs stripped, explicit "not covered"; eval: hit@10 1.0 on 56 gold questions, groundedness 0.84 |
+| Agentic actions | Workers, skills, triggers, integrations [3][4]; claims it runs ad accounts and edits CRMs [2] | 9 agents with visible plan → tool calls → result. Ads + CRM actions run through an action gate: created PAUSED, owner approval for spend/activation, one-click rollback. Mock adapters only so far (real Meta adapter built, hard-gated off) |
+| Human approval + audit trail | Not publicly shown | Every outbound item is guardrail-checked → approval queue → audit log; nothing auto-sends |
+| Cohort ops (onboarding, check-ins, churn risk, coach escalations) | Not publicly shown | Built and runs at 2,000 DEMO students: check-in form, risk + trend, nudges, coach tasks, owner digest |
+| Roles | Not publicly shown | Owner / setter / closer / coach / student with access control |
+| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations (audit eval: flaws caught 1.0) |
+| White-label for the owner's own curriculum | Separate clone-building service, by application [2][3] | Brand set in Settings; runs on the owner's corpus |
+| Channels / live integrations | Telegram, web, SMS, voice, team chats [1]; "thousands of native connections" [2] | Web app only; no live sends or live ad accounts yet |
 | Proven usage | 400k+ messages claimed [3] | None. Don't claim any |
 
 Sources: [1] https://www.jeremyhaynesai.com/ · [2] https://www.utari.ai/ · [3] https://jeremyhaynes.com/the-best-agentic-ai-tool-for-marketing-sales-utari-walkthrough/ · [4] https://support.utari.ai/en/articles/16949723-what-is-jeremyai-and-how-to-use-it and https://docs.utari.ai/create-a-focused-jeremy-ai-worker
 
-**Our honest edge:** it's built for the *programme owner*. It runs on their curriculum under their brand, shows its work, cites its sources, and nothing leaves without their approval. **Their edge:** data scale, channels, live integrations, proof of usage. Don't pitch against those.
+**Our edge:** built for the *programme owner*. It runs on their curriculum under their brand, cites to the line, manages the whole cohort, and nothing leaves (or spends) without their approval, with a full audit trail and rollback. **Their edge:** data scale, channels, live integrations, usage. Don't pitch against those.
 
-## 4. Loom script (6-8 min, Junior records it; screen = the live app)
-
-**0:00-0:30 Open (camera + app)**
-"~$X a month is likely sitting in [Programme].
-It comes from students who stall and cancel, and calls that don't show.
-I'll show you six agents doing real jobs on your own course material. Live, nothing staged."
-*(Note on screen: student/lead names are fictional DEMO data.)*
-
-**0:30-1:45 Student Coach** (tab: Student Coach)
-Ask: "What are the rules for a Thunder Dome creative test campaign?"
-Point at the right panel: "It plans, rewrites the question, searches your transcripts and SOPs, checks coverage, answers, then verifies every citation."
-Click a citation chip → the SOP opens at the exact lines.
-Ask something off-curriculum: "How do I set up TikTok Shop affiliate campaigns?" → "It says your material doesn't cover it. It doesn't make things up."
-
-**1:45-3:15 Work Reviewer** (tab: Work Reviewer → "Load DEMO sample ad" → Review)
-"A student pastes an ad. It loads the ad rubric from your direct-response SOP and runs rule checks: hook length, one CTA, AI-sounding words, compliance."
-Show the score /100, a criterion with the weak quote → exact fix → citation. Click the citation.
-"Your coaches stop rewriting the same feedback. Students get it in seconds, in your method."
-
-**3:15-4:30 Sales Agent** (tab: Sales Agent → Jordan Blake (DEMO) → Run agent)
-"It scores the lead with transparent rules, works out a conservative, hedged target, pulls your setter and show-rate guidance, drafts the reply, setter script and pre-call brief, and proposes two times."
-"The reply, booking and follow-ups go to the approval queue. Nothing is sent."
-
-**4:30-5:15 Onboarding** (tab: Onboarding → Fill DEMO student → Onboard)
-"New student in. A 30/60/90 plan built from your launch-roadmap lessons, with citations. Welcome and kickoff drafted for approval."
-
-**5:15-6:00 Accountability** (tab: Accountability → Run weekly sweep)
-"Every check-in is scored: outreach, show rate, confidence, days since last check-in. It flags who's at risk *before* they cancel, drafts a nudge for each and writes your weekly digest."
-
-**6:00-6:40 Client Fulfilment** (tab: Client Fulfilment → Run)
-"For a student's client: the money model in three scenarios, a launch plan, ad hooks and a client update. Anything that breaks your copy rules, like an unproveable claim in a hook, is held back before it reaches you."
-
-**6:40-7:30 Command Centre + Approval Queue**
-Show KPIs (DEMO), agent activity, the approval queue: edit → approve → "ready to send, nothing auto-sends", and the audit log.
-"Every agent, every action, every approval in one place. Under your brand."
-
-**7:30-7:50 Close**
-"~$X a month is likely sitting in student retention and show rate.
-If it's useful, reply 'model' and I'll send the numbers behind it."
-
-*(Script check: dollar figure is the first token, hedged, $10k-$100k a month only ✔ · lever line 2 ✔ · no money-ask wording ✔ · no promises or past results ✔ · no named people ✔ · DEMO labelled ✔ · small ask ✔. Checked with `guardrails.scan`.)*
+## 4. Loom script
+The current script is **`LOOM_SCRIPT.md`** (about 5 minutes, built around the one-button Demo run). The v0 six-tab script has been retired.
