@@ -8,4 +8,4 @@ secrets.env
 prospects/
 .venv.old/
 .venv.build.lock
-screens/*.tmp
+screens/
