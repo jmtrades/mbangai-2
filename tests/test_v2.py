@@ -130,3 +130,18 @@ def test_docs_client_facing_openers_follow_money_rule():
         assert not re.search(r"going to add \$|\badds \$|will add \$", t, re.I), name
         for line in re.findall(r'^"?(~?\$X[^\n]*)', t, re.M):
             assert line.startswith("~$X") and re.search(r"sitting in|likely|could", line), line
+
+def test_sales_line1_is_always_the_computed_target():
+    from operator_ai.agents import sales
+    from operator_ai import llm
+    orig = llm.chat
+    llm.chat = lambda *a, **k: ({"reply": "$50k-$100k a month is likely sitting in your calls.\nIt comes from no-shows.\nIt leaks $7k/mo.", "setter_script": "-", "pre_call_brief": "-",
+                                 "followups": ["We're going to add $90k a month.\nOne idea."]}, {})
+    try:
+        small = sales.run({"name": "Small (DEMO)", "demo": 1, "answers": {"revenue": 20000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "no-shows"}})
+        big = sales.run({"name": "Big (DEMO)", "demo": 1, "answers": {"revenue": 120000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "no-shows"}})
+    finally:
+        llm.chat = orig
+    assert small["drafts"]["reply"].startswith("[TARGET: no figure") and "$" not in small["drafts"]["reply"].split("\n", 1)[1]
+    assert big["drafts"]["reply"].startswith("~$30k a month is likely sitting in") and "$7k" not in big["drafts"]["reply"]
+    assert all(f.startswith("~$30k a month") and "$90k" not in f for f in big["drafts"]["followups"])

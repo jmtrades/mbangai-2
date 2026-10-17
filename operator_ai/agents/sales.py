@@ -32,7 +32,7 @@ def score_lead(a):
 LEVERS = [("show", "show rate on calls already booked"), ("no-show", "show rate on calls already booked"), ("booked", "booked calls from existing leads"),
           ("calls", "booked calls from existing leads"), ("close", "close rate on calls taken"), ("lead", "lead-to-call conversion"), ("client", "booked calls from existing leads")]
 
-NO_FIGURE = "[TARGET: lead's numbers don't support an add of $10k-$100k a month; owner writes line 1 or drops the figure]"
+NO_FIGURE = "[TARGET: no figure - the lead's numbers are too small or missing; owner writes line 1]"
 def target(a):
     """Conservative outcome TARGET for line 1 of outreach (house style RULE 1-3). Internal maths only; never a guarantee.
     Hard rule (Junior, 17 Oct): the only dollar figure allowed in prospect copy is the income we add, $10k-$100k a month.
@@ -94,8 +94,14 @@ def run(lead, _started=None, burst=None):
                   "setter_script": "- Thank them, reference their form answer\n- Ask what they've tried so far\n- Ask what fixing the bottleneck would change\n- Confirm decision-maker + timeline\n- Offer a time",
                   "pre_call_brief": f"- Score {sc['score']} ({sc['tier']})\n- Bottleneck: {a.get('bottleneck')}", "followups": [f"{l1}\nOne idea on {tg['lever']} you can test this week: [owner adds a specific insight].", f"{l1}\nHere's a short breakdown of where {tg['lever']} leaks: [owner attaches asset].", f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'model' and I'll send the numbers."]}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
-    drafts["reply"] = tools.REF.sub("", drafts.get("reply", ""))
-    drafts["followups"] = [tools.REF.sub("", f) for f in drafts.get("followups", [])]
+    def force_line1(msg):
+        """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
+        l1 = target_line(tg)
+        lines = [x for x in tools.REF.sub("", msg or "").splitlines() if x.strip()]
+        if lines and (lines[0].strip() == l1 or "$" in lines[0] or "TARGET" in lines[0] or "sitting in" in lines[0]): lines = lines[1:]
+        return "\n".join([l1] + [x for x in lines if "$" not in x])
+    drafts["reply"] = force_line1(drafts.get("reply", ""))
+    drafts["followups"] = [force_line1(f) for f in drafts.get("followups", [])]
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
