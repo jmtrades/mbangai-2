@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("OPERATOR_DATA_DIR", ROOT / "data"))
 BACKUP_DIR = Path(os.environ.get("OPERATOR_BACKUP_DIR", ROOT / "backups"))
 BRAND = os.environ.get("OPERATOR_BRAND", "Operator AI")
-PORT = int(os.environ.get("OPERATOR_PORT", "8810"))
+PORT = int(os.environ.get("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(os.environ.get("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
 
 # READ-ONLY corpus locations (never written to)
