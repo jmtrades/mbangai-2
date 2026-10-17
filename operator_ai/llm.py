@@ -24,13 +24,32 @@ def _record(ok, err=None):
         if ok: _ST.update(last_ok=time.time(), fails=0)
         else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
 
+PROBE_EVERY = 120   # seconds between background probes while the state is unknown or in error
+_probe = {"at": 0.0, "running": False}
+def _probe_bg():
+    """Tiny 1-token call in a background thread so the header reflects reality (credits, key, network) without waiting for real traffic."""
+    with _stl:
+        if _probe["running"] or time.time() - _probe["at"] < PROBE_EVERY: return
+        _probe.update(running=True, at=time.time())
+    def go():
+        try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
+        except Exception: pass
+        finally: _probe["running"] = False
+    threading.Thread(target=go, daemon=True).start()
+
 def status():
-    """Live AI status for the header: connected | degraded | out_of_credits | disabled."""
+    """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
+    Never says 'connected' until a real call has succeeded more recently than the last failure."""
     if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI off: rules-only mode"}
     with _stl: st = dict(_ST)
-    recent_err = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"]) and time.time() - st["last_err_at"] < 600
-    if recent_err and st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused: xAI credits used up (rules-only output)", "since": st["last_err_at"]}
-    if recent_err and st["fails"] >= 2: return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
+    err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
+    if not st["last_ok"] and not st["last_err_at"]:
+        _probe_bg(); return {"state": "checking", "label": "AI: checking connection"}
+    if err_newer:
+        _probe_bg()   # keep re-checking so it recovers on its own once credits are topped up
+        if st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused: xAI credits used up (rules-only output)", "since": st["last_err_at"]}
+        return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
+    if time.time() - st["last_ok"] > 900: _probe_bg()
     return {"state": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
 
 def _load_key():
@@ -66,12 +85,12 @@ def _friendly(e):
     if "not set" in low or "disabled" in low: return "AI disabled / no key. Showing retrieval-only output."
     return f"AI unavailable ({m}). Showing retrieval-only output."
 
-def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800):
+def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
     if config.DISABLE_LLM: raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
     with _stl:
-        if _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
+        if not _probe and _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
             raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
     body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}

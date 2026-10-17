@@ -240,7 +240,7 @@ def test_every_get_route_ok_for_owner():
                  "/api/clients", "/api/queue", "/api/queue?status=approved", "/api/actions", "/api/audit", "/api/evals", "/api/settings", "/api/jobs", "/api/runs",
                  "/api/ads/account", "/api/search?q=thunder%20dome"]:
         r = c.get(path); assert r.status_code == 200, (path, r.status_code, r.text[:200])
-    assert c.get("/api/health").json()["ai"]["state"] in ("disabled", "connected", "degraded", "out_of_credits")
+    assert c.get("/api/health").json()["ai"]["state"] in ("disabled", "checking", "connected", "degraded", "out_of_credits")
     assert c.get("/api/leads").json()["rows"]
 
 def test_role_specific_views():
@@ -265,3 +265,18 @@ def test_line1_format_and_opener_style_rules():
     assert not check(l1 + "\nThe no-shows you mentioned are usually a trust gap.\nTue 10:00 or Wed 14:00 both work for a 15-minute look.", prospect=True, opener=True)["blocked"]
     for b in ["no-shows on booked calls", "can't get consistent booked calls from ads", "money", ""]:   # every row gives a clean, specific line 1
         assert sales.LINE1.match(sales.target_line(sales.target({"revenue": 90000, "bottleneck": b})))
+
+
+def test_reply_shape_is_five_tight_lines():
+    from operator_ai.agents import sales
+    from operator_ai.guardrails import check
+    for b in ["no-shows on booked calls", "low close rate on sales calls", "too many unqualified leads", ""]:
+        for tier in ("hot", "cold"):
+            a = {"revenue": 150000, "bottleneck": b, "brand": "Wrenmoor Leadership"}
+            msg = sales.shape_reply(a, sales.target(a), tier, ["Mon 19 Oct 10:00 UK", "Mon 19 Oct 14:00 UK"],
+                                    ["This one line is far too long to keep because it rambles on for well over twenty words in total, honestly.", "x"])
+            L = msg.splitlines()
+            assert len(L) == 5 and sales.LINE1.match(L[0]) and L[1] == sales.source_line(a) and "ignore this" in L[3], msg
+            assert L[2] == sales.play(a)[4]                       # rambling AI line replaced by the playbook mechanism
+            assert "?" not in msg and msg.count("$") == 1 and not check(msg, prospect=True, opener=True)["blocked"]
+            assert (L[4] == "Mon 19 Oct at 10:00 or 14:00 UK both work for a 15-minute look.") if tier == "hot" else L[4].startswith("Reply 'breakdown'")

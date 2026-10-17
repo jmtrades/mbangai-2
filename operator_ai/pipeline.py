@@ -37,7 +37,7 @@ def make_leads(n, batch, seed=None):
     rnd = random.Random(seed); ids = []
     rows = []
     for i in range(n):
-        nm = demo_name(i + (rnd.randint(0, 24) * len(FIRST) if seed is None else 0))
+        nm = f"{FIRST[i % len(FIRST)]} {rnd.choice(LAST)} (DEMO)"
         biz = rnd.choice(BUSINESSES)
         a = {"business": biz, "brand": demo_brand(rnd, biz), "revenue": rnd.choice(SMALL_REVENUE) if rnd.random() < SMALL_SHARE else rnd.choice(ICP_REVENUE), "capital": rnd.choice(["yes", "some", "no"]),
              "timeline": rnd.choice(["now", "1-3 months", "later"]), "decision": rnd.choice(["yes", "shared", "no"]), "bottleneck": rnd.choice(BOTTLENECKS)}
@@ -108,9 +108,9 @@ def demo_run(_started=None):
     lead = {"name": "Morgan Hale (DEMO)", "email": "morgan.demo@example.invalid", "source": "Demo run", "message": "Saw the webinar ad. Can you help us fill calls?", "demo": 1,
             "answers": {"business": "High-ticket fitness coaching programme", "brand": "Kestrel Lane Fitness", "revenue": 260000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = r.tool("agent.sales", {"lead": lead["name"]}, lambda: sales.run(lead), plan_idx=0, summarize=lambda o: {"score": o["score"], "routing": o["routing"]}); child["sales"] = o
-    o = r.tool("agent.onboarding", {}, lambda: onboarding.run({"name": "Morgan Hale (DEMO)", "email": lead["email"], "niche": "physio clinics", "offer": "booked-appointment campaigns",
+    o = r.tool("agent.onboarding", {}, lambda: onboarding.run({"name": "Morgan Hale (DEMO)", "email": lead["email"], "niche": "high-ticket fitness coaching", "offer": "webinar-to-call funnel",
                "goal": "fill booked calls and cut no-shows", "experience": "runs a clinic group", "hours_per_week": "10", "demo": True}), plan_idx=1, summarize=lambda o: {"student_id": o["student_id"], "queued": o["queued"]}); child["onboarding"] = o
-    o = r.tool("agent.ads_ops", {"adapter": "mock"}, lambda: ads_ops.run(brief="DEMO physio clinic group: booked-appointment campaigns", mode="build"), plan_idx=2,
+    o = r.tool("agent.ads_ops", {"adapter": "mock"}, lambda: ads_ops.run(brief="DEMO Kestrel Lane Fitness: webinar registrations + booked strategy calls", mode="build"), plan_idx=2,
                summarize=lambda o: [(a["op"], a["status"]) for a in o["actions"]]); child["ads"] = o
     o = r.tool("agent.webinar_ops", {}, lambda: webinar_ops.run({"title": "DEMO: Fill your clinic diary without discounting", "registrants": 140, "days_left": 6, "daily_registrations": 30, "show_rate": .3, "length_min": 75}),
                plan_idx=3, summarize=lambda o: {"forecast": o["forecast"]["expected"], "handoff": len(o["handoff"])}); child["webinar"] = o

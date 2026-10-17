@@ -49,7 +49,7 @@ class MockAdsAdapter(AdsAdapter):
         rnd = random.Random(7)
         c1 = "cmp_DEMO_td01"; self._put(c1, "campaign", None, "DEMO | Thunder Dome | cold broad", "ACTIVE", None, "ABO", "LEADS")
         c2 = "cmp_DEMO_hm01"; self._put(c2, "campaign", None, "DEMO | Hammer Them | warm retarget", "ACTIVE", 120, "CBO", "ENGAGEMENT")
-        specs = [("Hook: empty chairs", 50, 0.9), ("Hook: front desk leak", 50, 2.8), ("Hook: 5-minute callback", 50, 3.4), ("Hook: generic agency", 50, 0.5), ("Hook: case question", 50, 1.6)]
+        specs = [("Hook: stuck at 20 clients", 50, 0.9), ("Hook: booked but no-show", 50, 2.8), ("Hook: 5-minute callback", 50, 3.4), ("Hook: generic guru", 50, 0.5), ("Hook: case question", 50, 1.6)]
         for n, (nm, b, ctr) in enumerate(specs):
             a = f"as_DEMO_td0{n}"; impr = rnd.randint(9000, 16000); clicks = int(impr * ctr / 100); leads = max(0, int(clicks * rnd.uniform(.05, .2))); calls = int(leads * rnd.uniform(.1, .4))
             spend = b * 7

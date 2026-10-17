@@ -40,7 +40,7 @@ PLAYBOOK = [
      "Low live attendance is usually the first 24 hours after sign-up, not the ads.",
      "Fix the confirmation page and reminders, and show-up follows."),
     ("close", "webinars", "the sales calls you're already taking but not closing",
-     "When calls don't close, the call is usually doing selling the webinar should have done.",
+     "When calls don't close, the call is usually doing the selling the webinar should have done.",
      "A webinar that pre-sells the offer sends buyers to the calendar, not browsers."),
     ("cold", "ads", "the leads that go cold after they fill in the form",
      "Leads go cold in the first five minutes, not the first five days.",
@@ -70,6 +70,38 @@ DEFAULT_PLAY = ("", "ads", "the leads already sitting in your pipeline",
 def play(a):
     b = (a.get("bottleneck") or "").lower()
     return next((p for p in PLAYBOOK if p[0] in b), DEFAULT_PLAY)
+TOPIC = {"no-show": "no-shows", "show": "no-shows", "attendance": "live attendance", "close": "close rates", "cold": "leads going cold",
+         "stopped working": "post-update ad accounts", "not enough booked": "ads that don't book calls", "booked calls from ads": "ads that don't book calls",
+         "unqualified": "unqualified calls", "find clients": "offers that don't book", "": "existing pipelines"}
+def followups(a, l1):
+    """Value-only follow-ups (house style): same line 1, ONE new offer each, statements only, nothing claimed as attached."""
+    t = TOPIC.get(play(a)[0], "existing pipelines")
+    return [f"{l1}\nI mapped where {t} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
+            f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
+            f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data."]
+
+def ask_line(slots, tier):
+    """Small ask as a statement. Same-day slots read 'Mon 19 Oct at 10:00 or 14:00 UK'."""
+    if tier == "cold" or len(slots) < 2: return "Reply 'breakdown' and I'll send the short version."
+    a, b = slots[0].replace(" UK", ""), slots[1].replace(" UK", "")
+    da, ta = a.rsplit(" ", 1); db_, tb = b.rsplit(" ", 1)
+    when = f"{da} at {ta} or {tb} UK" if da == db_ else f"{a} or {b} UK"
+    return f"{when} both work for a 15-minute look."
+
+def shape_reply(a, tg, tier, slots, ai_body=None):
+    """Final reply structure, always: line 1 (target), line 2 (diagnosis), ONE mechanism line, one selective line, the ask.
+    The AI may supply the mechanism line (grounded in the course); it is kept only if it is short, clean and a statement."""
+    from ..guardrails import scan as _scan
+    _, channel, _, diag, mech = play(a)
+    for x in (ai_body or []):
+        x = x.strip()
+        low = x.lower()
+        if not x or x == diag or "ignore this" in low or "15-minute" in low or "breakdown" in low or "$" in x or "?" in x: continue
+        if 6 <= len(x.split()) <= 20 and not _scan(x) and not low.startswith(("it comes from", "you mentioned")):
+            mech = x if x.endswith(".") else x + "."
+        break
+    return polish("\n".join([target_line(tg), diag, mech, f"If {channel} aren't the focus this quarter, ignore this.", ask_line(slots, tier)]))
+
 def brand(a):
     return (a.get("brand") or "").strip() or "your programme"
 def source_line(a):
@@ -147,19 +179,16 @@ def run(lead, _started=None, burst=None):
             "a short clip of the agent working on clearly fictional demo data. Never invent videos, guides, results or content that doesn't exist. "
             "EXAMPLE reply shape:\nLet me make Brightforge Coaching ~$65k a month through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap before the call, not a lead problem.\nA short pre-call video and a tighter reminder sequence usually close most of it.\nIf calls aren't the focus this quarter, ignore this.\n<slot A> or <slot B> both work for a 15-minute look.\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
             "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
-            "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[\"day1\",\"day3\",\"day7 short messages, no refs\"]}"),
+            "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[]}"),
             f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))}\nSOURCE: {json.dumps(source_line(a))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1500), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("drafts"); drafts = out
     except llm.LLMError:
         l1 = target_line(tg); _, _, _, diag, mech = play(a)
-        ask = f"{slots[0]} or {slots[1]} both work for a 15-minute look." if sc["tier"] != "cold" else "Reply 'breakdown' and I'll send the short version."
-        drafts = {"reply": f"{l1}\n{diag}\n{mech}\nIf this isn't the focus this quarter, ignore this.\n{ask}",
+        drafts = {"reply": shape_reply(a, tg, sc["tier"], slots),
                   "setter_script": f"- Open on their form answer: \"{a.get('bottleneck') or 'growth'}\". Ask what it looks like week to week\n- What have you tried so far, and what happened?\n- If this were fixed in 90 days, what changes for you?\n- Who else weighs in on a decision like this?\n- When would you want this running?\n- Offer two times; confirm the one they pick",
                   "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever']} via {tg['channel']}\n- Likely objection: timing / 'tried this before'. Ask what was different last time",
-                  "followups": [f"{l1}\nI mapped where {tg['lever']} usually breaks: three fixes, in order.\nReply 'map' and it's yours.",
-                                f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
-                                f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a short walkthrough on demo data."]}
+                  "followups": followups(a, l1)}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
@@ -176,8 +205,10 @@ def run(lead, _started=None, burst=None):
         if len(lines) > 1 and (lines[1].lower().startswith("it comes from") or lines[1] == l2): lines[1] = l2
         else: lines.insert(1, l2)
         return "\n".join(lines)
-    drafts["reply"] = force_line2(force_line1(drafts.get("reply", "")))
-    drafts["followups"] = [force_line1(f) for f in drafts.get("followups", [])]
+    _ai_lines = [x for x in tools.XREF.sub("", tools.REF.sub("", drafts.get("reply", ""))).splitlines() if x.strip()]
+    _ai_body = [x for x in _ai_lines if not (x.startswith("Let me make") or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from"))]
+    drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None)
+    drafts["followups"] = followups(a, target_line(tg))   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
