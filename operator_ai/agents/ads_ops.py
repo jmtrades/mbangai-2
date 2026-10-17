@@ -1,0 +1,79 @@
+"""Ads Ops Agent: reads an ad account through the adapter (mock DEMO account by default), diagnoses it with the course's own rules
+(If-This-Then-That, Thunder Dome, Hammer Them, Ad Scaling) plus labelled external best practice, and EXECUTES changes through the
+action gate: creates are PAUSED and run immediately on the mock; pausing losers, scaling winners and budget shifts wait for owner approval.
+Every action stores prior state for one-click rollback."""
+import json
+from .. import llm, tools, actions, guardrails, retrieval, external, settings
+from ..adapters import ads as ads_mod
+from ..runtime import Run
+
+def diagnose(ins, target_cpc):
+    out = []
+    for a in ins:
+        f = []; s = a
+        if a["status"] != "ACTIVE": continue
+        if a.get("ctr") is not None and a["ctr"] < 2: f.append(("ctr_low", f"CTR {a['ctr']}% < 2%: rotate new creatives every 72h until >2%", "if_this_then_that"))
+        if a.get("booked_calls", 0) == 0 and a.get("spend", 0) >= 2 * target_cpc: f.append(("loser", f"spent {a['spend']} with 0 booked calls (>= 2x target cost per call {target_cpc})", "if_this_then_that"))
+        if a.get("cost_per_call") and a["cost_per_call"] <= target_cpc and a.get("ctr", 0) >= 2: f.append(("winner", f"cost per call {a['cost_per_call']} <= target {target_cpc}, CTR {a['ctr']}%", "ad_scaling"))
+        if a.get("frequency") and a["frequency"] < 15 and "warm" in a["name"].lower(): f.append(("freq_low", f"warm retarget frequency {a['frequency']}/7d is far below the 15-20 impressions per lead target", "hammer_them"))
+        if f: out.append({"id": a["id"], "name": a["name"], "budget": a.get("daily_budget"), "flags": f})
+    return out
+
+def run(account=None, brief=None, mode="diagnose", _started=None):
+    ad = ads_mod.get_adapter(account)
+    r = Run("ads_ops", f"Ads Ops ({mode}) {ad.account_id}", {"account": ad.account_id, "mode": mode, "brief": brief})
+    if _started: _started(r.id)
+    r.plan(["Read the ad account (adapter: " + ad.name + ")", "Check structure + metrics against course rules", "Pull the course passages behind each rule (+ labelled external best practice)",
+            "Write diagnosis and new test creatives", "Guardrail + review new creative copy", "Execute: create PAUSED test ads; queue pauses/scales for approval"])
+    acct = r.tool("adapter.read_account", {"adapter": ad.name}, lambda: {"account": ad.account(), "campaigns": [{k: o[k] for k in ("id", "name", "status", "buying", "daily_budget")} for o in ad.list_objects("campaign")]}, plan_idx=0)
+    ins = r.tool("adapter.insights", {"level": "adset", "window": "last_7d"}, lambda: ad.insights("adset"), summarize=lambda x: [{k: i.get(k) for k in ("name", "status", "spend", "ctr", "booked_calls", "cost_per_call", "frequency")} for i in x])
+    tcpc = float(settings.get("ads_target_cost_per_call", 150))
+    diag = r.tool("apply_course_rules", {"target_cost_per_call": tcpc}, lambda: diagnose(ins, tcpc), plan_idx=1)
+    struct = [f"{c['name']}: buying {c['buying']}" for c in acct["campaigns"] if "thunder" in c["name"].lower() and c["buying"] != "ABO"]
+    def ev_fn():
+        res = []
+        for q, d in (("CTR below 2% rotate new creatives every 72 hours", "sop:if_this_then_that"), ("never raise budget more than 20% per day duplicate", "sop:if_this_then_that"),
+                     ("thunder dome ABO one ad per ad set exclusion audience", "sop:thunderdome"), ("frequency impressions per lead 72 hours", "sop:hammer_them"), ("scale profitable campaigns only", "sop:ad_scaling")):
+            res += retrieval.recall(q, [], pool=2, doc_filter={d})[:1]
+        return tools.evidence_from(res, prefix="E")
+    ev = r.tool("search_course_rules", {"docs": ["if_this_then_that", "thunderdome", "hammer_them", "ad_scaling"]}, ev_fn, plan_idx=2, summarize=lambda e: [f"{x['ref']} {x['file']} L{x['lines']}" for x in e])
+    ext = external.snippets("ads,meta,creative")[:4]
+    try:
+        out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona() + (
+            "\nYou are the Ads Ops agent. Using the COURSE EVIDENCE [E#] as the rules (and EXTERNAL [X#] only as clearly labelled external best practice), "
+            "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; DEMO brand. "
+            "JSON: {\"diagnosis\":\"markdown bullets with [E#]/[X#]\",\"creatives\":[{\"name\":..,\"headline\":..,\"primary_text\":..}]}"),
+            f"BRIEF: {brief or 'DEMO dental clinic lead-gen account'}\nDIAGNOSTICS: {json.dumps(diag)}\nSTRUCTURE ISSUES: {struct}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}",
+            json_mode=True, max_tokens=1300), plan_idx=3, summarize=lambda o: {"creatives": len(o[0].get("creatives", []))})
+        r.llm_used.append("ads"); diagnosis, creatives = out.get("diagnosis", ""), out.get("creatives", [])[:3]
+    except llm.LLMError:
+        diagnosis = "\n".join(f"- **{d['name']}**: " + "; ".join(x[1] for x in d["flags"]) for d in diag) or "No rule breaches found."
+        creatives = [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+    diagnosis = tools.verify_citations(diagnosis, ev + [{"ref": x["ref"]} for x in ext])[0]
+    def gate():
+        ok = []
+        for c in creatives:
+            g = guardrails.check(f"{c.get('headline','')}\n{c.get('primary_text','')}")
+            ok.append({**c, "guardrail": g["flags"], "allowed": not g["blocked"]})
+        return ok
+    checked = r.tool("guardrail_creatives", {"n": len(creatives)}, gate, plan_idx=4, summarize=lambda x: [(c["name"], c["allowed"]) for c in x])
+    def act():
+        done = []
+        tdc = next((c["id"] for c in acct["campaigns"] if "thunder" in c["name"].lower()), None)
+        if mode == "build" or not tdc:
+            a = actions.propose("ads", "create_campaign", {"name": "DEMO | Thunder Dome | Operator AI build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
+            done.append(a); tdc = (a.get("result") or {}).get("id")
+        for c in [c for c in checked if c["allowed"]]:
+            s = actions.propose("ads", "create_adset", {"campaign_id": tdc, "name": f"DEMO | {c['name']}", "daily_budget": 50, "targeting": {"geo": ["GB"], "audience": "broad"},
+                                "exclusions": ["3s-video-viewers-of-this-ad"]}, "Thunder Dome: one creative per ad set, own budget, exclude its own 3-second viewers", ad.account_id, run_id=r.id)
+            done.append(s); sid = (s.get("result") or {}).get("id")
+            if sid: done.append(actions.propose("ads", "create_ad", {"adset_id": sid, "name": f"DEMO ad | {c['name']}", "creative": {"headline": c["headline"], "primary_text": c["primary_text"]}}, "New test creative (PAUSED)", ad.account_id, run_id=r.id))
+        for d in diag:
+            kinds = {x[0] for x in d["flags"]}
+            if "loser" in kinds: done.append(actions.propose("ads", "set_status", {"status": "PAUSED"}, "Pause loser: " + "; ".join(x[1] for x in d["flags"]), ad.account_id, d["id"], run_id=r.id))
+            elif "winner" in kinds and d.get("budget"):
+                done.append(actions.propose("ads", "set_budget", {"daily_budget": round(d["budget"] * 1.2, 2)}, "Scale winner +20% (course: don't raise automated budgets more than 10-30%/day)", ad.account_id, d["id"], run_id=r.id))
+        return [{"id": a["id"], "op": a["op"], "target": a["target"], "status": a["status"], "needs_approval": bool(a["needs_approval"])} for a in done]
+    acts = r.tool("execute_via_action_gate", {"adapter": ad.name}, act, plan_idx=5)
+    return r.finish({"account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
+                     "actions": acts, "evidence": ev, "external": ext})

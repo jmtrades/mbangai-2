@@ -203,3 +203,27 @@ Worth a look?
 - **X search returned only about the last 4 weeks** of posts (21 Sep to 16 Oct 2026). I found no X posts showing an actual cold DM he sent.
 - **I didn't read** his paid Perfect Cold Video Pitch SOP or bundle (paid) or any private material, and didn't research Instagram (@jeremy) or podcasts in this pass (time-boxed).
 - **The C1 file is at /workspace/research/, not /workspace/growthops/research/**, and covers the MGO course, not Haynes.
+
+---
+
+## 10. Principles applied (appended 17 Oct 2026, ~14:05 BST: one-line leak openers)
+
+Sources are public only. **Junior's house rule overrides every source:** each opener is ONE sentence, about money only, with no question, no ask and no pleasantries.
+
+| # | Principle | Source | How the one-liner applies it |
+|---|---|---|---|
+| P1 | **Personalise and lead with "big fast value", not a pitch.** Cold outreach is one-to-one with strangers. | Hormozi, *$100M Leads* (cold outreach chapter), summarised at https://dylancastillo.co/books/100m-leads.html and in the audiobook part 5, Ep 590 (http://ai.hubermanlab.com/thegame/d/e754547c-0d68-11ef-a663-dfce7bd8c77d) | The value is a free, verified finding about their own funnel. Naming the leak *is* the value. |
+| P2 | **Solve one narrow problem and hint at a bigger one.** | *$100M Leads*, lead-magnet section (book report: http://www.feineigle.com/book_reports/2024/100_million_dollar_leads/100M_Leads.pdf) | One leak per line, never a list. The dollar figure hints at the bigger system without describing it. |
+| P3 | **Research first, with a specific observation that's real.** 10–15 minutes per prospect. | Section 4a above (S2: jeremyhaynes.com high-ticket DM post); setter guides (https://dmtracker.ai/how-to-manage-appointment-setters, https://inflowave.io/resources/appointment-setters-for-agencies) | Every leak was observed on a public page, with the URL, a quote or count, and the date checked. If nothing can be verified, the prospect is marked "needs audit". |
+| P4 | **Numbers carry the argument, in their metric language** (cash collected, show rate, opt-in, cost per call). | Section 3 above (X posts and video titles) | The figure comes straight after the leak, and the maths stays in the internal notes. |
+| P5 | **Short, punchy, one idea.** | Section 3 above (V1 ≈2:30); setter guides | Target is under 20 words: leak + figure, nothing else. |
+| P6 | **No income claims or guarantees.** Hype draws the wrong buyers. | Section 2 above (X /status/2106390837911318895) | Phrased as a cost or a target ("costing about", "roughly"), never "you will make" or "guaranteed". |
+| P7 | **Setter guides say message one should end with one low-pressure question.** | https://dmtracker.ai/how-to-manage-appointment-setters, https://jeremyhaynes.com/close-high-ticket-sales-dms-without-being-pushy/ | **This conflicts with the house rule, and the house rule wins: no question.** The leak does the job a question would: it makes them want to reply. |
+| P8 | **Volume and follow-up beat the perfect single message.** Master one channel first. | *$100M Leads* (summary above) | Junior approves every send in the queue. Follow-ups bring a new verified finding each time (section 4c). |
+
+**Scoring rubric for opener variants** (1–5 each, max 25):
+- **Specificity:** names their page, offer or number.
+- **Credibility:** true, and anyone can check it on a public page.
+- **Money clarity:** the figure is obvious and tied to the leak.
+- **Brevity:** fewer than 20 words is a 5.
+- **Voice:** blunt operator tone; no fluff, hype or hedging.

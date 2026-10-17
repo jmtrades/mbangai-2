@@ -63,4 +63,7 @@ def decide(qid, decision, by="owner", note="", body=None):
     x("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=?", (decision, time.time(), by, note, qid))
     # v0: approval NEVER triggers delivery. Approved items are marked ready for the owner to send manually / via a future connector.
     audit(by, decision, f"queue:{qid}", note or "")
+    if (item.get("kind") or "").endswith("-change"):   # external-system action: approval executes it (mock adapter by default)
+        from . import actions
+        actions.on_queue_decision(item, decision)
     return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)

@@ -1,0 +1,854 @@
+{
+ "bm25": {
+  "mode": "bm25",
+  "n": 32,
+  "hit@3": 0.906,
+  "hit@5": 0.969,
+  "hit@10": 0.969,
+  "seconds": 0.2,
+  "rows": [
+   {
+    "q": "How many impressions per lead should Hammer Them hit, and in what time window?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:hammer_them",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "sop:hammer_them",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_"
+    ]
+   },
+   {
+    "q": "How do I set the budget for each ad set in a Thunder Dome test?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "sop:direct_response_ad_creation",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version"
+    ]
+   },
+   {
+    "q": "Why does every Thunder Dome ad set exclude a 3-second video view audience?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "sop:hammer_them",
+     "sop:thunderdome",
+     "sop:hammer_them"
+    ]
+   },
+   {
+    "q": "What no-show rate on booked calls is acceptable?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:direct_response_ad_creation",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version",
+     "sop:if_this_then_that",
+     "sop:messaging_mastery",
+     "sd4t8qm8yn"
+    ]
+   },
+   {
+    "q": "My CTR is below 2 percent, what should I change?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "sop:if_this_then_that",
+     "sop:direct_response_ad_creation",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version",
+     "sop:direct_response_ad_creation"
+    ]
+   },
+   {
+    "q": "How fast can I increase daily budget on automated bidding without breaking performance?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "sop:if_this_then_that",
+     "sop:ad_scaling",
+     "sop:direct_response_ad_creation",
+     "sop:if_this_then_that"
+    ]
+   },
+   {
+    "q": "How cheap should video views be in a Venus Fly Trap campaign and what comes after?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:if_this_then_that",
+     "sop:if_this_then_that"
+    ]
+   },
+   {
+    "q": "How should creatives change after Meta's Andromeda update? Which hook categories should I use?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ad_diversification",
+     "sop:ad_diversification",
+     "sop:ad_diversification",
+     "sop:ad_scaling",
+     "sop:ad_scaling"
+    ]
+   },
+   {
+    "q": "What opt-in rate should a webinar registration page aim for?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "sop:mastering_webinars",
+     "mr0ygea9hg",
+     "sop:mastering_webinars",
+     "sop:direct_response_ad_creation"
+    ]
+   },
+   {
+    "q": "Should I run webinars weekly or monthly?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "28bli82xop",
+     "hq1iux85k9"
+    ]
+   },
+   {
+    "q": "When does a challenge funnel make sense and what do I need in place first?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:challenge_funnel",
+     "sop:challenge_funnel",
+     "sop:challenge_funnel",
+     "4efllssh61",
+     "sop:confirmation_page"
+    ]
+   },
+   {
+    "q": "What should the ad creative look like for a book funnel?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:book_funnel",
+     "sop:book_funnel",
+     "sop:book_funnel",
+     "sop:direct_response_ad_creation",
+     "sop:direct_response_ad_creation"
+    ]
+   },
+   {
+    "q": "What videos should go on the booking confirmation page?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "38dh0v08n4",
+     "sop:confirmation_page",
+     "sop:confirmation_page",
+     "sop:confirmation_page",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version"
+    ]
+   },
+   {
+    "q": "How do I segment an email list instead of blasting everyone?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:emergency_revenue",
+     "sop:email_matrix",
+     "sop:emergency_revenue",
+     "sop:email_matrix",
+     "sop:email_matrix"
+    ]
+   },
+   {
+    "q": "What are the parts of a VSL script, in order?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:mastering_vsls",
+     "sop:copywriting_secrets",
+     "sop:advanced_language_patterns",
+     "sop:boron_letters",
+     "sop:tested_advertising_methods"
+    ]
+   },
+   {
+    "q": "What's the formula for writing a USP?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:usp_creation",
+     "sop:usp_creation",
+     "sop:copywriting_secrets",
+     "sop:copywriting_secrets",
+     "sop:copywriting_secrets"
+    ]
+   },
+   {
+    "q": "How long should a cold video pitch be and what should I show on screen?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:cold_video_pitch",
+     "sop:cold_video_pitch",
+     "sop:cold_video_pitch",
+     "buesqslwy9",
+     "sop:cuban_link"
+    ]
+   },
+   {
+    "q": "How should setters open a conversation with a new lead to raise response rates?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:show_rate_sales_guide",
+     "sop:show_rate_sales_guide",
+     "sop:email_matrix",
+     "sop:email_matrix",
+     "zzsycyarkw"
+    ]
+   },
+   {
+    "q": "How do I get warm introductions through people I already know?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sd4t8qm8yn",
+     "sop:confirmation_page",
+     "sop:forester",
+     "sop:forester",
+     "zzsycyarkw"
+    ]
+   },
+   {
+    "q": "What do I send to old open leads when I need cash fast?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:email_matrix",
+     "sop:email_matrix",
+     "sop:emergency_revenue",
+     "nceezp8cs9",
+     "sop:email_matrix"
+    ]
+   },
+   {
+    "q": "Which questions should an application form ask and which should it avoid?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:messaging_mastery",
+     "sop:messaging_mastery",
+     "sop:messaging_mastery",
+     "sop:hiring_a_players",
+     "sop:show_rate_sales_guide"
+    ]
+   },
+   {
+    "q": "How do I map the avatar's circumstances, problems and objections?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:messaging_mastery",
+     "sop:messaging_mastery",
+     "sop:messaging_mastery",
+     "sop:usp_creation",
+     "sop:usp_creation"
+    ]
+   },
+   {
+    "q": "How much credit line or cash do I need before scaling ad spend aggressively?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ad_scaling",
+     "sop:ad_scaling",
+     "sop:challenge_funnel",
+     "sop:ad_scaling",
+     "sop:challenge_funnel"
+    ]
+   },
+   {
+    "q": "What are content cycle bins in the Forester strategy?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:forester",
+     "sop:forester",
+     "sop:forester",
+     "sop:if_this_then_that",
+     "sop:if_this_then_that"
+    ]
+   },
+   {
+    "q": "Which words should I ban when using AI to write ad scripts?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ai_prompting_ad_scripts",
+     "sop:ai_prompting_ad_scripts",
+     "sop:ai_prompting_ad_scripts",
+     "6dq3y5u1oj",
+     "cfceu5s2ie"
+    ]
+   },
+   {
+    "q": "How do I write a hiring scorecard for an A-player?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "9kz5hou4m6",
+     "tk5140uyu9"
+    ]
+   },
+   {
+    "q": "What are the five points of the client retention star?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "esbupucpql",
+     "esbupucpql",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+    ]
+   },
+   {
+    "q": "How do awareness levels and market sophistication change the headline?",
+    "hit@3": false,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "iqh40dwkvy",
+     "iqh40dwkvy",
+     "9yrxycmzu5",
+     "sop:breakthrough_advertising",
+     "sop:usp_creation"
+    ]
+   },
+   {
+    "q": "What's the difference between a fat cat closer and a real sales person?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "9wlvrbobnq",
+     "9wlvrbobnq",
+     "9wlvrbobnq",
+     "t9cipmwswk",
+     "t9cipmwswk"
+    ]
+   },
+   {
+    "q": "How do I do a value-driven follow up instead of chasing?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "ixlivri7x1",
+     "ixlivri7x1",
+     "sop:cold_video_pitch",
+     "ixlivri7x1",
+     "sop:cold_video_pitch"
+    ]
+   },
+   {
+    "q": "What no-show rate is acceptable, and what opt-in rate should my webinar registration page get?",
+    "hit@3": false,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "mr0ygea9hg",
+     "sop:mastering_webinars",
+     "sop:if_this_then_that"
+    ]
+   },
+   {
+    "q": "How do I run a bottleneck analysis on my funnel, and how do I build the financial model?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": false,
+    "top": [
+     "cqjizpq7tm",
+     "nceezp8cs9",
+     "vllamdis19",
+     "vllamdis19",
+     "vllamdis19"
+    ]
+   }
+  ]
+ },
+ "hybrid_local": {
+  "mode": "hybrid_local",
+  "n": 32,
+  "hit@3": 0.812,
+  "hit@5": 0.844,
+  "hit@10": 0.969,
+  "seconds": 0.4,
+  "rows": [
+   {
+    "q": "How many impressions per lead should Hammer Them hit, and in what time window?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:hammer_them",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "sop:hammer_them",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "sop:hammer_them"
+    ]
+   },
+   {
+    "q": "How do I set the budget for each ad set in a Thunder Dome test?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "4efllssh61",
+     "30nal07mp3"
+    ]
+   },
+   {
+    "q": "Why does every Thunder Dome ad set exclude a 3-second video view audience?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "sop:thunderdome",
+     "30nal07mp3",
+     "30nal07mp3"
+    ]
+   },
+   {
+    "q": "What no-show rate on booked calls is acceptable?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": true,
+    "top": [
+     "sd4t8qm8yn",
+     "6dq3y5u1oj",
+     "sd4t8qm8yn",
+     "sd4t8qm8yn",
+     "37109ll7so"
+    ]
+   },
+   {
+    "q": "My CTR is below 2 percent, what should I change?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "sop:if_this_then_that",
+     "vllamdis19",
+     "sop:if_this_then_that",
+     "4efllssh61"
+    ]
+   },
+   {
+    "q": "How fast can I increase daily budget on automated bidding without breaking performance?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "8ovmnzgkhm",
+     "sop:if_this_then_that",
+     "e97a6x1ust",
+     "sop:ad_scaling"
+    ]
+   },
+   {
+    "q": "How cheap should video views be in a Venus Fly Trap campaign and what comes after?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:if_this_then_that",
+     "sop:if_this_then_that"
+    ]
+   },
+   {
+    "q": "How should creatives change after Meta's Andromeda update? Which hook categories should I use?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ad_diversification",
+     "sop:venus_fly_trap",
+     "sop:ad_diversification",
+     "sop:venus_fly_trap",
+     "sop:ad_diversification"
+    ]
+   },
+   {
+    "q": "What opt-in rate should a webinar registration page aim for?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": true,
+    "top": [
+     "sop:if_this_then_that",
+     "hq1iux85k9",
+     "buesqslwy9",
+     "buesqslwy9",
+     "buesqslwy9"
+    ]
+   },
+   {
+    "q": "Should I run webinars weekly or monthly?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "m5jf9zzo9r",
+     "28bli82xop"
+    ]
+   },
+   {
+    "q": "When does a challenge funnel make sense and what do I need in place first?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:challenge_funnel",
+     "sop:challenge_funnel",
+     "sop:confirmation_page",
+     "sop:challenge_funnel",
+     "sa6w7xe1m6"
+    ]
+   },
+   {
+    "q": "What should the ad creative look like for a book funnel?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:book_funnel",
+     "sop:book_funnel",
+     "sop:book_funnel",
+     "sop:direct_response_ad_creation",
+     "sop:direct_response_ad_creation"
+    ]
+   },
+   {
+    "q": "What videos should go on the booking confirmation page?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:confirmation_page",
+     "sop:confirmation_page",
+     "sop:confirmation_page",
+     "hq1iux85k9",
+     "hq1iux85k9"
+    ]
+   },
+   {
+    "q": "How do I segment an email list instead of blasting everyone?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": true,
+    "top": [
+     "sop:emergency_revenue",
+     "sop:emergency_revenue",
+     "sop:emergency_revenue",
+     "sop:tested_advertising_methods",
+     "38dh0v08n4"
+    ]
+   },
+   {
+    "q": "What are the parts of a VSL script, in order?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:mastering_vsls",
+     "sop:cashvertising",
+     "sop:boron_letters",
+     "mr0ygea9hg",
+     "sop:cashvertising"
+    ]
+   },
+   {
+    "q": "What's the formula for writing a USP?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:usp_creation",
+     "sop:usp_creation",
+     "sop:copywriting_secrets",
+     "sop:copywriting_secrets",
+     "sop:usp_creation"
+    ]
+   },
+   {
+    "q": "How long should a cold video pitch be and what should I show on screen?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:cold_video_pitch",
+     "sop:cold_video_pitch",
+     "sop:cold_video_pitch",
+     "l42mofzojo",
+     "l42mofzojo"
+    ]
+   },
+   {
+    "q": "How should setters open a conversation with a new lead to raise response rates?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:show_rate_sales_guide",
+     "sop:show_rate_sales_guide",
+     "sop:show_rate_sales_guide",
+     "sop:tested_advertising_methods",
+     "3covebw2fu"
+    ]
+   },
+   {
+    "q": "How do I get warm introductions through people I already know?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sd4t8qm8yn",
+     "sop:confirmation_page",
+     "sop:forester",
+     "sop:forester",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP"
+    ]
+   },
+   {
+    "q": "What do I send to old open leads when I need cash fast?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:emergency_revenue",
+     "sop:emergency_revenue",
+     "sop:emergency_revenue",
+     "sop:email_matrix",
+     "sop:email_matrix"
+    ]
+   },
+   {
+    "q": "Which questions should an application form ask and which should it avoid?",
+    "hit@3": false,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "be25jm4pcd",
+     "9sx5ncmpfy",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "cqjizpq7tm",
+     "sop:messaging_mastery"
+    ]
+   },
+   {
+    "q": "How do I map the avatar's circumstances, problems and objections?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:messaging_mastery",
+     "sop:messaging_mastery",
+     "sop:usp_creation",
+     "sop:messaging_mastery",
+     "sop:usp_creation"
+    ]
+   },
+   {
+    "q": "How much credit line or cash do I need before scaling ad spend aggressively?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ad_scaling",
+     "sop:ad_scaling",
+     "sop:ad_scaling",
+     "4efllssh61",
+     "sop:emergency_revenue"
+    ]
+   },
+   {
+    "q": "What are content cycle bins in the Forester strategy?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:forester",
+     "sop:forester",
+     "sop:forester",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_"
+    ]
+   },
+   {
+    "q": "Which words should I ban when using AI to write ad scripts?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:ai_prompting_ad_scripts",
+     "sop:ai_prompting_ad_scripts",
+     "sop:ai_prompting_ad_scripts",
+     "6dq3y5u1oj",
+     "cfceu5s2ie"
+    ]
+   },
+   {
+    "q": "How do I write a hiring scorecard for an A-player?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "mhmpbba4ju",
+     "ivdqaruji3"
+    ]
+   },
+   {
+    "q": "What are the five points of the client retention star?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "esbupucpql",
+     "esbupucpql",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "esbupucpql"
+    ]
+   },
+   {
+    "q": "How do awareness levels and market sophistication change the headline?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "iqh40dwkvy",
+     "iqh40dwkvy",
+     "sop:breakthrough_advertising",
+     "iqh40dwkvy",
+     "sop:breakthrough_advertising"
+    ]
+   },
+   {
+    "q": "What's the difference between a fat cat closer and a real sales person?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "9wlvrbobnq",
+     "9wlvrbobnq",
+     "9wlvrbobnq",
+     "t9cipmwswk",
+     "s8spow9xen"
+    ]
+   },
+   {
+    "q": "How do I do a value-driven follow up instead of chasing?",
+    "hit@3": true,
+    "hit@5": true,
+    "hit@10": true,
+    "top": [
+     "ixlivri7x1",
+     "ixlivri7x1",
+     "ixlivri7x1",
+     "sd4t8qm8yn",
+     "8ovmnzgkhm"
+    ]
+   },
+   {
+    "q": "What no-show rate is acceptable, and what opt-in rate should my webinar registration page get?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": false,
+    "top": [
+     "sd4t8qm8yn",
+     "sop:if_this_then_that",
+     "6dq3y5u1oj",
+     "hq1iux85k9",
+     "sd4t8qm8yn"
+    ]
+   },
+   {
+    "q": "How do I run a bottleneck analysis on my funnel, and how do I build the financial model?",
+    "hit@3": false,
+    "hit@5": false,
+    "hit@10": true,
+    "top": [
+     "vllamdis19",
+     "w36u8a19vo",
+     "vllamdis19",
+     "w36u8a19vo",
+     "vllamdis19"
+    ]
+   }
+  ]
+ }
+}

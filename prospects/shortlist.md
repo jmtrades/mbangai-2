@@ -1,226 +1,150 @@
-# Operator AI: Prospect Shortlist (18 named prospects)
+# Operator AI / GrowthOps: Prospect Shortlist v2 (13 kept)
 
-Compiled 17 Oct 2026 (UK time) from public web and X sources only. **No one has been contacted.**
-Excluded: everyone on `/workspace/prospects_creators.csv` (none overlap), Jeremy Haynes, and the programme Junior is already pitching.
-Dropped while researching: Amy Porterfield. She said in Sept 2026 that Digital Course Academy is retired and she has changed her business model ([source](https://www.amyporterfield.com/show-notes/77/)), so the fit is unclear.
+Revised 17 Oct 2026, ~13:45 UK (BST). Public web and X sources only. **No one has been contacted.** The previous version is backed up in `/workspace/operator-ai/backups/shortlist.20261017-132836.md`.
 
-**How to read this**
-- Third-party trackers (Socialpruf, CreatorDB, Zaver, Supadex and similar) supplied the audience figures, so they are approximate.
-- If a price comes from a review site rather than the brand's own page, it is marked *(reported)*.
-- **UNVERIFIED** means I could not confirm it from a primary or reliable source.
-- **Meta Ad Library:** the library pages can't be read automatically from here. Each prospect has a pre-filled Ad Library search link, and active ads are marked **UNVERIFIED** until someone checks that link by hand.
-- **Revenue:** not public for any prospect, except where a figure is quoted with its source.
-- The internal-notes sections and the dollar targets are **internal only, not client-facing**. Each target is an aim, not a guarantee, and none is a past result.
+**Who made the list:** established high-ticket info and coaching businesses that publicly show results (revenue signals, case studies, an active offer, a real audience).
+
+**Excluded:**
+- everyone in `/workspace/prospects_creators.csv` (none overlap);
+- Jeremy Haynes;
+- the programme Junior is already pitching.
+
+**Offer framing (internal):** we run their ads and/or webinars and add $50k–$100k a month on top of their current numbers. Every figure is a **target**, never a guarantee, and never a past result.
+
+**Outreach format (from Junior):** exactly one sentence, about money only.
+- It names the brand only.
+- It has no ask, no greeting, and no pricing, setup or fee wording.
+- All of these one-liners pass `operator_ai/guardrails.py` (0 flags). That check output is at the bottom.
+
+**How to read this:**
+- Audience figures come from third-party trackers, so they are approximate.
+- *(reported)* means a price comes from a review site, not the brand's own page.
+- **UNVERIFIED** means I couldn't confirm it.
+- Meta Ad Library pages can't be read automatically from here, so "active ads" is UNVERIFIED for every prospect. A pre-filled search link is given for each.
+- No prospect's revenue is public unless a figure is quoted with its source.
 
 ## Ranked table
 
-| # | Prospect / brand | What they sell (price if public) | Audience (platform, source) | Webinar / ads evidence | Why they fit Operator AI | Public contact path | Monthly target (internal) |
-|---|---|---|---|---|---|---|---|
-| 1 | Pace Morby (SubTo) | SubTo Accelerator: $9,800, or 4 × $2,450 ([buy.subto.com](https://buy.subto.com/)) | IG ~713K ([Zaver](https://zaver.one/creators/instagram/pacemorby)); YT ~296K ([YouTube](https://www.youtube.com/@PaceMorby?app=desktop)) | Live calls and community in the offer ([buy.subto.com](https://buy.subto.com/)); ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=SubTo)) | High-ticket, community-led, large student base needing coaching and accountability; sold through sales calls | IG @pacemorby; apply via [buy.subto.com](https://buy.subto.com/) | $49k (low-med) |
-| 2 | Taylor Welch (Traffic & Funnels) | High-ticket consulting; Client Kit reported from $9,800 ([Digital Triggers](https://digitaltriggers.io/traffic-and-funnels-review/)) | IG ~302K ([Zaver](https://zaver.one/creators/instagram/taylorawelch)) | Facebook ads and automated webinars (third-party description, UNVERIFIED) ([tscourses](https://tscourses.net/traffic-funnels-client-kit-fast-track-15187)); [Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Traffic%20and%20Funnels) | Already runs setters and closers (a sales-training arm) and a large client base; ~$1.5M/mo reported | IG @taylorawelch; [taylorawelch.com](https://taylorawelch.com/where-do-you-start/) | $45k (medium) |
-| 3 | Tanner Chidester (Elite CEOs) | Elite Mastermind, price not public ([official](https://tannerchidester.com/elite-mastermind/)); 1:1 reported >$10k ([review](https://maketimeonline.com/is-elite-ceos-a-scam)) | IG ~474K ([Supadex](https://supadex.co/expert/tanner-chidester)); X 6.7K (X API) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Tanner%20Chidester)) | Says 8,000+ clients ([eliteceos](https://eos.eliteceos.com/)) and "$141M+ in under 8 years" (X bio); coach-heavy delivery | X/IG @tannerchidester; [tannerchidester.com](https://tannerchidester.com/) | $40k (medium, self-reported basis) |
-| 4 | Cole Gordon (Closers.io / Remote Closing Academy) | RCA ~$8,400 *(reported)*; Closers.io B2B sales-team build, not public ([unemployable.com](https://unemployable.com/gordon/), [closers.io](https://closers.io/)) | IG ~531K ([Zaver](https://zaver.one/creators/instagram/colethomasgordon)); YT ~51K ([CreatorDB](https://creatordb.app/creatorstats/colethomasgordon/)) | Apply/book-call funnel ([unemployable.com](https://unemployable.com/gordon/)); ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Closers.io)) | The business is setters and closers; daily training and coaching of reps maps directly onto the Work Reviewer and Sales Agent | IG @colethomasgordon; [closers.io](https://closers.io/) | $42k (low) |
-| 5 | Iman Gadzhi (Consulting.com) | Tiered: Monetise, UpLevel, Quantum, Masterminds; prices not disclosed ([research pack](https://mariannejaen.com/research/iman-gadzhi)); past Monetise $1,995 ([fewerzeros](https://fewerzeros.com/worth-it/iman-gadzhi/)) | YT ~6.2M ([subsrank](https://subsrank.com/channel/UCQ4FNww3XoNgqIlkBqEAVCg)); IG ~3.1M ([Socialpruf](https://socialpruf.com/instagram/imangadzhi)) | Assessment-call funnel ([research pack](https://mariannejaen.com/research/iman-gadzhi)); ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Consulting.com)) | Huge audience, claims "$70M+ from digital products", and has used 1:1 success coaches before ([Educate page](https://educate-177451.webflow.io/)) | IG @imangadzhi; consulting.com assessment call (contact form UNVERIFIED) | $10k (low) |
-| 6 | Charlie Morgan (Imperium Academy) | Free Skool community; VIP $1,297–$3,500/yr ([checkthecourse](https://checkthecourse.com/communities/skool-academy), [VIP page](https://start.imperiumacquisition.com/vip-academy)) | Skool 79,991 members ([checkthecourse](https://checkthecourse.com/communities/skool-academy)); YT ~312–317K ([Social Blade](https://socialblade.com/youtube/handle/charliemofficial/realtime)) | Webinars/ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Imperium%20Academy)) | Huge free-to-paid funnel: qualification and nurture of tens of thousands of members is exactly the Sales Agent's job | [skool.com/academy](https://www.skool.com/academy/about); YT @charliemofficial; IG handle UNVERIFIED | $26k (low-med) |
-| 7 | Ravi Abuvala (Scaling With Systems) | Price not public; reported ~$6,800–$25,000, and the site asks applicants to be able to invest $10k ([official](https://www.scalingwithsystems.com/), [ScamRisk](https://www.scamrisk.com/scaling-with-systems-ravi-abuvala/)) | IG ~122K, YT ~107K ([Supadex](https://supadex.co/expert/ravi-abuvala)) | Free-training webinar, then call ([nobsimreviews](https://nobsimreviews.com/scaling-with-systems/)); [Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Scaling%20With%20Systems) (UNVERIFIED) | Webinar-to-call model plus 3,000+ clients reported ([Supadex](https://supadex.co/expert/ravi-abuvala)): every agent applies | IG @raviabuvala; [scalingwithsystems.com](https://www.scalingwithsystems.com/) | $34k (low) |
-| 8 | Sabri Suby (King Kong / Quantum Growth) | Quantum Growth ~$9,800 *(reported)* ([ippei](https://ippei.com/quantum-growth/)); agency retainers from $4k/mo ([Forbes AU](https://www.forbes.com.au/covers/entrepreneurs/shark-tank-sabri-suby-king-kong/)) | X ~10.4K (X API); IG UNVERIFIED | King Kong revenue $12.5M in 2020 ([B&T](https://www.bandt.com.au/king-kong-named-australias-fastest-growing-digital-marketing-agency/)); ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=King%20Kong)) | Direct-response agency plus coaching arm with a sales team; client fulfilment and owner command centre fit | X @sabrisuby; [kingkong.co](https://kingkong.co/about-us/) | $49k (low) |
-| 9 | Dan Lok (High Ticket Closer) | HTC 3.0 ~$6,997 *(reported)* ([ippei](https://ippei.com/high-ticket-closer-3-0/)) | YT ~4.89M ([influtrend](https://influtrend.com/youtube/danlok)); X ~54.3K (X API) | Webinars/ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=High%20Ticket%20Closer)) | Trains closers at scale; graded script and call reviews are the Work Reviewer's core use | X @danlok; [highticketcloser.com](https://highticketcloser.com/) | $35k (low) |
-| 10 | Jamil Damji (AstroFlipping) | $997 core ([checkout](https://www.astroflipping.com/dtc-checkout/)); Accelerator ~$5,800 *(reported)* ([realestatebees](https://realestatebees.com/course/astroflipping/)) | IG ~197K, YT ~71K ([Socialpruf](https://socialpruf.com/instagram/jdamji)) | 4,000+ members, free strategy session ([homepage](https://www.astroflipping.com/homepage/)); $47 challenge ([review](https://ibuyireview.com/astroflipping-review-updated-for-2022)); ads UNVERIFIED | Community plus booked strategy calls: lead qualification and student accountability | IG @jdamji; book a strategy session at [astroflipping.com](https://www.astroflipping.com/homepage/) | $29k (low) |
-| 11 | Billy Gene (Billy Gene Is Marketing) | AI Advertising Agency Accelerator: $6,500, or 36 × $275 ([official](https://www.learnfrombilly.com/accelerator-ai-marketing)) | IG ~247K, YT ~86.5K ([Supadex](https://supadex.co/expert/billy-gene)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Billy%20Gene)) | 16-week cohort with mentorship: coaching, review and accountability | IG @billygeneismarketing; [learnfrombilly.com](https://www.learnfrombilly.com/accelerator-ai-marketing) | $32k (low) |
-| 12 | Tom Ferry (Ferry International) | Core $749/mo; Elite $1,299/mo; teams $2,999–$4,999/mo ([plans](https://www.tomferry.com/real-estate-coaching/plans/)) | YT ~580K ([CreatorDB](https://creatordb.app/creatorstats/tomferry/)); X ~81.8K (X API) | 28,338 agents have joined coaching; 200+ coaches ([official](https://www.tomferry.com/real-estate-coaching/)) | Coach-led recurring model at scale: check-ins, at-risk flags and a coach co-pilot | X @tomferry; [tomferry.com](https://www.tomferry.com/real-estate-coaching/) | $42k ACV booked (low) |
-| 13 | Kim Walsh Phillips (Powerful Professionals) | Coaching Club $497/mo or $4,997/yr ([official](https://www.powerfulprofessionalscoaching.com/businesscoaching)) | Says 32 to 11,000+ clients in a year; Inc. 5000 #475 ([Simon & Schuster](https://www.simonandschuster.com/authors/Kim-Walsh-Phillips/265271482)); IG UNVERIFIED | Ads to free webinar to workshop to coaching ([podcast](https://thinktyler.com/podcast_episode/business-growth-kim-walsh-phillips/)) | Webinar-driven, high-volume membership: retention and onboarding agents | [powerfulprofessionalscoaching.com](https://www.powerfulprofessionalscoaching.com/businesscoaching); handles UNVERIFIED | $25k (low) |
-| 14 | Rachel Rodgers (Hello Seven) | The Club $97/mo; VIP $4,995/yr ([official](https://helloseven.co/newclub-waitlist/)) | IG ~206K ([instme](https://instme.com/profile/rachrodgersesq)) | Paid challenge, $95/$295/$595 tiers; "$10 million in annual revenue" ([official](https://helloseven.co/bfclub/)) | Membership plus certified coaches: Student Coach, accountability, churn flags | IG @rachrodgersesq; [helloseven.co](https://helloseven.co/newclub-waitlist/) | $25k (medium) |
-| 15 | Myron Golden (Make More Offers) | Challenge $97/$297, Platinum $500 ([FAQ](https://myrongoldencoaching.com/faq), [GlobeNewswire](https://www.globenewswire.com/news-release/2025/06/09/3095745/0/en/Make-More-Offers-Challenge-Delivers-Business-Clarity-and-Sales-Strategy.html)); high-ticket tiers not public | YT ~1.44M, IG ~1.23M ([CreatorDB](https://creatordb.app/creatorstats/myrongolden/), [Viralist](https://viralist.ai/instagram/creators/myrongolden)) | 5-day live challenge; "10,000+ entrepreneurs" ([official](https://myrongoldencoaching.com/)) | Challenge-to-high-ticket ascension at volume: lead scoring and follow-up | [myrongoldencoaching.com](https://myrongoldencoaching.com/); IG @myrongolden | $20k (low) |
-| 16 | Dan Henry (GetClients.com) | $97 webinar workshop; done-for-you and consulting by application ([official](https://getclients.com/mdw), [offers](https://getclients.com/offers)) | IG ~284K, YT ~81–89K ([CreatorDB](https://creatordb.app/creatorstats/danhenry/)) | Claims "$32 million in webinar sales" ([events](https://events.getclients.com/)) | Webinar-native; Work Reviewer for scripts and VSLs; Sales Agent for DFY applicants | IG @danhenry; book a call at [getclients.com](https://getclients.com/dfywebinar) | $8k (low) |
-| 17 | Stu McLaren (Membership.io / TME) | The Membership Experience $2,499 or $297/mo × 12 ([official](https://membership.io/alumni)) | IG ~81K ([Viralist](https://viralist.ai/instagram/creators/stumclaren)); X ~9.2K (X API) | Summit-led launches ([official](https://membership.io/summit-plan)); 12,000+ served ([blog](https://membership.io/blog/course-membership-platform)) | Cohort sprints, 30/60/90 roadmaps and success guides: Onboarding and accountability agents | X @StuMcLaren; [membership.io](https://membership.io/alumni) | $12k (low) |
-| 18 | Mastermind.com (co-founded by Dean Graziosi) | Membership and annual intensive; prices not public ([official](https://mastermind.com/)) | 100,000+ members ([official](https://mastermind.com/)); X ~54.8K (X API, @deangraziosi) | Free webcast funnel ([2020 page](https://www.erickbb.com/knowledge-business-blueprint)); current webinar UNVERIFIED | Already sells a "24/7 AI Success Coach", so the pitch is about action across agents rather than chat | X @deangraziosi; [mastermind.com](https://mastermind.com/) | UNVERIFIED (no public price) |
+| # | Brand (operator) | Offer (public price) | Proof of results (source) | Audience (source) | Ads / webinar evidence | Lever | Target (internal) | Public contact path |
+|---|---|---|---|---|---|---|---|---|
+| 1 | SubTo (Pace Morby) | Accelerator $9,800 or 4 × $2,450 ([official](https://buy.subto.com/)) | Published deal breakdowns from his own deals, e.g. $3k a month subject-to Airbnb ([subto.com](https://www.subto.com/post/how-i-m-making-3k-a-month-on-a-subject-to-airbnb)); $20k a month cashflow in 4 months ([Disruptors](https://disruptors.com/episodes/pace-morby-shares-how-his-team-gets-dollar20kmo-cashflow-in-under-4-mo-using-sub-2)). Standardised student results UNVERIFIED | IG ~713K ([Zaver](https://zaver.one/creators/instagram/pacemorby)); YT ~296K ([YouTube](https://www.youtube.com/@PaceMorby?app=desktop)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=SubTo)) | ads | **$75k** | IG @pacemorby; [buy.subto.com](https://buy.subto.com/) |
+| 2 | Wealthy Investor (Ryan Pineda) | All Star: $11,500 for 6 months, then $2,500 a month ([official checkout](https://cashflow2o.com/program-checkout)); Rookie $1,000 a month ([official](https://www.wealthyinvestor.com/coaching)) | "Thousands of students", "tens of millions" in revenue, named student deals ([wealthyinvestor.com](https://wealthyinvestor.com/)) | IG ~477K ([instme](https://instme.com/profile/ryanpineda)); YT ~425K ([Social Blade](https://socialblade.com/youtube/handle/ryanpineda)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Wealthy%20Investor)) | ads | **$90k** | IG @ryanpineda; [wealthyinvestor.com/coaching](https://www.wealthyinvestor.com/coaching) |
+| 3 | 10X Business Coach (Grant Cardone) | Certification $27,500, listed down from $100,000 ([official store](https://store.grantcardone.com/products/10x-business-coach-program)) | 538 licensed coaches in 58 countries ([10X Alliance](https://10xallianceprogram.com/about/)); "$4.09M paid to coaches" ([10xbusinesscoach.com](https://10xbusinesscoach.com/)) | IG ~5.25M ([Socialpruf](https://socialpruf.com/instagram/grantcardone)); YT ~3.14M ([Social Blade](https://socialblade.com/youtube/handle/grantcardone)) | Recurring free live webinars, e.g. 25 Aug 2026 ([event page](https://grantcardone.com/events/10x-business-coach-live-webinar-20260825/)) | webinars | **$100k** (cap) | IG @grantcardone; [grantcardone.com events](https://grantcardone.com/events/10x-business-coach-live-webinar-20260825/) |
+| 4 | Elite CEOs (Tanner Chidester) | Elite Mastermind, price not public ([official](https://tannerchidester.com/elite-mastermind/)); 1:1 reported >$10k ([review](https://maketimeonline.com/is-elite-ceos-a-scam)) | "$141M+ in under 8 years" (X bio, self-reported); 8,000+ clients ([eliteceos](https://eos.eliteceos.com/)) | IG ~474K ([Supadex](https://supadex.co/expert/tanner-chidester)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Elite%20CEOs)) | ads | **$80k** | X/IG @tannerchidester; [tannerchidester.com](https://tannerchidester.com/) |
+| 5 | Traffic & Funnels (Taylor Welch) | Client Kit from $9,800 *(reported)* ([Digital Triggers](https://digitaltriggers.io/traffic-and-funnels-review/)) | ~$1.5M a month (third-party, 2025, UNVERIFIED) ([scaletosale](https://scaletosaleconsulting.com/post/taylor-welch-scale-traffic-and-funnels-highlevel)); $25M a year said in a 2021 video ([YouTube](https://www.youtube.com/watch?v=O_dbCy0DDag)) | IG ~302K ([Zaver](https://zaver.one/creators/instagram/taylorawelch)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Traffic%20and%20Funnels)) | ads | **$75k** | IG @taylorawelch; [taylorawelch.com](https://taylorawelch.com/where-do-you-start/) |
+| 6 | Closers.io (Cole Gordon) | Remote Closing Academy ~$8,400 *(reported)* ([unemployable.com](https://unemployable.com/gordon/)) | Built a sales team doing "$2.5M/month" ([Beyond a Million](https://beyondamillion.com/audio/22-2-5m-month-teaching-strategic-sales-systems-with-cole-gordon/)); "$30M per year sales team" ([EOFire](https://www.eofire.com/podcast/colethomasgordon/)); [case studies](https://closers.io/case-studies/) | IG ~531K ([Zaver](https://zaver.one/creators/instagram/colethomasgordon)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Closers.io)) | ads | **$65k** | IG @colethomasgordon; [closers.io](https://closers.io/) |
+| 7 | Warrior Program (Rod Khleif) | 2-year mentorship, ~$12k–$20k *(reported)* ([Reddit 2024](https://www.reddit.com/r/CommercialRealEstate/comments/1demgu4/rod_khleifs_warrior_program_and_how_much_is_it/), [Reddit 2023](https://www.reddit.com/r/realestateinvesting/comments/16twbwq/rod_khleifs_warriors_coaching/)); courses $1,495–$2,495 ([official](https://rodkhleif.com/courses/)) | 343+ documented student deal case studies, $1.8B+ deal volume ([Warrior Wins](https://rodkhleif.com/warriorwins/)); "305,000+ units owned by students as of 07/2026" ([official](https://rodkhleif.com/courses/)) | IG ~182K, YT ~33.6K ([CreatorDB](https://creatordb.app/creatorstats/rod-khleif/)) | Bootcamp entry funnel ([rodkhleif.com](https://rodkhleif.com/)); ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Rod%20Khleif)) | ads | **$60k** | [rodkhleif.com](https://rodkhleif.com/); IG handle UNVERIFIED |
+| 8 | Business Mastery (Tony Robbins) | $10,995 ([official](https://tr.tonyrobbins.com/business-mastery-now)); Platinum Partnership $85k ([terms](https://www.tonyrobbins.com/terms/platinum-partnership-program-at-event)) | Long-running flagship event; next one 13–17 Jan 2027 ([official](https://www.tonyrobbins.com/events/business-mastery)). Specific client case studies UNVERIFIED | IG ~8.4M ([HypeAuditor](https://hypeauditor.com/instagram/tonyrobbins/)); YT ~2.76M ([vidIQ](https://vidiq.com/youtube-stats/channel/@tonyrobbinslive/)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Business%20Mastery)) | ads | **$100k** (cap) | IG @tonyrobbins; [tonyrobbins.com events](https://www.tonyrobbins.com/events/business-mastery) |
+| 9 | Ferry International (Tom Ferry) | Core $749 a month or $8,388 a year; Elite $1,299 a month ([official](https://www.tomferry.com/real-estate-coaching/plans/)) | 28,338 agents have joined coaching; 200+ coaches ([official](https://www.tomferry.com/real-estate-coaching/)); "1,000+ 5 star reviews" (X bio) | YT ~580K ([CreatorDB](https://creatordb.app/creatorstats/tomferry/)); X 81.8K (X API) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Tom%20Ferry)) | ads | **$65k** (annual contract value) | X @tomferry; [tomferry.com](https://www.tomferry.com/real-estate-coaching/) |
+| 10 | The Strait Path (Kris Krohn) | Partner tiers $7,997 / $14,400 / $20,800 ([official](https://www.joinkrislive.com/partner-depositv1)) | Student outcomes on own site ([kriskrohn.com](https://www.kriskrohn.com/retire-now-web-a)); "1,700+ active partners", "17,000 homes" ([Kronos](https://www.kronosfund.com/)), self-reported | YT ~1.12M ([vidIQ](https://vidiq.com/youtube-stats/channel/@kriskrohn/)); IG ~632K ([Zaver](https://zaver.one/creators/instagram/kriskrohn)) | Paid training events, e.g. $19.95 ([official](https://www.joinkrislive.com/boomv1)); 2026 convention ([official](https://www.joinkrislive.com/convention-2026)) | webinars | **$85k** | IG @kriskrohn; [joinkrislive.com](https://www.joinkrislive.com/convention-2026) |
+| 11 | The Futur (Chris Do) | Pro Group $5,000 a year or $1,500 a quarter ([official](http://thefutur.com/pro-group)) | "$80M combined gross billings" design business; 7-figure second business "growing over 300%" ([LinkedIn](https://www.linkedin.com/posts/thechrisdo_its-all-about-lead-generation-want-more-activity-7154256586071330816-rgxT)), self-reported | YT ~2.82M ([Social Blade](https://socialblade.com/youtube/handle/thefutur)); IG ~1.03M ([CreatorDB](https://creatordb.app/creatorstats/thechrisdo/)) | Webinar/workshop funnel ([LinkedIn](https://www.linkedin.com/posts/thechrisdo_coaching-consulting-businessgrowth-activity-7288620332167413761-WjDs)) | webinars | **$55k** | IG @thechrisdo; [thefutur.com/become-a-sponsor](https://thefutur.com/become-a-sponsor) |
+| 12 | Sell It (Ryan Serhant) | PRO coaching $1,499 a month; membership $89 a month ([official](https://sellit.com/pro), [pricing](https://sellit.com/pricing)) | 49,000+ agent community ([official](https://sellit.com/pricing)) | IG ~3.4M ([Socialpruf](https://socialpruf.com/instagram/ryanserhant)); YT ~1.5M ([CreatorDB](https://creatordb.app/creatorstats/ryanserhant/)) | Ads UNVERIFIED ([Ad Library](https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=ALL&q=Sell%20It%20Serhant)) | ads | **$95k** (low confidence) | IG @ryanserhant; [sellit.com/pro](https://sellit.com/pro) |
+| 13 | Scaling With Systems (Ravi Abuvala) | Not public; the site asks applicants to be able to invest $10k ([official](https://www.scalingwithsystems.com/)) | 3,000+ clients (third-party, UNVERIFIED) ([Supadex](https://supadex.co/expert/ravi-abuvala)) | IG ~122K, YT ~107K ([Supadex](https://supadex.co/expert/ravi-abuvala)) | Free-training webinar, then a call ([review](https://nobsimreviews.com/scaling-with-systems/)) | webinars | **$50k** (at the floor) | IG @raviabuvala; [scalingwithsystems.com](https://www.scalingwithsystems.com/) |
 
 ---
 
 ## Target model (internal, not client-facing)
 
-Two methods, used in this order:
+**Lever:** extra registrants or leads each month from ads and/or webinars that we run. Volume is tied to their largest public audience:
+- 1M or more → **4,000**
+- 250K to 1M → **3,000**
+- under 250K → **2,000**
 
-- **Method A (revenue-based):** used where a public revenue figure exists.
-  - Target = **3%** of estimated monthly revenue, made up of:
-    - +1.5% from speed-to-lead and no-show/unfollowed-lead recovery;
-    - +0.5% from better setter qualification and routing;
-    - +1.0% from retention and refund/chargeback reduction.
-  - These lifts were picked to be conservative. They are assumptions, not industry-proven numbers.
-- **Method B (unit-based, used when revenue isn't public):**
-  - Target = **5 extra enrolments a month** at the public or reported price, recovered from applicants who were never followed up or who missed their call.
-  - Confidence is LOW, because volume isn't public.
+**Conservative funnel (these are assumptions, not benchmarks):**
+- 30% of registrants show up;
+- 8% of attendees book a call;
+- 60% of booked calls show;
+- 20% of calls close.
 
-Every figure is rounded down. Each one is a target we're aiming to add, not a guarantee and not a past result.
+That works out to **0.288% of registrants becoming a sale**.
+
+**Figure:**
+- sales are rounded **down** to a whole number, then multiplied by the **lowest** public or reported ticket;
+- the result is rounded **down** to the nearest $5k and capped at $100k;
+- recurring offers use contract value (stated per prospect).
+
+**Below $50k:** the prospect is dropped, not forced up.
+
+**Ad spend this implies:** at a $15–$25 cost per registrant (assumption, UNVERIFIED), about $30k–$100k a month of their own media. That is not modelled as our offer and does not appear in any copy.
 
 ## Per-prospect notes
 
-### 1. SubTo (Pace Morby)
-- Fit: $9,800 programme sold on calls, a big community, and live calls to run. Our seven agents map directly onto that.
-- **Internal notes, not client-facing:** Method B: 5 × $9,800 = $49,000/mo. Assumes SubTo still has unfollowed applicants and no-shows (UNVERIFIED). A third-party bio says 3,500+ students trained, but the source is weak, so it is UNVERIFIED.
-- **Opener:** "We're going to add $49k/month to SubTo." / "That's five more Accelerator enrolments a month, from applicants who never got a follow-up or missed their call."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $49k/month to SubTo.
-  > That's five more Accelerator enrolments a month, from applicants who never got a follow-up or missed their call.
-  > Our sales agent works that list daily: scores each applicant, drafts the follow-up, rebooks the call. Your team approves every message.
-  > Want the 3-minute breakdown?
+### 1. SubTo
+- **Internal notes, not client-facing:** 3,000 × 0.288% = 8.64 → 8 sales × $9,800 = $78,400 → **$75k**. Lever: ads into the Accelerator call funnel. Assumes their call funnel can absorb about 40 more booked calls a month (UNVERIFIED).
+- **Outreach (one sentence):** We're going to add $75k a month through SubTo's ads.
 
-### 2. Traffic & Funnels (Taylor Welch)
-- Fit: an existing sales-training arm (Inbound Closer) and many consulting clients.
-- **Internal notes, not client-facing:** Method A: ~$1.5M/mo (third-party 2025 report, UNVERIFIED) × 3% = $45,000/mo. Cross-check with Method B: 5 × $9,800 = $49k. Using the lower figure.
-- **Opener:** "We're going to add $45k/month to Traffic & Funnels." / "That's 3% of your monthly volume, from faster lead follow-up, cleaner setter routing and fewer refunds."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $45k/month to Traffic & Funnels.
-  > That's 3% of your monthly volume, from faster lead follow-up, cleaner setter routing and fewer refunds.
-  > Same traffic. The agents handle speed-to-lead, routing and at-risk clients, and your team approves every send.
-  > Want the model with your numbers?
+### 2. Wealthy Investor
+- **Internal notes, not client-facing:** 3,000 × 0.288% → 8 × $11,500 (official 6-month All Star upfront) = $92,000 → **$90k**. The ongoing $2,500 a month after month 6 is not counted.
+- **Outreach:** We're going to add $90k a month through Wealthy Investor's ads.
 
-### 3. Elite CEOs (Tanner Chidester)
-- **Internal notes, not client-facing:** Method A: "$141M+ in under 8 years" (self-reported on X) works out to ~$1.47M/mo average × 3% = $44k, rounded down to $40k. The current run-rate is UNVERIFIED.
-- **Opener:** "We're going to add $40k/month to Elite CEOs." / "That's 3% of what $141M+ in under 8 years averages a month, from lead follow-up, routing and client retention."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $40k/month to Elite CEOs.
-  > That's 3% of what $141M+ in under 8 years averages a month, from lead follow-up, routing and client retention.
-  > Your coaches stay on coaching. The agents run check-ins, flag at-risk clients and chase stalled leads, with every message approved first.
-  > Want the 3-minute breakdown?
+### 3. 10X Business Coach
+- **Internal notes, not client-facing:** 4,000 × 0.288% → 11 × $27,500 = $302,500, capped at **$100k**. Even at a quarter of the funnel assumptions it stays above $50k. Lever: registrants for the recurring free live webinars.
+- **Outreach:** We're going to add $100k a month to 10X Business Coach's webinars.
 
-### 4. Closers.io / Remote Closing Academy (Cole Gordon)
-- **Internal notes, not client-facing:** Method B: 5 × $8,400 (reported) = $42,000/mo. LOW confidence: the price varies and the volume isn't public.
-- **Opener:** "We're going to add $42k/month to Closers.io." / "That's five more Remote Closing Academy enrolments a month, from applicants who stalled before or after their call."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $42k/month to Closers.io.
-  > That's five more Remote Closing Academy enrolments a month, from applicants who stalled before or after their call.
-  > One agent rescores and re-engages them. Another scores every rep's calls against your own playbook.
-  > Want to see it run on a fictional demo pipeline?
+### 4. Elite CEOs
+- **Internal notes, not client-facing:** 3,000 × 0.288% → 8 × $10,000 (reported 1:1 floor) = **$80k**. Price UNVERIFIED (not on the official page).
+- **Outreach:** We're going to add $80k a month through Elite CEOs' ads.
 
-### 5. Consulting.com (Iman Gadzhi)
-- **Internal notes, not client-facing:** Method B: 5 × $1,995 (past Monetise price) = $9,975, rounded down to $10k/mo. LOW: current tier prices aren't disclosed, and the timeframe for the $70M claim isn't stated, so Method A can't be used. The real upside is probably far larger, but it can't be defended from public data.
-- **Opener:** "We're going to add $10k/month to Consulting.com. That's the floor." / "Five more Monetise-level enrolments a month, from assessment-call leads already sitting in your pipeline."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $10k/month to Consulting.com. That's the floor.
-  > Five more Monetise-level enrolments a month, from assessment-call leads already sitting in your pipeline.
-  > The sales agent qualifies, follows up and rebooks them, and nothing goes out without your team's approval.
-  > Want the breakdown?
+### 5. Traffic & Funnels
+- **Internal notes, not client-facing:** 3,000 × 0.288% → 8 × $9,800 (reported) = $78,400 → **$75k**. Cross-check: 5% of the reported ~$1.5M a month = $75k. Both are UNVERIFIED inputs.
+- **Outreach:** We're going to add $75k a month through Traffic & Funnels' ads.
 
-### 6. Imperium Academy (Charlie Morgan)
-- **Internal notes, not client-facing:** 79,991 free members × 0.025% moving to VIP each month = 20 × $1,297 = $25,940, rounded down to $26k/mo. Assumes the $1,297 VIP price still applies (UNVERIFIED).
-- **Opener:** "We're going to add $26k/month to Imperium Academy." / "That's 20 of your 79,991 Skool members a month moving up to VIP. One in four thousand."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $26k/month to Imperium Academy.
-  > That's 20 of your 79,991 Skool members a month moving up to VIP. One in four thousand.
-  > The agents score member activity, find who's ready, and draft the invite for your team to approve.
-  > Want the model?
+### 6. Closers.io
+- **Internal notes, not client-facing:** 3,000 × 0.288% → 8 × $8,400 (reported) = $67,200 → **$65k**.
+- **Outreach:** We're going to add $65k a month through Closers.io's ads.
 
-### 7. Scaling With Systems (Ravi Abuvala)
-- **Internal notes, not client-facing:** Method B: 5 × $6,800 (low end of the reported range) = $34,000/mo. LOW.
-- **Opener:** "We're going to add $34k/month to Scaling With Systems." / "That's five more enrolments a month, from free-training attendees who watched and never booked."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $34k/month to Scaling With Systems.
-  > That's five more enrolments a month, from free-training attendees who watched and never booked.
-  > A 10-day setter desk works that list after every training. Every message is approved before it goes.
-  > Want the 3-minute breakdown?
+### 7. Warrior Program
+- **Internal notes, not client-facing:** 2,000 × 0.288% → 5 × $12,000 (low reported) = **$60k**. Price UNVERIFIED (Reddit reports, 2023–24).
+- **Outreach:** We're going to add $60k a month through the Warrior Program's ads.
 
-### 8. King Kong / Quantum Growth (Sabri Suby)
-- **Internal notes, not client-facing:** Method B: 5 × $9,800 (reported Quantum Growth price) = $49,000/mo. LOW. The agency side ($4k+/mo retainers) is not modelled.
-- **Opener:** "We're going to add $49k/month to Quantum Growth." / "That's five more enrolments a month, from leads that came in and never got a fast, qualified reply."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $49k/month to Quantum Growth.
-  > That's five more enrolments a month, from leads that came in and never got a fast, qualified reply.
-  > The sales agent answers in minutes, scores fit and books the call. Your team approves every send.
-  > Want the model with your numbers?
+### 8. Business Mastery
+- **Internal notes, not client-facing:** 4,000 × 0.288% → 11 × $10,995 = $120,945, capped at **$100k**. The event is periodic, so the monthly figure averages a launch window (UNVERIFIED cadence).
+- **Outreach:** We're going to add $100k a month through Business Mastery's ads.
 
-### 9. High Ticket Closer (Dan Lok)
-- **Internal notes, not client-facing:** Method B: 5 × $6,997 (reported) = $34,985, rounded down to $35k/mo. LOW.
-- **Opener:** "We're going to add $35k/month to High Ticket Closer." / "That's five more enrolments a month, from applicants who went quiet before they ever got on a call."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $35k/month to High Ticket Closer.
-  > That's five more enrolments a month, from applicants who went quiet before they ever got on a call.
-  > One agent re-engages them. Another reviews student scripts in minutes against your own rules.
-  > Want to see both run on a fictional demo cohort?
+### 9. Ferry International
+- **Internal notes, not client-facing:** 3,000 × 0.288% → 8 Core annual plans × $8,388 = $67,104 → **$65k** in annual contract value booked a month. In cash per month that is lower if members pay monthly.
+- **Outreach:** We're going to add $65k a month through Ferry International's ads.
 
-### 10. AstroFlipping (Jamil Damji)
-- **Internal notes, not client-facing:** Method B: 5 × $5,800 (reported Accelerator price) = $29,000/mo. LOW.
-- **Opener:** "We're going to add $29k/month to AstroFlipping." / "That's five more Accelerator upgrades a month, from your 4,000+ members and the strategy sessions that don't show."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $29k/month to AstroFlipping.
-  > That's five more Accelerator upgrades a month, from your 4,000+ members and the strategy sessions that don't show.
-  > The agents confirm and rebook sessions, flag members going quiet and draft every follow-up for approval.
-  > Want the breakdown?
+### 10. The Strait Path
+- **Internal notes, not client-facing:** 4,000 × 0.288% → 11 × $7,997 (lowest partner tier) = $87,967 → **$85k**. Lever: registrants for paid training events. Results are self-reported.
+- **Outreach:** We're going to add $85k a month to The Strait Path's webinars.
 
-### 11. Billy Gene Is Marketing
-- **Internal notes, not client-facing:** Method B: 5 × $6,500 (official upfront price) = $32,500, rounded down to $32k/mo. LOW on volume.
-- **Opener:** "We're going to add $32k/month to the AI Advertising Agency Accelerator." / "That's five more enrolments a month, from leads and applicants already in your funnel who never got followed up."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $32k/month to the AI Advertising Agency Accelerator.
-  > That's five more enrolments a month, from leads and applicants already in your funnel who never got followed up.
-  > Same funnel. The sales agent scores, follows up and books them, and every message waits for your approval.
-  > Want the 3-minute breakdown?
+### 11. The Futur
+- **Internal notes, not client-facing:** 4,000 × 0.288% → 11 × $5,000 (annual Pro) = **$55k**. Note: they already have their own AI teaching assistant (DoBot).
+- **Outreach:** We're going to add $55k a month to The Futur's webinars.
 
-### 12. Tom Ferry Coaching
-- **Internal notes, not client-facing:** Method B (recurring): 5 extra Core sign-ups/mo × $8,388/yr = $41,940, rounded down to $42k a month in annual contract value booked. Active member count isn't public, so retention upside isn't modelled. LOW.
-- **Opener:** "We're going to add $42k/month in new coaching contracts to Ferry International." / "That's five more Core sign-ups a month, from agents who enquired and were never chased."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $42k/month in new coaching contracts to Ferry International.
-  > That's five more Core sign-ups a month, from agents who enquired and were never chased.
-  > Your 200+ coaches keep coaching. The agents handle follow-up and check-ins, and flag at-risk members.
-  > Want the model?
+### 12. Sell It
+- **Internal notes, not client-facing:** 4,000 × 0.288% → 11 × $1,499 a month × 6 months of assumed retention (UNVERIFIED) = $98,934 → **$95k**. LOW confidence: at 3 months' retention it would be $49k, below the floor. Confirm retention or commitment terms before using.
+- **Outreach:** We're going to add $95k a month through Sell It's ads.
 
-### 13. Powerful Professionals (Kim Walsh Phillips)
-- **Internal notes, not client-facing:** Method B: 5 × $4,997/yr club = $24,985, rounded down to $25k/mo. LOW.
-- **Opener:** "We're going to add $25k/month to Powerful Professionals." / "That's five more annual Coaching Club members a month, from webinar and workshop attendees who didn't join."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $25k/month to Powerful Professionals.
-  > That's five more annual Coaching Club members a month, from webinar and workshop attendees who didn't join.
-  > The sales agent works that list after every event and drafts each follow-up for your team to approve.
-  > Want the breakdown?
-
-### 14. Hello Seven (Rachel Rodgers)
-- **Internal notes, not client-facing:** Method A: "$10 million in annual revenue" (own page) = $833k/mo × 3% = $25,000/mo. MEDIUM, because the run-rate claim's date isn't given.
-- **Opener:** "We're going to add $25k/month to Hello Seven." / "That's 3% of your $10M a year, from faster onboarding, fewer Club cancellations and tighter lead follow-up."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $25k/month to Hello Seven.
-  > That's 3% of your $10M a year, from faster onboarding, fewer Club cancellations and tighter lead follow-up.
-  > The agents onboard new members, flag who's about to cancel, and draft every message for approval.
-  > Want the model with your numbers?
-
-### 15. Make More Offers (Myron Golden)
-- **Internal notes, not client-facing:** 10,000+ challenge attendees (cumulative claim) × 1% extra VIP upgrades × $200 price gap ($297 − $97) = $20,000. Assumes about one challenge a month (UNVERIFIED). High-ticket ascension isn't modelled because the price isn't public. LOW.
-- **Opener:** "We're going to add $20k/month to Make More Offers. That's the floor." / "One in a hundred more challenge attendees moving up to the $297 tier, before any high-ticket deal."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $20k/month to Make More Offers. That's the floor.
-  > One in a hundred more challenge attendees moving up to the $297 tier, before any high-ticket deal.
-  > The agents score attendees live and draft the upgrade follow-up for your team to approve.
-  > Want the breakdown?
-
-### 16. GetClients.com (Dan Henry)
-- **Internal notes, not client-facing:** Method A: "$32M in webinar sales" ÷ ~10 years (his "ten years" of selling from presentations) ≈ $267k/mo × 3% = $8,000/mo. LOW: this is a lifetime claim, not the current run-rate.
-- **Opener:** "We're going to add $8k/month to GetClients.com, conservatively." / "That's 3% of your average monthly webinar sales, from done-for-you applicants who stalled."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $8k/month to GetClients.com, conservatively.
-  > That's 3% of your average monthly webinar sales, from done-for-you applicants who stalled.
-  > One agent qualifies and rebooks them. Another reviews webinar scripts and VSLs against your own rules.
-  > Want to see it on a fictional demo pipeline?
-
-### 17. Membership.io / The Membership Experience (Stu McLaren)
-- **Internal notes, not client-facing:** Method B: 5 × $2,499 = $12,495, rounded down to $12k/mo. LOW: sales are launch-seasonal.
-- **Opener:** "We're going to add $12k/month to The Membership Experience." / "That's five more enrolments a month, from summit attendees and waitlist leads who didn't convert."
-- **Cold DM (draft, not sent, needs approval):**
-  > We're going to add $12k/month to The Membership Experience.
-  > That's five more enrolments a month, from summit attendees and waitlist leads who didn't convert.
-  > The agents follow up between launches and keep every cohort member on their 30/60/90 roadmap.
-  > Want the breakdown?
-
-### 18. Mastermind.com
-- **Internal notes, not client-facing:** UNVERIFIED. With no public price there is no defensible number. Revisit once a price or run-rate is found. Note: they already sell an AI Success Coach.
-- **Opener (DO NOT USE until a sourced figure exists):** "We're going to add [$X, UNVERIFIED]/month to Mastermind.com." / "[Lever TBD: no public run-rate or programme figure yet.]"
-- **Cold DM (draft, not sent, needs approval) (DO NOT USE until a sourced figure exists):**
-  > We're going to add [$X, UNVERIFIED]/month to Mastermind.com.
-  > [Lever TBD: no public run-rate or programme figure yet.]
-  > You already have an AI coach that chats. These agents do the work: follow-up, check-ins, at-risk flags, every send approved.
-  > Want to see the difference?
+### 13. Scaling With Systems
+- **Internal notes, not client-facing:** 2,000 × 0.288% → 5 × $10,000 (the site's ability-to-invest threshold, used as the ticket floor) = **$50k**. This is exactly at the floor, so it is FLAGGED: the lowest priority to contact.
+- **Outreach:** We're going to add $50k a month to Scaling With Systems' webinars.
 
 ---
 
-*Style:* the openers and cold DMs were rewritten on 17 Oct 2026 using the rules in `research/haynes_pitch_style.md`. Line 1 is the existing target and line 2 is the lever from the maths. The figures and maths haven't changed. In copy, brands are named, not people.
+## Dropped and why
 
-*Compliance:* no outreach has happened. The openers name no people, use no setup-fee or pricing language for our offer, and include no testimonials or income claims. The X follower counts come from the public X API (17 Oct 2026). Lookups for some X handles returned accounts that aren't these people, and those were discarded.
+| Prospect | Reason |
+|---|---|
+| Consulting.com (Iman Gadzhi) | Tier prices aren't disclosed and the entry offer is closed. The research pack notes a pattern of cancellation complaints ([source](https://mariannejaen.com/research/iman-gadzhi)). The maths at the last public price ($1,995) gives ~$20k, below the $50k floor. |
+| Imperium Academy (Charlie Morgan) | Low public ticket (VIP $1,297) gives ~$10k, below the floor. The paid programme price isn't public. |
+| AstroFlipping (Jamil Damji) | ~$29k on audience tier × $5,800 (reported), below the floor. |
+| Billy Gene Is Marketing | ~$32k, below the floor. |
+| Powerful Professionals (Kim Walsh Phillips) | The main proof (Inc. 5000, 11,000 clients) is dated, and the current audience is unverified. ~$25k, below the floor. |
+| Hello Seven (Rachel Rodgers) | Low-ticket membership ($97 a month); VIP $4,995 gives ~$25k, below the floor. |
+| Make More Offers (Myron Golden) | Public offers are $97–$500 and the high-ticket price isn't public, so a $50k figure can't be supported. |
+| GetClients.com (Dan Henry) | Sells webinar services itself (a conflict with our lever); core high-ticket prices aren't public. |
+| The Membership Experience (Stu McLaren) | $2,499 ticket and launch-seasonal: ~$12k, below the floor. |
+| Mastermind.com | No public price. Already sells its own AI coach. |
+| High Ticket Closer (Dan Lok) | No publicly demonstrated student results found. His X bio now reads "Certainty Capitalist · Founder · Investor", which suggests repositioning. |
+| King Kong / Quantum Growth (Sabri Suby) | Audience is unverified (X ~10K only). Lowest-tier maths gives $49k, below the floor. |
+| Amy Porterfield (dropped in v1) | Digital Course Academy is retired and the business model has changed ([source](https://www.amyporterfield.com/show-notes/77/)), so the business is winding down its main offer. |
+| Considered, not added: Clients on Demand | The low end of the coaching ticket ($5k) with an unverified audience falls below the floor. |
+| Considered, not added: Closer School, Main Street Millionaire, GOAT Webinars | Low-ticket core offers. |
+
+---
+
+*Compliance:* nothing has been sent and no one has been contacted. The one-liners name brands only; where a brand is also a person's name, a company or product name is used instead (e.g. Ferry International, Business Mastery, 10X Business Coach, Sell It). They contain no pricing, setup or fee wording, no guarantees, and no past results. Guardrail check: see below.
+
+**Guardrail check (17 Oct 2026, ~13:50 BST):** `operator_ai.guardrails.check()` was run on all 13 one-liners: **0 blocked, 0 flags**.

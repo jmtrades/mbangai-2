@@ -1,0 +1,14 @@
+"""Owner settings (brand, scoring weights, thresholds) stored in SQLite; defaults here."""
+import json
+from . import db, config
+DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25, "timeline": 20, "decision": 15, "bottleneck": 15},
+            "hot_threshold": 70, "warm_threshold": 40, "risk_checkin_days": 10, "risk_min_outreach": 50, "ads_target_cost_per_call": 150,
+            "llm_concurrency": 12, "accent": "#5b8cff"}
+def _init(): db.x("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
+def get(k, default=None):
+    _init(); r = db.q("SELECT v FROM settings WHERE k=?", (k,), one=True)
+    return json.loads(r["v"]) if r else DEFAULTS.get(k, default)
+def all_settings():
+    _init(); s = dict(DEFAULTS); s.update({r["k"]: json.loads(r["v"]) for r in db.q("SELECT * FROM settings")}); return s
+def put(k, v, by="owner"):
+    _init(); db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (k, json.dumps(v))); db.audit(by, "setting_changed", k, json.dumps(v)[:200])

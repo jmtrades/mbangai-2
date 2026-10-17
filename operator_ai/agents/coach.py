@@ -7,43 +7,47 @@ WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover
 def run(question, history=None, student=None, _started=None):
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
     if _started: _started(r.id)
-    r.plan(["Rewrite the question into search queries", "Search transcripts + SOPs (BM25)", "Judge whether the material covers it",
-            "Draft an answer using only retrieved passages", "Verify every citation points to a retrieved file/passage"])
-    queries = [question]
-    try:
-        ctx = "\n".join(f"{h['role']}: {h['content'][:300]}" for h in (history or [])[-4:])
-        out = r.tool("llm.rewrite_queries", {"question": question}, lambda: llm.chat(
-            "Turn a student's question about a marketing/sales course into 3-4 short keyword search queries (one per sub-question if it has several parts) (course jargon welcome: VSL, webinar, setter, show rate, hammer them, thunder dome, bottleneck, financial model). JSON: {\"queries\": [..]}",
-            (f"Conversation so far:\n{ctx}\n\n" if ctx else "") + f"Question: {question}", json_mode=True, max_tokens=200), plan_idx=0,
-            summarize=lambda o: o[0])
-        r.llm_used.append("rewrite")
-        queries += [q for q in out[0].get("queries", []) if isinstance(q, str)][:3]
-    except llm.LLMError:
-        r.mark(0, "fallback")
-    res = r.tool("search_corpus", {"queries": queries, "k": 10}, lambda: tools.search(queries, k=12, per_doc=4), plan_idx=1,
-                 summarize=lambda rs: [{"chunk": x["chunk"].id, "title": scrub(x["chunk"].title), "score": x["score"]} for x in rs])
+    r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
+            "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
+    from .. import retrieval
+    parts, dmode = r.tool("decompose_question", {"question": question}, lambda: retrieval.decompose(question), plan_idx=0,
+                          summarize=lambda o: {"mode": o[1], "parts": o[0]})
+    if dmode == "llm": r.llm_used.append("decompose")
+    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([question] if len(parts) == 1 and p["sub"] != question else [])) for p in parts], plan_idx=1,
+                   summarize=lambda ps: [[f"{x['chunk'].id} via {'+'.join(x['via'])}" for x in pl[:6]] for pl in ps])
+    keep = max(4, 12 // len(parts) + 2)
+    ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)], plan_idx=2,
+                    summarize=lambda o: [{"mode": m, "top": [x["chunk"].id for x in lst[:4]]} for lst, m in o])
+    res, seen = [], set()
+    for i in range(max(len(l) for l, _ in ranked)):
+        for lst, _ in ranked:
+            if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
+    res = res[:12]
+    queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
     ev = tools.evidence_from(res)
-    top = res[0]["score"] if res else 0
+    from .. import index as _ix
+    bm = [x for q in queries for x in _ix.get_index().search(q, k=3)]   # lexical signal for the coverage judge (dense scores aren't comparable)
+    top = max([x["score"] for x in bm] or [0])
     usable = [e for e in ev if e["quality"] != "garbled"]
-    cov = max([x["coverage"] for x in res[:3]] or [0])   # share of query terms the best passages actually contain
+    cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
-        "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=2)
+        "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
     answer, covered, used = None, None, []
     if coverage == "none":
         covered = "no"
         answer = ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
                   "Ask your coach on the next call, or rephrase using course terms.")
-        r.mark(3, "skipped"); r.mark(4, "skipped")
+        r.mark(4, "skipped"); r.mark(5, "skipped")
     else:
         try:
             sysmsg = tools.persona() + (
                 "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES. After every claim put the source ref in square brackets, e.g. [S2]. "
                 "If the sources don't answer the question, say exactly 'The course material doesn't cover this.' and then (optionally) name the closest related sources. "
-                "If they only partly cover it, say which part isn't covered. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. "
+                "If they only partly cover it, say which part isn't covered. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims. Be practical: steps or bullets. Under 250 words. "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, f"QUESTION: {question}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=900), plan_idx=3,
+                sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -53,7 +57,7 @@ def run(question, history=None, student=None, _started=None):
             lines = tools.extractive(question, ev)
             answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
-        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=4,
+        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = clean
         if covered == "no":
