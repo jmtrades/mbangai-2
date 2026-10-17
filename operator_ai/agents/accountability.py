@@ -1,6 +1,6 @@
 """Accountability / Ops Agent (scale-ready): SQL-aggregated check-ins for every student, trend + risk scoring with owner-set thresholds,
 course-grounded intervention per signal, nudges for the highest-risk students (queued), coach escalation tasks, owner digest."""
-import datetime as dt, json
+import datetime as dt, json, re
 from collections import defaultdict
 from .. import llm, tools, db, settings, retrieval
 from ..runtime import Run
@@ -32,6 +32,19 @@ def score_one(s, ch, T=None):
     sc = min(100, sum(f[2] for f in flags))
     return {"risk": sc, "level": "high" if sc >= 50 else "medium" if sc >= 25 else "low", "flags": [f[1] for f in flags], "codes": [f[0] for f in flags], "trend": trend}
 
+NUDGE_PRIORITY = ["gap", "show", "outreach", "stall", "mood"]
+def nudge_text(x):
+    """Rules-only nudge, written the way a good coach texts: the one signal in plain words, one small step this week, an easy reply."""
+    n = x["name"].split()[0]; flags = dict(zip(x.get("codes", []), x.get("flags", [])))
+    code = next((c for c in NUDGE_PRIORITY if c in flags), None); f = flags.get(code, "")
+    days = re.search(r"(\d+) days", f); wk = re.search(r"\((\d+)/wk\)", f)
+    if code == "gap": return f"{n}, it's been {days.group(1) if days else 'a couple of weeks'} days since your last check-in. Reply with the one thing in the way this week and we'll fix that first."
+    if code == "show": return f"{n}, your calls are booking but not all showing. Before the next one, add the short pre-call video from the confirmation-page lesson. Reply 'done' when it's live."
+    if code == "outreach": return f"{n}, outreach was {wk.group(1) + ' this week' if wk else 'light this week'}. Block 45 minutes tomorrow morning for one focused, value-first outreach session, then reply 'sent'."
+    if code == "stall": return f"{n}, a few weeks without a new client usually means one step is stuck. Send me your last 7 days of numbers and we'll find it together."
+    if code == "mood": return f"{n}, sounds like a heavy week. Grab 15 minutes with your coach before Friday; the goal is one small win, not a perfect week."
+    return f"{n}, how did this week go? Reply with one win and one blocker."
+
 def score_all(limit=None):
     studs = db.q("SELECT * FROM students ORDER BY id" + (f" LIMIT {int(limit)}" if limit else ""))
     ch = defaultdict(list)
@@ -60,14 +73,14 @@ def run(limit=None, nudge_top=8, _started=None):
     top = sorted([x for x in scored if x["level"] != "low"], key=lambda x: -x["risk"])[:nudge_top]
     try:
         out, _ = r.tool("llm.draft_nudges_and_digest", {"students": len(top)}, lambda: llm.chat(tools.persona() + (
-            "\nYou are the Accountability Agent. For each student write a short, supportive, specific check-in (no refs, no prices, no guilt). "
+            "\nYou are the Accountability Agent. For each student write the check-in an experienced coach would text: first name, the ONE most important signal in plain words, one small concrete step for this week, an easy reply option. Under 45 words, warm but direct, at most one question; no refs, no prices, no guilt, no generic 'just checking in'. "
             "Then an owner digest: risk distribution, top signals, the intervention per signal with [E#] citations, and 3 owner actions. "
             "JSON: {\"nudges\":{\"<id>\":\"msg\"},\"digest\":\"markdown\"}"),
             f"DISTRIBUTION: {json.dumps(dist)}\nINTERVENTIONS: {json.dumps(plan)}\nTOP AT-RISK: {json.dumps([{k: x[k] for k in ('id','name','risk','flags','trend')} for x in top])}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 450)}",
             json_mode=True, max_tokens=1800), plan_idx=3, summarize=lambda o: {"nudges": len(o[0].get("nudges", {}))})
         r.llm_used.append("nudges"); nudges, digest = out.get("nudges", {}), out.get("digest", "")
     except llm.LLMError:
-        nudges = {str(x["id"]): f"{x['name'].split()[0]}, quick one: {x['flags'][0] if x['flags'] else 'how is the week going'}. What's the one thing in the way? Let's fix that first." for x in top}
+        nudges = {str(x["id"]): nudge_text(x) for x in top}
         digest = f"**Risk:** {dist['high']} high, {dist['medium']} medium, {dist['low']} low.\n" + "\n".join(f"- {v['intervention']}: {v['students']} students {''.join('['+x+']' for x in v['refs'])}" for v in plan.values())
     digest = tools.verify_citations(digest, ev)[0]
     qids = [db.enqueue(r.id, "accountability", "check-in nudge", "email", x["email"] or x["name"], "Quick check-in", nudges.get(str(x["id"]), ""), {"student_id": x["id"], "risk": x["risk"]}, bool(x["demo"]))

@@ -1,18 +1,20 @@
 # Operator AI
 
-> **Status 17 Oct 2026 (v1, milestone 2).** 9 agents, login + roles, job queue, 2,000 DEMO students, 500-lead burst, one-button Demo run, mock ads/CRM behind an action gate. Architecture: `docs/ARCHITECTURE.md`. Pitch: `docs/PITCH.md`. Loom: `LOOM_SCRIPT.md`. The v0 tables further down are kept for history; current status is in the table below.
+> **Status 17 Oct 2026 (v1, max-quality pass).** 9 agents, login + roles, job queue, 2,000 DEMO students, 500-lead burst, one-button Demo run, mock ads/CRM behind an action gate. Architecture: `docs/ARCHITECTURE.md`. Pitch: `docs/PITCH.md`. Loom: `LOOM_SCRIPT.md`. The v0 tables further down are kept for history; current status is in the table below.
 >
 > | Area | Status |
 > |---|---|
-> | Coach (hybrid retrieval, citations, not-covered) | Working. hit@10 1.0 on 56 gold questions (xAI hybrid), groundedness 0.84, not-covered honesty 1.0 |
+> | Coach (hybrid retrieval, citations, not-covered) | Working. 113-question eval (91 answerable incl. 9 multi-part + 14 tricky, 22 out-of-scope): retrieval hit@10 0.978 / hit@5 0.956; citation precision 0.583 → ~0.64 after per-claim pruning (4 runs, ±0.03 run-to-run); groundedness ~0.85; out-of-scope honesty 0.86-1.0 per run. Details: `docs/eval_answers_*.json` |
 > | Reviewer | Working. Audit eval flaw detection 0.833, cited fixes 1.0 |
-> | Sales | Working. Scoring with weights from Settings, hedged figure-first line 1 enforced in code, routing via mock CRM, drafts queued |
+> | Sales | Working. Line 1 'Let me make [Brand] ~$X a month through ads/webinars, starting with ...' enforced in code (one $, $10k-$100k, no questions/pleasantries); five-line operator reply shape; value-only follow-ups; playbook traced in `research/operator_playbook.md` |
 > | Onboarding | Working multi-step: gap analysis, lessons per gap, 30/60/90, coach assignment + milestone tasks, welcome/kickoff queued |
 > | Accountability | Working at 2,000 students: risk + trend, interventions per signal (cited), nudges, coach escalation tasks, digest; DEMO check-in form |
 > | Fulfilment | Working multi-step: money model, bottleneck from metrics vs SOP thresholds, launch plan, Reviewer audits hooks + regenerates under 60 |
 > | Webinar Ops | Working: forecast, run-of-show, show-up/replay sequences, chat + offer-moment prompts, heat scoring, hand-off to sales |
 > | Ads Ops | Working on the MOCK adapter: diagnose + build (PAUSED), approvals, rollback. Real Meta adapter is coded but hard-gated off and has never been called |
-> | Roles / jobs / burst / health | Working. Burst 500 in 256 s, 0 failures. Load test in ARCHITECTURE.md |
+> | Roles / jobs / burst / health | Working. Burst 500 in 244.7 s, 0 failures, 476/500 exact line 1 (24 small leads held by design). Load test in ARCHITECTURE.md |
+> | Reliability | Watchdog rebuilds `.venv` from `requirements.lock` if it's missing or stale, and re-adds its own tagged cron entry if cron is wiped (other entries untouched). Tested in a temp clone (`tests/test_reliability.py`) |
+> | UI | Token-based design system, designed empty/loading/error states, mobile layout; headless Playwright test opens every page for every role at desktop + mobile size and saves screenshots to `screens/` |
 > | Not done | Live sends/calendar, real ad accounts, streaming answers, multi-tenant deploy, re-transcribing garbled lessons |
 >
 > DEMO sign-in: on the login screen tap a role (owner/coach/setter/closer/student), or use `owner_demo` with the DEMO password `demo-only`.
@@ -25,17 +27,22 @@ A white-label, agentic AI operator for a growth-operator training programme. It 
 cd /workspace/operator-ai
 # one-off foreground run
 OPERATOR_PORT=8850 scripts/run.sh
-# or keep it alive (health-check every 20 s, auto-restart, data backup every 6 h)
-OPERATOR_PORT=8850 nohup scripts/watchdog.sh >/dev/null 2>&1 &
+# or keep it alive: one command installs the cron entry (append-only) and starts the watchdog
+# (health-check every 20 s, auto-restart, .venv rebuild from requirements.lock, data backup every 6 h)
+OPERATOR_PORT=8850 scripts/ensure_running.sh
 # tests (offline: AI disabled, temp data dir)
 .venv/bin/python -m pytest -q
+# screenshots of every page from the live server (read-only navigation)
+PYTHONPATH=. .venv/bin/python scripts/capture_screens.py
+# answer-quality eval (needs xAI credits)
+PYTHONPATH=. .venv/bin/python scripts/eval_answers.py my_tag
 # manual backup
 scripts/backup.sh
 ```
 
 Open http://127.0.0.1:8850 on the box.
 
-**Port note:** the spec asks for **8810**, which is the default (`OPERATOR_PORT` unset). On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). Operator AI didn't stop it, so it runs on **8850** for now. To move to 8810, stop the GrowthOps demo yourself, then run `pkill -f watchdog.sh; nohup scripts/watchdog.sh &` with `OPERATOR_PORT` unset. The watchdog refuses to kill anything it didn't start.
+**Port note:** the default is now **8850** everywhere (`config.py`, `run.sh`, `watchdog.sh`). The original spec asked for 8810, On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). Operator AI didn't stop it, so it runs on **8850** for now. To move to 8810 later, stop the GrowthOps demo yourself and run `OPERATOR_PORT=8810 scripts/ensure_running.sh`. The watchdog refuses to kill anything it didn't start.
 
 **LLM:** xAI (`grok-4.20-0309-non-reasoning` by default; override with `OPERATOR_LLM_MODEL`). The key is read at runtime from `XAI_API_KEY` in env, or else from `/home/box/.config/growthops/secrets.env`. It is never logged, stored or returned, and errors are redacted. If the API fails (no credits, rate limit, timeout), every agent falls back to retrieval-only or heuristic output, and the UI and trace say so. `OPERATOR_DISABLE_LLM=1` forces that fallback.
 
@@ -55,7 +62,7 @@ operator_ai/
   seed.py        fictional DEMO students/leads/clients (every name tagged "(DEMO)", example.invalid emails)
   agents/        coach, reviewer, sales, onboarding, accountability, fulfilment
   app.py         FastAPI + single-page UI (static/index.html); UI polls each run's live trace
-scripts/ run.sh · watchdog.sh · backup.sh       tests/ pytest suite (27 tests)
+scripts/ run.sh · watchdog.sh · backup.sh       tests/ pytest suite (60 tests: core, v1, v2, reliability, headless UI)
 data/ (gitignored) operator.db, index.pkl, logs/  backups/ (gitignored) data_*.tgz, newest 20 kept
 ```
 

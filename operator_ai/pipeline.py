@@ -109,10 +109,10 @@ def demo_run(_started=None):
             "answers": {"business": "High-ticket fitness coaching programme", "brand": "Kestrel Lane Fitness", "revenue": 260000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = r.tool("agent.sales", {"lead": lead["name"]}, lambda: sales.run(lead), plan_idx=0, summarize=lambda o: {"score": o["score"], "routing": o["routing"]}); child["sales"] = o
     o = r.tool("agent.onboarding", {}, lambda: onboarding.run({"name": "Morgan Hale (DEMO)", "email": lead["email"], "niche": "high-ticket fitness coaching", "offer": "webinar-to-call funnel",
-               "goal": "fill booked calls and cut no-shows", "experience": "runs a clinic group", "hours_per_week": "10", "demo": True}), plan_idx=1, summarize=lambda o: {"student_id": o["student_id"], "queued": o["queued"]}); child["onboarding"] = o
+               "goal": "fill booked calls and cut no-shows", "experience": "runs a 1:1 online fitness coaching business, about 40 clients", "hours_per_week": "10", "demo": True}), plan_idx=1, summarize=lambda o: {"student_id": o["student_id"], "queued": o["queued"]}); child["onboarding"] = o
     o = r.tool("agent.ads_ops", {"adapter": "mock"}, lambda: ads_ops.run(brief="DEMO Kestrel Lane Fitness: webinar registrations + booked strategy calls", mode="build"), plan_idx=2,
                summarize=lambda o: [(a["op"], a["status"]) for a in o["actions"]]); child["ads"] = o
-    o = r.tool("agent.webinar_ops", {}, lambda: webinar_ops.run({"title": "DEMO: Fill your clinic diary without discounting", "registrants": 140, "days_left": 6, "daily_registrations": 30, "show_rate": .3, "length_min": 75}),
+    o = r.tool("agent.webinar_ops", {}, lambda: webinar_ops.run({"title": "DEMO: How coaches fill their calendar without discounting", "registrants": 140, "days_left": 6, "daily_registrations": 30, "show_rate": .3, "length_min": 75}),
                plan_idx=3, summarize=lambda o: {"forecast": o["forecast"]["expected"], "handoff": len(o["handoff"])}); child["webinar"] = o
     o = r.tool("agent.accountability", {}, lambda: accountability.run(limit=300), plan_idx=4, summarize=lambda o: {"at_risk": o["at_risk"]}); child["report"] = o
     kids = {k: v.get("_run_id") for k, v in child.items()}
