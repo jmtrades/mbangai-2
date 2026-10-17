@@ -28,6 +28,7 @@ with sync_playwright() as p:
     tab("Command Centre"); pg.click("#demoBtn"); pg.wait_for_selector("#demoOut .ok, #demoOut .err", timeout=180000); pg.wait_for_timeout(500); shot("demo_run", "#demoOut")
     ai = pg.locator("#demoOut button:has-text('Sales (AI)')"); (ai if ai.count() else pg.locator("#demoOut button:has-text('Sales')")).first.click()
     pg.wait_for_selector("#modal[style*=flex]"); pg.wait_for_timeout(600); shot("sales_reply")
+    f = f"{OUT}/loom_flow_sales_precall_brief.png"; pg.locator("#modalc h4:has-text('Pre-call brief')").evaluate("e => e.scrollIntoView({block: 'start'})"); pg.wait_for_timeout(300); pg.screenshot(path=f); shots.append(f)
     chip = pg.locator("#modalc .cite:not(.ext)")
     if chip.count(): chip.first.click(); pg.wait_for_timeout(1200); shot("citation_opened")
     else: problems.append("no citation chip in the sales modal")

@@ -230,7 +230,10 @@ def handover(u=Depends(R("handover"))):
     leads = {r["s"]: r["n"] for r in db.q("SELECT CASE WHEN status LIKE 'routed:closer%' THEN 'closer' WHEN status LIKE 'routed:setter%' THEN 'setter' WHEN status LIKE 'routed:nurture%' THEN 'nurture' ELSE 'new' END s, COUNT(*) n FROM leads WHERE COALESCE(status,'')!='archived_demo' GROUP BY s")}
     if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
     sc = _DASH["sc"] or []
-    acts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM actions GROUP BY status")} if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else {}
+    # Coach count = questions asked in the app (eval/test runs carry no student and are excluded).
+    # Practice-account activity since the last practice reset only (reset = clean demo story); CRM bookkeeping and other accounts excluded.
+    reset_at = (db.q("SELECT MAX(ts) t FROM audit WHERE action='ads_practice_reset'", one=True) or {}).get("t") or 0
+    acts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM actions WHERE system='ads' AND adapter='mock' AND account LIKE 'act_DEMO%' AND created>? GROUP BY status", (reset_at,))} if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else {}
     tot = db.q("SELECT SUM(calls_booked) b, SUM(calls_shown) s FROM checkins", one=True) or {}
     ev = {}
     for r in db.q("SELECT suite, mode, metrics FROM eval_runs ORDER BY id"):
@@ -240,7 +243,7 @@ def handover(u=Depends(R("handover"))):
             if isinstance(v, (int, float)): ev[k] = {"v": v, "provisional": r["mode"].startswith("rescored")}
     return {"brand": settings.get("brand"), "demo_data": True,
             "library": {"lessons": len(docs.get("transcript", ())), "sops": len(docs.get("sop", ())), "passages": ix.N},
-            "coach": {"answered": one("SELECT COUNT(*) n FROM runs WHERE agent='coach' AND status='done'"), "hit5": ev.get("hit@5"), "nc": ev.get("not_covered_honesty") or ev.get("nc_honesty")},
+            "coach": {"answered": one("SELECT COUNT(*) n FROM runs WHERE agent='coach' AND status='done' AND json_extract(input,'$.student') IS NOT NULL"), "hit5": ev.get("hit@5"), "nc": ev.get("not_covered_honesty") or ev.get("nc_honesty")},
             "sales": {"leads": sum(leads.values()), "closer": leads.get("closer", 0), "setter": leads.get("setter", 0), "nurture": leads.get("nurture", 0),
                       "replies_waiting": qn("sales", "pending"), "held_by_rules": qn("sales", "blocked_guardrail")},
             "onboarding": {"plans": one("SELECT COUNT(*) n FROM runs WHERE agent='onboarding' AND status='done'"), "waiting": qn("onboarding", "pending")},

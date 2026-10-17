@@ -362,3 +362,9 @@ def test_ready_never_triggers_an_ai_probe(monkeypatch):
     monkeypatch.setattr(llm, "_probe_bg", lambda: calls.append(1))
     monkeypatch.setattr(llm.config, "DISABLE_LLM", False); monkeypatch.setattr(llm, "_load_key", lambda: "k")
     llm.status(probe=False); assert calls == []
+
+def test_day_one_ads_counts_reset_with_practice_account():
+    c = client("owner")
+    assert c.post("/api/ads/practice/reset", json={}).status_code == 200
+    d = c.get("/api/handover").json()["ads"]
+    assert d["executed"] == 0 and d["awaiting"] == 0 and d["rolled_back"] == 0
