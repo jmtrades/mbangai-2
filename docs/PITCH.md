@@ -2,9 +2,9 @@
 
 Status: draft for Junior. **Nothing here has been sent to anyone.**
 House rules applied: dollar figure is the first token, hedged (never "we're going to add"), lever on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
-**Money rule (Junior, 17 Oct):** in client-facing copy the ONLY dollar figure is the income we could add, **$50k-$100k a month**, hedged (`~$X`, "could add", "likely", "is sitting in"). No price for the service, no leak sizes, no offer prices, no illustrative revenue. Internal maths below is exempt. Enforced by `guardrails.check(text, prospect=True, opener=True)`.
+**Money rule (Junior, 17 Oct):** in client-facing copy the ONLY dollar figure is the income we could add, **$10k-$100k a month**, hedged (`~$X`, "could add", "likely", "is sitting in"). No price for the service, no leak sizes, no offer prices, no illustrative revenue. Internal maths below is exempt. Enforced by `guardrails.check(text, prospect=True, opener=True)`.
 
-> **Before use: fill in X.** X must land between **$50k and $100k a month**, worked out from the prospect's *public* numbers (prospect research is being done separately), rounded **down** to the nearest $5k. If the public numbers can't support $50k, don't use a figure.
+> **Before use: fill in X.** X must land between **$10k and $100k a month**, worked out from the prospect's *public* numbers (prospect research is being done separately), rounded **down** to the nearest $5k. If the public numbers can't support $10k, don't use a figure.
 
 ---
 
@@ -21,7 +21,7 @@ Formula, one lever at a time, conservative inputs, rounded down:
 - **Retention lever:** active paying students × monthly churn × share saved by early at-risk flags (use 20%) × monthly value per student.
 - **Show-rate lever:** booked sales calls/month × show-rate lift (use 5 points) × close rate × cash collected per sale.
 - X = the sum of the levers the public numbers support, rounded down to the nearest $5k, then capped at $100k.
-- **Allowed range: $50k-$100k a month.** If X comes out under $50k, there's no figure: lead with the lever instead. Never inflate the inputs to reach the floor.
+- **Allowed range: $10k-$100k a month.** If X comes out under $10k, there's no figure: lead with the lever instead. Never inflate the inputs to reach the floor.
 
 Every input is an assumption until it's replaced with a public or stated number. Keep the worked maths here (internal); none of it goes into the opener.
 
@@ -85,4 +85,4 @@ Show KPIs (DEMO), agent activity, the approval queue: edit → approve → "read
 "~$X a month is likely sitting in student retention and show rate.
 If it's useful, reply 'model' and I'll send the numbers behind it."
 
-*(Script check: dollar figure is the first token, hedged, $50k-$100k a month only ✔ · lever line 2 ✔ · no money-ask wording ✔ · no promises or past results ✔ · no named people ✔ · DEMO labelled ✔ · small ask ✔. Checked with `guardrails.scan`.)*
+*(Script check: dollar figure is the first token, hedged, $10k-$100k a month only ✔ · lever line 2 ✔ · no money-ask wording ✔ · no promises or past results ✔ · no named people ✔ · DEMO labelled ✔ · small ask ✔. Checked with `guardrails.scan`.)*

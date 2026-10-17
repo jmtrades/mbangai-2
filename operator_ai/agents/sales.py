@@ -32,18 +32,18 @@ def score_lead(a):
 LEVERS = [("show", "show rate on calls already booked"), ("no-show", "show rate on calls already booked"), ("booked", "booked calls from existing leads"),
           ("calls", "booked calls from existing leads"), ("close", "close rate on calls taken"), ("lead", "lead-to-call conversion"), ("client", "booked calls from existing leads")]
 
-NO_FIGURE = "[TARGET: lead's numbers don't support an add of $50k-$100k a month; owner writes line 1 or drops the figure]"
+NO_FIGURE = "[TARGET: lead's numbers don't support an add of $10k-$100k a month; owner writes line 1 or drops the figure]"
 def target(a):
     """Conservative outcome TARGET for line 1 of outreach (house style RULE 1-3). Internal maths only; never a guarantee.
-    Hard rule (Junior, 17 Oct): the only dollar figure allowed in prospect copy is the income we add, $50k-$100k a month.
+    Hard rule (Junior, 17 Oct): the only dollar figure allowed in prospect copy is the income we add, $10k-$100k a month.
     Assumption: the lever lifts current monthly revenue by 25% (conservative for a multi-lever programme), rounded DOWN to the
-    nearest $5K and capped at $100K. Below $50K there is no credible figure, so we give none (the owner decides)."""
+    nearest $5K and capped at $100K. Below $10K there is no credible figure, so we give none (the owner decides)."""
     rev = float(a.get("revenue") or 0)
     b = (a.get("bottleneck") or "").lower()
     lever = next((l for k, l in LEVERS if k in b), "booked calls from existing leads")
     raw = rev * 0.25; fig = min(100_000, int(raw // 5000 * 5000))
-    if fig < 50_000:
-        return {"figure": None, "lever": lever, "internal_math": f"Stated revenue {rev:,.0f}/mo x 25% = {raw:,.0f}: below the $50k/month floor for prospect copy, so no figure. Owner writes line 1 or drops it."}
+    if fig < 10_000:
+        return {"figure": None, "lever": lever, "internal_math": f"Stated revenue {rev:,.0f}/mo x 25% = {raw:,.0f}: below the $10k/month floor for prospect copy, so no figure. Owner writes line 1 or drops it."}
     return {"figure": fig, "lever": lever, "internal_math": f"Stated revenue ${rev:,.0f}/mo x 25% (conservative lift via {lever}) = ${raw:,.0f} -> rounded down to ${fig:,} (cap $100k). Assumption, not a result."}
 
 def target_line(tg):

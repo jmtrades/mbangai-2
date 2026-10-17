@@ -74,7 +74,7 @@ def test_queue_blocks_then_requires_clean_edit_and_never_sends():
 def test_sales_agent_scores_targets_and_queues():
     lead = {"name": "Test Lead (DEMO)", "email": "t@example.invalid", "demo": 1, "answers": {"revenue": 20000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = sales.run(lead)
-    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None   # $20k/mo revenue can't support a $50k+ add: no figure
+    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None   # $20k/mo x 25% = $5k: below the $10k floor, no figure
     assert o["drafts"]["reply"].startswith("[TARGET:")
     big = sales.run({**lead, "name": "Big Lead (DEMO)", "answers": {**lead["answers"], "revenue": 300000}})
     assert big["target_internal"]["figure"] == 75000 and big["drafts"]["reply"].startswith("~$75k a month is likely sitting in")

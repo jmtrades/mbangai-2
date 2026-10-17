@@ -94,9 +94,9 @@ def test_demo_run_end_to_end_without_llm():
 
 def test_prospect_money_rule():
     from operator_ai.guardrails import check
-    ok = ["~$55k a month is sitting in X: the no-shows on booked calls.", "We could add $75k a month to X's webinars.", "$60k a month is likely sitting in your replay window."]
+    ok = ["~$55k a month is sitting in X: the no-shows on booked calls.", "could add $40k a month", "~$10k a month is likely sitting in your no-shows.", "We could add $75k a month to X's webinars.", "$60k a month is likely sitting in your replay window."]
     for t in ok: assert not check(t, prospect=True)["blocked"], t
-    for bad in ["$7k/mo leaking", "~$7k/mo leaking", "$497", "our fee", "add $120k a month", "~$120k a month is sitting in X", "could add $40k a month",
+    for bad in ["$7k/mo leaking", "~$7k/mo leaking", "$497", "our fee", "add $120k a month", "~$120k a month is sitting in X", "could add $8k a month", "~$9,500 a month is sitting in X",
                 "Your $3,000 offer", "about 2,000 dollars", "could add $75k",
                 "We're going to add $75k a month to X's webinars.", "Fixing it adds $55k a month to X.", "We will add $60k a month.", "You'll make $60k a month.", "$60k a month to X."]:
         assert check(bad, prospect=True)["blocked"], bad
