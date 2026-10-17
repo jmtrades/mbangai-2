@@ -41,6 +41,11 @@ def fmt_evidence(ev, maxc=900):
     return "\n\n".join(lines)
 
 REF = re.compile(r"\[((?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*)\]")
+XREF = re.compile(r"\[(X\d+)\]")
+def verify_external(text, ext):
+    """Keep [X#] only if it is a real external snippet; external refs are never verified against the course."""
+    valid = {e["ref"] for e in ext or []}
+    return XREF.sub(lambda m: m.group(0) if m.group(1) in valid else "", text or "")
 def verify_citations(text, ev):
     """Return (clean_text, used_refs, invalid_refs). Unknown refs are stripped from the text."""
     valid = {e["ref"] for e in ev}; used, bad = [], []

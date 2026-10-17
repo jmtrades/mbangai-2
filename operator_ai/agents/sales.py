@@ -65,12 +65,15 @@ def run(lead, _started=None, burst=None):
               "speed to lead follow up earn the call show rate", f"sales call {a.get('bottleneck','')} objection"], k=8), plan_idx=2,
               summarize=lambda rs: [x["chunk"].id for x in rs])
     ev = tools.evidence_from(res, prefix="E")
+    from .. import external
+    ext = external.snippets("sales,setter")[:3]
     slots = next_slots(3)
     drafts = None
     try:
         if burst and not burst.get("use_ai", True): raise llm.LLMError("AI disabled for this burst (rules-only drafts)")
         out, _ = r.tool("llm.draft_sales_assets", {"tier": sc["tier"]}, lambda: llm.chat(tools.persona() + (
             "\nYou are the Sales Agent for the programme. Write drafts for the OWNER to approve; nothing is sent automatically. Ground tactics in EVIDENCE with [E#]. "
+            "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "
             "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 says where it comes from using their own words (NO money amounts: no revenue, no leak sizes, no offer prices); "
             "MONEY RULE: the TARGET line is the ONLY dollar figure allowed in reply/followups, and the message must START with it. Never use definitive outcome wording (we're going to add, will add, adds, you'll make); keep it hedged (could, likely, is sitting in). Never write any other $ amount, 'k' money figure or 'dollars' anywhere in them. "
@@ -83,7 +86,7 @@ def run(lead, _started=None, burst=None):
             "EXAMPLE reply shape:\n~$75k a month is likely sitting in booked calls that don't show.\nIt comes from the booked calls you said aren't showing.\nMost no-shows are a trust gap before the call, not a lead problem.\nA short pre-call video plus a reminder ladder closes it.\nIf calls aren't a priority right now, ignore this.\n<slot A> or <slot B> work for a quick look?\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
             "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
             "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[\"day1\",\"day3\",\"day7 short messages, no refs\"]}"),
-            f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}",
+            f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1500), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("drafts"); drafts = out
     except llm.LLMError:
@@ -97,7 +100,7 @@ def run(lead, _started=None, burst=None):
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
         l1 = target_line(tg)
-        lines = [x for x in tools.REF.sub("", msg or "").splitlines() if x.strip()]
+        lines = [x for x in tools.XREF.sub("", tools.REF.sub("", msg or "")).splitlines() if x.strip()]
         if lines and (lines[0].strip() == l1 or "$" in lines[0] or "TARGET" in lines[0] or "sitting in" in lines[0]): lines = lines[1:]
         return "\n".join([l1] + [x for x in lines if "$" not in x])
     drafts["reply"] = force_line1(drafts.get("reply", ""))
@@ -127,8 +130,8 @@ def run(lead, _started=None, burst=None):
         db.x("UPDATE leads SET status=? WHERE id=?", (f"routed:{owner}", lid))
         return {"assigned_to": owner, "role": role or "nurture", "crm_contact": (c.get("result") or {}).get("id")}
     routing = r.tool("route_lead (mock CRM)", {"tier": sc["tier"]}, route)
-    setter, _, _ = tools.verify_citations(drafts.get("setter_script", ""), ev)
-    brief, used, _ = tools.verify_citations(drafts.get("pre_call_brief", ""), ev)
+    setter, _, _ = tools.verify_citations(tools.verify_external(drafts.get("setter_script", ""), ext), ev)
+    brief, used, _ = tools.verify_citations(tools.verify_external(drafts.get("pre_call_brief", ""), ext), ev)
     _, u2, _ = tools.verify_citations(setter, ev)
-    return r.finish({"lead_id": lid, "score": sc, "routing": routing, "target_internal": tg, "drafts": {**drafts, "setter_script": setter, "pre_call_brief": brief}, "slots": slots if sc["tier"] != "cold" else [],
+    return r.finish({"external": ext, "lead_id": lid, "score": sc, "routing": routing, "target_internal": tg, "drafts": {**drafts, "setter_script": setter, "pre_call_brief": brief}, "slots": slots if sc["tier"] != "cold" else [],
                      "queued": qids, "evidence": [e for e in ev if e["ref"] in set(used) | set(u2)] or ev[:4]})
