@@ -19,7 +19,7 @@ Ads Ops builds a test campaign. Everything is created paused.
 Webinar Ops forecasts the show-up and hands hot attendees to sales.
 Then the weekly report. About 30 seconds, every step has a trace.
 
-**1:00 Proof it's your method (click "sales trace", then a citation)**
+**1:00 Proof it's your method (click "Sales trace", then a citation)**
 Every claim cites your lesson or SOP, down to the line.
 Click it, the transcript opens at that line.
 Where it uses outside research, it says so. Green tag, separate from your course.
