@@ -145,8 +145,9 @@ def test_sales_line1_is_always_the_computed_target():
     finally:
         llm.chat = orig
     assert small["drafts"]["reply"].startswith("[TARGET: no figure") and "$" not in small["drafts"]["reply"].split("\n", 1)[1]
-    assert big["drafts"]["reply"].startswith("~$30k a month is likely sitting in") and "$7k" not in big["drafts"]["reply"]
-    assert all(f.startswith("~$30k a month") and "$90k" not in f for f in big["drafts"]["followups"])
+    l1 = "Let me make your programme ~$30k a month through webinars, starting with the booked calls that never show up."
+    assert big["drafts"]["reply"].startswith(l1 + "\nThe no-shows you mentioned") and "$7k" not in big["drafts"]["reply"] and "It comes from" not in big["drafts"]["reply"]
+    assert all(f.startswith(l1) and "$90k" not in f for f in big["drafts"]["followups"])
 
 def test_reply_polish_and_natural_lines():
     import re
@@ -163,8 +164,12 @@ def test_reply_polish_and_natural_lines():
                 for pat in sales.BAD_PATTERNS:
                     assert not re.search(pat, msg, re.I), (pat, msg)
             l = o["drafts"]["reply"].splitlines()
-            assert l[1].startswith("It comes from") and "the the" not in l[1]
-            if o["target_internal"]["figure"]: assert re.match(r"^~\$\d+k a month is likely sitting in [a-z]", l[0]); seen += 1
+            assert l[1] == sales.source_line({"bottleneck": b}) and "the the" not in l[1]
+            assert "?" not in o["drafts"]["reply"] and not any("?" in f for f in o["drafts"]["followups"])
+            if o["target_internal"]["figure"]:
+                assert sales.LINE1.match(l[0]), l[0]; seen += 1
+                from operator_ai import guardrails
+                assert not guardrails.check(o["drafts"]["reply"], prospect=True, opener=True)["blocked"], o["drafts"]["reply"]
     assert seen >= len(BOTTLENECKS) * 2
 
 def test_client_report_dollars_must_be_demo_labelled():
@@ -243,3 +248,20 @@ def test_role_specific_views():
     assert all(i["kind"] == "reply" or i["kind"].startswith("follow-up") for i in s.get("/api/queue").json())
     assert all(i["kind"] == "booking" or i["agent"] == "webinar_ops" for i in cl.get("/api/queue").json())
     assert all((l["status"] or "").startswith("routed:closer") for l in cl.get("/api/leads").json()["rows"])
+
+
+def test_line1_format_and_opener_style_rules():
+    from operator_ai.agents import sales
+    from operator_ai.guardrails import check
+    a = {"revenue": 180000, "bottleneck": "webinar attendance is low", "brand": "Brightforge Fitness Coaching"}
+    l1 = sales.target_line(sales.target(a))
+    assert l1 == "Let me make Brightforge Fitness Coaching ~$45k a month through webinars, starting with the registrants who never turn up live."
+    assert sales.LINE1.match(l1) and l1.count("$") == 1 and "?" not in l1
+    for bad in ["Hey, let me make Acme ~$50k a month through ads, starting with the no-shows.",
+                "Let me make Acme ~$50k a month through ads, starting with the no-shows?",
+                "Hope you're well. ~$50k a month is sitting in your no-shows.",
+                "Let me make Acme ~$50k a month through ads, starting with the $7k/mo leak."]:
+        assert check(bad, prospect=True, opener=True)["blocked"], bad
+    assert not check(l1 + "\nThe no-shows you mentioned are usually a trust gap.\nTue 10:00 or Wed 14:00 both work for a 15-minute look.", prospect=True, opener=True)["blocked"]
+    for b in ["no-shows on booked calls", "can't get consistent booked calls from ads", "money", ""]:   # every row gives a clean, specific line 1
+        assert sales.LINE1.match(sales.target_line(sales.target({"revenue": 90000, "bottleneck": b})))

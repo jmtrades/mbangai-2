@@ -101,6 +101,7 @@ def money_flags(text):
     return out
 
 CLAUSE_END = re.compile(r"[,;:!?\u2014\u2013]|\.(?!\d)|\s-\s")
+PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hello|dear|thanks|thank you|hope|quick question|just)\b|\bhope (?:you're|you are|all is)\b|\bhappy (?:monday|friday)\b", re.I)
 def opener_flags(text):
     """One-line opener (Junior/parent 14:08): the dollar figure sits in the FIRST CLAUSE of the first line, and the whole
     message carries exactly ONE dollar amount. e.g. 'Let me make Acme ~$60k a month through webinars, starting with ...' passes;
@@ -111,6 +112,10 @@ def opener_flags(text):
     out = []
     if not MONEY.search(clause):
         out.append({"group": "money", "rule": "opener: the dollar figure must be in the first clause (e.g. 'Let me make [Brand] ~$X a month through ...')", "match": first[:80], "at": 0})
+    if "?" in first:
+        out.append({"group": "style", "rule": "opener: line 1 is one statement, no questions", "match": first[:80], "at": 0})
+    if PLEASANTRY.search(first):
+        out.append({"group": "style", "rule": "opener: no pleasantries in line 1 (lead with the figure)", "match": PLEASANTRY.search(first).group(0), "at": 0})
     n = len(MONEY.findall(t))
     if n > 1:
         out.append({"group": "money", "rule": f"opener: exactly one dollar figure allowed ({n} found)", "match": first[:80], "at": 0})

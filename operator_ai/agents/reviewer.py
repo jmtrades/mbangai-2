@@ -6,7 +6,7 @@ from ..runtime import Run, scrub
 
 def heuristics(text, kind):
     t = text.strip(); low = t.lower(); words = t.split()
-    first = re.split(r"[.!?\n]", t, 1)[0]
+    first = re.split(r"[.!?\n]", t, maxsplit=1)[0]
     ctas = re.findall(r"\b(book|click|apply|register|sign up|call|dm me|reply|watch|grab|join|schedule)\b", low)
     return {"words": len(words), "first_line_words": len(first.split()), "first_line": first[:160],
             "cta_verbs": sorted(set(ctas)), "cta_count": len(ctas), "questions": t.count("?"),

@@ -19,6 +19,14 @@ BUSINESSES = ["high-ticket business coach", "fitness coaching programme", "sales
 # ICP (Junior, 14:16): high-ticket coaches at ~$40k-$400k/month. ~10% small leads stay in the mix to show the guardrail (no figure).
 ICP_REVENUE = [40000, 50000, 60000, 75000, 90000, 120000, 150000, 180000, 220000, 260000, 320000, 400000]
 SMALL_REVENUE = [0, 4000, 15000, 25000]
+SMALL_SHARE = 0.05   # a few small leads stay in to show the guardrail (no figure -> owner writes line 1)
+# Fictional DEMO brands (prefix + niche suffix). Used only on DEMO leads.
+BRAND_PREFIX = "Brightforge Kestrel Tidewell Oakcrest Harbourline Northvale Emberly Silverbirch Fernhill Copperleaf Lumenway Stonefield Wrenmoor Ashgrove Bluefen".split()
+NICHE_SUFFIX = {"high-ticket business coach": "Business Coaching", "fitness coaching programme": "Fitness Coaching", "sales coaching programme": "Sales Academy",
+                "executive coach": "Leadership", "relationship coach": "Relationship Coaching", "agency-owner mentor": "Agency Mentors",
+                "real estate investing coach": "Property Academy", "health coach group programme": "Health Collective", "trading education programme": "Trading School",
+                "mindset coaching programme": "Mindset Lab"}
+def demo_brand(rnd, business): return f"{rnd.choice(BRAND_PREFIX)} {NICHE_SUFFIX.get(business, 'Coaching')}"
 BOTTLENECKS = ["no-shows on booked calls", "not enough booked calls from ads", "low close rate on sales calls", "leads go cold after the form", "can't find clients",
                "webinar attendance is low", "money", "", "ads stopped working after an update", "too many unqualified leads"]
 FIRST = "Ada Ben Cleo Dan Eve Finn Gia Hugo Isla Jay Kim Leo Mia Ned Ola Pia Rex Sia Tom Uma Vic Wes Xan Yara Zed".split()
@@ -30,7 +38,8 @@ def make_leads(n, batch, seed=None):
     rows = []
     for i in range(n):
         nm = demo_name(i + (rnd.randint(0, 24) * len(FIRST) if seed is None else 0))
-        a = {"business": rnd.choice(BUSINESSES), "revenue": rnd.choice(SMALL_REVENUE) if rnd.random() < 0.10 else rnd.choice(ICP_REVENUE), "capital": rnd.choice(["yes", "some", "no"]),
+        biz = rnd.choice(BUSINESSES)
+        a = {"business": biz, "brand": demo_brand(rnd, biz), "revenue": rnd.choice(SMALL_REVENUE) if rnd.random() < SMALL_SHARE else rnd.choice(ICP_REVENUE), "capital": rnd.choice(["yes", "some", "no"]),
              "timeline": rnd.choice(["now", "1-3 months", "later"]), "decision": rnd.choice(["yes", "shared", "no"]), "bottleneck": rnd.choice(BOTTLENECKS)}
         rows.append((nm, f"{batch}.{i}.demo@example.invalid", "burst DEMO", "DEMO inbound form", json.dumps(a), None, None, "new", time.time(), 1))
     with db._lock, db.conn() as c:
@@ -97,7 +106,7 @@ def demo_run(_started=None):
             "Reporting: Accountability sweep + owner digest"])
     child = {}
     lead = {"name": "Morgan Hale (DEMO)", "email": "morgan.demo@example.invalid", "source": "Demo run", "message": "Saw the webinar ad. Can you help us fill calls?", "demo": 1,
-            "answers": {"business": "Physio clinic group, 12 sites", "revenue": 260000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
+            "answers": {"business": "High-ticket fitness coaching programme", "brand": "Kestrel Lane Fitness", "revenue": 260000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = r.tool("agent.sales", {"lead": lead["name"]}, lambda: sales.run(lead), plan_idx=0, summarize=lambda o: {"score": o["score"], "routing": o["routing"]}); child["sales"] = o
     o = r.tool("agent.onboarding", {}, lambda: onboarding.run({"name": "Morgan Hale (DEMO)", "email": lead["email"], "niche": "physio clinics", "offer": "booked-appointment campaigns",
                "goal": "fill booked calls and cut no-shows", "experience": "runs a clinic group", "hours_per_week": "10", "demo": True}), plan_idx=1, summarize=lambda o: {"student_id": o["student_id"], "queued": o["queued"]}); child["onboarding"] = o

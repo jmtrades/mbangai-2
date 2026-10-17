@@ -29,19 +29,52 @@ def score_lead(a):
     tier = "hot" if pts >= hot else "warm" if pts >= warm else "cold"
     return {"score": pts, "tier": tier, "breakdown": why}
 
-# Noun phrases that read naturally after "is likely sitting in ..." (first keyword match wins).
-LEVERS = [("webinar", "webinar registrants who never show up"), ("attendance", "webinar registrants who never show up"), ("show", "calls you've already booked"),
-          ("close", "calls you're already taking that don't close"), ("cold", "leads that go cold before they book"), ("unqualified", "the qualified leads hiding in your pipeline"),
-          ("booked", "leads you already have that never book a call"), ("calls", "leads you already have that never book a call"), ("lead", "leads that go cold before they book"),
-          ("client", "leads you already have that never book a call")]
-# Line 2: what the lead told us, as a noun phrase for "It comes from the ... you mentioned."
-SOURCES = [("no-show", "no-shows"), ("attendance", "low webinar attendance"), ("close", "low close rate"), ("cold", "leads going cold after the form"),
-           ("stopped working", "ads that stopped working after the update"), ("not enough booked", "ads not turning into booked calls"), ("unqualified", "unqualified leads"),
-           ("find clients", "trouble finding clients"), ("show", "no-shows")]
-def source_line(a):
+# Outreach playbook (Junior 14:34): line 1 = 'Let me make [Brand] ~$X a month through ads/webinars, starting with [specific].'
+# One row per bottleneck (first keyword match wins): channel, the specific starting point (noun phrase, no $), then two lines in an
+# operator's voice: the diagnosis (ties back to what THEY said) and the mechanism. No $, no promises, no past results.
+PLAYBOOK = [
+    ("no-show", "webinars", "the booked calls that never show up",
+     "The no-shows you mentioned are usually a trust gap before the call, not a lead problem.",
+     "A short pre-call video and a tighter reminder sequence usually close most of it."),
+    ("attendance", "webinars", "the registrants who never turn up live",
+     "Low live attendance is usually the first 24 hours after sign-up, not the ads.",
+     "Fix the confirmation page and reminders, and show-up follows."),
+    ("close", "webinars", "the sales calls you're already taking but not closing",
+     "When calls don't close, the call is usually doing selling the webinar should have done.",
+     "A webinar that pre-sells the offer sends buyers to the calendar, not browsers."),
+    ("cold", "ads", "the leads that go cold after they fill in the form",
+     "Leads go cold in the first five minutes, not the first five days.",
+     "Speed to lead plus a value-first first message keeps them warm."),
+    ("stopped working", "ads", "the campaigns that stalled after the update",
+     "After the update, broad targeting with strong creative usually beats tight audiences.",
+     "The fix is usually creative volume and a cleaner conversion signal."),
+    ("not enough booked", "ads", "the ad traffic that isn't turning into booked calls",
+     "When clicks don't book, the page usually asks for the call too early.",
+     "One short qualifying step before the calendar lifts both bookings and quality."),
+    ("booked calls from ads", "ads", "the ad traffic that isn't turning into booked calls",
+     "When ads don't produce steady booked calls, the page usually asks for the call too early.",
+     "One short qualifying step before the calendar lifts both bookings and quality."),
+    ("unqualified", "ads", "the unqualified leads clogging your calendar",
+     "Unqualified calls usually mean the ad and the form aren't doing the filtering.",
+     "Two honest questions on the form fix most of it."),
+    ("find clients", "ads", "one clear offer that books qualified calls",
+     "Not finding clients is usually an offer problem dressed up as a traffic problem.",
+     "One clear offer to one audience, then scale what books."),
+    ("show", "webinars", "the booked calls that never show up",
+     "The no-shows you mentioned are usually a trust gap before the call, not a lead problem.",
+     "A short pre-call video and a tighter reminder sequence usually close most of it."),
+]
+DEFAULT_PLAY = ("", "ads", "the leads already sitting in your pipeline",
+                "Going on what you shared on the form, the quickest win is in leads you already have.",
+                "We start there, before adding any more traffic.")
+def play(a):
     b = (a.get("bottleneck") or "").lower()
-    x = next((v for k, v in SOURCES if k in b), None)
-    return f"It comes from the {x} you mentioned." if x else "It comes from what you shared on the form."
+    return next((p for p in PLAYBOOK if p[0] in b), DEFAULT_PLAY)
+def brand(a):
+    return (a.get("brand") or "").strip() or "your programme"
+def source_line(a):
+    """Line 2: the diagnosis, tied to what the lead told us."""
+    return play(a)[3]
 
 BAD_PATTERNS = [r"\bthe\s+(?:lots of|a lot of|loads of|too many|not enough|can't|cannot|my|our|their|your|a|an|the)\b", r"\bthe\s+no\b(?!-)",
                 r"\b(\w{2,})\s+\1\b", r"\byou mentioned\b.*\byou mentioned\b", r"\s[,.!?]", r"[.]{2,}(?!\.)", r"  +"]
@@ -66,16 +99,18 @@ def target(a):
     Assumption: the lever lifts current monthly revenue by 25% (conservative for a multi-lever programme), rounded DOWN to the
     nearest $5K and capped at $100K. Below $10K there is no credible figure, so we give none (the owner decides)."""
     rev = float(a.get("revenue") or 0)
-    b = (a.get("bottleneck") or "").lower()
-    lever = next((l for k, l in LEVERS if k in b), "booked calls from existing leads")
+    _, channel, lever, _, _ = play(a)
     raw = rev * 0.25; fig = min(100_000, int(raw // 5000 * 5000))
     if fig < 10_000:
-        return {"figure": None, "lever": lever, "internal_math": f"Stated revenue {rev:,.0f}/mo x 25% = {raw:,.0f}: below the $10k/month floor for prospect copy, so no figure. Owner writes line 1 or drops it."}
-    return {"figure": fig, "lever": lever, "internal_math": f"Stated revenue ${rev:,.0f}/mo x 25% (conservative lift via {lever}) = ${raw:,.0f} -> rounded down to ${fig:,} (cap $100k). Assumption, not a result."}
+        return {"figure": None, "lever": lever, "channel": channel, "brand": brand(a), "internal_math": f"Stated revenue {rev:,.0f}/mo x 25% = {raw:,.0f}: below the $10k/month floor for prospect copy, so no figure. Owner writes line 1 or drops it."}
+    return {"figure": fig, "lever": lever, "channel": channel, "brand": brand(a), "internal_math": f"Stated revenue ${rev:,.0f}/mo x 25% (conservative lift via {lever}) = ${raw:,.0f} -> rounded down to ${fig:,} (cap $100k). Assumption, not a result."}
 
 def target_line(tg):
-    # Hedged and figure-first (Junior 13:51): the first token is the figure; never 'we're going to add' / 'adds' / 'will add'.
-    return f"~${tg['figure'] // 1000}k a month is likely sitting in {tg['lever']}." if tg["figure"] else NO_FIGURE
+    """Line 1 (Junior 14:34): one sentence, the illustrative figure is the only $, hedged with '~', no questions or pleasantries."""
+    if not tg["figure"]: return NO_FIGURE
+    return f"Let me make {tg.get('brand') or 'your programme'} ~${tg['figure'] // 1000}k a month through {tg.get('channel') or 'ads'}, starting with {tg['lever']}."
+
+LINE1 = re.compile(r"^Let me make [^$?\n]+ ~\$\d{2,3}k a month through (?:ads|webinars), starting with [^$?\n]+\.$")
 
 def run(lead, _started=None, burst=None):
     a = lead.get("answers", {})
@@ -102,40 +137,43 @@ def run(lead, _started=None, burst=None):
             "\nYou are the Sales Agent for the programme. Write drafts for the OWNER to approve; nothing is sent automatically. Ground tactics in EVIDENCE with [E#]. "
             "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "
-            "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 is EXACTLY the SOURCE line given; "
+            "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 is EXACTLY the SOURCE line given; NO question marks anywhere in reply/followups (asks are statements); "
             "MONEY RULE: the TARGET line is the ONLY dollar figure allowed in reply/followups, and the message must START with it. Never use definitive outcome wording (we're going to add, will add, adds, you'll make); keep it hedged (could, likely, is sitting in). Never write any other $ amount, 'k' money figure or 'dollars' anywhere in them. "
-            "then 1-2 short lines of real insight from the EVIDENCE applied to them; then one selective/no-pressure line; then a small ask. One idea per line, 5-15 words per line, under 90 words, "
-            "no greeting, no 'hey', no emoji. Hot/warm ask = two specific times copied verbatim from PROPOSED SLOTS. Cold ask = 'Want the short breakdown?'. "
+            "then ONE short line on the mechanism, drawn from the EVIDENCE and applied to their situation, written like a senior operator talking to a peer (specific, plain, confident, no hype); then one selective/no-pressure line; then a small ask as a statement. One idea per line, 5-15 words per line (line 1 excepted), under 90 words, "
+            "no greeting, no 'hey', no emoji. Hot/warm ask = '<slot A> or <slot B> both work for a 15-minute look.' with two times copied verbatim from PROPOSED SLOTS. Cold ask = 'Reply \\'breakdown\\' and I\\'ll send the short version.' "
             "Banned words (never write them, in any form): proven, price, pricing, cost/costs/costing (except 'cost per call'), fee, setup, retainer, rev share, investment, discount, guarantee, 'you will make', 'proven to', past results or case studies, "
             "'reaching out because', 'just checking in', 'let me know your thoughts', 'hope you're well'. "
             "Follow-ups: each starts with the same TARGET line, then offers ONE new asset chosen only from: a breakdown of their funnel numbers, the money model with their numbers, "
             "a short clip of the agent working on clearly fictional demo data. Never invent videos, guides, results or content that doesn't exist. "
-            "EXAMPLE reply shape:\n~$75k a month is likely sitting in calls you've already booked.\nIt comes from the no-shows you mentioned.\nMost no-shows are a trust gap before the call, not a lead problem.\nA short pre-call video plus a reminder ladder closes it.\nIf calls aren't a priority right now, ignore this.\n<slot A> or <slot B> work for a quick look?\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
+            "EXAMPLE reply shape:\nLet me make Brightforge Coaching ~$65k a month through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap before the call, not a lead problem.\nA short pre-call video and a tighter reminder sequence usually close most of it.\nIf calls aren't the focus this quarter, ignore this.\n<slot A> or <slot B> both work for a 15-minute look.\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
             "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
             "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[\"day1\",\"day3\",\"day7 short messages, no refs\"]}"),
             f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))}\nSOURCE: {json.dumps(source_line(a))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1500), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("drafts"); drafts = out
     except llm.LLMError:
-        n = lead.get("name", "there").split()[0]
-        l1 = target_line(tg)
-        ask = f"I can map it with you {slots[0]} or {slots[1]}. Either work?" if sc["tier"] != "cold" else "Want the short breakdown?"
-        drafts = {"reply": f"{l1}\n{source_line(a)}\nThat's one fix, not ten.\nIf the timing's wrong, no problem.\n{ask}",
-                  "setter_script": "- Thank them, reference their form answer\n- Ask what they've tried so far\n- Ask what fixing the bottleneck would change\n- Confirm decision-maker + timeline\n- Offer a time",
-                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']})\n- Bottleneck: {a.get('bottleneck')}", "followups": [f"{l1}\nOne idea you can test this week: [owner adds a specific insight].", f"{l1}\nHere's a short breakdown of {tg['lever']}: [owner attaches asset].", f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'model' and I'll send the numbers."]}
+        l1 = target_line(tg); _, _, _, diag, mech = play(a)
+        ask = f"{slots[0]} or {slots[1]} both work for a 15-minute look." if sc["tier"] != "cold" else "Reply 'breakdown' and I'll send the short version."
+        drafts = {"reply": f"{l1}\n{diag}\n{mech}\nIf this isn't the focus this quarter, ignore this.\n{ask}",
+                  "setter_script": f"- Open on their form answer: \"{a.get('bottleneck') or 'growth'}\". Ask what it looks like week to week\n- What have you tried so far, and what happened?\n- If this were fixed in 90 days, what changes for you?\n- Who else weighs in on a decision like this?\n- When would you want this running?\n- Offer two times; confirm the one they pick",
+                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']}): {'; '.join(sc['breakdown'][:3])}\n- Bottleneck in their words: {a.get('bottleneck') or 'not stated'}\n- Likely angle: {tg['lever']} via {tg['channel']}\n- Likely objection: timing / 'tried this before'. Ask what was different last time",
+                  "followups": [f"{l1}\nI mapped where {tg['lever']} usually breaks: three fixes, in order.\nReply 'map' and it's yours.",
+                                f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
+                                f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a short walkthrough on demo data."]}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
         l1 = target_line(tg)
         lines = [x for x in tools.XREF.sub("", tools.REF.sub("", msg or "")).splitlines() if x.strip()]
-        if lines and (lines[0].strip() == l1 or "$" in lines[0] or "TARGET" in lines[0] or "sitting in" in lines[0]): lines = lines[1:]
+        if lines and (lines[0].strip() == l1 or "$" in lines[0] or "TARGET" in lines[0] or lines[0].startswith("Let me make")): lines = lines[1:]
         from ..guardrails import scan as _scan
         body = [x for x in lines if "$" not in x]
         body = [x for i, x in enumerate(body) if i < 1 or not _scan(x)]   # drop AI insight lines that trip a guardrail (e.g. 'proven', 'cost'); keep the ask
+        body = [x.replace("?", ".") if x.rstrip().endswith("?") else x for x in body]   # asks are statements
         return polish("\n".join([l1] + body))
     def force_line2(msg):
         lines = msg.splitlines(); l2 = source_line(a)
-        if len(lines) > 1 and lines[1].lower().startswith("it comes from"): lines[1] = l2
+        if len(lines) > 1 and (lines[1].lower().startswith("it comes from") or lines[1] == l2): lines[1] = l2
         else: lines.insert(1, l2)
         return "\n".join(lines)
     drafts["reply"] = force_line2(force_line1(drafts.get("reply", "")))

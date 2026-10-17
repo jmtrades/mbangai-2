@@ -77,7 +77,7 @@ def test_sales_agent_scores_targets_and_queues():
     assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None   # $20k/mo x 25% = $5k: below the $10k floor, no figure
     assert o["drafts"]["reply"].startswith("[TARGET:")
     big = sales.run({**lead, "name": "Big Lead (DEMO)", "answers": {**lead["answers"], "revenue": 300000}})
-    assert big["target_internal"]["figure"] == 75000 and big["drafts"]["reply"].startswith("~$75k a month is likely sitting in")
+    assert big["target_internal"]["figure"] == 75000 and big["drafts"]["reply"].startswith("Let me make your programme ~$75k a month through webinars, starting with the booked calls that never show up.")
     assert sales.target({"revenue": 2_000_000})["figure"] == 100000
     items = db.q("SELECT * FROM queue WHERE run_id=(SELECT MAX(id) FROM runs WHERE agent='sales')")
     assert any(i["kind"] == "booking" for i in items) and all(i["status"] in ("pending", "blocked_guardrail") for i in items)
