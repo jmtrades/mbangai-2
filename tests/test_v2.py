@@ -330,3 +330,11 @@ def test_practice_reset_is_owner_only_and_mock_only():
     r = client("owner").post("/api/ads/practice/reset"); assert r.status_code == 200
     assert not db.q("SELECT 1 FROM queue WHERE kind='ads-change' AND status='pending'")
     assert not db.q("SELECT 1 FROM mock_ads WHERE id LIKE 'cmp_DEMO_%' AND id NOT IN ('cmp_DEMO_td01','cmp_DEMO_hm01')")
+
+def test_rescored_eval_runs_are_flagged_for_provisional_display():
+    from operator_ai import evaluation
+    evaluation.init()
+    evaluation.save("answers", "rescored: test (not a fresh run)", {"citation_accuracy": 0.9, "ai_fallback_share": 0.0}, {})
+    rows = client("owner").get("/api/evals").json()
+    r = [x for x in rows if x["mode"].startswith("rescored")][-1]
+    assert r["rescored"] is True and r["excluded"] is None

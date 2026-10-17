@@ -217,7 +217,7 @@ def evals(u=Depends(R("evals"))):
         m = json.loads(r["metrics"]); ex = None
         if r["suite"] == "answers" and not evaluation.valid(m):
             ex = f"AI outage during run: {round(m['ai_fallback_share'] * 100)}% of answers were rules-only; excluded from scores and trend"
-        out.append({**r, "metrics": m, "excluded": ex})
+        out.append({**r, "metrics": m, "excluded": ex, "rescored": r["mode"].startswith("rescored")})
     return out
 
 _DASH = {"t": 0, "sc": None}
