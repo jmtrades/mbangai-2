@@ -132,3 +132,14 @@ def test_consolidate_citations_prefers_main_lesson_and_keeps_support():
 def test_answer_runs_during_ai_outage_are_excluded_from_scores():
     from operator_ai import evaluation
     assert evaluation.valid({"ai_fallback_share": 0.0}) and evaluation.valid({}) and not evaluation.valid({"ai_fallback_share": 0.26})
+
+def test_reviewer_cta_rule_check_ignores_descriptive_verbs_and_counts_asks():
+    from operator_ai.agents import reviewer
+    good = "Dentists: 14 empty chairs a week.\nWe call every new enquiry within 5 minutes.\nTap 'Book a call' to see the 3-step follow-up."
+    h = reviewer.heuristics(good, "ad"); assert h["cta_asks"] == 1 and h["cta_in_close"]
+    bad = "Our agency helps businesses grow. Click the link to learn more, or DM me, or book a call today!"
+    assert reviewer.heuristics(bad, "ad")["cta_asks"] == 3
+    assert reviewer.heuristics("We do ads and SEO. Cheers.", "ad")["cta_asks"] == 0
+    crit = reviewer.calibrate([{"key": "cta", "score": 5, "issue": "x"}], h, "ad"); assert crit[0]["score"] == 7
+    crit = reviewer.calibrate([{"key": "cta", "score": 8, "issue": "x"}], reviewer.heuristics(bad, "ad"), "ad"); assert crit[0]["score"] == 4
+    crit = reviewer.calibrate([{"key": "cta", "score": 3, "issue": "x"}], reviewer.heuristics("Click below to join now.", "vsl"), "vsl"); assert crit[0]["score"] == 3

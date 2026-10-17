@@ -2,10 +2,25 @@
 import json, re, threading, time, traceback
 from . import db, config, llm
 
-NAME_SCRUB = re.compile(r"\b(?:david\s+)?(?:joël\s+|joel\s+)?m\s?bang(?:'s)?\b", re.I)
+NAME_SCRUB = re.compile(r"\b(?:david\s+)?(?:joël\s+|joel\s+)?m\s?-?\s?bang(?:'s)?\b", re.I)
+SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes)(?:'s)?\b|\bmegalodon(?:\s+marketing)?\b", re.I)
 def scrub(s):
-    """Keep the course provider's personal name out of client-facing output (white-label)."""
-    return NAME_SCRUB.sub("[course author]", s) if isinstance(s, str) else s
+    """White-label: keep named people/companies behind the source material out of client-facing output."""
+    return SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", s)) if isinstance(s, str) else s
+
+def _norm(q): return re.sub(r"[^a-z0-9 ]+", "", (q or "").lower()).strip()
+def replay(agent, need, match):
+    """Most recent finished run of `agent` whose AI step `need` really ran and whose input satisfies match(input).
+    Used only when the AI is unavailable, and always labelled as a replay in the UI. Returns (run_id, finished_ts, output) or None."""
+    for r in db.q("SELECT id, input, output, llm, finished FROM runs WHERE agent=? AND status='done' ORDER BY id DESC LIMIT 400", (agent,)):
+        try:
+            if need not in json.loads(r["llm"] or "[]"): continue
+            out = json.loads(r["output"] or "{}")
+            if out.get("replayed") or not match(json.loads(r["input"] or "{}")): continue
+            return r["id"], r["finished"], out
+        except Exception:
+            continue
+    return None
 
 class Run:
     def __init__(self, agent, title, inp, subject=""):

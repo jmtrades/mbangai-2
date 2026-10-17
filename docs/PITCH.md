@@ -31,12 +31,12 @@ Every input is an assumption until it's replaced with a public or stated number.
 | Capability | Jeremy AI (public sources) | Operator AI (verifiable in the app today) |
 |---|---|---|
 | Knowledge base | Claims 11,400+ hrs calls, 85k+ DMs, 400+ SOPs, 1,200+ audits [1] | The owner's own course: 100 lessons + 33 SOPs, plus 11 labelled external best-practice sources |
-| Answer grounding | "Not a ChatGPT wrapper", private training data [1] | Passage-level citations (file + line range), invented refs stripped, explicit "not covered"; eval: hit@10 1.0 on 56 gold questions, groundedness 0.84 |
+| Answer grounding | "Not a ChatGPT wrapper", private training data [1] | Passage-level citations (file + line range), invented refs stripped, explicit "not covered"; evals (Evals page, 17 Oct 2026): right lesson in top 5 for 0.956 and top 10 for 0.978 of 91 gold questions; says "not covered" correctly on 0.955 of 22 off-curriculum questions; groundedness 0.843 (below the 0.85 target); citation precision 0.723 and expected source cited 0.956 are **provisional** (a re-score of run 1's answers with the final citation logic, not a fresh run) |
 | Agentic actions | Workers, skills, triggers, integrations [3][4]; claims it runs ad accounts and edits CRMs [2] | 9 agents with visible plan → tool calls → result. Ads + CRM actions run through an action gate: created PAUSED, owner approval for spend/activation, one-click rollback. Mock adapters only so far (real Meta adapter built, hard-gated off) |
 | Human approval + audit trail | Not publicly shown | Every outbound item is guardrail-checked → approval queue → audit log; nothing auto-sends |
 | Cohort ops (onboarding, check-ins, churn risk, coach escalations) | Not publicly shown | Built and runs at 2,000 DEMO students: check-in form, risk + trend, nudges, coach tasks, owner digest |
 | Roles | Not publicly shown | Owner / setter / closer / coach / student with access control |
-| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations (audit eval: flaws caught 0.833, fixes cited 1.0) |
+| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations (audit eval on the Evals page: flaws caught 0.833 (below the 0.85 target), fixes cited 1.0. A deterministic call-to-action check added since scores 1.0 when replayed over the recorded reviewer outputs; the page stays at 0.833 until a fresh audit run, which needs AI credits) |
 | White-label for the owner's own curriculum | Separate clone-building service, by application [2][3] | Brand set in Settings; runs on the owner's corpus |
 | Channels / live integrations | Telegram, web, SMS, voice, team chats [1]; "thousands of native connections" [2] | Web app only; no live sends or live ad accounts yet |
 | Proven usage | 400k+ messages claimed [3] | None. Don't claim any |

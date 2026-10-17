@@ -37,19 +37,21 @@ def _probe_bg():
         finally: _probe["running"] = False
     threading.Thread(target=go, daemon=True).start()
 
-def status():
+def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
-    Never says 'connected' until a real call has succeeded more recently than the last failure."""
-    if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI off: rules-only mode"}
+    Never says 'connected' until a real call has succeeded more recently than the last failure.
+    probe=False (used by /ready, which the watchdog polls) reports the last known state without making a 1-token check call."""
+    _probe = _probe_bg if probe else (lambda: None)
+    if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI offline · saved AI runs replayed"}
     with _stl: st = dict(_ST)
     err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
     if not st["last_ok"] and not st["last_err_at"]:
-        _probe_bg(); return {"state": "checking", "label": "AI: checking connection"}
+        _probe(); return {"state": "checking", "label": "AI: checking connection"}
     if err_newer:
-        _probe_bg()   # keep re-checking so it recovers on its own once credits are topped up
-        if st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused: xAI credits used up (rules-only output)", "since": st["last_err_at"]}
+        _probe()   # keep re-checking so it recovers on its own once credits are topped up
+        if st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused (credits) · saved AI runs replayed", "since": st["last_err_at"]}
         return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
-    if time.time() - st["last_ok"] > 900: _probe_bg()
+    if time.time() - st["last_ok"] > 900: _probe()
     return {"state": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
 
 def _load_key():
@@ -74,7 +76,8 @@ def available():
     return (not config.DISABLE_LLM) and bool(_load_key())
 
 def friendly(e):
-    return _friendly(e) + f" [detail: {redact(e)[:160]}]"
+    f = _friendly(e)
+    return f if f.startswith("AI offline") else f + f" [detail: {redact(e)[:160]}]"
 
 def _friendly(e):
     m = redact(e); low = m.lower()
@@ -82,7 +85,7 @@ def _friendly(e):
     if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
     if "429" in m: return "AI rate-limited. Showing retrieval-only output."
     if "timeout" in low or "timed out" in low: return "AI timed out. Showing retrieval-only output."
-    if "not set" in low or "disabled" in low: return "AI disabled / no key. Showing retrieval-only output."
+    if "not set" in low or "disabled" in low: return "AI offline right now (rules-only mode). Saved AI output is replayed where one exists, labelled."
     return f"AI unavailable ({m}). Showing retrieval-only output."
 
 # Dev/eval-only replay cache (off unless OPERATOR_LLM_CACHE is set): records model replies keyed by the exact request so citation

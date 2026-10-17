@@ -3,7 +3,7 @@
 Screen: the live app on port 8850, signed in as the DEMO owner. Every person and business on screen is fictional DEMO data.
 Fill in `~$X` before recording: a hedged figure worked out from public numbers, $10k-$100k a month (maths stays internal in docs/PITCH.md §2).
 **~$X is the only money figure you say.** Don't read on-screen DEMO figures aloud. No pricing, no client names; `[Brand]` is said only to the person you send it to.
-Click path, timings and fallbacks: docs/DEMO_CHECKLIST.md.
+Click path, timings and fallbacks: docs/DEMO_CHECKLIST.md. The whole take works with the AI offline (no AI credits): saved AI runs are replayed and labelled on screen.
 
 ---
 
@@ -14,10 +14,13 @@ Booked calls that never happen. Leads that go cold after the form.
 Students who stall in weeks three to six and quietly cancel.
 None of that is a traffic problem. It's follow-through, at a scale people can't keep up with.
 
-## 2. The system (0:45 to 1:30, Command Centre on screen)
-This is an operator that runs that follow-through for you.
-Sales, webinars, ads, student coaching and client delivery, one agent each.
-Every agent works from your own course and SOPs, and cites them.
+## 2. Day one with [Brand] (0:45 to 1:30, Day One tab)
+This is what it runs for your programme from day one.
+Students get answers from your own lessons, with the exact line cited.
+Every enquiry gets scored, a reply drafted, and routed to the right closer or setter.
+New students start with a plan. Slipping students get spotted before they cancel.
+Ad tests get built to your rules and wait for you.
+These counts are fictional demo data, not results. Yours start from zero.
 And nothing goes out without you. Every message waits for your approval.
 
 ## 3. Live run (1:30 to 2:30, Command Centre → ▶ Demo run)
@@ -26,10 +29,11 @@ Sales scores it, writes the reply and routes it to a closer.
 Onboarding builds the student's 30/60/90 plan from your lessons.
 Ads Ops builds a test campaign. Anything it creates starts paused.
 Webinar Ops forecasts show-up and hands the hot attendees to sales.
-Then the weekly report. About thirty seconds, and every step has a trace.
+Then the weekly report. A few seconds, and every step has a trace.
+*(If the AI is offline, a blue panel says so and opens the last full-AI run: click **Sales (AI)**. Say: "this is the run it did earlier with the AI on.")*
 
-## 4. Proof it's your method (2:30 to 3:15, Sales trace → citation chip)
-Here's the reply it drafted. Short, specific, one clear ask.
+## 4. Proof it's your method (2:30 to 3:15, Sales (AI) → citation chip)
+Here's the reply it drafted. Short, specific, one clear ask. It waits for your approval.
 Every tactic traces back to your material. Click a citation and the lesson opens at that line.
 Where it uses outside research, it says so, in green, kept separate from your course.
 
@@ -56,7 +60,8 @@ It flags who's slipping before they cancel, drafts the nudge, and gives each coa
 ## 8. The results screen (5:45 to 6:30, Command Centre → Evals)
 Here's how you know it's good, not just fast.
 It's tested against more than a hundred real questions from your material, including trick questions and ones it should refuse.
-It finds the right lesson almost every time, and it says when your material doesn't cover something.
+It puts the right lesson in its top five about 96 times in 100, and it flagged 21 of 22 off-curriculum questions as not covered instead of guessing.
+Where a score is below target, it says so. Two citation scores are marked provisional until the next full test.
 These numbers update every time it's tested.
 
 ## 9. Your brand, your team (6:30 to 6:50, role switcher)

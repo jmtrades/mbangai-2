@@ -4,10 +4,13 @@ Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on 
 
 ## 10 minutes before recording
 - [ ] `curl -s localhost:8850/ready` returns ready. Don't restart anything during the take (the watchdog only restarts it if it goes down).
-- [ ] Header pill (top right) is green **AI connected**. "AI: checking connection" clears within a few seconds of opening the page.
-      If it reads **AI paused: xAI credits used up**, top up first. Otherwise record anyway: outputs carry a yellow "Rules-only output" banner, and the Demo run offers the cached full-AI run as **(AI)** trace buttons.
-- [ ] Do one warm-up **▶ Demo run** with AI connected. That refreshes the cache, so later takes have an AI run even if credits run out.
-- [ ] **Start a 500 burst now** (Command Centre → burst size `500` → **Run burst**). It takes about 4 minutes; by section 7 it will be finished or nearly finished on screen.
+- [ ] Header pill (top right). Either is fine for the take:
+      - Green **AI connected**: outputs are fresh.
+      - Grey **AI offline: saved AI runs replay (labelled)** (no credits, or AI switched off): the take still works start to finish. The Demo run shows a blue "The AI is offline right now" panel with **Sales (AI)**, **Onboarding (AI)** … buttons that open the last full-AI run; the Coach replays its saved AI answer to the same question under a blue **Replayed AI answer** label; Ads Ops replays the saved AI diagnosis and creatives (labelled) while the practice-account objects and approvals are created fresh.
+      - To record with zero AI spend on purpose, start the app with `OPERATOR_DISABLE_LLM=1`.
+- [ ] Optional, only if Junior has OK'd AI spend: one warm-up **▶ Demo run** with AI connected refreshes the saved run.
+- [ ] Settings → **Brand**: set the name the viewer should see (white-label). The Day One page and header use it.
+- [ ] **Start a 500 burst now** (Command Centre → burst size `500` → **Run burst**). With the AI offline, untick **AI drafts** first (rules-only drafts, no spend). It takes about 4 minutes; by section 7 it will be finished or nearly finished on screen.
 - [ ] Browser at 100% zoom, window about 1440×900, single tab, signed in as **owner** (login screen → **owner**).
 - [ ] Write your `~$X` (only the figure, $10k-$100k, hedged). Don't read on-screen DEMO figures aloud.
 
@@ -15,11 +18,11 @@ Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on 
 | # | Time | Click path | What must be on screen |
 |---|---|---|---|
 | 1 | 0:00 | Camera | Opener line: figure in the first clause |
-| 2 | 0:45 | **Command Centre** (scroll slowly once) | KPI row, highest-risk students, Quality cards |
+| 2 | 0:45 | **Day One** (scroll slowly once) | "Day one with [Brand]"; six outcome cards with live DEMO counts and a "You control" line each; the fictional-data note; "The handover" and "Waiting for you now" |
 | 3 | 1:30 | **▶ Demo run** | "Step k of N" progress, then a summary: lead scored → routed to a closer; ads objects created **PAUSED** + changes waiting for approval; webinar forecast; trace buttons |
-| 4 | 2:30 | **Sales trace** → scroll to the reply → click a blue citation chip → close the modal | Reply starts "Let me make … ~$…k a month through …, starting with …"; transcript or SOP opens at the cited line; green "not course material" chip for outside research |
-| 5 | 3:15 | **Student Coach** → type `What are the rules for a Thunder Dome test?` → **Ask**; then `How do I set up TikTok Shop?` → **Ask** | Cited SOP answer; then "The course material doesn't cover this" |
-| 6 | 4:00 | **Approval Queue** → status **Blocked by copy rules** (shows the held reason) → back to open → edit a text item → **Approve With Edits**. Then **Actions** → point at *Waiting for owner* (**Approve Change**) and **Roll Back**. Then **Ads Ops** → **Build New Test (PAUSED, $0)** → the 4-step go-live flow → **Approve go-live** → **Roll back** | Practice-account banner; step 2 "objects PAUSED, every ad set at $0/day"; step 4 turns "Live (practice)" then "Back to PAUSED $0"; history in Actions + Audit Log |
+| 4 | 2:30 | **Sales (AI)** (or **Sales trace** when AI is connected) → reply draft is at the top → click a blue citation chip in the setter script → close the modal | Reply starts "Let me make … ~$…k a month through …, starting with …"; transcript or SOP opens at the cited line; green "not course material" chip for outside research |
+| 5 | 3:15 | **Student Coach** → type `What are the rules for a Thunder Dome test?` → **Ask**; then `How do I set up TikTok Shop?` → **Ask** | Cited SOP answer; then "Not in the course material" / "The course material doesn't cover this". AI offline: each answer carries the blue "Replayed AI answer" label (type the questions exactly as written so the saved answers match) |
+| 6 | 4:00 | **Approval Queue** → status **Blocked by copy rules** (shows the held reason) → back to open → edit a text item → **Approve With Edits**. Then **Actions** → point at *Waiting for owner* (**Approve Change**) and **Roll Back**. Then **Ads Ops** → **Build New Test (PAUSED, zero budget)** → the 4-step go-live flow → **Approve go-live** → **Roll back** | Practice-account banner; step 2 "objects PAUSED, every ad set at zero budget"; step 4 turns "Live (practice)" then "Back to PAUSED, zero budget"; history in Actions + Audit Log |
 | 7 | 4:45 | **Command Centre** (burst panel) → **Accountability** → **Run weekly sweep** | Burst progress / tiers / setter-closer-nurture split; 2,000 DEMO students, high/medium/low risk, per-coach lists, drafted nudges (queued, not sent) |
 | 8 | 5:45 | **Command Centre** Quality cards → **Evals** | Metric cards with targets, pass/fail and trend lines; 113-question set |
 | 9 | 6:30 | Role switcher (top right): **setter** → **closer** → **coach** → **student** → **owner** | Each role sees only its own tabs |
@@ -33,6 +36,6 @@ Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on 
 
 ## If something goes wrong mid-take
 - Yellow "Reconnecting to the server…" bar: the server restarted. Wait about 25 s and click again; nothing is lost (job queue).
-- Yellow "Rules-only output" banner: AI is out of credits. Carry on; for the Demo run, click the cached **(AI)** trace buttons.
+- Blue "Replayed AI output" label: expected with the AI offline; carry on. Yellow "Rules-only output" banner: no saved AI run matched (e.g. a question typed differently). Carry on, or re-type the exact question; for the Demo run, click the **(AI)** buttons.
 - A card shows an error with **Retry**: click Retry once; if it persists, switch tab and come back.
 - Burst still running at section 7: fine, the progress bar is the point. Cut if needed.

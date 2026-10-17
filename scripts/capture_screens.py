@@ -1,6 +1,6 @@
 """Capture every page from a running server (default: live 8850) into screens/live/. Read-only: it only signs in as DEMO roles and
 clicks tabs (GET requests); it never presses action buttons.
-Usage: PYTHONPATH=. .venv/bin/python scripts/capture_screens.py [base] [--loom]   (--loom: 1280x720 Loom frame, owner tabs only)"""
+Usage: PYTHONPATH=. .venv/bin/python scripts/capture_screens.py [base] [--loom]  (note: a page load polls /api/health, which can make a 1-token AI check on an AI-enabled server; point it at an OPERATOR_DISABLE_LLM=1 instance for zero AI calls)   (--loom: 1280x720 Loom frame, owner tabs only)"""
 import sys
 from operator_ai import screens
 args = [a for a in sys.argv[1:] if not a.startswith("--")]

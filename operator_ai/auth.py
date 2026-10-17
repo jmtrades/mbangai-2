@@ -8,7 +8,7 @@ ROLES = ["owner", "coach", "setter", "closer", "student"]
 DEMO_MODE = os.environ.get("OPERATOR_DEMO_MODE", "1") == "1"
 DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
 # which roles may use which feature
-ACCESS = {"dashboard": {"owner"}, "queue": {"owner", "closer", "setter", "coach"}, "audit": {"owner"}, "settings": {"owner"}, "evals": {"owner"},
+ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "closer", "setter", "coach"}, "audit": {"owner"}, "settings": {"owner"}, "evals": {"owner"},
           "coach": set(ROLES), "review": set(ROLES), "sales": {"owner", "setter", "closer"}, "burst": {"owner"}, "onboarding": {"owner", "coach"},
           "accountability": {"owner", "coach"}, "checkin": {"owner", "coach", "student"}, "fulfilment": {"owner", "coach"}, "webinar": {"owner", "closer", "setter"},
           "ads": {"owner"}, "actions": {"owner"}, "demo": {"owner"}, "students": {"owner", "coach"}, "leads": {"owner", "setter", "closer"}}

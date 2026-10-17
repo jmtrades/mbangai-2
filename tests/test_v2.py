@@ -338,3 +338,27 @@ def test_rescored_eval_runs_are_flagged_for_provisional_display():
     rows = client("owner").get("/api/evals").json()
     r = [x for x in rows if x["mode"].startswith("rescored")][-1]
     assert r["rescored"] is True and r["excluded"] is None
+
+def test_day_one_handover_is_owner_only_and_counts_only():
+    c = client("owner"); d = c.get("/api/handover").json()
+    assert d["demo_data"] is True and d["library"]["passages"] > 0 and d["accountability"]["students"] >= 2000
+    assert {"coach", "sales", "onboarding", "accountability", "webinar", "ads", "approvals"} <= set(d)
+    assert "$" not in str(d)   # counts only: no money on the handover view
+    assert client("setter").get("/api/handover").status_code == 403
+
+def test_coach_replays_saved_ai_answer_when_offline_and_labels_it():
+    import json, time
+    from operator_ai import db
+    from operator_ai.agents import coach
+    q = "Replay test: what is the zebra rule?"
+    rid = db.x("INSERT INTO runs(agent,title,status,input,trace,output,llm,started,finished) VALUES('coach','t','done',?,?,?,?,?,?)",
+               (json.dumps({"question": q}), "{}", json.dumps({"answer": "Saved AI answer [S1]", "covered": "yes", "citations": []}), json.dumps(["answer"]), time.time(), time.time()))
+    out = coach.run(q.upper())   # AI disabled in tests -> replay of the same normalised question
+    assert out["answer"] == "Saved AI answer [S1]" and out["replayed"]["run_id"] == rid and "Replayed" in out["replayed"]["label"]
+
+def test_ready_never_triggers_an_ai_probe(monkeypatch):
+    from operator_ai import llm
+    calls = []
+    monkeypatch.setattr(llm, "_probe_bg", lambda: calls.append(1))
+    monkeypatch.setattr(llm.config, "DISABLE_LLM", False); monkeypatch.setattr(llm, "_load_key", lambda: "k")
+    llm.status(probe=False); assert calls == []

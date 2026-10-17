@@ -2,6 +2,7 @@
 (If-This-Then-That, Thunder Dome, Hammer Them, Ad Scaling) plus labelled external best practice, and EXECUTES changes through the
 action gate: creates are PAUSED and run immediately on the mock; pausing losers, scaling winners and budget shifts wait for owner approval.
 Every action stores prior state for one-click rollback."""
+import time
 import json
 from .. import llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
@@ -45,6 +46,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         return tools.evidence_from(res, prefix="E")
     ev = r.tool("search_course_rules", {"docs": ["if_this_then_that", "thunderdome", "hammer_them", "ad_scaling"]}, ev_fn, plan_idx=2, summarize=lambda e: [f"{x['ref']} {x['file']} L{x['lines']}" for x in e])
     ext = external.snippets("ads,meta,creative")[:4]
+    replayed = None
     try:
         out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona() + (
             "\nYou are the Ads Ops agent. Using the COURSE EVIDENCE [E#] as the rules (and EXTERNAL [X#] only as clearly labelled external best practice), "
@@ -54,8 +56,20 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             json_mode=True, max_tokens=1300), plan_idx=3, summarize=lambda o: {"creatives": len(o[0].get("creatives", []))})
         r.llm_used.append("ads"); diagnosis, creatives = out.get("diagnosis", ""), out.get("creatives", [])[:3]
     except llm.LLMError:
-        diagnosis = "\n".join(f"- **{d['name']}**: " + "; ".join(x[1] for x in d["flags"]) for d in diag) or "No rule breaches found."
-        creatives = [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
+        from ..runtime import replay
+        rep = replay("ads_ops", "ads", lambda inp: True)
+        if rep and rep[2].get("creatives"):
+            replayed = {"run_id": rep[0], "at": time.strftime("%d %b %H:%M", time.localtime(rep[1] or time.time())), "label": f"Diagnosis and creatives replayed from AI run #{rep[0]}: the AI is offline right now"}
+            # AI offline: reuse the last real AI diagnosis + creatives (labelled); every action below is still freshly gated on the mock account
+            rid, ts, prev = rep
+            r.note(f"AI offline: diagnosis and creatives replayed from AI run #{rid}; actions are freshly created on the practice account.")
+            r.mark(3, "replayed")
+            diagnosis = f"_Replayed from AI run #{rid} (the AI is offline right now). Actions below are new and gated as usual._\n\n" + (prev.get("diagnosis") or "")
+            creatives = [{k: c.get(k) for k in ("name", "headline", "primary_text")} for c in prev["creatives"]][:3]
+            ev = prev.get("evidence") or ev; ext = prev.get("external") or ext
+        else:
+          diagnosis = "\n".join(f"- **{d['name']}**: " + "; ".join(x[1] for x in d["flags"]) for d in diag) or "No rule breaches found."
+          creatives = [{"name": "DEMO test A", "headline": "Empty chairs are a follow-up problem", "primary_text": "Most clinics buy more ads. The leak is the 5 minutes after an enquiry. See the 3-step fix."}]
     diagnosis = tools.verify_citations(diagnosis, ev + [{"ref": x["ref"]} for x in ext])[0]
     def gate():
         ok = []
@@ -104,5 +118,5 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         acts = r.tool("preview_changes (read-only)", {"adapter": ad.name, "writes": 0}, preview, plan_idx=5)
     else:
         acts = r.tool("execute_via_action_gate", {"adapter": ad.name}, act, plan_idx=5)
-    return r.finish({"mode": mode, "read_only": mode == "diagnose", "account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
+    return r.finish({"replayed": replayed, "mode": mode, "read_only": mode == "diagnose", "account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
                      "actions": acts, "evidence": ev, "external": ext})

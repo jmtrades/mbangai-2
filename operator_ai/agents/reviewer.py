@@ -4,6 +4,40 @@ from .. import llm, tools, guardrails
 from ..rubrics import RUBRICS, AI_WORDS, detect
 from ..runtime import Run, scrub
 
+CTA_VERB = r"(?:book|click|tap|apply|register|sign up|call (?:us|me|now|our)|dm|message|reply|watch|grab|join|schedule|comment|visit|download|get (?:started|your|the)|claim|reserve|text|fill (?:out|in)|follow us|submit|contact us|let me know)"
+CTA_START = re.compile(r"^\s*(?:(?:so|just|now|then|also|go ahead and|simply)[, ]+)?" + CTA_VERB + r"\b", re.I)
+CTA_INLINE = re.compile(r"\b(?:link (?:below|in (?:the )?bio)|book a (?:call|slot|time)|dm me|reply (?:with|yes|y)\b|comment ['\"]?\w+['\"]? below)", re.I)
+
+def cta_asks(text):
+    """Deterministic CTA check: find the sentences that actually ASK the reader to do something (imperative directives, or
+    'link below' / 'book a call' / 'dm me' style asks) and count the distinct asks inside them ('Click X, or DM me, or book Y' = 3).
+    A verb used descriptively ('We call every new enquiry') is not an ask."""
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
+    found = []
+    for i, snt in enumerate(sents):
+        if not (CTA_START.search(snt) or CTA_INLINE.search(snt)): continue
+        segs = [g for g in re.split(r",?\s+\bor\b\s+|;\s*|,\s+(?=" + CTA_VERB + r"\b)", snt, flags=re.I) if g.strip()]
+        asks = [g for g in segs if CTA_START.search(g) or CTA_INLINE.search(g)] or [snt]
+        found.append({"sentence": snt[:160], "position": i, "asks": [re.sub(r"\W+", " ", a.lower()).strip() for a in asks]})
+    total = len({a for f in found for a in f["asks"]})   # the same ask repeated (e.g. a VSL's closing line said 3 times) counts once
+    last = bool(found) and found[-1]["position"] >= len(sents) - 2
+    return {"cta_sentences": [f["sentence"] for f in found], "cta_asks": total, "cta_in_close": last}
+
+FLOOR_KINDS = {"ad", "funnel_page"}   # where the rubric's CTA rule is exactly "one clear CTA" (VSL/Loom CTAs must also be "book a call": left to the model)
+def calibrate(crit, h, kind="ad"):
+    """Mechanically checkable rules override the model's score where the check is unambiguous (labelled in the issue text)."""
+    for c in crit:
+        if c["key"] != "cta": continue
+        n, close = h.get("cta_asks", 0), h.get("cta_in_close")
+        if n == 0 and c["score"] > 3:
+            c["score"] = 3; c["issue"] = ("Rule check: no call to action found. " + c["issue"]).strip()
+        elif n >= 2 and c["score"] > 4:
+            c["score"] = 4; c["issue"] = (f"Rule check: {n} different asks; the rule is one clear call to action. " + c["issue"]).strip()
+        elif n == 1 and close and c["score"] < 7 and kind in FLOOR_KINDS:
+            c["score"] = 7; c["issue"] = (f"Rule check: exactly one call to action, in the close (\"{h['cta_sentences'][0][:80]}\"). "
+                                          "Keep it; sharpen the wording if the fix below helps.")
+    return crit
+
 def heuristics(text, kind):
     t = text.strip(); low = t.lower(); words = t.split()
     first = re.split(r"[.!?\n]", t, maxsplit=1)[0]
@@ -12,13 +46,13 @@ def heuristics(text, kind):
             "cta_verbs": sorted(set(ctas)), "cta_count": len(ctas), "questions": t.count("?"),
             "you_vs_we": f"{len(re.findall(r'\\byou(r)?\\b', low))}:{len(re.findall(r'\\b(we|our|i|my)\\b', low))}",
             "ai_words": [w for w in AI_WORDS if w in low], "has_numbers": bool(re.search(r"\d", t)),
-            "est_minutes_spoken": round(len(words) / 150, 1), "guardrail_flags": [f["rule"] + ": " + f["match"] for f in guardrails.scan(t)]}
+            "est_minutes_spoken": round(len(words) / 150, 1), "guardrail_flags": [f["rule"] + ": " + f["match"] for f in guardrails.scan(t)], **cta_asks(t)}
 
 def fallback_score(c, h, kind):
     """Rough rule checks used only when the AI is unavailable. Clearly labelled as heuristic."""
     k = c["key"]; s, why = 5, "Heuristic only (AI unavailable): check manually against the cited rule."
     if k == "hook": s, why = (7, "First line is short and punchy.") if h["first_line_words"] <= 14 else (4, f"First line is {h['first_line_words']} words; the rule is to hook the in-market buyer immediately.")
-    if k == "cta": s, why = (8, "One call-to-action verb found.") if len(h["cta_verbs"]) == 1 else (3, "No CTA found.") if not h["cta_verbs"] else (5, f"Multiple CTA verbs: {h['cta_verbs']} — pick one.")
+    if k == "cta": s, why = (8, "One clear call to action.") if h["cta_asks"] == 1 else (3, "No call to action found.") if not h["cta_asks"] else (4, f"{h['cta_asks']} different asks; pick one.")
     if k == "language": s, why = (8, "No AI-sounding words found.") if not h["ai_words"] else (4, f"AI-sounding words: {h['ai_words']}")
     if k in ("honesty", "proof", "specificity") and h["guardrail_flags"]: s, why = 3, f"Guardrail flags: {h['guardrail_flags']}"
     if k == "length" and kind == "loom_transcript": s, why = (8, "Length in range.") if 5 <= h["est_minutes_spoken"] <= 15 else (4, f"~{h['est_minutes_spoken']} min spoken; SOP range is 5-15.")
@@ -72,6 +106,7 @@ def run(text, kind="auto", student=None, _started=None):
             s, why = fallback_score(c, h, kind)
             crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": "", "fix": "See the cited course rule.", "refs": crit_ev[c["key"]][:1]})
         summary = "Heuristic review only (AI unavailable). Scores are rough rule checks; read the cited course passages for each rule."
+    crit_out = r.tool("rule_calibration", {"cta_asks": h["cta_asks"]}, lambda: calibrate(crit_out, h, kind), summarize=lambda o: [(c["key"], c["score"]) for c in o if c["key"] == "cta"]) if mode == "ai" else crit_out
     def verify():
         bad = []
         valid = {e["ref"] for e in ev_all}

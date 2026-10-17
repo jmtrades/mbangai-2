@@ -4,7 +4,7 @@ import shutil, time
 from pathlib import Path
 
 CHROME = shutil.which("google-chrome") or shutil.which("chromium")
-TABS = {"owner": ["Command Centre", "Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Ads Ops", "Onboarding", "Accountability", "Weekly Check-in",
+TABS = {"owner": ["Day One", "Command Centre", "Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Ads Ops", "Onboarding", "Accountability", "Weekly Check-in",
                   "Client Fulfilment", "Approval Queue", "Actions", "Evals", "Settings", "Audit Log"],
         "setter": ["Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Approval Queue"],
         "closer": ["Sales Agent", "Approval Queue"], "coach": ["Onboarding", "Accountability", "Client Fulfilment", "Approval Queue"], "student": ["Student Coach", "Weekly Check-in"]}

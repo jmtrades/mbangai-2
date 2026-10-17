@@ -1,5 +1,5 @@
 """Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
-import re
+import re, time
 from .. import llm, tools
 from ..runtime import Run, scrub
 
@@ -54,6 +54,15 @@ def run(question, history=None, student=None, _started=None):
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
         except llm.LLMError:
+            from ..runtime import replay, _norm
+            rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
+            if rep:   # AI offline: show the last real AI answer to this exact question, clearly labelled as a replay
+                rid, ts, prev = rep
+                r.note(f"AI offline: replaying the AI answer from run #{rid} (same question).")
+                for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
+                when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
+                return r.finish({**{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")},
+                                 "replayed": {"run_id": rid, "at": when, "label": f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now"}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
             lines = tools.extractive(question, ev)

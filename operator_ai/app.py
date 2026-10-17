@@ -43,7 +43,7 @@ def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"]
 @app.get("/ready")
 def ready():
     checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
-              "llm": llm.status()["state"], "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
+              "llm": llm.status(probe=False)["state"], "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
 @app.get("/api/health")
@@ -220,6 +220,36 @@ def evals(u=Depends(R("evals"))):
         out.append({**r, "metrics": m, "excluded": ex, "rescored": r["mode"].startswith("rescored")})
     return out
 
+@app.get("/api/handover")
+def handover(u=Depends(R("handover"))):
+    """Owner-facing 'day one' view: what each agent does for the programme, with live counts from the DEMO workspace. Counts only, no outcomes claimed."""
+    ix = index.get_index(); docs = {}
+    for c in ix.chunks: docs.setdefault(c.kind, set()).add(c.doc_id)
+    one = lambda sql, a=(): (db.q(sql, a, one=True) or {}).get("n") or 0
+    qn = lambda agent, st=None: one("SELECT COUNT(*) n FROM queue WHERE agent=?" + (" AND status=?" if st else " AND status!='archived_demo'"), (agent, st) if st else (agent,))
+    leads = {r["s"]: r["n"] for r in db.q("SELECT CASE WHEN status LIKE 'routed:closer%' THEN 'closer' WHEN status LIKE 'routed:setter%' THEN 'setter' WHEN status LIKE 'routed:nurture%' THEN 'nurture' ELSE 'new' END s, COUNT(*) n FROM leads WHERE COALESCE(status,'')!='archived_demo' GROUP BY s")}
+    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"] or []
+    acts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM actions GROUP BY status")} if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else {}
+    tot = db.q("SELECT SUM(calls_booked) b, SUM(calls_shown) s FROM checkins", one=True) or {}
+    ev = {}
+    for r in db.q("SELECT suite, mode, metrics FROM eval_runs ORDER BY id"):
+        m = json.loads(r["metrics"])
+        if r["suite"] == "answers" and not evaluation.valid(m): continue
+        for k, v in m.items():
+            if isinstance(v, (int, float)): ev[k] = {"v": v, "provisional": r["mode"].startswith("rescored")}
+    return {"brand": settings.get("brand"), "demo_data": True,
+            "library": {"lessons": len(docs.get("transcript", ())), "sops": len(docs.get("sop", ())), "passages": ix.N},
+            "coach": {"answered": one("SELECT COUNT(*) n FROM runs WHERE agent='coach' AND status='done'"), "hit5": ev.get("hit@5"), "nc": ev.get("not_covered_honesty") or ev.get("nc_honesty")},
+            "sales": {"leads": sum(leads.values()), "closer": leads.get("closer", 0), "setter": leads.get("setter", 0), "nurture": leads.get("nurture", 0),
+                      "replies_waiting": qn("sales", "pending"), "held_by_rules": qn("sales", "blocked_guardrail")},
+            "onboarding": {"plans": one("SELECT COUNT(*) n FROM runs WHERE agent='onboarding' AND status='done'"), "waiting": qn("onboarding", "pending")},
+            "accountability": {"students": len(sc), "high": sum(x["level"] == "high" for x in sc), "medium": sum(x["level"] == "medium" for x in sc),
+                               "nudges_waiting": qn("accountability", "pending"), "calls_booked": tot.get("b") or 0, "show_rate": round((tot.get("s") or 0) / (tot.get("b") or 1), 2)},
+            "webinar": {"followups_waiting": qn("webinar_ops", "pending")},
+            "ads": {"adapter": ads_mod.MODE, "executed": acts.get("executed", 0), "awaiting": acts.get("awaiting_approval", 0), "rolled_back": acts.get("rolled_back", 0)},
+            "approvals": {"pending": one("SELECT COUNT(*) n FROM queue WHERE status='pending'"), "approved": one("SELECT COUNT(*) n FROM queue WHERE status IN ('approved','approved_edited')"),
+                          "blocked": one("SELECT COUNT(*) n FROM queue WHERE status='blocked_guardrail'")}}
 _DASH = {"t": 0, "sc": None}
 @app.get("/api/dashboard")
 def dashboard(u=Depends(R("dashboard"))):
