@@ -1,0 +1,95 @@
+"""Local BM25 retrieval (xAI exposes no embedding models to this key, so no vectors in v0)."""
+import math, pickle, re, time
+from collections import Counter, defaultdict
+from . import config, corpus
+
+STOP = set("""a an the and or but if then so of to in on for with at by from as is are was were be been being it its this that these those
+i you he she we they me my your our their them his her us do does did doing have has had having not no yes can could would should will
+just like um uh yeah okay ok right gonna wanna know think really very get got go going what which who whom how when where why all any
+some more most other into out up down over about there here than too also only own same s t don now one two say said thing things lot
+want way make made because let im youre thats dont kind actually basically mean""".split())
+SYN = {"vsl": ["video", "sales", "letter"], "cta": ["call", "action"], "roas": ["return", "spend"], "cpa": ["cost", "acquisition"],
+       "ctr": ["click", "through", "rate"], "cpm": ["cost", "impressions"], "noshow": ["show", "rate"], "dm": ["message", "dms"],
+       "webinar": ["webinars"], "hook": ["hooks"], "loom": ["video", "pitch"], "setter": ["setters", "setting"], "closer": ["closing", "close"],
+       "abo": ["ad", "set", "budget"], "cbo": ["campaign", "budget"], "offer": ["offers"], "show": ["shows", "showing"]}
+TOK = re.compile(r"[a-z0-9$%]+")
+
+def stem(w):
+    if len(w) <= 3: return w
+    if w.endswith("ies") and len(w) > 4: return w[:-3] + "y"
+    if w.endswith("ing") and len(w) > 5: return w[:-3]
+    if w.endswith("ed") and len(w) > 4: return w[:-2]
+    if w.endswith("s") and not w.endswith("ss"): return w[:-1]
+    return w
+
+COMPOUND = [(re.compile(r"\bno[\s-]?shows?\b"), " noshow "), (re.compile(r"\bopt[\s-]?ins?\b"), " optin "),
+            (re.compile(r"\bthunder[\s-]?dome\b"), " thunderdome "), (re.compile(r"\bfollow[\s-]?ups?\b"), " followup "),
+            (re.compile(r"\bshow[\s-]?up\s+rates?\b|\bshow\s+rates?\b"), " showrate "), (re.compile(r"\bclose\s+rates?\b"), " closerate "),
+            (re.compile(r"\bvenus\s+fly\s+trap\b"), " venusflytrap "), (re.compile(r"\bhammer\s+them\b"), " hammerthem ")]
+
+def tokens(text, expand=False):
+    out = []
+    text = text.lower()
+    for rx, rep in COMPOUND: text = rx.sub(rep, text)
+    for w in TOK.findall(text.replace("-", " ").replace("'", "")):
+        if w in STOP or len(w) < 2: continue
+        out.append(stem(w))
+        if expand and w in SYN: out.extend(stem(s) for s in SYN[w])
+    return out
+
+class Index:
+    def __init__(self, chunks, k1=1.4, b=0.75):
+        self.chunks = chunks; self.k1, self.b = k1, b
+        self.tf = []; self.df = Counter(); self.len = []
+        for c in chunks:
+            t = Counter(tokens(c.title + " " + c.text)); self.tf.append(t); self.len.append(sum(t.values()))
+            self.df.update(t.keys())
+        self.N = len(chunks); self.avg = sum(self.len) / max(1, self.N)
+        self.post = defaultdict(list)
+        for i, t in enumerate(self.tf):
+            for w in t: self.post[w].append(i)
+        self.built = time.time()
+
+    def idf(self, w):
+        n = self.df.get(w, 0); return math.log(1 + (self.N - n + 0.5) / (n + 0.5))
+
+    def search(self, query, k=8, kinds=None, doc_ids=None, min_quality=None):
+        q = tokens(query, expand=True)
+        scores = defaultdict(float); matched = defaultdict(set)
+        for w in set(q):
+            idf = self.idf(w)
+            for i in self.post.get(w, ()):
+                f = self.tf[i][w]
+                scores[i] += idf * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * self.len[i] / self.avg))
+                matched[i].add(w)
+        res = []
+        uq = max(1, len(set(q)))
+        for i, s in scores.items():
+            c = self.chunks[i]
+            if kinds and c.kind not in kinds: continue
+            if doc_ids and c.doc_id not in doc_ids: continue
+            if c.quality == "garbled": s *= 0.6  # garbled transcripts are down-weighted, not hidden
+            if c.kind == "sop": s *= 1.15        # curated SOP text slightly preferred over noisy machine transcripts
+            res.append(dict(score=round(s, 3), coverage=round(len(matched[i]) / uq, 2), chunk=c))
+        res.sort(key=lambda r: -r["score"])
+        # diversity: at most 2 chunks per doc in the top-k
+        out, per = [], Counter()
+        for r in res:
+            if per[r["chunk"].doc_id] >= 3: continue
+            per[r["chunk"].doc_id] += 1; out.append(r)
+            if len(out) >= k: break
+        return out
+
+_INDEX = None
+def get_index(rebuild=False):
+    global _INDEX
+    p = config.DATA_DIR / "index.pkl"
+    if _INDEX is not None and not rebuild: return _INDEX
+    if p.exists() and not rebuild:
+        try:
+            _INDEX = pickle.load(open(p, "rb")); return _INDEX
+        except Exception:
+            pass
+    _INDEX = Index(corpus.build_chunks())
+    pickle.dump(_INDEX, open(p, "wb"))
+    return _INDEX

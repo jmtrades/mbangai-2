@@ -1,0 +1,61 @@
+# Operator AI (v0)
+
+A white-label, agentic AI operator for a growth-operator training programme. It runs on the programme's own course transcripts and SOPs. The brand is configurable (`OPERATOR_BRAND`, default "Operator AI"). It is a separate app from GrowthOps: own repo, own venv, own data dir, own port.
+
+## Run
+
+```bash
+cd /workspace/operator-ai
+# one-off foreground run
+OPERATOR_PORT=8850 scripts/run.sh
+# or keep it alive (health-check every 20 s, auto-restart, data backup every 6 h)
+OPERATOR_PORT=8850 nohup scripts/watchdog.sh >/dev/null 2>&1 &
+# tests (offline: AI disabled, temp data dir)
+.venv/bin/python -m pytest -q
+# manual backup
+scripts/backup.sh
+```
+
+Open http://127.0.0.1:8850 on the box.
+
+**Port note:** the spec asks for **8810**, which is the default (`OPERATOR_PORT` unset). On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). Operator AI didn't stop it, so it runs on **8850** for now. To move to 8810, stop the GrowthOps demo yourself, then run `pkill -f watchdog.sh; nohup scripts/watchdog.sh &` with `OPERATOR_PORT` unset. The watchdog refuses to kill anything it didn't start.
+
+**LLM:** xAI (`grok-4.20-0309-non-reasoning` by default; override with `OPERATOR_LLM_MODEL`). The key is read at runtime from `XAI_API_KEY` in env, or else from `/home/box/.config/growthops/secrets.env`. It is never logged, stored or returned, and errors are redacted. If the API fails (no credits, rate limit, timeout), every agent falls back to retrieval-only or heuristic output, and the UI and trace say so. `OPERATOR_DISABLE_LLM=1` forces that fallback.
+
+## Architecture
+
+```
+operator_ai/
+  config.py      env-driven config (brand, port, data dir, corpus paths; READ-ONLY corpus)
+  corpus.py      loads 100 transcripts (+ titles from media_ids.json, garbled/partial flags) + 29 SOP .txt + 4 course-PDF texts; chunks ~180 words with line ranges
+  index.py       local BM25 (no embedding models are exposed to the xAI key) + domain compounds (no-show, opt-in, thunder dome…), SOP boost, garbled-transcript down-weight
+  llm.py         xAI client, retry, redaction, friendly fallback reasons
+  runtime.py     agent runtime: every run = visible plan + tool-call steps (input/output/ms) + result, persisted live to SQLite; white-label name scrub
+  tools.py       search, evidence formatting, citation verification (invented refs are stripped), extractive fallback
+  guardrails.py  blocks pricing/fee wording, guarantees/unsourced results, weak outreach phrases (from research/haynes_pitch_style.md), named-person/impersonation, unfilled placeholders
+  db.py          SQLite: runs, approval queue, audit log, students, check-ins, leads, clients. enqueue() runs guardrails; approval NEVER sends
+  rubrics.py     review rubrics (ad, VSL, funnel page, DM script, Loom pitch, sales call), each rule tied to SOP files
+  seed.py        fictional DEMO students/leads/clients (every name tagged "(DEMO)", example.invalid emails)
+  agents/        coach, reviewer, sales, onboarding, accountability, fulfilment
+  app.py         FastAPI + single-page UI (static/index.html); UI polls each run's live trace
+scripts/ run.sh · watchdog.sh · backup.sh       tests/ pytest suite (27 tests)
+data/ (gitignored) operator.db, index.pkl, logs/  backups/ (gitignored) data_*.tgz, newest 20 kept
+```
+
+Every agent run shows its **plan** (checklist with status), each **tool call** (e.g. `llm.rewrite_queries`, `search_corpus`, `judge_coverage`, `verify_citations`, `score_lead`, `financial_model`, `queue_for_approval`) and its **result**. Runs are listed in the Command Centre, and every trace can be opened.
+
+## What's real vs scaffold (honest status)
+
+| Agent | Status |
+|---|---|
+| **Student Coach** | **Working end to end.** It rewrites the question into search queries, runs BM25 over 4,638 chunks, judges coverage, then the LLM answers using only the retrieved passages. Every `[S#]` is checked against the retrieved set and invented refs are removed. Citations open the real file at the cited line range. It says "The course material doesn't cover this" for out-of-scope questions (tested: TikTok Shop). Limitations: BM25 sometimes misses the best passage, e.g. the exact no-show benchmark in `sops/if_this_then_that.txt` L102 wasn't retrieved for a two-part question. |
+| **Work Reviewer** | **Working end to end.** It detects the asset type, loads the rubric, runs rule checks (hook length, CTA count, AI-sounding words, guardrail flags) and retrieves the SOP passage behind each rule. The LLM scores each criterion 0-10 with the weak quote, an exact fix and `[E#]` citations, and the agent returns a weighted /100. Heuristic-only if the AI is down. Rubric rules are my summaries of the SOPs, but the evidence shown is the live passage. |
+| **Sales Agent** | **Functional.** Transparent rule scoring (hot/warm/cold), a conservative outcome target (internal maths), course-grounded setter script and pre-call brief, a dollar-first reply and value-only follow-ups in house style, and three proposed slots. All of it goes to the approval queue. **Calendar is a placeholder** (no calendar is read or written). The scoring weights are my assumptions; the owner should tune them. |
+| **Onboarding** | Functional scaffold: intake → cited 30/60/90 plan → welcome + kickoff queued. |
+| **Accountability / Ops** | Functional scaffold: rule-based risk (check-in gap, outreach, show rate, mood, no clients) on DEMO check-ins, LLM nudges (queued) and an owner digest with citations. There's no real check-in form or integration yet. |
+| **Client Fulfilment** | Functional scaffold: reverse-engineered money model (3 scenarios, inputs = assumptions), launch plan with citations, ad hooks, VSL outline and client report. Everything is queued and guardrail-checked (e.g. a hook containing "proven" gets blocked). It isn't connected to any ad account. |
+| **Command Centre** | Working: KPIs (from DEMO data, labelled), student risk, leads, agent activity, recent runs with traces, approval queue (edit → approve/reject, guardrail re-check), audit log. |
+
+**Safety properties (enforced in code and tested):** nothing is sent. Approval only marks an item "approved" for the owner to send manually. Guardrail-blocked items can't be approved until they're edited clean. The course provider's personal name is scrubbed from all output and the UI. There's no pricing or fee wording, and outcome targets ("We're going to add $X/month") are allowed. DEMO data is labelled everywhere. Corpus folders are only ever read; `/api/source` serves only indexed corpus files.
+
+**Corpus:** 100 transcripts (≈528k words; 12 badly garbled + 15 partial per `course/course_digest.md`, down-weighted and flagged in citations), 33 SOP docs (29 in `/workspace/sops` + 4 course-PDF texts; ≈174k words). Not indexed: `sops/INDEX.md` (Junior's notes), `.bak`/`.rejected` transcripts, link-only PDFs (`Agency_math`, `Financial_model_sheet`, `MGO_Master_SOP_Index`).
