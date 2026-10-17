@@ -1,55 +1,71 @@
-# Loom script (about 5 minutes)
+# Loom script: about 7 minutes (problem → system → live run → results)
 
-Screen: the live app on port 8850, signed in as the DEMO owner. All names on screen are fictional DEMO data.
-Fill in `~$X` before recording (a hedged target worked out from public numbers, $10k-$100k a month; maths stays in docs/PITCH.md §2, internal).
-The only money figure ever spoken is ~$X. Never say the prospect's name on screen; `[Brand]` is spoken only to the recipient.
+Screen: the live app on port 8850, signed in as the DEMO owner. Every person and business on screen is fictional DEMO data.
+Fill in `~$X` before recording: a hedged figure worked out from public numbers, $10k-$100k a month (maths stays internal in docs/PITCH.md §2).
+**~$X is the only money figure you say.** Don't read on-screen DEMO figures aloud. No pricing, no client names; `[Brand]` is said only to the person you send it to.
+Click path, timings and fallbacks: docs/DEMO_CHECKLIST.md.
 
 ---
 
-**0:00 Open (camera)**
+## 1. The problem (0:00 to 0:45, camera)
 Let me make [Brand] ~$X a month through your webinars, starting with the no-shows.
-It's sitting in booked calls that never happen and students who stall in weeks 3-6.
-Here's the system that goes after it. Live, on your own course material.
+Most of it is already paid for.
+Booked calls that never happen. Leads that go cold after the form.
+Students who stall in weeks three to six and quietly cancel.
+None of that is a traffic problem. It's follow-through, at a scale people can't keep up with.
 
-**0:20 One button (Command Centre → ▶ Demo run)**
-A new lead comes in. Watch it move.
-Sales scores it, drafts the reply and routes it to a closer.
-Onboarding builds the 30/60/90 plan from your lessons.
-Ads Ops builds a test campaign. Everything is created paused.
-Webinar Ops forecasts the show-up and hands hot attendees to sales.
-Then the weekly report. About 30 seconds, every step has a trace.
+## 2. The system (0:45 to 1:30, Command Centre on screen)
+This is an operator that runs that follow-through for you.
+Sales, webinars, ads, student coaching and client delivery, one agent each.
+Every agent works from your own course and SOPs, and cites them.
+And nothing goes out without you. Every message waits for your approval.
 
-**1:00 Proof it's your method (click "Sales trace", then a citation)**
-Every claim cites your lesson or SOP, down to the line.
-Click it, the transcript opens at that line.
-Where it uses outside research, it says so. Green tag, separate from your course.
+## 3. Live run (1:30 to 2:30, Command Centre → ▶ Demo run)
+One button. A new DEMO lead comes in.
+Sales scores it, writes the reply and routes it to a closer.
+Onboarding builds the student's 30/60/90 plan from your lessons.
+Ads Ops builds a test campaign. Anything it creates starts paused.
+Webinar Ops forecasts show-up and hands the hot attendees to sales.
+Then the weekly report. About thirty seconds, and every step has a trace.
 
-**1:40 Coach (Student Coach tab)**
+## 4. Proof it's your method (2:30 to 3:15, Sales trace → citation chip)
+Here's the reply it drafted. Short, specific, one clear ask.
+Every tactic traces back to your material. Click a citation and the lesson opens at that line.
+Where it uses outside research, it says so, in green, kept separate from your course.
+
+## 5. Coach your students (3:15 to 4:00, Student Coach)
 Ask: "What are the rules for a Thunder Dome test?"
-Cited answer from your SOP.
-Ask: "How do I set up TikTok Shop?" It says your material doesn't cover it. No guessing.
+A cited answer from your SOP, in seconds.
+Ask: "How do I set up TikTok Shop?"
+It says your material doesn't cover it. It doesn't guess.
 
-**2:20 Nothing goes out without you (Approval Queue + Actions)**
-Every message waits here. Edit, approve, or reject.
+## 6. You stay in control (4:00 to 4:45, Approval Queue → Actions → Ads Ops)
+Every message lands here first. Edit it, approve it, or reject it.
 Copy that breaks your rules is held back, with the reason shown.
-Ad changes that spend or go live need one tap from you. Every action can be rolled back.
+Ad changes that spend money or go live need one tap from you, and every action rolls back.
+Diagnose reads the account and changes nothing.
 
-**3:00 Scale (Command Centre → Run burst, 500)**
+## 7. Scale (4:45 to 5:45, Command Centre burst + Accountability)
 Five hundred leads, scored and routed live.
-Setters and closers each get their share. Cold leads go to nurture.
-It runs on a job queue, so nothing gets lost if it restarts.
+Closers get the hot ones, setters get the warm ones, cold ones go to nurture.
+It runs on a job queue, so nothing is lost if the server restarts.
+Then two thousand students, checked in one pass.
+It flags who's slipping before they cancel, drafts the nudge, and gives each coach their list.
 
-**3:40 Students (Accountability → Run weekly sweep)**
-Two thousand students checked in one pass.
-It flags who's slipping before they cancel, drafts a nudge, and gives each coach their list.
+## 8. The results screen (5:45 to 6:30, Command Centre → Evals)
+Here's how you know it's good, not just fast.
+It's tested against more than a hundred real questions from your material, including trick questions and ones it should refuse.
+It finds the right lesson almost every time, and it says when your material doesn't cover something.
+These numbers update every time it's tested.
 
-**4:20 Roles (role switcher top right)**
-Setters see leads. Coaches see students. Students see their coach and check-in.
-Your brand, your name on it.
+## 9. Your brand, your team (6:30 to 6:50, role switcher)
+Setters see leads. Closers see their calls. Coaches see students. Students see their coach.
+Your name on it, not mine.
 
-**4:40 Close (camera)**
-~$X a month is likely sitting in those two leaks.
-Want me to run it on one of your webinars?
+## 10. Close (6:50 to 7:15, camera)
+~$X a month is likely sitting in those leaks.
+I'd start with your next webinar's no-shows.
+Want me to run it on that one?
 
 ---
-*Script checks: the figure is in the first clause and appears in hedged form only; no money-ask wording; no prospect name; no promises or past results; DEMO data stated; one small ask. Openers checked with `guardrails.check(..., opener=True)`.*
+*Script checks: the figure is in the first clause of the opener and only appears hedged; no pricing or money-ask wording; no prospect or client name; no promises or past results; DEMO data stated; one small ask. Openers are checked with `guardrails.check(..., opener=True)`.*

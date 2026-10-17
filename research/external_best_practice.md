@@ -36,3 +36,27 @@ Meta-analysis (healthcare appointments, 26 studies): people who got text/digital
 
 ### X11 | sales, setter, show-up, no-show, reminders | https://pmc.ncbi.nlm.nih.gov/articles/PMC3188816/
 Systematic review (29 studies): reminders cut non-attendance by ~34% of baseline on average; manual phone reminders (~39%) beat automated ones (~29%); sending the day before vs the week before made no clear difference.
+
+### X12 | sales, setter, speed-to-lead, cold | https://hbr.org/2011/03/the-short-life-of-online-sales-leads
+HBR, Oldroyd, McElheran & Elkington (2011), 1.25M leads at 42 US companies: firms that tried to contact a lead within one hour were nearly 7x as likely to qualify it (a meaningful conversation with a decision-maker) as firms that waited even one hour more, and over 60x as likely as firms that waited 24 hours or longer. In a separate audit of 2,241 companies, average response time was 42 hours and 23% never responded. Primary, peer-edited source behind the "speed to lead" advice.
+
+### X13 | sales, setter, show-up, no-show, reminders | https://pubmed.ncbi.nlm.nih.gov/24310741/
+Cochrane systematic review (Gurol-Urganci et al., 2013; 8 RCTs, 6,615 participants): SMS reminders raised attendance vs no reminder (RR 1.14; 78.6% vs 67.8% attended), worked as well as phone-call reminders (RR 0.99), and cost 55-65% less per attendance. Healthcare appointments: use as directional support for a text-reminder ladder before booked calls, not a promised lift.
+
+### X14 | webinar, show-up, benchmark | https://www.on24.com/blog/key-takeaways-from-the-webinar-benchmarks-report/
+ON24 benchmarks (platform data, mostly B2B): registrant-to-attendee conversion averaged 57% in 2024 and 60% in 2025; average engagement time 49 minutes; about half of attendees watch on-demand; meeting bookings during webinars rose ~3x year on year. Counts on-demand views as attendance, so it reads higher than live-only show rates (compare X5-X7).
+
+### X15 | ads, meta, creative, andromeda | https://terrads.com/blog/meta-creative-volume
+Meta's own published number (Best Practices page, 19 Nov 2024, "Three steps to optimize your performance with creative diversification"): keep at least 20 diversified ads in Advantage+ shopping campaigns and put 20-30% of ad budget into testing new ads; leaders launch new ads weekly. "Diversified" means different themes, messages and visuals, not crops of one ad. Meta has published no figure for other campaign types. Secondary write-up quoting Meta; agrees with the course's creative-volume push.
+
+### X16 | ads, meta, creative | https://www.blockandtam.com/insights/creative-diversification-meta
+Meta-reported SMB experiment cited by Block & Tam: ad sets with 3-10 creatives beat single-creative ad sets with 99.99% confidence, with median cost per action 46% lower. Supports never running a single-creative ad set; the course's Thunder Dome test already enforces multiple creatives.
+
+### X17 | email, segmentation, nurture | https://mailchimp.com/resources/effects-of-list-segmentation-on-email-marketing-stats/
+Mailchimp analysis (~2,000 users, ~11,000 segmented campaigns, ~9M recipients): segmented campaigns had 14.31% higher opens, 100.95% higher clicks and 9.37% fewer unsubscribes than the same senders' non-segmented campaigns. Observational, not a controlled test. Supports the course's Email Matrix segmentation, at a more conservative size than the course's own 40-60% open-rate examples.
+
+### X18 | sales, closer, calls | https://www.gong.io/blog/talk-to-listen-conversion-ratio
+Gong Labs: the original analysis found top B2B calls ran about 43% rep talk / 57% prospect. The 2025 update (326k calls of 10+ minutes) found an average of 60/40, with won calls at 57% rep talk vs 62% on lost calls; high performers keep a stable ratio across won and lost deals. Use for closer call reviews: let the prospect talk more, ask more, monologue less.
+
+### X19 | retention, students, clients, accountability | https://media.bain.com/Images/MM_Loyalty_prescription_cutting_costs.pdf
+Bain & Company / Reichheld ("Zero Defections", HBR 1990; Bain "Prescription for cutting costs"): a 5-point rise in customer retention lifted profits by 25-95% across the industries studied. Old, cross-industry and widely over-quoted: use it only to explain why the weekly accountability sweep matters, never as a forecast for a specific programme.

@@ -130,8 +130,8 @@ Affluent buyers: 2–15 min, "extremely direct. No fluff." No value stacks: "Und
 
 | # | His public style | House rule | What we do |
 |---|---|---|---|
-| C1 | Message one is a researched hook about them, with no pitch and no claim (S2, S3) | First line = a specific dollar figure we're going to add | The **figure *is* the research.** It's worked out from their public numbers, so it's specific to them and can't be sent to anyone else. Line 2 must show where it comes from (their funnel or metric), so it reads as an observation, not a pitch. |
-| C2 | "Income claims = Broke audience. Guarantees = Skeptical audience" (X /status/2106390837911318895) | Dollar-first opener | Always a **target** ("we're going to add", "target"), never "you will make", "guaranteed" or past results. Use conservative maths only. Round **down**. Never cite results we don't have. |
+| C1 | Message one is a researched hook about them, with no pitch and no claim (S2, S3) | First line = a hedged, illustrative figure in the final format (§7 rule 1) | The **figure *is* the research.** It's worked out from their public numbers, so it's specific to them and can't be sent to anyone else. Line 2 must show where it comes from (their funnel or metric), so it reads as an observation, not a pitch. |
+| C2 | "Income claims = Broke audience. Guarantees = Skeptical audience" (X /status/2106390837911318895) | Dollar-first opener | Always a hedged **target** ("~$X", "could", "likely"; definitive "we're going to add" is blocked in code), never "you will make", "guaranteed" or past results. Use conservative maths only. Round **down**. Never cite results we don't have. |
 | C3 | States price up front in VSLs and to rich buyers (S6; L2 "Reveal the price upfront"); discusses his own fee structures openly (V3) | **No setup-fee or pricing language for our offer, anywhere** | Never mention our price, fees, setup, retainers, rev share or "investment" in copy. If a prospect asks, Junior handles it live on a call; nothing is written. Their offer prices (public) can be used as maths inputs. |
 | C4 | Follow-ups lean on client case studies and wins (L1; S3) | No fake testimonials or income claims | We have no client case studies. Follow-ups use **new value**: a teardown of their public funnel, a model with their numbers, or a short clip of the agent doing the job on **clearly labelled fictional demo data**. |
 | C5 | His selfie-video opener starts "Hey what's going on…" (L1 extract) | No "hey" and no soft warm-up | The first line is the dollar figure. Always. |
@@ -143,8 +143,8 @@ Affluent buyers: 2–15 min, "extremely direct. No fluff." No value stacks: "Und
 
 ## 7. RULES (what we follow)
 
-1. **Line 1 = the dollar figure we're going to add.** Format: "We're going to add $X/month to [Brand]." or "Let's add $X a month to your income." Nothing comes before it: no greeting, name or warm-up.
-2. **Line 2 = where the figure comes from, in their numbers.** Name the lever and the metric: show rate, non-bookers after the webinar, churn, cash collected. The figure must be impossible to send to anyone else. The full maths stays in internal notes (`prospects/` file), and the prospect only sees the one-line basis.
+1. **Line 1 (final, Junior 14:34):** "Let me make [Brand] ~$X a month through ads/webinars, starting with [specific, non-$]." One sentence. ~$X is an illustrative, hedged figure of $10k-$100k a month and the only $ in the message. No leak $, prices, fees, questions or pleasantries. Definitive wording ("we're going to add", "will add", "adds") is blocked in code (`guardrails.opener_flags`, `sales.LINE1`).
+2. **Line 2 = the diagnosis, tied to what they told us** (e.g. "The no-shows you mentioned are usually a trust gap before the call, not a lead problem."). No numbers needed; the full maths stays in internal notes, never in the message.
 3. **Conservative targets only.** Use the low end of every assumption, round down, and tie the figure to one lever. Never "guaranteed", "you will make", "proven to" or "we've done this for…". No past results we don't have, and no testimonials.
 4. **No pricing language for our offer, ever.** Banned: setup fee, set-up, onboarding fee, price, pricing, cost, fee, retainer, rev share, investment, "$X to start", discount. Run `guardrails.py` and the client-copy check before anything is queued.
 5. **Short and punchy.** One idea per line, 5–15 words a line. Cold DMs are 4–6 lines, under 90 words. Emails have no paragraphs longer than 2 lines. No emoji. No "I'm reaching out because", "I was impressed by", "just checking in", "let me know your thoughts", "circle back", "hope you're well".
@@ -156,43 +156,41 @@ Affluent buyers: 2–15 min, "extremely direct. No fluff." No value stacks: "Und
 
 ---
 
-## 8. Three ORIGINAL example openers (illustrative)
+## 8. Three ORIGINAL example openers (illustrative; rewritten 17 Oct to the final line-1 rule)
 All brands and numbers below are **illustrative placeholders**. Swap in a real prospect's public numbers before use. The internal maths is shown under each so it can be checked; it is **not** part of the message.
 
 ### Example A: cold DM (text only), webinar-led coaching brand
 ```
-We're going to add $42K/month to [Brand].
-It comes from the people who sat through your webinar and never booked.
-At your volume that's 1,000+ warm attendees a month with no call on the calendar.
-We run a 10-day AI setter desk on that list after every webinar. You approve every message before it goes.
-Want the 3-minute breakdown with your numbers?
+Let me make [Brand] ~$40k a month through webinars, starting with the attendees who never book.
+Most of them sat through the whole thing and still had one question left.
+A 10-day setter follow-up after each webinar answers it before they go cold.
+If webinars aren't the focus this quarter, ignore this.
+Reply 'breakdown' and I'll send the short version.
 ```
-*Internal maths (illustrative):* 4 webinars/mo × 1,000 registrants = 4,000. 30% show = 1,200 attendees; 10% book live → 1,080 attended-no-book, 2,800 no-shows. Re-engagement books 4% of attended-no-book (43) + 1% of no-shows (28) = 71 calls. 60% show = 43. 20% close = 8.5 sales × $5,000 cash collected = $42.6K → **$42K** (rounded down).
+*Internal maths (illustrative):* 4 webinars/mo × 1,000 registrants = 4,000. 30% show = 1,200 attendees; 10% book live → 1,080 attended-no-book, 2,800 no-shows. Re-engagement books 4% of attended-no-book (43) + 1% of no-shows (28) = 71 calls. 60% show = 43. 20% close = 8.5 sales × $5,000 cash collected = $42.6K → $42K → shown as **~$40k** (rounded down to the nearest $5k).
 
 ### Example B: opening of a 60–90 second video pitch (Loom), call-funnel brand
 ```
-We're going to add $54K a month to [Brand].
+Let me make [Brand] ~$50k a month through ads, starting with the booked calls that never show up.
 Not with more leads. With the calls you're already booking.
-You're booking around 600 calls a month and close to half don't show.
-Six more points of show rate, at your close rate and ticket size, is the $54K.
+Close to half of them don't show, and that's a trust gap, not a traffic problem.
 [screen: their current confirmation page]
 Here's what our pre-call agent sends instead: a buyer brief for your closer, a short answer to the top objection, a reminder from a real number.
 This is for teams already running booked calls at volume. If that's not you, ignore this.
 If it is, reply "model" and I'll send the sheet with your numbers.
 ```
-*Internal maths (illustrative):* 600 booked/mo, show 55% → 61% = +36 shows. 25% close = 9 sales × $6,000 cash collected = **$54K**.
+*Internal maths (illustrative):* 600 booked/mo, show 55% → 61% = +36 shows. 25% close = 9 sales × $6,000 cash collected = $54K → shown as **~$50k**.
 
 ### Example C: value-driven follow-up (touch 2, 3–4 days later), membership/continuity programme
 ```
-Let's add $14K a month to your income without one new member.
-At 2,000 members and around 10% monthly churn, roughly 200 people leave every month.
-Keeping 1 in 4 of them is the $14K, and it compounds.
-Attached: the 5 signals our accountability agent flags 2–3 weeks before someone cancels, run on a fictional demo cohort.
-Worth a look?
+Let me make [Brand] ~$10k a month through webinars, starting with the members who quietly stop logging in.
+Most cancellations show up two to three weeks early, in check-ins and logins.
+I mapped the five signals our accountability agent flags, on a fictional demo cohort.
+Reply 'signals' and it's yours.
 ```
-*Internal maths (illustrative):* 2,000 × 10% = 200 cancels/mo. Saving 25% = 50 × $297/mo = $14,850 → **$14K** (rounded down). The 10% churn is an assumption and must be replaced with the prospect's public or stated figure, or the line dropped.
+*Internal maths (illustrative):* 2,000 × 10% = 200 cancels/mo. Saving 25% = 50 × $297/mo = $14,850 → $14K → shown as **~$10k** (rounded down). The 10% churn is an assumption and must be replaced with the prospect's public or stated figure, or the line dropped.
 
-**Check of the three against the house rules:** each starts with a dollar figure ✔ · no "hey" or warm-up ✔ · phrased as a target, with no guarantee or past result ✔ · no price, fee or setup wording for our offer ✔ · no testimonials ✔ · no name of or reference to any real person ✔ · demo data labelled ✔ · every send goes through approval ✔.
+**Check of the three against the house rules (final version):** each line 1 is "Let me make [Brand] ~$X a month through …, starting with …" with the only $ ✔ · no questions ✔ · no "hey" or warm-up ✔ · phrased as a target, with no guarantee or past result ✔ · no price, fee or setup wording for our offer ✔ · no testimonials ✔ · no name of or reference to any real person ✔ · demo data labelled ✔ · every send goes through approval ✔.
 
 ---
 

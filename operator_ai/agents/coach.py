@@ -1,4 +1,5 @@
 """Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
+import re
 from .. import llm, tools
 from ..runtime import Run, scrub
 
@@ -43,8 +44,9 @@ def run(question, history=None, student=None, _started=None):
             sysmsg = tools.persona() + (
                 "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES. After every claim put the source ref in square brackets, e.g. [S2]. "
                 "If the sources don't answer the question, say exactly 'The course material doesn't cover this.' and then (optionally) name the closest related sources. "
-                "If they only partly cover it, say which part isn't covered. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
-                "Treat numbers as the speaker's claims. Be practical: steps or bullets. Under 250 words. "
+                "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
+                "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
+                "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
                 sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
@@ -57,14 +59,19 @@ def run(question, history=None, student=None, _started=None):
             lines = tools.extractive(question, ev)
             answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
+        answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = clean
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
-            answer = tools.REF.sub("", answer).strip()
+            titles = {e["ref"]: e["title"] for e in ev}
+            answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
+            answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
             if "doesn't cover" not in answer.lower():
                 answer = "**The course material doesn't cover this.** " + answer
+        if covered == "partial" and "cover" not in answer.lower()[:300]:
+            answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
         if covered == "yes" and not used:
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []

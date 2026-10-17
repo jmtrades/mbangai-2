@@ -1,35 +1,37 @@
-# Demo checklist (Loom recording)
+# Demo checklist (Loom, about 7 minutes)
 
-Click path for LOOM_SCRIPT.md, in the same order with the same timestamps. Everything on screen is fictional DEMO data.
+Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on screen is fictional DEMO data.
 
-## Before you hit record (5 min)
-- [ ] `curl -s localhost:8850/ready` returns `ready`. Do **not** restart anything during the take.
-- [ ] Header pill (top right) reads **AI connected** (green). If it reads **AI paused: xAI credits used up**, top up credits first, or record anyway: every agent output then carries a yellow "Rules-only output" banner, and the Demo run offers the last cached full-AI run, if one exists.
-- [ ] Do one warm-up **▶ Demo run** with AI connected. That fills the cache, so later takes still have an AI run even if credits run out mid-recording.
-- [ ] Browser at 100% zoom, window about 1440×900, no other tabs. Fill in `~$X` in your script (only the figure, $10k-$100k, hedged).
-- [ ] Approval Queue: optionally clear old items (reject or archive), so the queue shows only this take's items.
+## 10 minutes before recording
+- [ ] `curl -s localhost:8850/ready` returns ready. Don't restart anything during the take (the watchdog only restarts it if it goes down).
+- [ ] Header pill (top right) is green **AI connected**. "AI: checking connection" clears within a few seconds of opening the page.
+      If it reads **AI paused: xAI credits used up**, top up first. Otherwise record anyway: outputs carry a yellow "Rules-only output" banner, and the Demo run offers the cached full-AI run as **(AI)** trace buttons.
+- [ ] Do one warm-up **▶ Demo run** with AI connected. That refreshes the cache, so later takes have an AI run even if credits run out.
+- [ ] **Start a 500 burst now** (Command Centre → burst size `500` → **Run burst**). It takes about 4 minutes; by section 7 it will be finished or nearly finished on screen.
+- [ ] Browser at 100% zoom, window about 1440×900, single tab, signed in as **owner** (login screen → **owner**).
+- [ ] Write your `~$X` (only the figure, $10k-$100k, hedged). Don't read on-screen DEMO figures aloud.
 
-## Take (matches LOOM_SCRIPT.md)
-| Time | Click path | What must be visible |
-|---|---|---|
-| 0:00 | Camera, no screen | Opener line, figure in the first clause |
-| 0:20 | **Command Centre** → **▶ Demo run** | Step progress, then a summary: lead scored → routed to a closer; ads objects created **PAUSED**, changes waiting for approval; webinar forecast; trace buttons |
-| 1:00 | Click **Sales trace** → click a citation chip (blue) | Transcript or SOP opens at the cited line. Outside research shows as a **green** chip tagged "not course material" |
-| 1:40 | **Student Coach** → type `What are the rules for a Thunder Dome test?` → **Ask** | Cited answer from the SOP |
-| 1:55 | Same box: `How do I set up TikTok Shop?` → **Ask** | "Not covered by your material", no guessing |
-| 2:20 | **Approval Queue** → pick a type in the type filter dropdown → edit a text item → **Approve With Edits** (or **Reject**); point at a held item's reason | Blocked items show the rule that held them |
-| 2:40 | **Actions** → point at a *Waiting for owner* change (**Approve Change**) → **Roll Back** on an executed one | Owner-only one-tap approval; rollback |
-| 3:00 | **Command Centre** → burst size 500 → **Run burst** | Live progress bar, tiers, setter/closer/nurture split (takes about 4 min; keep talking or cut) |
-| 3:40 | **Accountability** → **Run weekly sweep** | 2,000 DEMO students; high/medium/low risk; per-coach lists; drafted nudges (queued, not sent) |
-| 4:20 | Role switcher (top right) → **setter**, then **coach**, then **student**, then back to **owner** | Each role sees only its tabs |
-| 4:40 | Camera | Close line + one small ask |
+## The take
+| # | Time | Click path | What must be on screen |
+|---|---|---|---|
+| 1 | 0:00 | Camera | Opener line: figure in the first clause |
+| 2 | 0:45 | **Command Centre** (scroll slowly once) | KPI row, highest-risk students, Quality cards |
+| 3 | 1:30 | **▶ Demo run** | "Step k of N" progress, then a summary: lead scored → routed to a closer; ads objects created **PAUSED** + changes waiting for approval; webinar forecast; trace buttons |
+| 4 | 2:30 | **Sales trace** → scroll to the reply → click a blue citation chip → close the modal | Reply starts "Let me make … ~$…k a month through …, starting with …"; transcript or SOP opens at the cited line; green "not course material" chip for outside research |
+| 5 | 3:15 | **Student Coach** → type `What are the rules for a Thunder Dome test?` → **Ask**; then `How do I set up TikTok Shop?` → **Ask** | Cited SOP answer; then "The course material doesn't cover this" |
+| 6 | 4:00 | **Approval Queue** → status **Blocked by copy rules** (shows the held reason) → back to open → edit a text item → **Approve With Edits**. Then **Actions** → point at *Waiting for owner* (**Approve Change**) and **Roll Back**. Then **Ads Ops** → **Diagnose (read-only)** | Held items show the rule; owner-only approvals; Diagnose trace says nothing was written |
+| 7 | 4:45 | **Command Centre** (burst panel) → **Accountability** → **Run weekly sweep** | Burst progress / tiers / setter-closer-nurture split; 2,000 DEMO students, high/medium/low risk, per-coach lists, drafted nudges (queued, not sent) |
+| 8 | 5:45 | **Command Centre** Quality cards → **Evals** | Metric cards with targets, pass/fail and trend lines; 113-question set |
+| 9 | 6:30 | Role switcher (top right): **setter** → **closer** → **coach** → **student** → **owner** | Each role sees only its own tabs |
+| 10 | 6:50 | Camera | Close line + one small ask |
 
-## Wording to keep straight on camera
-- Ads: the DEMO account's **existing** campaigns are ACTIVE (they are the "current account"). Anything the **agent creates** starts **PAUSED**. Say "everything it creates is paused", not "the account is paused".
-- **Diagnose (read-only)** writes nothing. **Propose Changes** only queues approvals. Don't call Diagnose "fixing".
-- Never say a price, fee or any $ other than ~$X. Never name the prospect on screen.
+## Wording to keep straight
+- Ads: the DEMO account's **existing** campaigns are ACTIVE (they're the "current account"). Anything the **agent creates** starts **PAUSED**. Say "anything it creates starts paused".
+- **Diagnose (read-only)** writes nothing. **Propose Changes** only queues approvals. **Build New Test** creates PAUSED objects on the mock account.
+- The only money you say is ~$X. No pricing, no client names, no results claims.
 
 ## If something goes wrong mid-take
-- A yellow "Reconnecting to the server…" bar: the server restarted. Wait about 25 s for the watchdog, then re-click. Nothing is lost (job queue).
-- An agent shows the yellow "Rules-only output" banner: AI is out of credits. Carry on; for the Demo run, click the cached **(AI)** trace buttons.
-- Burst too slow for the take: start it before the take, or cut and come back.
+- Yellow "Reconnecting to the server…" bar: the server restarted. Wait about 25 s and click again; nothing is lost (job queue).
+- Yellow "Rules-only output" banner: AI is out of credits. Carry on; for the Demo run, click the cached **(AI)** trace buttons.
+- A card shows an error with **Retry**: click Retry once; if it persists, switch tab and come back.
+- Burst still running at section 7: fine, the progress bar is the point. Cut if needed.

@@ -1,7 +1,7 @@
 # Operator AI: pitch pack
 
 Status: draft for Junior. **Nothing here has been sent to anyone.**
-House rules applied: dollar figure is the first token, hedged (never "we're going to add"), lever on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
+House rules applied: line 1 is "Let me make [Brand] ~$X a month through ads/webinars, starting with [specific]." (one sentence, the only $, hedged, no question or pleasantry), diagnosis on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
 **Money rule (Junior, 17 Oct):** in client-facing copy the ONLY dollar figure is the income we could add, **$10k-$100k a month**, hedged (`~$X`, "could add", "likely", "is sitting in"). No price for the service, no leak sizes, no offer prices, no illustrative revenue. Internal maths below is exempt. Enforced by `guardrails.check(text, prospect=True, opener=True)`.
 
 > **Before use: fill in X.** X must land between **$10k and $100k a month**, worked out from the prospect's *public* numbers (prospect research is being done separately), rounded **down** to the nearest $5k. If the public numbers can't support $10k, don't use a figure.

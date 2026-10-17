@@ -74,3 +74,27 @@ def extractive(question, ev, n=4):
         seen.add(s); out.append(f"- \"{s}\" [{ref}]")
         if len(out) >= n: break
     return out
+
+GROUP = re.compile(r"(?:\s*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\])+")
+def prune_citations(text, ev, rel=0.5, floor=0.12):
+    """Per-claim citation pruning: for each claim (the text since the previous citation group, within one line), keep only the refs
+    whose passage actually shares the claim's content words: score >= max(floor, rel * best). The best-matching ref is always kept.
+    Raises citation precision without dropping support: the judge and the student see the passage that states the claim."""
+    from .index import tokens
+    toks = {e["ref"]: set(tokens(e.get("quote", ""))) for e in ev}
+    out_lines = []
+    for line in (text or "").split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            claim = set(tokens(line[last:m.start()]))
+            refs = [r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g)]
+            refs = list(dict.fromkeys(r for r in refs if r in toks))
+            if len(refs) > 1 and len(claim) >= 3:
+                sc = {r: len(claim & toks[r]) / len(claim) for r in refs}
+                best = max(sc.values())
+                written = {e["ref"] for e in ev if str(e.get("doc_id", "")).startswith(("sop:", "pdf:"))}   # SOPs are the canonical written source
+                refs = [r for r in refs if sc[r] >= max(floor, rel * best) or (r in written and sc[r] >= floor)] or [max(sc, key=sc.get)]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)

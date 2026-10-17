@@ -238,7 +238,7 @@ def test_every_get_route_ok_for_owner():
     c = client("owner")
     for path in ["/health", "/ready", "/api/health", "/api/me", "/api/config", "/api/corpus", "/api/dashboard", "/api/students", "/api/leads", "/api/leads?q=coach&offset=12",
                  "/api/clients", "/api/queue", "/api/queue?status=approved", "/api/actions", "/api/audit", "/api/evals", "/api/settings", "/api/jobs", "/api/runs",
-                 "/api/ads/account", "/api/search?q=thunder%20dome"]:
+                 "/api/ads/account", "/api/evalset", "/api/search?q=thunder%20dome"]:
         r = c.get(path); assert r.status_code == 200, (path, r.status_code, r.text[:200])
     assert c.get("/api/health").json()["ai"]["state"] in ("disabled", "checking", "connected", "degraded", "out_of_credits")
     assert c.get("/api/leads").json()["rows"]
@@ -280,3 +280,14 @@ def test_reply_shape_is_five_tight_lines():
             assert L[2] == sales.play(a)[4]                       # rambling AI line replaced by the playbook mechanism
             assert "?" not in msg and msg.count("$") == 1 and not check(msg, prospect=True, opener=True)["blocked"]
             assert (L[4] == "Mon 19 Oct at 10:00 or 14:00 UK both work for a 15-minute look.") if tier == "hot" else L[4].startswith("Reply 'breakdown'")
+
+def test_citation_pruning_keeps_the_passage_that_states_the_claim():
+    from operator_ai import tools
+    ev = [{"ref": "S1", "doc_id": "t1", "quote": "Hammer Them aims for 15-20 impressions per lead within a 7 day window using retargeting."},
+          {"ref": "S2", "doc_id": "t2", "quote": "Thunder Dome tests use ABO budgets per ad set."},
+          {"ref": "S3", "doc_id": "sop:x", "quote": "Retargeting frequency: impressions per lead inside the window."}]
+    out = tools.prune_citations("Aim for 15-20 impressions per lead in a 7 day window [S1][S2, S3].\n- Use ABO budgets per ad set [S2]", ev)
+    first, second = out.splitlines()
+    assert "[S1]" in first and "[S2]" not in first and "[S3]" in first      # off-topic ref dropped; SOP kept (clears the floor)
+    assert second.endswith("[S2]")                                          # single refs untouched
+    assert tools.prune_citations("No refs here.", ev) == "No refs here."

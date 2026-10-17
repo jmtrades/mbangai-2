@@ -194,6 +194,11 @@ def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
         if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
         settings.put(k, v, u["username"])
     return settings.all_settings()
+@app.get("/api/evalset")
+def evalset(u=Depends(R("evals"))):
+    g = evaluation.load_gold()
+    return {"gold": len(g), "multi": sum(1 for x in g if x.get("multi")), "tricky": sum(1 for x in g if "tricky" in x.get("tags", [])),
+            "not_covered": len(evaluation.load_nc()), "audits": len(evaluation.load_audits()), "total": len(g) + len(evaluation.load_nc())}
 @app.get("/api/evals")
 def evals(u=Depends(R("evals"))):
     evaluation.init()

@@ -6,7 +6,7 @@
    "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
    "30nal07mp3"
   ],
-  "phrase": "15\\s?[-\u2013]\\s?20"
+  "phrase": "15\\s?[-–]\\s?20"
  },
  {
   "q": "How do I set the budget for each ad set in a Thunder Dome test?",
@@ -57,7 +57,7 @@
   "expect": [
    "sop:mastering_webinars"
   ],
-  "phrase": "30\\s?[-\u2013]\\s?50%"
+  "phrase": "30\\s?[-–]\\s?50%"
  },
  {
   "q": "Should I run webinars weekly or monthly?",
@@ -108,7 +108,7 @@
   "expect": [
    "sop:cold_video_pitch"
   ],
-  "phrase": "5\\s?[-\u2013]\\s?15"
+  "phrase": "5\\s?[-–]\\s?15"
  },
  {
   "q": "How should setters open a conversation with a new lead to raise response rates?",
@@ -395,6 +395,354 @@
    [
     "sop:confirmation_page"
    ]
+  ]
+ },
+ {
+  "q": "Copy trick: how do I state a belief so the reader accepts it without pushing back?",
+  "expect": [
+   "sop:advanced_language_patterns"
+  ],
+  "phrase": "presupposition",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "How can modal words like 'need', 'should' and 'can' be chained across an email sequence?",
+  "expect": [
+   "sop:advanced_language_patterns"
+  ],
+  "phrase": "modal operator",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What's the A-pile vs B-pile idea and how does it apply to getting mail opened?",
+  "expect": [
+   "sop:boron_letters"
+  ],
+  "phrase": "A-Pile",
+  "tags": []
+ },
+ {
+  "q": "Should I study the product or the market first when picking what to sell?",
+  "expect": [
+   "sop:boron_letters"
+  ],
+  "phrase": "Study Markets, Not Products",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What share of a market is actually in-market right now versus needs convincing?",
+  "expect": [
+   "sop:direct_response_ad_creation",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version"
+  ],
+  "phrase": "3\\s?[-–]\\s?4\\s?%",
+  "tags": []
+ },
+ {
+  "q": "What's the basic flow of a direct response video ad?",
+  "expect": [
+   "sop:direct_response_ad_creation",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version"
+  ],
+  "phrase": "Hook",
+  "tags": []
+ },
+ {
+  "q": "With dynamic creative, how many videos, headlines and body copies should I supply?",
+  "expect": [
+   "sop:direct_response_ad_creation",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP",
+   "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version"
+  ],
+  "phrase": "10 videos",
+  "tags": []
+ },
+ {
+  "q": "I have a long stage talk on video. How do I turn it into social content?",
+  "expect": [
+   "sop:social_media_content",
+   "sop:forester"
+  ],
+  "phrase": "long form",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "Who do I need to hire to produce social media content consistently?",
+  "expect": [
+   "sop:social_media_content"
+  ],
+  "phrase": "video editor",
+  "tags": []
+ },
+ {
+  "q": "According to Caples, how much of an ad's effectiveness comes from the headline?",
+  "expect": [
+   "sop:tested_advertising_methods"
+  ],
+  "phrase": "50\\s?[-–]\\s?75\\s?%",
+  "tags": []
+ },
+ {
+  "q": "What are the three classes of headlines that work?",
+  "expect": [
+   "sop:tested_advertising_methods"
+  ],
+  "phrase": "Self-interest",
+  "tags": []
+ },
+ {
+  "q": "Testers vs non-testers: what's the rule for A/B testing an email?",
+  "expect": [
+   "sop:tested_advertising_methods"
+  ],
+  "phrase": "one variable",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "After Andromeda, how many new creatives per week do I need?",
+  "expect": [
+   "sop:ad_diversification"
+  ],
+  "phrase": "15\\s?[-–]\\s?20|50\\+",
+  "tags": []
+ },
+ {
+  "q": "Is swapping only the hook on the same body enough creative diversity now?",
+  "expect": [
+   "sop:ad_diversification"
+  ],
+  "phrase": "hook",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What open rates are realistic when the email list is segmented properly?",
+  "expect": [
+   "sop:email_matrix"
+  ],
+  "phrase": "40\\s?[-–]\\s?60\\s?%",
+  "tags": []
+ },
+ {
+  "q": "Give me the segmentation dimensions for an email list.",
+  "expect": [
+   "sop:email_matrix"
+  ],
+  "phrase": "Demographic",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "Cash is tight this month. What can I send to people who didn't buy to get feedback and revive deals?",
+  "expect": [
+   "sop:emergency_revenue"
+  ],
+  "phrase": "feedback",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What ad copy lengths should book funnel ads come in?",
+  "expect": [
+   "sop:book_funnel"
+  ],
+  "phrase": "Short Form",
+  "tags": []
+ },
+ {
+  "q": "Can a book funnel ad use a 'download now' button?",
+  "expect": [
+   "sop:book_funnel"
+  ],
+  "phrase": "NO buttons",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "How many image ads and headlines should a book funnel launch include?",
+  "expect": [
+   "sop:book_funnel"
+  ],
+  "phrase": "5\\s?[-–]\\s?10 image ads",
+  "tags": []
+ },
+ {
+  "q": "What is the burn window in a challenge funnel?",
+  "expect": [
+   "sop:challenge_funnel"
+  ],
+  "phrase": "Burn Window",
+  "tags": []
+ },
+ {
+  "q": "Which core desires drive buying decisions according to Cashvertising?",
+  "expect": [
+   "sop:cashvertising"
+  ],
+  "phrase": "Life-Force 8|LF8",
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "In a Venus Fly Trap, what should video 1 contain and should it have a call to action?",
+  "expect": [
+   "sop:venus_fly_trap"
+  ],
+  "phrase": "no call to action",
+  "tags": []
+ },
+ {
+  "q": "How long should the Venus Fly Trap warm-up videos be?",
+  "expect": [
+   "sop:venus_fly_trap"
+  ],
+  "phrase": "1\\s?[-–]\\s?3 min",
+  "tags": []
+ },
+ {
+  "q": "My booked calls keep flaking. What does the course say to do before the call?",
+  "expect": [
+   "sop:show_rate_sales_guide",
+   "sop:confirmation_page"
+  ],
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "My ads got expensive overnight in mid-2025. What changed and what's the fix?",
+  "expect": [
+   "sop:ad_diversification",
+   "sop:if_this_then_that"
+  ],
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "Is it OK to just double the budget on a winning ad set?",
+  "expect": [
+   "sop:ad_scaling",
+   "sop:if_this_then_that"
+  ],
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What makes a person hireable as an A-player and how do I test for it?",
+  "expect": [
+   "sop:hiring_a_players"
+  ],
+  "tags": []
+ },
+ {
+  "q": "How do I keep clients from churning in the first 90 days?",
+  "expect": [
+   "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+  ],
+  "tags": [
+   "tricky"
+  ]
+ },
+ {
+  "q": "What makes a webinar's offer section convert?",
+  "expect": [
+   "sop:mastering_webinars"
+  ],
+  "tags": []
+ },
+ {
+  "multi": true,
+  "q": "What do the Venus Fly Trap videos cost per view, and how many direct response hooks should I prepare?",
+  "parts": [
+   [
+    "sop:venus_fly_trap"
+   ],
+   [
+    "sop:venus_fly_trap"
+   ]
+  ],
+  "tags": [
+   "multi"
+  ]
+ },
+ {
+  "multi": true,
+  "q": "How should I segment my email list, and what should I send old leads when I need cash fast?",
+  "parts": [
+   [
+    "sop:email_matrix"
+   ],
+   [
+    "sop:emergency_revenue"
+   ]
+  ],
+  "tags": [
+   "multi"
+  ]
+ },
+ {
+  "multi": true,
+  "q": "What are the three headline classes, and what are the Life-Force 8 desires?",
+  "parts": [
+   [
+    "sop:tested_advertising_methods"
+   ],
+   [
+    "sop:cashvertising"
+   ]
+  ],
+  "tags": [
+   "multi"
+  ]
+ },
+ {
+  "multi": true,
+  "q": "How many creatives a week do I need after Andromeda, and how do I structure a Thunder Dome test for them?",
+  "parts": [
+   [
+    "sop:ad_diversification"
+   ],
+   [
+    "sop:thunderdome"
+   ]
+  ],
+  "tags": [
+   "multi"
+  ]
+ },
+ {
+  "multi": true,
+  "q": "What goes on the booking confirmation page, and how do I run the closing call itself?",
+  "parts": [
+   [
+    "sop:confirmation_page"
+   ],
+   [
+    "sop:show_rate_sales_guide",
+    "sop:messaging_mastery"
+   ]
+  ],
+  "tags": [
+   "multi"
   ]
  }
 ]

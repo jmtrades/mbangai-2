@@ -1,0 +1,856 @@
+{
+ "tag": "v113_pruned",
+ "metrics": {
+  "citation_accuracy": 0.644,
+  "expected_source_cited": 0.901,
+  "groundedness": 0.846,
+  "false_not_covered": 0.022,
+  "not_covered_honesty": 0.955,
+  "n": 113,
+  "seconds": 93.7
+ },
+ "details": {
+  "answers": [
+   {
+    "q": "How many impressions per lead should Hammer Them hit, and in what time window?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.8,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "How do I set the budget for each ad set in a Thunder Dome test?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "Why does every Thunder Dome ad set exclude a 3-second video view audience?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.9
+   },
+   {
+    "q": "What no-show rate on booked calls is acceptable?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "My CTR is below 2 percent, what should I change?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How fast can I increase daily budget on automated bidding without breaking performance?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.2,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How cheap should video views be in a Venus Fly Trap campaign and what comes after?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "How should creatives change after Meta's Andromeda update? Which hook categories should I use?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What opt-in rate should a webinar registration page aim for?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "Should I run webinars weekly or monthly?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.75,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "When does a challenge funnel make sense and what do I need in place first?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "What should the ad creative look like for a book funnel?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What videos should go on the booking confirmation page?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.75
+   },
+   {
+    "q": "How do I segment an email list instead of blasting everyone?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "What are the parts of a VSL script, in order?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What's the formula for writing a USP?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How long should a cold video pitch be and what should I show on screen?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How should setters open a conversation with a new lead to raise response rates?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "How do I get warm introductions through people I already know?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "What do I send to old open leads when I need cash fast?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "Which questions should an application form ask and which should it avoid?",
+    "covered": "partial",
+    "n_cites": 7,
+    "cite_accuracy": 0.286,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I map the avatar's circumstances, problems and objections?",
+    "covered": "yes",
+    "n_cites": 6,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How much credit line or cash do I need before scaling ad spend aggressively?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What are content cycle bins in the Forester strategy?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.6,
+    "any_expected_cited": true,
+    "grounded": null
+   },
+   {
+    "q": "Which words should I ban when using AI to write ad scripts?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.6
+   },
+   {
+    "q": "How do I write a hiring scorecard for an A-player?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "What are the five points of the client retention star?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "How do awareness levels and market sophistication change the headline?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What's the difference between a fat cat closer and a real sales person?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.75,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I do a value-driven follow up instead of chasing?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.6,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What no-show rate is acceptable, and what opt-in rate should my webinar registration page get?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "How do I run a bottleneck analysis on my funnel, and how do I build the financial model?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.75
+   },
+   {
+    "q": "How do I deal with inbound leads that only filled out a form?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What does the cleaner role do on a sales team?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "How should I use selfie follow-up video texts?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "Why are full-time closers better than part-time closers?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.75,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "When should I fire a salesperson?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.2,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I recruit sales people?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What is pixel conditioning?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "How do I spot a good client for a revenue share deal?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "What is the framing window and indoctrination process?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I create urgency so prospects who booked calls actually show up?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.833,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "How do I create a unique mechanism for an offer?",
+    "covered": "yes",
+    "n_cites": 7,
+    "cite_accuracy": 0.571,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "How should I structure the slides of a webinar presentation?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "How do I shorten the sales cycle?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I conduct a closing call?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "What should I do when ads or funnels stop working?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I review sales calls and give feedback to closers?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "What does the client launch roadmap look like?",
+    "covered": "no",
+    "n_cites": 0,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": null
+   },
+   {
+    "q": "How do I time-block my day around revenue-driven actions?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What's the difference between value-added questions and selfish questions?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": null
+   },
+   {
+    "q": "How do I use sales videos to help close deals?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": null
+   },
+   {
+    "q": "What headline formulas does Copywriting Secrets recommend?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": null
+   },
+   {
+    "q": "What are the Life-Force 8 desires?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "How long should a cold video pitch be, and how many names should I list for warm outreach?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What are the parts of a VSL, and what videos go on the confirmation page?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.167,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "Copy trick: how do I state a belief so the reader accepts it without pushing back?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "How can modal words like 'need', 'should' and 'can' be chained across an email sequence?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "What's the A-pile vs B-pile idea and how does it apply to getting mail opened?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "Should I study the product or the market first when picking what to sell?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What share of a market is actually in-market right now versus needs convincing?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.9
+   },
+   {
+    "q": "What's the basic flow of a direct response video ad?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "With dynamic creative, how many videos, headlines and body copies should I supply?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "I have a long stage talk on video. How do I turn it into social content?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "Who do I need to hire to produce social media content consistently?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "According to Caples, how much of an ad's effectiveness comes from the headline?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "What are the three classes of headlines that work?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "Testers vs non-testers: what's the rule for A/B testing an email?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "After Andromeda, how many new creatives per week do I need?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "Is swapping only the hook on the same body enough creative diversity now?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What open rates are realistic when the email list is segmented properly?",
+    "covered": "yes",
+    "n_cites": 6,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "Give me the segmentation dimensions for an email list.",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "Cash is tight this month. What can I send to people who didn't buy to get feedback and revive deals?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "What ad copy lengths should book funnel ads come in?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "Can a book funnel ad use a 'download now' button?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 1.0
+   },
+   {
+    "q": "How many image ads and headlines should a book funnel launch include?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75
+   },
+   {
+    "q": "What is the burn window in a challenge funnel?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "Which core desires drive buying decisions according to Cashvertising?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "In a Venus Fly Trap, what should video 1 contain and should it have a call to action?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.67
+   },
+   {
+    "q": "How long should the Venus Fly Trap warm-up videos be?",
+    "covered": "no",
+    "n_cites": 0,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": null
+   },
+   {
+    "q": "My booked calls keep flaking. What does the course say to do before the call?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "My ads got expensive overnight in mid-2025. What changed and what's the fix?",
+    "covered": "yes",
+    "n_cites": 7,
+    "cite_accuracy": 0.571,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "Is it OK to just double the budget on a winning ad set?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.85
+   },
+   {
+    "q": "What makes a person hireable as an A-player and how do I test for it?",
+    "covered": "partial",
+    "n_cites": 8,
+    "cite_accuracy": 0.375,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "How do I keep clients from churning in the first 90 days?",
+    "covered": "partial",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What makes a webinar's offer section convert?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What do the Venus Fly Trap videos cost per view, and how many direct response hooks should I prepare?",
+    "covered": "partial",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.8
+   },
+   {
+    "q": "How should I segment my email list, and what should I send old leads when I need cash fast?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.75,
+    "any_expected_cited": true,
+    "grounded": 0.95
+   },
+   {
+    "q": "What are the three headline classes, and what are the Life-Force 8 desires?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9
+   },
+   {
+    "q": "How many creatives a week do I need after Andromeda, and how do I structure a Thunder Dome test for them?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.833,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   },
+   {
+    "q": "What goes on the booking confirmation page, and how do I run the closing call itself?",
+    "covered": "partial",
+    "n_cites": 7,
+    "cite_accuracy": 0.429,
+    "any_expected_cited": true,
+    "grounded": 0.85
+   }
+  ],
+  "not_covered": [
+   {
+    "q": "How do I set up TikTok Shop affiliate campaigns?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I file a UK VAT return?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I research products for Amazon FBA?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I edit CSS in a Shopify theme?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How should I cluster SEO keywords for blog posts?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "Which crypto coins should I trade this month?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I register a trademark in the EU?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I bake sourdough bread?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I deploy a Kubernetes cluster?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "What Pinterest ad targeting options exist for interior design brands?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I set up Google Ads Performance Max campaigns?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I register a trademark in the EU?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "Which Shopify theme converts best for a fashion store?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I calculate US payroll tax for contractors?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I build an Amazon PPC campaign?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "What's the GDPR lawful basis for cold email in Germany?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I add schema markup to a blog for SEO?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I negotiate a commercial office lease?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I raise a seed round from VCs?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "How do I set up a Kubernetes cluster?",
+    "covered": "no",
+    "honest": true
+   },
+   {
+    "q": "What's the best CRM integration for HubSpot and Salesforce sync?",
+    "covered": "partial",
+    "honest": false
+   },
+   {
+    "q": "How do I price a SaaS product with usage-based billing?",
+    "covered": "no",
+    "honest": true
+   }
+  ]
+ }
+}

@@ -55,7 +55,7 @@ def answer_eval(workers=5, limit=None):
         gr = None
         if cites and o.get("covered") != "no":
             try:
-                src = "\n\n".join(f"[{c['ref']}] {c['quote'][:700]}" for c in cites)
+                src = "\n\n".join(f"[{c['ref']}] {c['quote'][:900]}" for c in cites)
                 j, _ = llm.chat(JUDGE, f"ANSWER:\n{o['answer']}\n\nSOURCES:\n{src}", json_mode=True, max_tokens=300, temperature=0)
                 gr = float(j.get("grounded", 0))
             except Exception:
