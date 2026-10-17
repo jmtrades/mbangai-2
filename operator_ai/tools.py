@@ -9,13 +9,29 @@ def persona():
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
             "benchmarks: label them that way. Plain British English, direct, no hype, no swearing.")
 
-def evidence_from(results, prefix="S", start=1):
+def focus_window(text, query_terms, maxc=900):
+    """Query-focused passage window: when a chunk is longer than what the model/judge sees (maxc), return the maxc-character
+    window (aligned to sentence starts) that contains the most distinct query terms (idf-weighted), instead of always the head.
+    Falls back to the head when there are no query terms or no overlap."""
+    if len(text) <= maxc or not query_terms: return text[:maxc]
+    ix = index.get_index(); qt = set(query_terms)
+    starts = [0] + [m.end() for m in re.finditer(r"(?<=[.!?\n])\s+", text)]
+    best, best_s = 0, 0.0
+    for st in starts:
+        if st >= len(text) - 200: break
+        w = set(index.tokens(text[st:st + maxc]))
+        sc = sum(ix.idf(t) for t in qt & w)
+        if sc > best_s + 1e-9: best, best_s = st, sc
+    return ("…" if best else "") + text[best:best + maxc - (1 if best else 0)]
+
+def evidence_from(results, prefix="S", start=1, query=None):
     ev = []
+    qt = set(index.tokens(" ".join(query), expand=True)) if isinstance(query, (list, tuple)) else set(index.tokens(query, expand=True)) if query else set()
     for n, r in enumerate(results, start):
         c = r["chunk"]
         ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub(c.title),
                    "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
-                   "quality": c.quality, "score": r["score"], "quote": scrub(c.text[:900])})
+                   "quality": c.quality, "score": r["score"], "quote": scrub(focus_window(c.text, qt))})
     return ev
 
 def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):
@@ -94,6 +110,59 @@ def prune_citations(text, ev, rel=0.5, floor=0.12):
                 best = max(sc.values())
                 written = {e["ref"] for e in ev if str(e.get("doc_id", "")).startswith(("sop:", "pdf:"))}   # SOPs are the canonical written source
                 refs = [r for r in refs if sc[r] >= max(floor, rel * best) or (r in written and sc[r] >= floor)] or [max(sc, key=sc.get)]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)
+
+
+def consolidate_citations(text, ev, alpha=0.9, beta=0.7, tau=0.2, min_tokens=4):
+    """Lesson-level citation consolidation (deterministic, no AI). Runs after prune_citations.
+    1. Main lesson = the source document the answer itself cites most (ties: the one cited first).
+    2. Per claim (text since the previous citation group), passage support = idf-weighted share of the claim's content words found in the passage.
+    3. Drop refs whose support is below tau (they don't state the claim); if none remain, use the main lesson's best passage if it clears tau, else no ref.
+    4. If the claim cites the main lesson and that passage supports it at >= beta x the best cited support, keep only main-lesson refs.
+    5. If it cites only side sources but a main-lesson passage supports the claim at >= alpha x as well, cite the main lesson instead.
+    Effect: fewer side-source citations, the student sees the lesson that actually teaches it, and every kept ref still contains the claim's words."""
+    from collections import Counter
+    if not text or not ev: return text
+    ix = index.get_index()
+    toks = {e["ref"]: set(index.tokens(e.get("quote", ""))) for e in ev}
+    doc = {e["ref"]: e.get("doc_id") for e in ev}
+    cnt, first = Counter(), {}
+    for g in REF.findall(text):
+        for r in re.split(r"[,;]", g):
+            r = r.strip()
+            if r in doc: cnt[doc[r]] += 1; first.setdefault(doc[r], len(first))
+    if not cnt: return text
+    top = max(cnt.values()); main = min((d for d in cnt if cnt[d] == top), key=lambda d: first[d])
+    main_refs = [r for r in toks if doc[r] == main]
+    def sup(cl, r):
+        den = sum(ix.idf(t) for t in cl)
+        return sum(ix.idf(t) for t in cl & toks[r]) / den if den else 0.0
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            cl = set(index.tokens(line[last:m.start()]))
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in toks))
+            if refs and len(cl) >= 3:
+                sc = {r: sup(cl, r) for r in set(refs) | set(main_refs)}
+                if len(cl) >= min_tokens and tau:
+                    keep = [r for r in refs if sc[r] >= tau]
+                    if not keep:
+                        mb = max(main_refs, key=lambda r: sc[r]) if main_refs else None
+                        keep = [mb] if mb and sc[mb] >= tau else []
+                    refs = keep
+                if refs:
+                    b = max(sc[r] for r in refs)
+                    P = [r for r in refs if doc[r] == main]
+                    if P:
+                        bp = max(sc[r] for r in P)
+                        if bp >= beta * b: refs = [r for r in P if sc[r] >= 0.5 * bp]
+                    elif main_refs:
+                        mb = max(main_refs, key=lambda r: sc[r])
+                        if sc[mb] >= alpha * b: refs = [mb]
             out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
             last = m.end()
         out.append(line[last:]); out_lines.append("".join(out))

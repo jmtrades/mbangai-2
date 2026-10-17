@@ -9,3 +9,4 @@ prospects/
 .venv.old/
 .venv.build.lock
 screens/
+data/llm_cache/

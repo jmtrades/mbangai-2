@@ -85,6 +85,27 @@ def _friendly(e):
     if "not set" in low or "disabled" in low: return "AI disabled / no key. Showing retrieval-only output."
     return f"AI unavailable ({m}). Showing retrieval-only output."
 
+# Dev/eval-only replay cache (off unless OPERATOR_LLM_CACHE is set): records model replies keyed by the exact request so citation
+# post-processing can be iterated offline at zero AI cost. OPERATOR_LLM_CACHE_ONLY=1 makes a cache miss fail (no new AI calls).
+def _cache_dir():
+    d = os.environ.get("OPERATOR_LLM_CACHE", "").strip()
+    return d or None
+def _cache_key(body):
+    import hashlib
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+def _cache_get(body):
+    d = _cache_dir()
+    if not d: return None
+    f = os.path.join(d, _cache_key(body) + ".txt")
+    if os.path.exists(f): return open(f, encoding="utf-8").read()
+    if os.environ.get("OPERATOR_LLM_CACHE_ONLY") == "1": raise LLMError("cache miss (cache-only replay mode)")
+    return None
+def _cache_put(body, text):
+    d = _cache_dir()
+    if not d: return
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, _cache_key(body) + ".txt"), "w", encoding="utf-8") as fh: fh.write(text)
+
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
     if config.DISABLE_LLM: raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
@@ -96,6 +117,9 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
+    ck = _cache_get(body) if not _probe else None
+    if ck is not None:
+        return (json.loads(ck) if json_mode else ck), 0.0
     for attempt in range(2):  # one retry on transient errors
         try:
             r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)
@@ -111,6 +135,7 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     try: text = r.json()["choices"][0]["message"]["content"].strip()
     except Exception: raise LLMError("malformed response") from None
     if not text: raise LLMError("empty response")
+    if not _probe: _cache_put(body, text if not json_mode else (re.search(r"\{.*\}", text, re.S) or [text])[0])
     if json_mode:
         m = re.search(r"\{.*\}", text, re.S)
         try: return json.loads(m.group(0) if m else text), round(time.time() - t, 1)

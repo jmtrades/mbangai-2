@@ -11,7 +11,8 @@ want way make made because let im youre thats dont kind actually basically mean"
 SYN = {"vsl": ["video", "sales", "letter"], "cta": ["call", "action"], "roas": ["return", "spend"], "cpa": ["cost", "acquisition"],
        "ctr": ["click", "through", "rate"], "cpm": ["cost", "impressions"], "noshow": ["show", "rate"], "dm": ["message", "dms"],
        "webinar": ["webinars"], "hook": ["hooks"], "loom": ["video", "pitch"], "setter": ["setters", "setting"], "closer": ["closing", "close"],
-       "abo": ["ad", "set", "budget"], "cbo": ["campaign", "budget"], "offer": ["offers"], "show": ["shows", "showing"]}
+       "abo": ["ad", "set", "budget"], "cbo": ["campaign", "budget"], "offer": ["offers"], "show": ["shows", "showing"],
+       "long": ["length", "minute"], "length": ["long"], "lengthy": ["length"]}
 TOK = re.compile(r"[a-z0-9$%]+")
 
 def stem(w):

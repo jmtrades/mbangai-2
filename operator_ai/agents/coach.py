@@ -25,7 +25,7 @@ def run(question, history=None, student=None, _started=None):
             if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
     res = res[:12]
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
-    ev = tools.evidence_from(res)
+    ev = tools.evidence_from(res, query=[question] + queries)   # query-focused 900-char window per passage
     from .. import index as _ix
     bm = [x for q in queries for x in _ix.get_index().search(q, k=3)]   # lexical signal for the coverage judge (dense scores aren't comparable)
     top = max([x["score"] for x in bm] or [0])
@@ -60,6 +60,7 @@ def run(question, history=None, student=None, _started=None):
             answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
+        answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = clean

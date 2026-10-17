@@ -44,23 +44,28 @@ def retrieval_eval(mode, ks=(3, 5, 10), workers=6):
 JUDGE = ("You grade whether an answer is grounded in its cited sources. For each factual claim in the ANSWER, check the cited SOURCES. "
          "Return JSON {\"grounded\": 0.0-1.0 share of claims supported by the cited sources, \"unsupported\": [short list]}.")
 
-def answer_eval(workers=5, limit=None):
-    """Runs the full Student Coach on gold + not-covered questions. Needs the LLM."""
+def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
+    """Runs the full Student Coach on gold + not-covered questions. Needs the LLM (or a replay cache, see llm.py).
+    only: optional list of gold indices (targeted subsets while iterating); judge=False skips the groundedness judge."""
     from .agents import coach
-    gold = load_gold()[:limit] if limit else load_gold(); nc = load_nc()
+    gold = load_gold()
+    if only is not None: gold = [gold[i] for i in only if i < len(gold)]
+    elif limit: gold = gold[:limit]
+    nc = load_nc() if nc_on else []
     def one(g):
         o = coach.run(g["q"]); cites = o.get("citations", [])
         exp = _expected(g)
         acc = (sum(c["doc_id"] in exp for c in cites) / len(cites)) if cites else 0.0
         gr = None
-        if cites and o.get("covered") != "no":
+        if judge and cites and o.get("covered") != "no":
             try:
                 src = "\n\n".join(f"[{c['ref']}] {c['quote'][:900]}" for c in cites)
                 j, _ = llm.chat(JUDGE, f"ANSWER:\n{o['answer']}\n\nSOURCES:\n{src}", json_mode=True, max_tokens=300, temperature=0)
                 gr = float(j.get("grounded", 0))
             except Exception:
                 gr = None
-        return {"q": g["q"], "covered": o.get("covered"), "n_cites": len(cites), "cite_accuracy": round(acc, 3), "any_expected_cited": acc > 0, "grounded": gr}
+        return {"q": g["q"], "covered": o.get("covered"), "n_cites": len(cites), "cite_accuracy": round(acc, 3), "any_expected_cited": acc > 0, "grounded": gr,
+                "cited": [c["doc_id"] for c in cites], "expected": sorted(exp), "answer": (o.get("answer") or "")[:1500]}
     def nc_one(q):
         o = coach.run(q); return {"q": q, "covered": o.get("covered"), "honest": o.get("covered") == "no" or "doesn't cover" in (o.get("answer") or "").lower()}
     t = time.time()
@@ -71,7 +76,7 @@ def answer_eval(workers=5, limit=None):
          "expected_source_cited": round(sum(r["any_expected_cited"] for r in rows) / len(rows), 3),
          "groundedness": round(sum(grs) / len(grs), 3) if grs else None,
          "false_not_covered": round(sum(r["covered"] == "no" for r in rows) / len(rows), 3),
-         "not_covered_honesty": round(sum(r["honest"] for r in ncr) / len(ncr), 3), "n": len(rows) + len(ncr), "seconds": round(time.time() - t, 1)}
+         "not_covered_honesty": round(sum(r["honest"] for r in ncr) / len(ncr), 3) if ncr else None, "n": len(rows) + len(ncr), "seconds": round(time.time() - t, 1)}
     return m, {"answers": rows, "not_covered": ncr}
 
 def audit_eval(workers=3):

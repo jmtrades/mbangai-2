@@ -109,3 +109,22 @@ def test_no_secrets_in_repo():
         t = p.read_text(errors="ignore")
         assert not re.search(r"xai-[A-Za-z0-9]{20,}", t), p
         if key: assert key not in t, p
+
+def test_focus_window_picks_the_passage_part_that_matches_the_question():
+    from operator_ai import tools, index
+    text = ("Intro about something else entirely. " * 40) + "Ideally the warm-up videos are 1-3 minutes in length. " + ("Unrelated closing remarks here. " * 30)
+    w = tools.focus_window(text, set(index.tokens("How long should the warm-up videos be?", expand=True)))
+    assert "1-3 minutes" in w and len(w) <= 900
+    assert tools.focus_window("short text", {"x"}) == "short text"
+
+def test_consolidate_citations_prefers_main_lesson_and_keeps_support():
+    from operator_ai import tools
+    ev = [{"ref": "S1", "doc_id": "sop:main", "quote": "Exclude a three second video view audience from every ad set so nobody sees the same ad twice."},
+          {"ref": "S2", "doc_id": "sop:main", "quote": "Each ad set gets its own daily budget with one creative per ad set in the test."},
+          {"ref": "S3", "doc_id": "sop:side", "quote": "Exclude three second video viewers so nobody sees the same ad twice; frequency matters for retargeting."}]
+    ans = "- Exclude a three second video view audience so nobody sees the same ad twice [S3].\n- Give each ad set its own daily budget [S2]. One creative per ad set [S2]."
+    out = tools.consolidate_citations(ans, ev)
+    assert "[S3]" not in out and "[S1]" in out and out.count("[S2]") == 2
+    # a claim the main lesson does not state keeps its side source
+    ans2 = "- Frequency matters for retargeting audiences [S3].\n- Each ad set gets its own daily budget [S2]. One creative per ad set [S2]."
+    assert "[S3]" in tools.consolidate_citations(ans2, ev)
