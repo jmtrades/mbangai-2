@@ -110,6 +110,11 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     if config.DISABLE_LLM: raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
+    if not _probe and _cache_dir():
+        _b = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
+              "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], **({"response_format": {"type": "json_object"}} if json_mode else {})}
+        ck = _cache_get(_b)
+        if ck is not None: return (json.loads(ck) if json_mode else ck), 0.0
     with _stl:
         if not _probe and _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
             raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
@@ -117,9 +122,6 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
-    ck = _cache_get(body) if not _probe else None
-    if ck is not None:
-        return (json.loads(ck) if json_mode else ck), 0.0
     for attempt in range(2):  # one retry on transient errors
         try:
             r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)

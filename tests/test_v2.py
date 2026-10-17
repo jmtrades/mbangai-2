@@ -321,3 +321,12 @@ def test_setter_cannot_approve_go_live():
     launch = next(x for x in out["actions"] if x["op"] == "launch_test")
     assert client("setter").post(f"/api/queue/{launch['queue_id']}/decide", json={"decision": "approved"}).status_code in (403, 401)
     assert actions.get(launch["id"])["status"] == "awaiting_approval"
+
+def test_practice_reset_is_owner_only_and_mock_only():
+    from operator_ai.agents import ads_ops
+    from operator_ai import actions
+    actions.init(); ads_ops.run(mode="build")
+    assert client("setter").post("/api/ads/practice/reset").status_code in (401, 403)
+    r = client("owner").post("/api/ads/practice/reset"); assert r.status_code == 200
+    assert not db.q("SELECT 1 FROM queue WHERE kind='ads-change' AND status='pending'")
+    assert not db.q("SELECT 1 FROM mock_ads WHERE id LIKE 'cmp_DEMO_%' AND id NOT IN ('cmp_DEMO_td01','cmp_DEMO_hm01')")

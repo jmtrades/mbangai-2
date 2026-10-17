@@ -17,6 +17,22 @@ def _hit(docs, g):
 def init():
     db.x("CREATE TABLE IF NOT EXISTS eval_runs(id INTEGER PRIMARY KEY, ts REAL, suite TEXT, mode TEXT, metrics TEXT, details TEXT)")
 
+FALLBACK_MAX = 0.05   # an answer-eval run with more rules-only (AI outage) answers than this measures the outage, not the coach
+
+def valid(metrics): return (metrics.get("ai_fallback_share") or 0) <= FALLBACK_MAX
+
+def backfill_fallback_share():
+    """Older answer runs: derive ai_fallback_share from stored answers where the answer text was recorded. Idempotent."""
+    init()
+    for r in db.q("SELECT id, metrics, details FROM eval_runs WHERE suite='answers'"):
+        m = json.loads(r["metrics"])
+        if "ai_fallback_share" in m: continue
+        try: rows = json.loads(r["details"]).get("answers", [])
+        except Exception: continue
+        if not rows or not all("answer" in x for x in rows): continue
+        m["ai_fallback_share"] = round(sum("Retrieval-only mode" in (x.get("answer") or "") for x in rows) / len(rows), 3)
+        db.x("UPDATE eval_runs SET metrics=? WHERE id=?", (json.dumps(m), r["id"]))
+
 def save(suite, mode, metrics, details):
     init(); return db.x("INSERT INTO eval_runs(ts,suite,mode,metrics,details) VALUES(?,?,?,?,?)", (time.time(), suite, mode, json.dumps(metrics), json.dumps(details)[:400000]))
 
@@ -76,6 +92,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
          "expected_source_cited": round(sum(r["any_expected_cited"] for r in rows) / len(rows), 3),
          "groundedness": round(sum(grs) / len(grs), 3) if grs else None,
          "false_not_covered": round(sum(r["covered"] == "no" for r in rows) / len(rows), 3),
+         "ai_fallback_share": round(sum("Retrieval-only mode" in (r.get("answer") or "") for r in rows) / len(rows), 3),
          "not_covered_honesty": round(sum(r["honest"] for r in ncr) / len(ncr), 3) if ncr else None, "n": len(rows) + len(ncr), "seconds": round(time.time() - t, 1)}
     return m, {"answers": rows, "not_covered": ncr}
 

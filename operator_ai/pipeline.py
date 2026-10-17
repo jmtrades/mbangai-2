@@ -107,6 +107,8 @@ def demo_run(_started=None):
     child = {}
     lead = {"name": "Morgan Hale (DEMO)", "email": "morgan.demo@example.invalid", "source": "Demo run", "message": "Saw the webinar ad. Can you help us fill calls?", "demo": 1,
             "answers": {"business": "High-ticket fitness coaching programme", "brand": "Kestrel Lane Fitness", "revenue": 260000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
+    prev = db.q("SELECT id FROM leads WHERE email=? AND source='Demo run' ORDER BY id LIMIT 1", (lead["email"],), one=True)
+    if prev: lead["id"] = prev["id"]   # re-runs reuse the one DEMO lead (no duplicate rows in the lead list)
     o = r.tool("agent.sales", {"lead": lead["name"]}, lambda: sales.run(lead), plan_idx=0, summarize=lambda o: {"score": o["score"], "routing": o["routing"]}); child["sales"] = o
     o = r.tool("agent.onboarding", {}, lambda: onboarding.run({"name": "Morgan Hale (DEMO)", "email": lead["email"], "niche": "high-ticket fitness coaching", "offer": "webinar-to-call funnel",
                "goal": "fill booked calls and cut no-shows", "experience": "runs a 1:1 online fitness coaching business, about 40 clients", "hours_per_week": "10", "demo": True}), plan_idx=1, summarize=lambda o: {"student_id": o["student_id"], "queued": o["queued"]}); child["onboarding"] = o

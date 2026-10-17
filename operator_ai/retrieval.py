@@ -9,6 +9,7 @@ from collections import defaultdict
 from . import config, index, corpus, llm
 
 RRF_K = 60
+BROAD = re.compile(r"\b(what (?:are|is)|rules?|explain|overview|how does|how do(?:es)? .* work|walk me through|steps? (?:of|for|in)|structure of|break ?down)\b", re.I)
 _DOCIX = None
 
 def _doc_texts():
@@ -73,10 +74,25 @@ def recall(sub, queries, pool=24, doc_filter=None, dense=True):
         elif c.quality == "partial": ranks[cid] *= 0.85
         if c.kind == "sop": ranks[cid] *= 1.1
     ordered = sorted(ranks, key=lambda c: -ranks[c])
+    # Dominant-SOP widening: when the top 3 fused hits all come from ONE SOP and the question is broad ("what are the rules",
+    # "what is", "how does it work"), the answer is that SOP's core section, which may not be among its 3 most keyword-dense chunks.
+    # Allow that SOP up to 7 chunks and add its opening sections (where SOPs state purpose + core mechanic) to the pool for reranking.
+    top_docs = [best[c]["chunk"].doc_id for c in ordered[:3]]
+    dom = top_docs[0] if len(top_docs) == 3 and len(set(top_docs)) == 1 and best[ordered[0]]["chunk"].kind == "sop" else None
+    cap = defaultdict(lambda: 3)
+    if dom and BROAD.search(sub):
+        cap[dom] = 7
+        ix_ = index.get_index(); have = set(best)
+        head = [c for c in ix_.chunks if c.doc_id == dom][1:5]          # skip the title/credits chunk
+        floor = ranks[ordered[2]]
+        for i, c in enumerate(head):   # slot the core sections straight after the top 3 hits, in document order
+            if c.id not in have: best[c.id] = {"score": 0.0, "coverage": 0.0, "chunk": c}
+            ranks[c.id] = max(ranks.get(c.id, 0.0), floor - 1e-7 * (i + 1)); src[c.id].add("sop-core")
+        ordered = sorted(ranks, key=lambda c: -ranks[c])
     out, per = [], defaultdict(int)
     for cid in ordered:
         r = best[cid]
-        if per[r["chunk"].doc_id] >= 3: continue
+        if per[r["chunk"].doc_id] >= cap[r["chunk"].doc_id]: continue
         per[r["chunk"].doc_id] += 1; out.append({**r, "rrf": round(ranks[cid], 5), "via": sorted(src[cid])})
         if len(out) >= pool: break
     return out

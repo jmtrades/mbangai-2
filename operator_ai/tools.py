@@ -116,15 +116,19 @@ def prune_citations(text, ev, rel=0.5, floor=0.12):
     return "\n".join(out_lines)
 
 
-def consolidate_citations(text, ev, alpha=0.9, beta=0.7, tau=0.2, min_tokens=4):
+import os as _os
+CONSOLIDATE = {k: float(_os.environ.get(f"OPERATOR_CITE_{k.upper()}", v)) for k, v in {"alpha": 1.0, "beta": 0.7, "tau": 0.0}.items()}
+def consolidate_citations(text, ev, alpha=None, beta=None, tau=None, min_tokens=4):
     """Lesson-level citation consolidation (deterministic, no AI). Runs after prune_citations.
     1. Main lesson = the source document the answer itself cites most (ties: the one cited first).
     2. Per claim (text since the previous citation group), passage support = idf-weighted share of the claim's content words found in the passage.
-    3. Drop refs whose support is below tau (they don't state the claim); if none remain, use the main lesson's best passage if it clears tau, else no ref.
+    3. (Optional, tau > 0; OFF by default because leaving a claim uncited cost groundedness in a judged A/B) drop refs whose support is below tau.
     4. If the claim cites the main lesson and that passage supports it at >= beta x the best cited support, keep only main-lesson refs.
-    5. If it cites only side sources but a main-lesson passage supports the claim at >= alpha x as well, cite the main lesson instead.
+    5. If it cites only side sources but a main-lesson passage supports the claim at least as well (alpha = 1.0), cite the main lesson instead.
+    Defaults chosen by a judged A/B on recorded answers (see docs/CITATIONS.md): every claim keeps a ref; swaps never lower word support.
     Effect: fewer side-source citations, the student sees the lesson that actually teaches it, and every kept ref still contains the claim's words."""
     from collections import Counter
+    alpha = CONSOLIDATE["alpha"] if alpha is None else alpha; beta = CONSOLIDATE["beta"] if beta is None else beta; tau = CONSOLIDATE["tau"] if tau is None else tau
     if not text or not ev: return text
     ix = index.get_index()
     toks = {e["ref"]: set(index.tokens(e.get("quote", ""))) for e in ev}

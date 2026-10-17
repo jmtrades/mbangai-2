@@ -78,6 +78,9 @@ class MockAdsAdapter(AdsAdapter):
         assert status in ("ACTIVE", "PAUSED", "ARCHIVED"); db.x("UPDATE mock_ads SET status=? WHERE id=?", (status, obj_id)); return self.get(obj_id)
     def set_budget(self, obj_id, daily_budget): db.x("UPDATE mock_ads SET daily_budget=? WHERE id=?", (None if daily_budget is None else float(daily_budget), obj_id)); return self.get(obj_id)
     def delete(self, obj_id): db.x("DELETE FROM mock_ads WHERE id=? OR parent=?", (obj_id, obj_id)); return {"id": obj_id, "deleted": True}
+    def reset_practice(self):
+        """Practice account only: wipe agent-built objects and restore the seeded DEMO campaigns (for a clean demo/Loom take)."""
+        db.x("DELETE FROM mock_ads WHERE account=?", (self.account_id,)); self._seed(); return {"account": self.account_id, "objects": len(self.list_objects())}
 
 class RealAdsDisabled(Exception): pass
 

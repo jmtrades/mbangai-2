@@ -17,7 +17,7 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 @app.on_event("startup")
 def _start():
     db.init()
-    seed.seed(); pipeline.seed_scale(); index.get_index(); evaluation.init(); actions.init(); jobs.init()
+    seed.seed(); pipeline.seed_scale(); index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
     jobs.start(int(settings.get("llm_concurrency", 12)))
     def warm():
         try:
@@ -112,6 +112,16 @@ def ads_account(u=Depends(R("ads"))):
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
     return {"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+@app.post("/api/ads/practice/reset")
+def ads_practice_reset(u=Depends(R("ads"))):
+    """Owner-only reset of the PRACTICE (mock) account. Refuses on anything but the mock adapter. Pending go-live items are archived, history kept."""
+    a = ads_mod.get_adapter()
+    if a.name != "mock": raise HTTPException(400, "Reset is only available on the practice (mock) account")
+    out = a.reset_practice()
+    db.x("UPDATE actions SET status='superseded' WHERE system='ads' AND adapter='mock' AND status IN ('awaiting_approval','approved')")
+    db.x("UPDATE queue SET status='archived_demo' WHERE kind='ads-change' AND status IN ('pending','blocked_guardrail')")
+    db.audit(u["username"], "ads_practice_reset", a.account_id, f"practice account restored to {out['objects']} seeded DEMO objects; pending go-live items archived")
+    return out
 @app.post("/api/webinar")
 def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_id": launch(webinar_ops.run, p or {"title": "DEMO webinar"})}
 @app.post("/api/demo/run")
@@ -202,7 +212,13 @@ def evalset(u=Depends(R("evals"))):
 @app.get("/api/evals")
 def evals(u=Depends(R("evals"))):
     evaluation.init()
-    return [{**r, "metrics": json.loads(r["metrics"])} for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id")]
+    out = []
+    for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id"):
+        m = json.loads(r["metrics"]); ex = None
+        if r["suite"] == "answers" and not evaluation.valid(m):
+            ex = f"AI outage during run: {round(m['ai_fallback_share'] * 100)}% of answers were rules-only; excluded from scores and trend"
+        out.append({**r, "metrics": m, "excluded": ex})
+    return out
 
 _DASH = {"t": 0, "sc": None}
 @app.get("/api/dashboard")
@@ -227,7 +243,7 @@ def students(limit: int = 50, offset: int = 0, q: str = "", u=Depends(R("student
 @app.get("/api/leads")
 def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
     """Setters see new + setter-routed leads, closers see closer-routed leads, owner sees all. Search + pagination."""
-    where, args = ["(name LIKE ? OR message LIKE ? OR answers LIKE ?)"], [f"%{q}%"] * 3
+    where, args = ["(name LIKE ? OR message LIKE ? OR answers LIKE ?)", "COALESCE(status,'') != 'archived_demo'"], [f"%{q}%"] * 3
     if u["role"] == "setter": where.append("(status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')")
     if u["role"] == "closer": where.append("status LIKE 'routed:closer%'")
     w = " WHERE " + " AND ".join(where)

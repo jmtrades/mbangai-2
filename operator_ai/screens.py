@@ -9,6 +9,7 @@ TABS = {"owner": ["Command Centre", "Student Coach", "Work Reviewer", "Sales Age
         "setter": ["Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Approval Queue"],
         "closer": ["Sales Agent", "Approval Queue"], "coach": ["Onboarding", "Accountability", "Client Fulfilment", "Approval Queue"], "student": ["Student Coach", "Weekly Check-in"]}
 VIEWPORTS = {"desktop": {"width": 1440, "height": 900}, "mobile": {"width": 390, "height": 844}}
+EXTRA_VIEWPORTS = {"loom": {"width": 1280, "height": 720}}   # Loom recording frame (1280x720); opt-in, not part of the default sweep
 SETTLE_JS = "() => !document.querySelector('#main .skel') || document.querySelector('#main .err')"
 
 def slug(t): return t.lower().replace(" ", "-")
@@ -23,7 +24,7 @@ def capture(base, out_dir=None, roles=None, viewports=None, full_page=True):
         b = p.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
         for vp_name in (viewports or VIEWPORTS):
             for role in (roles or TABS):
-                ctx = b.new_context(viewport=VIEWPORTS[vp_name], device_scale_factor=2 if vp_name == "mobile" else 1)
+                ctx = b.new_context(viewport={**VIEWPORTS, **EXTRA_VIEWPORTS}[vp_name], device_scale_factor=2 if vp_name in ("mobile", "loom") else 1)
                 pg = ctx.new_page(); errs = []
                 pg.on("console", lambda m: m.type == "error" and errs.append(f"console: {m.text}"))
                 pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
@@ -42,7 +43,7 @@ def capture(base, out_dir=None, roles=None, viewports=None, full_page=True):
                     if pg.query_selector("#main .err"): problems.append(f"{where}: error state shown: {pg.inner_text('#main .err')[:160]}")
                     over = pg.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
                     if over > 2: problems.append(f"{where}: page overflows horizontally by {over}px")
-                    if out and (role == "owner" or vp_name == "desktop"):
+                    if out and (role == "owner" or vp_name in ("desktop", "loom")):
                         f = out / f"{vp_name}_{role}_{slug(tab)}.png"; pg.screenshot(path=str(f), full_page=full_page); shots.append(str(f))
                 problems += [f"{vp_name}/{role}: {e}" for e in errs]
                 ctx.close()

@@ -1,0 +1,569 @@
+{
+ "tag": "gsub_B",
+ "metrics": {
+  "citation_accuracy": 0.616,
+  "expected_source_cited": 0.9,
+  "groundedness": 0.814,
+  "false_not_covered": 0.0,
+  "not_covered_honesty": null,
+  "n": 30,
+  "seconds": 7.2
+ },
+ "details": {
+  "answers": [
+   {
+    "q": "How many impressions per lead should Hammer Them hit, and in what time window?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_"
+    ],
+    "expected": [
+     "30nal07mp3",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "sop:hammer_them"
+    ],
+    "answer": "15-20+ impressions per lead within 72 hours. [S1]\n\nAdjust budget, audience, or content if frequency is lower. [S4]"
+   },
+   {
+    "q": "What no-show rate on booked calls is acceptable?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "sop:if_this_then_that",
+     "sop:if_this_then_that"
+    ],
+    "expected": [
+     "sop:if_this_then_that"
+    ],
+    "answer": "**20% or less no-show rate is good; 30% is ok; anything above 35% is unacceptable.** [S7]\n\nThis is the only source that directly states acceptable thresholds for no-show rate on booked calls. Other sources discuss show-rate optimisation or related metrics but do not specify acceptable no-show percentages. [S6]"
+   },
+   {
+    "q": "My CTR is below 2 percent, what should I change?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9,
+    "cited": [
+     "sop:if_this_then_that",
+     "sop:if_this_then_that",
+     "sop:if_this_then_that"
+    ],
+    "expected": [
+     "sop:if_this_then_that"
+    ],
+    "answer": "If CTR is below 2%, rotate in new creatives every 72 hours: new headlines, body copy, images, videos, or dynamic vs static. Any changes help in testing phase. [S7][S1]\n\nException: if the ads are profitable despite sub-2% CTR, do not change; instead duplicate the campaign and test new audiences with the same creative. [S1]\n\nGood CTR benchmark is above 2%. [S4]"
+   },
+   {
+    "q": "How fast can I increase daily budget on automated bidding without breaking performance?",
+    "covered": "yes",
+    "n_cites": 4,
+    "cite_accuracy": 0.25,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:direct_response_ad_creation",
+     "sop:direct_response_ad_creation",
+     "sop:thunderdome",
+     "sop:if_this_then_that"
+    ],
+    "expected": [
+     "sop:ad_scaling",
+     "sop:if_this_then_that"
+    ],
+    "answer": "**Gradual increases (10-20% every 2-3 days) are safest for automated bidding to avoid jolting the learning phase and spiking costs. [S1]**\n\n**You can increase by 20-50% (or up to 2x if confident after 5-7 days of stable low cost per result), then watch 2-3 days before further increases. [S3]**\n\n**For automated bidding, avoid scaling more than 10-30% daily or CPA can jump sharply; duplicate campaigns instead for bigger jumps. [S7]**\n\n**Be more aggressive (e.g. doubling) at small budgets ($50-200/day) but slow to 10-30% once above $200-500/day per ad set. [S6]**"
+   },
+   {
+    "q": "How cheap should video views be in a Venus Fly Trap campaign and what comes after?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap"
+    ],
+    "expected": [
+     "sop:venus_fly_trap"
+    ],
+    "answer": "**How cheap should video views be in a Venus Fly Trap campaign:**\n\nVideo views should average $.01-$.02. This is significantly cheaper than conversion campaigns which average $.50-$2.00. [S7]\n\nThe course material doesn't cover a specific target cheaper than this average for Venus Fly Trap.\n\n**What comes after a Venus Fly Trap campaign:**\n\nAfter the video sequence, run 10-20 pieces of strategic content in a 'content cycle bin' using engagement and video view campaigns on warm audiences to manage beliefs and handle objections. Then run direct response conversion ads and retargeting to the warm audience. [S1][S2]"
+   },
+   {
+    "q": "What are the parts of a VSL script, in order?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.9,
+    "cited": [
+     "sop:cashvertising",
+     "sop:boron_letters"
+    ],
+    "expected": [
+     "sop:mastering_vsls"
+    ],
+    "answer": "**Parts of a VSL script, in order (from the most detailed example):**\n\n- 00:00-01:00: Attention-Grabbing Hook (based on strongest LF8 desire) [S1]\n- 01:00-03:00: Problem Identification and Agitation [S1]\n- 03:00-05:00: Personal Story/Credibility Building [S1]\n- 05:00-10:00: Solution Introduction with PVA-Rich Description [S1]\n- 10:00-15:00: Detailed Benefits (What Life Looks Like After) [S1]\n- 15:00-20:00: Proof Elements (Testimonials, Results, Demonstrations) [S1]\n- 20:00-25:00: Offer Presentation [S1]\n- 25:00-30:00: Risk Reversal and Call to Action with Urgency [S1]\n\nAlternative high-level flow: Hook/pattern interrupt \u2192 build interest \u2192 create desire/transformation \u2192 multiple CTAs \u2192 strong urgency [S7]. PAS (Problem-Agitation-Solution) is the core script structure [S1]. The course material doesn't cover one single universal ordered list that all sources agree on."
+   },
+   {
+    "q": "How long should a cold video pitch be and what should I show on screen?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "sop:cold_video_pitch",
+     "sop:cold_video_pitch",
+     "sop:cuban_link"
+    ],
+    "expected": [
+     "sop:cold_video_pitch"
+    ],
+    "answer": "The course material doesn't cover the exact length or on-screen content for a cold video pitch in detail. [S1]\n\nClosest related: Aim for 90-150 seconds total. Show: their site/profile, results/testimonials (up to 3-4), what the company did and outcomes, anything positive they said. Use webcam on, clear audio, their name said, mutual mentioned if any, CTA on screen with link below. [S3][S2]"
+   },
+   {
+    "q": "How do I map the avatar's circumstances, problems and objections?",
+    "covered": "yes",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:messaging_mastery",
+     "sop:mastering_webinars",
+     "6dq3y5u1oj",
+     "sop:mastering_webinars",
+     "sop:messaging_mastery"
+    ],
+    "expected": [
+     "sop:messaging_mastery",
+     "tffweetudt"
+    ],
+    "answer": "Build a full CPO document for each of 2-4 main customer types. For each avatar, detail their Circumstances, Problems, Outcomes, and Conditions (risk tolerance, emotional state). This becomes your messaging bible. [S1]\n\nStart by identifying the handful of different customer types who bought your solution; they have different circumstances, problems, and desired outcomes. [S5]\n\nCommon objections (gathered from sales calls, DMs, etc.) are noted in advance and woven into content to neutralise them before they arise. [S3][S7]\n\nFor webinars/VSLs serving multiple avatars, pepper in CPOs for the main archetypes so everyone feels understood. [S8]"
+   },
+   {
+    "q": "How much credit line or cash do I need before scaling ad spend aggressively?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.9,
+    "cited": [
+     "sop:ad_scaling",
+     "sop:ad_scaling",
+     "sop:ad_scaling"
+    ],
+    "expected": [
+     "sop:ad_scaling"
+    ],
+    "answer": "You need enough credit lines and cash to cover your target daily ad spend multiplied by your average sales cycle in days, plus a 50% buffer. [S1][S2]\n\nExample: For a $20k/day target with a 14-day sales cycle, this is $20,000 \u00d7 14 \u00d7 1.5 = $420,000 minimum credit lines. [S2]\n\nThis prevents cash flow walls when scaling from e.g. $4k to $20k/day ($600k extra spend). [S1][S4]\n\nAmEx Plum Card helps by offering 60-90 day payment terms. [S2]"
+   },
+   {
+    "q": "Which words should I ban when using AI to write ad scripts?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:ai_prompting_ad_scripts",
+     "sop:ai_prompting_ad_scripts",
+     "sop:messaging_mastery"
+    ],
+    "expected": [
+     "sop:ai_prompting_ad_scripts"
+    ],
+    "answer": "The course material doesn't cover a specific list of words to ban when using AI to write ad scripts. [S2] states to never use certain words or phrases (but the source is cut off before listing them). It also advises emphasising the positive, avoiding making the reader feel 'less than', and removing direct audience address in sensitive markets like skincare or weight loss. [S1] lists some words/phrases in a task context: unheard, Dance, Metamorphosis, Indelible, My friend, Fellow [nickname], In conclusion, Unlock. [S1] and [S6] recommend simple, natural language without corporate bullshit. [S2] suggests giving AI specific roles for better output."
+   },
+   {
+    "q": "What are the five points of the client retention star?",
+    "covered": "partial",
+    "n_cites": 5,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "esbupucpql",
+     "esbupucpql",
+     "esbupucpql",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+    ],
+    "expected": [
+     "esbupucpql",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+    ],
+    "answer": "The course material does not cover the five points of the client retention star by name or list. [S3][S4]\n\nIt states that retaining clients comes down to five components called the 'five star' or 'five star retention tenants'. [S3][S4]\n\nOnboarding (setting expectations) is described as the most important. [S3]\n\nCommunication is one variable, including preferring real-time messaging over weekly calls and building confidence. [S2][S6]\n\nReporting (giving weekly clarity on stats, next steps, goals via financial modelling) is one of the most important aspects. [S5]"
+   },
+   {
+    "q": "How do awareness levels and market sophistication change the headline?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:breakthrough_advertising",
+     "sop:breakthrough_advertising",
+     "sop:hammer_them"
+    ],
+    "expected": [
+     "sop:breakthrough_advertising"
+    ],
+    "answer": "The course material doesn't cover how awareness levels change the headline. [S1]\n\nMarket sophistication changes the headline as follows:\n- Stage 1 (new market): Simple claim is enough. [S2]\n- Stage 2: Exaggerated claim needed. [S2]\n- Stage 3: Mechanism needed. [S2]\n- Stage 4: Advanced mechanism needed. [S2]\n- Stage 5: Identity/identification needed. [S2]\n\nIn stage 1-2 markets, focus on clear, bold claims. In saturated (stages 4-5) markets, focus on unique mechanisms or emotional identification. [S2]\n\nStage 1 & 2: Basic claims get people to buy quickly. Stage 3 & 4: Skepticism is high; deeper demonstrations of expertise needed. [S7]"
+   },
+   {
+    "q": "How do I do a value-driven follow up instead of chasing?",
+    "covered": "yes",
+    "n_cites": 7,
+    "cite_accuracy": 0.571,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "ixlivri7x1",
+     "sop:cold_video_pitch",
+     "ixlivri7x1",
+     "sop:show_rate_sales_guide",
+     "ixlivri7x1",
+     "3l3vz6szha",
+     "y9kpmvn3tj"
+    ],
+    "expected": [
+     "ixlivri7x1",
+     "sop:show_rate_sales_guide"
+    ],
+    "answer": "**Value-driven follow-up** means sending useful, contextual information (e.g. a relevant video, case study, testimonial, or insight) that the prospect genuinely cares about instead of selfish \u201cdid you see my message?\u201d pings. [S5]\n\n**How to do it**\n- Identify what the prospect would actually value right now (guess their current questions, objections or needs based on their stage/funnels/site). [S5][S10]\n- Share a short, helpful video or asset that educates them or solves a specific problem. [S2][S11]\n- Keep the message short, friendly and end with a soft call to coordinate a call. [S2]\n\n**Examples**\n- \u201cHey [name], saw your new funnels \u2013 great work. Here\u2019s something compliant that will help scale those offers: [video link]. Hope it helps!\u201d [S2]\n- \u201cMade a quick video follow-up for you [link]. Would love to share more about the strategy \u2013 let\u2019s coordinate a call?\u201d [S2]\n\n**Mindset & habits**\n- Be persistent but not pushy: follow up every few days mixing value-driven styles. [S4]\n- Do \u201cFollow-up Friday\u201d \u2013 systematically revisit every past lead with fresh value. [S11]\n- Train yourself and the team to catch selfish messages and replace them. [S1][S5]\n\nMost revenue (speaker claims ~60 %) comes from follow-up, so build enough assets to keep adding real value. [S3]"
+   },
+   {
+    "q": "How do I run a bottleneck analysis on my funnel, and how do I build the financial model?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.75,
+    "cited": [
+     "4efllssh61",
+     "sop:mastering_webinars",
+     "w36u8a19vo"
+    ],
+    "expected": [
+     "37109ll7so",
+     "4df7qfxw9e",
+     "cqjizpq7tm",
+     "h3yyg3jm1u",
+     "ohooffmrfo",
+     "tk5140uyu9",
+     "vllamdis19"
+    ],
+    "answer": "_The course material only partly covers this; below is what it does say._\n\n**How do I run a bottleneck analysis on my funnel?**\n\nIdentify the main contraction points (bottlenecks) in funnel metrics: click-through rate, opt-in conversion, add-to-cart, show rate, close rate. Ask: which metric is easiest to influence and double? Focus effort on the one with most revenue impact rather than spreading fixes. Calculate money lost if unsolved. Set targets for good vs bad performance and list specific actions to hit them. [S1]\n\n**How do I build the financial model?**\n\nThe course material doesn't cover detailed steps for building a financial model. It states you must always have one with three scenarios (conservative, prediction, ambitious) to set KPI targets, calculate required volume, capacity, and ROI before decisions or launches. Use for webinars, challenges, launches, and offers. Make a copy of the provided webinar model. [S2][S6]"
+   },
+   {
+    "q": "What is the framing window and indoctrination process?",
+    "covered": "partial",
+    "n_cites": 8,
+    "cite_accuracy": 0.125,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "iqh40dwkvy",
+     "sop:hammer_them",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "sop:if_this_then_that",
+     "8u9a7a9vkb",
+     "sop:venus_fly_trap",
+     "8u9a7a9vkb",
+     "8u9a7a9vkb"
+    ],
+    "expected": [
+     "iqh40dwkvy"
+    ],
+    "answer": "The course material doesn't cover a full definition of the 'framing window and indoctrination process'. [S1]\n\n**Framing window**: The time period after someone books a call (before it occurs) where you deliver belief-shifting content to prepare them. [S8]\n\n**Indoctrination process**: Using targeted content pieces (e.g. objection handlers, expertise/flex content, tactical demonstrations) in sequence during the framing window and sales process to shift beliefs, reduce skepticism, handle objections in advance, and replicate organic sales cycles. [S8][S5][S12]\n\nIt is achieved via high-frequency short-form 'framing' content (30-50 videos, 15-20 exposures in a tight window) plus long-form for safety, often before/after booking. [S2][S3][S4][S6]"
+   },
+   {
+    "q": "How should I structure the slides of a webinar presentation?",
+    "covered": "partial",
+    "n_cites": 6,
+    "cite_accuracy": 0.667,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:mastering_webinars",
+     "sop:mastering_webinars",
+     "mr0ygea9hg",
+     "mr0ygea9hg",
+     "pf380rhvuj",
+     "sop:mastering_webinars"
+    ],
+    "expected": [
+     "pf380rhvuj",
+     "sop:mastering_webinars"
+    ],
+    "answer": "The course material doesn't cover a full step-by-step structure for webinar presentation slides. It recommends using bullet points, minimal text, strong visuals, consistent brand theme, screenshots, charts, or short quotes/testimonials [S1]. Keep slides minimal for shorter events, focusing on top takeaways, main objections, and new offer elements [S2]. Use clean design, minimal text, strong imagery; include concrete examples, case studies, and storytelling [S10]. Specific slides mentioned include a 'fork in the road' slide showing two bad options then the offer with guarantee [S8]. Slides should support framing the outcome, education, and mechanism (the 'what', not the 'how') without giving full implementation [S3][S6]."
+   },
+   {
+    "q": "How do I conduct a closing call?",
+    "covered": "partial",
+    "n_cites": 5,
+    "cite_accuracy": 0.4,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "be25jm4pcd",
+     "sop:mastering_webinars",
+     "be25jm4pcd",
+     "sop:mastering_webinars",
+     "sop:mastering_webinars"
+    ],
+    "expected": [
+     "be25jm4pcd"
+    ],
+    "answer": "**How do I conduct a closing call?**\n\nThe course material doesn't cover full step-by-step conduct of a closing call. It covers transitioning from discovery/qualification into closing-based questions after price and deliverables are clear, then naturally moving to close with immediate next steps. [S1]\n\nUse prior qualification data to tailor the growth plan and make the post-purchase path visually clear (timeline, onboarding, expectations, what you need from them). Use slides or charts. [S4]\n\n**What are the key steps in a closing call?**\n\nThe course material doesn't cover a full list of steps. Key elements mentioned: transition from discovery round into closing-based questions on price, deliverables, and immediate next steps once questions are answered. [S1] Make the post-buy process visually clear with timelines and expectations. [S4]\n\n**How to overcome objections during closing?**\n\nThe course material doesn't cover overcoming objections during a closing call. It addresses objection handling only in webinar flows (pre-pitch, core content, offer presentation, Q&A) using techniques like Feel-Felt-Found, guarantees, and proactive surfacing. [S2][S5][S10]"
+   },
+   {
+    "q": "How do I review sales calls and give feedback to closers?",
+    "covered": "partial",
+    "n_cites": 3,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "n27q3py92h",
+     "n27q3py92h",
+     "n27q3py92h"
+    ],
+    "expected": [
+     "n27q3py92h"
+    ],
+    "answer": "The course material doesn't cover how to review sales calls or give feedback to closers. [S1][S2][S3] stress the need to review every call (good and bad), do so collectively as a team at least 2-3 times per week for shared learning from mistakes and wins, and review yourself too to maintain high standards. [S2] mention getting on calls yourself for direct feedback and using a \"Where Did We Lose You?\" email for lost-deal insights. [S1] says ask closers what objections kill deals to improve framing."
+   },
+   {
+    "q": "Copy trick: how do I state a belief so the reader accepts it without pushing back?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:breakthrough_advertising",
+     "sop:book_funnel",
+     "sop:advanced_language_patterns"
+    ],
+    "expected": [
+     "sop:advanced_language_patterns"
+    ],
+    "answer": "Start with statements the prospect already accepts, then lead progressively toward your ultimate claim to build a 'string of yeses' that creates momentum. [S1]\n\nUse gradualization: structure sales pages or sequences to begin with universally agreed facts before bigger claims, and incorporate micro-commitments. [S1]\n\nCall out the belief error, reveal the correction, and anchor your offer (e.g. book) as the solution. [S3]\n\nUse presuppositions: embed implicit assumptions in language that must be accepted for the statement to make sense, leading prospects to unconsciously accept ideas without direct statement or resistance. [S8]"
+   },
+   {
+    "q": "What share of a market is actually in-market right now versus needs convincing?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 0.0,
+    "any_expected_cited": false,
+    "grounded": 0.9,
+    "cited": [
+     "sop:ad_scaling",
+     "sop:ad_scaling"
+    ],
+    "expected": [
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version",
+     "sop:direct_response_ad_creation"
+    ],
+    "answer": "In-market: 3-4% of total market. These people already know they want what you're selling, have identified the problem, and are actively looking for solutions. They just need to pick the right provider. [S1]\n\nNeeds convinced: ~30% of total market. These people are aware of the problem and that solutions exist but aren't actively seeking one. They need convincing to take action now. [S1]\n\nStart with in-market for highest ROAS and shortest sales cycles, then expand to needs convinced once saturated. [S9]"
+   },
+   {
+    "q": "With dynamic creative, how many videos, headlines and body copies should I supply?",
+    "covered": "yes",
+    "n_cites": 6,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:mastering_webinars",
+     "sop:thunderdome",
+     "sop:direct_response_ad_creation",
+     "sop:direct_response_ad_creation",
+     "sop:thunderdome",
+     "sop:mastering_webinars"
+    ],
+    "expected": [
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP",
+     "pdf:Direct_Response_Ad_Creation_Framework_SOP_-_Expanded_Version",
+     "sop:direct_response_ad_creation"
+    ],
+    "answer": "With dynamic creative, supply up to 10 videos, 3\u20135 headlines and 3\u20135 pieces of body copy. [S4]\n\nAlternatively supply 3\u20135 short videos plus 2\u20133 static images, at least 2 short and 1\u20132 longer texts, and short (~3\u20134 words) plus longer (~10 words) headlines. [S2][S11]\n\nOr supply 2\u20133 short videos, 2\u20133 headlines and 2\u20133 copy blocks. [S8]\n\nFor copy variations specifically, up to 5 primary text, 5 headlines (plus 5 from Meta if wanted) and 5 descriptions is acceptable. [S3][S10]"
+   },
+   {
+    "q": "Who do I need to hire to produce social media content consistently?",
+    "covered": "yes",
+    "n_cites": 1,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.6,
+    "cited": [
+     "sop:social_media_content"
+    ],
+    "expected": [
+     "sop:social_media_content"
+    ],
+    "answer": "To produce social media content consistently you need: a copywriter/scripter (for hooks, body, CTA and long-form repurposing), on-camera talent/character (to shoot the core content), videographer or editor (for filming, editing, text overlays, captions), social media manager (to post according to the calendar), and digital marketer (to know what to promote and when). [S1]\n\nPrepare a shared social media marketing calendar covering all roles. [S1]"
+   },
+   {
+    "q": "Testers vs non-testers: what's the rule for A/B testing an email?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "sop:tested_advertising_methods",
+     "sop:tested_advertising_methods"
+    ],
+    "expected": [
+     "sop:tested_advertising_methods"
+    ],
+    "answer": "The course material doesn't cover any specific rule distinguishing testers vs non-testers for A/B testing an email. [S7] states Caples divides advertisers into \"Testers\" (who measure results) and \"Non-testers\" (who rely on opinion/theory), and advocates testing every element. It gives an email example: create two versions with different subject lines but identical content, then send each to part of the list. [S8] adds testing multiple subject lines using three headline types (self-interest, news, curiosity). [S8] recommend A/B testing subject lines, formats and content in general with CRMs or analytics. [S7] says testing is non-negotiable for headlines/offers/CTAs. [S7] says test one element at a time."
+   },
+   {
+    "q": "What open rates are realistic when the email list is segmented properly?",
+    "covered": "yes",
+    "n_cites": 3,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:email_matrix",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_",
+     "hq1iux85k9"
+    ],
+    "expected": [
+     "sop:email_matrix"
+    ],
+    "answer": "When the email list is segmented properly, realistic open rates are at least 40-50% on Hammer Them sequence emails. [S5] In one client example with segmentation and volume, open rates ranged from 33-40%. [S11] Poor segmentation (generalised robotic emails) leads to low open rates. [S2]"
+   },
+   {
+    "q": "In a Venus Fly Trap, what should video 1 contain and should it have a call to action?",
+    "covered": "partial",
+    "n_cites": 4,
+    "cite_accuracy": 0.5,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap",
+     "sop:if_this_then_that",
+     "sop:forester"
+    ],
+    "expected": [
+     "sop:venus_fly_trap"
+    ],
+    "answer": "The course material doesn't cover what video 1 should specifically contain. [S3]\n\nVideo 1 is part of a 3-video sequence (1-3 mins each) with no pitches or calls to action. [S1][S3][S4][S11]\n\nIt should establish the right biases and prime potential future buyers. [S3]"
+   },
+   {
+    "q": "How long should the Venus Fly Trap warm-up videos be?",
+    "covered": "yes",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.75,
+    "cited": [
+     "sop:venus_fly_trap",
+     "sop:venus_fly_trap"
+    ],
+    "expected": [
+     "sop:venus_fly_trap"
+    ],
+    "answer": "The Venus Fly Trap warm-up videos (the initial 3-video sequence) should ideally be 1-3 minutes in length. [S2]\n\nThe additional 3-8 (or 10-20) videos for managing beliefs and objections are not given a specific length in the Venus Fly Trap SOPs. [S1][S2]"
+   },
+   {
+    "q": "My booked calls keep flaking. What does the course say to do before the call?",
+    "covered": "yes",
+    "n_cites": 6,
+    "cite_accuracy": 0.333,
+    "any_expected_cited": true,
+    "grounded": 0.92,
+    "cited": [
+     "sop:if_this_then_that",
+     "sop:confirmation_page",
+     "sop:hammer_them",
+     "sop:confirmation_page",
+     "sop:if_this_then_that",
+     "pdf:Hammer_Them_Ad_Strategy_SOP_1_"
+    ],
+    "expected": [
+     "sop:confirmation_page",
+     "sop:show_rate_sales_guide"
+    ],
+    "answer": "**What does the course say to do before the call when booked calls keep flaking?**\n\nUse a confirmation page with VSL explaining what to expect, testimonials, and breakout mini-videos addressing objections, downsides, and skepticism. [S2][S4]\n\nRun low-budget retargeting (short-form Hammer Them content) immediately after booking: contextual videos on expectations, objections, trust assets, and results. [S4]\n\nSend value-dense follow-up emails/texts linking to those videos. [S4]\n\n**Course advice on preventing call flakes**\n\nConfirmation step + pre-call framing reduces no-shows below 20% and keeps show rates above ~70%. [S1][S4]\n\nHammer Them with 15\u201320+ short-form impressions in the 48\u201372 hour window to build familiarity, handle objections early, and prime them to show. [S3][S12]\n\n**Pre-call steps from marketing sales course**\n\n1. Confirmation page with VSL, testimonials, objection videos. [S2]\n2. Immediate short-form retargeting campaign ($5\u201310/day, min 100-person audience). [S5]\n3. Value-dense emails/texts + long-form if cycle allows. [S4]\n4. Refresh content quarterly. [S4]"
+   },
+   {
+    "q": "What makes a person hireable as an A-player and how do I test for it?",
+    "covered": "partial",
+    "n_cites": 7,
+    "cite_accuracy": 0.429,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "sop:hiring_a_players",
+     "mhmpbba4ju",
+     "njfvupkbsb",
+     "sd6zyow7rw",
+     "tk5140uyu9"
+    ],
+    "expected": [
+     "sop:hiring_a_players"
+    ],
+    "answer": "The course material doesn't cover how to test for A-players. [S1]\n\n**What makes a person hireable as an A-player:**\n- They are highly skilled, dense talent; one can accomplish what 20 B/C players do in a day. [S4]\n- They love speed, time constraints, pressure, and fast execution. [S4][S7]\n- They take extreme accountability, are intolerant of B/C performance in themselves and others. [S5]\n- They love being held accountable, receiving constructive criticism, and improving. [S6]\n- They hate justifications for slowness and prefer high standards. [S4][S6]\n\nUse a **Hiring Scorecard** with: Mission (essence of job), Outcomes (4-8 ranked results), Competencies (how they operate), Requirements (non-negotiables). [S2]\n\nSource via volume outbound in channels where A-players are (paid FB groups, networks, not Upwork). [S3]"
+   },
+   {
+    "q": "How do I keep clients from churning in the first 90 days?",
+    "covered": "partial",
+    "n_cites": 2,
+    "cite_accuracy": 1.0,
+    "any_expected_cited": true,
+    "grounded": 0.8,
+    "cited": [
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_",
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+    ],
+    "expected": [
+     "pdf:5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_"
+    ],
+    "answer": "The course material doesn't cover specific tactics for the first 90 days. [S1] states onboarding is critical to longevity: sign legal agreement, gather all needed info upfront for smooth trusted process and fast results. [S4] says make clients believe in and understand your work; show positive ROI; turn $1 into $2 every 30 days; always appear confident to continue scaling; prioritize visible results over effort. [S4] recommends stretching calls for clarity/action, adding extra value framed as a favour, and weekly reporting for clarity. [S1] suggests qualifying clients pre-onboard on responsiveness (e.g. shooting ads on vacation). [S1] uses last-90-day averages for KPIs but not client retention. [S1] notes churn-and-burn models lead to unstable revenue."
+   },
+   {
+    "q": "How should I segment my email list, and what should I send old leads when I need cash fast?",
+    "covered": "partial",
+    "n_cites": 5,
+    "cite_accuracy": 0.8,
+    "any_expected_cited": true,
+    "grounded": 0.85,
+    "cited": [
+     "sop:email_matrix",
+     "sop:emergency_revenue",
+     "sop:emergency_revenue",
+     "sop:email_matrix",
+     "ixlivri7x1"
+    ],
+    "expected": [
+     "sop:email_matrix",
+     "sop:emergency_revenue"
+    ],
+    "answer": "_The course material only partly covers this; below is what it does say._\n\n**How should I segment my email list?**\n\nSegment by: 1. Who They Are (demographics: age, income, job). 2. Where They're At (geographic: location). 3. What They Do (behavioral: shopping, clicks, interactions). 4. How They Interact (engagement levels). 5. Past Purchases (buying behavior). Ask at least one segmentation question on every lead form. This enables precise, resonant emails instead of generic blasts [S1][S5].\n\n**What should I send old leads when I need cash fast?**\n\nThe course material doesn't cover specific emails for old leads in an emergency cash scenario. Related: send a \"Where Did We Lose You?\" feedback email (subject: \"quick question\" / \"Feedback?\" / \"wondering what happened\"; body asks for 1-2 sentences on where you lost them) to reactivate dead leads across your list [S2]. Or use value-driven follow-up (new updates, masterclass, YouTube videos, testimonials, case studies) on Follow-up Friday [S10]. See Emergency Revenue SOP for other break-glass tactics [S4]."
+   }
+  ],
+  "not_covered": []
+ }
+}

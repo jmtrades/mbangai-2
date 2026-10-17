@@ -128,3 +128,7 @@ def test_consolidate_citations_prefers_main_lesson_and_keeps_support():
     # a claim the main lesson does not state keeps its side source
     ans2 = "- Frequency matters for retargeting audiences [S3].\n- Each ad set gets its own daily budget [S2]. One creative per ad set [S2]."
     assert "[S3]" in tools.consolidate_citations(ans2, ev)
+
+def test_answer_runs_during_ai_outage_are_excluded_from_scores():
+    from operator_ai import evaluation
+    assert evaluation.valid({"ai_fallback_share": 0.0}) and evaluation.valid({}) and not evaluation.valid({"ai_fallback_share": 0.26})
