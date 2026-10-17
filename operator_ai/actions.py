@@ -18,6 +18,7 @@ def _adapter(system, account):
 def needs_approval(system, adapter, op, params, prior):
     if system == "ads":
         if adapter.name != "mock": return True
+        if op == "launch_test": return True                                             # go-live: spend + activation, always the owner's tap
         if op.startswith("create_") or op == "upload_creative": return False          # paused, no spend
         if op == "set_budget": return True                                              # spends money
         if op == "set_status": return params.get("status") == "ACTIVE" or (prior or {}).get("status") == "ACTIVE"
@@ -25,7 +26,14 @@ def needs_approval(system, adapter, op, params, prior):
         return True
     return op in ("move_stage",) and params.get("stage") in ("won", "lost")             # CRM: only terminal stage moves need approval
 
+def _launch_ids(params):
+    return list(dict.fromkeys([*(params.get("budgets") or {}).keys(), *(params.get("activate") or [])]))
+
 def describe(op, target, params, prior):
+    if op == "launch_test":
+        b = params.get("budgets") or {}
+        return (f"Go live on the PRACTICE (mock) account: activate {len(params.get('activate') or [])} paused objects, "
+                f"{len(b)} ad sets from $0 to {', '.join(sorted({str(v) for v in b.values()}))}/day each (practice money, total {sum(b.values()):g}/day)")
     if op == "set_budget": return f"Change daily budget of {target}: {prior.get('daily_budget')} -> {params['daily_budget']}"
     if op == "set_status": return f"Set {target} status: {prior.get('status')} -> {params['status']}"
     if op == "set_targeting": return f"Change targeting of {target}"
@@ -35,7 +43,10 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
     init()
     a = _adapter(system, account)
     if system == "ads" and op.startswith("create_"): params = {**params, "status": "PAUSED"}
-    prior = (a.get(target) if target else None) or {}
+    if op == "launch_test":   # snapshot every object the launch touches, so rollback returns all of them to PAUSED at $0
+        prior = {"objects": {i: {k: (a.get(i) or {}).get(k) for k in ("status", "daily_budget")} for i in _launch_ids(params)}}
+    else:
+        prior = (a.get(target) if target else None) or {}
     na = needs_approval(system, a, op, params, prior)
     aid = db.x("INSERT INTO actions(run_id,system,adapter,account,op,target,params,reason,needs_approval,status,prior,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                (run_id, system, a.name, getattr(a, "account_id", ""), op, target, json.dumps(params), reason, int(na), "awaiting_approval" if na else "approved", json.dumps(prior, default=str), time.time()))
@@ -65,6 +76,10 @@ def execute(aid, by="owner"):
         elif op == "set_status": res = a.set_status(act["target"], p["status"])
         elif op == "set_budget": res = a.set_budget(act["target"], p["daily_budget"])
         elif op == "set_targeting": res = a.set_targeting(act["target"], p["targeting"])
+        elif op == "launch_test":
+            for i, b in (p.get("budgets") or {}).items(): a.set_budget(i, b)
+            for i in p.get("activate") or []: a.set_status(i, "ACTIVE")
+            res = {"id": act["target"], "activated": p.get("activate") or [], "daily_budget_total": sum((p.get("budgets") or {}).values()), "adapter": a.name}
         elif op == "upsert_contact": res = a.upsert_contact(p["name"], p["email"], p.get("stage", "new"), p.get("owner"), p.get("heat"))
         elif op == "move_stage": res = a.move_stage(act["target"], p["stage"])
         elif op == "add_note": res = {"note_id": a.add_note(act["target"], p["body"])}
@@ -85,6 +100,10 @@ def rollback(aid, by="owner"):
     if op.startswith("create_"):
         if act["system"] == "ads": a.delete(res.get("id"))
         else: a.delete_contact(res.get("id"))
+    elif op == "launch_test":
+        for i, st in (prior.get("objects") or {}).items():
+            if a.get(i) is None: continue
+            a.set_status(i, st.get("status") or "PAUSED"); a.set_budget(i, st.get("daily_budget"))
     elif op == "set_status": a.set_status(act["target"], prior.get("status", "PAUSED"))
     elif op == "set_budget": a.set_budget(act["target"], prior.get("daily_budget"))
     elif op == "set_targeting": a.set_targeting(act["target"], prior.get("targeting") or {})

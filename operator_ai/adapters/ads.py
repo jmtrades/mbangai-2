@@ -58,7 +58,7 @@ class MockAdsAdapter(AdsAdapter):
         self._put("as_DEMO_hm00", "adset", c2, "DEMO | warm leads 30d", "ACTIVE", None, None, None, {"audience": "opt-ins 30d"}, None, self._ins(840, 21000, 300, 0, 0, freq=6.2))
     def _row(self, r):
         r = dict(r); [r.__setitem__(k, json.loads(r[k] or "{}")) for k in ("targeting", "creative", "insights")]; return r
-    def account(self): return {"id": self.account_id, "name": "DEMO ad account (fictional)", "currency": "USD", "adapter": "mock", "demo": True}
+    def account(self): return {"id": self.account_id, "name": "PRACTICE ad account (mock, fictional: no real money, no real Meta account connected)", "currency": "USD", "adapter": "mock", "demo": True}
     def list_objects(self, level=None):
         rows = db.q("SELECT * FROM mock_ads WHERE account=?" + (" AND level=?" if level else "") + " ORDER BY id", (self.account_id, level) if level else (self.account_id,))
         return [self._row(r) for r in rows]

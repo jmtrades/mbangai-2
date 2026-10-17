@@ -291,3 +291,33 @@ def test_citation_pruning_keeps_the_passage_that_states_the_claim():
     assert "[S1]" in first and "[S2]" not in first and "[S3]" in first      # off-topic ref dropped; SOP kept (clears the floor)
     assert second.endswith("[S2]")                                          # single refs untouched
     assert tools.prune_citations("No refs here.", ev) == "No refs here."
+
+def test_ads_build_paused_at_zero_then_one_tap_go_live_and_rollback():
+    """Loom path on the PRACTICE (mock) account: build -> everything PAUSED at $0 -> owner one-tap go-live -> rollback to PAUSED $0."""
+    from operator_ai.agents import ads_ops
+    from operator_ai import actions
+    from operator_ai.adapters import ads as ads_mod
+    actions.init(); c = client("owner"); ad = ads_mod.get_adapter()
+    assert ad.name == "mock" and not ads_mod.ALLOWLIST and "PRACTICE" in ad.account()["name"]
+    out = ads_ops.run(mode="build")
+    launch = next(x for x in out["actions"] if x["op"] == "launch_test")
+    assert launch["status"] == "awaiting_approval" and launch["queue_id"]
+    created = [actions.get(x["id"])["result"]["id"] for x in out["actions"] if x["op"].startswith("create") and x["status"] == "executed"]
+    assert created and all(ad.get(i)["status"] == "PAUSED" for i in created)
+    assert all(not ad.get(i)["daily_budget"] for i in created)                      # $0 until approved
+    assert c.post(f"/api/queue/{launch['queue_id']}/decide", json={"decision": "approved"}).status_code == 200
+    a = actions.get(launch["id"]); assert a["status"] == "executed"
+    acts = a["params"]["activate"]; assert acts and all(ad.get(i)["status"] == "ACTIVE" for i in acts)
+    assert all(ad.get(i)["daily_budget"] == ads_ops.TEST_BUDGET for i in a["params"]["budgets"])
+    actions.rollback(launch["id"], "owner_demo")
+    assert all(ad.get(i)["status"] == "PAUSED" and not ad.get(i)["daily_budget"] for i in acts)
+    ev = [r["action"] for r in db.q("SELECT action FROM audit WHERE target=?", (f"action:{launch['id']}",))]
+    assert {"ads_action_proposed", "ads_action_executed", "ads_action_rolled_back"} <= set(ev)
+
+def test_setter_cannot_approve_go_live():
+    from operator_ai.agents import ads_ops
+    from operator_ai import actions
+    actions.init(); out = ads_ops.run(mode="build")
+    launch = next(x for x in out["actions"] if x["op"] == "launch_test")
+    assert client("setter").post(f"/api/queue/{launch['queue_id']}/decide", json={"decision": "approved"}).status_code in (403, 401)
+    assert actions.get(launch["id"])["status"] == "awaiting_approval"

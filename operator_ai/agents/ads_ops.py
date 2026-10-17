@@ -7,6 +7,8 @@ from .. import llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
 from ..runtime import Run
 
+TEST_BUDGET = 50   # proposed DEMO test budget per ad set (practice money), applied only on owner go-live approval
+
 def diagnose(ins, target_cpc):
     out = []
     for a in ins:
@@ -63,7 +65,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         return ok
     checked = r.tool("guardrail_creatives", {"n": len(creatives)}, gate, plan_idx=4, summarize=lambda x: [(c["name"], c["allowed"]) for c in x])
     def preview():
-        out = [{"op": "create_adset + create_ad (PAUSED)", "target": c["name"], "status": "preview: not executed", "needs_approval": False} for c in checked if c["allowed"]]
+        out = [{"op": "create_adset + create_ad (PAUSED, $0)", "target": c["name"], "status": "preview: not executed", "needs_approval": False} for c in checked if c["allowed"]]
         for d in diag:
             kinds = {x[0] for x in d["flags"]}
             if "loser" in kinds: out.append({"op": "set_status PAUSED", "target": d["name"], "status": "preview: would need owner approval", "needs_approval": True})
@@ -75,17 +77,29 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         if mode == "build" or not tdc:
             a = actions.propose("ads", "create_campaign", {"name": "DEMO | Thunder Dome | Operator AI build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
             done.append(a); tdc = (a.get("result") or {}).get("id")
+        new_cmp = tdc if (mode == "build" or not any("thunder" in c["name"].lower() for c in acct["campaigns"])) else None
+        budgets, activate = {}, ([tdc] if new_cmp and tdc else [])
         for c in [c for c in checked if c["allowed"]]:
-            s = actions.propose("ads", "create_adset", {"campaign_id": tdc, "name": f"DEMO | {c['name']}", "daily_budget": 50, "targeting": {"geo": ["GB"], "audience": "broad"},
+            # created PAUSED at $0/day; the proposed test budget only applies after the owner's one-tap go-live approval
+            s = actions.propose("ads", "create_adset", {"campaign_id": tdc, "name": f"DEMO | {c['name']}", "daily_budget": 0, "proposed_daily_budget": TEST_BUDGET, "targeting": {"geo": ["GB"], "audience": "broad"},
                                 "exclusions": ["3s-video-viewers-of-this-ad"]}, "Thunder Dome: one creative per ad set, own budget, exclude its own 3-second viewers", ad.account_id, run_id=r.id)
             done.append(s); sid = (s.get("result") or {}).get("id")
-            if sid: done.append(actions.propose("ads", "create_ad", {"adset_id": sid, "name": f"DEMO ad | {c['name']}", "creative": {"headline": c["headline"], "primary_text": c["primary_text"]}}, "New test creative (PAUSED)", ad.account_id, run_id=r.id))
+            if sid:
+                budgets[sid] = TEST_BUDGET; activate.append(sid)
+                ad_a = actions.propose("ads", "create_ad", {"adset_id": sid, "name": f"DEMO ad | {c['name']}", "creative": {"headline": c["headline"], "primary_text": c["primary_text"]}}, "New test creative (PAUSED)", ad.account_id, run_id=r.id)
+                done.append(ad_a); aid_ = (ad_a.get("result") or {}).get("id")
+                if aid_: activate.append(aid_)
+        if budgets:
+            done.append(actions.propose("ads", "launch_test", {"campaign_id": tdc, "budgets": budgets, "activate": activate},
+                                        f"Go live: Thunder Dome test, {len(budgets)} ad sets at {TEST_BUDGET}/day each (practice account). Created PAUSED at $0; this is the only step that spends.",
+                                        ad.account_id, tdc, run_id=r.id))
         for d in diag:
             kinds = {x[0] for x in d["flags"]}
             if "loser" in kinds: done.append(actions.propose("ads", "set_status", {"status": "PAUSED"}, "Pause loser: " + "; ".join(x[1] for x in d["flags"]), ad.account_id, d["id"], run_id=r.id))
             elif "winner" in kinds and d.get("budget"):
                 done.append(actions.propose("ads", "set_budget", {"daily_budget": round(d["budget"] * 1.2, 2)}, "Scale winner +20% (course: don't raise automated budgets more than 10-30%/day)", ad.account_id, d["id"], run_id=r.id))
-        return [{"id": a["id"], "op": a["op"], "target": a["target"], "status": a["status"], "needs_approval": bool(a["needs_approval"])} for a in done]
+        return [{"id": a["id"], "op": a["op"], "target": a["target"], "status": a["status"], "needs_approval": bool(a["needs_approval"]), "queue_id": a.get("queue_id"),
+                 "name": (a.get("params") or {}).get("name") or a.get("target"), "daily_budget": (a.get("params") or {}).get("daily_budget")} for a in done]
     if mode == "diagnose":
         acts = r.tool("preview_changes (read-only)", {"adapter": ad.name, "writes": 0}, preview, plan_idx=5)
     else:
