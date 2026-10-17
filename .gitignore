@@ -5,3 +5,4 @@ backups/
 *.pyc
 .env
 secrets.env
+prospects/

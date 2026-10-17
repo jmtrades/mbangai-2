@@ -1,8 +1,0 @@
-LanternError: missing metric scores for specified navigation
-    at Module.createProcessedNavigation (file:///home/box/.local/lib/node_modules/lighthouse/node_modules/@paulirish/trace_engine/models/trace/LanternComputationData.js:13:15)
-    at #createLanternContext (file:///home/box/.local/lib/node_modules/lighthouse/node_modules/@paulirish/trace_engine/models/trace/Processor.js:260:60)
-    at #computeInsightsForNavigation (file:///home/box/.local/lib/node_modules/lighthouse/node_modules/@paulirish/trace_engine/models/trace/Processor.js:498:49)
-    at #computeInsights (file:///home/box/.local/lib/node_modules/lighthouse/node_modules/@paulirish/trace_engine/models/trace/Processor.js:467:47)
-    at TraceProcessor.parse (file:///home/box/.local/lib/node_modules/lighthouse/node_modules/@paulirish/trace_engine/models/trace/Processor.js:122:38)
-    at async TraceEngineResult.runTraceEngine (file:///home/box/.local/lib/node_modules/lighthouse/core/computed/trace-engine-result.js:42:5)
-    at async TraceEngineResult.compute_ (file:///home/box/.local/lib/node_modules/lighthouse/core/computed/trace-engine-result.js:254:7)
