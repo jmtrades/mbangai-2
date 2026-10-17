@@ -88,5 +88,8 @@ def run(text, kind="auto", student=None, _started=None):
     used = {x for c in crit_out for x in c["refs"]}
     import re as _re
     for f in top_fixes: used |= set(_re.findall(r"E\d+", f))
+    from ..guardrails import strip_invented_results as _sir
+    for c in crit_out: c["fix"] = _sir(c["fix"])
+    top_fixes = [_sir(f) for f in top_fixes]; rewrite = _sir(rewrite)
     return r.finish({"type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6]})

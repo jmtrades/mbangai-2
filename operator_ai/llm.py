@@ -6,6 +6,32 @@ from . import config
 
 BASE = "https://api.x.ai/v1"
 class LLMError(Exception): pass
+import threading
+_ST = {"last_ok": None, "last_err": None, "last_err_at": None, "kind": None, "fails": 0}
+_stl = threading.Lock()
+CREDIT_COOLDOWN = 60   # after a 402, skip calls for 60 s (fast fallback), then probe again
+
+def _kind(m):
+    low = m.lower()
+    if "402" in m or "credit" in low or "spending" in low: return "credits"
+    if "401" in m or "403" in m: return "auth"
+    if "429" in m: return "rate_limit"
+    if "timeout" in low or "timed out" in low: return "timeout"
+    return "error"
+
+def _record(ok, err=None):
+    with _stl:
+        if ok: _ST.update(last_ok=time.time(), fails=0)
+        else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
+
+def status():
+    """Live AI status for the header: connected | degraded | out_of_credits | disabled."""
+    if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI off: rules-only mode"}
+    with _stl: st = dict(_ST)
+    recent_err = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"]) and time.time() - st["last_err_at"] < 600
+    if recent_err and st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused: xAI credits used up (rules-only output)", "since": st["last_err_at"]}
+    if recent_err and st["fails"] >= 2: return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
+    return {"state": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
 
 def _load_key():
     k = os.environ.get("XAI_API_KEY", "").strip()
@@ -44,6 +70,9 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800):
     if config.DISABLE_LLM: raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
+    with _stl:
+        if _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
+            raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
     body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
@@ -53,11 +82,13 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800):
             r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)
         except Exception as e:
             if attempt == 0: time.sleep(2); continue
-            raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
+            _record(False, f"{type(e).__name__}: {e}"); raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
         if r.status_code in (429, 500, 502, 503, 504) and attempt == 0:
             time.sleep(3); continue
         break
-    if r.status_code != 200: raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+    if r.status_code != 200:
+        _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+    _record(True)
     try: text = r.json()["choices"][0]["message"]["content"].strip()
     except Exception: raise LLMError("malformed response") from None
     if not text: raise LLMError("empty response")

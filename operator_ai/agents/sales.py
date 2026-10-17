@@ -1,6 +1,6 @@
 """Sales Agent: qualifies + scores an inbound lead (transparent rules), drafts reply / setter script / pre-call brief / follow-ups grounded
 in the course's sales SOPs, proposes a call slot (calendar placeholder). Everything outgoing goes to the approval queue."""
-import json
+import json, re
 from .. import llm, tools, db
 from ..runtime import Run
 from .common import next_slots
@@ -29,8 +29,35 @@ def score_lead(a):
     tier = "hot" if pts >= hot else "warm" if pts >= warm else "cold"
     return {"score": pts, "tier": tier, "breakdown": why}
 
-LEVERS = [("show", "show rate on calls already booked"), ("no-show", "show rate on calls already booked"), ("booked", "booked calls from existing leads"),
-          ("calls", "booked calls from existing leads"), ("close", "close rate on calls taken"), ("lead", "lead-to-call conversion"), ("client", "booked calls from existing leads")]
+# Noun phrases that read naturally after "is likely sitting in ..." (first keyword match wins).
+LEVERS = [("webinar", "webinar registrants who never show up"), ("attendance", "webinar registrants who never show up"), ("show", "calls you've already booked"),
+          ("close", "calls you're already taking that don't close"), ("cold", "leads that go cold before they book"), ("unqualified", "the qualified leads hiding in your pipeline"),
+          ("booked", "leads you already have that never book a call"), ("calls", "leads you already have that never book a call"), ("lead", "leads that go cold before they book"),
+          ("client", "leads you already have that never book a call")]
+# Line 2: what the lead told us, as a noun phrase for "It comes from the ... you mentioned."
+SOURCES = [("no-show", "no-shows"), ("attendance", "low webinar attendance"), ("close", "low close rate"), ("cold", "leads going cold after the form"),
+           ("stopped working", "ads that stopped working after the update"), ("not enough booked", "ads not turning into booked calls"), ("unqualified", "unqualified leads"),
+           ("find clients", "trouble finding clients"), ("show", "no-shows")]
+def source_line(a):
+    b = (a.get("bottleneck") or "").lower()
+    x = next((v for k, v in SOURCES if k in b), None)
+    return f"It comes from the {x} you mentioned." if x else "It comes from what you shared on the form."
+
+BAD_PATTERNS = [r"\bthe\s+(?:lots of|a lot of|loads of|too many|not enough|can't|cannot|my|our|their|your|a|an|the)\b", r"\bthe\s+no\b(?!-)",
+                r"\b(\w{2,})\s+\1\b", r"\byou mentioned\b.*\byou mentioned\b", r"\s[,.!?]", r"[.]{2,}(?!\.)", r"  +"]
+def polish(msg):
+    """Deterministic post-edit pass for obvious grammar slips in drafts (runs on AI and rules-only drafts)."""
+    out = []
+    for line in (msg or "").splitlines():
+        l = re.sub(r"\bthe\s+(lots of|a lot of|loads of|too many|not enough|can't|cannot|my|our|their|your|a|an|the)\b", r"\1", line, flags=re.I)
+        l = re.sub(r"\bthe\s+no\b(?!-)", "no", l, flags=re.I)
+        l = re.sub(r"\b(\w{2,})\s+\1\b", r"\1", l, flags=re.I)
+        l = re.sub(r"\s+([,.!?])", r"\1", l); l = re.sub(r"\.{2,}", ".", l); l = re.sub(r" {2,}", " ", l).strip()
+        if l.count("you mentioned") > 1: l = l.replace(" you mentioned", "", l.count("you mentioned") - 1)
+        if l and l[0].isalpha() and l[0].islower(): l = l[0].upper() + l[1:]
+        out.append(l)
+    return "\n".join(x for x in out if x)
+
 
 NO_FIGURE = "[TARGET: no figure - the lead's numbers are too small or missing; owner writes line 1]"
 def target(a):
@@ -75,35 +102,43 @@ def run(lead, _started=None, burst=None):
             "\nYou are the Sales Agent for the programme. Write drafts for the OWNER to approve; nothing is sent automatically. Ground tactics in EVIDENCE with [E#]. "
             "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "
-            "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 says where it comes from using their own words (NO money amounts: no revenue, no leak sizes, no offer prices); "
+            "line 1 is EXACTLY the TARGET line given, copied verbatim; line 2 is EXACTLY the SOURCE line given; "
             "MONEY RULE: the TARGET line is the ONLY dollar figure allowed in reply/followups, and the message must START with it. Never use definitive outcome wording (we're going to add, will add, adds, you'll make); keep it hedged (could, likely, is sitting in). Never write any other $ amount, 'k' money figure or 'dollars' anywhere in them. "
             "then 1-2 short lines of real insight from the EVIDENCE applied to them; then one selective/no-pressure line; then a small ask. One idea per line, 5-15 words per line, under 90 words, "
             "no greeting, no 'hey', no emoji. Hot/warm ask = two specific times copied verbatim from PROPOSED SLOTS. Cold ask = 'Want the short breakdown?'. "
-            "Banned: price, pricing, cost (except 'cost per call'), fee, setup, retainer, rev share, investment, discount, guarantee, 'you will make', 'proven to', past results or case studies, "
+            "Banned words (never write them, in any form): proven, price, pricing, cost/costs/costing (except 'cost per call'), fee, setup, retainer, rev share, investment, discount, guarantee, 'you will make', 'proven to', past results or case studies, "
             "'reaching out because', 'just checking in', 'let me know your thoughts', 'hope you're well'. "
             "Follow-ups: each starts with the same TARGET line, then offers ONE new asset chosen only from: a breakdown of their funnel numbers, the money model with their numbers, "
             "a short clip of the agent working on clearly fictional demo data. Never invent videos, guides, results or content that doesn't exist. "
-            "EXAMPLE reply shape:\n~$75k a month is likely sitting in booked calls that don't show.\nIt comes from the booked calls you said aren't showing.\nMost no-shows are a trust gap before the call, not a lead problem.\nA short pre-call video plus a reminder ladder closes it.\nIf calls aren't a priority right now, ignore this.\n<slot A> or <slot B> work for a quick look?\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
+            "EXAMPLE reply shape:\n~$75k a month is likely sitting in calls you've already booked.\nIt comes from the no-shows you mentioned.\nMost no-shows are a trust gap before the call, not a lead problem.\nA short pre-call video plus a reminder ladder closes it.\nIf calls aren't a priority right now, ignore this.\n<slot A> or <slot B> work for a quick look?\n(<slot A>/<slot B> = two of PROPOSED SLOTS, copied verbatim)\n"
             "Return JSON: {\"reply\":\"email/DM reply to the lead (under 120 words, no [E#] refs inside)\",\"setter_script\":\"bulleted call opener + 5 questions, with [E#]\","
             "\"pre_call_brief\":\"bullets for the closer: situation, likely objections, angle, with [E#]\",\"followups\":[\"day1\",\"day3\",\"day7 short messages, no refs\"]}"),
-            f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
+            f"LEAD: {json.dumps(lead)}\nSCORE: {sc}\nTARGET: {json.dumps(target_line(tg))}\nSOURCE: {json.dumps(source_line(a))} (lever: {tg['lever']})\nPROPOSED SLOTS: {slots if sc['tier']!='cold' else 'none (cold lead: nurture, no booking)'}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}\n\n{external.fmt(ext)}",
             json_mode=True, max_tokens=1500), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("drafts"); drafts = out
     except llm.LLMError:
         n = lead.get("name", "there").split()[0]
         l1 = target_line(tg)
         ask = f"I can map it with you {slots[0]} or {slots[1]}. Either work?" if sc["tier"] != "cold" else "Want the short breakdown?"
-        drafts = {"reply": f"{l1}\nThe lever is {tg['lever']}.\nYou said the blocker is: {a.get('bottleneck','unclear')}.\nThat's one fix, not ten.\nIf the timing's wrong, no problem.\n{ask}",
+        drafts = {"reply": f"{l1}\n{source_line(a)}\nThat's one fix, not ten.\nIf the timing's wrong, no problem.\n{ask}",
                   "setter_script": "- Thank them, reference their form answer\n- Ask what they've tried so far\n- Ask what fixing the bottleneck would change\n- Confirm decision-maker + timeline\n- Offer a time",
-                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']})\n- Bottleneck: {a.get('bottleneck')}", "followups": [f"{l1}\nOne idea on {tg['lever']} you can test this week: [owner adds a specific insight].", f"{l1}\nHere's a short breakdown of where {tg['lever']} leaks: [owner attaches asset].", f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'model' and I'll send the numbers."]}
+                  "pre_call_brief": f"- Score {sc['score']} ({sc['tier']})\n- Bottleneck: {a.get('bottleneck')}", "followups": [f"{l1}\nOne idea you can test this week: [owner adds a specific insight].", f"{l1}\nHere's a short breakdown of {tg['lever']}: [owner attaches asset].", f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'model' and I'll send the numbers."]}
     r.tool("propose_slots", {"calendar": "placeholder"}, lambda: slots if sc["tier"] != "cold" else [], plan_idx=4)
     def force_line1(msg):
         """Line 1 is always the computed, hedged target line (never the model's own figure). Any other line carrying a $ amount is dropped."""
         l1 = target_line(tg)
         lines = [x for x in tools.XREF.sub("", tools.REF.sub("", msg or "")).splitlines() if x.strip()]
         if lines and (lines[0].strip() == l1 or "$" in lines[0] or "TARGET" in lines[0] or "sitting in" in lines[0]): lines = lines[1:]
-        return "\n".join([l1] + [x for x in lines if "$" not in x])
-    drafts["reply"] = force_line1(drafts.get("reply", ""))
+        from ..guardrails import scan as _scan
+        body = [x for x in lines if "$" not in x]
+        body = [x for i, x in enumerate(body) if i < 1 or not _scan(x)]   # drop AI insight lines that trip a guardrail (e.g. 'proven', 'cost'); keep the ask
+        return polish("\n".join([l1] + body))
+    def force_line2(msg):
+        lines = msg.splitlines(); l2 = source_line(a)
+        if len(lines) > 1 and lines[1].lower().startswith("it comes from"): lines[1] = l2
+        else: lines.insert(1, l2)
+        return "\n".join(lines)
+    drafts["reply"] = force_line2(force_line1(drafts.get("reply", "")))
     drafts["followups"] = [force_line1(f) for f in drafts.get("followups", [])]
     def queue():
         ids = []

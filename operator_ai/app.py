@@ -43,11 +43,11 @@ def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"]
 @app.get("/ready")
 def ready():
     checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
-              "llm": "available" if llm.available() else "unavailable (retrieval-only fallback)", "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
+              "llm": llm.status()["state"], "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
 @app.get("/api/health")
-def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
+def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
 
 # ---- auth ----
 @app.post("/api/auth/login")
@@ -108,7 +108,10 @@ def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))): return {"run_id": 
 def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
 @app.get("/api/ads/account")
 def ads_account(u=Depends(R("ads"))):
-    a = ads_mod.get_adapter(); return {"account": a.account(), "objects": a.list_objects(), "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+    a = ads_mod.get_adapter()
+    created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
+    objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
+    return {"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
 @app.post("/api/webinar")
 def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_id": launch(webinar_ops.run, p or {"title": "DEMO webinar"})}
 @app.post("/api/demo/run")
@@ -138,7 +141,10 @@ def api_jobs(u=Depends(R("dashboard"))):
 def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
     kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
     where, args = [], []
+    if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
+    if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
     if status: where.append("status=?"); args.append(status)
+    else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
     rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
     for r in rows: r["meta"] = json.loads(r["meta"] or "{}")
@@ -214,7 +220,14 @@ def dashboard(u=Depends(R("dashboard"))):
 def students(limit: int = 50, offset: int = 0, q: str = "", u=Depends(R("students"))):
     return db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
 @app.get("/api/leads")
-def leads(limit: int = 50, u=Depends(R("leads"))): return db.q("SELECT * FROM leads ORDER BY id DESC LIMIT ?", (limit,))
+def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
+    """Setters see new + setter-routed leads, closers see closer-routed leads, owner sees all. Search + pagination."""
+    where, args = ["(name LIKE ? OR message LIKE ? OR answers LIKE ?)"], [f"%{q}%"] * 3
+    if u["role"] == "setter": where.append("(status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')")
+    if u["role"] == "closer": where.append("status LIKE 'routed:closer%'")
+    w = " WHERE " + " AND ".join(where)
+    return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit,
+            "rows": db.q("SELECT * FROM leads" + w + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])}
 @app.get("/api/clients")
 def clients(u=Depends(R("fulfilment"))): return db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")
 @app.get("/api/audit")

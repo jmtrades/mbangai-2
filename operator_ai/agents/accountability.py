@@ -52,7 +52,8 @@ def run(limit=None, nudge_top=8, _started=None):
         out = {}; ev = []
         for code, (label, q) in INTERVENTIONS.items():
             if not dist["by_signal"].get(code): continue
-            got = tools.evidence_from(retrieval.recall(q, [], pool=2)[:1], prefix="E", start=len(ev) + 1); ev += got
+            pool = retrieval.recall(q, [], pool=6); pool = [x for x in pool if x["chunk"].quality == "ok"] or [x for x in pool if x["chunk"].quality != "garbled"]
+            got = tools.evidence_from(pool[:1], prefix="E", start=len(ev) + 1); ev += got
             out[code] = {"intervention": label, "students": dist["by_signal"][code], "refs": [e["ref"] for e in got]}
         return out, ev
     plan, ev = r.tool("choose_interventions", {}, interventions, plan_idx=2, summarize=lambda o: o[0])

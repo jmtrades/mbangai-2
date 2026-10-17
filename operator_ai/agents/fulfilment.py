@@ -34,7 +34,7 @@ def run(client, _started=None):
         out, _ = r.tool("llm.draft_fulfilment_pack", {}, lambda: llm.chat(tools.persona() + (
             "\nYou are the Client Fulfilment Agent working for a student on their client's account. Using the EVIDENCE as method (cite [E#] in plan items), produce drafts. "
             "Ad hooks/VSL must not contain invented proof, results, guarantees, prices or fees. Report must state that figures are model assumptions, not results. "
-            "JSON: {\"launch_plan\":[\"week-by-week items with [E#]\"],\"ad_hooks\":[\"5 hooks, no refs, no dollar amounts\"],\"vsl_outline\":[\"9 parts\"],\"client_report\":\"short weekly update to the client, no refs, no fees\"}"),
+            "JSON: {\"launch_plan\":[\"week-by-week items with [E#]\"],\"ad_hooks\":[\"5 hooks, no refs, no dollar amounts\"],\"vsl_outline\":[\"9 parts\"],\"client_report\":\"short weekly update to the client, no refs, no fees or pricing words; write every $ amount as e.g. $1,200 (DEMO data)\"}"),
             f"CLIENT: {json.dumps(client)}\nBOTTLENECK: {json.dumps(bn)} (the launch plan must attack this first)\nMODEL: {json.dumps(model)}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 500)}", json_mode=True, max_tokens=1800), plan_idx=3,
             summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("pack"); pack = out
@@ -57,6 +57,9 @@ def run(client, _started=None):
         return out
     rvw = r.tool("agent.reviewer(ad hooks)", {"hooks": len(pack.get("ad_hooks", []))}, review_hooks, plan_idx=4)
     demo = bool(client.get("demo"))
+    if demo:   # every $ in a DEMO client report is labelled DEMO data on its line (report rule)
+        from ..guardrails import MONEY
+        pack["client_report"] = "\n".join(l if not MONEY.search(l) or "DEMO" in l else l.rstrip() + " (DEMO data)" for l in str(pack.get("client_report", "")).splitlines())
     qids = r.tool("queue_for_approval", {}, lambda: [
         db.enqueue(r.id, "fulfilment", "client report", "email", client.get("name"), f"Weekly update: {client.get('name')}", pack.get("client_report", ""), {"client": client.get("name")}, demo),
         db.enqueue(r.id, "fulfilment", "ad copy", "ads manager (not connected)", client.get("name"), "Ad hook drafts", "\n".join(f"- {h}" for h in pack.get("ad_hooks", [])), {"client": client.get("name")}, demo)], plan_idx=3)

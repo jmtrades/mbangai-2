@@ -13,8 +13,8 @@ PRICING = [
     (r"\b(?:monthly|annual|management|onboarding|agency|service|joining|signup|sign-up|consulting|booking|deposit)\s+(?:fee|fees|charge)\b", "fee wording"),
     (r"\bfees?\b", "fee wording"),
     (r"\b(?:pricing|price\s+(?:is|of|point|tier)|our\s+price|costs?\s+(?:just|only)|per\s+month\s+(?:fee|plan)|payment\s+plans?|deposit)\b", "pricing wording"),
-    (r"(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)[^.\n]{0,40}\b(?:fee|price|cost|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
-    (r"\b(?:fee|price|cost|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
+    (r"(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)[^.\n]{0,40}\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
+    (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
     (r"\b\d{1,2}\s?%\s+(?:of\s+)?(?:revenue|profit|sales|cash collected)\b", "percentage pricing"),
 ]
 CLAIMS = [
@@ -116,7 +116,23 @@ def opener_flags(text):
         out.append({"group": "money", "rule": f"opener: exactly one dollar figure allowed ({n} found)", "match": first[:80], "at": 0})
     return out
 
-def check(text, prospect=False, opener=False):
+def report_flags(text):
+    """Client performance reports (student -> their client) are exempt from the outreach $-rule, but every $ shown must be
+    labelled DEMO data on the same line (Junior, 14:16)."""
+    out = []
+    for line in (text or "").splitlines():
+        if MONEY.search(line) and "DEMO" not in line:
+            m = MONEY.search(line); out.append({"group": "money", "rule": "report: $ figure not labelled DEMO data", "match": line[:80], "at": 0})
+    return out
+
+def check_item(meta, subject, body):
+    """One place that decides which rules apply to a queued item (used on enqueue AND on approval)."""
+    if meta.get("opener"):
+        g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
+        return {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}
+    return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")))
+
+def check(text, prospect=False, opener=False, report=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
     prospect=True adds the money rule: any dollar amount other than an 'add $10k-$100k a month' figure blocks."""
     f = scan(text)
@@ -124,8 +140,20 @@ def check(text, prospect=False, opener=False):
         f = f + money_flags(text)
     if opener:
         f = f + opener_flags(text)
+    if report:
+        f = f + report_flags(text)
     f = sorted(f, key=lambda x: x["at"])
     return {"blocked": bool(f), "flags": f, "prospect_facing": bool(prospect or opener), "opener": bool(opener)}
+
+# Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
+RESULT_PLACEHOLDER = "[insert a real, verifiable result]"
+INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|\brecently\b|\bin\s+\d+\s+days\b)[^.!?\n]{0,80}\b(?:we|i|our\s+(?:team|agency|clients?))\b[^.!?\n]{0,60}\b(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]*"
+                      r"|\b(?:we|i|our\s+(?:team|agency))\s+(?:have\s+)?(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
+                      r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*", re.I)
+def strip_invented_results(text):
+    """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""
+    return INVENTED.sub(RESULT_PLACEHOLDER, text or "")
+CLAIMS.append((INVENTED.pattern, "invented past result"))
 
 PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}
 PROSPECT_KINDS = {"ad copy", "outreach", "opener", "pitch"}

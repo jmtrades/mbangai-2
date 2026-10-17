@@ -5,7 +5,7 @@
 > | Area | Status |
 > |---|---|
 > | Coach (hybrid retrieval, citations, not-covered) | Working. hit@10 1.0 on 56 gold questions (xAI hybrid), groundedness 0.84, not-covered honesty 1.0 |
-> | Reviewer | Working. Audit eval flaw detection 1.0, cited fixes 1.0 |
+> | Reviewer | Working. Audit eval flaw detection 0.833, cited fixes 1.0 |
 > | Sales | Working. Scoring with weights from Settings, hedged figure-first line 1 enforced in code, routing via mock CRM, drafts queued |
 > | Onboarding | Working multi-step: gap analysis, lessons per gap, 30/60/90, coach assignment + milestone tasks, welcome/kickoff queued |
 > | Accountability | Working at 2,000 students: risk + trend, interventions per signal (cited), nudges, coach escalation tasks, digest; DEMO check-in form |

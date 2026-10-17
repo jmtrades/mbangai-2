@@ -147,3 +147,99 @@ def test_sales_line1_is_always_the_computed_target():
     assert small["drafts"]["reply"].startswith("[TARGET: no figure") and "$" not in small["drafts"]["reply"].split("\n", 1)[1]
     assert big["drafts"]["reply"].startswith("~$30k a month is likely sitting in") and "$7k" not in big["drafts"]["reply"]
     assert all(f.startswith("~$30k a month") and "$90k" not in f for f in big["drafts"]["followups"])
+
+def test_reply_polish_and_natural_lines():
+    import re
+    from operator_ai.agents import sales
+    from operator_ai.pipeline import BOTTLENECKS, ICP_REVENUE, SMALL_REVENUE
+    assert sales.polish("It comes from the lots of no-shows you mentioned.") == "It comes from lots of no-shows you mentioned."
+    assert sales.polish("the the calls .  ok..") == "The calls. ok."
+    assert sales.polish("It comes from the no show you mentioned you mentioned.") == "It comes from no show you mentioned."
+    seen = 0
+    for b in BOTTLENECKS:
+        for rev in (ICP_REVENUE[0], ICP_REVENUE[-1], SMALL_REVENUE[1]):
+            o = sales.run({"name": "Polish (DEMO)", "demo": 1, "answers": {"revenue": rev, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": b}})
+            for msg in [o["drafts"]["reply"]] + o["drafts"]["followups"]:
+                for pat in sales.BAD_PATTERNS:
+                    assert not re.search(pat, msg, re.I), (pat, msg)
+            l = o["drafts"]["reply"].splitlines()
+            assert l[1].startswith("It comes from") and "the the" not in l[1]
+            if o["target_internal"]["figure"]: assert re.match(r"^~\$\d+k a month is likely sitting in [a-z]", l[0]); seen += 1
+    assert seen >= len(BOTTLENECKS) * 2
+
+def test_client_report_dollars_must_be_demo_labelled():
+    from operator_ai import db
+    from operator_ai.guardrails import check
+    assert check("Spend this week: $1,200 (DEMO data)", report=True)["blocked"] is False
+    assert check("Spend this week: $1,200", report=True)["blocked"]
+    assert check("Our monthly fee is covered (DEMO data)", report=True)["blocked"]   # pricing wording still blocked
+    q1 = db.enqueue(None, "fulfilment", "client report", "email", "c", "Weekly update", "Leads: 40\nSpend: $900", {}, True)
+    q2 = db.enqueue(None, "fulfilment", "client report", "email", "c", "Weekly update", "Leads: 40\nSpend: $900 (DEMO data)\nCost per call $45 (DEMO data)", {}, True)
+    st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM queue WHERE id IN (?,?)", (q1, q2))}
+    assert st[q1] == "blocked_guardrail" and st[q2] == "pending"
+
+def test_burst_survives_reused_lead_ids():
+    """Regression: re-seeding reuses lead ids; a new burst must still enqueue (idempotency is per batch + lead)."""
+    c = client("owner")
+    b1 = c.post("/api/burst", json={"n": 5, "use_ai": False}).json()
+    for _ in range(100):
+        if c.get(f"/api/burst/{b1['batch']}").json()["done"] >= 5: break
+        time.sleep(0.1)
+    db.x("DELETE FROM leads WHERE email LIKE ?", (f"{b1['batch']}.%",))
+    b2 = c.post("/api/burst", json={"n": 5, "use_ai": False}).json()
+    assert db.q("SELECT COUNT(*) n FROM jobs WHERE batch=?", (b2["batch"],), one=True)["n"] == 5
+
+def test_ads_diagnose_is_read_only_and_propose_writes():
+    from operator_ai.agents import ads_ops
+    from operator_ai import actions
+    actions.init(); client("owner")
+    from operator_ai.adapters import ads as ads_mod; ads_mod.get_adapter()
+    n_act = lambda: db.q("SELECT COUNT(*) n FROM actions WHERE system='ads'", one=True)["n"]
+    n_q = lambda: db.q("SELECT COUNT(*) n FROM queue WHERE agent IN ('ads_ops','actions')", one=True)["n"]
+    n_obj = lambda: db.q("SELECT COUNT(*) n FROM mock_ads", one=True)["n"]
+    a0, q0, o0 = n_act(), n_q(), n_obj()
+    out = ads_ops.run(mode="diagnose")
+    assert out["read_only"] and (n_act(), n_q(), n_obj()) == (a0, q0, o0)
+    assert all(x["status"].startswith("preview") for x in out["actions"])
+    out = ads_ops.run(mode="propose")
+    assert n_act() > a0 and all(x["status"] in ("executed", "awaiting_approval", "blocked") for x in out["actions"])
+    st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM mock_ads")}
+    created = [x for x in out["actions"] if x["op"].startswith("create")]
+    assert created and all(db.q("SELECT status FROM mock_ads WHERE id=(SELECT json_extract(result,'$.id') FROM actions WHERE id=?)", (x["id"],), one=True)["status"] == "PAUSED" for x in created)
+
+def test_invented_results_blocked_in_reviewer_fixes():
+    client("owner")
+    from operator_ai.guardrails import strip_invented_results, check, RESULT_PLACEHOLDER
+    t = "Open with proof. Last month we generated 47 booked calls for a home services client. Then the CTA."
+    out = strip_invented_results(t)
+    assert "47" not in out and RESULT_PLACEHOLDER in out and out.startswith("Open with proof.") and "Then the CTA." in out
+    for bad in ["We generated 120 leads in 30 days.", "We helped a dentist client add 30 patients.", "Recently our agency booked 60 calls for a roofer."]:
+        assert RESULT_PLACEHOLDER in strip_invented_results(bad), bad
+        assert check(bad)["blocked"], bad
+    assert strip_invented_results("Lead with a specific number from your own results.") == "Lead with a specific number from your own results."
+    from operator_ai.agents import reviewer
+    from operator_ai import llm
+    orig = llm.chat
+    llm.chat = lambda *a, **k: ({"criteria": [{"key": "hook", "score": 4, "issue": "weak", "quote": "x", "fix": "Say: Last month we generated 47 booked calls for a home services client.", "refs": []}],
+                                 "summary": "ok", "top_fixes": ["Add proof: we booked 47 calls last month"], "rewrite": "We generated 47 calls for a client."}, 1.0)
+    try:
+        o = reviewer.run("Are you a business owner who wants more growth? Click here to learn more today about ads.", kind="ad")
+    finally:
+        llm.chat = orig
+    blob = " ".join([c["fix"] for c in o["criteria"]] + o["top_fixes"] + [o["rewrite"]])
+    assert "47" not in blob
+
+def test_every_get_route_ok_for_owner():
+    c = client("owner")
+    for path in ["/health", "/ready", "/api/health", "/api/me", "/api/config", "/api/corpus", "/api/dashboard", "/api/students", "/api/leads", "/api/leads?q=coach&offset=12",
+                 "/api/clients", "/api/queue", "/api/queue?status=approved", "/api/actions", "/api/audit", "/api/evals", "/api/settings", "/api/jobs", "/api/runs",
+                 "/api/ads/account", "/api/search?q=thunder%20dome"]:
+        r = c.get(path); assert r.status_code == 200, (path, r.status_code, r.text[:200])
+    assert c.get("/api/health").json()["ai"]["state"] in ("disabled", "connected", "degraded", "out_of_credits")
+    assert c.get("/api/leads").json()["rows"]
+
+def test_role_specific_views():
+    s, cl = client("setter"), client("closer")
+    assert all(i["kind"] == "reply" or i["kind"].startswith("follow-up") for i in s.get("/api/queue").json())
+    assert all(i["kind"] == "booking" or i["agent"] == "webinar_ops" for i in cl.get("/api/queue").json())
+    assert all((l["status"] or "").startswith("routed:closer") for l in cl.get("/api/leads").json()["rows"])

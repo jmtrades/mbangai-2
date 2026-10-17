@@ -37,12 +37,12 @@ def audit(actor, action, target="", detail=""):
 
 def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, demo=False):
     """Every outgoing item passes the guardrail first. Flagged items are held as 'blocked_guardrail' and cannot be approved until edited clean."""
-    from .guardrails import check, is_prospect_facing, is_opener
+    from .guardrails import check_item, is_prospect_facing, is_opener
     from .runtime import scrub
     subject, body = scrub(subject or ""), scrub(body or "")
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
-    g = check(body, prospect=meta["prospect_facing"], opener=meta["opener"]) if meta["opener"] else check(f"{subject}\n{body}", prospect=meta["prospect_facing"])
-    if meta["opener"] and subject: g2 = check(subject, prospect=True); g = {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}; meta["guardrail"] = g
+    meta.setdefault("report", (kind or "").lower() == "client report")
+    g = check_item(meta, subject, body); meta["guardrail"] = g
     status = "blocked_guardrail" if g["blocked"] else "pending"
     qid = x("INSERT INTO queue(run_id,agent,kind,channel,recipient,subject,body,meta,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, agent, kind, channel, recipient, subject, body, json.dumps(meta), status, time.time(), int(demo)))
@@ -54,16 +54,11 @@ def decide(qid, decision, by="owner", note="", body=None):
     assert decision in ("approved", "rejected")
     item = q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if not item: return None
-    from .guardrails import check
+    from .guardrails import check_item
     if body is not None:
         x("UPDATE queue SET body=? WHERE id=?", (body, qid)); item["body"] = body
     meta = json.loads(item.get("meta") or "{}")
-    if meta.get("opener"):
-        g = check(item["body"] or "", prospect=True, opener=True); g2 = check(item.get("subject") or "", prospect=True)
-        g = {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}
-    else:
-        g = check(f"{item.get('subject') or ''}\n{item['body'] or ''}", prospect=bool(meta.get("prospect_facing")))
-    meta["guardrail"] = g
+    g = check_item(meta, item.get("subject") or "", item["body"] or ""); meta["guardrail"] = g
     x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (qid,))

@@ -27,7 +27,7 @@ def run(intake, _started=None):
     def ev_fn():
         res = []
         for k in gap + ["fulfilment"]:
-            res += [x for x in retrieval.recall(AREAS[k], [], pool=3)[:2] if x["chunk"].id not in {y["chunk"].id for y in res}]
+            res += [x for x in retrieval.recall(AREAS[k], [], pool=6) if x["chunk"].quality != "garbled" and x["chunk"].id not in {y["chunk"].id for y in res}][:2]
         return tools.evidence_from(res[:10], prefix="E")
     ev = r.tool("search_lessons_per_gap", {"gaps": gap}, ev_fn, plan_idx=2, summarize=lambda e: [f"{x['ref']} {x['title'][:40]}" for x in e])
     try:

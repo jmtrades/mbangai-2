@@ -36,7 +36,7 @@ Every input is an assumption until it's replaced with a public or stated number.
 | Human approval + audit trail | Not publicly shown | Every outbound item is guardrail-checked → approval queue → audit log; nothing auto-sends |
 | Cohort ops (onboarding, check-ins, churn risk, coach escalations) | Not publicly shown | Built and runs at 2,000 DEMO students: check-in form, risk + trend, nudges, coach tasks, owner digest |
 | Roles | Not publicly shown | Owner / setter / closer / coach / student with access control |
-| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations (audit eval: flaws caught 1.0) |
+| Scored work review against the programme's own SOPs | Asset/ad reviews in chat [1][4] | Rubric per asset type, scores, exact fixes, SOP citations (audit eval: flaws caught 0.833, fixes cited 1.0) |
 | White-label for the owner's own curriculum | Separate clone-building service, by application [2][3] | Brand set in Settings; runs on the owner's corpus |
 | Channels / live integrations | Telegram, web, SMS, voice, team chats [1]; "thousands of native connections" [2] | Web app only; no live sends or live ad accounts yet |
 | Proven usage | 400k+ messages claimed [3] | None. Don't claim any |

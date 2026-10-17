@@ -8,7 +8,7 @@ STUDENTS = [("Ava Linton (DEMO)", "ava.demo@example.invalid", "dental clinics", 
             ("Tom Okafor (DEMO)", "tom.demo@example.invalid", "B2B SaaS", "VSL funnel", "replace job income"),
             ("Elena Ruiz (DEMO)", "elena.demo@example.invalid", "med spas", "ads + show-rate stack", "retain first client")]
 LEADS = [("Jordan Blake (DEMO)", "jordan.demo@example.invalid", "IG DM", "Saw your post on growth operators, how does it work?",
-          {"business": "Runs a small marketing agency for gyms", "revenue": 8000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "can't get consistent booked calls from ads"}),
+          {"business": "Runs a high-ticket fitness coaching programme", "revenue": 180000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "can't get consistent booked calls from ads"}),
          ("Sam Carter (DEMO)", "sam.demo@example.invalid", "Webinar", "Interested but not sure I'm ready",
           {"business": "Freelance copywriter", "revenue": 1500, "capital": "some", "timeline": "1-3 months", "decision": "yes", "bottleneck": "no idea how to find clients"}),
          ("Riley Moss (DEMO)", "riley.demo@example.invalid", "Website form", "Just browsing",

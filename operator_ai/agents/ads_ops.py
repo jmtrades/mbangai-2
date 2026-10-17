@@ -20,11 +20,16 @@ def diagnose(ins, target_cpc):
     return out
 
 def run(account=None, brief=None, mode="diagnose", _started=None):
+    """mode: 'diagnose' = READ-ONLY (no writes, no queue items; shows what it would propose)
+             'propose'  = queue pauses/scales for approval + add PAUSED test ads to the existing Thunder Dome campaign
+             'build'    = also create a new Thunder Dome campaign (PAUSED)"""
+    assert mode in ("diagnose", "propose", "build")
     ad = ads_mod.get_adapter(account)
     r = Run("ads_ops", f"Ads Ops ({mode}) {ad.account_id}", {"account": ad.account_id, "mode": mode, "brief": brief})
     if _started: _started(r.id)
     r.plan(["Read the ad account (adapter: " + ad.name + ")", "Check structure + metrics against course rules", "Pull the course passages behind each rule (+ labelled external best practice)",
-            "Write diagnosis and new test creatives", "Guardrail + review new creative copy", "Execute: create PAUSED test ads; queue pauses/scales for approval"])
+            "Write diagnosis and new test creatives", "Guardrail + review new creative copy",
+            "Read-only: list the changes it WOULD propose (nothing written)" if mode == "diagnose" else "Execute: create PAUSED test ads; queue pauses/scales for approval"])
     acct = r.tool("adapter.read_account", {"adapter": ad.name}, lambda: {"account": ad.account(), "campaigns": [{k: o[k] for k in ("id", "name", "status", "buying", "daily_budget")} for o in ad.list_objects("campaign")]}, plan_idx=0)
     ins = r.tool("adapter.insights", {"level": "adset", "window": "last_7d"}, lambda: ad.insights("adset"), summarize=lambda x: [{k: i.get(k) for k in ("name", "status", "spend", "ctr", "booked_calls", "cost_per_call", "frequency")} for i in x])
     tcpc = float(settings.get("ads_target_cost_per_call", 150))
@@ -57,6 +62,13 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             ok.append({**c, "guardrail": g["flags"], "allowed": not g["blocked"]})
         return ok
     checked = r.tool("guardrail_creatives", {"n": len(creatives)}, gate, plan_idx=4, summarize=lambda x: [(c["name"], c["allowed"]) for c in x])
+    def preview():
+        out = [{"op": "create_adset + create_ad (PAUSED)", "target": c["name"], "status": "preview: not executed", "needs_approval": False} for c in checked if c["allowed"]]
+        for d in diag:
+            kinds = {x[0] for x in d["flags"]}
+            if "loser" in kinds: out.append({"op": "set_status PAUSED", "target": d["name"], "status": "preview: would need owner approval", "needs_approval": True})
+            elif "winner" in kinds and d.get("budget"): out.append({"op": "set_budget +20%", "target": d["name"], "status": "preview: would need owner approval", "needs_approval": True})
+        return out
     def act():
         done = []
         tdc = next((c["id"] for c in acct["campaigns"] if "thunder" in c["name"].lower()), None)
@@ -74,6 +86,9 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             elif "winner" in kinds and d.get("budget"):
                 done.append(actions.propose("ads", "set_budget", {"daily_budget": round(d["budget"] * 1.2, 2)}, "Scale winner +20% (course: don't raise automated budgets more than 10-30%/day)", ad.account_id, d["id"], run_id=r.id))
         return [{"id": a["id"], "op": a["op"], "target": a["target"], "status": a["status"], "needs_approval": bool(a["needs_approval"])} for a in done]
-    acts = r.tool("execute_via_action_gate", {"adapter": ad.name}, act, plan_idx=5)
-    return r.finish({"account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
+    if mode == "diagnose":
+        acts = r.tool("preview_changes (read-only)", {"adapter": ad.name, "writes": 0}, preview, plan_idx=5)
+    else:
+        acts = r.tool("execute_via_action_gate", {"adapter": ad.name}, act, plan_idx=5)
+    return r.finish({"mode": mode, "read_only": mode == "diagnose", "account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
                      "actions": acts, "evidence": ev, "external": ext})
