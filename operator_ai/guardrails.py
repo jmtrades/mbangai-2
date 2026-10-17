@@ -80,7 +80,6 @@ DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|goi
 DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
 HEDGE_BEFORE = re.compile(r"(?:~\s?$|\b(?:could|can|might|may)\s+(?:likely\s+)?add\b[^.\n]{0,15}$|\blikely\b[^.\n]{0,25}$|\b(?:roughly|around|about|potentially)\s*~?\s?$)", re.I)
 HEDGE_AFTER = re.compile(r"^[^.\n]{0,30}?\b(?:is\s+(?:likely\s+|probably\s+)?sitting\s+in|(?:is\s+)?likely|could\s+be)\b", re.I)
-OPENER = re.compile(r"^\s*~?\s?[$£€]\s?\d")
 def _value(num, unit):
     v = float(num.replace(",", "")); u = (unit or "").lower()
     return v * (1_000 if u in ("k", "thousand") else 1_000_000 if u in ("m", "mm", "million") else 1)
@@ -101,10 +100,21 @@ def money_flags(text):
             flag("unhedged figure: use '~$X', 'could add', 'likely' or 'is sitting in'")
     return out
 
+CLAUSE_END = re.compile(r"[,;:!?\u2014\u2013]|\.(?!\d)|\s-\s")
 def opener_flags(text):
-    """One-line opener: the first token must be the dollar figure (a leading '~' is allowed)."""
-    first = next((l for l in (text or "").splitlines() if l.strip()), "")
-    return [] if OPENER.match(first) else [{"group": "money", "rule": "opener must start with the dollar figure (e.g. '~$55k a month is sitting in ...')", "match": first[:80], "at": 0}]
+    """One-line opener (Junior/parent 14:08): the dollar figure sits in the FIRST CLAUSE of the first line, and the whole
+    message carries exactly ONE dollar amount. e.g. 'Let me make Acme ~$60k a month through webinars, starting with ...' passes;
+    '..., and fixing it adds $55k a month to X.' fails."""
+    t = text or ""
+    first = next((l for l in t.splitlines() if l.strip()), "")
+    end = CLAUSE_END.search(first); clause = first[:end.start()] if end else first
+    out = []
+    if not MONEY.search(clause):
+        out.append({"group": "money", "rule": "opener: the dollar figure must be in the first clause (e.g. 'Let me make [Brand] ~$X a month through ...')", "match": first[:80], "at": 0})
+    n = len(MONEY.findall(t))
+    if n > 1:
+        out.append({"group": "money", "rule": f"opener: exactly one dollar figure allowed ({n} found)", "match": first[:80], "at": 0})
+    return out
 
 def check(text, prospect=False, opener=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).

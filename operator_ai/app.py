@@ -193,9 +193,12 @@ def evals(u=Depends(R("evals"))):
     evaluation.init()
     return [{**r, "metrics": json.loads(r["metrics"])} for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id")]
 
+_DASH = {"t": 0, "sc": None}
 @app.get("/api/dashboard")
 def dashboard(u=Depends(R("dashboard"))):
-    sc = accountability.score_all()
+    if time.time() - _DASH["t"] > 5:   # risk scoring over 2,000 students is cached for 5 s; counts below are always live
+        _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"]
     agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last FROM runs GROUP BY agent")
     qs = db.q("SELECT status, COUNT(*) n FROM queue GROUP BY status")
     tot = db.q("SELECT SUM(outreach) o, SUM(calls_booked) b, SUM(calls_shown) s, SUM(clients) c FROM checkins", one=True)

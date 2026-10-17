@@ -15,8 +15,8 @@ def risk(student, checkins):
     """Kept for the dashboard (single student)."""
     return score_one(student, checkins)
 
-def score_one(s, ch):
-    T = settings.all_settings(); flags = []
+def score_one(s, ch, T=None):
+    T = T or settings.all_settings(); flags = []
     if not ch: return {"risk": 30, "level": "medium", "flags": ["no check-ins yet"], "codes": ["gap"], "trend": None}
     last = ch[0]
     days = (dt.date.today() - dt.date.fromisoformat(s.get("last_checkin") or last["week"])).days
@@ -35,8 +35,9 @@ def score_one(s, ch):
 def score_all(limit=None):
     studs = db.q("SELECT * FROM students ORDER BY id" + (f" LIMIT {int(limit)}" if limit else ""))
     ch = defaultdict(list)
-    for c in db.q("SELECT * FROM checkins ORDER BY week DESC"): ch[c["student_id"]].append(c)
-    return [{"id": s["id"], "name": s["name"], "email": s["email"], "coach": s.get("coach"), "demo": s["demo"], **score_one(s, ch.get(s["id"], []))} for s in studs]
+    for c in db.q("SELECT student_id, week, outreach, calls_booked, calls_shown, clients, mood FROM checkins ORDER BY week DESC, id DESC"): ch[c["student_id"]].append(c)
+    T = settings.all_settings()
+    return [{"id": s["id"], "name": s["name"], "email": s["email"], "coach": s.get("coach"), "demo": s["demo"], **score_one(s, ch.get(s["id"], []), T)} for s in studs]
 
 def run(limit=None, nudge_top=8, _started=None):
     r = Run("accountability", "Weekly accountability sweep", {"limit": limit})

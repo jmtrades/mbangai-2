@@ -104,11 +104,13 @@ def test_prospect_money_rule():
 
 def test_opener_figure_first_and_hedged():
     from operator_ai.guardrails import check
-    assert not check("~$55k a month is sitting in X: the no-shows on booked calls.", opener=True)["blocked"]
-    assert not check("$60k a month is likely sitting in your replay window.\nIt comes from no-shows.", opener=True)["blocked"]
-    assert check("The no-shows on booked calls, and fixing it adds $55k a month to X.", opener=True)["blocked"]
-    assert check("We could add $75k a month to X's webinars.", opener=True)["blocked"]          # hedged but not figure-first
-    assert check("~$55k a month will be added for sure.", opener=True)["blocked"]
+    for ok in ["~$55k a month is sitting in X: the no-shows on booked calls.", "$60k a month is likely sitting in your replay window.\nIt comes from no-shows.",
+               "Let me make Acme ~$60k a month through ads/webinars, starting with the replay sequence.", "We could add $75k a month to X's webinars."]:
+        assert not check(ok, opener=True)["blocked"], ok
+    for bad in ["The no-shows on booked calls, and fixing it adds $55k a month to X.", "Your webinars leak, so I could add ~$55k a month.",
+                "~$55k a month will be added for sure.", "Let me make Acme ~$60k a month through webinars.\nThat beats the $7k/mo leaking now.",
+                "Let me make Acme ~$60k a month, or ~$70k a month with ads.", "Let me make Acme ~$120k a month through webinars."]:
+        assert check(bad, opener=True)["blocked"], bad
     from operator_ai import db
     good = "~$75k a month is likely sitting in your booked calls.\nIt comes from no-shows."
     q1 = db.enqueue(None, "sales", "reply", "email", "x@example.invalid", "Re: your application", good + "\nIt leaks $7k/mo.", {}, True)
