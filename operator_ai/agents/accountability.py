@@ -1,49 +1,82 @@
-"""Accountability / Ops Agent: reads weekly check-ins, flags at-risk / churn signals with transparent rules, drafts nudges (queued), writes the owner digest."""
+"""Accountability / Ops Agent (scale-ready): SQL-aggregated check-ins for every student, trend + risk scoring with owner-set thresholds,
+course-grounded intervention per signal, nudges for the highest-risk students (queued), coach escalation tasks, owner digest."""
 import datetime as dt, json
-from .. import llm, tools, db
+from collections import defaultdict
+from .. import llm, tools, db, settings, retrieval
 from ..runtime import Run
 
-def risk(student, checkins):
-    flags = []
-    last = checkins[0] if checkins else None
-    if not last: flags.append(("no check-ins yet", 30))
-    else:
-        days = (dt.date.today() - dt.date.fromisoformat(student["last_checkin"] or last["week"])).days if (student.get("last_checkin") or last.get("week")) else 99
-        if days > 10: flags.append((f"no check-in for {days} days", 35))
-        if (last["outreach"] or 0) < 50: flags.append((f"low outreach ({last['outreach']}/wk)", 20))
-        if last["calls_booked"] and (last["calls_shown"] or 0) / last["calls_booked"] < 0.6: flags.append((f"show rate {last['calls_shown']}/{last['calls_booked']}", 15))
-        if (last["mood"] or 3) <= 2: flags.append((f"low confidence (mood {last['mood']}/5)", 20))
-        if len(checkins) >= 3 and all((c["clients"] or 0) == 0 for c in checkins[:3]): flags.append(("no client in 3+ weeks", 15))
-    s = min(100, sum(p for _, p in flags))
-    return {"risk": s, "level": "high" if s >= 50 else "medium" if s >= 25 else "low", "flags": [f for f, _ in flags]}
+INTERVENTIONS = {"gap": ("re-engage: missed check-ins", "accountability consistency daily revenue driven actions"),
+                 "outreach": ("raise outreach volume", "outreach volume daily activity consistency"),
+                 "show": ("fix show rate", "show rate reminders pre-call nurture confirmation page"),
+                 "mood": ("confidence / identity", "identity shifting mental blocks confidence"),
+                 "stall": ("bottleneck review", "bottleneck analysis one metric fix")}
 
-def run(_started=None):
-    r = Run("accountability", "Weekly accountability sweep", {})
+def risk(student, checkins):
+    """Kept for the dashboard (single student)."""
+    return score_one(student, checkins)
+
+def score_one(s, ch):
+    T = settings.all_settings(); flags = []
+    if not ch: return {"risk": 30, "level": "medium", "flags": ["no check-ins yet"], "codes": ["gap"], "trend": None}
+    last = ch[0]
+    days = (dt.date.today() - dt.date.fromisoformat(s.get("last_checkin") or last["week"])).days
+    if days > T["risk_checkin_days"]: flags.append(("gap", f"no check-in for {days} days", 35))
+    if (last["outreach"] or 0) < T["risk_min_outreach"]: flags.append(("outreach", f"low outreach ({last['outreach']}/wk)", 20))
+    if last["calls_booked"] and (last["calls_shown"] or 0) / last["calls_booked"] < .6: flags.append(("show", f"show rate {last['calls_shown']}/{last['calls_booked']}", 15))
+    if (last["mood"] or 3) <= 2: flags.append(("mood", f"low confidence (mood {last['mood']}/5)", 20))
+    trend = None
+    if len(ch) >= 3:
+        o = [c["outreach"] or 0 for c in ch[:3]]; trend = "falling" if o[0] < o[1] < o[2] else "rising" if o[0] > o[1] > o[2] else "flat"
+        if trend == "falling": flags.append(("stall", "outreach falling 3 weeks running", 15))
+        if all((c["clients"] or 0) == 0 for c in ch[:3]) and not any(f[0] == "stall" for f in flags): flags.append(("stall", "no client in 3+ weeks", 10))
+    sc = min(100, sum(f[2] for f in flags))
+    return {"risk": sc, "level": "high" if sc >= 50 else "medium" if sc >= 25 else "low", "flags": [f[1] for f in flags], "codes": [f[0] for f in flags], "trend": trend}
+
+def score_all(limit=None):
+    studs = db.q("SELECT * FROM students ORDER BY id" + (f" LIMIT {int(limit)}" if limit else ""))
+    ch = defaultdict(list)
+    for c in db.q("SELECT * FROM checkins ORDER BY week DESC"): ch[c["student_id"]].append(c)
+    return [{"id": s["id"], "name": s["name"], "email": s["email"], "coach": s.get("coach"), "demo": s["demo"], **score_one(s, ch.get(s["id"], []))} for s in studs]
+
+def run(limit=None, nudge_top=8, _started=None):
+    r = Run("accountability", "Weekly accountability sweep", {"limit": limit})
     if _started: _started(r.id)
-    r.plan(["Load students + latest check-ins", "Score at-risk / churn signals", "Retrieve course guidance for each signal", "Draft nudges (queued) + owner digest"])
-    studs = r.tool("load_students", {}, lambda: db.q("SELECT * FROM students ORDER BY id"), plan_idx=0, summarize=lambda s: f"{len(s)} students")
-    scored = []
-    def score_all():
-        for s in studs:
-            ch = db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC", (s["id"],))
-            scored.append({"id": s["id"], "name": s["name"], "email": s["email"], "demo": s["demo"], "stage": s["stage"], **risk(s, ch), "latest": ch[0] if ch else None})
-        return [{"name": x["name"], "risk": x["risk"], "flags": x["flags"]} for x in scored]
-    r.tool("score_risk", {"rules": "check-in gap, outreach, show rate, mood, no clients"}, score_all, plan_idx=1)
-    at = [x for x in scored if x["level"] != "low"]
-    res = r.tool("search_corpus", {}, lambda: tools.search(["bottleneck analysis one metric fix", "outreach volume daily activity consistency", "show rate reminders pre-call nurture"], k=6),
-                 plan_idx=2, summarize=lambda rs: [x["chunk"].id for x in rs])
-    ev = tools.evidence_from(res, prefix="E")
+    r.plan(["Aggregate every student's check-ins", "Score risk + trend (owner thresholds)", "Choose a course-grounded intervention per signal",
+            "Draft nudges for the highest-risk students (queued)", "Escalate high-risk students to their coach (tasks)", "Write the owner digest"])
+    scored = r.tool("aggregate_checkins", {"limit": limit}, lambda: score_all(limit), plan_idx=0, summarize=lambda s: f"{len(s)} students")
+    dist = r.tool("score_risk_and_trend", {k: settings.get(k) for k in ("risk_checkin_days", "risk_min_outreach")}, lambda: {
+        "high": sum(x["level"] == "high" for x in scored), "medium": sum(x["level"] == "medium" for x in scored), "low": sum(x["level"] == "low" for x in scored),
+        "by_signal": {c: sum(c in x["codes"] for x in scored) for c in INTERVENTIONS}}, plan_idx=1)
+    def interventions():
+        out = {}; ev = []
+        for code, (label, q) in INTERVENTIONS.items():
+            if not dist["by_signal"].get(code): continue
+            got = tools.evidence_from(retrieval.recall(q, [], pool=2)[:1], prefix="E", start=len(ev) + 1); ev += got
+            out[code] = {"intervention": label, "students": dist["by_signal"][code], "refs": [e["ref"] for e in got]}
+        return out, ev
+    plan, ev = r.tool("choose_interventions", {}, interventions, plan_idx=2, summarize=lambda o: o[0])
+    top = sorted([x for x in scored if x["level"] != "low"], key=lambda x: -x["risk"])[:nudge_top]
     try:
-        out, _ = r.tool("llm.draft_nudges_and_digest", {"at_risk": len(at)}, lambda: llm.chat(tools.persona() + (
-            "\nYou are the Accountability Agent. For each at-risk student write a short, supportive, specific check-in message (no refs, no prices, no guilt-tripping), "
-            "and an owner digest (bullets, cite [E#] for recommended interventions). JSON: {\"nudges\":{\"<student id>\":\"message\"},\"digest\":\"markdown\"}"),
-            f"STUDENTS: {json.dumps(scored, default=str)}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 500)}", json_mode=True, max_tokens=1600), plan_idx=3,
-            summarize=lambda o: {"nudges": len(o[0].get("nudges", {}))})
+        out, _ = r.tool("llm.draft_nudges_and_digest", {"students": len(top)}, lambda: llm.chat(tools.persona() + (
+            "\nYou are the Accountability Agent. For each student write a short, supportive, specific check-in (no refs, no prices, no guilt). "
+            "Then an owner digest: risk distribution, top signals, the intervention per signal with [E#] citations, and 3 owner actions. "
+            "JSON: {\"nudges\":{\"<id>\":\"msg\"},\"digest\":\"markdown\"}"),
+            f"DISTRIBUTION: {json.dumps(dist)}\nINTERVENTIONS: {json.dumps(plan)}\nTOP AT-RISK: {json.dumps([{k: x[k] for k in ('id','name','risk','flags','trend')} for x in top])}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 450)}",
+            json_mode=True, max_tokens=1800), plan_idx=3, summarize=lambda o: {"nudges": len(o[0].get("nudges", {}))})
         r.llm_used.append("nudges"); nudges, digest = out.get("nudges", {}), out.get("digest", "")
     except llm.LLMError:
-        nudges = {str(x["id"]): f"Hi {x['name'].split()[0]}, checking in on this week. I noticed: {', '.join(x['flags'])}. What's the one thing blocking you? Let's fix that first." for x in at}
-        digest = "\n".join(f"- **{x['name']}**: risk {x['risk']} ({', '.join(x['flags'])})" for x in at) or "No at-risk students."
+        nudges = {str(x["id"]): f"{x['name'].split()[0]}, quick one: {x['flags'][0] if x['flags'] else 'how is the week going'}. What's the one thing in the way? Let's fix that first." for x in top}
+        digest = f"**Risk:** {dist['high']} high, {dist['medium']} medium, {dist['low']} low.\n" + "\n".join(f"- {v['intervention']}: {v['students']} students {''.join('['+x+']' for x in v['refs'])}" for v in plan.values())
     digest = tools.verify_citations(digest, ev)[0]
     qids = [db.enqueue(r.id, "accountability", "check-in nudge", "email", x["email"] or x["name"], "Quick check-in", nudges.get(str(x["id"]), ""), {"student_id": x["id"], "risk": x["risk"]}, bool(x["demo"]))
-            for x in at if nudges.get(str(x["id"]))]
-    return r.finish({"students": scored, "at_risk": len(at), "digest": digest, "queued": qids, "evidence": ev})
+            for x in top if nudges.get(str(x["id"]))]
+    def escalate():
+        db.x("CREATE TABLE IF NOT EXISTS coach_tasks(id INTEGER PRIMARY KEY, coach TEXT, student_id INTEGER, title TEXT, status TEXT DEFAULT 'open', ts REAL)")
+        import time
+        hi = [x for x in scored if x["level"] == "high"][:50]
+        for x in hi: db.x("INSERT INTO coach_tasks(coach,student_id,title,ts) VALUES(?,?,?,?)", (x.get("coach") or "unassigned", x["id"], f"High risk ({x['risk']}): {'; '.join(x['flags'])}", time.time()))
+        return {"tasks": len(hi)}
+    esc = r.tool("escalate_to_coaches", {}, escalate, plan_idx=4)
+    r.tool("write_digest", {}, lambda: len(digest), plan_idx=5)
+    return r.finish({"distribution": dist, "interventions": plan, "students": top + [x for x in scored if x["level"] == "low"][:5], "at_risk": dist["high"] + dist["medium"],
+                     "digest": digest, "queued": qids, "escalations": esc, "evidence": ev})

@@ -66,10 +66,62 @@ def scan(text):
         seen.add(k); out.append(f)
     return out
 
-# Outcome TARGETS ("We're going to add $40,000/month to Brand") are allowed: they are not prices/fees.
+# Outcome TARGETS ("~$55k a month is sitting in Brand's webinars") are allowed in hedged form: they are not prices/fees.
 # They must be framed as a target, never a guarantee or a past result; the claims rules above catch those.
 
-def check(text):
-    """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite)."""
+# ---- Prospect/client-facing money rule (Junior, 17 Oct 13:48) ----
+# In prospect-facing copy the ONLY dollar figure allowed is the income we will ADD to their business, $50k-$100k per month.
+# No price for our service, no leak-size figures, no their-offer prices, no illustrative revenue. Internal notes/maths are exempt.
+ADD_MIN, ADD_MAX = 50_000, 100_000
+MONEY = re.compile(r"(?:[$£€]|\busd\s?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b|m\b|mm\b|thousand\b|million\b)?|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\s?(?:dollars|usd|bucks)\b", re.I)
+PER_MONTH = re.compile(r"^[^.\n]{0,25}?(?:\ba\s+month\b|\bper\s+month\b|/\s?mo(?:nth)?\b|\bmonthly\b|\beach\s+month\b|\bevery\s+month\b|\ba\s+mo\b|\bper\s+mo\b)", re.I)
+# Junior 13:51: the figure must be HEDGED, never definitive. Allowed: '~$55k a month is sitting in X', 'could add $60k a month', 'likely'.
+DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|going\s+to\s+add|will\s+add|(?:it|this|that)\s+adds|adds|added|fixing\s+(?:it|this|that)\s+adds|you(?:'ll|\s+will)\s+(?:make|add|get|earn|see)|guarantee[sd]?)\b)[^.\n]{0,25}$", re.I)
+DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
+HEDGE_BEFORE = re.compile(r"(?:~\s?$|\b(?:could|can|might|may)\s+(?:likely\s+)?add\b[^.\n]{0,15}$|\blikely\b[^.\n]{0,25}$|\b(?:roughly|around|about|potentially)\s*~?\s?$)", re.I)
+HEDGE_AFTER = re.compile(r"^[^.\n]{0,30}?\b(?:is\s+(?:likely\s+|probably\s+)?sitting\s+in|(?:is\s+)?likely|could\s+be)\b", re.I)
+OPENER = re.compile(r"^\s*~?\s?[$£€]\s?\d")
+def _value(num, unit):
+    v = float(num.replace(",", "")); u = (unit or "").lower()
+    return v * (1_000 if u in ("k", "thousand") else 1_000_000 if u in ("m", "mm", "million") else 1)
+
+def money_flags(text):
+    """Prospect copy: the only $ figure allowed is the income we could add, $50k-$100k a month, in hedged wording."""
+    out = []
+    for m in MONEY.finditer(text or ""):
+        num, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        v = _value(num, unit)
+        before, after = text[max(0, m.start() - 60):m.start()], text[m.end():m.end() + 50]
+        flag = lambda why: out.append({"group": "money", "rule": f"dollar amount in prospect-facing copy ({why})", "match": m.group(0)[:80], "at": m.start()})
+        if not (ADD_MIN <= v <= ADD_MAX and PER_MONTH.search(after)):
+            flag("only an income figure of $50k-$100k a month is allowed"); continue
+        if DEFINITIVE_BEFORE.search(before) or DEFINITIVE_AFTER.search(after):
+            flag("definitive outcome wording: hedge it, e.g. '~$X a month is sitting in', 'could add', 'likely'"); continue
+        if not (HEDGE_BEFORE.search(before) or HEDGE_AFTER.search(after)):
+            flag("unhedged figure: use '~$X', 'could add', 'likely' or 'is sitting in'")
+    return out
+
+def opener_flags(text):
+    """One-line opener: the first token must be the dollar figure (a leading '~' is allowed)."""
+    first = next((l for l in (text or "").splitlines() if l.strip()), "")
+    return [] if OPENER.match(first) else [{"group": "money", "rule": "opener must start with the dollar figure (e.g. '~$55k a month is sitting in ...')", "match": first[:80], "at": 0}]
+
+def check(text, prospect=False, opener=False):
+    """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
+    prospect=True adds the money rule: any dollar amount other than an 'add $50k-$100k a month' figure blocks."""
     f = scan(text)
-    return {"blocked": bool(f), "flags": f}
+    if prospect or opener:
+        f = f + money_flags(text)
+    if opener:
+        f = f + opener_flags(text)
+    f = sorted(f, key=lambda x: x["at"])
+    return {"blocked": bool(f), "flags": f, "prospect_facing": bool(prospect or opener), "opener": bool(opener)}
+
+PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}
+PROSPECT_KINDS = {"ad copy", "outreach", "opener", "pitch"}
+def is_opener(agent, kind):
+    k = (kind or "").lower()
+    return (agent == "sales" and (k == "reply" or k.startswith("follow-up"))) or k in ("outreach", "opener")
+def is_prospect_facing(agent, kind):
+    k = (kind or "").lower()
+    return (agent in PROSPECT_AGENTS and not k.endswith("-change")) or k in PROSPECT_KINDS

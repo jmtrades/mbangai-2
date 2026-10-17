@@ -48,7 +48,7 @@ class Run:
             self._save()
 
     def finish(self, output, status="done"):
-        output = json.loads(scrub(json.dumps(output, default=str)))
+        output = json.loads(scrub(json.dumps(output, default=str))); output["_run_id"] = self.id
         db.x("UPDATE runs SET status=?, output=?, finished=?, llm=? WHERE id=?",
              (status, json.dumps(output, default=str), time.time(), json.dumps(self.llm_used), self.id))
         db.audit(self.agent, "run_finished", f"run:{self.id}", status)

@@ -65,7 +65,7 @@ def test_queue_blocks_then_requires_clean_edit_and_never_sends():
     assert db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"] == "blocked_guardrail"
     r = db.decide(qid, "approved")
     assert r["status"] == "blocked_guardrail"
-    r = db.decide(qid, "approved", body="We're going to add $4,000/month to your business.")
+    r = db.decide(qid, "approved", body="~$75k a month is likely sitting in your booked calls.")
     assert r["status"] == "approved"
     acts = [a["action"] for a in db.q("SELECT action FROM audit")]
     assert "approve_refused_guardrail" in acts and "approved" in acts
@@ -74,8 +74,11 @@ def test_queue_blocks_then_requires_clean_edit_and_never_sends():
 def test_sales_agent_scores_targets_and_queues():
     lead = {"name": "Test Lead (DEMO)", "email": "t@example.invalid", "demo": 1, "answers": {"revenue": 20000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "lots of no-shows on booked calls"}}
     o = sales.run(lead)
-    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] == 2000
-    assert o["drafts"]["reply"].startswith("We're going to add $2,000/month")
+    assert o["score"]["tier"] == "hot" and o["target_internal"]["figure"] is None   # $20k/mo revenue can't support a $50k+ add: no figure
+    assert o["drafts"]["reply"].startswith("[TARGET:")
+    big = sales.run({**lead, "name": "Big Lead (DEMO)", "answers": {**lead["answers"], "revenue": 300000}})
+    assert big["target_internal"]["figure"] == 75000 and big["drafts"]["reply"].startswith("~$75k a month is likely sitting in")
+    assert sales.target({"revenue": 2_000_000})["figure"] == 100000
     items = db.q("SELECT * FROM queue WHERE run_id=(SELECT MAX(id) FROM runs WHERE agent='sales')")
     assert any(i["kind"] == "booking" for i in items) and all(i["status"] in ("pending", "blocked_guardrail") for i in items)
 
@@ -91,7 +94,8 @@ def test_runs_have_visible_plan_and_tool_steps():
 
 def test_ui_white_label_and_demo_labels():
     from operator_ai.app import app
-    c = TestClient(app)
+    c = TestClient(app); c.__enter__()
+    assert c.post("/api/auth/demo", json={"role": "owner"}).status_code == 200
     html = c.get("/").text
     assert config.BRAND in html and "mbang" not in html.lower() and "DEMO" in html
     assert all("(DEMO)" in s["name"] for s in c.get("/api/students").json() if s["demo"])

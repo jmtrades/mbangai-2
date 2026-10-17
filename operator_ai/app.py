@@ -1,141 +1,223 @@
-"""Operator AI web app (FastAPI). Own port, own data dir. Nothing in this app sends email/DMs or books real calendars."""
-import json, time
+"""Operator AI web app (FastAPI). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
+the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
+import json, threading, time
 from pathlib import Path
-from fastapi import FastAPI, HTTPException, Body
-from fastapi.responses import HTMLResponse, FileResponse
-from . import config, db, index, corpus, llm, guardrails, seed
+from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
+from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
 from .runtime import launch, scrub
-from .agents import coach, reviewer, sales, onboarding, accountability, fulfilment
+from .agents import coach, reviewer, sales, onboarding, accountability, fulfilment, ads_ops, webinar_ops
+from .adapters import ads as ads_mod
 from .rubrics import RUBRICS
 
 app = FastAPI(title=config.BRAND)
 STATIC = Path(__file__).parent / "static"
+STATE = {"started": time.time(), "embeddings": "loading"}
 
 @app.on_event("startup")
 def _start():
-    db.init(); seed.seed(); index.get_index()
+    db.init()
+    seed.seed(); pipeline.seed_scale(); index.get_index(); evaluation.init(); actions.init(); jobs.init()
+    jobs.start(int(settings.get("llm_concurrency", 12)))
+    def warm():
+        try:
+            from . import embeddings
+            embeddings.vectors(build=True); embeddings.search("warm up", k=1); STATE["embeddings"] = "ready"
+        except Exception as e:
+            STATE["embeddings"] = f"unavailable ({type(e).__name__}); BM25-only"
+    threading.Thread(target=warm, daemon=True).start()
 
+R = auth.require
 def _run(rid):
     r = db.q("SELECT * FROM runs WHERE id=?", (rid,), one=True)
-    if not r: raise HTTPException(404)
-    for k in ("trace", "output", "input", "llm"):
-        r[k] = json.loads(r[k]) if r.get(k) else None
+    if not r: raise HTTPException(404, "run not found")
+    for k in ("trace", "output", "input", "llm"): r[k] = json.loads(r[k]) if r.get(k) else None
     return r
 
 @app.get("/", response_class=HTMLResponse)
-def home():
-    return (STATIC / "index.html").read_text().replace("{{BRAND}}", config.BRAND)
+def home(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
 
+# ---- health ----
+@app.get("/health")
+def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}
+@app.get("/ready")
+def ready():
+    checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
+              "llm": "available" if llm.available() else "unavailable (retrieval-only fallback)", "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
+    ok = checks["db"] and checks["index"] and checks["workers"] > 0
+    return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
 @app.get("/api/health")
-def health():
-    ix = index.get_index()
-    return {"ok": True, "brand": config.BRAND, "chunks": ix.N, "llm": "available" if llm.available() else "unavailable (retrieval-only)", "model": config.LLM_MODEL}
+def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
+
+# ---- auth ----
+@app.post("/api/auth/login")
+def login(resp: Response, p: dict = Body(...)):
+    t = auth.login(p.get("username", ""), p.get("password", ""))
+    if not t: raise HTTPException(401, "Wrong username or password")
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax"); return {"ok": True}
+@app.post("/api/auth/demo")
+def demo_login(resp: Response, p: dict = Body(...)):
+    t = auth.demo_login(p.get("role", "owner"))
+    if not t: raise HTTPException(403, "Demo mode off or no demo user for that role")
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax"); return {"ok": True}
+@app.post("/api/auth/logout")
+def logout(resp: Response): resp.delete_cookie("opai_session"); return {"ok": True}
+@app.get("/api/me")
+def me(request: Request):
+    u = auth.current(request)
+    return {"user": u, "features": sorted(f for f, roles in auth.ACCESS.items() if u and u["role"] in roles), "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
 
 @app.get("/api/config")
-def cfg():
-    return {"brand": config.BRAND, "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available()}
-
+def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}
 @app.get("/api/corpus")
-def corpus_stats():
-    return corpus.stats()
-
+def corpus_stats(): return corpus.stats()
 @app.get("/api/source")
 def source(path: str, start: int = 1, end: int = 0):
-    """Open the cited passage of a real corpus file (read-only, only files that are in the index)."""
     allowed = {d["path"] for d in corpus.list_documents()}
     if path not in allowed: raise HTTPException(403, "not a corpus file")
-    lines = open(path, errors="ignore").read().splitlines()
-    end = end or start + 30
+    lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
-    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end],
-            "lines": [scrub(l) for l in lines[lo - 1:hi]]}
+    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub(l) for l in lines[lo - 1:hi]]}
 
-# ---- agents (async: return run id, UI polls the live trace) ----
+# ---- agents ----
 @app.post("/api/coach")
-def api_coach(p: dict = Body(...)):
-    if not (p.get("question") or "").strip(): raise HTTPException(400, "question required")
-    return {"run_id": launch(coach.run, p["question"].strip(), p.get("history"), p.get("student"))}
-
+def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
+    if not (p.get("question") or "").strip(): raise HTTPException(400, "Type a question first")
+    return {"run_id": launch(coach.run, p["question"].strip(), p.get("history"), u["username"])}
 @app.post("/api/review")
-def api_review(p: dict = Body(...)):
-    if len((p.get("text") or "").strip()) < 20: raise HTTPException(400, "paste the asset text (20+ chars)")
-    return {"run_id": launch(reviewer.run, p["text"], p.get("kind", "auto"), p.get("student"))}
-
+def api_review(p: dict = Body(...), u=Depends(R("review"))):
+    if len((p.get("text") or "").strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
+    return {"run_id": launch(reviewer.run, p["text"], p.get("kind", "auto"), u["username"])}
 @app.post("/api/sales/qualify")
-def api_sales(p: dict = Body(...)):
+def api_sales(p: dict = Body(...), u=Depends(R("sales"))):
     if p.get("lead_id"):
         l = db.q("SELECT * FROM leads WHERE id=?", (p["lead_id"],), one=True)
-        if not l: raise HTTPException(404)
+        if not l: raise HTTPException(404, "lead not found")
         p = {"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "message": l["message"], "answers": json.loads(l["answers"] or "{}"), "demo": l["demo"]}
+    elif not (p.get("name") or "").strip(): raise HTTPException(400, "Lead name required")
     return {"run_id": launch(sales.run, p)}
-
 @app.post("/api/onboarding")
-def api_onb(p: dict = Body(...)):
+def api_onb(p: dict = Body(...), u=Depends(R("onboarding"))):
+    if not (p.get("name") or "").strip(): raise HTTPException(400, "Student name required")
     return {"run_id": launch(onboarding.run, p)}
-
 @app.post("/api/accountability")
-def api_acc():
-    return {"run_id": launch(accountability.run)}
-
+def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, p.get("limit"))}
 @app.post("/api/fulfilment")
-def api_ful(p: dict = Body(...)):
-    return {"run_id": launch(fulfilment.run, p)}
+def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))): return {"run_id": launch(fulfilment.run, p)}
+@app.post("/api/ads/run")
+def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
+@app.get("/api/ads/account")
+def ads_account(u=Depends(R("ads"))):
+    a = ads_mod.get_adapter(); return {"account": a.account(), "objects": a.list_objects(), "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+@app.post("/api/webinar")
+def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_id": launch(webinar_ops.run, p or {"title": "DEMO webinar"})}
+@app.post("/api/demo/run")
+def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 
 @app.get("/api/runs")
-def runs(agent: str = "", limit: int = 50):
-    rows = db.q("SELECT id,agent,title,status,started,finished,llm FROM runs " + ("WHERE agent=? " if agent else "") + "ORDER BY id DESC LIMIT ?",
-                ((agent, limit) if agent else (limit,)))
-    return rows
-
+def runs(agent: str = "", limit: int = 50, u=Depends(R("coach"))):
+    mine = "" if u["role"] in ("owner", "coach") else " AND subject=?"
+    args = ([agent] if agent else []) + ([u["username"]] if mine else []) + [limit]
+    return db.q("SELECT id,agent,title,status,started,finished,llm FROM runs WHERE 1=1" + (" AND agent=?" if agent else "") + mine + " ORDER BY id DESC LIMIT ?", args)
 @app.get("/api/runs/{rid}")
-def run_detail(rid: int):
-    return _run(rid)
+def run_detail(rid: int, u=Depends(R("coach"))): return _run(rid)
 
-# ---- approval queue ----
+# ---- burst + jobs ----
+@app.post("/api/burst")
+def api_burst(p: dict = Body(default={}), u=Depends(R("burst"))):
+    n = max(1, min(1000, int(p.get("n", 500)))); return pipeline.burst(n, bool(p.get("use_ai", True)))
+@app.get("/api/burst/{batch}")
+def api_burst_status(batch: str, u=Depends(R("burst"))): return pipeline.burst_report(batch)
+@app.get("/api/jobs")
+def api_jobs(u=Depends(R("dashboard"))):
+    return {"counts": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}, "workers": jobs.alive(),
+            "batches": db.q("SELECT batch, COUNT(*) n, MIN(created) started FROM jobs GROUP BY batch ORDER BY started DESC LIMIT 10")}
+
+# ---- approval queue + actions ----
 @app.get("/api/queue")
-def queue(status: str = ""):
-    rows = db.q("SELECT * FROM queue " + ("WHERE status=? " if status else "") + "ORDER BY id DESC LIMIT 200", ((status,) if status else ()))
+def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+    kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
+    where, args = [], []
+    if status: where.append("status=?"); args.append(status)
+    if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
+    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
     for r in rows: r["meta"] = json.loads(r["meta"] or "{}")
     return rows
-
 @app.post("/api/queue/{qid}/decide")
-def decide(qid: int, p: dict = Body(...)):
-    if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400)
-    r = db.decide(qid, p["decision"], "owner", p.get("note", ""), p.get("body"))
+def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+    if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
+    item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
+    if item and item["kind"].endswith("-change") and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes")
+    r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
-    r["delivery"] = "NOT SENT: v0 never sends. Approved items are ready for the owner to send manually."
+    r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
     return r
+@app.get("/api/actions")
+def list_actions(limit: int = 100, u=Depends(R("actions"))):
+    rows = db.q("SELECT * FROM actions ORDER BY id DESC LIMIT ?", (limit,))
+    for r in rows:
+        for k in ("params", "prior", "result"): r[k] = json.loads(r[k]) if r.get(k) else None
+    return rows
+@app.post("/api/actions/{aid}/rollback")
+def rollback(aid: int, u=Depends(R("actions"))): return actions.rollback(aid, u["username"])
 
 @app.post("/api/guardrail/check")
-def guard(p: dict = Body(...)):
-    return guardrails.check(p.get("text", ""))
+def guard(p: dict = Body(...)): return guardrails.check(p.get("text", ""))
 
-# ---- command centre ----
+# ---- students, check-ins, settings, evals, dashboard ----
+@app.post("/api/checkin")
+def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
+    sid = u.get("student_id") if u["role"] == "student" else p.get("student_id")
+    if not sid: raise HTTPException(400, "student_id required")
+    import datetime as dt
+    vals = [int(p.get(k) or 0) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
+    if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")
+    db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
+         (sid, dt.date.today().isoformat(), *vals, 0, (p.get("blockers") or "")[:500], max(1, min(5, int(p.get("mood") or 3)))))
+    db.x("UPDATE students SET last_checkin=? WHERE id=?", (dt.date.today().isoformat(), sid)); db.audit(u["username"], "checkin_submitted", f"student:{sid}")
+    s = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
+    return {"ok": True, "risk": accountability.score_one(s, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
+@app.get("/api/settings")
+def get_settings(u=Depends(R("settings"))): return settings.all_settings()
+@app.post("/api/settings")
+def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
+    allowed = set(settings.DEFAULTS)
+    for k, v in p.items():
+        if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
+        if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
+        settings.put(k, v, u["username"])
+    return settings.all_settings()
+@app.get("/api/evals")
+def evals(u=Depends(R("evals"))):
+    evaluation.init()
+    return [{**r, "metrics": json.loads(r["metrics"])} for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id")]
+
 @app.get("/api/dashboard")
-def dashboard():
+def dashboard(u=Depends(R("dashboard"))):
+    sc = accountability.score_all()
     agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last FROM runs GROUP BY agent")
     qs = db.q("SELECT status, COUNT(*) n FROM queue GROUP BY status")
-    studs = db.q("SELECT id,name,niche,stage,last_checkin,demo FROM students ORDER BY id")
-    for s in studs:
-        ch = db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC", (s["id"],))
-        s.update(accountability.risk(s, ch)); s["latest"] = ch[0] if ch else None
-    leads = db.q("SELECT id,name,source,score,tier,status,demo FROM leads ORDER BY id DESC")
     tot = db.q("SELECT SUM(outreach) o, SUM(calls_booked) b, SUM(calls_shown) s, SUM(clients) c FROM checkins", one=True)
-    return {"brand": config.BRAND, "agents": agents, "queue": {r["status"]: r["n"] for r in qs}, "students": studs, "leads": leads,
-            "kpis": {"students": len(studs), "at_risk": sum(s["level"] != "low" for s in studs), "outreach_total": tot["o"] or 0,
-                     "calls_booked": tot["b"] or 0, "calls_shown": tot["s"] or 0, "clients_won": tot["c"] or 0,
-                     "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "demo_data": True},
-            "llm": llm.available()}
-
+    leads = db.q("SELECT tier, COUNT(*) n FROM leads GROUP BY tier")
+    acts = db.q("SELECT status, COUNT(*) n FROM actions GROUP BY status") if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else []
+    return {"brand": settings.get("brand"), "agents": agents, "queue": {r["status"]: r["n"] for r in qs},
+            "students_top_risk": sorted(sc, key=lambda x: -x["risk"])[:25], "leads_by_tier": {(r["tier"] or "unscored"): r["n"] for r in leads},
+            "actions": {r["status"]: r["n"] for r in acts},
+            "kpis": {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc),
+                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": True},
+            "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}}
 @app.get("/api/students")
-def students(): return db.q("SELECT * FROM students ORDER BY id")
-
+def students(limit: int = 50, offset: int = 0, q: str = "", u=Depends(R("students"))):
+    return db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
 @app.get("/api/leads")
-def leads(): return db.q("SELECT * FROM leads ORDER BY id DESC")
-
+def leads(limit: int = 50, u=Depends(R("leads"))): return db.q("SELECT * FROM leads ORDER BY id DESC LIMIT ?", (limit,))
 @app.get("/api/clients")
-def clients(): return db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id")
-
+def clients(u=Depends(R("fulfilment"))): return db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")
 @app.get("/api/audit")
-def audit(limit: int = 100): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
+def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
+@app.get("/api/search")
+def search(q: str, u=Depends(R("coach"))):
+    from . import retrieval
+    res, info = retrieval.retrieve(q, k=8, use_llm=False)
+    return {"info": info, "results": [{"chunk": r["chunk"].id, "title": scrub(r["chunk"].title), "via": r.get("via")} for r in res]}

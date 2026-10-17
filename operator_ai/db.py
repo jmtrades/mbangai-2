@@ -18,7 +18,10 @@ def conn():
     c = sqlite3.connect(DB, check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row; return c
 
 def init():
-    with _lock, conn() as c: c.executescript(SCHEMA)
+    with _lock, conn() as c:
+        c.execute("PRAGMA journal_mode=WAL"); c.executescript(SCHEMA)
+        if "coach" not in [r[1] for r in c.execute("PRAGMA table_info(students)")]: c.execute("ALTER TABLE students ADD COLUMN coach TEXT")
+        c.execute("CREATE INDEX IF NOT EXISTS checkins_sid ON checkins(student_id, week)"); c.execute("CREATE INDEX IF NOT EXISTS leads_email ON leads(email)")
 
 def q(sql, args=(), one=False):
     with _lock, conn() as c:
@@ -34,11 +37,12 @@ def audit(actor, action, target="", detail=""):
 
 def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, demo=False):
     """Every outgoing item passes the guardrail first. Flagged items are held as 'blocked_guardrail' and cannot be approved until edited clean."""
-    from .guardrails import check
+    from .guardrails import check, is_prospect_facing, is_opener
     from .runtime import scrub
     subject, body = scrub(subject or ""), scrub(body or "")
-    g = check(f"{subject}\n{body}")
-    meta = dict(meta or {}); meta["guardrail"] = g
+    meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
+    g = check(body, prospect=meta["prospect_facing"], opener=meta["opener"]) if meta["opener"] else check(f"{subject}\n{body}", prospect=meta["prospect_facing"])
+    if meta["opener"] and subject: g2 = check(subject, prospect=True); g = {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}; meta["guardrail"] = g
     status = "blocked_guardrail" if g["blocked"] else "pending"
     qid = x("INSERT INTO queue(run_id,agent,kind,channel,recipient,subject,body,meta,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, agent, kind, channel, recipient, subject, body, json.dumps(meta), status, time.time(), int(demo)))
@@ -53,8 +57,13 @@ def decide(qid, decision, by="owner", note="", body=None):
     from .guardrails import check
     if body is not None:
         x("UPDATE queue SET body=? WHERE id=?", (body, qid)); item["body"] = body
-    g = check(f"{item.get('subject') or ''}\n{item['body'] or ''}")
-    meta = json.loads(item.get("meta") or "{}"); meta["guardrail"] = g
+    meta = json.loads(item.get("meta") or "{}")
+    if meta.get("opener"):
+        g = check(item["body"] or "", prospect=True, opener=True); g2 = check(item.get("subject") or "", prospect=True)
+        g = {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}
+    else:
+        g = check(f"{item.get('subject') or ''}\n{item['body'] or ''}", prospect=bool(meta.get("prospect_facing")))
+    meta["guardrail"] = g
     x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (qid,))
