@@ -116,6 +116,17 @@ def _cache_put(body, text):
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, _cache_key(body) + ".txt"), "w", encoding="utf-8") as fh: fh.write(text)
 
+USAGE = {"calls": 0}; _ul = threading.Lock()
+def _add_usage(u):
+    """Sum the numeric usage fields the API returns (prompt/completion tokens, and cost if the API reports it) for spend reporting."""
+    with _ul:
+        USAGE["calls"] += 1
+        for k, v in u.items():
+            if isinstance(v, (int, float)): USAGE[k] = USAGE.get(k, 0) + v
+            elif isinstance(v, dict):
+                for k2, v2 in v.items():
+                    if isinstance(v2, (int, float)): USAGE[f"{k}.{k2}"] = USAGE.get(f"{k}.{k2}", 0) + v2
+
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
@@ -144,6 +155,8 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     if r.status_code != 200:
         _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
     _record(True)
+    try: _add_usage(r.json().get("usage") or {})
+    except Exception: pass
     try: text = r.json()["choices"][0]["message"]["content"].strip()
     except Exception: raise LLMError("malformed response") from None
     if not text: raise LLMError("empty response")

@@ -221,7 +221,7 @@ def evals(u=Depends(R("evals"))):
     for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id"):
         m = json.loads(r["metrics"]); ex = None
         if r["suite"] == "answers" and not evaluation.valid(m):
-            ex = f"AI outage during run: {round(m['ai_fallback_share'] * 100)}% of answers were rules-only; excluded from scores and trend"
+            ex = f"AI unavailable during part of this run (outage or credit limit): {round(m['ai_fallback_share'] * 100)}% of answers were rules-only, so it is excluded from scores and trend"
         out.append({**r, "metrics": m, "excluded": ex, "rescored": r["mode"].startswith("rescored")})
     return out
 

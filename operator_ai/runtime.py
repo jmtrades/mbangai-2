@@ -11,7 +11,10 @@ def scrub(s):
 def _norm(q): return re.sub(r"[^a-z0-9 ]+", "", (q or "").lower()).strip()
 def replay(agent, need, match):
     """Most recent finished run of `agent` whose AI step `need` really ran and whose input satisfies match(input).
-    Used only when the AI is unavailable, and always labelled as a replay in the UI. Returns (run_id, finished_ts, output) or None."""
+    Used only when the AI is unavailable, and always labelled as a replay in the UI. Returns (run_id, finished_ts, output) or None.
+    Disabled with OPERATOR_NO_REPLAY=1 (evals must measure fresh answers only)."""
+    import os
+    if os.environ.get("OPERATOR_NO_REPLAY") == "1": return None
     for r in db.q("SELECT id, input, output, llm, finished FROM runs WHERE agent=? AND status='done' ORDER BY id DESC LIMIT 400", (agent,)):
         try:
             if need not in json.loads(r["llm"] or "[]"): continue

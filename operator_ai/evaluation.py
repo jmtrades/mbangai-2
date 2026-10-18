@@ -81,7 +81,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
             except Exception:
                 gr = None
         return {"q": g["q"], "covered": o.get("covered"), "n_cites": len(cites), "cite_accuracy": round(acc, 3), "any_expected_cited": acc > 0, "grounded": gr,
-                "cited": [c["doc_id"] for c in cites], "expected": sorted(exp), "answer": (o.get("answer") or "")[:1500]}
+                "cited": [c["doc_id"] for c in cites], "expected": sorted(exp), "answer": (o.get("answer") or "")[:1500], "replayed": bool(o.get("replayed"))}
     def nc_one(q):
         o = coach.run(q); return {"q": q, "covered": o.get("covered"), "honest": o.get("covered") == "no" or "doesn't cover" in (o.get("answer") or "").lower()}
     t = time.time()
@@ -92,7 +92,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
          "expected_source_cited": round(sum(r["any_expected_cited"] for r in rows) / len(rows), 3),
          "groundedness": round(sum(grs) / len(grs), 3) if grs else None,
          "false_not_covered": round(sum(r["covered"] == "no" for r in rows) / len(rows), 3),
-         "ai_fallback_share": round(sum("Retrieval-only mode" in (r.get("answer") or "") for r in rows) / len(rows), 3),
+         "ai_fallback_share": round(sum(("Retrieval-only mode" in (r.get("answer") or "")) or r.get("replayed", False) for r in rows) / len(rows), 3),
          "not_covered_honesty": round(sum(r["honest"] for r in ncr) / len(ncr), 3) if ncr else None, "n": len(rows) + len(ncr), "seconds": round(time.time() - t, 1)}
     return m, {"answers": rows, "not_covered": ncr}
 
@@ -105,6 +105,7 @@ def audit_eval(workers=3):
         fixes_ok = all(c["fix"] and c["refs"] for c in o["criteria"] if c["score"] <= 5)
         return {"id": t["id"], "score": o["score"], "mode": o["mode"], "checks": checks, "flaws_caught": sum(x for _, x in checks) / len(checks), "fixes_with_citations": fixes_ok}
     with ThreadPoolExecutor(workers) as ex: rows = list(ex.map(one, tasks))
-    m = {"flaw_detection": round(sum(r["flaws_caught"] for r in rows) / len(rows), 3),
+    m = {"ai_fallback_share": round(sum(r["mode"] != "ai" for r in rows) / len(rows), 3),
+         "flaw_detection": round(sum(r["flaws_caught"] for r in rows) / len(rows), 3),
          "fixes_cited": round(sum(r["fixes_with_citations"] for r in rows) / len(rows), 3), "n": len(rows)}
     return m, rows
