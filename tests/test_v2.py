@@ -94,25 +94,30 @@ def test_demo_run_end_to_end_without_llm():
 
 def test_prospect_money_rule():
     from operator_ai.guardrails import check
-    ok = ["~$55k a month is sitting in X: the no-shows on booked calls.", "could add $40k a month", "~$10k a month is likely sitting in your no-shows.", "We could add $75k a month to X's webinars.", "$60k a month is likely sitting in your replay window."]
+    ok = ["Let me make Acme $50k-$100k a month through webinars, starting with the no-shows.", "$50k-$100k a month is the target band.",
+          "Let me make Acme $50K - $100K a month through ads, starting with the replay.", "Let me make Acme $50k to $100k a month through ads, starting with X.",
+          "Let me make Acme $50k\u2013$100k per month through ads, starting with X.", "No figures here at all."]
     for t in ok: assert not check(t, prospect=True)["blocked"], t
-    for bad in ["$7k/mo leaking", "~$7k/mo leaking", "$497", "our fee", "add $120k a month", "~$120k a month is sitting in X", "could add $8k a month", "~$9,500 a month is sitting in X",
-                "Your $3,000 offer", "about 2,000 dollars", "could add $75k",
-                "We're going to add $75k a month to X's webinars.", "Fixing it adds $55k a month to X.", "We will add $60k a month.", "You'll make $60k a month.", "$60k a month to X."]:
+    for bad in ["~$55k a month is sitting in X: the no-shows on booked calls.", "could add $40k a month", "We could add $75k a month to X's webinars.",   # old per-lead ~$X forms
+                "Let me make Acme ~$60k a month through webinars, starting with X.", "$60k a month is likely sitting in your replay window.",
+                "$7k/mo leaking", "~$7k/mo leaking", "$497", "our fee", "add $120k a month", "Your $3,000 offer", "about 2,000 dollars", "$50k-$150k a month", "$50k-$100k",
+                "$10k-$100k a month", "We will add $50k-$100k a month.", "Fixing it adds $50k-$100k a month to X.", "You'll make $50k-$100k a month.",
+                "We're going to add $50k-$100k a month to X's webinars.", "$50k-$100k a month, guaranteed."]:
         assert check(bad, prospect=True)["blocked"], bad
     assert not check("Stated revenue $30,000/mo x 25%")["blocked"]          # internal maths exempt (non-prospect check)
 
 def test_opener_figure_first_and_hedged():
     from operator_ai.guardrails import check
-    for ok in ["~$55k a month is sitting in X: the no-shows on booked calls.", "$60k a month is likely sitting in your replay window.\nIt comes from no-shows.",
-               "Let me make Acme ~$60k a month through ads/webinars, starting with the replay sequence.", "We could add $75k a month to X's webinars."]:
+    for ok in ["Let me make Acme $50k-$100k a month through webinars, starting with the replay sequence.\nIt comes from no-shows.",
+               "Let me help Acme grow through webinars, starting with the replay sequence.\nIt comes from no-shows."]:
         assert not check(ok, opener=True)["blocked"], ok
-    for bad in ["The no-shows on booked calls, and fixing it adds $55k a month to X.", "Your webinars leak, so I could add ~$55k a month.",
-                "~$55k a month will be added for sure.", "Let me make Acme ~$60k a month through webinars.\nThat beats the $7k/mo leaking now.",
-                "Let me make Acme ~$60k a month, or ~$70k a month with ads.", "Let me make Acme ~$120k a month through webinars."]:
+    for bad in ["The no-shows on booked calls, and fixing it adds $50k-$100k a month to X.", "Your webinars leak, so let me make you $50k-$100k a month.",
+                "Let me make Acme $50k-$100k a month through webinars.\nThat beats the $7k/mo leaking now.", "Let me make Acme ~$60k a month through webinars, starting with X.",
+                "Let me make Acme $50k-$100k a month, or $50k-$100k a month with ads.", "Acme could grow a lot through webinars.",
+                "Let me help Acme grow through webinars, starting with the $7k/mo leak."]:
         assert check(bad, opener=True)["blocked"], bad
     from operator_ai import db
-    good = "~$75k a month is likely sitting in your booked calls.\nIt comes from no-shows."
+    good = "Let me make Acme $50k-$100k a month through webinars, starting with the booked calls.\nIt comes from no-shows."
     q1 = db.enqueue(None, "sales", "reply", "email", "x@example.invalid", "Re: your application", good + "\nIt leaks $7k/mo.", {}, True)
     q2 = db.enqueue(None, "sales", "reply", "email", "x@example.invalid", "Re: your application", good, {}, True)
     q3 = db.enqueue(None, "sales", "follow-up 1", "email", "x@example.invalid", "", "Quick one.\n" + good, {}, True)
@@ -130,8 +135,9 @@ def test_docs_client_facing_openers_follow_money_rule():
         if not p.exists(): continue
         t = p.read_text()
         assert not re.search(r"going to add \$|\badds \$|will add \$", t, re.I), name
-        for line in re.findall(r'^"?(~?\$X[^\n]*)', t, re.M):
-            assert line.startswith("~$X") and re.search(r"sitting in|likely|could", line), line
+        assert not re.search(r"~\$|\$X\b", t), name                       # no per-lead / placeholder figure forms left
+        for amt in re.findall(r"\$\d[\d,.]*[kKmM]?(?:\s?(?:-|\u2013|to)\s?\$\d[\d,.]*[kKmM]?)?", t):
+            assert re.fullmatch(r"\$50k\s?(?:-|\u2013|to)\s?\$100k", amt), (name, amt)
 
 def test_sales_line1_is_always_the_computed_target():
     from operator_ai.agents import sales
@@ -144,8 +150,8 @@ def test_sales_line1_is_always_the_computed_target():
         big = sales.run({"name": "Big (DEMO)", "demo": 1, "answers": {"revenue": 120000, "capital": "yes", "timeline": "now", "decision": "yes", "bottleneck": "no-shows"}})
     finally:
         llm.chat = orig
-    assert small["drafts"]["reply"].startswith("[TARGET: no figure") and "$" not in small["drafts"]["reply"].split("\n", 1)[1]
-    l1 = "Let me make your programme ~$30k a month through webinars, starting with the booked calls that never show up."
+    l1 = "Let me make your programme $50k-$100k a month through webinars, starting with the booked calls that never show up."
+    assert small["drafts"]["reply"].startswith(l1) and small["drafts"]["reply"].count("$") == 2
     assert big["drafts"]["reply"].startswith(l1 + "\nThe no-shows you mentioned") and "$7k" not in big["drafts"]["reply"] and "It comes from" not in big["drafts"]["reply"]
     assert all(f.startswith(l1) and "$90k" not in f for f in big["drafts"]["followups"])
 
@@ -167,6 +173,7 @@ def test_reply_polish_and_natural_lines():
             assert l[1] == sales.source_line({"bottleneck": b}) and "the the" not in l[1]
             assert "?" not in o["drafts"]["reply"] and not any("?" in f for f in o["drafts"]["followups"])
             if o["target_internal"]["figure"]:
+                assert o["target_internal"]["figure"] == "$50k-$100k a month"
                 assert sales.LINE1.match(l[0]), l[0]; seen += 1
                 from operator_ai import guardrails
                 assert not guardrails.check(o["drafts"]["reply"], prospect=True, opener=True)["blocked"], o["drafts"]["reply"]
@@ -255,12 +262,14 @@ def test_line1_format_and_opener_style_rules():
     from operator_ai.guardrails import check
     a = {"revenue": 180000, "bottleneck": "webinar attendance is low", "brand": "Brightforge Fitness Coaching"}
     l1 = sales.target_line(sales.target(a))
-    assert l1 == "Let me make Brightforge Fitness Coaching ~$45k a month through webinars, starting with the registrants who never turn up live."
-    assert sales.LINE1.match(l1) and l1.count("$") == 1 and "?" not in l1
-    for bad in ["Hey, let me make Acme ~$50k a month through ads, starting with the no-shows.",
-                "Let me make Acme ~$50k a month through ads, starting with the no-shows?",
-                "Hope you're well. ~$50k a month is sitting in your no-shows.",
-                "Let me make Acme ~$50k a month through ads, starting with the $7k/mo leak."]:
+    assert l1 == "Let me make Brightforge Fitness Coaching $50k-$100k a month through webinars, starting with the registrants who never turn up live."
+    assert sales.LINE1.match(l1) and l1.count("$") == 2 and "?" not in l1
+    cold = sales.target_line(sales.target(a, "cold"))
+    assert cold == "Let me help Brightforge Fitness Coaching grow through webinars, starting with the registrants who never turn up live." and sales.LINE1_NOFIG.match(cold)
+    for bad in ["Hey, let me make Acme $50k-$100k a month through ads, starting with the no-shows.",
+                "Let me make Acme $50k-$100k a month through ads, starting with the no-shows?",
+                "Hope you're well. Let me make Acme $50k-$100k a month through ads, starting with the no-shows.",
+                "Let me make Acme $50k-$100k a month through ads, starting with the $7k/mo leak."]:
         assert check(bad, prospect=True, opener=True)["blocked"], bad
     assert not check(l1 + "\nThe no-shows you mentioned are usually a trust gap.\nTue 10:00 or Wed 14:00 both work for a 15-minute look.", prospect=True, opener=True)["blocked"]
     for b in ["no-shows on booked calls", "can't get consistent booked calls from ads", "money", ""]:   # every row gives a clean, specific line 1
@@ -273,12 +282,12 @@ def test_reply_shape_is_five_tight_lines():
     for b in ["no-shows on booked calls", "low close rate on sales calls", "too many unqualified leads", ""]:
         for tier in ("hot", "cold"):
             a = {"revenue": 150000, "bottleneck": b, "brand": "Wrenmoor Leadership"}
-            msg = sales.shape_reply(a, sales.target(a), tier, ["Mon 19 Oct 10:00 UK", "Mon 19 Oct 14:00 UK"],
+            msg = sales.shape_reply(a, sales.target(a, tier), tier, ["Mon 19 Oct 10:00 UK", "Mon 19 Oct 14:00 UK"],
                                     ["This one line is far too long to keep because it rambles on for well over twenty words in total, honestly.", "x"])
             L = msg.splitlines()
-            assert len(L) == 5 and sales.LINE1.match(L[0]) and L[1] == sales.source_line(a) and "ignore this" in L[3], msg
+            assert len(L) == 5 and (sales.LINE1 if tier == "hot" else sales.LINE1_NOFIG).match(L[0]) and L[1] == sales.source_line(a) and "ignore this" in L[3], msg
             assert L[2] == sales.play(a)[4]                       # rambling AI line replaced by the playbook mechanism
-            assert "?" not in msg and msg.count("$") == 1 and not check(msg, prospect=True, opener=True)["blocked"]
+            assert "?" not in msg and msg.count("$") == (2 if tier == "hot" else 0) and not check(msg, prospect=True, opener=True)["blocked"]
             assert (L[4] == "Mon 19 Oct at 10:00 or 14:00 UK both work for a 15-minute look.") if tier == "hot" else L[4].startswith("Reply 'breakdown'")
 
 def test_citation_pruning_keeps_the_passage_that_states_the_claim():
@@ -378,3 +387,24 @@ def test_demo_reset_clean_story_is_owner_only_small_and_ai_free(monkeypatch):
     o = client("owner").post("/api/demo/reset", json={}).json()
     assert o["leads_now"] == 37 and 1 <= o["waiting_now"] <= 15
     with llm.offline(): assert not llm.available()
+
+
+def test_stored_demo_drafts_migrate_to_range_rule():
+    """Saved sales runs/drafts from before the 18 Oct rule are rewritten (replayed on screen); new line 1 per tier; idempotent."""
+    import json
+    from operator_ai import db, demo_story
+    from operator_ai.guardrails import check
+    inp = {"name": "Old (DEMO)", "demo": 1, "answers": {"revenue": 90000, "bottleneck": "no-shows on booked calls"}}
+    old = "Let me make your programme ~$20k a month through webinars, starting with the booked calls that never show up.\nThe no-shows you mentioned are usually a trust gap."
+    for tier in ("hot", "cold"):
+        rid = db.x("INSERT INTO runs(agent,title,status,input,trace,output,llm,started,finished) VALUES('sales','t','done',?,'{}',?,'[]',0,0)",
+                   (json.dumps(inp), json.dumps({"score": {"tier": tier}, "target_internal": {"figure": 20000}, "drafts": {"reply": old, "followups": [old]}})))
+        qid = db.enqueue(rid, "sales", "reply", "email", "o@example.invalid", "Re: your application", old, {}, True)
+        assert db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"] == "blocked_guardrail"
+        demo_story.apply_money_rule()
+        q = db.q("SELECT body, status FROM queue WHERE id=?", (qid,), one=True)
+        out = json.loads(db.q("SELECT output FROM runs WHERE id=?", (rid,), one=True)["output"])
+        want = "Let me make your programme $50k-$100k a month through webinars, starting with the booked calls that never show up." if tier == "hot" \
+               else "Let me help your programme grow through webinars, starting with the booked calls that never show up."
+        assert q["body"].splitlines()[0] == want and out["drafts"]["reply"].splitlines()[0] == want and q["status"] == "pending", q
+        assert not check(q["body"], prospect=True, opener=True)["blocked"] and "~$" not in json.dumps(out)

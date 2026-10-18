@@ -66,59 +66,52 @@ def scan(text):
         seen.add(k); out.append(f)
     return out
 
-# Outcome TARGETS ("~$55k a month is sitting in Brand's webinars") are allowed in hedged form: they are not prices/fees.
-# They must be framed as a target, never a guarantee or a past result; the claims rules above catch those.
-
-# ---- Prospect/client-facing money rule (Junior, 17 Oct 13:48) ----
-# In prospect-facing copy the ONLY dollar figure allowed is the income we will ADD to their business, $10k-$100k per month.
-# No price for our service, no leak-size figures, no their-offer prices, no illustrative revenue. Internal notes/maths are exempt.
-ADD_MIN, ADD_MAX = 10_000, 100_000
+# ---- Prospect/client-facing money rule (Junior, 18 Oct 15:39; supersedes the per-lead ~$X figure of 17 Oct) ----
+# In prospect-facing copy the ONLY dollar figure allowed is the fixed income-added range "$50k-$100k a month".
+# No per-lead figures (including the old single '~$X a month' form), no leak-size figures, no price for our service, no
+# their-offer prices, no illustrative revenue. Internal notes/maths are exempt (non-prospect checks).
+RANGE_TEXT = "$50k-$100k a month"
+RANGE = re.compile(r"[$]\s?50\s?[kK]\s?(?:-|\u2013|\u2014|to)\s?[$]\s?100\s?[kK]\s+(?:a|per|each|every)\s+month\b", re.I)
 MONEY = re.compile(r"(?:[$£€]|\busd\s?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b|m\b|mm\b|thousand\b|million\b)?|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\s?(?:dollars|usd|bucks)\b", re.I)
-PER_MONTH = re.compile(r"^[^.\n]{0,25}?(?:\ba\s+month\b|\bper\s+month\b|/\s?mo(?:nth)?\b|\bmonthly\b|\beach\s+month\b|\bevery\s+month\b|\ba\s+mo\b|\bper\s+mo\b)", re.I)
-# Junior 13:51: the figure must be HEDGED, never definitive. Allowed: '~$55k a month is sitting in X', 'could add $60k a month', 'likely'.
-DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|going\s+to\s+add|will\s+add|(?:it|this|that)\s+adds|adds|added|fixing\s+(?:it|this|that)\s+adds|you(?:'ll|\s+will)\s+(?:make|add|get|earn|see)|guarantee[sd]?)\b)[^.\n]{0,25}$", re.I)
+# The range must stay hedged/aspirational ('Let me make X $50k-$100k a month ...'), never a promise or a past result.
+DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|going\s+to\s+add|will\s+(?:add|make|get|deliver)|(?:it|this|that)\s+adds|adds|added|made|fixing\s+(?:it|this|that)\s+adds|you(?:'ll|\s+will)\s+(?:make|add|get|earn|see)|guarantee[sd]?)\b)[^.\n]{0,25}$", re.I)
 DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
-HEDGE_BEFORE = re.compile(r"(?:~\s?$|\b(?:could|can|might|may)\s+(?:likely\s+)?add\b[^.\n]{0,15}$|\blikely\b[^.\n]{0,25}$|\b(?:roughly|around|about|potentially)\s*~?\s?$)", re.I)
-HEDGE_AFTER = re.compile(r"^[^.\n]{0,30}?\b(?:is\s+(?:likely\s+|probably\s+)?sitting\s+in|(?:is\s+)?likely|could\s+be)\b", re.I)
-def _value(num, unit):
-    v = float(num.replace(",", "")); u = (unit or "").lower()
-    return v * (1_000 if u in ("k", "thousand") else 1_000_000 if u in ("m", "mm", "million") else 1)
 
 def money_flags(text):
-    """Prospect copy: the only $ figure allowed is the income we could add, $10k-$100k a month, in hedged wording."""
-    out = []
-    for m in MONEY.finditer(text or ""):
-        num, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-        v = _value(num, unit)
-        before, after = text[max(0, m.start() - 60):m.start()], text[m.end():m.end() + 50]
-        flag = lambda why: out.append({"group": "money", "rule": f"dollar amount in prospect-facing copy ({why})", "match": m.group(0)[:80], "at": m.start()})
-        if not (ADD_MIN <= v <= ADD_MAX and PER_MONTH.search(after)):
-            flag("only an income figure of $10k-$100k a month is allowed"); continue
-        if DEFINITIVE_BEFORE.search(before) or DEFINITIVE_AFTER.search(after):
-            flag("definitive outcome wording: hedge it, e.g. '~$X a month is sitting in', 'could add', 'likely'"); continue
-        if not (HEDGE_BEFORE.search(before) or HEDGE_AFTER.search(after)):
-            flag("unhedged figure: use '~$X', 'could add', 'likely' or 'is sitting in'")
+    """Prospect copy: the only $ figure allowed is the fixed range '$50k-$100k a month', in hedged (non-promise) wording.
+    Every other amount blocks: '~$60k a month', '$7k/mo leaking', '$497', '2,000 dollars', '$50k-$150k a month'..."""
+    t = text or ""; out = []
+    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]
+    flag = lambda m, why: out.append({"group": "money", "rule": f"dollar amount in prospect-facing copy ({why})", "match": m.group(0)[:80], "at": m.start()})
+    for m in MONEY.finditer(t):
+        if any(a <= m.start() < b for a, b in spans): continue
+        flag(m, f"the only figure allowed is '{RANGE_TEXT}'")
+    for m in RANGE.finditer(t):
+        if DEFINITIVE_BEFORE.search(t[max(0, m.start() - 60):m.start()]) or DEFINITIVE_AFTER.search(t[m.end():m.end() + 50]):
+            flag(m, "definitive wording: keep it a hedged target, e.g. 'Let me make [Brand] $50k-$100k a month through ...', never 'will add' or 'adds'")
     return out
 
 CLAUSE_END = re.compile(r"[,;:!?\u2014\u2013]|\.(?!\d)|\s-\s")
 PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hello|dear|thanks|thank you|hope|quick question|just)\b|\bhope (?:you're|you are|all is)\b|\bhappy (?:monday|friday)\b", re.I)
+NO_FIGURE_LINE = re.compile(r"^Let me help [^$?\n]+ grow through [^$?\n]+, starting with [^$?\n]+\.$")
 def opener_flags(text):
-    """One-line opener (Junior/parent 14:08): the dollar figure sits in the FIRST CLAUSE of the first line, and the whole
-    message carries exactly ONE dollar amount. e.g. 'Let me make Acme ~$60k a month through webinars, starting with ...' passes;
-    '..., and fixing it adds $55k a month to X.' fails."""
+    """One-line opener: line 1 leads with the fixed range in its FIRST CLAUSE ('Let me make Acme $50k-$100k a month through webinars,
+    starting with ...'), or, for leads we have not qualified, is the no-figure line ('Let me help Acme grow through webinars, starting with ...').
+    The range appears at most once in the whole message."""
     t = text or ""
     first = next((l for l in t.splitlines() if l.strip()), "")
-    end = CLAUSE_END.search(first); clause = first[:end.start()] if end else first
+    masked = RANGE.sub("RANGEFIG", first)   # the range's own dash is not a clause break
+    end = CLAUSE_END.search(masked); clause = masked[:end.start()] if end else masked
     out = []
-    if not MONEY.search(clause):
-        out.append({"group": "money", "rule": "opener: the dollar figure must be in the first clause (e.g. 'Let me make [Brand] ~$X a month through ...')", "match": first[:80], "at": 0})
+    if "RANGEFIG" not in clause and not NO_FIGURE_LINE.match(first.strip()):
+        out.append({"group": "money", "rule": f"opener: line 1 must lead with '{RANGE_TEXT}' in its first clause (or be the no-figure 'Let me help [Brand] grow through ...' line)", "match": first[:80], "at": 0})
     if "?" in first:
         out.append({"group": "style", "rule": "opener: line 1 is one statement, no questions", "match": first[:80], "at": 0})
     if PLEASANTRY.search(first):
         out.append({"group": "style", "rule": "opener: no pleasantries in line 1 (lead with the figure)", "match": PLEASANTRY.search(first).group(0), "at": 0})
-    n = len(MONEY.findall(t))
+    n = len(RANGE.findall(t))
     if n > 1:
-        out.append({"group": "money", "rule": f"opener: exactly one dollar figure allowed ({n} found)", "match": first[:80], "at": 0})
+        out.append({"group": "money", "rule": f"opener: the range may appear once ({n} found)", "match": first[:80], "at": 0})
     return out
 
 def report_flags(text):
@@ -139,7 +132,7 @@ def check_item(meta, subject, body):
 
 def check(text, prospect=False, opener=False, report=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
-    prospect=True adds the money rule: any dollar amount other than an 'add $10k-$100k a month' figure blocks."""
+    prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks."""
     f = scan(text)
     if prospect or opener:
         f = f + money_flags(text)

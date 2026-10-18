@@ -16,7 +16,7 @@ def _qualify(p):
 
 BUSINESSES = ["high-ticket business coach", "fitness coaching programme", "sales coaching programme", "executive coach", "relationship coach", "agency-owner mentor",
               "real estate investing coach", "health coach group programme", "trading education programme", "mindset coaching programme"]
-# ICP (Junior, 14:16): high-ticket coaches at ~$40k-$400k/month. ~10% small leads stay in the mix to show the guardrail (no figure).
+# ICP (Junior, 14:16): high-ticket coaches at 40k-400k/month stated revenue. ~10% small leads stay in the mix (internal data only).
 ICP_REVENUE = [40000, 50000, 60000, 75000, 90000, 120000, 150000, 180000, 220000, 260000, 320000, 400000]
 SMALL_REVENUE = [0, 4000, 15000, 25000]
 SMALL_SHARE = 0.05   # a few small leads stay in to show the guardrail (no figure -> owner writes line 1)

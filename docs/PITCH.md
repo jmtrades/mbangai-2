@@ -1,27 +1,26 @@
 # Operator AI: pitch pack
 
 Status: draft for Junior. **Nothing here has been sent to anyone.**
-House rules applied: line 1 is "Let me make [Brand] ~$X a month through ads/webinars, starting with [specific]." (one sentence, the only $, hedged, no question or pleasantry), diagnosis on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
-**Money rule (Junior, 17 Oct):** in client-facing copy the ONLY dollar figure is the income we could add, **$10k-$100k a month**, hedged (`~$X`, "could add", "likely", "is sitting in"). No price for the service, no leak sizes, no offer prices, no illustrative revenue. Internal maths below is exempt. Enforced by `guardrails.check(text, prospect=True, opener=True)`.
+House rules applied: line 1 is "Let me make [Brand] $50k-$100k a month through ads/webinars, starting with [specific]." (one sentence, the fixed range is the only $, no question or pleasantry), diagnosis on line 2, short lines, no pricing/setup/fee wording, no guarantees, no past results, no named people in client-facing copy (see `research/haynes_pitch_style.md` §7).
+**Money rule (Junior, 18 Oct):** in client-facing copy the ONLY dollar figure is the fixed income-added range **$50k-$100k a month**, said as a target ("Let me make ..."), never "will add" or "adds". No per-lead figure, no price for the service, no leak sizes, no offer prices, no illustrative revenue. Enforced by `guardrails.check(text, prospect=True, opener=True)`: any other amount blocks.
 
-> **Before use: fill in X.** X must land between **$10k and $100k a month**, worked out from the prospect's *public* numbers (prospect research is being done separately), rounded **down** to the nearest $5k. If the public numbers can't support $10k, don't use a figure.
+> **Before use:** the range is fixed, so there is nothing to fill in. Only use it if the prospect's *public* numbers make it plausible (sanity check in §2); if they don't, use the no-figure line: "Let me help [Brand] grow through webinars, starting with [specific]."
 
 ---
 
 ## 1. Pitch angle (client-facing, 4 sentences)
 
-Let me make your programme ~$X a month through your webinars, starting with the no-shows.
+Let me make your programme $50k-$100k a month through your webinars, starting with the no-shows.
 It comes from the students who stall in weeks 3-6 and quietly cancel, and from booked calls that never show.
 Operator AI runs your curriculum as a team of agents: a coach that cites your own lessons, a reviewer that scores student work against your SOPs, a sales desk, onboarding and an accountability agent that flags at-risk students early.
 Every message it drafts waits for your approval, under your brand. Want the 3-minute walkthrough with your numbers?
 
-## 2. INTERNAL ONLY: how X is worked out (never shown to the prospect)
+## 2. INTERNAL ONLY: plausibility check for the range (never shown to the prospect)
 
-Formula, one lever at a time, conservative inputs, rounded down:
+The range in line 1 is fixed. This check only decides whether to use it or the no-figure line:
 - **Retention lever:** active paying students × monthly churn × share saved by early at-risk flags (use 20%) × monthly value per student.
 - **Show-rate lever:** booked sales calls/month × show-rate lift (use 5 points) × close rate × cash collected per sale.
-- X = the sum of the levers the public numbers support, rounded down to the nearest $5k, then capped at $100k.
-- **Allowed range: $10k-$100k a month.** If X comes out under $10k, there's no figure: lead with the lever instead. Never inflate the inputs to reach the floor.
+- If the levers the public numbers support reach roughly 50k a month or more, the range is plausible. If not, use the no-figure line. Never inflate the inputs to reach it.
 
 Every input is an assumption until it's replaced with a public or stated number. Keep the worked maths here (internal); none of it goes into the opener.
 

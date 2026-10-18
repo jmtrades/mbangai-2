@@ -26,7 +26,7 @@ Without the LLM: BM25 + dense still run, answers become extractive, scoring beco
 
 ## Safety gates (code, tested)
 - **No sends.** Messages only reach the approval queue; approving marks them ready for manual sending.
-- **Guardrails** on every queued item, rechecked on approval: pricing/fee wording, guarantees and income claims, house-style banned phrases, named-person impersonation, placeholders. In prospect-facing copy the only dollar figure allowed is a hedged income target of $10k-$100k a month. Openers need the figure in the first clause and exactly one $ amount.
+- **Guardrails** on every queued item, rechecked on approval: pricing/fee wording, guarantees and income claims, house-style banned phrases, named-person impersonation, placeholders. In prospect-facing copy the only dollar figure allowed is the fixed income-added range "$50k-$100k a month" (never 'will add'/'adds'; any other amount blocks). Openers lead with the range in the first clause (or, for cold leads, the no-figure 'Let me help [Brand] grow through ...' line).
 - **Action gate.** Ads/CRM writes are proposals with stored prior state. Creates are forced PAUSED (auto-executed on mock only). Budgets, activation and changes to live objects need owner approval. A real adapter needs approval for everything, a non-empty per-account allowlist (empty by default) and an explicit mode switch. One-click rollback.
 - **Audit log** for logins, queueing, guardrail blocks, approvals, actions, rollbacks, settings changes, bursts, check-ins.
 - **Secrets**: xAI key read from env/secrets file at runtime, redacted from any output.

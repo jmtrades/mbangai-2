@@ -1,14 +1,14 @@
 # Loom script: about 7 minutes (problem → system → live run → results)
 
 Screen: the live app on port 8850, signed in as the DEMO owner. Every person and business on screen is fictional DEMO data.
-Fill in `~$X` before recording: a hedged figure worked out from public numbers, $10k-$100k a month (maths stays internal in docs/PITCH.md §2).
-**~$X is the only money figure you say.** Don't read on-screen DEMO figures aloud. No pricing, no client names; `[Brand]` is said only to the person you send it to.
+Line 1 uses the fixed range $50k-$100k a month (nothing to fill in; plausibility check in docs/PITCH.md §2).
+**The range is the only money figure you say.** Don't read on-screen DEMO figures aloud. No pricing, no client names; `[Brand]` is said only to the person you send it to.
 Click path, timings and fallbacks: docs/DEMO_CHECKLIST.md. The whole take works with the AI offline (no AI credits): saved AI runs are replayed and labelled on screen.
 
 ---
 
 ## 1. The problem (0:00 to 0:45, camera)
-Let me make [Brand] ~$X a month through your webinars, starting with the no-shows.
+Let me make [Brand] $50k-$100k a month through your webinars, starting with the no-shows.
 Most of it is already paid for.
 Booked calls that never happen. Leads that go cold after the form.
 Students who stall in weeks three to six and quietly cancel.
@@ -69,7 +69,7 @@ Setters see leads. Closers see their calls. Coaches see students. Students see t
 Your name on it, not mine.
 
 ## 10. Close (6:50 to 7:15, camera)
-~$X a month is likely sitting in those leaks.
+$50k-$100k a month is likely sitting in those leaks.
 I'd start with your next webinar's no-shows.
 Want me to run it on that one?
 

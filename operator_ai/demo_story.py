@@ -51,7 +51,71 @@ def clean_story(by="owner"):
             a.reset_practice()
             db.x("UPDATE actions SET status='superseded' WHERE system='ads' AND adapter='mock' AND status IN ('awaiting_approval','approved')")
             db.audit(by, "ads_practice_reset", a.account_id, "practice account restored (part of demo reset)")
+        mr = apply_money_rule()
+        # Keep one genuinely held item for the walkthrough: the latest stored AI-written draft that the copy rules held for a
+        # non-money reason (e.g. the word 'proven'). It is real agent output on fictional DEMO data, not a staged example.
+        for it in db.q("SELECT id, meta FROM queue WHERE demo=1 AND agent='sales' AND kind='reply' AND status='archived_demo' ORDER BY id DESC"):
+            g = json.loads(it["meta"] or "{}").get("guardrail") or {}
+            if g.get("blocked") and all(f.get("group") != "money" for f in g.get("flags", [])):
+                db.x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (it["id"],)); break
         out = {"leads_removed": n_old, "leads_now": db.q("SELECT COUNT(*) n FROM leads WHERE demo=1", one=True)["n"], "queue_archived": arch,
-               "waiting_now": db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('pending','blocked_guardrail')", one=True)["n"]}
+               "waiting_now": db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('pending','blocked_guardrail')", one=True)["n"], "money_rule": mr}
         db.audit(by, "demo_reset_clean_story", "demo", json.dumps(out))
         return out
+
+
+# ---- One-off/idempotent: bring stored DEMO sales drafts in line with the 18 Oct money rule ----
+# Old drafts carried a per-lead '~$NNk a month' line 1 (or a '[TARGET: no figure ...]' placeholder). Saved runs are replayed on
+# screen, so they are rewritten to what the agent produces today: qualified (hot/warm) -> the fixed range line, cold -> the no-$ line.
+# The audit log is history and is left untouched.
+import re as _re
+_OLD_FIG = _re.compile(r"~\s?\$\d[\d,.]*\s?[kK]\s+a\s+month")
+
+def _line1(inp, tier):
+    a = (inp or {}).get("answers") or {}
+    return sales.target_line(sales.target(a, tier or "hot"))
+
+def _fix_msg(s, l1):
+    if not isinstance(s, str): return s
+    lines = s.split("\n")
+    if lines and (lines[0].startswith(("Let me make", "Let me help", "[TARGET:")) or "$" in lines[0]): lines[0] = l1   # old line 1 forms, incl. '~$55k a month is sitting in ...'
+    return _OLD_FIG.sub("$50k-$100k a month", "\n".join(lines))
+
+def _walk(o, fn):
+    if isinstance(o, dict): return {k: _walk(v, fn) for k, v in o.items()}
+    if isinstance(o, list): return [_walk(v, fn) for v in o]
+    return fn(o)
+
+def apply_money_rule():
+    from .guardrails import check_item, RANGE_TEXT
+    runs = {r["id"]: r for r in db.q("SELECT id, input, output FROM runs WHERE agent='sales'")}
+    n_runs = n_q = 0
+    for rid, r in runs.items():
+        try: inp, out = json.loads(r["input"] or "{}"), json.loads(r["output"] or "null")
+        except Exception: continue
+        if not isinstance(out, dict) or not (inp or {}).get("demo"): continue
+        tier = (out.get("score") or {}).get("tier"); l1 = _line1(inp, tier)
+        new = dict(out)
+        d = dict(new.get("drafts") or {})
+        if d:
+            d["reply"] = _fix_msg(d.get("reply"), l1)
+            d["followups"] = [_fix_msg(f, l1) for f in d.get("followups") or []]
+            new["drafts"] = d
+        if isinstance(new.get("target_internal"), dict) and "qualified" not in new["target_internal"]:   # pre-18-Oct runs only
+            q = tier in ("hot", "warm")
+            new["target_internal"] = {**new["target_internal"], "figure": RANGE_TEXT if q else None, "qualified": q,
+                                      "internal_math": "Fixed house range (18 Oct rule; stored draft updated)." if q else "Not qualified (cold): no-figure line 1."}
+        new = _walk(new, lambda s: _OLD_FIG.sub("$50k-$100k a month", s) if isinstance(s, str) else s)
+        if new != out:
+            db.x("UPDATE runs SET output=? WHERE id=?", (json.dumps(new), rid)); n_runs += 1
+        runs[rid] = {"l1": l1}
+    for it in db.q("SELECT id, run_id, kind, subject, body, meta, status FROM queue WHERE demo=1 AND agent='sales' AND (kind='reply' OR kind LIKE 'follow-up%')"):
+        l1 = (runs.get(it["run_id"]) or {}).get("l1")
+        if not l1: continue
+        body = _fix_msg(it["body"], l1)
+        if body == it["body"]: continue
+        meta = json.loads(it["meta"] or "{}"); g = check_item(meta, it["subject"] or "", body); meta["guardrail"] = g
+        st = it["status"]
+        if st in ("pending", "blocked_guardrail"): st = "blocked_guardrail" if g["blocked"] else "pending"
+        db.x("UPDATE queue SET body=?, meta=?, status=? WHERE id=?", (body, json.dumps(meta), st, it["id"])); n_q += 1
+    return {"runs_updated": n_runs, "queue_updated": n_q}
