@@ -20,3 +20,6 @@ flaw detection 0.833 → **1.0**. Expected answers were not changed. Unit test: 
 
 ## Fresh eval attempt, 18 Oct 2026 (excluded)
 One approved paid run (113 questions, judge on, no cache, replay off). Partway through, xAI returned HTTP 402 `spending-limit` (out of credits). 22% of answers fell back to retrieval-only, which is above the 5% validity bar, so the run is stored but **excluded** from scores and trend, and the audit set was not run. No retry was made. Raw figures from that invalid run, for the record only: citation accuracy 0.678, groundedness 0.85, expected source cited 0.923, not-covered honesty 1.0, false not-covered 0.0. Usage: 359 calls, 644,277 prompt + 23,455 completion tokens, reported cost about $0.77. The headline numbers and the "provisional" labels stay as they were until a valid fresh run (after a credit top-up) confirms them. Details: `docs/eval_answers_fresh_20261018.json`.
+
+## Offline citation re-score, 18 Oct 2026 (provisional)
+New deterministic `tools.focus_citations` step. Re-scored offline (cache-only replay, network blocked, 0 AI calls): citation accuracy **0.730** on the 70 of 91 gold questions whose recorded replies still replay (0.713 before the step; 0.715 over all 91 including 21 retrieval-only answers). It is a re-score, not a fresh run; groundedness not re-judged. Method and caveats: `docs/CITATIONS.md`.

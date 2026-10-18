@@ -408,3 +408,15 @@ def test_stored_demo_drafts_migrate_to_range_rule():
                else "Let me help your programme grow through webinars, starting with the booked calls that never show up."
         assert q["body"].splitlines()[0] == want and out["drafts"]["reply"].splitlines()[0] == want and q["status"] == "pending", q
         assert not check(q["body"], prospect=True, opener=True)["blocked"] and "~$" not in json.dumps(out)
+
+
+def test_focus_citations_keeps_the_lesson_most_about_the_question():
+    from operator_ai import tools
+    ev = [{"ref": "S1", "doc_id": "sop:a", "quote": "Scale the daily budget on automated bidding by 10-20% every 2-3 days to protect the learning phase."},
+          {"ref": "S2", "doc_id": "sop:b", "quote": "Write ad creative with a clear hook, and test the daily creative angle before you scale."},
+          {"ref": "S3", "doc_id": "sop:a", "quote": "If cost per result jumps after a budget increase, drop the budget 20% and scale back up slowly."}]
+    q = "How fast can I increase the daily budget on automated bidding?"
+    out = tools.focus_citations("Raise the daily budget 10-20% every few days [S1][S2]. Watch cost per result [S3].", ev, q)
+    assert "[S1]" in out and "[S2]" not in out and "[S3]" in out          # multi-lesson claim narrowed; single-ref claim untouched
+    assert tools.focus_citations("No refs here.", ev, q) == "No refs here."
+    assert tools.focus_citations("Claim [S2].", ev, q) == "Claim [S2]."       # never leaves a claim uncited

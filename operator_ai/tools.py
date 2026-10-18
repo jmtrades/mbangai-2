@@ -116,6 +116,33 @@ def prune_citations(text, ev, rel=0.5, floor=0.12):
     return "\n".join(out_lines)
 
 
+def focus_citations(text, ev, question):
+    """Question-focused citation step (deterministic, no AI; runs after consolidate_citations). When ONE claim cites passages from
+    several lessons/SOPs, keep only the refs from the document most about the QUESTION (idf-weighted share of the question's words
+    found in that document's retrieved passages). Single-ref claims are untouched, so every claim keeps at least one ref, and the
+    kept refs already passed the per-claim word-support pruning. Effect: fewer side-source chips; the student sees the lesson that
+    teaches the topic. Measured offline on recorded answers (docs/CITATIONS.md); never uses the eval's expected sources."""
+    if not text or not ev or not question: return text
+    ix = index.get_index()
+    qt = set(index.tokens(question, expand=True)); den = sum(ix.idf(t) for t in qt) or 1.0
+    rel, doc = {}, {}
+    for e in ev:
+        d = e.get("doc_id"); doc[e["ref"]] = d
+        rel[d] = max(rel.get(d, 0.0), sum(ix.idf(t) for t in qt & set(index.tokens(e.get("quote", "")))) / den)
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in doc))
+            if len({doc[r] for r in refs}) > 1:
+                best = max(rel[doc[r]] for r in refs)
+                refs = [r for r in refs if rel[doc[r]] >= best]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)
+
+
 import os as _os
 CONSOLIDATE = {k: float(_os.environ.get(f"OPERATOR_CITE_{k.upper()}", v)) for k, v in {"alpha": 1.0, "beta": 0.7, "tau": 0.0}.items()}
 def consolidate_citations(text, ev, alpha=None, beta=None, tau=None, min_tokens=4):

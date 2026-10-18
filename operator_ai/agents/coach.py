@@ -70,6 +70,7 @@ def run(question, history=None, student=None, _started=None):
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
+        answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = clean
