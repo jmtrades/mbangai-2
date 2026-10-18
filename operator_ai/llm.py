@@ -72,8 +72,15 @@ def redact(s):
     if k: s = s.replace(k, "[REDACTED]")
     return re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", s)[:300]
 
+_OFF = threading.local()
+class offline:
+    """Context manager: no AI calls at all on this thread (chat raises, available() is False). Used by zero-AI maintenance like the demo reset."""
+    def __enter__(self): self.prev = getattr(_OFF, "on", False); _OFF.on = True; return self
+    def __exit__(self, *a): _OFF.on = self.prev
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False)
+
 def available():
-    return (not config.DISABLE_LLM) and bool(_load_key())
+    return (not _off()) and bool(_load_key())
 
 def friendly(e):
     f = _friendly(e)
@@ -110,7 +117,7 @@ def _cache_put(body, text):
     with open(os.path.join(d, _cache_key(body) + ".txt"), "w", encoding="utf-8") as fh: fh.write(text)
 
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
-    if config.DISABLE_LLM: raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
+    if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
     if not _probe and _cache_dir():

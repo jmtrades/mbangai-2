@@ -112,6 +112,11 @@ def ads_account(u=Depends(R("ads"))):
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
     return {"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+@app.post("/api/demo/reset")
+def demo_reset(u=Depends(R("demo"))):
+    """Owner-only: reset the fictional DEMO workspace to a clean, believable story (no AI calls; old DEMO drafts archived, history kept)."""
+    from . import demo_story
+    return demo_story.clean_story(u["username"])
 @app.post("/api/ads/practice/reset")
 def ads_practice_reset(u=Depends(R("ads"))):
     """Owner-only reset of the PRACTICE (mock) account. Refuses on anything but the mock adapter. Pending go-live items are archived, history kept."""
@@ -254,6 +259,12 @@ def handover(u=Depends(R("handover"))):
             "approvals": {"pending": one("SELECT COUNT(*) n FROM queue WHERE status='pending'"), "approved": one("SELECT COUNT(*) n FROM queue WHERE status IN ('approved','approved_edited')"),
                           "blocked": one("SELECT COUNT(*) n FROM queue WHERE status='blocked_guardrail'")}}
 _DASH = {"t": 0, "sc": None}
+@app.get("/api/accountability/summary")
+def acc_summary(u=Depends(R("accountability"))):
+    """Cohort risk counts for the Accountability page (owner + coach)."""
+    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"] or []
+    return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}
 @app.get("/api/dashboard")
 def dashboard(u=Depends(R("dashboard"))):
     if time.time() - _DASH["t"] > 5:   # risk scoring over 2,000 students is cached for 5 s; counts below are always live

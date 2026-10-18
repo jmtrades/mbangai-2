@@ -33,7 +33,7 @@ def describe(op, target, params, prior):
     if op == "launch_test":
         b = params.get("budgets") or {}
         return (f"Go live on the PRACTICE (mock) account: activate {len(params.get('activate') or [])} paused objects, "
-                f"{len(b)} ad sets from $0 to {', '.join(sorted({str(v) for v in b.values()}))}/day each (practice money, total {sum(b.values()):g}/day)")
+                f"{len(b)} ad sets from zero budget to {', '.join(sorted({str(v) for v in b.values()}))}/day each (practice money, total {sum(b.values()):g}/day)")
     if op == "set_budget": return f"Change daily budget of {target}: {prior.get('daily_budget')} -> {params['daily_budget']}"
     if op == "set_status": return f"Set {target} status: {prior.get('status')} -> {params['status']}"
     if op == "set_targeting": return f"Change targeting of {target}"

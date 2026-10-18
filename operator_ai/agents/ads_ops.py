@@ -79,7 +79,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         return ok
     checked = r.tool("guardrail_creatives", {"n": len(creatives)}, gate, plan_idx=4, summarize=lambda x: [(c["name"], c["allowed"]) for c in x])
     def preview():
-        out = [{"op": "create_adset + create_ad (PAUSED, $0)", "target": c["name"], "status": "preview: not executed", "needs_approval": False} for c in checked if c["allowed"]]
+        out = [{"op": "create_adset + create_ad (PAUSED, zero budget)", "target": c["name"], "status": "preview: not executed", "needs_approval": False} for c in checked if c["allowed"]]
         for d in diag:
             kinds = {x[0] for x in d["flags"]}
             if "loser" in kinds: out.append({"op": "set_status PAUSED", "target": d["name"], "status": "preview: would need owner approval", "needs_approval": True})
@@ -105,7 +105,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
                 if aid_: activate.append(aid_)
         if budgets:
             done.append(actions.propose("ads", "launch_test", {"campaign_id": tdc, "budgets": budgets, "activate": activate},
-                                        f"Go live: Thunder Dome test, {len(budgets)} ad sets at {TEST_BUDGET}/day each (practice account). Created PAUSED at $0; this is the only step that spends.",
+                                        f"Go live: Thunder Dome test, {len(budgets)} ad sets at {TEST_BUDGET}/day each (practice account). Created PAUSED at zero budget; this is the only step that spends.",
                                         ad.account_id, tdc, run_id=r.id))
         for d in diag:
             kinds = {x[0] for x in d["flags"]}

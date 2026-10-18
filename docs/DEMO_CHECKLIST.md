@@ -3,6 +3,7 @@
 Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on screen is fictional DEMO data.
 
 ## 10 minutes before recording
+- [ ] **Settings → Demo workspace → Reset demo to clean story.** Puts the fictional DEMO data back to a believable cohort (37 leads, about 10 drafts waiting, practice ad account restored). No AI is used; old DEMO drafts are archived. Do this before every take (a burst adds 500 leads).
 - [ ] `curl -s localhost:8850/ready` returns ready. Don't restart anything during the take (the watchdog only restarts it if it goes down).
 - [ ] Header pill (top right). Either is fine for the take:
       - Green **AI connected**: outputs are fresh.
@@ -10,7 +11,7 @@ Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on 
       - To record with zero AI spend on purpose, start the app with `OPERATOR_DISABLE_LLM=1`.
 - [ ] Optional, only if Junior has OK'd AI spend: one warm-up **▶ Demo run** with AI connected refreshes the saved run.
 - [ ] Settings → **Brand**: set the name the viewer should see (white-label). The Day One page and header use it.
-- [ ] **Start a 500 burst now** (Command Centre → burst size `500` → **Run burst**). With the AI offline, untick **AI drafts** first (rules-only drafts, no spend). It takes about 4 minutes; by section 7 it will be finished or nearly finished on screen.
+- [ ] **Start a 500 burst now** (Command Centre → burst size `500` → **Run burst**). **AI-written drafts** is off by default: drafts come from your templates and cost no AI credits. Only tick it if Junior has OK'd spend. It takes about 4 minutes; by section 7 it will be finished or nearly finished on screen.
 - [ ] Browser at 100% zoom, window about 1440×900, single tab, signed in as **owner** (login screen → **owner**).
 - [ ] Write your `~$X` (only the figure, $10k-$100k, hedged). Don't read on-screen DEMO figures aloud.
 
@@ -22,7 +23,7 @@ Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on 
 | 3 | 1:30 | **▶ Demo run** | "Step k of N" progress, then a summary: lead scored → routed to a closer; ads objects created **PAUSED** + changes waiting for approval; webinar forecast; trace buttons |
 | 4 | 2:30 | **Sales (AI)** (or **Sales trace** when AI is connected) → reply draft is at the top → click a blue citation chip in the setter script → close the modal | Reply starts "Let me make … ~$…k a month through …, starting with …"; transcript or SOP opens at the cited line; green "not course material" chip for outside research |
 | 5 | 3:15 | **Student Coach** → type `What are the rules for a Thunder Dome test?` → **Ask**; then `How do I set up TikTok Shop?` → **Ask** | Cited SOP answer; then "Not in the course material" / "The course material doesn't cover this". AI offline: each answer carries the blue "Replayed AI answer" label (type the questions exactly as written so the saved answers match) |
-| 6 | 4:00 | **Approval Queue** → status **Blocked by copy rules** (shows the held reason) → back to open → edit a text item → **Approve With Edits**. Then **Actions** → point at *Waiting for owner* (**Approve Change**) and **Roll Back**. Then **Ads Ops** → **Build New Test (PAUSED, zero budget)** → the 4-step go-live flow → **Approve go-live** → **Roll back** | Practice-account banner; step 2 "objects PAUSED, every ad set at zero budget"; step 4 turns "Live (practice)" then "Back to PAUSED, zero budget"; history in Actions + Audit Log |
+| 6 | 4:00 | **Approval Queue** → status **Held by copy rules** (shows the held reason) → back to open → edit a text item → **Approve With Edits**. Then **Actions** → point at *Waiting for you* (**Approve change**) under Ad changes, and **Roll back**. Then **Ads Ops** → **Build New Test (PAUSED, zero budget)** → the 4-step go-live flow → **Approve go-live** → **Roll back** | Practice-account banner; step 2 "objects PAUSED, every ad set at zero budget"; step 4 turns "Live (practice)" then "Back to PAUSED, zero budget"; history in Actions + Audit Log |
 | 7 | 4:45 | **Command Centre** (burst panel) → **Accountability** → **Run weekly sweep** | Burst progress / tiers / setter-closer-nurture split; 2,000 DEMO students, high/medium/low risk, per-coach lists, drafted nudges (queued, not sent) |
 | 8 | 5:45 | **Command Centre** Quality cards → **Evals** | Metric cards with targets, pass/fail and trend lines; 113-question set |
 | 9 | 6:30 | Role switcher (top right): **setter** → **closer** → **coach** → **student** → **owner** | Each role sees only its own tabs |

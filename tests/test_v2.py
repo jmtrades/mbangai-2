@@ -368,3 +368,13 @@ def test_day_one_ads_counts_reset_with_practice_account():
     assert c.post("/api/ads/practice/reset", json={}).status_code == 200
     d = c.get("/api/handover").json()["ads"]
     assert d["executed"] == 0 and d["awaiting"] == 0 and d["rolled_back"] == 0
+
+def test_demo_reset_clean_story_is_owner_only_small_and_ai_free(monkeypatch):
+    from operator_ai import llm
+    monkeypatch.setattr(llm.config, "DISABLE_LLM", False); monkeypatch.setattr(llm, "_load_key", lambda: "k")
+    def boom(*a, **k): raise AssertionError("no HTTP to the AI allowed")
+    monkeypatch.setattr(llm.httpx, "post", boom); monkeypatch.setattr(llm.httpx, "Client", boom)
+    assert client("setter").post("/api/demo/reset", json={}).status_code == 403
+    o = client("owner").post("/api/demo/reset", json={}).json()
+    assert o["leads_now"] == 37 and 1 <= o["waiting_now"] <= 15
+    with llm.offline(): assert not llm.available()
