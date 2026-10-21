@@ -16,6 +16,19 @@ def call(tok, method, path, body=None):
     except urllib.error.HTTPError as e: txt = e.read().decode("utf-8", "ignore"); code = e.code
     return code, txt
 
+def _cleanup_run(rid):
+    import sqlite3, time
+    c = sqlite3.connect(ROOT / "data" / "operator.db")
+    for _ in range(120):
+        r = c.execute("SELECT status FROM runs WHERE id=?", (rid,)).fetchone()
+        if r and r[0] in ("done", "error"): break
+        time.sleep(1)
+    time.sleep(1)
+    with c:
+        c.execute("DELETE FROM runs WHERE id=? AND agent='coach'", (rid,))
+        c.execute("DELETE FROM audit WHERE target=?", (f"run:{rid}",))
+    c.close()
+
 def main():
     pw = (ROOT / "data" / "live_owner_password.txt").read_text().strip()
     code, txt = call(None, "POST", "/api/auth/login", {"username": "owner-live", "password": pw}); tok = json.loads(txt).get("token") if code == 200 else sys.exit(f"login failed {code}")
@@ -43,6 +56,11 @@ def main():
     for p, b in posts.items():
         code, txt = call(tok, "POST" if b is not None else "GET", p, b)
         out["routes"][p] = dict(code=code, bytes=len(txt), demo_markers=len(MARK.findall(txt)), cited=txt.count('"licence"') + txt.count('"cite'))
+        if p == "/api/coach":   # the audit's own coach run is not a real query: remove it so Recent queries stays real-only
+            try:
+                rid = json.loads(txt).get("run_id")
+                if rid: _cleanup_run(int(rid))   # waits for the background run to finish first
+            except Exception: pass
     (ROOT / "data" / "audit").mkdir(parents=True, exist_ok=True)
     (ROOT / "data" / "audit" / "live_audit.json").write_text(json.dumps(out, indent=1))
     out["total_markers"] = sum(r["demo_markers"] for r in out["routes"].values()); out["routes_checked"] = len(out["routes"])
