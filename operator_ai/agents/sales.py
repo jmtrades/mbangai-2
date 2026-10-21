@@ -213,7 +213,7 @@ def run(lead, _started=None, burst=None):
     def queue():
         ids = []
         demo = bool(lead.get("demo"))
-        ids.append(db.enqueue(r.id, "sales", "reply", "email", lead.get("email") or lead.get("name"), "Re: your application", drafts["reply"], {"lead_id": lid}, demo))
+        ids.append(db.enqueue(r.id, "sales", "reply", "email", lead.get("email") or lead.get("name"), "Re: your application", drafts["reply"], {"lead_id": lid, "prior_contact": "lead application"}, demo))
         if sc["tier"] != "cold":
             ids.append(db.enqueue(r.id, "sales", "booking", "calendar (placeholder)", lead.get("email") or lead.get("name"), f"Strategy call: {lead.get('name')}",
                                   f"Proposed slots: {', '.join(slots)}\n(Calendar not connected in v0; on approval, book manually.)", {"lead_id": lid, "slots": slots}, demo))

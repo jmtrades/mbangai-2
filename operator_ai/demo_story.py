@@ -141,7 +141,7 @@ from . import settings as _settings
 
 COHORT = [  # name, email local part, niche, offer, goal, archetype, joined days ago
     ("Hannah Brooks (DEMO)", "hannah", "physio clinics", "patient acquisition", "first client in 60 days", "steady", 70),
-    ("Daniel Osei (DEMO)", "daniel", "online fitness coaches", "webinar funnel", "two clients by January", "strong", 84),
+    ("Kofi Osei (DEMO)", "kofi", "online fitness coaches", "webinar funnel", "two clients by January", "strong", 84),
     ("Chloe Martin (DEMO)", "chloe", "med spas", "ads + show-rate stack", "first retainer", "steady", 63),
     ("Ravi Patel (DEMO)", "ravi", "accountants", "lead gen + appointment setting", "replace job income", "show", 56),
     ("Sofia Moreno (DEMO)", "sofia", "dental clinics", "patient acquisition", "first client in 60 days", "steady", 49),
@@ -240,7 +240,7 @@ STORY_QUESTIONS = [  # question as asked, student email local part, days ago
     ("What videos should go on the booking confirmation page?", "ava", 3.1),
     ("What are the parts of a VSL script, in order?", "grace", 3.8),
     ("Should I run webinars weekly or monthly?", "amara", 4.6),
-    ("What opt-in rate should my webinar registration page aim for?", "daniel", 5.3),
+    ("What opt-in rate should my webinar registration page aim for?", "kofi", 5.3),
     ("How should I structure the slides of a webinar presentation?", "priya", 6.0),
     ("How long should a cold video pitch be and what should I show on screen?", "marcus", 6.7),
     ("How do I do a value-driven follow up instead of chasing?", "hannah", 7.5),

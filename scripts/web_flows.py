@@ -4,12 +4,14 @@ Usage: .venv/bin/python scripts/web_flows.py"""
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 BASE = "http://127.0.0.1:8850"; OUT = Path(__file__).resolve().parent.parent / "screens" / "web" / "flows"
 
 def run():
     OUT.mkdir(parents=True, exist_ok=True); fails = []
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        from operator_ai import throttle; throttle.wait()   # screenshots wait while free memory < 2 GB or load is high
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--renderer-process-limit=2", "--disable-gpu"])
         def page(role):
             ctx = b.new_context(viewport={"width": 1440, "height": 1000}, locale="en-GB", timezone_id="Europe/London"); pg = ctx.new_page(); errs = []
             pg.on("console", lambda m: m.type == "error" and errs.append(m.text)); pg.on("response", lambda r: r.status >= 500 and errs.append(f"{r.status} {r.url}"))

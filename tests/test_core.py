@@ -12,7 +12,8 @@ def setup():
 
 def test_corpus_counts_and_readonly_paths():
     s = corpus.stats()
-    assert s["transcripts"] == 100 and s["sops"] >= 30
+    assert s["transcripts"] == 99  # 100 course transcripts minus weekly_20 (content_policy.EXCLUDED)
+    assert s["sops"] >= 30
     for d in corpus.list_documents():
         assert not d["path"].endswith((".bak", ".rejected")) and "INDEX.md" not in d["path"]
 

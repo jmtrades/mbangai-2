@@ -288,6 +288,16 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
    - Note (unverified): the main Kajabi host is probably **David's brother, not David**. Evidence: Live #31 [25:42] the main host says "like David just said" about the other presenter, and a member says "Yeah, well, David" to that presenter [45:40]; Live #34 opens with "my brother is going to Monaco" [0:00:22] and a member says "I texted David yesterday" [0:56:50] (breakdowns live_31 line 4, live_34 line 4). The recordings are undated.
 10. **Which material is his own?** Live #39 [0:42:17] says Hammer Them and other methods came from his mentor ("I just took them"). Until he confirms, everything except the Cuban Link method, his review-doc mechanism and his 4 signed SOPs is marked `source_unconfirmed` and is never presented to students as his method (§9, provenance). Ask him to list the methods he created, the ones he adapted, and the ones he took from others, and whether he may teach the latter in a paid product.
 
+11. **From the Kajabi library final summary (21 Oct, all 101 videos; `refs/mbang_kajabi/reports/FINAL_SUMMARY.md` §4.2):**
+   - **Identity, working map (unconfirmed):** David hosts weekly_19/21/22/24/28. The weekly_30 screen shows the account "David Mbang · Owner", and weekly_30/32 have the same host. The glasses host, whom members call MBang directly ("the M bang effect"), is in weekly_23/25/26/29. Zach (CMO/COO) hosts weekly_18/27/31, and Joel is named separately. **Ask:** which brother is Junior's contact, and which one fronts "AI Mbang"? The display name stays configurable (`tests/test_identity.py`).
+   - **His own AI "mind":** "AI Mbang" was "in training" (live_30/32). His developer team built and sold "AI Jeremy" as a white label (live_37), and the team runs an AI call-review bot (weekly_04). Members want an "MBang AI", and he joked about "10% of all sales" (weekly_15). **Ask:** does this build sit alongside his team or replace it, and what is the revenue split (put it in the written terms)?
+   - **Terms:** free training + monthly retainer + testimonial. Confirm in writing.
+   - **Webinar cadence for a first client:** weekly cold (his videos) or one big monthly (the SOP)?
+   - **Whose methods:** Hammer Them, the SOPs, "thinking time" and the closer-maths calculator are credited to mentors (live_39, weekly_02, live_47, weekly_28). Ask which material is licensed or credited before any of it is sold as "MBang's method". Until then it stays `source_unconfirmed`.
+   - **Base44 (weekly_19/27/29/30):** the CPA figures are unverified, and a member called it "a pyramid" (host: "It is. It is.", machine-heard). Ask what was meant. **Default: blocked**, with no promotion and no figure.
+   - **Library housekeeping:** the video labelled Weekly #8 is a re-upload of #7, so the real #8 may be missing. Profile optimisation is not in the MGO library (which Inner Circle lesson covers it?). His NLP reading list: part answer in weekly_13 (Bandler, *Using Your Brain for a Change*); ask for the rest.
+   - **For Junior** (D1-D12, the London mastermind, the "WAP" payment partner, the paid personal-brand event): these are Junior's own decisions. They are not questions for MBang and stay out of the AI; see FINAL_SUMMARY §4.1.
+
 ## 11. Not done / open decisions for Junior
 
 1. Licence: switch on third-party public material for MBang's paid product? **Decided by Junior 21 Oct 13:10: ON**, every item labelled `licence_pending`, below the owner's own material in ranking, never named to students.
@@ -325,30 +335,30 @@ Status key:
 | 12 | Lead Rescue Desk | **Have**: ranked quiet leads, each with a draft text and email in the queue; can read the GHL fixture | Skills and workers | Approval, an audit log and value-only follow-ups |
 | 13 | Execution chain | **Have (ahead)**: webinar chain M4 plus delivery steps; now takes a voice-note outline | Webinar chain, Voice note to deck | — |
 | 14 | Web voice call | **Built (mock): needs a voice provider**. Consent, monthly minutes quota, a "thinking" line, transcript saved as a chat, cited recap, action items queued | Chat → Voice call, `/api/voice/*` | Recap with citations; actions behind approval |
-| 15 | Phone voice and SMS | **Missing**: needs a voice provider and a number | — | — |
+| 15 | Phone voice and SMS | **Built (mock): needs an SMS/voice provider and a real number**. Twilio-shaped inbound SMS (link with `START CODE`, `/checkin`, questions); inbound phone call asks consent first (no consent: nothing processed), then runs the voice session (quota, thinking line, saved thread, cited recap in the queue). The mock only accepts numbers from ranges reserved for fiction | Channels → SMS / Phone call, `/api/channels/sms|phone/*` | Same coach and approvals on every channel; fictional-number guard |
 | 16 | Telegram bot | **Built (mock): needs a Telegram bot token**. Uses Telegram's Update shape, one-time link codes, group mode (answers only when addressed), `/ask`, `/checkin`, `/profile`; every reply is a queue draft; approving it delivers on the mock transport | Channels (simulator), `/api/channels/telegram/*` | Check-ins straight into accountability; per-member identity in groups |
-| 17 | Slack bot | **Missing** | — | — |
-| 18 | Email channel | **Missing** (low priority) | — | — |
+| 17 | Slack bot | **Built (mock): needs a Slack app (bot token + signing secret) and approval**. Events API shape (url_verification, message, app_mention), v0 signature check against a local mock secret, DMs and channels (answers only when mentioned), link codes, commands; replies are queue drafts | Channels → Slack, `/api/channels/slack/*` | — |
+| 18 | Email channel | **Built (mock): needs a mailbox (inbound route + sending domain) and approval**. Provider-neutral inbound email; quoted history and signatures dropped; `/start CODE`, `/checkin`; a plain email is a question; reply is a queue draft | Channels → Email, `/api/channels/email/*` | — |
 | 19 | MCP server | **Have**: local, read-only, owner-minted bearer tokens (hashed, revocable), each acting as one user's role. Tools: ask_coach, search_library, list_skills, run_skill (read-only skills), get_business_profile | `POST /mcp`, Owner console → Connectors and MCP | Scrub rules and citations apply. Nothing is queued (tested) |
 | 20 | Meta Ads connection | **Built (fixtures): needs credentials + approval**. Read-only: verify, campaigns, insights (CTR, CPL, cost per call, ROAS) | Owner console → Connectors | Writes stay on the existing gated action path (mock, approval, rollback) |
 | 21 | GoHighLevel | **Built (fixtures): needs credentials + approval**. Read-only: pipeline, contacts, setters, calendar; feeds lead rescue and setter audit | Owner console → Connectors | — |
-| 22 | App marketplace | **Missing** by design (curated list only) | — | — |
-| 23 | General sandbox (slides, docs…) | **Partial**: voice note → cited slide outline → webinar slide script and Canva brief (text only) | Voice note to deck | Tied to the programme's webinar segments, not a generic tool |
+| 22 | App marketplace | **Have (curated, by design)**: one reviewed list of 14 integrations with what each needs to go live; no open marketplace | Owner console → Integrations, `/api/integrations` | Every integration read-only or approval-gated |
+| 23 | General sandbox (slides, docs…) | **Partial: free-form generation needs AI budget**. Built: voice note → cited slide outline → a real .pptx made locally (citations in the speaker notes) → webinar slide script and Canva brief (text). Making the Canva design itself needs approval | Voice note to deck | Tied to the programme's webinar segments, not a generic tool |
 | 24 | KB admin | **Have**: sources with whose method, licence label, docs ingested and live, words; content priority (0.5-1.5×); browse docs; add an owner note (live at the next build) | Owner console → Knowledge base | Licence and provenance labels. No bulk import, "convert to skill" or summary editing |
-| 25 | Source sync (Drive, YouTube) | **Partial**: Kajabi and public web cron. YouTube is blocked by the bot check (not bypassed). No Drive | — | — |
+| 25 | Source sync (Drive, YouTube) | **Partial: blocked**. Kajabi, public web, podcast and reading lanes run on cron/jobs. YouTube: **blocked by its bot check** (not bypassed). Drive: **needs Google Drive credentials + approval** | `scripts/kb_*_job.sh` | — |
 | 26 | Personality config | **Partial: needs AI budget**. Owner display name, assistant name, instructions, style, 20 rules, 30 examples and the no-answer message are stored and enforced as limits; the no-answer message is applied | Owner console → Personality | Configurable owner name (shared brand) |
-| 27 | Branding and embed | **Partial** (brand setting; no embed widget) | Settings | — |
+| 27 | Branding and embed | **Have (local preview): publishing needs hosting + approval**. Brand setting plus an embeddable widget: `<script src="/embed.js" data-mini=…>` loads an iframe of the mini; strict CSP, no third-party code, no tracking | Settings; Owner console → Lead magnets | — |
 | 28 | Access modes and roles | **Have (ahead)** | — | — |
 | 29 | Members and payment webhooks | **Built (mock payments): needs credentials + approval**. A signed, Stripe-shaped webhook: purchase → member, student record, onboarding run and welcome draft; cancel or refund → access revoked; CSV invites as drafts | Owner console → Members, `/api/payments/mock/webhook` | Payment starts the onboarding plan automatically |
 | 30 | Analytics and Recent Queries | **Have**: Recent Queries, an unanswered list (the KB to-do), replay count; outcome KPIs in Command centre | Owner console → Recent queries | Student outcomes, not just usage |
 | 31 | Engagement notifications | **Have**: one risk score from app use plus check-ins and business numbers; owner digest drafted to the queue | Owner console → Engagement alerts | Business results in the same score. No webhook or DLQ |
 | 32 | Onboarding | **Have (ahead)** | Day one, Onboarding | — |
-| 33 | Lead-magnet mini instances | **Missing** | — | — |
-| 34 | Auto-translation | **Missing** (needs AI budget) | — | — |
-| 35 | Prompt guide / brief builder | **Partial**: structured forms with DEMO pre-fill | — | — |
+| 33 | Lead-magnet mini instances | **Built (local preview): publishing needs hosting + approval**. Owner/coach creates a mini scoped to topics (off-topic declined), free-question limit per visitor, rate limit, cited answers, opt-in lead form (consent recorded: when and how) into the DEMO leads list, follow-up email as a queue draft | Owner console → Lead magnets, `/mini/<slug>`, `/api/mini/*` | Leads land in the same routing/scoring pipeline |
+| 34 | Auto-translation | **Blocked: needs AI budget** (or a local translation model; not installed: box memory is full) | — | — |
+| 35 | Prompt guide / brief builder | **Partial: free-text briefs need AI budget**. Structured brief forms with DEMO pre-fill and field-level guidance drive every skill and chain | Skills, chain and call-review forms | — |
 | 36 | Approvals | **Have (ahead)**: enforced in code; every new outgoing path (Telegram, voice recap, invites, welcome, digests, worker reports, lead drafts) goes to the queue | Approval queue | — |
 | 37 | Accountability and check-ins | **Have (ahead)**; also via Telegram `/checkin` | — | — |
-| 38 | Mobile app | **Missing** (the UI is responsive; no PWA) | — | — |
+| 38 | Mobile app | **Have (PWA)**: installable (manifest, icons, app-shell service worker; API never cached) and responsive. Native store apps not built (would need developer accounts) | `web/public/` | — |
 
 ### 12.1 Beyond parity (21 Oct)
 - **Voice note → deck** (`operator_ai/voice_deck.py`, screen Voice note to deck). The input is a transcript or a voice note transcribed locally (faster-whisper on CPU). The output is a slide outline on the seven webinar segments.
@@ -373,3 +383,51 @@ Status key:
 4. **Meta Ads / GHL / payments: need credentials + approval.** Fixture and mock mode only; there is no live code path.
 5. **YouTube:** the bot check blocked the box (10:14 and again at 13:15). The remaining Haynes channel, the clips and the rest of Fladlien's channel are not ingested. The block is not bypassed: no cookies, no proxies.
 6. **Paid sources** (One to Many, GOAT Webinars): not bought; listed in `docs/SOURCES.md` as "needs purchase".
+7. **Slack go-live: needs a Slack app** (bot token + signing secret) installed by MBang. The events route and v0 signature check run against a local mock secret.
+8. **Email go-live: needs a mailbox** (inbound webhook + sending domain). Inbound parsing and drafts work; nothing is sent.
+9. **SMS / phone go-live: needs an SMS/voice provider and a real number.** Only fictional numbers (+1 xxx-555-01xx, +44 7700 900xxx, +44 20 7946 0xxx) are accepted.
+10. **Google Drive import: needs Drive credentials** from MBang's account.
+11. **Publishing lead-magnet minis: needs hosting + approval to publish.** They run as local previews only.
+12. **Rows 1, 26, 34 and free-form parts of 23/35:** wait on item 1 (AI budget).
+13. **Content exclusions (21 Oct, MBang safety review):** weekly_20 excluded whole; segment exclusions in weekly_21, 23, 24, 26, 28 (`operator_ai/content_policy.py`). These are permanent, not a limit to lift.
+
+## 13. Kajabi library final summary (ingested 21 Oct, 15:45 UK)
+
+Source: `/workspace/refs/mbang_kajabi/reports/FINAL_SUMMARY.md` (read-only; all 101 videos, the 29-doc SOP library and the 1-1). Indexed in the KB as `owner_notes:kajabi-library-lessons` (§1 + §3.1 + §3.4; visibility all, "Junior" rewritten to "the operator") and `owner_notes:kajabi-library-open-questions` (§4; **owner only**). Both are **`provenance=source_unconfirmed`**, pinned in the manifest. Lines that hit a safety rule (quoted slurs, Base44 figures, drug lines) are dropped per chunk at build.
+
+### 13.1 Top 15 lessons (how the MBang AI teaches them)
+1. **Think in bottlenecks, one at a time.** Message → opened → conversation → link → booked → showed → closed. Fix only the weakest stage, then re-read. (The diagnostic engine, §9.)
+2. **Warm before cold**, and a Cuban link only through a real mutual contact.
+3. **The research has to show.** A specific, funny story or reel reply that only a real viewer could write; never templated.
+4. **Low volume, high quality; protect the account.** About 5 hand-sent messages a day; stop for 24 h at any warning.
+5. **One question per message, and a small yes first.** Opener → conversation → small yes → Loom (only after interest) → options → link.
+6. **Follow-up is where the money is**, and every touch carries value. Never "just checking in".
+7. **Content exists to be sent.** It's a follow-up asset (ANSWER videos, pipeline reels, one-person reels).
+8. **Show rate is built before the call.** Target 90%+ while small: expectations, assets, reconfirmation.
+9. **With no results, sell the process.** Be able to say exactly what happens after they pay; scope a first deal with milestones.
+10. **Start every deal with the maths.** Financial model, capacity, three scenarios, terms in writing.
+11. **Price from the outcome; don't discount from fear.** High ticket first. Price is discussed on calls only.
+12. **Messaging decides who turns up.** Reverse-engineer the wrong buyers' language and switch it off.
+13. **Webinar craft.** An honest opening deal, show not tell, engagement every 5-10 minutes, a permission-based transition, Q&A as the second pitch.
+14. **Run each day by a revenue test** with a fixed rhythm and an acquisition block every day.
+15. **Exact targets, hit back to back.** One exact monthly number; change one thing at mid-week; the rule of 100.
+
+### 13.2 Not adopted (never in the MBang AI's answers, drafts or retrieval)
+Each item maps to a blocking guardrail (`docs/GUARDRAILS.md`) or an exclusion (`operator_ai/content_policy.py`):
+- bought followers or a bought tick
+- fake, borrowed or inflated proof: made-up client stories, fake testimonials, invented backgrounds, other operators' results, guarantees by default
+- deceptive tactics: planted chat or Q&A, fake booking names, fake "Re:" subjects, undisclosed affiliates, invented scarcity, fake countdowns
+- pressure and contempt: "harass", "pitch until they block you", ultimatums, shaming people
+- insults, slurs and stereotyping, including when presented as "personality"; discriminatory hiring screens
+- health and legal risk: drugs and stimulants, "abuse supplements", "don't go to sleep"
+- platform evasion: multiple accounts, gray/black-hat ad accounts, A2P workarounds, DM volume above the cap
+- price and money talk in prospect outreach
+- naming people from the programme to prospects
+- spend
+- **Base44**: the offer and every payout figure
+- consent: recording or AI-reviewing calls without consent, a prospect's footage before they agree, SMS without opt-in
+
+The 24 clash rows (where his advice conflicts with Junior's situation) live in FINAL_SUMMARY §3.2 and the outreach playbook §15. They are Junior's operating rules, not MBang AI content.
+
+### 13.3 Open questions
+See §10 item 11 (for MBang). Junior's own decisions (D1-D12 and the new batch-18 items) stay in FINAL_SUMMARY §4.1.

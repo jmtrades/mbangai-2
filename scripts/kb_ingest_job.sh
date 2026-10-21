@@ -4,7 +4,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PY=".venv/bin/python"; export PYTHONPATH=.
-run() { $PY scripts/kb_ingest.py "$@"; rc=$?; if [ $rc -eq 3 ]; then echo "blocked; job stopped"; exit 3; fi; }
+. scripts/throttle.sh
+run() { heavy $PY scripts/kb_ingest.py "$@"; rc=$?; if [ $rc -eq 3 ]; then echo "blocked; job stopped"; exit 3; fi; }
 # batch 1
 run owner_public --limit 60 --sleep 5
 run ref_webinars --limit 10 --sleep 4

@@ -1,6 +1,6 @@
 """Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
 skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
-import json, threading, time
+import json, re, threading, time
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
@@ -297,6 +297,14 @@ def deck(p: dict = Body(...), u=Depends(R("deck"))):
     o = _e(voice_deck.build, text, p.get("title") or "Voice note", times)
     db.audit(u["username"], "deck_outline_built", "voice_deck", f"{len(o['slides'])} slides")
     return {**o, "canva_brief": voice_deck.canva_brief(o, console.personality()["assistant_name"] if u["role"] == "owner" else "your brand")}
+@router.post("/api/deck/export.pptx")
+def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
+    """Download the cited outline as a .pptx built on this machine (no Canva, no upload)."""
+    if not (p.get("outline") or {}).get("slides"): raise HTTPException(400, "build an outline first")
+    data = voice_deck.to_pptx(p["outline"]); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "-", p["outline"].get("title") or "deck")[:40] or "deck"
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.pptx"'})
 @router.post("/api/deck/to-webinar-chain")
 def deck_chain(p: dict = Body(...), u=Depends(R("chain"))):
     from . import webinar_chain

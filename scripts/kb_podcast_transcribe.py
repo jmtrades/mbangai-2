@@ -10,6 +10,13 @@ KB = Path(os.environ.get("OPERATOR_KB_DIR", ROOT / "data" / "kb")) / "ref_webina
 RSS = "https://anchor.fm/s/b397ec54/podcast/rss"; UA = "Mozilla/5.0 (X11; Linux x86_64) OperatorAI-KB/1.0 (research, low rate)"
 PRI = [(r"webinar", 6), (r"pitch|present|close|offer|sell|sales", 4), (r"copy|email|launch|funnel|price", 2)]
 
+def _throttle():
+    # pause between episodes while free memory < 2 GB or load is high (operator_ai/throttle.py; runs in another venv)
+    try:
+        import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent.parent))
+        from operator_ai.throttle import wait; wait()
+    except Exception: pass
+
 def log(m):
     line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} podcast_tx: {m}"; print(line, flush=True)
     with open(ROOT / "data" / "logs" / "kb_ingest.log", "a") as f: f.write(line + "\n")
@@ -40,6 +47,7 @@ def main(limit):
     have = done(); todo = [e for e in episodes() if f"{e['gid']}-tx" not in have]
     log(f"{len(todo)} episodes to transcribe; taking {min(limit, len(todo))}"); n = 0
     for e in todo[:limit]:
+        _throttle()
         t0 = time.time()
         with tempfile.TemporaryDirectory() as tmp:
             a = Path(tmp) / "ep.mp3"; a.write_bytes(get(e["audio"], binary=True))

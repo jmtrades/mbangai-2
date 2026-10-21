@@ -4,6 +4,7 @@ Usage: .venv/bin/python scripts/web_shots.py [screen ...]   (screens: command co
 import re, sys, json, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 BASE = "http://127.0.0.1:8850"
 OUT = Path(__file__).resolve().parent.parent / "screens" / "web"
@@ -22,7 +23,8 @@ BANNED_STUDENT = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", r
 def shoot(screens):
     OUT.mkdir(parents=True, exist_ok=True); report = []
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        from operator_ai import throttle; throttle.wait()   # screenshots wait while free memory < 2 GB or load is high
+        b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--renderer-process-limit=2", "--disable-gpu"])
         for scr in screens:
             for entry in PLAN[scr]:
                 role, query, suffix = (entry, "", "") if isinstance(entry, str) else entry

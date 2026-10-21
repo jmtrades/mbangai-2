@@ -17,6 +17,11 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
   const canChain = me.features.includes("chain");
   const build = async () => { setErr(undefined); setBusy(audio ? "Transcribing on this server…" : "Building…");
     try { setO(await api<Outline>("/api/deck/from-voice-note", audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name, title } : { transcript: text, title })); } catch (e) { setErr(e); } finally { setBusy(""); } };
+  const download = async () => { setErr(undefined); try {
+    const r = await fetch("/api/deck/export.pptx", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ outline: o }) });
+    if (!r.ok) throw new Error(`Export failed (${r.status})`);
+    const url = URL.createObjectURL(await r.blob()); const a = document.createElement("a"); a.href = url; a.download = `${(o?.title || "deck").replace(/[^A-Za-z0-9_-]+/g, "-")}.pptx`; a.click(); URL.revokeObjectURL(url);
+  } catch (e) { setErr(e); } };
   const toChain = async () => { setErr(undefined); setBusy("Running the webinar chain…"); try { setChain(await runAgent("/api/deck/to-webinar-chain", { outline: o }, setChain)); } catch (e) { setErr(e); } finally { setBusy(""); } };
   return (
     <>
@@ -27,7 +32,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
             <Field label="Title"><Input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
             <Field label="Voice note transcript"><TextArea rows={10} value={text} onChange={(e) => setText(e.target.value)} disabled={!!audio} /></Field>
             <Field label="Or the voice note itself" hint="Transcribed on this server (local speech-to-text, no paid AI). Long notes take a few minutes."><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} className="text-[12.5px]" /></Field>
-            <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" onClick={build} disabled={!!busy}>{busy || "Build the outline"}</Button>{o && canChain && <Button size="sm" onClick={toChain} disabled={!!busy}>Send to the webinar chain</Button>}</div>
+            <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" onClick={build} disabled={!!busy}>{busy || "Build the outline"}</Button>{o && canChain && <Button size="sm" onClick={toChain} disabled={!!busy}>Send to the webinar chain</Button>}{o && <Button size="sm" variant="ghost" onClick={download}>Download .pptx</Button>}</div>
             {err !== undefined && <ErrorBox error={err} />}
             {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain run #{chain.id}: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
           </div>

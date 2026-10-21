@@ -10,9 +10,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; mkdir -p data/logs
 LANE="${1:?web|reading|youtube}"; LOG="data/logs/kb_public_$LANE.log"
 exec 7>"data/kb_public_$LANE.lock"; flock -n 7 || { echo "$(date -Is) $LANE lane already running" | tee -a "$LOG"; exit 0; }
 PY=".venv/bin/python"; export PYTHONPATH=.
+. scripts/throttle.sh   # nice 15 + ionice idle, waits while free memory < 2 GB or load is high
 say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
-run() { $PY scripts/kb_ingest.py "$@" >> "$LOG" 2>&1; rc=$?; say "kb_ingest $* rc=$rc"; return $rc; }
-promote() { say "promote start"; exec 9>data/kb_kajabi.lock; flock 9; $PY scripts/kb_build.py --with-third-party >> "$LOG" 2>&1; say "promote rc=$?"; }
+run() { heavy $PY scripts/kb_ingest.py "$@" >> "$LOG" 2>&1; rc=$?; say "kb_ingest $* rc=$rc"; return $rc; }
+promote() { say "promote start"; exec 9>data/kb_kajabi.lock; flock 9; heavy $PY scripts/kb_build.py --with-third-party >> "$LOG" 2>&1; say "promote rc=$?"; }
 say "lane $LANE start"
 case "$LANE" in
   web)

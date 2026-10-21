@@ -118,7 +118,7 @@ def list_documents(third_party=None, include_owner_only=False):
                              method_label=meta["method_label"], internal_title=m.get("title", ""),
                              visibility=m.get("visibility", "all"),
                              # third-party material is never his; owner material is unconfirmed unless he has claimed it (provenance.py)
-                             provenance=provenance.UNCONFIRMED if third else provenance.for_doc(m.get("title", ""), str(p)),
+                             provenance=provenance.UNCONFIRMED if third or m.get("provenance") == provenance.UNCONFIRMED else provenance.for_doc(m.get("title", ""), str(p)),
                              **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type") if m.get(k)}))
     return docs
 

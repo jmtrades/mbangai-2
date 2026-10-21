@@ -16,7 +16,8 @@ def model():
     with _lock:
         if _model is None:
             from fastembed import TextEmbedding
-            _model = TextEmbedding(MODEL, cache_dir=str(EMB_DIR / "models"))
+            # throttled (21 Oct 14:49: OOM with the transcription pipeline): 2 threads, small batches by default
+            _model = TextEmbedding(MODEL, cache_dir=str(EMB_DIR / "models"), threads=int(os.environ.get("OPERATOR_EMB_THREADS", "2")))
     return _model
 
 def _key(chunks):
@@ -43,7 +44,7 @@ def vectors(build=True):
         else: todo.append(i)
     if todo:
         texts = [f"{chunks[i].title}. {chunks[i].text}"[:1500] for i in todo]
-        new = np.array(list(model().embed(texts, batch_size=64)), dtype=np.float32)
+        new = np.array(list(model().embed(texts, batch_size=int(os.environ.get("OPERATOR_EMB_BATCH", "16")))), dtype=np.float32)
         new /= np.linalg.norm(new, axis=1, keepdims=True) + 1e-9
         m[todo] = new
     np.save(p, m); _mat = m; _ids = [c.id for c in chunks]
@@ -51,6 +52,7 @@ def vectors(build=True):
 
 def ready(): return vectors(build=False)[0] is not None
 
+from . import content_policy
 def search(query, k=24, doc_filter=None):
     mat, ids = vectors(build=False)
     if mat is None: return []
@@ -61,6 +63,7 @@ def search(query, k=24, doc_filter=None):
     for i in order[: k * 4]:
         c = chunks[i]
         if doc_filter and c.doc_id not in doc_filter: continue
+        if content_policy.blocked_chunk(c): continue
         out.append({"score": float(sims[i]), "coverage": 1.0, "chunk": c})
         if len(out) >= k: break
     return out

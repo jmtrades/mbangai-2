@@ -19,10 +19,12 @@ fi
 exec 9>"$ROOT/data/kb_kajabi.lock"
 flock -n 9 || { echo "$(date -Is) previous run still going; skipped" >> "$LOG"; exit 0; }
 [ -x .venv/bin/python ] || { echo "$(date -Is) no .venv yet; skipped" >> "$LOG"; exit 0; }
-out=$(PYTHONPATH=. .venv/bin/python scripts/kb_ingest_kajabi.py 2>&1); rc=$?
+. "$ROOT/scripts/throttle.sh"   # nice 15 + ionice idle, 2 threads; skip this tick if memory stays < 2 GB or load stays high
+wait_resources 240 2>>"$LOG" || { echo "$(date -Is) skipped: low memory or high load" >> "$LOG"; exit 0; }
+out=$(PYTHONPATH=. _nice .venv/bin/python scripts/kb_ingest_kajabi.py 2>&1); rc=$?
 echo "$(date -Is) ingest rc=$rc $out" >> "$LOG"
 [ $rc -eq 0 ] || exit $rc
 changed=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print(d["new"]+d["changed"])' "$out" 2>/dev/null || echo 0)
 if [ "${changed:-0}" -gt 0 ] && [ "${KB_AUTO_PROMOTE:-1}" = 1 ]; then
-  PYTHONPATH=. .venv/bin/python scripts/kb_build.py --with-third-party >> "$LOG" 2>&1 && echo "$(date -Is) promoted" >> "$LOG"
+  PYTHONPATH=. heavy .venv/bin/python scripts/kb_build.py --with-third-party >> "$LOG" 2>&1 && echo "$(date -Is) promoted" >> "$LOG"
 fi

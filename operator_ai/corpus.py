@@ -49,7 +49,8 @@ def list_documents(include_kb=True, third_party=None, include_owner_only=False):
         if p.exists():
             docs.append(dict(doc_id="pdf:" + p.stem, kind="sop", subkind="course PDF", title=p.stem.replace("_", " ").replace(" 1 ", " ").strip(), path=str(p), quality="ok", **_owner_meta("course", "course-pdf", str(p))))
     docs.extend(kb_docs)
-    return docs
+    from . import content_policy   # excluded sources never enter the KB (operator_ai/content_policy.py)
+    return [d for d in docs if not content_policy.is_excluded(d.get("doc_id", ""), d.get("path", ""), d.get("url", ""))]
 
 META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal", "provenance")
 def _owner_meta(corpus, source, path):
@@ -94,9 +95,11 @@ def chunk_document(doc, target_words=180, overlap_lines=2):
     return chunks
 
 def build_chunks(third_party=None):
+    from . import content_policy
     out = []
     for d in list_documents(third_party=third_party):
-        out.extend(chunk_document(d))
+        out.extend(c for c in chunk_document(d) if not (content_policy.drug_promo(c.text) or content_policy.flags(c.text)   # never indexed
+                                                       or content_policy.segment_drop(c.doc_id, c.path, c.line_start, c.line_end, c.text)))
     return out
 
 def stats():

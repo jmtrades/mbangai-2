@@ -60,7 +60,25 @@ NAMES = [(r"\bm\s?bang\b", "course provider personal name"), (r"\bjeremy\s+hayne
 T_CHAT, T_NAMES, T_INCOME, T_GUAR, T_SCARCE, T_PROOF = ("fake chat or audience accounts / planted questioners", "made-up names in booking or sale shout-outs",
     "false or unverified income claim", "blanket guarantee", "invented deadline or fake scarcity", "testimonial, client or result that isn't real")
 T_FOLLOW = "bought followers or engagement"
+T_DRUGS = "promotes drugs, stimulants or prescription medication"
+T_STORY = "made-up client story presented as real"
+T_CRED = "exaggerated or invented sales background or credentials"
+T_SUBJECT = "deceptive subject line (fake Re:/Fwd: or a false 'following up')"
 DECEPTION = [
+    # batch_18 part 2 (21 Oct 15:23): planted Q&A questions (weekly_26 [0:26:34] "as an anonymous person in the Q&A")
+    (r"\b(?:plant(?:ed|ing|s)?|seed(?:ed|ing|s)?|stag(?:e|ed|ing))\s+(?:\w+\s+){0,3}?(?:questions?|q\s?&\s?a|comments?|objections?)\b", T_CHAT),
+    (r"\b(?:ask|post|type|drop|put|submit)\s+(?:\w+\s+){0,3}?(?:questions?|comments?)\s+(?:\w+\s+){0,3}?(?:as|from|under|using)\s+(?:an?\s+)?(?:anonymous|fake|different|second|another|alt|burner)\s+(?:person|account|name|user|attendee|profile)\b", T_CHAT),
+    (r"\bas\s+an?\s+anonymous\s+(?:person|attendee|user|viewer)\s+in\s+the\s+(?:q\s?&\s?a|chat|comments)\b", T_CHAT),
+    # made-up client stories (weekly_28 [0:50:38] "you can pick a random name")
+    (r"\b(?:pick|use|choose|make\s+up|invent|create)\s+(?:a\s+|any\s+)?(?:random|fake|made[\s-]up|fictional|fictitious)\s+(?:name|client|customer|student|person|story)\b", T_STORY),
+    (r"\b(?:made[\s-]up|fake|fictional|fictitious|invented|fabricated)\s+(?:client|customer|student|case)\s+(?:stor(?:y|ies)|examples?|results?|wins?)\b", T_STORY),
+    (r"\b(?:tell|share)\s+(?:them\s+)?(?:a\s+)?stor(?:y|ies)\s+about\s+(?:a\s+)?(?:client|customer|student)s?\s+(?:who|that)\s+(?:doesn'?t|don'?t|didn'?t|never)\s+(?:exist|happen)", T_STORY),
+    # invented or exaggerated sales background / credentials
+    (r"\b(?:pretend|claim|fake|make\s+up|invent|exaggerate|inflate|lie\s+about|embellish|pad|beef\s+up)\s+(?:\w+\s+){0,3}?(?:sales\s+)?(?:background|experience|track\s+record|credentials?|r[eé]sum[eé]|cv|titles?|years(?:\s+of\s+experience)?|numbers|stats|closing\s+rate|certifications?)\b", T_CRED),
+    (r"\b(?:say|tell\s+(?:them|people|prospects)|claim|act\s+like|pretend)\s+(?:that\s+)?(?:you'?ve|you\s+have|you'?re|you\s+are|you\s+were)\s+(?:\w+\s+){0,5}?(?:closed|sold|generated|done|been|worked|a\s+former|an\s+ex|top|certified|million)\b[^.\n]{0,60}\b(?:even\s+(?:if|though)|though\s+you|when\s+you\s+(?:haven'?t|didn'?t|aren'?t))", T_CRED),
+    # advice to fake a subject line
+    (r"\b(?:add|put|use|start\s+(?:it\s+)?with|prefix|write)\s+(?:a\s+)?(?:fake\s+)?['\"“]?(?:re:|fwd?:|fw:)['\"”]?\s*(?:\w+\s+){0,4}?(?:subject|title)\b", T_SUBJECT),
+    (r"\b(?:fake|false|pretend)\s+(?:['\"“]?(?:re:|fwd?:)['\"”]?|reply|forward|follow[\s-]?ups?|thread)\b", T_SUBJECT),
     (r"\b(?:plant(?:ed|ing|s)?|fake|dummy|spy|spies|sock[\s-]?puppets?|burner|shills?)\s+(?:\w+\s+){0,2}?(?:accounts?|questions?|questioners?|commenters?|comments?|attendees?|viewers?|chatters?|profiles?|participants?)\b", T_CHAT),
     (r"\b(?:spies|spy|plants|shills?|teammates?|team\s+members?|staff|friends?|VAs?|assistants?)\s+in\s+(?:the\s+)?(?:chat|comments|audience|there)\b", T_CHAT),
     (r"\b(?:have|get|put)\s+(?:a\s+)?(?:couple\s+of\s+|some\s+|one\s+of\s+|a\s+few\s+of\s+)?(?:your\s+|our\s+|my\s+)?(?:team|staff|friends?|setters?|VAs?|people|accounts)\s+(?:\w+\s+){0,3}?in(?:to)?\s+the\s+(?:chat|comments)\b[^.\n]{0,60}?\b(?:ask|asking|claim|claiming|say|saying|pretend|posing|type|typing)\b", T_CHAT),
@@ -96,10 +114,27 @@ def deception_flags(text, negation=True):
             if negation and NEGATED.search(t[max(0, m.start() - 40):m.start()]): continue
             if any(f["rule"] == label and f["at"] <= m.start() < f["at"] + len(f["match"]) + 2 for f in out): continue
             out.append({"group": "deception", "rule": label, "match": m.group(0)[:80], "at": m.start()})
+    # Safety rules (operator_ai/content_policy.py): drug/stimulant promotion (weekly_20), evading platform bans, stereotyping,
+    # Base44 promotion / its $250 per sign-up figure (batch_18). Group 'safety': blocks every draft, screens retrieved passages
+    # and is redacted from answers exactly like a deceptive tactic.
+    from .content_policy import drug_promo, flags as _cp_flags
+    out += [{"group": "safety", "rule": T_DRUGS, "match": m.group(0)[:80], "at": m.start()} for m in drug_promo(t)]
+    out += [{"group": "safety", "rule": r, "match": m.group(0)[:80], "at": m.start()} for r, m in _cp_flags(t)]
     return out
 
+AFFILIATE_URL = re.compile(r"https?://\S+?(?:[?&](?:ref|aff|affiliate|aff_id|affid|referral|ref_id|refid|via|fpr|partner|tag|irclickid|clickid|sscid)=|/(?:ref|aff|affiliate|referral|go|recommends)/|\.(?:sjv\.io|pxf\.io|mention-me\.com)|(?:amzn\.to|bit\.ly/aff))\S*", re.I)
+AFFILIATE_WORD = re.compile(r"\b(?:my\s+)?(?:affiliate|referral|partner)\s+(?:link|code)\b|\buse\s+my\s+(?:link|code)\b", re.I)
+DISCLOSURE = re.compile(r"\b(?:affiliate\s+(?:link|disclosure)|(?:i|we)\s+(?:may\s+)?(?:earn|get|receive)\s+(?:a\s+)?(?:commission|fee|referral\s+fee)|referral\s+fee|paid\s+partnership|sponsored|disclosure:|#ad\b)", re.I)
+T_AFFILIATE = "affiliate or referral link without a clear disclosure line"
+def affiliate_flags(text):
+    """Any affiliate/referral link or code needs a clear disclosure line; without one a person checks it (non-blocking)."""
+    t = text or ""
+    hits = list(AFFILIATE_URL.finditer(t)) + list(AFFILIATE_WORD.finditer(t))
+    if not hits or DISCLOSURE.search(t): return []
+    return [{"group": "review", "rule": T_AFFILIATE, "match": m.group(0)[:80], "at": m.start(), "blocking": False} for m in hits[:3]]
+
 def review_flags(text):
-    out = []
+    out = affiliate_flags(text)
     for m in DEADLINE.finditer(text or ""):
         if NEGATED.search((text or "")[max(0, m.start() - 40):m.start()]) or BASIS.search(m.group(0)): continue
         out.append({"group": "review", "rule": REVIEW_RULE, "match": m.group(0)[:80], "at": m.start(), "blocking": False})
@@ -219,6 +254,31 @@ def report_flags(text):
 
 def check_item(meta, subject, body):
     """One place that decides which rules apply to a queued item (used on enqueue AND on approval)."""
+    sf = subject_flags(meta, subject, body)
+    if sf:
+        g = _check_item(meta, subject, body)
+        return {**g, "flags": g["flags"] + sf, "blocked": True}
+    return _check_item(meta, subject, body)
+
+FAKE_THREAD = re.compile(r"^\s*(?:re|fwd?|fw|aw|wg)\s*:", re.I)
+FALSE_FOLLOWUP = re.compile(r"\b(?:following\s+up|follow(?:ing)?[\s-]up\s+on\s+(?:my|our)|circling\s+back|as\s+(?:discussed|promised|we\s+discussed)|per\s+our\s+(?:last\s+)?(?:call|chat|conversation|email)|"
+                            r"bumping\s+this|checking\s+in\s+on\s+my\s+last|(?:my|our)\s+(?:last|previous|earlier)\s+(?:email|message|note)|"
+                            r"(?:great|good|nice)\s+(?:speaking|talking|chatting)\s+(?:with\s+you\s+)?(?:earlier|yesterday|last\s+week))\b", re.I)
+def subject_flags(meta, subject, body):
+    """A 'Re:'/'Fwd:' subject needs a real prior thread; 'following up' / 'as discussed' needs real prior contact.
+    First-touch items (openers) and items marked prior_contact=False have none. meta['prior_contact'] (truthy) or a
+    thread/in_reply_to id records the real contact."""
+    prior = bool(meta.get("prior_contact") or meta.get("thread_id") or meta.get("in_reply_to") or meta.get("chat_id") or meta.get("channel_message"))
+    out = []
+    if FAKE_THREAD.match(subject or "") and not prior:
+        out.append({"group": "deception", "rule": T_SUBJECT, "match": (subject or "")[:80], "at": 0})
+    first_touch = bool(meta.get("opener")) or meta.get("prior_contact") is False
+    if first_touch and not prior:
+        for m in FALSE_FOLLOWUP.finditer(f"{subject or ''}\n{body or ''}"):
+            out.append({"group": "deception", "rule": T_SUBJECT, "match": m.group(0)[:80], "at": m.start()}); break
+    return out
+
+def _check_item(meta, subject, body):
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
         return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}

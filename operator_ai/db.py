@@ -42,6 +42,7 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     subject, body = scrub(subject or ""), scrub(body or "")
     meta = dict(meta or {}); meta.setdefault("prospect_facing", is_prospect_facing(agent, kind)); meta.setdefault("opener", is_opener(agent, kind))
     meta.setdefault("report", (kind or "").lower() == "client report")
+    if "reply" in (kind or "").lower(): meta.setdefault("prior_contact", "reply to an inbound message")   # a reply has a real thread
     g = check_item(meta, subject, body); meta["guardrail"] = g
     status = "blocked_guardrail" if g["blocked"] else "pending"
     qid = x("INSERT INTO queue(run_id,agent,kind,channel,recipient,subject,body,meta,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",

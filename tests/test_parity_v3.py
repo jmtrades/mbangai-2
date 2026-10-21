@@ -167,6 +167,11 @@ def test_voice_note_to_cited_deck_feeds_chain_and_canva_brief(monkeypatch):
             "So the next step is to book a call using the link below and we'll map it out together.")
     assert o.post("/api/deck/from-voice-note", json={"transcript": "too short"}).status_code == 400
     d = o.post("/api/deck/from-voice-note", json={"transcript": note, "title": "Workshop idea"}).json()
+    x = o.post("/api/deck/export.pptx", json={"outline": d})                              # real .pptx built locally, citations in the notes
+    assert x.status_code == 200 and x.content[:2] == b"PK" and "Workshop-idea.pptx" in x.headers["content-disposition"]
+    from pptx import Presentation
+    prs = Presentation(io.BytesIO(x.content)); assert len(prs.slides) >= len(d["slides"]) + 1
+    assert "note L" in prs.slides[1].notes_slide.notes_text_frame.text
     assert d["slides"] and all(b["cite"].startswith("note L") for s in d["slides"] for b in s["bullets"])
     assert any(s.get("library") for s in d["slides"]) and "5. The offer" in d["segments_missing"]
     assert d["canva_brief"].startswith("CANVA DESIGN BRIEF") and "nothing is created in Canva" in d["canva_brief"]

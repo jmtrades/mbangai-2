@@ -82,6 +82,7 @@ class Index:
             c = self.chunks[i]
             if kinds and c.kind not in kinds: continue
             if doc_ids and c.doc_id not in doc_ids: continue
+            if content_policy.blocked_chunk(c): continue
             if c.quality == "garbled": s *= 0.6  # garbled transcripts are down-weighted, not hidden
             s *= source_weight(c)
             res.append(dict(score=round(s, 3), coverage=round(len(matched[i]) / uq, 2), chunk=c))
@@ -106,11 +107,12 @@ def _signature():
     import hashlib, os
     docs = corpus.list_documents()
     if all(d.get("corpus") in ("course", "sops") for d in docs): return None
-    h = hashlib.sha1(str(config.KB_THIRD_PARTY_PUBLIC).encode())
+    h = hashlib.sha1(str(config.KB_THIRD_PARTY_PUBLIC).encode()); h.update(content_policy.version().encode())   # policy change -> rebuild
     for d in docs:
         st = os.stat(d["path"]); h.update(f"{d['doc_id']}|{st.st_size}|{int(st.st_mtime)}".encode())
     return h.hexdigest()[:12]
 
+from . import content_policy
 def get_index(rebuild=False):
     global _INDEX
     sig = signature()

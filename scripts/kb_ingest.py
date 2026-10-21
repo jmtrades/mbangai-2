@@ -11,6 +11,7 @@ Stops the whole run on any sign of a block (HTTP 429, bot check, 403). It never 
 Usage: PYTHONPATH=. .venv/bin/python scripts/kb_ingest.py <corpus_id> [--limit N] [--sleep S]"""
 import argparse, html, json, re, subprocess, sys, tempfile, time, urllib.request
 from pathlib import Path
+from operator_ai import throttle
 from operator_ai import config, kb_sources
 
 YTDLP = "/home/box/.local/bin/yt-dlp"
@@ -128,6 +129,7 @@ def ingest_blog(cid, limit, sleep):
     log(f"{cid}: {len(urls)} pages not yet ingested; taking {min(limit, len(urls))}; crawl-delay {sleep}s")
     d = Path(config.KB_DIR) / cid; d.mkdir(parents=True, exist_ok=True); n_ok = 0
     for u in urls[:limit]:
+        throttle.wait()
         did, kind = blog_id(u), doc_kind(u)
         h = _get(u); t = re.search(r"<title>(.*?)</title>", h, re.S)
         lines = article_text(h, kind); words = sum(len(l.split()) for l in lines)
@@ -160,6 +162,7 @@ def ingest_podcast(cid, limit, sleep):
         if gid and gid not in have: todo.append((gid, it))
     log(f"{cid}: {len(todo)} episodes not yet ingested (of {len(items)}); taking {min(limit, len(todo))}")
     for gid, it in todo[:limit]:
+        throttle.wait()
         tt = html.unescape(_cdata((re.search(r"<title>(.*?)</title>", it, re.S) or [None, ""])[1])).strip()
         link = _cdata((re.search(r"<link>(.*?)</link>", it, re.S) or [None, ""])[1]).strip()
         pub = _cdata((re.search(r"<pubDate>(.*?)</pubDate>", it, re.S) or [None, ""])[1]).strip()
@@ -181,7 +184,7 @@ def ingest_podcast(cid, limit, sleep):
     return n_ok
 
 # Free public texts from the 20 Oct 1-1 study list, each from the rights holder's own free site (robots.txt crawl-delay respected).
-READING = [dict(id=f"boron-{i:02d}", url=f"https://thegaryhalbertletter.com/Boron/BoronLetterCh{i}.htm", author="Gary Halbert",
+READING = [dict(id=f"boron-{i:02d}", url=f"https://thegaryhalbertletter.com/Boron/" + (f"BoronLetterCh{i}.htm" if i <= 3 else f"TChapter{i}.htm"), author="Gary Halbert",
                 title=f"The Boron Letters, chapter {i}", robots="https://thegaryhalbertletter.com/robots.txt") for i in range(1, 26)] + [
     dict(id="copywriter-club-432-webinars", url="https://thecopywriterclub.com/webinars-jason-fladlien/", author="Jason Fladlien",
          title="Copywriter Club podcast #432 (webinars): transcript", robots="https://thecopywriterclub.com/robots.txt")]
@@ -213,6 +216,7 @@ def ingest_reading(cid, limit, sleep):
     todo = [r for r in READING if r["id"] not in have][:limit]
     log(f"{cid}: {len(todo)} texts not yet ingested")
     for r in todo:
+        throttle.wait()
         if r["robots"] not in delays:
             rb = _get_bytes(r["robots"]) or ""; m = re.search(r"Crawl-delay:\s*(\d+)", rb); delays[r["robots"]] = max(sleep, int(m.group(1)) if m else 0)
             time.sleep(delays[r["robots"]])

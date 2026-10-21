@@ -6,3 +6,4 @@ fastembed
 numpy
 pytest
 playwright
+python-pptx

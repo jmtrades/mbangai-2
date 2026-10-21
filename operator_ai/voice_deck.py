@@ -67,3 +67,26 @@ def canva_brief(outline, brand="the programme"):
         if s.get("library"): L.append(f"  Library support: {s["library"].get("title")}, lines {s["library"].get("lines")}" + (f" at {s['library'].get('at')}" if s["library"].get("at") else "") + "")
     if outline["segments_missing"]: L += ["", "Needs content before design: " + "; ".join(outline["segments_missing"])]
     return "\n".join(L)
+
+def to_pptx(outline):
+    """The cited outline as a real .pptx (made locally with python-pptx): one title slide, one slide per outline slide, citations
+    and library evidence in the speaker notes, a final 'gaps' slide. Plain layout (no brand assets); styling happens in Canva."""
+    import io
+    from pptx import Presentation
+    from pptx.util import Pt
+    prs = Presentation()
+    s0 = prs.slides.add_slide(prs.slide_layouts[0]); s0.shapes.title.text = outline.get("title") or "Voice note"
+    s0.placeholders[1].text = "Draft outline from a voice note (DEMO). Every bullet is cited to its line in the note."
+    for sl in outline.get("slides", []):
+        s = prs.slides.add_slide(prs.slide_layouts[1]); s.shapes.title.text = sl.get("title") or sl.get("segment", "")
+        tf = s.placeholders[1].text_frame; tf.clear()
+        for i, b in enumerate(sl.get("bullets", [])):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); p.text = b["text"]; p.font.size = Pt(18)
+        lib = sl.get("library") or {}
+        notes = [f"Segment: {sl.get('segment')}"] + [f"- {b['cite']}: {b['text']}" for b in sl.get("bullets", [])]
+        if lib: notes.append(f"Library support: {lib.get('title')} ({lib.get('file')}, {lib.get('lines') or lib.get('at') or ''}) [{lib.get('licence') or ''}]")
+        s.notes_slide.notes_text_frame.text = "\n".join(notes)
+    if outline.get("segments_missing"):
+        g = prs.slides.add_slide(prs.slide_layouts[1]); g.shapes.title.text = "Still to fill"
+        g.placeholders[1].text = "\n".join(outline["segments_missing"])
+    buf = io.BytesIO(); prs.save(buf); return buf.getvalue()

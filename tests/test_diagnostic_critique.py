@@ -141,6 +141,7 @@ def test_mbang_all_pending_never_live(tmp_path, monkeypatch):
     monkeypatch.setenv("OPERATOR_MBANG_ALL_DIR", str(src)); monkeypatch.setenv("OPERATOR_RULEBOOK", str(rb))
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import kb_ingest_mbang_all as M; importlib.reload(M)
+    monkeypatch.setattr(M, "KAJABI_SUMMARY", tmp_path / "no_summary.md")   # the Kajabi final summary is tested in test_content_policy
     s = M.run(); assert s["live_docs"] == 3 and s["held_docs"] == 2
     assert M.run()["unchanged"] == 5 and M.run()["new"] == 0                 # idempotent
     notes = {r["id"]: r for r in kb_sources.read_manifest("owner_notes")}

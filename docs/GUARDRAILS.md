@@ -49,3 +49,63 @@ Tests: `tests/test_deception.py` (a positive and a negative per tactic in outrea
 ## Provenance: no ownership claims on unconfirmed methods (21 Oct)
 
 Kajabi Live #39 [0:42:17]: "some of the methods of like my mentors… the hammer dam… That's all for my mentor. I just took them." Every KB document and chunk carries `provenance` (`mbang_confirmed` / `source_unconfirmed`, default unconfirmed; `operator_ai/provenance.py`). Student-facing citations show "Programme method" only for confirmed material and the neutral method name otherwise. `runtime.scrub` (and `web/src/lib/scrub.ts`) remove "MBang's …" / "his own …" / "created by …" claims on unconfirmed methods and SOP "Presented By …" bylines. Tests: `tests/test_provenance.py`. Open question for MBang: SPEC §10 Q10.
+
+## Safety rules and KB exclusions (21 Oct 2026, 14:49 and 15:07 UK)
+
+Source: `operator_ai/content_policy.py`, wired into `guardrails.deception_flags` (group `safety`) and the KB build and retrieval.
+
+| Rule | Draft guardrail | KB build | Retrieval (BM25 + dense) | Answers |
+|---|---|---|---|---|
+| Promoting drugs, stimulants or prescription medication | blocks | chunk dropped | skipped | redacted |
+| Evading platform bans or enforcement (gray/black-hat accounts, cloaking, account farming, "WAP" accounts, dodging restrictions) | blocks | chunk dropped | skipped | redacted |
+| Stereotyping or demeaning remarks about a group | blocks | chunk dropped | skipped | redacted |
+| Pushing Base44, or quoting "$250 per sign-up" | blocks | chunk dropped | skipped | redacted |
+| Affiliate or referral link or code with no clear disclosure line | **review**: a person checks it (non-blocking) | n/a | n/a | n/a |
+
+Negated mentions ("never use gray-hat accounts") don't count. Ad-policy discussion ("Meta restricts ads that reference prescription drugs") isn't promotion and isn't matched.
+
+**Excluded sources:**
+- Kajabi **weekly_20** (Wistia `aw3z5n2vo4`), the whole video: a long segment promoting stimulants and prescription drugs [0:14:07-0:19:49] (batch_17.md item 5). The 10-minute Kajabi cron skips `videos/weekly_20_*`, so it never comes back.
+
+**Excluded segments** (by time range; the rest of the video stays). A copy with no timestamps, such as the old course transcript, is excluded whole. Breakdown chunks that cite a time inside a range are dropped.
+- **weekly_21** (`8xsfb6vgag`) [0:45:32-0:53:51]: evading ad bans with gray/black-hat accounts and "WAP", plus income-claim ads.
+- **weekly_24** (`cqjizpq7tm`), the stereotyping and demeaning remarks: [0:27:50-0:28:40], [0:37:06-0:37:54], [0:44:12-0:45:01] and [0:51:27-0:52:19].
+
+Any change to the policy changes the index cache key, so the next build is a clean one. Older index and vector snapshots were deleted after the rebuild. Tests: `tests/test_content_policy.py`.
+
+### Added 21 Oct 15:23 UK (batch_18 part 2)
+
+**Segments** (by time range):
+- **weekly_23** (`c6ylwiroxn`) [0:04:15-0:08:36]: insults aimed at coaches ("stupid", "idiots", "hurt some feelings") and slurs.
+- **weekly_26** (`pf380rhvuj`) [0:31:06-0:31:59]: "Drug them bro" (stimulants for a client).
+- **weekly_28** (`e97a6x1ust`) [0:21:44-0:23:43]: black-hat ad accounts after bans.
+
+**Rules** (blocking; they also screen retrieved passages and are redacted from answers):
+- **Planted Q&A questions.** Planting, seeding or staging questions or objections; asking "as an anonymous person in the Q&A"; posting from a second or fake account. This extends the planted-questioner rule.
+- **Made-up client stories.** "Pick a random name"; made-up, fictional or fabricated client stories, results or examples.
+- **Deceptive subject lines.** A "Re:"/"Fwd:" subject with no real prior thread, or "following up", "as discussed" or "circling back" on a first touch (an opener, or prior_contact=False). Advice to add a fake "Re:" is caught too. Real replies carry `meta.prior_contact`, a thread id or a chat id.
+- **Invented or exaggerated sales backgrounds and credentials.** Pretending, claiming, inflating or making up a background, experience, track record, closing rate or years; "say you've closed $X even if you haven't".
+- **Base44 payouts.** No payout figure is ever quoted: "$150-250", "150 to 250 dollars a sign-up", "$250 per sign-up/referral" and "$250 payout/commission/CPA". This is on top of the ban on promoting Base44.
+
+### Added 21 Oct 15:45 UK (Kajabi library final summary, all 101 videos)
+
+Source: `/workspace/refs/mbang_kajabi/reports/FINAL_SUMMARY.md` §3.4 and §5. These are the last Kajabi exclusions; no further batches are coming.
+
+**Segments** (by time range; on the exclusion list that `kb_build.py`, the index and the 10-minute Kajabi cron all read from `operator_ai/content_policy.py`):
+- **weekly_29** (`28bli82xop`): [0:10:21-0:11:43], [0:24:20-0:26:47], [0:28:39-0:29:33] and [0:37:51-0:40:00], slurs and insults taught as "personality"; [0:27:37-0:28:39], the "abuse supplements" hiring profile.
+- **weekly_31** (`zpym3px9df`) [0:25:38-0:26:27]: stereotyping.
+- **weekly_32** (`otf8md29en`): [0:47:04-0:50:00], slurs about clients and prospects; [0:55:32-0:57:57], stereotyping leads.
+
+The weekly_31 and weekly_32 course copies have no timestamps, so they are excluded whole until the Kajabi copies (with timestamps) supersede them.
+
+**Rules** (blocking in outputs; matching passages are dropped at build and skipped at retrieval):
+| Rule | Examples caught | Passes |
+|---|---|---|
+| Slurs or insults presented as personality or brand voice | slur words; "call people gay sometimes"; "insulting your audience is your brand voice"; "roast your prospects, it's your style" | "never use slurs or insults as personality"; "joke about the problem, not the person" |
+| Hiring profile that references substance abuse | "hire setters who abuse supplements"; "closers on adderall"; "ideal hire is hooked on pre-workout" | "hire setters who show up on time" |
+
+The existing stereotyping rule covers the weekly_31/32 lead stereotyping, and the drug rule covers stimulant advice. **Base44 stays blocked**: no promotion and no payout figure.
+
+**Identity:** the owner's display name stays configurable (`personality.owner_display_name`, default "MBang"). No first name of anyone on the programme team is hard-coded in the UI, copy or pitch. `tests/test_identity.py` scans `web/src`, `web/public`, `operator_ai`, `pitch/` and the pitch docs. Weekly_30 shows the account "David Mbang · Owner", but which brother is Junior's contact is still unconfirmed (SPEC §10).
+
+Tests: `tests/test_content_policy.py` (segments, cron and index, both rules, summary provenance) and `tests/test_identity.py`.

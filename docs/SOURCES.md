@@ -29,7 +29,8 @@ Note: some "owner" SOPs are other authors' work bundled in MBang's portal (Hayne
 | Jason Fladlien | The Jason Fladlien Show (podcast) | https://podcasts.apple.com/us/podcast/the-jason-fladlien-show/id1649795547 (RSS https://anchor.fm/s/b397ec54/podcast/rss) | 211 episodes (audio; show notes ~100-170 words each) | `ref_webinars_podcast`: show notes for all episodes; **117 local transcripts** (faster-whisper on the box, timestamped) as of 14:40 UK. The job is still running, `scripts/kb_podcast_job.sh` resumable |
 | Jason Fladlien | Interview: "How to Create the Perfect Webinar" (JT Fox) | https://www.youtube.com/watch?v=DQkQ_hoV0xQ | 1 | 0 |
 | Jason Fladlien | Interview: One to Many author interview (2000 Books) | https://www.youtube.com/watch?v=bTcpQ-bgRrc | 1 (63 min) | 0 |
-| Jason Fladlien | Copywriter Club podcast #432 (full transcript on page) | https://thecopywriterclub.com/webinars-jason-fladlien/ | 1 | 0 |
+| Jason Fladlien | Copywriter Club podcast #432 (full transcript on page) | https://thecopywriterclub.com/webinars-jason-fladlien/ | 1 | **1** (`ref_reading`, 10,870 words, crawl-delay 10 s) |
+| Gary Halbert (1-1 study list) | *The Boron Letters*, all 25 chapters, free on the rights holder's own site ("All Rights Reserved": licence_pending) | https://thegaryhalbertletter.com/Boron/BoronLetterCh1.htm (ch. 4-25: `/Boron/TChapterN.htm`) | 25 | **25** (`ref_reading`, ~32,400 words, crawl-delay 10 s) |
 | Jason Fladlien | "Webinar GOAT" interview | https://www.youtube.com/watch?v=_2xqFkVF078 | 1 | 0 |
 | Jason Fladlien | Own site + Rapid Crush (webinar framework overview) | https://jasonfladlien.com/ , https://rapidcrush.com/ | a few pages | 0 |
 | Jeremy Haynes | YouTube @JeremyHaynesTraining | https://www.youtube.com/@JeremyHaynesTraining/videos | 267 videos, ~170 h | **0**: YouTube bot-check block hit before this channel's turn (see below) |
@@ -78,3 +79,9 @@ MBang is the customer, so for his paid material ask him for exports. Don't buy i
 - **YouTube is still blocked.** `data/kb/BLOCKED` was hit again at 13:15 UK, and there has been no bypass attempt (no cookies, proxies or retries). The Haynes and remaining Fladlien videos are still 0 and listed as blocked.
 - **1-1 resources** that weren't free: *One to Many* ($9.99 Kindle) and *G.O.A.T. Webinars* ($1,497) are **needs purchase** (no spend). Not ingested.
 - The bought-followers warning from the 1-1 ([9:25]) is now a guardrail rule. The owner's SOP library and "thinking time" stay **source_unconfirmed**.
+
+## Status update, 21 Oct 2026, 15:20 UK
+
+- **Reading lane done:** 26 of 26 texts (43,292 words) in `ref_reading`: the Boron Letters, all 25 chapters, plus the Copywriter Club Fladlien transcript. They're live with the licence_pending label.
+- **Exclusions:** Kajabi weekly_20 is out in full. Segments of weekly_21 and weekly_24 are cut by timestamp (docs/GUARDRAILS.md). The same rules drop drug promotion, ban-evasion, stereotyping and Base44/$250-per-sign-up passages from every source.
+- **Throttled jobs:** every ingest, embedding, transcription and screenshot job now runs under nice 15 with ionice idle and 2 threads (`scripts/throttle.sh`, `operator_ai/throttle.py`). They wait while free memory is under 2 GB or the load is over 12. The podcast batch size is now 4.

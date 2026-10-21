@@ -17,7 +17,7 @@ ones are re-emitted as <id>.<hash8>.txt (+ .times.json), so a promoted snapshot 
 Usage: PYTHONPATH=. .venv/bin/python scripts/kb_ingest_kajabi.py [--dry-run]"""
 import argparse, csv, hashlib, json, os, re, time
 from pathlib import Path
-from operator_ai import config, kb_sources
+from operator_ai import config, kb_sources, content_policy
 
 SRC = Path(os.environ.get("OPERATOR_KAJABI_DIR", "/workspace/refs/mbang_kajabi"))
 OUT = lambda: Path(config.KB_DIR) / "kajabi"
@@ -103,6 +103,7 @@ def discover():
     if vdir.exists():
         for d in sorted(x for x in vdir.iterdir() if x.is_dir()):
             if not video_done(d, stmap): continue
+            if content_policy.is_excluded(path=str(d)): continue   # e.g. weekly_20 (operator_ai/content_policy.py): never ingested
             tr, bd = d / "transcript.md", d / "breakdown.md"
             if tr.exists(): yield "video", str(tr.relative_to(SRC)), tr, [bd] if bd.exists() else [], d
             if bd.exists(): yield "breakdown", str(bd.relative_to(SRC)), bd, [tr] if tr.exists() else [], d
@@ -197,6 +198,8 @@ def run(dry=False):
     found = list(discover())
     # a legacy flat transcript is dropped once the same lesson exists under videos/
     vid_dirs = {f[4].name for f in found if f[4] is not None}
+    for rel in [r for r in state if content_policy.is_excluded(path=r) or content_policy.is_excluded(doc_id=(state[r].get('rec') or {}).get('id', ''), url=(state[r].get('rec') or {}).get('url', ''))]:
+        del state[rel]                                    # purge anything excluded after it was ingested
     for kind, rel, p, deps, vd in found:
         seen.add(rel)
         key = sha(SCHEMA, rel, p.read_bytes(), *[x.read_bytes() for x in deps])
