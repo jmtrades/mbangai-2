@@ -3,13 +3,15 @@
 Every document carries: corpus, source, author, url, licence_status, method_internal, method_label.
   licence_status = owner              -> the programme owner's own material (course, SOPs, his own public videos). Always on.
                  = public_unlicensed  -> third-party public material (free YouTube/blog). OFF unless config.KB_THIRD_PARTY_PUBLIC.
+                 = pending_junior_decision -> held material (e.g. transcripts fetched through a third-party transcript site).
+                                         NEVER live: not snapshotted, not listed, whatever the switch says, until Junior decides.
 Corpus directory names, doc ids and student-facing titles are neutral on purpose: no third-party names reach students.
 The real author/source is kept in the manifest for internal docs and the owner's view (method_internal)."""
 import json, re
 from pathlib import Path
 from . import config
 
-OWNER, PUBLIC_UNLICENSED = "owner", "public_unlicensed"
+OWNER, PUBLIC_UNLICENSED, PENDING = "owner", "public_unlicensed", "pending_junior_decision"
 
 # corpus id -> registry entry. author/method_internal are INTERNAL fields (owner view + docs only, never student-facing).
 CORPORA = {
@@ -22,6 +24,15 @@ CORPORA = {
     "kajabi": dict(author="MBang", licence_status=OWNER, source="kajabi",
                    method_internal="MBang programme (Kajabi portal)", method_label="Programme method",
                    urls=["https://david-mbang-elemva.mykajabi.com/"]),
+    # /workspace/refs/mbang_all/ (read-only, written by Grok Bot): signed-SOP digest, MGO library digest, course rulebook.
+    # Ingested by scripts/kb_ingest_mbang_all.py. Owner material, live.
+    "owner_notes": dict(author="MBang", licence_status=OWNER, source="notes",
+                        method_internal="MBang programme (signed SOPs, library digest, course rulebook)", method_label="Programme method",
+                        urls=["file:///workspace/refs/mbang_all/"]),
+    # Same folder: 5 YouTube breakdowns + 4 transcripts obtained via a public third-party transcript site. Held, never live.
+    "owner_pending": dict(author="MBang", licence_status=PENDING, source="youtube_transcript_site",
+                          method_internal="MBang YouTube (transcript-site copies; held for Junior's decision)", method_label="Programme method",
+                          urls=["https://www.youtube.com/channel/UClZxqXDyAqwECYhoupV8OjQ/videos"]),
     "ref_ads_funnels": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="youtube",
                             method_internal="Haynes high-ticket ads & funnels method", method_label="High-ticket ads method",
                             urls=["https://www.youtube.com/@JeremyHaynesTraining/videos"]),
@@ -34,6 +45,7 @@ CORPORA = {
 }
 
 def enabled(licence_status, third_party=None):
+    if licence_status == PENDING: return False
     tp = config.KB_THIRD_PARTY_PUBLIC if third_party is None else third_party
     return licence_status == OWNER or (licence_status == PUBLIC_UNLICENSED and tp)
 

@@ -5,9 +5,9 @@ from pathlib import Path
 
 CHROME = shutil.which("google-chrome") or shutil.which("chromium")
 TABS = {"owner": ["Day One", "Command Centre", "Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Ads Ops", "Onboarding", "Accountability", "Weekly Check-in",
-                  "Client Fulfilment", "Approval Queue", "Actions", "Evals", "Settings", "Audit Log"],
-        "setter": ["Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Approval Queue"],
-        "closer": ["Sales Agent", "Approval Queue"], "coach": ["Onboarding", "Accountability", "Client Fulfilment", "Approval Queue"], "student": ["Student Coach", "Weekly Check-in"]}
+                  "Client Fulfilment", "Diagnostic", "Self-Critique", "Approval Queue", "Actions", "Evals", "Settings", "Audit Log"],
+        "setter": ["Student Coach", "Work Reviewer", "Sales Agent", "Webinar Ops", "Self-Critique", "Approval Queue"],
+        "closer": ["Sales Agent", "Approval Queue"], "coach": ["Onboarding", "Accountability", "Client Fulfilment", "Diagnostic", "Self-Critique", "Approval Queue"], "student": ["Student Coach", "Weekly Check-in"]}
 VIEWPORTS = {"desktop": {"width": 1440, "height": 900}, "mobile": {"width": 390, "height": 844}}
 EXTRA_VIEWPORTS = {"loom": {"width": 1280, "height": 720}}   # Loom recording frame (1280x720); opt-in, not part of the default sweep
 SETTLE_JS = "() => !document.querySelector('#main .skel') || document.querySelector('#main .err')"

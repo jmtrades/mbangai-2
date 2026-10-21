@@ -114,6 +114,44 @@ def api_onb(p: dict = Body(...), u=Depends(R("onboarding"))):
 def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, p.get("limit"))}
 @app.post("/api/fulfilment")
 def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))): return {"run_id": launch(fulfilment.run, p)}
+# ---- diagnostic engine + self-critique (SPEC_MBANG_v2 M2/M3): deterministic, zero AI calls ----
+def _with_paths(o):
+    """Add a servable path to every benchmark/rule citation whose file is a live corpus document (so the UI can open the line)."""
+    from . import diagnostic
+    allowed = {d["path"] for d in corpus.list_documents()}
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("file") and x.get("line") and "quote" in x:
+                p = str(diagnostic._src(x["file"]))
+                if p in allowed: x["path"] = p
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+        return x
+    return walk(o)
+@app.get("/api/diagnostic/demo")
+def diag_demo(u=Depends(R("diagnostic"))):
+    from . import diagnostic
+    return diagnostic.DEMO_INPUT
+@app.post("/api/diagnostic")
+def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
+    from . import diagnostic
+    if not any(isinstance(p.get(k), dict) and p.get(k) for k in ("outbound", "webinar", "ads")):
+        raise HTTPException(400, "Send at least one of outbound / webinar / ads with numbers")
+    out = diagnostic.diagnose(p)
+    db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
+    return _with_paths(out)
+@app.post("/api/critique")
+def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
+    from . import critique
+    text = (p.get("text") or "").strip()
+    if len(text) < 10: raise HTTPException(400, "Paste the draft (10+ characters)")
+    cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
+    budget = int(settings.get("critique_token_budget", 0))   # 0 = no AI budget approved: rewrite slots stay inactive
+    out = critique.run(text, p.get("kind", "auto"), rewriter=None, max_rewrites=cap, token_budget=budget)
+    if out["status"] == "needs_human":
+        db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
+    return _with_paths(out)
 @app.post("/api/ads/run")
 def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
 @app.get("/api/ads/account")

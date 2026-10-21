@@ -41,7 +41,7 @@ def tokens(text, expand=False):
 # Source weights (SPEC_MBANG_v2.md 3.5). MBang's Kajabi library is his paid core method: top weight, above his YouTube and the
 # older course transcripts of the same lessons. Third-party public material (only live when the licence switch is on) ranks
 # below every owner source, so it supplements and never outranks MBang's own method.
-CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "course": 1.0, "sops": 1.0,
+CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "owner_notes": 1.1, "course": 1.0, "sops": 1.0,
                  "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85}
 def source_weight(c):
     w = CORPUS_WEIGHT.get(getattr(c, "corpus", "course"), 1.0)

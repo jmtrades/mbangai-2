@@ -1,5 +1,6 @@
 """Load the course corpus (read-only) and chunk it with stable ids + line ranges for citations."""
 import json, re
+from pathlib import Path
 from dataclasses import dataclass, asdict
 from . import config, kb_sources
 
@@ -52,8 +53,13 @@ def list_documents(include_kb=True, third_party=None):
 META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal")
 def _owner_meta(corpus, source, path):
     """The programme's own course material: licence_status=owner (Junior's paid access; SOPs/INDEX.md say 'not for resale')."""
+    signed = Path(path).name in SIGNED_BY_OWNER
     return dict(corpus=corpus, source=source, author="programme owner", url="file://" + path, licence_status=kb_sources.OWNER,
-                method_label="Programme method", method_internal="Programme course + SOPs")
+                method_label="Programme method", authorship="signed" if signed else ("library" if source != "course-video" else "course"),
+                method_internal="Programme owner's signed SOP" if signed else ("Programme SOP library (not his own words)" if source != "course-video" else "Programme course + SOPs"))
+# The 4 SOPs signed by MBang (refs/mbang_all/sops_by_mbang.md authorship check). The rest of the library is tagged "library".
+SIGNED_BY_OWNER = {"cold_video_pitch.txt", "show_rate_sales_guide.txt", "mastering_vsls.txt",
+                   "5_Point_Client_Retention_Star_-_Standard_Operating_Procedure_1_.txt"}
 
 def _clean(line):
     return re.sub(r"\s+", " ", line).strip()

@@ -20,6 +20,8 @@ Junior's bar (21 Oct): be dramatically better than the competitor. The competito
 | `sops` | 29 SOPs + 4 course PDFs | MBang programme (some docs are Haynes SOPs and book digests bundled in his portal) | owner | yes | 1.0 (×1.15 SOP) |
 | `kajabi` | **MBang's full Kajabi library: 102 lessons / 101 videos (~60-80 h)**, per-video breakdowns, learnings, SOPs, assets | MBang | owner (only for MBang: "not for resale") | yes | **1.35, the top weight** |
 | `owner_public` | MBang's YouTube (55 videos, ~39 h) | MBang | owner | yes | 1.1 |
+| `owner_notes` | From `/workspace/refs/mbang_all/` (read-only): digest of his 4 **signed** SOPs + the 243-rule course rulebook | MBang | owner | yes | 1.1 |
+| `owner_pending` | Same folder: 5 YouTube breakdowns + 4 transcripts fetched through a public third-party transcript site | MBang | **pending_junior_decision** | **never** (not snapshotted, not listed, even with the switch on) | n/a |
 | `ref_webinars` | Fladlien public YouTube + talks/interviews | Jason Fladlien | public_unlicensed | **no** (switch) | 0.85 |
 | `ref_ads_funnels` | Haynes YouTube | Jeremy Haynes | public_unlicensed | **no** (switch) | 0.85 |
 | `ref_ads_funnels_web` | Haynes blog (575 posts), glossary, Skills Library | Jeremy Haynes | public_unlicensed | **no** (switch) | 0.85 |
@@ -60,7 +62,7 @@ Junior's bar (21 Oct): be dramatically better than the competitor. The competito
 
 | MBang wants | Today (README status) | Gap |
 |---|---|---|
-| Trained on all his trainings + webinars | 100 lessons + 33 SOPs indexed; Kajabi ingest built (3/101 videos transcribed so far, auto-ingested every 10 min); his YouTube 53/55 ingested | Kajabi transcription is still running (Grok Bot); his live webinar recordings aren't in the library |
+| Trained on all his trainings + webinars | 100 lessons + 33 SOPs indexed; Kajabi ingest built (28/101 videos + 25 breakdowns by 11:00, auto-ingested every 10 min); his YouTube 53/55 ingested | Kajabi transcription is still running (Grok Bot); his live webinar recordings aren't in the library |
 | Every Fladlien book, everything on webinars | 37 public Fladlien videos ingested but switched off; no books | Licence decision + purchase decision (Junior) |
 | Trains students on his behalf | Coach answers with citations; Onboarding builds 30/60/90 plans | No curriculum progression, quizzes or "next lesson" tracking per student |
 | Answers questions | Working (eval: hit@10 0.978, citation precision ~0.64-0.73, provisional) | Fresh paid eval needed after the KB grows (xAI spend: Junior) |
@@ -105,8 +107,8 @@ Effort is focused build days for one builder agent, plus Junior's review. "Built
 | 5d | Agentic task execution | built | Runtime, job queue, approval gate, audit | n/a |
 | 6 | **Synthesis layer** (MBang vs Fladlien vs Haynes: pick the best move for the situation, explain why, cite) | to build | Retrieval already weights MBang first; needs a "play card" per method, a conflict table and a chooser that names the situation and the reason | 3 d |
 | 7 | **Full execution chain** (offer → webinar script + slides → reg + thank-you pages → ad angles + creative brief → email/SMS show-up → sales follow-up → outbound openers), end to end for one student, every step behind the approval gate | to build | Individual pieces exist (rows 1-4); no chain runner with hand-offs and one approval timeline | 4 d after rows 1-4 |
-| 8 | **Diagnostic engine** (funnel numbers → single bottleneck → MBang's fix, cited) | partial | Fulfilment does bottleneck-from-metrics vs SOP thresholds; needs the full stage set (sent/open/QC/link/booked/showed/closed, webinar reg/show/close, CPL/CPA), deterministic maths first, AI only for the prescription | 2 d |
-| 9 | **Self-critique pass** (score vs MBang standards rubric, rewrite until pass, max 2 rewrites + token budget, else flag for a human) | partial | Reviewer scores; Fulfilment regenerates hooks under 60 once. Needs a generic loop + budget + "needs human" queue state | 1.5 d (+ xAI spend to tune) |
+| 8 | **Diagnostic engine** (funnel numbers → single bottleneck → MBang's fix, cited) | **built 21 Oct (rules-only)**; AI prescription slot inactive | Fulfilment does bottleneck-from-metrics vs SOP thresholds; needs the full stage set (sent/open/QC/link/booked/showed/closed, webinar reg/show/close, CPL/CPA), deterministic maths first, AI only for the prescription | 2 d |
+| 9 | **Self-critique pass** (score vs MBang standards rubric, rewrite until pass, max 2 rewrites + token budget, else flag for a human) | **built 21 Oct (rules-only scoring)**; rewrite slots inactive until an AI budget | Reviewer scores; Fulfilment regenerates hooks under 60 once. Needs a generic loop + budget + "needs human" queue state | 1.5 d (+ xAI spend to tune) |
 | 10 | **Student coaching mode** (DMs, scripts, profile, content vs Kajabi SOPs, line-level fixes) | partial | Work Reviewer already does line quotes, exact fixes and SOP citations for 6 asset types | 2 d (profile + content rubrics, Kajabi SOP evidence) |
 | 11 | **Feedback loop** (real results re-rank plays; consent; minimum sample; demo never feeds it) | to build | eval_runs + audit exist; no outcome store | 2.5 d design + build; needs a real pilot to mean anything |
 | 12 | Knowledge base (this task) | built | Corpora, metadata, licence switch, Kajabi slot + cron, weights, tests | done |
@@ -142,13 +144,13 @@ Detail on the new layers:
 |---|---|---|---|---|
 | M0 | KB foundation | Corpora + metadata + licence switch + Kajabi slot/cron + weights + tests | **done 21 Oct** | n/a |
 | M1 | Kajabi complete | All 101 videos transcribed (Grok Bot) and auto-ingested; spot-check 10 citations | ~0.5 d mine; transcription time is the long pole | Grok Bot pipeline |
-| M2 | Diagnostic engine | Row 8 + tests (pure maths) | 2 d | n/a |
-| M3 | Self-critique pass | Row 9 with caps + `needs_human` state | 1.5 d | small xAI spend to tune: Junior OK |
+| M2 | Diagnostic engine | Row 8 + tests (pure maths) | **done 21 Oct** (`operator_ai/diagnostic.py`, `/api/diagnostic`, Diagnostic tab) | n/a |
+| M3 | Self-critique pass | Row 9 with caps + `needs_human` state | **done 21 Oct, rules-only** (`operator_ai/critique.py`, `/api/critique`, Self-Critique tab); AI rewrites need a budget | xAI spend to switch rewrites on: Junior OK |
 | M4 | Webinar engine chain | Rows 1a-1f + 3a-3c + 7 for one DEMO student | 6-7 d | M3 |
 | M5 | Coaching mode + synthesis | Rows 10 + 6 (profile/content rubrics from Kajabi SOPs; play cards; owner-only source view) | 5 d | M1 |
 | M6 | UI rebuild (first 4 screens) | §8 order 1-4 on 21st.dev components | 4-5 d | n/a (can run in parallel) |
 | M7 | Eval + QA | Fresh answer eval on the new KB + chain QA + name-leak sweep | 1-2 d | paid eval: Junior OK |
-| **Demo gate** | **Ready to show MBang and set a price** | M1 (≥ 60 lessons in) + M2-M7 | **~20-23 build days ≈ 4-5 weeks** | Junior's OKs on spend |
+| **Demo gate** | **Ready to show MBang and set a price** | M1 (≥ 60 lessons in) + M2-M7 | **~17-19 build days left after M2-M3 (≈ 3.5-4 weeks)** | Junior's OKs on spend |
 | M8 | Outbound engine | Rows 4a-4d with stage tracking | 6 d | after demo |
 | M9 | Calls (voice) | Call-in coach + call review; generic voice, consent before any likeness | 4-6 d + provider cost | Junior's spend + MBang's consent |
 | M10 | Feedback loop | Row 11 | 2.5 d + a real pilot | real students, consent |
@@ -177,7 +179,67 @@ Constraint: today's UI is one static `index.html` with vanilla JS. 21st componen
 
 At 2 free retrievals a day, the first four screens need about 8-10 component pulls, so 4-5 days of quota or a paid 21st plan (Junior's spend decision). Pitch visuals and creatives go through Canva, not 21st.
 
-## 9. Not done / open decisions for Junior
+## 9. Built 21 Oct: diagnostic engine (M2) and self-critique (M3), zero AI
+
+**Diagnostic engine** (`operator_ai/diagnostic.py`, `POST /api/diagnostic`, `GET /api/diagnostic/demo`, "Diagnostic" tab for owner and coach).
+- Input: outbound counts (sent, opened, quality conversation, link sent, booked, showed, closed; channel cold or warm), webinar counts (page visitors, registrations, attendees, sales) and ad numbers (impressions, clicks, spend, leads, booked calls, purchases, cash collected, optional own CPL/CPA targets).
+- Maths: each stage rate is compared with a benchmark from his own material. Every benchmark carries file + line + a verbatim quote, and a test checks each quote is really on that line.
+
+| Stage | Benchmark | Source (owner material) |
+|---|---|---|
+| Booked → showed | ≥65% (no-show above 35% unacceptable, 30% ok, ≤20% good) | If This Then That SOP L102; Bottleneck Analysis lesson L136 ("you should have almost 60%") |
+| Showed → closed | ≥20% (healthy 20-35%) | Messaging Mastery lesson L421-423; warm intros 20-40% (Cuban Link SOP L96) |
+| Opened → quality conversation | warm intros only: ≥40% (40-70%) | Cuban Link SOP L94 |
+| Link sent → booked | warm intros only: ≥20% (source measures Loom → call booked) | Cuban Link SOP L95 |
+| Registration page opt-in | ≥30% (30-50%) | Mastering Webinars SOP L66 |
+| Attended → sale (webinar) | ≥5% (5-7%) | Webinar Breakdown lesson L331 |
+| CTR | ≥2%, but profitable ads under 2% are left alone | If This Then That SOP L31, L49 |
+| Sent → opened; QC → link sent; cold reply and booking rates; webinar show rate; CPL; CPA | **no MBang benchmark** (webinar show: a ~12% case is shown as a reference, not a target; CPL/CPA: "judge against your own historical cost per result") | Thunderdome SOP L75; Ad Scaling SOP L109 |
+| Cash per booked call ÷ cost per booked call | ≥3x: scale; <3x: optimise while scaling | Ad Scaling SOP L342-345 |
+
+- Bottleneck: the benchmarked stage furthest below its minimum (largest uplift factor), with at least 20 events (our minimum, not his); a tie goes to the stage nearer the money. It shows extra closes at the minimum using straight-line maths.
+- Fix: a rules-only paraphrase of the cited SOP lines (always there, zero AI), plus passages retrieved live from the owner corpus (Kajabi weighted first). The AI-written prescription is a slot reported `inactive` (no AI budget).
+- DEMO inputs are labelled "DEMO numbers (fictional)" in the API and the view.
+
+**Self-critique pass** (`operator_ai/critique.py`, `POST /api/critique`, "Self-Critique" tab for owner, coach and setter).
+- Rubrics: DM opener, follow-up, cold video pitch script, VSL script, show-up sequence, generic.
+  - Rules come from his **signed** SOPs first: the Show Rate guide's selfish-follow-up list (L350-354), "earn the call with value first" (L357) and the micro-yes before a link (L436); Cold Video Pitch (opening on their business L125, one strategy L134, CPR L150, objections L173, call CTA L205); Mastering VSLs (all 9 steps L22-92, no fake value stack L54).
+  - Also used: the If This Then That show-up steps and the course rulebook. House rules are labelled "house rule".
+- Guardrails: the existing queue guardrails block (pricing/fee words, claims, $ rule with the "$50k-$100k a month" range for prospect-facing kinds), plus banned names (Haynes, Fladlien, Devin, Jeremy AI, MBang).
+- Pass means no blocking flag and a score of at least 80.
+- Rewrite loop: cap 2 (hard; settings can only lower it), with a token budget (`critique_token_budget`, default 0). With budget 0 the slot is inactive, so a failing draft returns `needs_human` and writes an audit entry (`critique_needs_human`) listing the failing rules. Tests cover the cap, the budget stop and a successful rewrite using a fake rewriter (no AI).
+- Conflict found while building: his signed VSL SOP says "state the price upfront" (L52), but our guardrail bans pricing words in anything we produce. The guardrail wins; the rule is shown as a 0-point advisory for a human to decide per client funnel.
+
+**What still needs AI spend (Junior's OK):** the AI-written prescription (one call per diagnosis), self-critique rewrites (up to 2 per draft, within the budget), and a judged eval of both. Everything else above runs with zero AI.
+
+## 10. Open questions for MBang
+
+From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students as "check with your coach" rather than resolving them silently.
+
+**Conflicts in his own material**
+
+| Topic | His videos | His SOP library | What we do until he answers |
+|---|---|---|---|
+| Webinar cadence | Weekly, even twice weekly, cold; automate once it hits benchmark | One big monthly webinar beats weekly | Flag both; ask which to teach |
+| Webinar length | Pitch ≥1 h inside a 60-90 min transformation | Entrepreneurs 45-90 min; working-class affluent 2-3 h | Audience-dependent; show both |
+| Follow-up subject line | "following up" (Cold Video Pitch SOP) | Show Rate SOP bans "following up" as selfish | Self-critique fails "following up" (Show Rate wins) |
+| Buying followers | "Buy some followers" (1-1) | Not covered | Never recommended (platform-ToS risk) without his explicit sign-off; the course rulebook already drops it |
+| Anchoring | Anchor on numbers "even if you never done them" | Messaging Mastery: big claims attract low-quality buyers | Not taught (income-claim risk); guardrails block invented results |
+| Price in VSLs | n/a | Mastering VSLs: state the price upfront | Our no-pricing-words guardrail wins; shown as an advisory (§9) |
+| Link in first message, client-result numbers | Cold Video Pitch DM templates | n/a | Not used (no link in a first message; no results we can't prove) |
+
+**Gaps to ask him for**
+1. His list of "at least 20 books".
+2. The Inner Circle profile-optimisation lesson.
+3. His "23 client characteristics" (named, never listed).
+4. The 70-page webinar pre/post SOP.
+5. His webinar → automation conversion benchmark (when to automate). Also missing: a webinar show-rate target, cold-outreach reply/booking benchmarks and a link-sent rate. The diagnostic says "no MBang benchmark" for each today.
+6. The deleted Agency-math and Financial-model sheets (410 Gone).
+7. The remaining ~50 YouTube videos (blocked from the box), or the original files.
+8. Licence: whether he owns or licenses the third-party texts in his library (Haynes SOPs, book digests) for use in a paid product.
+9. Identity: which name to use (David Mbang Elemva / Daniel Joël Mbang / "MBang"), and consent for an AI "in his style".
+
+## 11. Not done / open decisions for Junior
 
 1. Licence: switch on third-party public material for MBang's paid product? (Default OFF.)
 2. Purchases: One to Many ($9.99 Kindle) and GOAT Webinars (~$1,497). Neither has been bought.
@@ -185,3 +247,5 @@ At 2 free retrievals a day, the first four screens need about 8-10 component pul
 4. Voice provider, and MBang's consent for "his style" (and for any voice likeness).
 5. 21st paid plan, or a 2-components-a-day pace.
 6. YouTube blocked the box at 10:14 (bot check). Haynes' YouTube is not ingested. Retry later, or skip it.
+7. `owner_pending`: 5 MBang YouTube breakdowns + 4 transcripts from a third-party transcript site are held. The same 5 videos are already live through YouTube's own captions (yt-dlp, fetched before the block), so holding these loses no content.
+8. The 1-1 call notes (`1to1_call_2026-10-20.md`) are **held, not live**. The handoff says not to make Junior's private coaching call student-facing, which conflicts with "1-1 items go live as owner". Junior decides.
