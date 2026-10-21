@@ -120,7 +120,8 @@ def detect(text):
 
 def guard_failures(text, prospect, client_asset=False):
     g = guardrails.check(text, prospect=prospect, client_asset=client_asset)
-    out = [{"key": "guardrail", "label": f"Guardrail: {f['rule']}", "match": f["match"], "group": f["group"], "blocking": True,
+    out = [{"key": "guardrail" if f["group"] != "review" else "needs_person", "label": f"Guardrail: {f['rule']}" if f["group"] != "review" else f"Check before approving: {f['rule']}",
+            "match": f["match"], "group": f["group"], "blocking": f["group"] != "review",
             "source": {"title": "existing approval-queue guardrails (house rules)"}} for f in g["flags"]]
     for m in BANNED.finditer(text):
         out.append({"key": "banned_name", "label": "Banned name in client-facing copy", "match": m.group(0), "group": "identity", "blocking": True,
@@ -134,13 +135,14 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
     for key, label, w, test, src, fix in rb["rules"]:
         ok = bool(test(text)); total += w; got += w if ok else 0
         results.append({"key": key, "label": label, "weight": w, "pass": ok, "source": (resolve(src) or src) if src.get("file") else src, **({} if ok else {"fix": fix})})
-    blocks = guard_failures(text, rb["prospect"], rb.get("client_asset", False))
+    gf = guard_failures(text, rb["prospect"], rb.get("client_asset", False))
+    blocks = [b for b in gf if b["blocking"]]; review = [b for b in gf if not b["blocking"]]   # review = a person must confirm a deadline/capacity is real
     sc = round(100 * got / total) if total else 100
-    passed = not blocks and sc >= pass_bar
+    passed = not gf and sc >= pass_bar
     from . import coaching  # M5: the line-level layer on top of the whole-asset score
     ck = {v: k for k, v in coaching.CRITIQUE_KIND.items()}.get(kind)
     return {"kind": kind, "label": rb["label"], "score": sc, "pass_bar": pass_bar, "passed": passed, "blocking": blocks,
-            "rules": results, "failing": [r for r in results if not r["pass"]] + blocks,
+            "rules": results, "failing": [r for r in results if not r["pass"]] + blocks + review, "review": review,
             "line_fixes": coaching.line_fixes(text, ck) if ck else None}
 
 def run(text, kind="auto", rewriter=None, max_rewrites=MAX_REWRITES, token_budget=0, pass_bar=PASS_BAR):

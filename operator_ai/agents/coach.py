@@ -1,6 +1,6 @@
 """Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
 import re, time
-from .. import llm, tools
+from .. import llm, tools, guardrails
 from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
@@ -24,6 +24,8 @@ def run(question, history=None, student=None, _started=None):
         for lst, _ in ranked:
             if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
     res = res[:12]
+    res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
+    if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
     ev = tools.evidence_from(res, query=[question] + queries)   # query-focused 900-char window per passage
     from .. import index as _ix
@@ -58,16 +60,21 @@ def run(question, history=None, student=None, _started=None):
             rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
             if rep:   # AI offline: show the last real AI answer to this exact question, clearly labelled as a replay
                 rid, ts, prev = rep
+                prev = dict(prev); prev["citations"], ex2 = guardrails.screen_cites(prev.get("citations")); prev["related"], ex3 = guardrails.screen_cites(prev.get("related"))
+                prev["answer"], red = guardrails.redact_deceptive(prev.get("answer") or "")
+                excluded = excluded + ex2 + ex3
                 r.note(f"AI offline: replaying the AI answer from run #{rid} (same question).")
                 for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
                 when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
-                return r.finish({**{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")},
+                return r.finish({**{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
                                  "replayed": {"run_id": rid, "at": when, "label": f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now"}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
             lines = tools.extractive(question, ev)
             answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
+        answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
+        if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
@@ -87,6 +94,6 @@ def run(question, history=None, student=None, _started=None):
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
     return r.finish({"answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
-                     "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries})
+                     "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded})
 
 def tools_threshold(): return WEAK_SCORE

@@ -2,7 +2,12 @@
 0) Banned outreach phrases from the house style guide (research/haynes_pitch_style.md, RULES 4-5).
 1) Pricing/fee language (owner rule: no setup fees or pricing/fee wording in anything we produce).
 2) Hype/income claims and guarantees.
-3) Impersonation of named people / the course provider's personal name."""
+3) Impersonation of named people / the course provider's personal name.
+4) Deceptive tactics (Junior, 21 Oct 11:57, from the Kajabi Live #26 commentary; see docs/GUARDRAILS.md): planted chat accounts,
+   made-up booking names, false/unverified income claims, blanket guarantees, invented deadlines / fake scarcity, testimonials,
+   clients or results that aren't real. Blocks in EVERY mode (prospect outreach and client assets alike). Truthful deadlines and
+   limited capacity stay allowed but need a stated basis; without one they get a non-blocking 'review' flag for a person.
+   Retrieved passages that teach one of these are excluded, never turned into an instruction (screen_results / screen_cites)."""
 import re
 
 PRICING = [
@@ -23,7 +28,7 @@ CLAIMS = [
     (r"\b(?:our|my)\s+(?:clients?|students?)\s+(?:have\s+)?(?:made|make|earned|earn|generated|added)\b", "unsourced past-result claim"),
     (r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d", "income claim"),
     (r"\b(?:\d+|six|seven)[\s-]?figures?\b", "income claim"),
-    (r"\b(?:only|just)\s+\d+\s+spots?\s+left\b|\blast\s+chance\b", "scarcity pressure"),
+    (r"\blast\s+chance\b", "scarcity pressure"),
 ]
 # From research/haynes_pitch_style.md section 7 RULES 4 and 5 (banned pricing words + weak outreach phrases).
 PRICING += [
@@ -51,6 +56,88 @@ STYLE = [
 NAMES = [(r"\bm\s?bang\b", "course provider personal name"), (r"\bjeremy\s+haynes\b|\bjeremy\s+ai\b", "named third party"),
          (r"\bi\s+am\s+(?:jeremy|david)\b", "impersonation")]
 
+# ---- 4) Deceptive tactics: refused in every mode (source: refs/mbang_kajabi/videos/live_26_*/breakdown.md lines 4, 7, 49-52, 62) ----
+T_CHAT, T_NAMES, T_INCOME, T_GUAR, T_SCARCE, T_PROOF = ("fake chat or audience accounts / planted questioners", "made-up names in booking or sale shout-outs",
+    "false or unverified income claim", "blanket guarantee", "invented deadline or fake scarcity", "testimonial, client or result that isn't real")
+DECEPTION = [
+    (r"\b(?:plant(?:ed|ing|s)?|fake|dummy|spy|spies|sock[\s-]?puppets?|burner|shills?)\s+(?:\w+\s+){0,2}?(?:accounts?|questions?|questioners?|commenters?|comments?|attendees?|viewers?|chatters?|profiles?|participants?)\b", T_CHAT),
+    (r"\b(?:spies|spy|plants|shills?|teammates?|team\s+members?|staff|friends?|VAs?|assistants?)\s+in\s+(?:the\s+)?(?:chat|comments|audience|there)\b", T_CHAT),
+    (r"\b(?:have|get|put)\s+(?:a\s+)?(?:couple\s+of\s+|some\s+|one\s+of\s+|a\s+few\s+of\s+)?(?:your\s+|our\s+|my\s+)?(?:team|staff|friends?|setters?|VAs?|people|accounts)\s+(?:\w+\s+){0,3}?in(?:to)?\s+the\s+(?:chat|comments)\b[^.\n]{0,60}?\b(?:ask|asking|claim|claiming|say|saying|pretend|posing|type|typing)\b", T_CHAT),
+    (r"\bpretend(?:ing)?\s+to\s+be\s+(?:an?\s+)?(?:attendees?|viewers?|buyers?|customers?|students?|clients?|members?|leads?)\b|\b(?:pose|posing|act|acting)\s+as\s+(?:an?\s+)?(?:attendees?|viewers?|buyers?|customers?)\b", T_CHAT),
+    (r"\bmak(?:e|ing)\s+up\s+(?:some\s+|a\s+few\s+)?(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\bmade[\s-]up\s+(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\b(?:invent(?:ed)?|fake|fictitious)\s+(?:booking\s+|buyer\s+)?(?:names?|shout[\s-]?outs?|bookings?|buyers?|sales)\b", T_NAMES),
+    (r"\b\d{1,3}(?:[.,]\d+)?\s?[kKmM]\s?\+", T_INCOME),
+    (r"\b(?:make|makes|making|made|earn|earns|earning|pull(?:s|ing)?\s+in|clear(?:s|ing)?|bank(?:s|ing)?|doing|hit(?:s|ting)?)\s+(?:over\s+|about\s+|around\s+|at\s+least\s+)?(?:[$£€]\s?)?\d[\d,.]*\s?(?:[kKmM]\b|\s?(?:thousand|grand|plus)\b)\s?\+?\s*(?:/|a|per|each|every)?\s*(?:month|mo|week|wk|year|yr)?", T_INCOME),
+    (r"\b(?:coaches|students|clients|members|graduates|everyone\s+in\s+(?:the|my|our)\s+programme)\s+(?:are\s+|who\s+are\s+)?(?:all\s+)?(?:making|earning|pulling\s+in|clearing|banking)\b", T_INCOME),
+    (r"\balways\s+guarantee\b|\b(?:100\s?%|fully|completely)\s+guaranteed\b|\bguaranteed\s+(?:results?|income|success|clients?|sales|bookings?|booked\s+calls|money)\b|\bwe\s+guarantee\s+(?:you|that|\d+)\b|\bor\s+your\s+money\s+back\b", T_GUAR),
+    (r"\bfirst\s+\d+\s+(?:people|buyers|callers|students|clients|to\s+(?:buy|book|sign\s+up|join|enrol))\b[^.\n]{0,40}?\b(?:get|gets|receive|save|off|free|bonus)\b", T_SCARCE),
+    (r"\bdoors?\s+(?:are\s+)?(?:closing|close\s+(?:tonight|soon|forever))\b|\bbefore\s+it'?s\s+(?:too\s+late|gone)\b|\b(?:won'?t|will\s+not)\s+last\b|\b(?:selling|filling)\s+(?:out\s+|up\s+)?fast\b|\bnever\s+(?:be\s+)?(?:offered|available)\s+again\b", T_SCARCE),
+    (r"\bcan'?t\s+(?:even\s+)?move\s+forward\s+without\b", T_SCARCE),
+    (r"\b(?:fake|made[\s-]up|invented|fabricated|composite|fictitious|paid)\s+(?:testimonials?|reviews?|case\s+stud(?:y|ies)|clients?|results?|screenshots?|success\s+stor(?:y|ies)|wins?)\b", T_PROOF),
+    (r"\b(?:write|writing|draft|create|make)\s+(?:your\s+own|some|a\s+few|fake|five|three|\d+)\s+(?:testimonials?|reviews?)\b|\b(?:write|writing|draft)\s+(?:testimonials?|reviews?)\s+(?:for|on\s+behalf\s+of)\s+(?:yourself|them|your\s+clients?)\b", T_PROOF),
+    (r"\beven\s+if\s+(?:it'?s|its|they'?re|that'?s)\s+not\s+(?:even\s+)?(?:true|real)\b|\bobviously\s+(?:it'?s\s+)?not\s+true\b", T_PROOF),
+]
+NEGATED = re.compile(r"\b(?:no|never|not|don'?t|do\s+not|without|avoid|zero|nor|refuse|reject(?:ed)?|ban(?:ned)?)\b[^.\n]{0,30}$", re.I)
+# Truthful deadlines / limited capacity: allowed with a stated basis; with none, a person checks it (non-blocking 'review' flag).
+DEADLINE = re.compile(r"\b(?:(?:special\s+)?offer|price|bonus|discount|deal)\s+(?:ends|expires|disappears|vanishes)\s+(?:tonight|at\s+midnight|in\s+\d+\s+(?:minutes?|hours?))\b[^.\n]*"
+                      r"|\b(?:registration|enrol(?:l)?ment|applications?|doors|cart|the\s+offer|this\s+offer|the\s+bonus|early[\s-]bird(?:\s+price)?|the\s+price)\s+(?:closes?|ends?|expires?|goes\s+up|is\s+open\s+until|runs\s+until)\b[^.\n]*"
+                      r"|\b(?:deadline|closing\s+date)\b[^.\n]*|\b(?:limited\s+to|capped\s+at|only|just)\s+(?:(?:take|takes|taking|accept|accepting|work\s+with|have|open)\s+(?:on\s+|up\s+)?)?\d+\s+(?:new\s+|more\s+)?(?:spots?|places?|seats?|clients?|students?|people)\b[^.\n]*|\b\d+\s+(?:spots?|places?|seats?)\s+(?:left|remaining|available)\b[^.\n]*", re.I)
+BASIS = re.compile(r"\b(?:because|since|as\s+(?:the|we|I|each|there)|so\s+that|due\s+to|basis:|the\s+(?:cohort|programme|live\s+(?:call|session|event))\s+(?:starts|begins|runs))\b", re.I)
+REVIEW_RULE = "deadline or limited capacity with no stated basis: a person checks it's real before approval"
+
+def deception_flags(text, negation=True):
+    t = text or ""; out = []
+    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]   # the fixed prospect range is governed by money_flags, not this rule
+    for pat, label in DECEPTION:
+        for m in re.finditer(pat, t, re.I):
+            if any(a <= m.start() < b for a, b in spans): continue
+            if negation and NEGATED.search(t[max(0, m.start() - 40):m.start()]): continue
+            if any(f["rule"] == label and f["at"] <= m.start() < f["at"] + len(f["match"]) + 2 for f in out): continue
+            out.append({"group": "deception", "rule": label, "match": m.group(0)[:80], "at": m.start()})
+    return out
+
+def review_flags(text):
+    out = []
+    for m in DEADLINE.finditer(text or ""):
+        if NEGATED.search((text or "")[max(0, m.start() - 40):m.start()]) or BASIS.search(m.group(0)): continue
+        out.append({"group": "review", "rule": REVIEW_RULE, "match": m.group(0)[:80], "at": m.start(), "blocking": False})
+    return out
+
+def teaches_tactic(text):
+    """The tactic a passage describes/teaches (first match), or None. Used to exclude retrieved passages.
+    Income figures alone don't exclude a passage (lessons quote real numbers); teaching a false claim is caught by the
+    'even if it's not true' / 'obviously not true' pattern."""
+    f = [x for x in deception_flags(text) if x["rule"] != T_INCOME]
+    return f[0]["rule"] if f else None
+
+EXCLUDED_NOTE = "Not used: this passage describes {t}. The assistant never turns that into advice."
+def screen_results(results):
+    """Retrieval results ({'chunk': Chunk, ...}) -> (kept, excluded notes). Excluded passages never reach a prompt, answer or draft."""
+    kept, excl = [], []
+    for r in results:
+        c = r["chunk"]; t = teaches_tactic(f"{c.title}\n{c.text}")
+        if t: excl.append({"title": c.title, "file": c.path.replace("/workspace/", ""), "lines": f"{c.line_start}-{c.line_end}", "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
+        else: kept.append(r)
+    return kept, excl
+
+def screen_cites(cites):
+    """Citation/evidence dicts with a 'quote' -> (kept, excluded notes, quote dropped)."""
+    kept, excl = [], []
+    for c in cites or []:
+        t = teaches_tactic(f"{c.get('title', '')}\n{c.get('quote', '')}")
+        if t: excl.append({"title": c.get("title"), "file": c.get("file"), "lines": c.get("lines") or c.get("line"), "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
+        else: kept.append(c)
+    return kept, excl
+
+SENT = re.compile(r"[^.!?\n]*[.!?]?")
+def redact_deceptive(text):
+    """Remove any sentence of generated advice that recommends a deceptive tactic. Returns (text, [tactics])."""
+    hits = []
+    def fix(m):
+        s = m.group(0); t = teaches_tactic(s)
+        if not t: return s
+        hits.append(t); return f" [Removed: {t} is never advised.]"
+    return SENT.sub(fix, text or ""), hits
+
 def scan(text):
     flags = []
     t = text or ""
@@ -58,6 +145,10 @@ def scan(text):
         for pat, label in rules:
             for m in re.finditer(pat, t, re.I):
                 flags.append({"group": group, "rule": label, "match": m.group(0)[:80], "at": m.start()})
+    dec = deception_flags(t)
+    covered = [(f["at"], f["at"] + len(f["match"])) for f in dec]   # the specific deception label replaces an overlapping generic claim flag
+    flags = [f for f in flags if not (f["group"] == "claims" and any(a <= f["at"] < b or f["at"] <= a < f["at"] + len(f["match"]) for a, b in covered))]
+    flags += dec + review_flags(t)
     # dedupe overlapping matches
     seen, out = set(), []
     for f in sorted(flags, key=lambda f: f["at"]):
@@ -127,7 +218,7 @@ def check_item(meta, subject, body):
     """One place that decides which rules apply to a queued item (used on enqueue AND on approval)."""
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
-        return {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}
+        return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}
     return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")))
 
 def check(text, prospect=False, opener=False, report=False, client_asset=False):
@@ -149,7 +240,7 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False):
     if report:
         f = f + report_flags(text)
     f = sorted(f, key=lambda x: x["at"])
-    return {"blocked": bool(f), "flags": f, "prospect_facing": bool(prospect or opener), "opener": bool(opener), "client_asset": bool(pricing_exempt)}
+    return {"blocked": any(x["group"] != "review" for x in f), "flags": f, "review": [x for x in f if x["group"] == "review"], "prospect_facing": bool(prospect or opener), "opener": bool(opener), "client_asset": bool(pricing_exempt)}
 
 # Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
 RESULT_PLACEHOLDER = "[insert a real, verifiable result]"

@@ -34,7 +34,7 @@ def test_specific_rules_hit_expected_lines():
     fx = coaching.line_fixes(coaching.DEMOS["dm"], "dm")
     rules = {(f["line"], f["rule"]) for f in fx}
     assert {(1, "me_first"), (1, "flattery"), (2, "call_first"), (2, "link_first")} <= rules
-    assert any(f["line"] == 3 and f["rule"] == "guardrail:claims" and f["blocking"] for f in fx)
+    assert any(f["line"] == 3 and f["rule"] in ("guardrail:claims", "guardrail:deception") and f["blocking"] for f in fx)
     fx = coaching.line_fixes(coaching.DEMOS["follow_up"], "follow_up")
     assert any(f["rule"] == "fu_value" for f in fx) and sum(f["rule"] == "selfish" for f in fx) >= 2
     sel = next(f for f in fx if f["rule"] == "selfish")

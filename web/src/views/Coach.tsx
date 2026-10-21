@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
-interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[] }
+interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[] }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
@@ -73,6 +73,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
           )}
         </>
       )}
+      {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
     </Card>
   );
 }

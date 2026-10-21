@@ -11,8 +11,9 @@ Guardrails per line: prospect outreach (DM, follow-up, cold pitch) gets the outr
 client-asset rules (price allowed). Claims, guarantees, income claims and banned names block everywhere.
 AI rewrite slots are off (token budget 0): fixes are rule-based instructions plus short example lines, not rewrites of the
 student's whole message."""
-import re
+import re, threading
 from . import guardrails
+_EXCL = threading.local()   # passages screened out of the current review (they describe a deceptive tactic)
 from .rubrics import AI_WORDS
 
 def K(file, quote, title): return {"file": file, "line": 0, "quote": quote, "title": title}
@@ -145,11 +146,26 @@ def _cites(cs):
         if not c.get("file"): out.append(c); continue
         r = resolve(c)
         if not r: continue
+        t = guardrails.teaches_tactic(f"{r.get('title', '')}\n{r.get('quote', '')}")
+        if t:   # never cite a passage that teaches a deceptive tactic as the reason for a fix
+            ex = getattr(_EXCL, "items", None)
+            if ex is not None and r["file"] not in {e["file"] for e in ex}:
+                ex.append({"title": r.get("title"), "file": r["file"], "lines": r.get("line"), "tactic": t, "note": guardrails.EXCLUDED_NOTE.format(t=t)})
+            continue
         from .diagnostic import _src
         line = _src(r["file"]).read_text(errors="ignore").splitlines()[r["line"] - 1]
         ts = re.search(r"\[(\d{1,2}:\d{2}(?::\d{2})?)", line)
         out.append({**r, **({"at": ts.group(1)} if ts else {})})
     return out
+
+DECEPTION_FIX = {
+    guardrails.T_CHAT: "Remove it. Ask real attendees real questions (\"type yes if...\", \"where are you watching from?\").",
+    guardrails.T_NAMES: "Read out real bookings only: first names with consent, or \"three people just booked\".",
+    guardrails.T_INCOME: "Remove the figure, or replace it with a real, verifiable result you have permission to share.",
+    guardrails.T_GUAR: "Remove it. If you offer a guarantee, make it real, conditional and written down.",
+    guardrails.T_SCARCE: "Remove the pressure line. Use a real deadline or real capacity only, and say why it exists.",
+    guardrails.T_PROOF: "Use real, permissioned testimonials and case studies only, or leave this out.",
+}
 
 def line_fixes(text, kind):
     """[{line, quote, issue, fix, rule, cites[], blocking}] ordered by line. Guardrail hits are per line too."""
@@ -166,13 +182,17 @@ def line_fixes(text, kind):
             if m: out.append({"line": i + 1, "quote": l.strip()[:200], "match": str(m)[:80], "rule": rid, "issue": issue, "fix": fix, "cites": _cites(cs), "blocking": False})
         g = guardrails.check(l, prospect=outreach, client_asset=not outreach)
         for f in g["flags"]:
+            if f["group"] == "review":   # truthful deadlines/capacity are allowed with a basis: a person checks, nothing blocks
+                out.append({"line": i + 1, "quote": l.strip()[:200], "match": f["match"], "rule": "guardrail:review", "blocking": False,
+                            "issue": "Deadline or limited capacity with no stated reason.", "fix": "Keep it only if it's real, and say why (e.g. \"closes Friday because the cohort starts Monday\"). A person checks it before approval.", "cites": [GUARD]})
+                continue
             mm = (f.get("match") or "").lower()
-            dup = min((x for x in out if x["line"] == i + 1 and x["match"] and mm and (mm in x["match"].lower() or x["match"].lower() in mm)), key=lambda x: abs(len(x["match"]) - len(mm)), default=None)
+            dup = None if f["group"] == "deception" else min((x for x in out if x["line"] == i + 1 and x["match"] and mm and (mm in x["match"].lower() or x["match"].lower() in mm)), key=lambda x: abs(len(x["match"]) - len(mm)), default=None)
             if dup:  # same words already explained by a coaching rule: mark it blocking instead of listing it twice
                 dup["blocking"] = True; dup["issue"] += " The copy guardrail also blocks this wording."; dup["cites"] = dup["cites"] + [GUARD]; continue
             out.append({"line": i + 1, "quote": l.strip()[:200], "match": f["match"], "rule": "guardrail:" + f["group"], "blocking": True,
                         "issue": f"Blocked by the copy guardrail: {f['rule']}" + (" (prospect outreach: no prices or fees; the only figure allowed is \"$50k-$100k a month\")" if outreach and f["group"] in ("money", "pricing") else ""),
-                        "fix": "Remove it or rewrite it without the claim." if f["group"] != "pricing" else "Take the price/fee out of outreach; talk about it on the call.", "cites": [GUARD]})
+                        "fix": DECEPTION_FIX.get(f["rule"], "Remove it; the assistant never writes this, even where source material teaches it.") if f["group"] == "deception" else "Remove it or rewrite it without the claim." if f["group"] != "pricing" else "Take the price/fee out of outreach; talk about it on the call.", "cites": [GUARD]})
     t = text
     for gid, kinds, missing, where, issue, fix, cs in GAPS:
         if kind in kinds and missing(t):
@@ -185,14 +205,16 @@ def review(text, kind="auto", max_rewrites=2, token_budget=0):
     from . import critique
     kind = detect(text) if kind in (None, "", "auto") else kind
     if kind not in KINDS: kind = "dm"
+    _EXCL.items = []
     sc = critique.run(text, CRITIQUE_KIND[kind], rewriter=None, max_rewrites=max_rewrites, token_budget=token_budget)  # no rewriter: zero AI
     fixes = sc["line_fixes"] or []
     return {"kind": kind, "label": KINDS[kind], "critique_kind": sc["kind"],
-            "guardrail_mode": "prospect outreach (no prices/fees; only \"$50k-$100k a month\")" if kind in OUTREACH else "your own asset (price allowed; claims and names still blocked)",
+            "guardrail_mode": "prospect outreach (no prices/fees; only \"$50k-$100k a month\")" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
             "score": sc["score"], "pass_bar": sc["pass_bar"], "status": sc["status"] if not any(f["blocking"] for f in fixes) else "needs_human",
             "passed": sc["passed"] and not any(f["blocking"] for f in fixes), "rules": sc["rules"], "blocking": sc["blocking"], "line_fixes": fixes,
             "lines_flagged": len({f["line"] for f in fixes if not f.get("gap")}), "rewrites": sc["rewrites"],
-            "rewrite": {"status": "off", "reason": "AI rewrite slot inactive (token budget 0): fixes are rule-based"}}
+            "rewrite": {"status": "off", "reason": "AI rewrite slot inactive (token budget 0): fixes are rule-based"},
+            "excluded": list(_EXCL.items)}
 
 DEMOS = {
  "dm": "Hey! Hope you're well. My name is Sam and I run a marketing agency.\nLove your content! Want to jump on a quick call this week? https://calendly.com/demo-sam\nWe guarantee 30 booked calls in 30 days.",

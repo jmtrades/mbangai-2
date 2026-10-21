@@ -47,7 +47,7 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
     qid = x("INSERT INTO queue(run_id,agent,kind,channel,recipient,subject,body,meta,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (run_id, agent, kind, channel, recipient, subject, body, json.dumps(meta), status, time.time(), int(demo)))
     audit(agent, "guardrail_blocked" if g["blocked"] else "queued_for_approval", f"queue:{qid}",
-          f"{kind} -> {recipient} ({channel})" + (f" flags={[f['rule'] for f in g['flags']]}" if g["blocked"] else ""))
+          f"{kind} -> {recipient} ({channel})" + (f" flags={[f['rule'] for f in g['flags']]}" if g["blocked"] else f" needs a person to check: {[f['match'] for f in g.get('review', [])]}" if g.get("review") else ""))
     return qid
 
 def decide(qid, decision, by="owner", note="", body=None):

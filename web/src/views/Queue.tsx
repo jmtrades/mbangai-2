@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 interface Flag { group?: string; rule: string; match?: string; at?: number }
 interface Cite { file?: string; line?: number; quote?: string; title?: string }
 interface Meta {
-  guardrail?: { blocked: boolean; flags: Flag[] };
+  guardrail?: { blocked: boolean; flags: Flag[]; review?: Flag[] };
   citations?: Cite[]; critique?: { score: number; status: string; failing: string[] };
   ai_slot?: { status: string; token_budget: number; would_add?: string };
   depends_on?: number; preview_only?: boolean; client_asset?: boolean; prospect_facing?: boolean; risk?: number; client?: string;
@@ -174,6 +174,13 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
             <ul className="mt-2.5 grid gap-1.5">
               {g.flags.map((f, k) => <li key={k} className="text-[13px]"><span className="font-medium">{scrub(f.rule)}</span>{f.match ? <> · <Context body={item.body ?? ""} match={f.match} /></> : null}</li>)}
             </ul>
+          </div>
+        ) : null}
+        {!blocked && g?.review?.length ? (
+          <div className="rounded-[10px] border border-[color-mix(in_oklab,var(--warn)_30%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] p-3.5">
+            <p className="text-[13px] font-semibold">Check before approving</p>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">A deadline or limited capacity with no stated reason. Approve only if it's real; better, add why it exists.</p>
+            <ul className="mt-2 grid gap-1">{g.review.map((f, k) => <li key={k} className="text-[13px]"><Context body={item.body ?? ""} match={f.match ?? ""} /></li>)}</ul>
           </div>
         ) : null}
         {isChange(item) && (

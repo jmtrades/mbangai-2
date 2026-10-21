@@ -8,7 +8,7 @@ published or sent: pages are static HTML previews served only to signed-in owner
 token budget 0; each step says what an AI pass would add."""
 import html, json, re, time
 from pathlib import Path
-from . import config, db, critique, tools, settings
+from . import config, db, critique, tools, settings, guardrails
 from .runtime import Run, scrub
 
 METHOD = {"label": "Programme method", "internal": "MBang programme: Mastering Webinars SOP structure + signed Show Rate/VSL SOPs + course rulebook + Kajabi lessons"}
@@ -191,9 +191,12 @@ STEPS = [("offer_hook", "Offer + hook", "offer_hook", offer_hook, ["unique mecha
          ("replay_followup", "Replay + follow-up", "replay_followup", replay_followup, ["webinar replay follow up emails", "value driven follow up non buyers"])]
 PAGE_STEPS = {"registration_page", "thank_you_page"}
 
-def _evidence(q, k=4):
+def _evidence(q, k=4, excluded=None):
     try:
-        res = [r for r in tools.search(q, k=k * 3) if getattr(r["chunk"], "licence_status", "owner") == "owner"][:k]
+        res = [r for r in tools.search(q, k=k * 3) if getattr(r["chunk"], "licence_status", "owner") == "owner"]
+        res, ex = guardrails.screen_results(res)   # a passage teaching a deceptive tactic is excluded, never turned into an instruction
+        if excluded is not None: excluded.extend(ex)
+        res = res[:k]
         return tools.evidence_from(res, prefix="E", query=q)
     except Exception:
         return []
@@ -245,8 +248,9 @@ def run(student=None, _started=None, by="owner"):
             body, cites, ai_note = fn(d)
             body = scrub(body)
             res = [x for x in (critique.resolve(x) for x in cites) if x]
+            excl = []; res, ex0 = guardrails.screen_cites(res); excl += ex0
             crit = critique.run(body, kind, rewriter=None, max_rewrites=cap, token_budget=budget)
-            ev = _evidence(q)
+            ev = _evidence(q, excluded=excl)
             meta = {"client_asset": True, "chain_run": r.id, "step": key, "method": METHOD["label"], "method_internal": METHOD["internal"],
                     "citations": res, "critique": {"score": crit["score"], "status": crit["status"], "failing": [f["label"] for f in crit["failing"]]},
                     "ai_slot": {"status": "inactive", "token_budget": budget, "would_add": ai_note}, "depends_on": prev, "preview_only": True}
@@ -258,7 +262,7 @@ def run(student=None, _started=None, by="owner"):
                 page = f"{r.id}_{key}.html"; (preview_dir() / page).write_text(render_page(key, body, d), encoding="utf-8")
             st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
             return {"step": key, "label": label, "kind": kind, "body": body, "method": METHOD["label"], "citations": res, "missing_citations": len(cites) - len(res),
-                    "evidence": ev, "critique": crit, "queue_id": qid, "queue_status": st, "preview": page,
+                    "evidence": ev, "excluded": excl, "critique": crit, "queue_id": qid, "queue_status": st, "preview": page,
                     "ai_slot": {"status": "inactive", "reason": "token budget 0 (no AI spend approved)", "would_add": ai_note}}
         st = r.tool(f"step {i + 1}: {label}", {"student": d["name"]}, do, plan_idx=i,
                     summarize=lambda o: {"critique": f"{o['critique']['score']}/100 {o['critique']['status']}", "queue": f"#{o['queue_id']} {o['queue_status']}", "citations": len(o["citations"])})
