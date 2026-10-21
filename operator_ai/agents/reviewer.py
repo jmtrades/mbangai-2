@@ -58,6 +58,8 @@ def fallback_score(c, h, kind):
     if k == "length" and kind == "loom_transcript": s, why = (8, "Length in range.") if 5 <= h["est_minutes_spoken"] <= 15 else (4, f"~{h['est_minutes_spoken']} min spoken; SOP range is 5-15.")
     return s, why
 
+COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
+
 def run(text, kind="auto", student=None, _started=None):
     r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)
@@ -126,5 +128,10 @@ def run(text, kind="auto", student=None, _started=None):
     from ..guardrails import strip_invented_results as _sir
     for c in crit_out: c["fix"] = _sir(c["fix"])
     top_fixes = [_sir(f) for f in top_fixes]; rewrite = _sir(rewrite)
+    # M5 part 1: deterministic line-level coaching fixes (quoted line, issue, fix, programme citation) for asset types the coaching layer knows
+    from .. import coaching
+    ck = COACH_KIND.get(kind)
+    lf = r.tool("line_fixes", {"type": ck}, lambda: coaching.line_fixes(text, ck), summarize=lambda o: {"fixes": len(o)}) if ck else []
     return r.finish({"type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
-                     "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6]})
+                     "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
+                     "line_fixes": lf, "coaching_kind": ck})

@@ -137,8 +137,11 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
     blocks = guard_failures(text, rb["prospect"], rb.get("client_asset", False))
     sc = round(100 * got / total) if total else 100
     passed = not blocks and sc >= pass_bar
+    from . import coaching  # M5: the line-level layer on top of the whole-asset score
+    ck = {v: k for k, v in coaching.CRITIQUE_KIND.items()}.get(kind)
     return {"kind": kind, "label": rb["label"], "score": sc, "pass_bar": pass_bar, "passed": passed, "blocking": blocks,
-            "rules": results, "failing": [r for r in results if not r["pass"]] + blocks}
+            "rules": results, "failing": [r for r in results if not r["pass"]] + blocks,
+            "line_fixes": coaching.line_fixes(text, ck) if ck else None}
 
 def run(text, kind="auto", rewriter=None, max_rewrites=MAX_REWRITES, token_budget=0, pass_bar=PASS_BAR):
     """Score; while failing and a rewriter + budget exist, rewrite (max 2) and re-score. rewriter(text, failing) -> (new_text, tokens_used).
@@ -218,6 +221,31 @@ RUBRICS.update({
    ("not_selfish", "No selfish follow-ups", 20, lambda t: not any(re.search(p, t, re.I) for p in SELFISH), SELFISH_CITE, "Make each follow-up useful."),
    ("non_buyers", "Non-buyers move to a nurture sequence", 15, _has(r"non-buyers|didn't book|did not book|nurture"), cite("course/rulebook.md", 0, "Put non-buyers and non-bookers into an email sequence instead of letting them go cold.", RB), "Add the non-buyer nurture hand-off."),
    ("booked_call", "CTA is a booked call", 10, _has(r"book (?:a|your) (?:call|strategy call)"), cite("course/rulebook.md", 0, "Send high-ticket webinar buyers to a booked call, not an on-webinar checkout.", RB), "Point the CTA at a booked call."),
+ ] + COMMON},
+})
+
+# ---------- M5 part 1 student coaching rubrics (the student's own profile/content: client-asset rules; claims still block) ----------
+KJ = "refs/mbang_kajabi/"; GA = "Kajabi weekly group call: B2B acquisition, sales follow-up, content systems"
+RUBRICS.update({
+ "profile_bio": {"label": "Profile bio", "prospect": False, "client_asset": True, "rules": [
+   ("who_result", "Says who you help and the result", 30, _has(r"\b(?:i|we) help\b|\bhelping\b"), cite("sops/usp_creation.txt", 0, "Instagram Bio", "USP Creation SOP"),
+    "Line 1: who you help and the result they get."),
+   ("proof", "One real proof point", 20, _has(r"\b(?:clients?|students?|featured|years|coached|helped|built|case stud)"),
+    cite("sops/cuban_link.txt", 0, "Social profile optimized (header, bio, proof, clear CTA).", "Cuban Link Method SOP"), "Add one real, checkable proof point."),
+   ("cta", "One clear call to action", 25, _has(r"\b(?:dm me|comment|link (?:below|in bio)|tap (?:below|the link)|free (?:guide|training|workshop|checklist)|apply|book)\b|👇|⬇"),
+    cite("sops/cuban_link.txt", 0, "Social profile optimized (header, bio, proof, clear CTA).", "Cuban Link Method SOP"), "End with one action."),
+   ("specific", "Speaks to one audience (no generic motivational lines)", 15, lambda t: not re.search(r"\b(?:living my best life|dream big|grind|hustle|blessed|good vibes|no excuses|stay humble)\b", t, re.I),
+    cite(KJ + "transcript_B.md", 0, "With personal brands, you attract who you are.", "Kajabi live training: personal brand"), "Swap generic lines for ones your buyer recognises."),
+ ] + COMMON},
+ "content_post": {"label": "Content caption / short-form script", "prospect": False, "client_asset": True, "rules": [
+   ("hook", "Line 1 is a short on-screen title (14 words or fewer)", 20, lambda t: len((t.strip().splitlines() or [""])[0].split()) <= 14,
+    cite(KJ + "transcript_A.md", 0, "So you have negative anchor and the unique mechanism", GA), "Cut line 1 to a short negative anchor + mechanism."),
+   ("keyword", "Comment keyword / giveaway at the end", 30, _has(r"\bcomment\s+['\"“]?[A-Z0-9]{2,}|\bcomment (?:the word|below)\b"),
+    cite(KJ + "transcript_A.md", 0, "You want to have it on screen at the end", GA), "End with 'Comment WORD' for a free resource."),
+   ("talk_with", "Talks with them, not at them (no 'like and subscribe')", 15, lambda t: not re.search(r"\b(?:subscribe|sign up now|smash (?:the|that) like)\b", t, re.I),
+    cite(KJ + "transcript_B.md", 0, "Want to join my webinar, subscribe now and sign up", "Kajabi live training: personal brand"), "Ask like a person."),
+   ("has_job", "Has a job: belief, objection or decision info (no hashtag padding)", 15, lambda t: not re.search(r"(?:#\w+\s*){6,}", t),
+    cite("sops/social_media_content.txt", 0, "should never be created just to have something to post", "Social Media Content SOP"), "Cut the hashtags; give the post one job."),
  ] + COMMON},
 })
 

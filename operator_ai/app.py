@@ -168,6 +168,26 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
     return _with_paths(out)
+# ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
+@app.get("/api/coaching/demo")
+def api_coaching_demo(u=Depends(R("coaching"))):
+    from . import coaching
+    return {"label": coaching.DEMO_LABEL, "kinds": coaching.KINDS, "examples": [{"kind": k, "label": f"DEMO · {coaching.KINDS[k]}", "text": t} for k, t in coaching.DEMOS.items()]}
+@app.post("/api/coaching")
+def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
+    from . import coaching, critique
+    text = (p.get("text") or "").strip()
+    if len(text) < 10: raise HTTPException(400, "Paste your draft (10+ characters)")
+    if len(text) > 20000: raise HTTPException(400, "Too long: paste one asset at a time (20,000 characters max)")
+    cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
+    out = coaching.review(text, p.get("kind", "auto"), max_rewrites=cap, token_budget=int(settings.get("critique_token_budget", 0)))
+    db.audit(u["username"], "coaching_review", out["kind"], f"score={out['score']} fixes={len(out['line_fixes'])} demo={bool(p.get('demo'))}")
+    out = _with_paths(out)
+    def neutral(x):   # internal folder names never reach the student UI; the cite keeps title, timestamp, line and quote
+        if isinstance(x, dict): return {k: (v.replace("refs/mbang_kajabi/", "kajabi/") if k == "file" and isinstance(v, str) else neutral(v)) for k, v in x.items()}
+        if isinstance(x, list): return [neutral(v) for v in x]
+        return x
+    return neutral(out)
 # ---- M4 webinar chain: DEMO student, templates from the owner's material, drafts to the queue, static previews only ----
 @app.post("/api/chain/webinar")
 def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
