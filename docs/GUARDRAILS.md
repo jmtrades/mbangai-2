@@ -41,3 +41,7 @@ Negated wording ("never plant questions", "no made-up names") does not trigger. 
 The note is neutral and names no one: "Not used: this passage describes {tactic}. The assistant never turns that into advice." Income figures alone don't exclude a lesson (lessons quote real numbers). On the current index this screens 42 of 9,076 chunks.
 
 Tests: `tests/test_deception.py` (a positive and a negative per tactic in outreach, client-asset and plain modes; critique + queue block; the deadline review path; a retrieved planted-questioner passage excluded from the coach answer and the chain evidence; redaction; the source lines above).
+
+## AI budget gate (21 Oct)
+
+`settings.ai_token_budget` defaults to 0 and fails closed. While it is 0, `llm._off()` refuses every xAI call from any thread, so each agent runs rules-only or replays a saved AI output, and `/api/health` reports "AI off (budget 0)". The student Ask button replays the saved answer to the same question (labelled with its run and date) or answers rules-only, with a note that no AI call was made. `tests/test_access_and_budget.py` fakes a reachable xAI and asserts that no request goes out. The budget is not editable from `/api/settings`; changing it is an owner decision outside the app.

@@ -1,0 +1,86 @@
+import * as React from "react";
+import { api, type Me } from "@/lib/api";
+import { n } from "@/lib/format";
+import { neutral } from "@/lib/scrub";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { plain } from "@/components/agent";
+
+interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null }
+interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] } }
+const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
+const FIELDS: [keyof Ck, string, string][] = [["outreach", "Outreach messages sent", "this week"], ["calls_booked", "Calls booked", ""], ["calls_shown", "Calls that showed", "can't be more than booked"], ["clients", "New clients", ""]];
+
+export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
+  const student = me.user.role === "student";
+  const list = useAsync(() => (student ? Promise.resolve(null) : api<{ id: number; name: string }[]>("/api/students?limit=200")), []);
+  const [sid, setSid] = React.useState(1);
+  const mine = useAsync(() => api<Mine>(`/api/checkin${student ? "" : `?student_id=${sid}`}`), [sid]);
+  const [f, setF] = React.useState<Record<string, string>>({ mood: "3" });
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState<unknown>();
+  const [done, setDone] = React.useState<Mine["risk"] | null>(null);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr(undefined);
+    try { const r = await api<{ risk: Mine["risk"] }>("/api/checkin", { ...f, ...(student ? {} : { student_id: sid }) }); setDone(r.risk); mine.reload?.(); } catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  const m = mine.data;
+  return (
+    <>
+      <PageHeader title="Weekly check-in" subtitle={student ? "Two minutes a week: your numbers, how you feel and what's in the way. Your coach sees it and the plan adjusts." : "Students' weekly numbers, scored against their milestones. Enter one for a demo student here."} actions={<Demo title="Fictional students" />} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <Card className="self-start">
+          {!student && (
+            <label className="mb-3 grid gap-1 text-[12px] font-medium text-muted-foreground">Student
+              <select value={sid} onChange={(e) => setSid(Number(e.target.value))} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border">
+                {(list.data ?? []).map((s) => <option key={s.id} value={s.id}>{plain(s.name)}</option>)}
+              </select>
+            </label>
+          )}
+          <form onSubmit={submit} className="grid gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              {FIELDS.map(([k, l, h]) => (
+                <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}
+                  <input inputMode="numeric" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  {h && <span className="font-normal">{h}</span>}
+                </label>
+              ))}
+            </div>
+            <fieldset className="grid gap-1 text-[12px] font-medium text-muted-foreground"><legend className="mb-1">How confident do you feel? (1-5)</legend>
+              <div className="flex gap-1.5">{[1, 2, 3, 4, 5].map((v) => <Button key={v} type="button" size="sm" variant={f.mood === String(v) ? "primary" : "default"} onClick={() => setF({ ...f, mood: String(v) })} aria-pressed={f.mood === String(v)}>{v}</Button>)}</div>
+            </fieldset>
+            <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">What's in the way?
+              <textarea value={f.blockers ?? ""} onChange={(e) => setF({ ...f, blockers: e.target.value })} className="min-h-[72px] rounded-[10px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            </label>
+            <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
+          </form>
+          {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
+          {done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
+        </Card>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 self-start">
+          {mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : (
+            <>
+              <Card>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div><p className="text-[12px] text-muted-foreground">{neutral(m.student.niche)} · goal: {neutral(m.student.goal)}</p><h2 className="text-[16px] font-semibold">{plain(m.student.name)}</h2></div>
+                  <div className="flex items-center gap-1.5"><Demo /><span className="tabular-nums text-[13px]">{m.risk.risk}/100</span><Badge tone={LEVEL[m.risk.level][1]}>{LEVEL[m.risk.level][0]}</Badge></div>
+                </div>
+                {m.risk.flags.length ? <ul className="mt-3 grid list-disc gap-0.5 pl-5 text-[13px] text-muted-foreground marker:text-muted-foreground">{m.risk.flags.map((x, i) => <li key={i}>{neutral(x)}</li>)}</ul> : <p className="mt-3 text-[13px] text-muted-foreground">Nothing flagged.</p>}
+              </Card>
+              <Card>
+                <CardHeader title={student ? "Your recent check-ins" : "Recent check-ins"} />
+                {!m.checkins.length ? <Empty title="No check-ins yet" hint="The first one is due at the end of the first week." /> : (
+                  <div className="overflow-x-auto"><table className="w-full min-w-[460px] text-[13px]">
+                    <thead><tr className="text-left text-[12px] text-muted-foreground"><th className="py-2 font-medium">Week of</th><th className="text-right font-medium">Outreach</th><th className="text-right font-medium">Booked</th><th className="text-right font-medium">Showed</th><th className="text-right font-medium">Clients</th><th className="text-right font-medium">Mood</th></tr></thead>
+                    <tbody className="divide-y divide-border">{m.checkins.map((c, i) => (
+                      <tr key={i}><td className="py-2">{new Date(c.week + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td><td className="text-right tabular-nums">{n(c.outreach)}</td><td className="text-right tabular-nums">{c.calls_booked}</td><td className="text-right tabular-nums">{c.calls_shown}</td><td className="text-right tabular-nums">{c.clients}</td><td className="text-right tabular-nums">{c.mood}/5</td></tr>
+                    ))}</tbody>
+                  </table></div>
+                )}
+              </Card>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}

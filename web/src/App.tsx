@@ -15,6 +15,15 @@ import Settings from "@/views/Settings";
 import DayOne from "@/views/DayOne";
 import Reviewer from "@/views/Reviewer";
 import Critique from "@/views/Critique";
+import Sales from "@/views/Sales";
+import Accountability from "@/views/Accountability";
+import Onboarding from "@/views/Onboarding";
+import Checkin from "@/views/Checkin";
+import WebinarOps from "@/views/WebinarOps";
+import AdsOps from "@/views/AdsOps";
+import Fulfilment from "@/views/Fulfilment";
+import Evals from "@/views/Evals";
+import Audit from "@/views/Audit";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -24,12 +33,21 @@ export const SCREENS: Screen[] = [
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Students", el: Reviewer },
   { key: "coaching", label: "Coaching", feature: "coaching", group: "Students", el: Coaching },
   { key: "students", label: "Students", feature: "students", group: "Students", el: Students },
+  { key: "accountability", label: "Accountability", feature: "accountability", group: "Students", el: Accountability },
+  { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Students", el: Onboarding },
+  { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Students", el: Checkin },
   { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
+  { key: "sales", label: "Sales", feature: "sales", group: "Sales and delivery", el: Sales },
   { key: "critique", label: "Self-critique", feature: "critique", group: "Sales and delivery", el: Critique },
   { key: "chain", label: "Webinar chain", feature: "chain", group: "Sales and delivery", el: ChainView },
+  { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Sales and delivery", el: WebinarOps },
+  { key: "ads", label: "Ads ops", feature: "ads", group: "Sales and delivery", el: AdsOps },
+  { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Sales and delivery", el: Fulfilment },
   { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
+  { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
+  { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;

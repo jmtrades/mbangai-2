@@ -45,7 +45,7 @@ cd web && npm ci && npm run verify && cd ..      # type-check, build web/dist, d
 .venv/bin/python scripts/web_shots.py           # headless screenshots into screens/web/ (read-only)
 ```
 
-Open http://127.0.0.1:8850 on the box. The new interface preview is at http://127.0.0.1:8850/preview/ (pick a DEMO role; see `docs/SPEC_MBANG_v2.md` §8a and `web/COMPONENTS.md`).
+Open http://127.0.0.1:8850 on the box. The new interface preview is at http://127.0.0.1:8850/preview/ (pick a DEMO role; every classic tab now has a preview screen, see `docs/SPEC_MBANG_v2.md` §8a and `web/COMPONENTS.md`). AI is off while the AI budget is 0: agents answer rules-only or replay saved AI output, and no xAI call is made (`docs/GUARDRAILS.md`).
 
 **Port note:** the default is now **8850** everywhere (`config.py`, `run.sh`, `watchdog.sh`). The original spec asked for 8810, On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). Operator AI didn't stop it, so it runs on **8850** for now. To move to 8810 later, stop the GrowthOps demo yourself and run `OPERATOR_PORT=8810 scripts/ensure_running.sh`. The watchdog refuses to kill anything it didn't start.
 

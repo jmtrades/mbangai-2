@@ -252,7 +252,7 @@ def runs(agent: str = "", limit: int = 50, students: bool = False, subject: str 
     args = ([agent] if agent else []) + ([u["username"], *extra] if mine else []) + [limit]
     who = " AND subject LIKE 'student%'" if students else ""
     if subject: who += " AND subject=?"; args.insert(-1, subject)
-    return db.q("SELECT id,agent,title,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
+    return db.q("SELECT id,agent,title,subject,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
                 " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"
                 + (" AND agent=?" if agent else "") + mine + who + " ORDER BY id DESC LIMIT ?", args)
 def can_see_run(u, r):

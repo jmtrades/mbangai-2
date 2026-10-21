@@ -45,7 +45,7 @@ export default function Coaching(_: { me: Me; go: (k: string) => void }) {
         <Card className="xl:sticky xl:top-6">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">
             <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">What is it?
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
+              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
                 <option value="auto">Work it out for me</option>
                 {Object.entries(demo?.kinds ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
