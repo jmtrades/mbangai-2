@@ -91,7 +91,8 @@ def logout(resp: Response): resp.delete_cookie("opai_session"); return {"ok": Tr
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
-    return {"user": u, "features": sorted(f for f, roles in auth.ACCESS.items() if u and u["role"] in roles), "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
+    feats = sorted(f for f, roles in auth.ACCESS.items() if u and u["role"] in roles and not (f == "live" and u.get("demo", 1)))   # Live: real owner only
+    return {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
 
 @app.get("/api/config")
 def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}

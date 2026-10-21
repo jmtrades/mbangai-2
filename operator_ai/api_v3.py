@@ -373,3 +373,41 @@ INTEGRATIONS = [
 def integrations(u=Depends(R("console"))):
     return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],
             "note": "Curated list: each integration is reviewed and read-only or approval-gated; there is no open app marketplace."}
+
+# ---- 'Live (owner)' workspace: REAL data (operator_ai/live_data.py). Owner role AND a non-demo account; read-only; counts-only audit ----
+auth.ACCESS["live"] = {"owner"}
+def LIVE(request: Request):
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    if u["role"] != "owner" or u.get("demo", 1): raise HTTPException(403, "The Live workspace needs the real owner account (not the demo)")
+    return u
+
+@router.get("/api/live/summary")
+def live_summary(u=Depends(LIVE)):
+    from . import live_data as L
+    s = L.summary(); L.audit(u["username"], "summary", s["prospects"]); return s
+@router.get("/api/live/prospects")
+def live_prospects(u=Depends(LIVE)):
+    from . import live_data as L
+    ps = L.prospects(); L.audit(u["username"], "prospects", len(ps))
+    return {"label": L.LABEL, "paused": L.paused(), "prospects": sorted(ps, key=lambda p: (p["last_touch"] or "", p["score"] or 0), reverse=True)}
+@router.get("/api/live/diagnostic")
+def live_diagnostic(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.diagnostic(); L.audit(u["username"], "diagnostic", out["funnel"]["sent"]); return out
+@router.get("/api/live/lead-rescue")
+def live_lead_rescue(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"]); L.audit(u["username"], "lead_rescue", len(out["leads"])); return out
+@router.get("/api/live/setter-audit")
+def live_setter_audit(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.setter_audit(); L.audit(u["username"], "setter_audit", len(out.get("setters", []))); return out
+@router.get("/api/live/skool")
+def live_skool(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.skool(); L.audit(u["username"], "skool", len(out["series"])); return out
+@router.get("/api/live/logins")
+def live_logins(u=Depends(R("settings"))):
+    from . import live_data as L
+    return {"logins": L.LOGINS}

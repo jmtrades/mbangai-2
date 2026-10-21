@@ -31,9 +31,11 @@ import Calls from "@/views/Calls";
 import Deck from "@/views/Deck";
 import Channels from "@/views/Channels";
 import Console from "@/views/Console";
+import Live from "@/views/Live";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
+  { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
   { key: "chat", label: "Chat", feature: "chat", group: "Students", el: Chat },
@@ -83,9 +85,24 @@ function SignIn({ onDone }: { onDone: () => void }) {
         <p className="mt-2 text-[13px] text-muted-foreground">Pick a role to see what that person sees. Everything inside is <Demo className="mx-0.5 align-middle" /> data: fictional students, leads and numbers.</p>
         <div className="mt-5 grid grid-cols-2 gap-2">{ROLES.map(([k, l]) => <Button key={k} onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
         {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
+        <OwnerSignIn onDone={onDone} />
         <p className="mt-5 text-[12px] text-muted-foreground"><a className="underline underline-offset-2" href="/classic/">Use the classic interface</a></p>
       </div>
     </main>
+  );
+}
+
+function OwnerSignIn({ onDone }: { onDone: () => void }) {
+  const [u, setU] = React.useState(""); const [p, setP] = React.useState(""); const [err, setErr] = React.useState<unknown>();
+  const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
+  return (
+    <form onSubmit={go} className="mt-5 grid gap-2 border-t border-border pt-4">
+      <p className="text-[12px] text-muted-foreground">Owner account (opens the Live workspace with real data)</p>
+      <input aria-label="Username" autoComplete="username" className="h-8 rounded-[8px] px-2 text-[13px] ring-1 ring-border" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
+      <input aria-label="Password" type="password" autoComplete="current-password" className="h-8 rounded-[8px] px-2 text-[13px] ring-1 ring-border" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      <Button type="submit">Sign in</Button>
+      {err !== undefined && <ErrorBox error={err} />}
+    </form>
   );
 }
 
@@ -125,6 +142,9 @@ export default function App() {
         <div className="hidden px-5 pt-6 pb-5 text-[12px] text-muted-foreground lg:mt-auto lg:block">
           <p className="font-medium text-foreground">{me.user.display}</p>
           <p className="mt-0.5 flex items-center gap-1.5">{me.user.demo ? <Demo>Demo workspace</Demo> : null}</p>
+          {me.features.includes("live") && <div className="mt-2 grid grid-cols-2 gap-1" role="group" aria-label="Workspace">
+            <button className={cn("rounded-[6px] px-2 py-1 text-[11.5px] ring-1 ring-border", hash !== "live" && "bg-[var(--color-bg-secondary)] font-medium text-foreground")} onClick={() => go("dayone")}>Demo workspace</button>
+            <button className={cn("rounded-[6px] px-2 py-1 text-[11.5px] ring-1 ring-border", hash === "live" && "bg-[var(--color-bg-secondary)] font-medium text-foreground")} onClick={() => go("live")}>Live (owner)</button></div>}
           <div className="mt-3 grid gap-1"><a className="underline underline-offset-2" href="/classic/">Classic interface</a><button className="text-left underline underline-offset-2" onClick={logout}>Switch role</button></div>
         </div>
         </div>

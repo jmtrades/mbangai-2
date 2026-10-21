@@ -32,6 +32,10 @@ export function Demo({ children = "DEMO", className, title }: { children?: React
   return <span title={title ?? "Fictional demo data, not real results"} className={cn("inline-flex h-5 items-center rounded-[5px] border border-[color-mix(in_oklab,var(--warn)_45%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] px-1.5 text-[10.5px] font-semibold tracking-wide text-warn uppercase", className)}>{children}</span>;
 }
 type Tone = "neutral" | "ok" | "warn" | "bad";
+/** Marks the owner-only 'Live (owner)' workspace: real people's data, never for the pitch or screenshots. */
+export function LiveBadge({ className }: { className?: string }) {
+  return <span title="Real data, owner only" className={cn("inline-flex h-5 items-center rounded-[5px] border border-[var(--bad)] px-1.5 text-[10.5px] font-semibold tracking-[0.04em] text-bad", className)}>LIVE · OWNER ONLY</span>;
+}
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   const t = { neutral: "text-muted-foreground border-border bg-[var(--color-bg-secondary)]", ok: "text-ok border-[color-mix(in_oklab,var(--ok)_35%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_7%,transparent)]",
     warn: "text-warn border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_7%,transparent)]", bad: "text-bad border-[color-mix(in_oklab,var(--bad)_35%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_6%,transparent)]" }[tone];
