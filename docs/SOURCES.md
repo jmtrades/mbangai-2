@@ -98,3 +98,87 @@ MBang is the customer, so for his paid material ask him for exports. Don't buy i
 | Fladlien podcast | 209 show notes + 43 local transcripts (4 too short) | running (throttled, batches of 4) |
 | Reading list (Boron Letters 25 chapters, Copywriter Club) | 26 | done |
 | Paid: One to Many, GOAT Webinars, the books | 0 | needs purchase (see above) |
+
+## Complete book list (21 Oct 2026; nothing bought)
+
+Prices are public US listings checked on 21 Oct 2026 unless marked "typical". A book is a purchase decision for Junior. Buying a copy still doesn't license its text for use in a paid AI product, so every book stays out of the KB until there's a licence. Free and official is marked **free**.
+
+### 1. Books MBang named (1-1 on 20 Oct, plus his YouTube and SOP library)
+| Book | Author | Where he named it | Price |
+|---|---|---|---|
+| *One to Many: The Secret to Webinar Success* (2018, 346 pp), the main one in "every single book from Jason Fladlien… in terms of webinars" | Jason Fladlien | 1-1 [27:57] | Kindle $9.99; paperback $19.99 (B&N, Walmart, Harvard Book Store); $19.79 Half Price Books |
+| Fladlien's other books (see section 2) | Jason Fladlien | 1-1 [27:57] ("every single book") | see section 2 |
+| *Using Your Brain for a Change* | Richard Bandler | YouTube VGz28Wr_kUk ("all of them") | typical $12-18 paperback (not checked per edition) |
+| *The Structure of Magic* (vol. I and II) | Richard Bandler and John Grinder | YouTube VGz28Wr_kUk | typical $15-25 per volume (not checked) |
+| *Sleight of Mouth* | Robert Dilts | YouTube VGz28Wr_kUk | list $29.95; new about $24-25 |
+| Tony Robbins (no title given) | Tony Robbins | YouTube VGz28Wr_kUk | can't price without a title. Ask MBang |
+| "At least 20 books" on NLP, conversational hypnosis, objection handling and presentation building | various | YouTube VGz28Wr_kUk | no list given. Ask MBang |
+| *The Boron Letters* | Gary Halbert | SOP library | **free** on the official site (thegaryhalbertletter.com); all 25 chapters are already in `ref_reading` (licence_pending) |
+| *Cashvertising* | Drew Eric Whitman | SOP library (digest) | list $17.95 (Red Wheel/Weiser) |
+| *Breakthrough Advertising* | Eugene Schwartz | SOP library (digest) | $125 official hardcover; $199 "Mastery" bundle |
+| *Tested Advertising Methods* | John Caples | SOP library (digest) | typical $15-20 paperback (not checked) |
+| *Copywriting Secrets* | Jim Edwards | SOP library (digest) | typical $10-20; often offered "free + shipping" through an opt-in funnel, which we don't use |
+
+### 2. Books by Haynes and Fladlien
+| Book | Author | Price |
+|---|---|---|
+| *One to Many: The Secret to Webinar Success* (2018) | Fladlien | Kindle $9.99; paperback $19.99 |
+| *Ethical Internet Marketing* (2011) | Fladlien | price not found |
+| *Practical Productivity and Time Management* (2011) | Fladlien | list $12.99 |
+| *The Interview Cash Machine* (2010) | Fladlien | list $17.95 |
+| *6 Lessons I Will Teach My Newborn Daughter* (2010) | Fladlien | list $12.95 |
+| *A Busy Doctor's Guide to Writing a Best Seller* (2010, co-author) | Fladlien | list $29.99 |
+| 2010-2014 short Kindle reports (8 titles, listed in section (b) above) | Fladlien | price not found; most look out of print |
+| Second book (announced on his Substack, "as I start my second book"; not yet published) | Fladlien | not out |
+| *What I Wish I Knew: Getting Started* (2021, 71 pp) | Haynes | Kindle $9.99 |
+| *7-Figure Online Marketing Agency At 23 Years Old* (Project EGG, 2018, 58 pp; an interview book) | Ben Gothard with Haynes | paperback $14.99 (Amazon); $13.22-17.51 elsewhere |
+
+No free chapters are posted by either author or their publisher. theonetomanybook.com links only to Amazon. The PDF copies that searches turn up (pdfdrive, Scribd, z-lib, bookey) are unofficial or pirated and were not touched.
+
+### 3. Books Haynes and Fladlien recommend (from their own public material)
+| Book | Author | Recommended by | Where | Price |
+|---|---|---|---|---|
+| *Thinking, Fast and Slow* | Daniel Kahneman | Fladlien ("made me more money than any marketing hack"; read a dozen times) | LinkedIn post, 4 Jan 2026; Substack "If you want to write a book…" | paperback $14.10 |
+| *Secrets of Closing the Sale* | Zig Ziglar | Fladlien ("the most helpful"; memorised the closes) | Substack "The Single Greatest Sales Secret" (3 Jul 2022) | paperback $10.49-12.99 |
+| *Magnetic Marketing* (the presentation recording) | Dan Kennedy | Fladlien (learned his webinar delivery from it) | same Substack post | the book is typically $20-25 (not checked); the recording isn't sold separately |
+| *The Cult of Done Manifesto* | Bre Pettis and Kio Stark | Fladlien ("some of the best advice for productivity") | Substack "The Cult of Done" (3 Feb 2024) | **free** (Creative Commons BY-NC); quoted in full in his post, which we've ingested |
+| *Scientific Advertising* and *My Life in Advertising* | Claude Hopkins | Fladlien ("read that book… My Life in Advertising even more") | his podcast (transcribed locally) | *Scientific Advertising* paperback $13.38; both are US public domain (published 1923 and 1927), but neither is on Project Gutenberg and we found no official free copy, so neither is ingested |
+| Malcolm Gladwell's books | Malcolm Gladwell | Fladlien ("I love Malcolm Gladwell's books", while disagreeing with the 10,000-hour rule) | Substack "How to Become Truly Great…" | typical $12-20 each |
+| *Trillion Dollar Coach* | Eric Schmidt, Jonathan Rosenberg and Alan Eagle | Fladlien (changed his view on small talk) | his podcast | typical $20-30 hardcover (not checked) |
+| *Guerrilla Marketing for Musicians* | Bob Baker (the transcript says "Bob Barker") | Fladlien (how his first article came about) | his podcast | typical $15-20 (not checked) |
+| *$100M Offers* | Alex Hormozi | Fladlien says *One to Many* influenced it; Haynes cites Hormozi's value equation on his blog | Substack; Haynes blog | free-to-read promotions run sometimes; Kindle typically about $0.99-9.99 (not checked) |
+| *Expert Secrets* and *DotCom Secrets* | Russell Brunson | Haynes (as book funnels); Fladlien (says *Expert Secrets* drew on his training) | Haynes blog; Substack | usually "free + shipping" through an opt-in funnel (not used); typical retail $15-25 |
+| Richard Bandler's books | Richard Bandler | Haynes ("I read a lot of books from a guy named Richard Bandler") | Manos Accelerator podcast | see section 1 |
+| *Good Profit* | Charles Koch | Haynes | his blog (self-sabotage at revenue milestones) | typical $15-30 (not checked) |
+| *Elon Musk* (2023) | Walter Isaacson | Haynes ("a thick book… how intensely involved he is") | his blog (stuck at the same income level) | typical $20-35 (not checked) |
+| "4 of my favorite marketing books" | Haynes | Haynes | a post title is referenced but wasn't found in the 576-post sitemap, so titles are unknown | n/a |
+
+Rows marked "typical" weren't checked against a retailer today. Re-check before buying.
+
+## Status 21 Oct 17:40 UK: full public data ("no sample data")
+Every third-party item is labelled `licence_pending` (legacy manifests saying `public_unlicensed` are read as the same thing) and `source_unconfirmed`.
+
+| Source | Done / total | Missing | State |
+|---|---|---|---|
+| Haynes blog: posts, glossary, skills summaries | **921 / 921** sitemap pages, all live (post 577 incl. 30 untyped, glossary 306, skills 38) | 0 | done. The full SKILL.md files sit behind an email gate (not taken) |
+| Fladlien newsletter (jasonfladlien.substack.com, public archive) | **100 ok + 3 too short / 103** public posts | 0 (no paid or subscriber-only posts exist; any would be skipped, not fetched) | done (new corpus `ref_webinars_newsletter`) |
+| Fladlien podcast: show notes | 209 ok + 2 too short / 211 | 0 | done |
+| Fladlien podcast: full transcripts (public RSS audio, local faster-whisper small.en, one job, nice 19) | about 88 / 211 | about 123 | **running**: about 3.4 min per episode, so ETA about 01:00-02:00 UK on 22 Oct (`scripts/kb_podcast_until_done.sh`, log `data/logs/kb_podcast.log`; each batch promotes) |
+| Kajabi (owner) | 189 | 0 | done |
+| MBang YouTube (owner) | 53 | 0 | done |
+| Reading list (Boron Letters, Copywriter Club) | 26 / 26 | 0 | done |
+| Haynes YouTube @JeremyHaynesTraining | catalogue **273** videos (268 long-form) | text for 250 (creator's own blog write-ups of the embedded video; written versions, not verbatim); **23 without text** | catalogue done; captions blocked by the bot check |
+| Haynes clips @TheHaynesFeed | catalogue **273** | **273** without text | catalogue done; captions blocked |
+| Fladlien YouTube | catalogue **1,391** (123 long-form, 1,268 Shorts) | text for 49 (37 captions from before the block, 12 via the matching podcast audio, 7 more matched episodes in the transcription queue); **1,342 without text** (74 long-form) | catalogue done; captions blocked |
+
+The YouTube catalogue comes from the public channel tabs and RSS in a plain headless browser: no cookies, proxy or login, and it stops at a bot check (`scripts/yt_catalog.py`, `scripts/yt_tally.py`, `data/kb/youtube_catalog/summary.json`).
+
+**Not taken (gated, paid or pirated):**
+- Haynes DAP on Kajabi (opt-in)
+- dmmguide.com ($2,000)
+- the Skills SKILL.md files (email gate)
+- Fladlien's Notion "Persuasive Patterns" (access-restricted)
+- LinkedIn and X posts (login wall; third-party unroll mirrors not used)
+- One to Many: no free chapter is posted by the author or publisher; the PDF copies online are pirated
+
+jasonfladlien.com is a single-page app with no sitemap and no articles beyond the book page.

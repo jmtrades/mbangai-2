@@ -109,3 +109,12 @@ The existing stereotyping rule covers the weekly_31/32 lead stereotyping, and th
 **Identity:** the owner's display name stays configurable (`personality.owner_display_name`, default "MBang"). No first name of anyone on the programme team is hard-coded in the UI, copy or pitch. `tests/test_identity.py` scans `web/src`, `web/public`, `operator_ai`, `pitch/` and the pitch docs. Weekly_30 shows the account "David Mbang · Owner", but which brother is Junior's contact is still unconfirmed (SPEC §10).
 
 Tests: `tests/test_content_policy.py` (segments, cron and index, both rules, summary provenance) and `tests/test_identity.py`.
+
+
+## Live (owner) workspace: third-party data stays owner-only (21 Oct)
+The outreach logs and the Skool log contain real third parties (prospects, members). They appear only in **Live (owner)**, which requires role owner on a non-demo account (`operator_ai/api_v3.py` `LIVE`).
+- They are never shown in the pitch, the screenshots (`scripts/web_shots.py`, `web_flows.py`), student-facing views or the MCP server's tools.
+- Prospects appear as opaque ids, and personal details never reach logs.
+- Skool free-text notes are never read.
+- The Demo workspace stays fictional and clearly labelled.
+- Enforced by `tests/test_live.py`.

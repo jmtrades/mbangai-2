@@ -381,7 +381,7 @@ Status key:
 2. **Telegram go-live: needs a Telegram bot token.** Replace the mock transport; the webhook route `/api/channels/telegram/webhook/{secret}` and the handler are ready.
 3. **Voice go-live: needs a voice provider** (STT/TTS, plus a phone number for row 15) and MBang's consent for any voice likeness.
 4. **Meta Ads / GHL / payments: need credentials + approval.** Fixture and mock mode only; there is no live code path.
-5. **YouTube:** the bot check blocked the box (10:14 and again at 13:15). The remaining Haynes channel, the clips and the rest of Fladlien's channel are not ingested. The block is not bypassed: no cookies, no proxies.
+5. **YouTube:** the bot check blocked the box (10:14 and again at 13:15). The remaining Haynes channel, the clips and the rest of Fladlien's channel are not ingested. The block is not bypassed: no cookies, no proxies. Update 17:40: full public catalogues built (Haynes 273, clips 273, Fladlien 1,391). Text exists for 250 Haynes videos via his own blog write-ups and 49 Fladlien videos (captions + podcast audio); the rest stays blocked (docs/SOURCES.md).
 6. **Paid sources** (One to Many, GOAT Webinars): not bought; listed in `docs/SOURCES.md` as "needs purchase".
 7. **Slack go-live: needs a Slack app** (bot token + signing secret) installed by MBang. The events route and v0 signature check run against a local mock secret.
 8. **Email go-live: needs a mailbox** (inbound webhook + sending domain). Inbound parsing and drafts work; nothing is sent.
@@ -390,6 +390,35 @@ Status key:
 11. **Publishing lead-magnet minis: needs hosting + approval to publish.** They run as local previews only.
 12. **Rows 1, 26, 34 and free-form parts of 23/35:** wait on item 1 (AI budget).
 13. **Content exclusions (21 Oct, MBang safety review):** weekly_20 excluded whole; segment exclusions in weekly_21, 23, 24, 26, 28 (`operator_ai/content_policy.py`). These are permanent, not a limit to lift.
+
+### 12.3 Live (owner) workspace: real data, and the exact login each remaining feature needs (21 Oct, 17:15 UK)
+A second workspace, **Live (owner)**, sits beside the fictional **Demo workspace**. Use the sidebar switcher; it only shows for a real owner account. It reads real data at request time and writes nothing (`operator_ai/live_data.py`, `/api/live/*`, screen `#/live`):
+- the outreach tracker, the send log and dossier scores (score line only)
+- the Skool level log (numbers only; notes are never read)
+- the DM pause flag
+- KB counts
+
+**Privacy:** a request must come from role owner **and** a non-demo account, otherwise 403. That means the demo owner used in the pitch can't see it.
+- Prospects appear as opaque ids (sha1). Personal details never reach logs, and the audit log carries counts only.
+- No MCP tool, screenshot flow, pitch page or student view touches it. `tests/test_live.py` enforces this.
+- The account is created by `scripts/create_live_owner.py`. The password stays in `data/live_owner_password.txt` (mode 600, gitignored, never printed).
+
+| Feature (was demo/mock) | Now | Exact login still needed |
+|---|---|---|
+| Bottleneck diagnostic | **Real**: real outreach funnel against cited benchmarks | — |
+| Lead Rescue Desk | **Real**: real quiet prospects ranked, max 3 touches; nothing queued | GHL for pipeline/calendar data beyond the tracker |
+| Setter / send audit | **Real**: sends per day per sender against the cap of 5; DM pause shown | — |
+| Command centre (community metrics) | **Real**: Skool members, visitors, sign-ups, conversion, engagement, MRR from the Skool log | — |
+| KB / sources | **Real**: full public corpora (see docs/SOURCES.md) | Google Drive: Google account that owns the folder (drive.readonly) |
+| Meta Ads | mock fixtures | Meta Business Manager admin: system-user token with ads_read + ad account id |
+| GoHighLevel | mock fixtures | GHL agency or sub-account admin: Private Integration token (contacts/opportunities/calendars read-only) + location id |
+| Telegram bot | mock transport | Any Telegram account to create a bot with @BotFather (bot token) + hosting for the webhook |
+| Slack bot | mock transport | Slack workspace admin: app bot token (xoxb) + signing secret |
+| Payments / members | mock Stripe-shaped webhook | Stripe owner/admin: restricted read key + webhook signing secret |
+| SMS / phone voice | mock (fictional numbers only) | Twilio console: account SID + auth token + one purchased number (paid: needs Junior's OK) |
+| Web voice | mock | Speech provider console: API key (paid per minute) + MBang's consent for any voice likeness |
+| Email channel | mock inbound; **sending is under a full stop** | Mail provider admin: inbound route or IMAP read; a sending domain only if the stop is lifted |
+| Minis / embed / public webhooks | local preview | Hosting account + DNS registrar login, and approval to publish |
 
 ## 13. Kajabi library final summary (ingested 21 Oct, 15:45 UK)
 
