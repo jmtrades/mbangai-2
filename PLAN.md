@@ -18,6 +18,8 @@ Competitor facts used here are in `research/jeremy_ai.md` (sourced). Framing: "p
 Rerank + eval set (56 gold, 10 not-covered, 6 audits, stored per run), local embeddings (bge-small) hybrid search, Settings page, auth + roles, DEMO check-in form, job queue + burst, Webinar Ops, Ads Ops (mock + gated Meta adapter), mock CRM, demo run, external best-practice sources.
 
 ## Roadmap
+> **Current roadmap (21 Oct 2026): `docs/SPEC_MBANG_v2.md`** (MBang knowledge base, capability map, ordered milestones to the demo gate "ready to show MBang and set a price"). Sources and prices: `docs/SOURCES.md`. The list below is the earlier 17 Oct roadmap, kept for history.
+
 **Next 1-2 weeks (make the demo bullet-proof)**
 - Retrieval quality: add a reranking pass (LLM picks the best 6 of 20) and a small hand-made eval set (30 Q→expected file) run in CI. Known miss: the no-show benchmark (`if_this_then_that.txt` L102) on multi-part questions.
 - Re-transcribe the 12 garbled lessons with a larger Whisper model (they're down-weighted today).

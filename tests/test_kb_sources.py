@@ -132,3 +132,50 @@ def test_kajabi_ingest_is_incremental_and_idempotent(monkeypatch, tmp_path, caps
     monkeypatch.setattr(config, "TRANSCRIPTS_DIR", tdir)
     ids = {d["doc_id"] for d in corpus.list_documents()}
     assert "abcdefghij" not in ids and "kajabi:abcdefghij" in ids
+
+def _load_kik():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("kik2", Path(__file__).parent.parent / "scripts" / "kb_ingest_kajabi.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
+
+def test_kajabi_videos_layout_status_frames_and_breakdowns(monkeypatch, tmp_path, capsys):
+    kik = _load_kik(); src = tmp_path / "src"
+    para = "Take a refundable deposit on a verbal yes, then run the show-up ladder before the webinar. " * 3
+    for slug, done in (("wgc_24_webinar-funnel-bottleneck-analysis", True), ("wgc_25_high-intent-client-acquisition", False)):
+        d = src / "videos" / slug; (d / "frames").mkdir(parents=True)
+        (d / "frames" / "f001.jpg").write_bytes(b"x")
+        (d / "transcript.md").write_text("# Transcript\n\n" + "\n\n".join(f"[0:{i:02d}:00] {para}" for i in range(1, 6)))
+        (d / "breakdown.md").write_text("# Breakdown\n\n" + ("- Script: ask for the deposit now, yes or no. Numbers: show rate target. " * 20))
+    (src / "videos.csv").write_text("product,category,index,title,post_url,wistia_id,duration,notes,status\n"
+        "MGO Training Library,MGO - Weekly Group Calls,24,Webinar Funnel Bottleneck Analysis - How to Identify & Solve Them,https://david-mbang-elemva.mykajabi.com/products/mgo-training-library/categories/1/posts/24,klmnopqrst,1:00:00,,complete\n")
+    (src / "transcripts_status.csv").write_text("slug,status\nwgc_24_webinar-funnel-bottleneck-analysis,done\nwgc_25_high-intent-client-acquisition,transcribing\n")
+    (src / "assets").mkdir(); (src / "assets" / "res09_offer_doc.txt").write_text("Offer worksheet: who, what, when, the outcome and the proof. " * 30)
+    (src / "assets" / "ASSETS_STATUS.csv").write_text("a,b\n1,2\n")
+    monkeypatch.setattr(kik, "SRC", src); monkeypatch.setattr(config, "KB_DIR", tmp_path / "kb")
+    kik.run(); out = json.loads(capsys.readouterr().out)
+    assert out["by_type"]["video"] == 1 and out["by_type"]["breakdown"] == 1 and out["by_type"]["asset"] == 1   # not-done video skipped
+    recs = {r["id"]: r for r in kb_sources.read_manifest("kajabi")}
+    v, b = recs["klmnopqrst"], recs["bd-klmnopqrst"]
+    assert v["title"].startswith("Webinar Funnel Bottleneck Analysis") and v["section"] == "MGO - Weekly Group Calls" and v["product"] == "MGO Training Library"
+    assert v["frames"].endswith("frames") and v["frames_count"] == 1 and v["timestamps"] and b["title"] == v["title"]
+    kik.run(); assert json.loads(capsys.readouterr().out)["unchanged"] == 3
+    (tmp_path / "kb" / "ACTIVE.json").write_text(json.dumps({"kajabi": {r["id"]: r["file"] for r in recs.values() if r["status"] == "ok"}}))
+    docs = {d["doc_id"]: d for d in kb_sources.list_documents()}
+    ev_v = tools.evidence_from([{"chunk": corpus.chunk_document(docs["kajabi:klmnopqrst"])[0], "score": 1}], query="deposit")
+    ev_b = tools.evidence_from([{"chunk": corpus.chunk_document(docs["kajabi:bd-klmnopqrst"])[0], "score": 1}], query="deposit")
+    assert ev_v[0]["at"] == "0:01:00" and ev_v[0]["title"] == v["title"]
+    assert "at" not in ev_b[0] and ev_b[0]["title"] == v["title"]
+
+def test_kajabi_ranks_first_for_mbang_method_questions():
+    from operator_ai.corpus import Chunk
+    from operator_ai import index
+    txt = ("Webinar show-up rate: build the reminder ladder, confirmation page video and the WhatsApp group, then take the "
+           "refundable deposit on a verbal yes before the sales call. ") * 2
+    mk = lambda cid, corp, kind="transcript", lic="owner": Chunk(id=cid, doc_id=cid, kind=kind, title="Lesson", path="/x", line_start=1,
+                                                               line_end=1, text=txt, quality="ok", corpus=corp, licence_status=lic)
+    ix = index.Index([mk("course1", "course"), mk("yt1", "owner_public"), mk("ref1", "ref_webinars", lic="public_unlicensed"),
+                      mk("sop1", "sops", kind="sop"), mk("kaj1", "kajabi")])
+    res = ix.search("how do I fix my webinar show-up rate with the reminder ladder", k=5)
+    assert res[0]["chunk"].corpus == "kajabi"
+    order = [r["chunk"].corpus for r in res]
+    assert order.index("owner_public") < order.index("ref_webinars") and order[-1] == "ref_webinars"

@@ -38,6 +38,16 @@ def tokens(text, expand=False):
         if expand and w in SYN: out.extend(stem(s) for s in SYN[w])
     return out
 
+# Source weights (SPEC_MBANG_v2.md 3.5). MBang's Kajabi library is his paid core method: top weight, above his YouTube and the
+# older course transcripts of the same lessons. Third-party public material (only live when the licence switch is on) ranks
+# below every owner source, so it supplements and never outranks MBang's own method.
+CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "course": 1.0, "sops": 1.0,
+                 "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85}
+def source_weight(c):
+    w = CORPUS_WEIGHT.get(getattr(c, "corpus", "course"), 1.0)
+    if c.kind == "sop" and getattr(c, "corpus", "course") != "kajabi": w *= 1.15   # curated SOP text over noisy transcripts
+    return w
+
 class Index:
     def __init__(self, chunks, k1=1.4, b=0.75):
         self.chunks = chunks; self.k1, self.b = k1, b
@@ -70,7 +80,7 @@ class Index:
             if kinds and c.kind not in kinds: continue
             if doc_ids and c.doc_id not in doc_ids: continue
             if c.quality == "garbled": s *= 0.6  # garbled transcripts are down-weighted, not hidden
-            if c.kind == "sop": s *= 1.15        # curated SOP text slightly preferred over noisy machine transcripts
+            s *= source_weight(c)
             res.append(dict(score=round(s, 3), coverage=round(len(matched[i]) / uq, 2), chunk=c))
         res.sort(key=lambda r: -r["score"])
         # diversity: at most 2 chunks per doc in the top-k

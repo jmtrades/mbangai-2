@@ -1,5 +1,7 @@
 # Operator AI
 
+> **Roadmap / MBang v2 spec (21 Oct 2026):** `docs/SPEC_MBANG_v2.md`: knowledge base scope (incl. MBang's Kajabi library as the top-weighted source), gap check vs MBang's ask, capability map, ordered build plan. Sources + prices: `docs/SOURCES.md`. Third-party public material is OFF by default (`OPERATOR_KB_THIRD_PARTY_PUBLIC`).
+
 > **Status 17 Oct 2026 (v1, max-quality pass).** 9 agents, login + roles, job queue, 2,000 DEMO students, 500-lead burst, one-button Demo run, mock ads/CRM behind an action gate. Architecture: `docs/ARCHITECTURE.md`. Pitch: `docs/PITCH.md`. Loom: `LOOM_SCRIPT.md`. The v0 tables further down are kept for history; current status is in the table below.
 >
 > | Area | Status |

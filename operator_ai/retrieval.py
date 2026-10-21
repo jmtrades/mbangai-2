@@ -72,7 +72,7 @@ def recall(sub, queries, pool=24, doc_filter=None, dense=True):
         c = best[cid]["chunk"]
         if c.quality == "garbled": ranks[cid] *= 0.5
         elif c.quality == "partial": ranks[cid] *= 0.85
-        if c.kind == "sop": ranks[cid] *= 1.1
+        ranks[cid] *= index.source_weight(c) / (1.15 / 1.1 if c.kind == "sop" and getattr(c, "corpus", "course") != "kajabi" else 1.0)
     ordered = sorted(ranks, key=lambda c: -ranks[c])
     # Dominant-SOP widening: when the top 3 fused hits all come from ONE SOP and the question is broad ("what are the rules",
     # "what is", "how does it work"), the answer is that SOP's core section, which may not be among its 3 most keyword-dense chunks.
