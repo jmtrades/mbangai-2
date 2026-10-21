@@ -12,7 +12,7 @@ auth.ACCESS.update({"chat": set(auth.ROLES), "voice": set(auth.ROLES), "profile"
                     "channels": {"owner", "coach"}, "connectors": {"owner"}, "console": {"owner"}, "mcp": {"owner"}})
 
 def init():
-    workers.init(); channels.init(); threads.init(); mcp_server.init(); call_review.init(); workers.seed_shared(); console.load_priority()
+    workers.init(); channels.init(); threads.init(); mcp_server.init(); call_review.init(); workers.seed_shared(); console.load_priority(); minis.init()
 def _budget_off():
     try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
     except (TypeError, ValueError): return True
@@ -167,10 +167,13 @@ async def mcp(request: Request):
 def mcp_get(): return Response(status_code=405, headers={"Allow": "POST"})
 
 # ---------- channels: Telegram (MOCK transport) + voice (MOCK provider) ----------
-@router.post("/api/channels/telegram/link")
-def tg_link(p: dict = Body(default={}), u=Depends(R("chat"))):
+HOW = {"telegram": "Send /start CODE to the bot (valid 24 h).", "slack": "DM the coach app: /start CODE (valid 24 h).",
+       "email": "Email the coach address with /start CODE in the body (valid 24 h).", "sms": "Text START CODE to the coach number (valid 24 h). Calls use the same link."}
+@router.post("/api/channels/{channel}/link")
+def ch_link(channel: str, p: dict = Body(default={}), u=Depends(R("chat"))):
+    if channel not in HOW: raise HTTPException(404)
     who = p.get("username") if p.get("username") and u["role"] in ("owner", "coach") else u["username"]
-    return {"code": channels.link_code(who, u["username"]), "how": "Send /start CODE to the bot (valid 24 h).", "go_live": channels.GO_LIVE["telegram"]}
+    return {"code": channels.link_code(who, u["username"], channel), "how": HOW[channel], "go_live": channels.GO_LIVE[channel]}
 @router.post("/api/channels/telegram/simulate")
 def tg_simulate(p: dict = Body(...), u=Depends(R("channels"))):
     """In-app simulator: builds a Telegram Update and runs it through the same handler the webhook uses."""
@@ -183,10 +186,31 @@ async def tg_webhook(secret: str, request: Request):
     if not channels.verify_secret(secret): raise HTTPException(404)
     return channels.handle_update(await request.json())
 @router.get("/api/channels/telegram/messages")
-def tg_messages(chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None)
+def tg_messages(chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None, channel="telegram")
+@router.get("/api/channels/{channel}/messages")
+def ch_messages(channel: str, chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None, channel=channel)
+# Simulators (owner/coach) run the SAME handler the provider webhooks would; webhooks verify a local mock secret.
+@router.post("/api/channels/slack/simulate")
+def slack_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    dm = p.get("channel_type", "im") == "im"
+    return channels.slack_event({"type": "event_callback", "event": {"type": "app_mention" if p.get("mention") else "message", "user": p.get("user", "U0MEMBER1"),
+                                 "text": p.get("text", ""), "channel": p.get("channel", "D0DM1" if dm else "C0GROUP1"), "channel_type": "im" if dm else "channel"}})
+@router.post("/api/channels/slack/events")
+async def slack_events(request: Request):
+    raw = await request.body()
+    if not channels.slack_verify(request.headers.get("x-slack-request-timestamp"), raw, request.headers.get("x-slack-signature")): raise HTTPException(401)
+    return channels.slack_event(json.loads(raw or b"{}"))
+@router.post("/api/channels/email/simulate")
+def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(p)
+@router.post("/api/channels/sms/simulate")
+def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": p.get("from"), "Body": p.get("text", "")})
+@router.post("/api/channels/phone/simulate")
+def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.phone_call, p)
 @router.get("/api/channels/status")
 def ch_status(u=Depends(R("chat"))):
-    return {"telegram": {"transport": "mock", "go_live": channels.GO_LIVE["telegram"], "linked": (db.q("SELECT COUNT(*) n FROM channel_links WHERE linked IS NOT NULL", one=True) or {}).get("n", 0)},
+    linked = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(*) n FROM channel_links WHERE linked IS NOT NULL GROUP BY channel")}
+    return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms")},
+            "phone": {"transport": "mock", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
             "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
 @router.post("/api/voice/start")
 def v_start(p: dict = Body(...), u=Depends(R("voice"))): return {"session_id": _e(channels.voice_start, u, bool(p.get("consent"))), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
@@ -278,3 +302,66 @@ def deck_chain(p: dict = Body(...), u=Depends(R("chain"))):
     from . import webinar_chain
     if not (p.get("outline") or {}).get("slides"): raise HTTPException(400, "build the outline first")
     return {"run_id": launch(webinar_chain.run, {"voice_outline": p["outline"]}, by=u["username"]), "note": "Webinar chain run (DEMO student) with your voice-note outline in the slide script and the Canva brief. Drafts only."}
+
+# ---------- lead-magnet minis + embed widget (§12 rows 27, 33). Public routes are local preview only; publishing needs approval ----------
+from . import minis
+from fastapi.responses import HTMLResponse
+auth.ACCESS.update({"minis": {"owner", "coach"}})
+_MINI_HITS = {}
+def _mini_rate(request: Request, per_min=20):
+    ip = (request.client.host if request.client else "?"); now = time.time()
+    hits = [t for t in _MINI_HITS.get(ip, []) if now - t < 60]
+    if len(hits) >= per_min: raise HTTPException(429, "too many questions, try again in a minute")
+    hits.append(now); _MINI_HITS[ip] = hits
+_WIDGET_CSP = {"Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors *",
+               "X-Robots-Tag": "noindex", "Cache-Control": "no-cache"}
+@router.get("/api/minis")
+def mini_list(u=Depends(R("minis"))): return {"minis": minis.list_all(), "go_live": minis.GO_LIVE}
+@router.post("/api/minis")
+def mini_create(p: dict = Body(...), u=Depends(R("minis"))):
+    return _e(minis.create, u["username"], p.get("name"), p.get("intro", ""), p.get("topics") or [], p.get("max_questions", 3), p.get("cta", ""))
+@router.post("/api/minis/{mid}/status")
+def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e(minis.set_status, mid, p.get("status"), u["username"])
+@router.post("/api/mini/{slug}/ask")
+def mini_ask(slug: str, request: Request, p: dict = Body(...)):
+    _mini_rate(request)
+    try: return minis.ask(slug, p.get("visitor"), p.get("question"))
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/mini/{slug}/lead")
+def mini_lead(slug: str, request: Request, p: dict = Body(...)):
+    _mini_rate(request)
+    try: return minis.capture(slug, p.get("visitor"), p.get("name"), p.get("email"), bool(p.get("consent")))
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/mini/{slug}", include_in_schema=False)
+def mini_page(slug: str):
+    h = minis.widget_html(slug)
+    if not h: raise HTTPException(404)
+    return HTMLResponse(h, headers=_WIDGET_CSP)
+@router.get("/mini-widget.js", include_in_schema=False)
+def mini_js(): return Response(minis.WIDGET_JS, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+@router.get("/embed.js", include_in_schema=False)
+def embed_js(): return Response(minis.EMBED_JS, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+# ---------- curated integrations list (§12 row 22: a curated catalogue instead of an open marketplace) ----------
+INTEGRATIONS = [
+    ("telegram", "Telegram bot", "channel", "built (mock transport)", channels.GO_LIVE["telegram"], "channels"),
+    ("slack", "Slack app", "channel", "built (mock transport)", channels.GO_LIVE["slack"], "channels"),
+    ("email", "Email channel", "channel", "built (mock transport)", channels.GO_LIVE["email"], "channels"),
+    ("sms", "SMS", "channel", "built (mock transport)", channels.GO_LIVE["sms"], "channels"),
+    ("phone", "Phone calls", "channel", "built (mock provider)", channels.GO_LIVE["phone"], "channels"),
+    ("voice", "Web voice calls", "channel", "built (mock provider)", channels.GO_LIVE["voice"], "chat"),
+    ("meta_ads", "Meta Ads (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
+    ("ghl", "GoHighLevel (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
+    ("payments", "Payments webhook (Stripe-shaped)", "members", "built (mock payments)", "needs credentials + approval", "console"),
+    ("mcp", "MCP server (read-only)", "developer", "built (local)", "local only: hosting it needs approval", "console"),
+    ("canva", "Canva design brief", "creative", "built (text brief)", "making the design in Canva needs approval", "deck"),
+    ("embed", "Website embed / lead-magnet mini", "growth", "built (local preview)", minis.GO_LIVE, "console"),
+    ("drive", "Google Drive source sync", "knowledge", "not built", "needs Google Drive credentials + approval", ""),
+    ("youtube", "YouTube source sync", "knowledge", "blocked", "YouTube bot check (not bypassed)", ""),
+]
+@router.get("/api/integrations")
+def integrations(u=Depends(R("console"))):
+    return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],
+            "note": "Curated list: each integration is reviewed and read-only or approval-gated; there is no open app marketplace."}

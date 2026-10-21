@@ -180,13 +180,60 @@ def ingest_podcast(cid, limit, sleep):
     log(f"{cid}: {n_ok} show-notes docs written"); time.sleep(sleep)
     return n_ok
 
+# Free public texts from the 20 Oct 1-1 study list, each from the rights holder's own free site (robots.txt crawl-delay respected).
+READING = [dict(id=f"boron-{i:02d}", url=f"https://thegaryhalbertletter.com/Boron/BoronLetterCh{i}.htm", author="Gary Halbert",
+                title=f"The Boron Letters, chapter {i}", robots="https://thegaryhalbertletter.com/robots.txt") for i in range(1, 26)] + [
+    dict(id="copywriter-club-432-webinars", url="https://thecopywriterclub.com/webinars-jason-fladlien/", author="Jason Fladlien",
+         title="Copywriter Club podcast #432 (webinars): transcript", robots="https://thecopywriterclub.com/robots.txt")]
+
+def _get_bytes(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r: raw = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code in (403, 429): raise Blocked(f"HTTP {e.code} on {url}")
+        if e.code == 404: return None
+        raise
+    for enc in ("utf-8", "cp1252", "latin-1"):
+        try: return raw.decode(enc)
+        except UnicodeDecodeError: pass
+
+def page_lines(h):
+    """Old-style HTML (font/br layout) or modern article -> text lines; keeps paragraphs of 4+ words."""
+    out = article_text(h)
+    if sum(len(l.split()) for l in out) >= 400: return out
+    body = re.sub(r"<(script|style|nav|footer|form|head)[^>]*>.*?</\1>", " ", h, flags=re.S | re.I)
+    parts = re.split(r"(?i)<br\s*/?>\s*<br\s*/?>|</?(?:p|div|td|tr|h[1-6]|li|blockquote)[^>]*>", body)
+    lines = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip() for b in parts]
+    return [l for l in lines if len(l.split()) >= 4 and not BOILER.search(l) and not re.search(r"(?i)all rights reserved|sign ?up|newsletter archives", l)]
+
+def ingest_reading(cid, limit, sleep):
+    meta = kb_sources.CORPORA[cid]; have = done_ids(cid); delays = {}
+    d = Path(config.KB_DIR) / cid; d.mkdir(parents=True, exist_ok=True); n_ok = 0
+    todo = [r for r in READING if r["id"] not in have][:limit]
+    log(f"{cid}: {len(todo)} texts not yet ingested")
+    for r in todo:
+        if r["robots"] not in delays:
+            rb = _get_bytes(r["robots"]) or ""; m = re.search(r"Crawl-delay:\s*(\d+)", rb); delays[r["robots"]] = max(sleep, int(m.group(1)) if m else 0)
+            time.sleep(delays[r["robots"]])
+        h = _get_bytes(r["url"])
+        lines = page_lines(h) if h else []; words = sum(len(l.split()) for l in lines)
+        res = dict(status="ok", file=f"{r['id']}.txt", words=words, lines=len(lines)) if words >= 300 else dict(status="not_found" if h is None else "too_short", words=words)
+        if res["status"] == "ok": (d / f"{r['id']}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        append(cid, dict(id=r["id"], title=r["title"], url=r["url"], priority=score(r["title"]), doc_type="reading", source="web",
+                         author=r["author"], licence_status=meta["licence_status"], ingested=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                         note="free on the rights holder's own site; copyright reserved, licence_pending", **res))
+        n_ok += res["status"] == "ok"; log(f"{cid}: {r['id']} {res['status']} {words}")
+        time.sleep(delays[r["robots"]])
+    return n_ok
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("corpus"); ap.add_argument("--limit", type=int, default=40); ap.add_argument("--sleep", type=float, default=4)
     a = ap.parse_args()
     (Path(config.DATA_DIR) / "logs").mkdir(parents=True, exist_ok=True)
     try:
         src = kb_sources.CORPORA[a.corpus]["source"]
-        n = (ingest_youtube if src == "youtube" else ingest_podcast if src == "podcast" else ingest_blog)(a.corpus, a.limit, a.sleep)
+        n = (ingest_youtube if src == "youtube" else ingest_podcast if src == "podcast" else ingest_reading if a.corpus == "ref_reading" else ingest_blog)(a.corpus, a.limit, a.sleep)
         log(f"{a.corpus}: batch finished, {n} ok")
     except Blocked as e:
         Path(config.KB_DIR).mkdir(parents=True, exist_ok=True)

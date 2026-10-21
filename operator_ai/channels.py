@@ -9,11 +9,15 @@ Go-live needs: a Telegram bot token (Telegram) / a voice provider (calls). Neith
   * Voice: consent first, a minutes quota, a "thinking" line while the coach works, utterances arrive as text (the provider's STT
     would supply them), the transcript is saved as a chat thread, and a cited recap + any action items are queued for approval.
 Zero AI while ai_token_budget is 0: the coach answers from replay or rules-only retrieval (labelled), see coach.run(no_budget=...)."""
-import hashlib, hmac, json, re, secrets, time
+import contextvars, hashlib, hmac, json, re, secrets, time
 from . import db, settings, guardrails
 from .runtime import scrub
 
-GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice provider"}
+GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice provider",
+           "slack": "needs a Slack app (bot token + signing secret) and approval", "email": "needs a mailbox (inbound route + sending domain) and approval",
+           "sms": "needs an SMS provider and a real number", "phone": "needs a voice provider and a real number"}
+LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone"}
+CH = contextvars.ContextVar("channel", default="telegram")   # which adapter is handling the current update
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channel_links(id INTEGER PRIMARY KEY, channel TEXT, external_id TEXT, username TEXT, code TEXT, created REAL, linked REAL);
 CREATE TABLE IF NOT EXISTS channel_messages(id INTEGER PRIMARY KEY, channel TEXT, direction TEXT, chat_id TEXT, chat_type TEXT, external_user TEXT,
@@ -41,20 +45,20 @@ def _plain(md, n=1800):
     return (t[:n] + "…") if len(t) > n else t
 
 # ---------------- Telegram ----------------
-def link_code(username, by):
+def link_code(username, by, channel="telegram"):
     code = secrets.token_hex(3).upper()
-    db.x("INSERT INTO channel_links(channel,external_id,username,code,created) VALUES('telegram',NULL,?,?,?)", (username, code, time.time()))
-    db.audit(by, "telegram_link_code", f"user:{username}", "one-time code issued"); return code
+    db.x("INSERT INTO channel_links(channel,external_id,username,code,created) VALUES(?,NULL,?,?,?)", (channel, username, code, time.time()))
+    db.audit(by, f"{channel}_link_code", f"user:{username}", "one-time code issued"); return code
 
 def linked_user(tg_id):
-    r = db.q("SELECT username FROM channel_links WHERE channel='telegram' AND external_id=? AND linked IS NOT NULL ORDER BY id DESC LIMIT 1", (str(tg_id),), one=True)
+    r = db.q("SELECT username FROM channel_links WHERE channel=? AND external_id=? AND linked IS NOT NULL ORDER BY id DESC LIMIT 1", (CH.get(), str(tg_id)), one=True)
     if not r: return None
     u = db.q("SELECT username, role, display, student_id FROM users WHERE username=?", (r["username"],), one=True)
     return dict(u) if u else None
 
 def _log(direction, chat, frm, username, text, status, **kw):
     return db.x("INSERT INTO channel_messages(channel,direction,chat_id,chat_type,external_user,username,text,status,run_id,queue_id,thread_id,created) "
-                "VALUES('telegram',?,?,?,?,?,?,?,?,?,?,?)", (direction, str(chat.get("id")), chat.get("type", "private"), str(frm.get("id")), username,
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (CH.get(), direction, str(chat.get("id")), chat.get("type", "private"), str(frm.get("id")), username,
                 scrub(text or "")[:4000], status, kw.get("run_id"), kw.get("queue_id"), kw.get("thread_id"), time.time()))
 
 def _reply(chat, frm, user, text, run_id=None, kind="reply"):
@@ -62,9 +66,10 @@ def _reply(chat, frm, user, text, run_id=None, kind="reply"):
     g = guardrails.check(text)
     if g.get("blocked"): text = "I can't send that answer as written. A coach will follow up."
     mid = _log("out", chat, frm, user and user["username"], text, "pending_approval", run_id=run_id)
-    qid = db.enqueue(run_id, "telegram", f"telegram {kind}", "telegram (MOCK transport)", (user or {}).get("display") or f"tg:{frm.get('id')}",
-                     f"Telegram reply to {(user or {}).get('display') or 'unlinked user'}", text,
-                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE["telegram"], "prospect_facing": False}, True)
+    ch = CH.get()
+    qid = db.enqueue(run_id, ch, f"{ch} {kind}", f"{ch} (MOCK transport)", (user or {}).get("display") or f"{ch}:{frm.get('id')}",
+                     f"{LABEL[ch]} reply to {(user or {}).get('display') or 'unlinked user'}", text,
+                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False}, True)
     db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
     return {"message_id": mid, "queue_id": qid, "text": text, "status": "pending_approval"}
 
@@ -83,10 +88,10 @@ def handle_update(update, bot_username=None):
     _log("in", chat, frm, user and user["username"], text, "received")
     m = re.match(r"^/start(?:@\w+)?\s+([A-F0-9]{6})$", text, re.I)
     if m:
-        row = db.q("SELECT * FROM channel_links WHERE channel='telegram' AND code=? AND linked IS NULL", (m.group(1).upper(),), one=True)
+        row = db.q("SELECT * FROM channel_links WHERE channel=? AND code=? AND linked IS NULL", (CH.get(), m.group(1).upper()), one=True)
         if not row or time.time() - row["created"] > 86400: return {"action": "link_failed", "reply": _reply(chat, frm, None, "That code didn't work or has expired. Ask your coach for a new one.", kind="link")}
         db.x("UPDATE channel_links SET external_id=?, linked=?, code=NULL WHERE id=?", (str(frm["id"]), time.time(), row["id"]))
-        db.audit("telegram", "telegram_linked", f"user:{row['username']}", f"tg:{frm['id']}")
+        db.audit(CH.get(), f"{CH.get()}_linked", f"user:{row['username']}", f"{CH.get()}:{frm['id']}")
         u = linked_user(frm["id"])
         return {"action": "linked", "user": u["username"], "reply": _reply(chat, frm, u, f"Linked. Hi {u['display']}. " + HELP, kind="link")}
     addressed = (not group) or text.startswith("/") or f"@{bot_username}".lower() in text.lower() or bool((msg.get("reply_to_message") or {}).get("from", {}).get("is_bot"))
@@ -107,7 +112,7 @@ def handle_update(update, bot_username=None):
         if not vals: return {"action": "checkin_help", "reply": _reply(chat, frm, user, "Send it like: /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000")}
         wk = time.strftime("%G-W%V")
         db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
-             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), "via Telegram (mock)", None))
+             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), f"via {LABEL[CH.get()]} (mock)", None))
         db.x("UPDATE students SET last_checkin=? WHERE id=?", (time.strftime("%Y-%m-%d"), user["student_id"]))
         sr = f" Show rate {round(100 * vals['shown'] / vals['booked'])}%." if vals.get("booked") else ""
         return {"action": "checkin", "week": wk, "reply": _reply(chat, frm, user, f"Logged {wk}.{sr} Your coach sees it in Accountability.")}
@@ -119,20 +124,23 @@ def handle_update(update, bot_username=None):
     return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"))}
 
 def deliver_mock(queue_row):
-    """Called when a telegram queue item is approved: MOCK delivery only (no network)."""
+    """Called when a channel queue item (telegram/slack/email/sms) is approved: MOCK delivery only (no network)."""
     meta = queue_row.get("meta") or {}
     mid = meta.get("channel_message")
     if mid: db.x("UPDATE channel_messages SET status='delivered_mock', text=? WHERE id=?", (scrub(queue_row.get("body") or "")[:4000], mid))
-    db.audit(queue_row.get("decided_by") or "owner", "telegram_mock_delivered", f"queue:{queue_row['id']}", "MOCK transport: nothing sent to Telegram")
-    return "Delivered on the MOCK Telegram transport only (no bot token; nothing reached Telegram)."
+    ch = queue_row.get("agent") if queue_row.get("agent") in LABEL else "telegram"
+    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_mock_delivered", f"queue:{queue_row['id']}", f"MOCK transport: nothing sent to {LABEL[ch]}")
+    return f"Delivered on the MOCK {LABEL[ch]} transport only ({GO_LIVE[ch]}; nothing left the app)."
 
 def verify_secret(given):
     s = settings.get("telegram_webhook_secret")
     return bool(s) and hmac.compare_digest(str(given), str(s))
 
-def conversation(chat_id=None, limit=100):
-    if chat_id: return db.q("SELECT * FROM channel_messages WHERE chat_id=? ORDER BY id DESC LIMIT ?", (str(chat_id), limit))
-    return db.q("SELECT * FROM channel_messages ORDER BY id DESC LIMIT ?", (limit,))
+def conversation(chat_id=None, limit=100, channel=None):
+    w, a = ["1=1"], []
+    if chat_id: w.append("chat_id=?"); a.append(str(chat_id))
+    if channel: w.append("channel=?"); a.append(channel)
+    return db.q(f"SELECT * FROM channel_messages WHERE {' AND '.join(w)} ORDER BY id DESC LIMIT ?", (*a, limit))
 
 # ---------------- Voice (mock provider) ----------------
 WORDS_PER_SEC = 2.5   # speech-time estimate for the quota (mock provider: no audio)
@@ -187,3 +195,81 @@ def voice_end(sid, user):
     db.x("UPDATE voice_sessions SET status='ended', ended=?, thread_id=?, recap_queue_id=? WHERE id=?", (time.time(), tid, qid, sid))
     db.audit(user["username"], "voice_ended", f"voice:{sid}", f"thread:{tid} recap queue:{qid}")
     return {"thread_id": tid, "recap_queue_id": qid, "recap": recap, "actions": actions, "quota": voice_quota(user["username"])}
+
+# ---------------- Slack, email, SMS and phone: the same coach behind each MOCK adapter ----------------
+# Each adapter maps the provider's own inbound shape onto the shared update handler above, so linking (/start CODE), commands,
+# group rules, guardrails and "every reply is an approval-queue draft" are identical on every channel. Nothing is sent anywhere.
+def _as(channel, fn, *a, **k):
+    tok = CH.set(channel)
+    try: return fn(*a, **k)
+    finally: CH.reset(tok)
+
+def slack_verify(ts, body: bytes, sig):
+    """Slack's v0 request signature, checked against the LOCAL mock signing secret (no real Slack app exists)."""
+    secret = settings.get("slack_signing_secret")
+    if not secret or not ts or not sig: return False
+    if abs(time.time() - float(ts)) > 300: return False
+    mine = "v0=" + hmac.new(str(secret).encode(), f"v0:{ts}:".encode() + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(mine, str(sig))
+
+def slack_event(payload):
+    """Slack Events API payload (url_verification, event_callback with message / app_mention)."""
+    if payload.get("type") == "url_verification": return {"challenge": payload.get("challenge")}
+    ev = payload.get("event") or {}
+    if ev.get("bot_id") or ev.get("subtype"): return {"ignored": "bot message or edit"}
+    if ev.get("type") not in ("message", "app_mention"): return {"ignored": f"event {ev.get('type')}"}
+    bot = settings.get("slack_bot_user_id", "U0COACH")
+    text = (ev.get("text") or "").replace(f"<@{bot}>", "@coach").strip()
+    if ev.get("type") == "app_mention" and "@coach" not in text: text = "@coach " + text
+    dm = ev.get("channel_type") == "im"
+    upd = {"message": {"text": text, "chat": {"id": ev.get("channel"), "type": "private" if dm else "group"}, "from": {"id": ev.get("user")},
+                       "reply_to_message": None}}
+    return _as("slack", handle_update, upd, bot_username="coach")
+
+QUOTED = re.compile(r"^(>|On .{5,80} wrote:$|-----Original Message-----)")
+def email_inbound(msg):
+    """Inbound email (provider-neutral: from, subject, text). Quoted history and signatures are dropped; a plain email is a question."""
+    frm = (msg.get("from") or "").strip().lower(); m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", frm); frm = m.group(0) if m else ""
+    if not frm: return {"ignored": "no sender"}
+    body = []
+    for line in (msg.get("text") or "").splitlines():
+        if QUOTED.match(line.strip()) or line.strip() == "--": break
+        body.append(line)
+    body = "\n".join(body).strip(); subj = re.sub(r"^(re|fwd?):\s*", "", (msg.get("subject") or "").strip(), flags=re.I)
+    cmd = re.search(r"(?m)^\s*(/(?:start|checkin|profile|help)\b.*)$", body)
+    text = cmd.group(1).strip() if cmd else "/ask " + " ".join(x for x in (subj, body) if x)[:2000]
+    upd = {"message": {"text": text, "chat": {"id": frm, "type": "private"}, "from": {"id": frm}}}
+    return _as("email", handle_update, upd)
+
+# The mock only accepts numbers from ranges reserved for fiction (no real number is ever stored or "texted"):
+# North America 555-0100..0199 and Ofcom's UK drama ranges (07700 900000-900999, 020 7946 0000-0999).
+FICTIONAL = re.compile(r"^\+1\d{3}55501\d\d$|^\+447700900\d{3}$|^\+442079460\d{3}$")
+def _number(n):
+    n = re.sub(r"[\s()-]", "", str(n or ""))
+    if n.startswith("07"): n = "+44" + n[1:]
+    if not FICTIONAL.match(n): raise ValueError("The mock accepts fictional numbers only (555-01xx, 07700 900xxx, 020 7946 0xxx). " + GO_LIVE["sms"] + ".")
+    return n
+
+def sms_inbound(form):
+    """Twilio-shaped inbound SMS (From, Body). Links, commands and questions work as on Telegram; replies are queued drafts."""
+    n = _number(form.get("From")); text = (form.get("Body") or "").strip()
+    if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
+    text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
+    upd = {"message": {"text": text[:1600], "chat": {"id": n, "type": "private"}, "from": {"id": n}}}
+    return _as("sms", handle_update, upd)
+
+def phone_call(payload):
+    """MOCK inbound phone call: the caller's number must be linked (via SMS 'start CODE'), consent is asked first (keypad 1 or 'yes'),
+    then each utterance runs through the same voice session as the web call (quota, thinking line, saved thread, cited recap)."""
+    n = _number(payload.get("from"))
+    user = _as("sms", linked_user, n)
+    if not user: return {"action": "unlinked", "say": "This number isn't linked yet. Text START and your code first."}
+    full = db.q("SELECT username, role, display, student_id FROM users WHERE username=?", (user["username"],), one=True)
+    consent = str(payload.get("consent", "")).strip().lower() in ("1", "yes", "true")
+    if not consent: return {"action": "no_consent", "say": "No problem. This call isn't recorded and nothing was processed. Goodbye."}
+    u = dict(full); sid = voice_start(u, True)
+    db.x("UPDATE voice_sessions SET status='live' WHERE id=?", (sid,))
+    turns = [voice_say(sid, u, t) for t in (payload.get("utterances") or [])[:20] if str(t).strip()]
+    end = voice_end(sid, u)
+    db.audit(u["username"], "phone_mock_call", f"voice:{sid}", f"number {n[:6]}… MOCK, {GO_LIVE['phone']}")
+    return {"action": "call", "session_id": sid, "turns": turns, **end, "go_live": GO_LIVE["phone"]}

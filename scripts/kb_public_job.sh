@@ -7,7 +7,7 @@
 # Logs: data/logs/kb_public_<lane>.log (+ data/logs/kb_ingest.log per item). Local only, zero AI calls, no spend.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"; mkdir -p data/logs
-LANE="${1:?web|youtube}"; LOG="data/logs/kb_public_$LANE.log"
+LANE="${1:?web|reading|youtube}"; LOG="data/logs/kb_public_$LANE.log"
 exec 7>"data/kb_public_$LANE.lock"; flock -n 7 || { echo "$(date -Is) $LANE lane already running" | tee -a "$LOG"; exit 0; }
 PY=".venv/bin/python"; export PYTHONPATH=.
 say() { echo "$(date -Is) $*" | tee -a "$LOG"; }
@@ -18,6 +18,9 @@ case "$LANE" in
   web)
     run ref_webinars_podcast --limit 400 --sleep 1
     run ref_ads_funnels_web --limit 1000 --sleep 10
+    promote ;;
+  reading)   # 1-1 study list: Boron Letters (25 ch) + Copywriter Club Fladlien transcript, crawl-delay 10 s
+    run ref_reading --limit 50 --sleep 10
     promote ;;
   youtube)
     if [ -f data/kb/BLOCKED ]; then mv data/kb/BLOCKED "data/kb/BLOCKED.$(date +%Y%m%d_%H%M%S).prev"; say "previous block noted; one polite retry"; fi

@@ -318,7 +318,7 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
-    if r["agent"] == "telegram" and r["status"] == "approved":
+    if r["agent"] in ("telegram", "slack", "email", "sms") and r["status"] == "approved":
         from . import channels
         r["delivery"] = channels.deliver_mock(r); return r
     r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."

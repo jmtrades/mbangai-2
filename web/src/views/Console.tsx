@@ -5,7 +5,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { Field, GoLive, Input, Select, TextArea, Tabs } from "@/components/form";
 import { cn } from "@/lib/utils";
 
-type Tab = "kb" | "personality" | "members" | "queries" | "alerts" | "connectors";
+type Tab = "kb" | "personality" | "members" | "queries" | "alerts" | "connectors" | "minis" | "integrations";
 interface Corpus { id: string; label: string; licence_status: string; third_party: boolean; enabled: boolean; source: string; ingested: number | null; live: number | null; words?: number; weight: number; priority: number }
 interface Doc { id: string; title: string; doc_type: string; status: string; words: number; ingested: string }
 interface Personality { owner_display_name: string; assistant_name: string; instructions: string; speaking_style: string; rules: string[]; examples: string[]; no_answer_message: string; limits: { rules: number; examples: number }; style_note: string }
@@ -17,8 +17,8 @@ export default function Console(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Owner console" subtitle={<>Run the AI coach: what it knows, how it sounds, who can use it, what people ask and who is slipping. <Demo className="ml-1 align-middle" /></>} />
-      <Tabs className="mb-4" value={tab} onChange={setTab} items={[["kb", "Knowledge base"], ["personality", "Personality"], ["members", "Members"], ["queries", "Recent queries"], ["alerts", "Engagement alerts"], ["connectors", "Connectors and MCP"]]} />
-      {tab === "kb" && <KB />}{tab === "personality" && <PersonalityTab />}{tab === "members" && <Members />}{tab === "queries" && <Queries />}{tab === "alerts" && <Alerts />}{tab === "connectors" && <Connectors />}
+      <Tabs className="mb-4" value={tab} onChange={setTab} items={[["kb", "Knowledge base"], ["personality", "Personality"], ["members", "Members"], ["queries", "Recent queries"], ["alerts", "Engagement alerts"], ["connectors", "Connectors and MCP"], ["minis", "Lead magnets"], ["integrations", "Integrations"]]} />
+      {tab === "kb" && <KB />}{tab === "personality" && <PersonalityTab />}{tab === "members" && <Members />}{tab === "queries" && <Queries />}{tab === "alerts" && <Alerts />}{tab === "connectors" && <Connectors />}{tab === "minis" && <Minis />}{tab === "integrations" && <Integrations />}
     </>
   );
 }
@@ -178,5 +178,69 @@ function Connectors() {
         <ul className="mt-3 grid gap-1.5 text-[12.5px]">{(t.data?.tokens ?? []).map((x) => <li key={x.id} className={cn("flex items-center justify-between gap-2", x.revoked && "text-muted-foreground line-through")}><span>{x.label} · {x.username}</span><span className="flex items-center gap-2 text-muted-foreground">{x.last_used ? `used ${when(x.last_used)}` : "never used"}{!x.revoked && <button className="underline underline-offset-2" onClick={async () => { await send("DELETE", `/api/mcp/tokens/${x.id}`); t.reload(); }}>Revoke</button>}</span></li>)}</ul>
       </Card>
     </div>
+  );
+}
+
+interface Mini { id: number; slug: string; name: string; intro: string; topics: string[]; max_questions: number; cta: string; status: string; embed: string; go_live: string; stats: { sessions: number; questions: number; leads: number } }
+function Minis() {
+  const list = useAsync(() => api<{ minis: Mini[] }>("/api/minis").then((r) => r.minis), []);
+  const [f, setF] = React.useState({ name: "Show-rate checker (DEMO)", intro: "Three free questions about getting people to turn up to your calls.", topics: "show rate, webinar, reminder, no-show", max_questions: 3, cta: "Want a hand applying this? Book a free review call." });
+  const [err, setErr] = React.useState<unknown>(); const [copied, setCopied] = React.useState("");
+  const create = async () => { setErr(undefined); try { await api("/api/minis", { ...f, topics: f.topics.split(",").map((t) => t.trim()).filter(Boolean) }); list.reload(); } catch (e) { setErr(e); } };
+  const status = async (m: Mini, s: string) => { try { await api(`/api/minis/${m.id}/status`, { status: s }); list.reload(); } catch (e) { setErr(e); } };
+  return (
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[380px_minmax(0,1fr)]">
+      <Card>
+        <CardHeader title="New lead magnet" subtitle="A small public coach on a few topics, with a free-question limit and an opt-in lead form. Runs as a local preview." actions={<GoLive>Publishing needs hosting + approval</GoLive>} />
+        <div className="grid gap-3">
+          <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <Field label="Intro"><TextArea rows={2} value={f.intro} onChange={(e) => setF({ ...f, intro: e.target.value })} /></Field>
+          <Field label="Topics it answers (comma separated)" hint="Anything else is politely declined."><Input value={f.topics} onChange={(e) => setF({ ...f, topics: e.target.value })} /></Field>
+          <Field label="Free questions per visitor"><Input type="number" min={1} max={10} value={f.max_questions} onChange={(e) => setF({ ...f, max_questions: Number(e.target.value) || 3 })} /></Field>
+          <Field label="Call to action after the last answer"><Input value={f.cta} onChange={(e) => setF({ ...f, cta: e.target.value })} /></Field>
+          {err !== undefined && <ErrorBox error={err} />}
+          <div><Button variant="primary" size="sm" onClick={create}><Plus size={14} />Create preview</Button></div>
+        </div>
+      </Card>
+      <div className="grid gap-3">
+        {list.loading && <Skeleton className="h-32" />}
+        {!list.loading && !(list.data ?? []).length && <Empty title="No lead magnets yet" hint="Create one on the left, then open its preview." />}
+        {(list.data ?? []).map((m) => (
+          <Card key={m.id}>
+            <CardHeader title={m.name} subtitle={m.intro} actions={<Badge tone={m.status === "preview" ? "ok" : "neutral"}>{m.status === "preview" ? "Local preview" : "Paused"}</Badge>} />
+            <div className="grid gap-3 text-[13px]">
+              <div className="flex flex-wrap gap-1.5">{m.topics.map((t) => <Badge key={t}>{t}</Badge>)}</div>
+              <div className="grid grid-cols-3 gap-2"><Stat label="Visitors" value={m.stats.sessions} /><Stat label="Questions" value={m.stats.questions} /><Stat label="Leads (opted in)" value={m.stats.leads} /></div>
+              <Field label="Embed snippet"><div className="flex gap-2"><Input readOnly value={m.embed} className="font-mono text-[12px]" /><Button size="sm" onClick={() => { navigator.clipboard?.writeText(m.embed); setCopied(m.slug); }}><Copy size={14} />{copied === m.slug ? "Copied" : "Copy"}</Button></div></Field>
+              <div className="flex flex-wrap gap-2">
+                {m.status === "preview" && <a className="inline-flex h-8 items-center rounded-[8px] px-3 text-[13px] ring-1 ring-border hover:bg-[var(--color-bg-secondary)]" href={`/mini/${m.slug}`} target="_blank" rel="noreferrer">Open preview</a>}
+                <Button size="sm" variant="ghost" onClick={() => status(m, m.status === "preview" ? "paused" : "preview")}>{m.status === "preview" ? "Pause" : "Resume preview"}</Button>
+                <Button size="sm" variant="ghost" onClick={() => status(m, "archived")}>Archive</Button>
+              </div>
+              <p className="text-[12px] text-muted-foreground">Follow-ups to opted-in leads are drafts in the approval queue. Nothing is sent automatically.</p>
+            </div>
+          </Card>))}
+      </div>
+    </div>
+  );
+}
+
+interface Integration { id: string; name: string; group: string; status: string; go_live: string; view: string }
+function Integrations() {
+  const r = useAsync(() => api<{ integrations: Integration[]; note: string }>("/api/integrations"), []);
+  const tone = (s: string): "ok" | "warn" | "neutral" => s.startsWith("built") ? "ok" : s === "blocked" ? "warn" : "neutral";
+  return (
+    <Card>
+      <CardHeader title="Integrations" subtitle={r.data?.note ?? "Curated list"} />
+      {r.loading && <Skeleton className="h-40" />}
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-left text-[13px]">
+          <thead className="text-[11.5px] uppercase tracking-wide text-muted-foreground"><tr><th className="py-2 pr-3 font-medium">Integration</th><th className="py-2 pr-3 font-medium">Area</th><th className="py-2 pr-3 font-medium">Status here</th><th className="py-2 font-medium">To go live</th></tr></thead>
+          <tbody>{(r.data?.integrations ?? []).map((i) => (
+            <tr key={i.id} className="border-t border-border"><td className="py-2 pr-3">{i.name}</td><td className="py-2 pr-3 text-muted-foreground">{i.group}</td>
+              <td className="py-2 pr-3"><Badge tone={tone(i.status)}>{i.status}</Badge></td><td className="py-2 text-muted-foreground">{i.go_live}</td></tr>))}</tbody>
+        </table>
+      </div>
+    </Card>
   );
 }
