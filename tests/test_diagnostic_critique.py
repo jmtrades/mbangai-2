@@ -58,7 +58,7 @@ def test_prescription_works_with_ai_off_and_cites_owner_material_only():
     finally: llm.chat = orig
     assert not calls and p["ai_prescription"]["status"] == "inactive"
     assert "video" in p["rules_only_fix"] and p["fix_cite"]
-    for e in p["evidence"]: assert e["method"] == "Programme method"
+    for e in p["evidence"]: assert e["method"] and "mbang" not in e["method"].lower() and e["provenance"] in ("mbang_confirmed", "source_unconfirmed")
 
 def test_api_diagnostic_and_demo_label():
     from tests.test_v2 import client

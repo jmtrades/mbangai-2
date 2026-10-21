@@ -32,12 +32,12 @@ def test_chain_end_to_end_demo_drafts_only():
     assert o["demo"] and "DEMO" in o["student"] and o["sent"] == 0 and o["published"] == 0
     assert [s["step"] for s in o["steps"]] == ["offer_hook", "webinar_script", "registration_page", "thank_you_page", "show_up_sequence", "replay_followup"]
     for s in o["steps"]:
-        assert s["method"] == "Programme method" and s["citations"] and s["missing_citations"] == 0
+        assert s["method"] == "Method taught in the course" and s["citations"] and s["missing_citations"] == 0
         assert s["critique"]["rewrites"]["active"] is False and s["ai_slot"]["status"] == "inactive" and s["ai_slot"]["would_add"]
         q = db.q("SELECT * FROM queue WHERE id=?", (s["queue_id"],), one=True)
         meta = json.loads(q["meta"])
         assert q["agent"] == "webinar_chain" and q["demo"] == 1 and q["status"] in ("pending", "blocked_guardrail")
-        assert meta["client_asset"] and meta["preview_only"] and meta["method"] == "Programme method" and meta["citations"]
+        assert meta["client_asset"] and meta["preview_only"] and meta["method"] == "Method taught in the course" and meta["citations"]
         assert "[DEMO]" in q["subject"]
         txt = (q["subject"] + q["body"]).lower()
         for n in ("haynes", "fladlien", "devin", "mbang"): assert n not in txt

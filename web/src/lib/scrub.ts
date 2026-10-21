@@ -1,8 +1,13 @@
 /* Mirrors operator_ai/runtime.py NAME_SCRUB + SOURCE_SCRUB: a last line of defence so student-facing views never show the
    programme owner's or third-party source names, even if a stored answer slipped through. */
-const NAME = /\b(?:david\s+)?(?:joël\s+|joel\s+)?(?:ambang|m\s?-?\s?bang)(?:'s)?\b/gi;
+const NAME = /\b(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b/gi;
+/* Mirrors operator_ai/provenance.py: no "Presented by ..." byline and no ownership claim on methods MBang hasn't confirmed as his own. */
+const BYLINE = /\bpresented\s+by\s+(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:ambang|m\s?-?\s?bang)\b\s*/gi;
+const UNCONF = String.raw`hammer[\s-]?(?:them|dam)|thunder[\s-]?dome|venus\s*fly\s*trap|if\s+this\s+then\s+that|mastermind\s+(?:program(?:me)?|model)`;
+const CLAIM = new RegExp(String.raw`\b(?:(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:m\s?-?\s?bang|ambang)|david|\[course author\]|the course author|the programme owner|his)(?:'s|’s)?\s+(?:own\s+)?((?:${UNCONF})(?:\s+(?:method|strategy|framework|system|sop))?)`, "gi");
+const GENERIC = /\b(?:(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:m\s?-?\s?bang|ambang)|\[course author\]|the course author)(?:'s|’s)\s+(?:own\s+)?(method|framework|system|strategy)\b/gi;
 const SOURCE = /\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b/gi;
-export const scrub = (s: string | undefined | null) => (s ?? "").replace(NAME, "the programme").replace(SOURCE, "[source]");
+export const scrub = (s: string | undefined | null) => (s ?? "").replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
 export const neutral = (s?: string | null) => scrub((s ?? "")

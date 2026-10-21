@@ -45,3 +45,7 @@ Tests: `tests/test_deception.py` (a positive and a negative per tactic in outrea
 ## AI budget gate (21 Oct)
 
 `settings.ai_token_budget` defaults to 0 and fails closed. While it is 0, `llm._off()` refuses every xAI call from any thread, so each agent runs rules-only or replays a saved AI output, and `/api/health` reports "AI off (budget 0)". The student Ask button replays the saved answer to the same question (labelled with its run and date) or answers rules-only, with a note that no AI call was made. `tests/test_access_and_budget.py` fakes a reachable xAI and asserts that no request goes out. The budget is not editable from `/api/settings`; changing it is an owner decision outside the app.
+
+## Provenance: no ownership claims on unconfirmed methods (21 Oct)
+
+Kajabi Live #39 [0:42:17]: "some of the methods of like my mentors… the hammer dam… That's all for my mentor. I just took them." Every KB document and chunk carries `provenance` (`mbang_confirmed` / `source_unconfirmed`, default unconfirmed; `operator_ai/provenance.py`). Student-facing citations show "Programme method" only for confirmed material and the neutral method name otherwise. `runtime.scrub` (and `web/src/lib/scrub.ts`) remove "MBang's …" / "his own …" / "created by …" claims on unconfirmed methods and SOP "Presented By …" bylines. Tests: `tests/test_provenance.py`. Open question for MBang: SPEC §10 Q10.

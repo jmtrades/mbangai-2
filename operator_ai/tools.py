@@ -1,6 +1,6 @@
 """Shared agent tools: corpus search, evidence formatting, citation verification, extractive fallback."""
 import re
-from . import config, index
+from . import config, index, provenance
 from .runtime import scrub, scrub_ref
 
 def persona():
@@ -33,6 +33,14 @@ def _ts(c):
     t = _TIMES[c.path]
     return {"at": kb_sources.fmt_ts(t[c.line_start - 1])} if t and 0 < c.line_start <= len(t) else {}
 
+def _method(c):
+    """Student-safe method label. Owner material: 'Programme method' only when MBang has confirmed it as his own; otherwise the
+    neutral method name with no ownership claim (provenance.py). Third-party material keeps its neutral corpus label."""
+    if getattr(c, "licence_status", "owner") != "owner":
+        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED}
+    prov, label, _ = provenance.for_chunk(c)
+    return {"method": label, "provenance": prov}
+
 def evidence_from(results, prefix="S", start=1, query=None):
     ev = []
     qt = set(index.tokens(" ".join(query), expand=True)) if isinstance(query, (list, tuple)) else set(index.tokens(query, expand=True)) if query else set()
@@ -43,7 +51,7 @@ def evidence_from(results, prefix="S", start=1, query=None):
                    "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
                    "quality": c.quality, "score": r["score"], "quote": scrub_ref(focus_window(c.text, qt), lic),
                    # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
-                   "method": getattr(c, "method_label", "Programme method"), **_ts(c)})
+                   **_method(c), **_ts(c)})
     return ev
 
 def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):

@@ -225,6 +225,12 @@ At 2 free retrievals a day, the first four screens need about 8-10 component pul
 
 **What still needs AI spend (Junior's OK):** the AI-written prescription (one call per diagnosis), self-critique rewrites (up to 2 per draft, within the budget), and a judged eval of both. Everything else above runs with zero AI.
 
+**Provenance of the methods (21 Oct, 12:41 BST)** (`operator_ai/provenance.py`, `tests/test_provenance.py`).
+- Why: in Kajabi Live #39 [0:41:27-0:42:17] he says his back-end mechanisms are "my methods… the Cuban link methods" and his review doc, but that "some of the methods of like my mentors… the hammer dam… That's all for my mentor. I just took them." (breakdown `refs/mbang_kajabi/videos/live_39_unique-mechanism-mastery/breakdown.md` lines 25, 46, 52, 61). Lives #35 and #37 add no ownership statements (they mention borrowed case studies only).
+- Field: every KB document and chunk carries `provenance` = `mbang_confirmed` or `source_unconfirmed` (default). Confirmed today: the Cuban Link SOP and the review-doc mechanism (his own words, Live #39), plus the 4 SOPs he signed. **Unconfirmed: everything else** (245 of 250 documents), including Hammer Them and the mastermind model (credited to his mentor) and Thunder Dome, Venus Fly Trap and If-this-then-that (no statement either way). Third-party material is always unconfirmed. Older index chunks are computed on read, so no re-index was needed. Owner-only `/api/kb` lists counts and the basis for each named method.
+- Student rule: unconfirmed material never says "MBang's method". Citations show the neutral method label only ("Hammer Them ad method", or "Method taught in the course"); "Programme method" is used only for confirmed material. Student-facing text drops ownership claims on unconfirmed methods ("MBang's Hammer Them method" → "the Hammer Them method", "created by …" removed) and SOP title-page bylines ("Presented By …"). The same rule runs server-side (`runtime.scrub`) and in the preview (`web/src/lib/scrub.ts`). The webinar chain's label is now "Method taught in the course".
+- Side fix: the name scrub missed bylines in the order "Joël Daniel Mbang" / "Daniel Joël Mbang" and left the given names visible; it now removes every given name with the surname.
+
 ## 9b. Built 21 Oct: webinar chain (M4), zero AI
 
 For one DEMO student ("Maya Okafor (DEMO)", fictional), `POST /api/chain/webinar` (owner, coach; "Webinar Chain" tab) runs six steps in order. Each step's output feeds the next, and its queue item records `depends_on`.
@@ -278,6 +284,8 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
 7. The remaining ~50 YouTube videos (blocked from the box), or the original files.
 8. Licence: whether he owns or licenses the third-party texts in his library (Haynes SOPs, book digests) for use in a paid product.
 9. Identity: which name to use (David Mbang Elemva / Daniel Joël Mbang / "MBang"), and consent for an AI "in his style".
+   - Note (unverified): the main Kajabi host is probably **David's brother, not David**. Evidence: Live #31 [25:42] the main host says "like David just said" about the other presenter, and a member says "Yeah, well, David" to that presenter [45:40]; Live #34 opens with "my brother is going to Monaco" [0:00:22] and a member says "I texted David yesterday" [0:56:50] (breakdowns live_31 line 4, live_34 line 4). The recordings are undated.
+10. **Which material is his own?** Live #39 [0:42:17] says Hammer Them and other methods came from his mentor ("I just took them"). Until he confirms, everything except the Cuban Link method, his review-doc mechanism and his 4 signed SOPs is marked `source_unconfirmed` and is never presented to students as his method (§9, provenance). Ask him to list the methods he created, the ones he adapted, and the ones he took from others, and whether he may teach the latter in a paid product.
 
 ## 11. Not done / open decisions for Junior
 

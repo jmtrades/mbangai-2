@@ -2,7 +2,8 @@
 import json, re, threading, time, traceback
 from . import db, config, llm
 
-NAME_SCRUB = re.compile(r"\b(?:david\s+)?(?:joël\s+|joel\s+)?(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
+# Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
+NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
 # Third-party method sources: never shown to students (SPEC_MBANG_v2.md section 5). Owner view keeps the real name in method_internal.
 SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b"
                           r"|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b", re.I)
@@ -13,7 +14,9 @@ def scrub_ref(s, licence_status="owner"):
     return FIRSTNAME_SCRUB.sub("[source author]", s) if isinstance(s, str) and licence_status != "owner" else s
 def scrub(s):
     """White-label: keep named people/companies behind the source material out of client-facing output."""
-    return SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", s)) if isinstance(s, str) else s
+    if not isinstance(s, str): return s
+    from .provenance import neutralise   # no "MBang's method" claims on unconfirmed material (provenance.py)
+    return SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s)))
 
 def _norm(q): return re.sub(r"[^a-z0-9 ]+", "", (q or "").lower()).strip()
 def replay(agent, need, match):

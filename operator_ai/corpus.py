@@ -2,7 +2,7 @@
 import json, re
 from pathlib import Path
 from dataclasses import dataclass, asdict
-from . import config, kb_sources
+from . import config, kb_sources, provenance
 
 # Transcript quality flags (from Junior's course_digest.md section 4; whisper 'base' model garbled these)
 SEVERE = set("zpym3px9df 4df7qfxw9e y3e6z6tpr4 h3yyg3jm1u ce3qns6o7k jjyz4kofzx gpibz1r8w2 of0gaid7hz ycx47o05qe xheoopv9mo p8rrb53mb5 mt1myvaeu0".split())
@@ -17,6 +17,7 @@ class Chunk:
     # Knowledge-base metadata (SPEC_MBANG_v2.md). Defaults keep older pickled indexes readable.
     corpus: str = "course"; source: str = "course"; author: str = "programme owner"; url: str = ""
     licence_status: str = "owner"; method_label: str = "Programme method"; method_internal: str = "Programme (course + SOPs)"
+    provenance: str = ""   # mbang_confirmed | source_unconfirmed (operator_ai/provenance.py); "" on older pickles -> computed
 
 def _titles():
     try:
@@ -50,12 +51,12 @@ def list_documents(include_kb=True, third_party=None, include_owner_only=False):
     docs.extend(kb_docs)
     return docs
 
-META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal")
+META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal", "provenance")
 def _owner_meta(corpus, source, path):
     """The programme's own course material: licence_status=owner (Junior's paid access; SOPs/INDEX.md say 'not for resale')."""
     signed = Path(path).name in SIGNED_BY_OWNER
     return dict(corpus=corpus, source=source, author="programme owner", url="file://" + path, licence_status=kb_sources.OWNER,
-                method_label="Programme method", authorship="signed" if signed else ("library" if source != "course-video" else "course"),
+                method_label="Programme method", provenance=provenance.for_doc("", path, signed), authorship="signed" if signed else ("library" if source != "course-video" else "course"),
                 method_internal="Programme owner's signed SOP" if signed else ("Programme SOP library (not his own words)" if source != "course-video" else "Programme course + SOPs"))
 # The 4 SOPs signed by MBang (refs/mbang_all/sops_by_mbang.md authorship check). The rest of the library is tagged "library".
 SIGNED_BY_OWNER = {"cold_video_pitch.txt", "show_rate_sales_guide.txt", "mastering_vsls.txt",

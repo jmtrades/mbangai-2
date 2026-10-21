@@ -9,7 +9,7 @@ Corpus directory names, doc ids and student-facing titles are neutral on purpose
 The real author/source is kept in the manifest for internal docs and the owner's view (method_internal)."""
 import json, re
 from pathlib import Path
-from . import config
+from . import config, provenance
 
 OWNER, PUBLIC_UNLICENSED, PENDING = "owner", "public_unlicensed", "pending_junior_decision"
 
@@ -97,6 +97,8 @@ def list_documents(third_party=None, include_owner_only=False):
                              licence_status=meta["licence_status"], method_internal=meta["method_internal"],
                              method_label=meta["method_label"], internal_title=m.get("title", ""),
                              visibility=m.get("visibility", "all"),
+                             # third-party material is never his; owner material is unconfirmed unless he has claimed it (provenance.py)
+                             provenance=provenance.UNCONFIRMED if third else provenance.for_doc(m.get("title", ""), str(p)),
                              **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type") if m.get(k)}))
     return docs
 

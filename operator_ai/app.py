@@ -89,7 +89,12 @@ def kb_status(u=Depends(R("settings"))):
     st = corpus.kb_stats()
     for cid, meta in kb_sources.CORPORA.items():
         st[cid].update(method_internal=meta["method_internal"], author=meta["author"], source=meta["source"])
+    from . import provenance
+    from collections import Counter
+    prov = Counter(d.get("provenance") or provenance.UNCONFIRMED for d in corpus.list_documents())
     return {"third_party_public_enabled": config.KB_THIRD_PARTY_PUBLIC, "corpora": st,
+            # provenance (owner-only): which material MBang has confirmed as his own; basis per named method (open question, SPEC §10)
+            "provenance": {"documents": dict(prov), "methods": [{"key": k, "label": v[1], "provenance": v[2], "basis": v[3]} for k, v in provenance.METHODS.items()]},
             "note": "public_unlicensed = public material NOT licensed for a paid product; off until Junior confirms commercial use"}
 @app.get("/api/owner/notes")
 def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
