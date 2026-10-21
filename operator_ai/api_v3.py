@@ -16,8 +16,14 @@ def init():
 def _budget_off():
     try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
     except (TypeError, ValueError): return True
+def _pitch():
+    """True on the pitch demo database (or the legacy single-file mode the older tests use)."""
+    from . import live_ops
+    return not live_ops.real()
+
 def _e(fn, *a, **k):
     try: return fn(*a, **k)
+    except connectors.NeedsLogin as e: raise HTTPException(409, str(e))
     except PermissionError as e: raise HTTPException(403, str(e))
     except (ValueError, KeyError) as e: raise HTTPException(400, str(e))
 
@@ -29,8 +35,10 @@ def start_scheduler(interval=60):
     def loop():
         while True:
             time.sleep(interval)
-            try: workers.tick()
-            except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+            for p in db.each():            # real owner's database and the demo one, each with its own workers
+                with db.use(p):
+                    try: workers.tick()
+                    except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
     threading.Thread(target=loop, daemon=True).start()
 
 @router.get("/api/v3/status")
@@ -105,7 +113,10 @@ def put_profile(p: dict = Body(...), u=Depends(R("profile"))):
     s = p.get("subject") if p.get("subject") and u["role"] in ("owner", "coach") else u["username"]
     return _e(workers.put_profile, s, p.get("data") or {}, u["username"], bool(p.get("demo")))
 @router.post("/api/profile/demo")
-def demo_profile(u=Depends(R("profile"))): return workers.put_profile(u["username"], workers.DEMO_PROFILE, u["username"], demo=True)
+def demo_profile(u=Depends(R("profile"))):
+    from . import live_ops
+    if live_ops.real(): raise HTTPException(403, "Pitch demo only: use 'Fill from my files' instead")
+    return workers.put_profile(u["username"], workers.DEMO_PROFILE, u["username"], demo=True)
 @router.get("/api/memories")
 def memories(project: str = "", subject: str = "", u=Depends(R("profile"))):
     s = subject if subject and u["role"] in ("owner", "coach") else u["username"]; return workers.recall(s, project or None)
@@ -248,13 +259,22 @@ def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
 @router.post("/api/payments/mock/webhook")
 async def pay_webhook(request: Request):
     body = await request.body()
-    try: return console.payment_webhook(body, request.headers.get("x-mock-signature", ""))
+    try: return console.payment_webhook(body, request.headers.get("x-mock-signature", ""), request.headers.get("stripe-signature", ""))
+    except connectors.NeedsLogin as e: raise HTTPException(409, str(e))
     except PermissionError: raise HTTPException(401, "bad signature")
     except ValueError as e: raise HTTPException(400, str(e))
 @router.get("/api/owner/alerts")
-def alerts(u=Depends(R("console"))): return console.engagement_alerts()
+def alerts(u=Depends(R("console"))):
+    from . import live_ops
+    return live_ops.alerts() if live_ops.real() else console.engagement_alerts()
 @router.post("/api/owner/alerts/digest")
-def digest(u=Depends(R("console"))): return console.draft_digest(u["username"])
+def digest(u=Depends(R("console"))):
+    from . import live_ops
+    if live_ops.real():   # approval queue only; internal, never sent
+        body, n = live_ops.digest_body()
+        qid = db.enqueue(None, "console", "owner digest", "internal (not sent)", "owner", "Weekly owner digest", body, {"report": True, "prospect_facing": False}, False)
+        db.audit(u["username"], "digest_drafted", f"queue:{qid}"); return {"queue_id": qid, "count": n}
+    return console.draft_digest(u["username"])
 
 # ---------- sales-call review (consent-gated) + voice note -> deck ----------
 from . import call_review, voice_deck
@@ -273,7 +293,7 @@ def call_withdraw(cid: int, u=Depends(R("calls"))): return _e(call_review.withdr
 def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
     try:
         return call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
-                                  audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=bool(p.get("demo", True)))
+                                  audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=_pitch() and bool(p.get("demo", True)))
     except call_review.ConsentError as e: raise HTTPException(412, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.get("/api/calls")
@@ -369,8 +389,20 @@ INTEGRATIONS = [
     ("drive", "Google Drive source sync", "knowledge", "not built", "needs Google Drive credentials + approval", ""),
     ("youtube", "YouTube source sync", "knowledge", "blocked", "YouTube bot check (not bypassed)", ""),
 ]
+REAL_MAP = {"telegram": "telegram", "slack": "slack", "email": "mailbox", "sms": "twilio", "phone": "twilio", "voice": "voice",
+            "meta_ads": "meta_ads", "ghl": "ghl", "payments": "stripe", "embed": "hosting", "drive": "drive", "mcp": "hosting"}
 @router.get("/api/integrations")
 def integrations(u=Depends(R("console"))):
+    from . import live_ops, connections
+    if live_ops.real():
+        st = {c["id"]: c for c in connections.status()}; out = []
+        for a, b, c, d, e, f in INTEGRATIONS:
+            cid = REAL_MAP.get(a)
+            if a == "youtube": d, e = "live (Mac caption lane)", "captions pulled on the owner's Mac and ingested here; nothing fetched from this box"
+            elif a == "canva": d = "built (text brief)"
+            elif cid: d, e = ("connected (read-only test passed)" if (st[cid]["last_test"] or {}).get("ok") else "key saved: run the connection test") if st[cid]["ready"] else st[cid]["needs"], "Settings > Connections"
+            out.append(dict(id=a, name=b, group=c, status=d, go_live=e, view="settings" if cid else f, connection=cid))
+        return {"integrations": out, "note": "Each integration is read-only or approval-gated. Keys live in the encrypted local vault and are never shown again."}
     return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],
             "note": "Curated list: each integration is reviewed and read-only or approval-gated; there is no open app marketplace."}
 
@@ -411,3 +443,135 @@ def live_skool(u=Depends(LIVE)):
 def live_logins(u=Depends(R("settings"))):
     from . import live_data as L
     return {"logins": L.LOGINS}
+
+
+# ---------- connection vault (real owner only; values are never returned) ----------
+def OWNER_REAL(request: Request):
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    if u["role"] != "owner" or u.get("demo", 1): raise HTTPException(403, "Connections are for the real owner account only")
+    return u
+@router.get("/api/owner/connections")
+def conns(u=Depends(OWNER_REAL)):
+    from . import connections
+    return {"connections": connections.status(), "storage": "Encrypted at rest in a local vault (mode 600). Saved values are never shown again, logged or exported.",
+            "tests": "Each test is a single read (who-am-I or account lookup). Nothing is sent, posted or bought."}
+@router.post("/api/owner/connections/{cid}")
+def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.save(cid, p.get("values") or {}, u["username"])
+@router.post("/api/owner/connections/{cid}/test")
+def conn_test(cid: str, u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.test(cid, u["username"])
+@router.delete("/api/owner/connections/{cid}")
+def conn_clear(cid: str, u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.clear(cid, u["username"])
+
+# ---------- real-owner rows: profile from files, prefill, onboarding, accountability, weekly ----------
+@router.get("/api/prefill/{kind}")
+def prefill(kind: str, u=Depends(R("profile"))):
+    from . import live_ops
+    if not live_ops.real() or u["role"] != "owner": return {"label": "Start blank.", "demo": False}
+    return live_ops.prefill(kind)
+@router.get("/api/profile/from-sources")
+def prof_sources(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.profile_from_sources()
+@router.post("/api/profile/from-sources")
+def prof_sources_save(p: dict = Body(default={}), u=Depends(OWNER_REAL)):
+    from . import live_ops
+    f = live_ops.profile_from_sources()["fields"]; keep = set(p.get("fields") or f)
+    return workers.put_profile(u["username"], {k: v for k, v in f.items() if k in keep}, u["username"])
+@router.get("/api/live/onboarding")
+def live_onb(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.onboarding()
+@router.post("/api/live/onboarding/seen")
+def live_onb_seen(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.mark_onboarded(u["username"])
+@router.post("/api/live/onboarding/queue")
+def live_onb_queue(u=Depends(OWNER_REAL)):
+    """Welcome post as a DRAFT in the approval queue. The owner posts it in Skool himself; nothing is posted from here."""
+    from . import live_ops, guardrails
+    o = live_ops.onboarding(); body = o["welcome_draft"]
+    qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,
+                     {"prospect_facing": False, "client_asset": True, "post_yourself": True}, False)
+    db.audit(u["username"], "welcome_drafted", f"queue:{qid}"); return {"queue_id": qid}
+@router.get("/api/live/accountability")
+def live_acc(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.accountability()
+@router.get("/api/live/weekly")
+def live_weekly(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return {"weeks": live_ops.weekly(12), "targets": live_ops.targets()}
+@router.post("/api/live/targets")
+def live_targets(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import live_ops
+    t = live_ops.targets()
+    for k in live_ops.TARGETS:
+        if k in p:
+            try: t[k] = max(0, float(p[k]))
+            except (TypeError, ValueError): raise HTTPException(400, f"{k} must be a number")
+    settings.put("owner_targets", t, u["username"]); return t
+
+
+# ---------- Beyond parity (SPEC §14): 13 owner features on real data (operator_ai/beyond.py). Real owner only. ----------
+from . import beyond
+auth.ACCESS["beyond"] = {"owner"}
+def _b(fn, *a, **k):
+    try: return fn(*a, **k)
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/beyond")
+def beyond_index(u=Depends(OWNER_REAL)): return {"features": [{"rank": r, "key": k, "name": n} for r, k, n in beyond.FEATURES]}
+@router.post("/api/beyond/roast")
+def b_roast(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    try: text = p.get("text") or (beyond.strategy_text(p["doc"]) if p.get("doc") else "")
+    except ValueError as e: raise HTTPException(400, str(e))
+    return _b(beyond.roast, text, p.get("title") or p.get("doc") or "Untitled", p.get("kind", "auto"), u["username"])
+@router.get("/api/beyond/roast/docs")
+def b_roast_docs(u=Depends(OWNER_REAL)):
+    return {"strategy": beyond.strategy_docs(), "history": db.q("SELECT title, MAX(version) v, MAX(created) t FROM roast_docs GROUP BY title ORDER BY t DESC LIMIT 30")}
+@router.get("/api/beyond/openers")
+def b_openers(u=Depends(OWNER_REAL)): return beyond.opener_lab()
+@router.get("/api/beyond/funnel")
+def b_funnel(u=Depends(OWNER_REAL)): return beyond.funnel_weeks()
+@router.get("/api/beyond/ladder")
+def b_ladder(u=Depends(OWNER_REAL)): return beyond.booking_ladder()
+@router.post("/api/beyond/ladder/queue")
+def b_ladder_q(u=Depends(OWNER_REAL)): return beyond.booking_ladder(queue=True, by=u["username"])
+@router.get("/api/beyond/skool")
+def b_skool(u=Depends(OWNER_REAL)): return beyond.skool_engine()
+@router.post("/api/beyond/skool/queue")
+def b_skool_q(u=Depends(OWNER_REAL)): return beyond.skool_engine(by=u["username"], queue=True)
+@router.post("/api/beyond/rehearsal")
+def b_rehearsal(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    return _b(beyond.rehearsal, p.get("transcript"), p.get("audio_b64"), p.get("audio_name") or "rehearsal.m4a", p.get("title") or "Rehearsal", p.get("minutes"), u["username"])
+@router.get("/api/beyond/rehearsal")
+def b_rehearsals(u=Depends(OWNER_REAL)): return {"history": db.q("SELECT id, title, minutes, wpm, score, created FROM rehearsals ORDER BY id DESC LIMIT 20")}
+@router.post("/api/beyond/goal")
+def b_goal(p: dict = Body(...), u=Depends(OWNER_REAL)): return _b(beyond.goal_calc, p.get("monthly_goal"), p.get("deal_value"), int(p.get("working_days") or 20))
+@router.get("/api/beyond/drills")
+def b_drills(u=Depends(OWNER_REAL)): return beyond.drills_due()
+@router.post("/api/beyond/drills/{cid}")
+def b_drill_grade(cid: int, p: dict = Body(...), u=Depends(OWNER_REAL)): return _b(beyond.drill_grade, cid, p.get("grade"), p.get("answer") or "", u["username"])
+@router.get("/api/beyond/league")
+def b_league(u=Depends(OWNER_REAL)): return beyond.setter_league()
+@router.get("/api/beyond/star")
+def b_star(u=Depends(OWNER_REAL)): return beyond.retention_star()
+@router.get("/api/beyond/digest")
+def b_digest_preview(u=Depends(OWNER_REAL)): return beyond.weekly_digest(queue=False)
+@router.post("/api/beyond/digest")
+def b_digest(u=Depends(OWNER_REAL)): return beyond.weekly_digest(by=u["username"], queue=True)
+@router.get("/api/beyond/provenance")
+def b_prov(u=Depends(OWNER_REAL)): return beyond.provenance_panel()
+@router.get("/api/beyond/captions")
+def b_captions(q: str = "", u=Depends(OWNER_REAL)): return _b(beyond.caption_search, q)
+@router.get("/api/beyond/links/{run_id}")
+def b_links(run_id: int, u=Depends(OWNER_REAL)): return beyond.run_links(run_id)

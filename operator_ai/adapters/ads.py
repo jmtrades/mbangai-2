@@ -120,7 +120,11 @@ class MetaGraphAdapter(AdsAdapter):
     def delete(self, obj_id): return self._post(f"/{obj_id}", status="DELETED")
 
 def get_adapter(account_id=None):
-    """Default = mock. Real only if explicitly enabled AND allowlisted (both off by default)."""
+    """Default = mock. Real only if explicitly enabled AND allowlisted (both off by default).
+    The practice (mock) account exists only in the pitch demo database: on the real owner's database it is never seeded."""
+    from .. import live_ops, connectors, connections
+    if live_ops.real() and not (MODE == "real" and account_id and account_id in ALLOWLIST):
+        raise connectors.NeedsLogin(connections.needs("meta_ads") + " (ad writes also need Junior's approval and an allowlisted account)")
     if MODE == "real" and account_id and account_id in ALLOWLIST:
         return MetaGraphAdapter(account_id)
     return MockAdsAdapter(account_id if account_id and account_id.startswith("act_DEMO") else "act_DEMO_0001")

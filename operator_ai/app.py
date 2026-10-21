@@ -22,15 +22,20 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 
 @app.on_event("startup")
 def _start():
-    db.init()
-    seed.seed()
-    if settings.get("demo_story"):
-        from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
-    if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
-    index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
-    jobs.start(int(settings.get("llm_concurrency", 12)))
+    # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
+    # database gets the schema and the shared, locked workers, never demo rows (db.py, 21 Oct 21:07 order).
+    with db.use(db.DEMO_DB):
+        db.init(); seed.seed()
+        if settings.get("demo_story"):
+            from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
+        if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
     from . import api_v3
-    api_v3.init(); api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+    for p in db.each():
+        with db.use(p):
+            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init()
+    index.get_index()
+    with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+    api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
     def warm():
         try:
             from . import embeddings
@@ -38,6 +43,41 @@ def _start():
         except Exception as e:
             STATE["embeddings"] = f"unavailable ({type(e).__name__}); BM25-only"
     threading.Thread(target=warm, daemon=True).start()
+
+def _db_for(request):
+    """Which database this request belongs to: the session (cookie / x-session) or MCP bearer token decides. Demo sign-in always
+    uses the demo database; everything else (owner login, webhooks, public pages) defaults to the real one."""
+    if not db.split(): return db.DB
+    path = request.url.path
+    if path == "/api/auth/demo": return db.DEMO_DB
+    if path == "/api/auth/login": return db.DB
+    t = request.cookies.get("opai_session") or request.headers.get("x-session")
+    if t:
+        for p in (db.DB, db.DEMO_DB):
+            with db.use(p):
+                try:
+                    if db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True): return p
+                except Exception: pass
+    ah = request.headers.get("authorization") or ""
+    if path == "/mcp" and ah.lower().startswith("bearer "):
+        from . import mcp_server
+        h = mcp_server._h(ah.split(None, 1)[1].strip())
+        for p in (db.DB, db.DEMO_DB):
+            with db.use(p):
+                try:
+                    if db.q("SELECT 1 FROM mcp_tokens WHERE token_hash=?", (h,), one=True): return p
+                except Exception: pass
+    return db.DB
+
+from .connectors import NeedsLogin as _NeedsLogin
+@app.exception_handler(_NeedsLogin)
+async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "needs_login": True}, status_code=409)
+
+@app.middleware("http")
+async def _bind_db(request: Request, call_next):
+    tok = db.bind(_db_for(request))
+    try: return await call_next(request)
+    finally: db.unbind(tok)
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
@@ -91,7 +131,7 @@ def logout(resp: Response): resp.delete_cookie("opai_session"); return {"ok": Tr
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
-    feats = sorted(f for f, roles in auth.ACCESS.items() if u and u["role"] in roles and not (f == "live" and u.get("demo", 1)))   # Live: real owner only
+    feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
     return {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
 
 @app.get("/api/config")
@@ -180,7 +220,8 @@ def _with_paths(o):
     return walk(o)
 @app.get("/api/diagnostic/demo")
 def diag_demo(u=Depends(R("diagnostic"))):
-    from . import diagnostic
+    from . import diagnostic, live_ops
+    if live_ops.real(): return live_ops.prefill("diagnostic")      # real owner: their own funnel, never the DEMO set
     return diagnostic.DEMO_INPUT
 @app.post("/api/diagnostic")
 def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
@@ -204,7 +245,8 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
 # ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
 @app.get("/api/coaching/demo")
 def api_coaching_demo(u=Depends(R("coaching"))):
-    from . import coaching
+    from . import coaching, live_ops
+    if live_ops.real(): return {**live_ops.prefill("coaching"), "kinds": coaching.KINDS}
     return {"label": coaching.DEMO_LABEL, "kinds": coaching.KINDS, "examples": [{"kind": k, "label": f"DEMO · {coaching.KINDS[k]}", "text": t} for k, t in coaching.DEMOS.items()]}
 @app.post("/api/coaching")
 def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
@@ -226,7 +268,10 @@ def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
 def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
     from . import webinar_chain
     st = {k: v for k, v in (p.get("student") or {}).items() if k in webinar_chain.DEMO_STUDENT and k not in ("demo", "label")}
-    return {"run_id": launch(webinar_chain.run, {**st, "demo": True}, by=u["username"])}   # DEMO only in this milestone
+    from . import live_ops
+    if live_ops.real():   # real owner: the chain runs on the owner's own offer (offer doc + Live), drafts to the real queue
+        return {"run_id": launch(webinar_chain.run, {**live_ops.chain_student(), **st, "demo": False}, by=u["username"])}
+    return {"run_id": launch(webinar_chain.run, {**st, "demo": True}, by=u["username"])}
 @app.get("/api/chain/preview/{name}")
 def chain_preview(name: str, u=Depends(R("chain"))):
     import re as _re
@@ -239,6 +284,11 @@ def chain_preview(name: str, u=Depends(R("chain"))):
 def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
 @app.get("/api/ads/account")
 def ads_account(u=Depends(R("ads"))):
+    from . import live_ops, connections
+    if live_ops.real():   # real owner: no practice account in the real data; the live account needs the Meta login
+        st = connections.status("meta_ads")[0]
+        return {"account": None, "objects": [], "mode": "needs_login", "needs": st["needs"], "connection": st,
+                "note": "The practice ad account lives in the pitch demo only. Add the Meta key under Settings > Connections; reads are insights-only."}
     a = ads_mod.get_adapter()
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
@@ -253,6 +303,8 @@ def demo_reset(u=Depends(R("demo"))):
 @app.post("/api/ads/practice/reset")
 def ads_practice_reset(u=Depends(R("ads"))):
     """Owner-only reset of the PRACTICE (mock) account. Refuses on anything but the mock adapter. Pending go-live items are archived, history kept."""
+    from . import live_ops
+    if live_ops.real(): raise HTTPException(403, "Pitch demo only: the practice ad account is not in your real workspace")
     a = ads_mod.get_adapter()
     if a.name != "mock": raise HTTPException(400, "Reset is only available on the practice (mock) account")
     out = a.reset_practice()
@@ -261,7 +313,9 @@ def ads_practice_reset(u=Depends(R("ads"))):
     db.audit(u["username"], "ads_practice_reset", a.account_id, f"practice account restored to {out['objects']} seeded DEMO objects; pending go-live items archived")
     return out
 @app.post("/api/webinar")
-def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_id": launch(webinar_ops.run, p or {"title": "DEMO webinar"})}
+def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))):
+    from . import live_ops
+    return {"run_id": launch(webinar_ops.run, p or ({} if live_ops.real() else {"title": "DEMO webinar"}))}
 @app.post("/api/demo/run")
 def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 
@@ -305,6 +359,8 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     where, args = [], []
     if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
     if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
+    from . import live_ops
+    if live_ops.real(): where.append("COALESCE(demo,0)=0")                                      # row 36: the real queue only
     if status: where.append("status=?"); args.append(status)
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
@@ -420,7 +476,9 @@ def handover(u=Depends(R("handover"))):
 _DASH = {"t": 0, "sc": None}
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
-    """Cohort risk counts for the Accountability page (owner + coach)."""
+    """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""
+    from . import live_ops
+    if live_ops.real(): return live_ops.accountability()
     if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
     sc = _DASH["sc"] or []
     return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}

@@ -47,13 +47,14 @@ def prospects(now=None):
     sends = {}
     for r in _rows(SEND_LOG()):
         h = (r.get("handle") or "").lower().lstrip("@")
-        if h: sends.setdefault(h, []).append(r)
+        if h and _is_sent(r): sends.setdefault(h, []).append(r)
     out = []
     for r in _rows(TRACKER()):
         h = (r.get("IG handle") or "").strip(); hl = h.lower().lstrip("@")
         raw_sent = (r.get("DM sent (Y/N)") or "").strip()
         unclear = bool(raw_sent) and raw_sent.upper() not in ("Y", "N") and not raw_sent.upper().startswith(("Y ", "N "))
         logged = sends.get(hl, [])
+        acct = next((_acct(x) for x in logged), None) or _assigned().get(hl)
         st = {"sent": _yes(raw_sent) or bool(logged), "opened": _yes(r.get("Accepted/Seen (Y/N)")), "replied": _yes(r.get("Reply (Y/N)")),
               "quality_conversation": _yes(r.get("Quality conversation (Y/N)")), "link_sent": _yes(r.get("Booking link sent (Y/N)")),
               "booked": _yes(r.get("Call booked (Y/N)")), "showed": _yes(r.get("Showed (Y/N)")), "closed": bool((r.get("Closed at") or "").strip())}
@@ -67,7 +68,53 @@ def prospects(now=None):
                     "last_touch": last.isoformat(timespec="minutes") if last else None, "days_quiet": (now - last).days if last else None,
                     "found": (r.get("Date found") or "").strip()[:10], "source": (r.get("Source") or "").strip()[:80],
                     "sender": (r.get("Sender") or "").strip()[:40], "next_step": (r.get("Next step") or "").strip()[:160],
-                    "outcome": (r.get("Outcome (positive/neutral/negative/none)") or "").split(":")[0].strip(), "score": _score(h)})
+                    "outcome": (r.get("Outcome (positive/neutral/negative/none)") or "").split(":")[0].strip(), "score": _score(h),
+                    "account": acct})
+    seen = {p["handle"].lower().lstrip("@") for p in out}
+    for hl, logged in sends.items():   # sends logged for prospects not (yet) in the tracker sheet
+        if hl in seen: continue
+        touches_at = [d for d in (_date(f"{x.get('date')} {x.get('time_uk')}") for x in logged) if d]
+        last = max(touches_at, default=None)
+        st = {k: False for k in FUNNEL}; st["sent"] = True
+        out.append({"id": pid(hl), "name": "", "handle": "@" + hl, "stage": "sent", "stages": st, "unclear": False,
+                    "touches": len(set(t.date() for t in touches_at)) or 1, "last_touch": last.isoformat(timespec="minutes") if last else None,
+                    "days_quiet": (now - last).days if last else None, "found": "", "source": "send_log", "sender": "", "next_step": "",
+                    "outcome": "", "score": _score(hl), "account": _acct(logged[0])})
+    return out
+
+MAIN_ACCOUNT = "juniormartin.ai"
+ACCOUNTS = lambda: _p("OPERATOR_LIVE_ACCOUNTS", "/workspace/outreach_v4/accounts.json")
+ASSIGN = lambda: _p("OPERATOR_LIVE_ASSIGN", "/workspace/outreach_v4/prospect_assignment.csv")
+def _acct(r): return (r.get("account") or "").strip().lstrip("@").lower() or MAIN_ACCOUNT
+def _is_sent(r):
+    """A send_log row counts as sent unless it is a plan row (route starts 'planned') or was skipped."""
+    route = (r.get("route") or "").strip().lower(); w = (r.get("warning") or "").strip().lower()
+    return not route.startswith("planned") and w not in ("skipped", "not sent")
+def _is_warning(r): return (r.get("warning") or "").strip().lower() not in ("", "none", "pending", "skipped", "not sent", "clean")
+def _assigned():
+    try: return {(r.get("handle") or "").lower().lstrip("@"): (r.get("account") or "").strip().lower() for r in _rows(ASSIGN())}
+    except Exception: return {}
+def accounts():
+    try:
+        import json as _j; return [a["handle"] for a in _j.loads(ACCOUNTS().read_text())["accounts"]]
+    except Exception: return [MAIN_ACCOUNT]
+def funnel_by_account(ps=None):
+    """Funnel per Instagram account plus combined. Prospects with no account recorded count as the main account."""
+    ps = prospects() if ps is None else ps
+    names = list(dict.fromkeys(accounts() + [p.get("account") or MAIN_ACCOUNT for p in ps]))
+    out = {a: funnel([p for p in ps if (p.get("account") or MAIN_ACCOUNT) == a]) for a in names}
+    out["combined"] = funnel(ps); return out
+def sends_by_account():
+    """Daily sent / planned / warnings per account and combined, from send_log.csv."""
+    out = {}
+    for r in _rows(SEND_LOG()):
+        d = r.get("date")
+        if not d: continue
+        for a in (_acct(r), "combined"):
+            x = out.setdefault(a, {}).setdefault(d, {"sent": 0, "planned": 0, "warnings": 0})
+            if _is_sent(r): x["sent"] += 1
+            elif (r.get("route") or "").strip().lower().startswith("planned"): x["planned"] += 1
+            x["warnings"] += _is_warning(r)
     return out
 
 FUNNEL = ("sent", "opened", "replied", "quality_conversation", "link_sent", "booked", "showed", "closed")
@@ -119,9 +166,11 @@ def setter_audit(ps=None):
     out = workers.sk_setter_audit({"setters": setters}, {}) if setters else {"headline": "No sends recorded.", "setters": []}
     out["counts"] = setters
     daily = {}
-    for r in _rows(SEND_LOG()): daily[r.get("date")] = daily.get(r.get("date"), 0) + 1
+    for r in _rows(SEND_LOG()):
+        if _is_sent(r) and _acct(r) == MAIN_ACCOUNT: daily[r.get("date")] = daily.get(r.get("date"), 0) + 1
     out["sends_per_day"] = [{"date": k, "sends": v, "cap": 5, "over_cap": v > 5} for k, v in sorted(daily.items()) if k]
-    out["warnings_logged"] = sum(1 for r in _rows(SEND_LOG()) if (r.get("warning") or "").strip())
+    out["sends_by_account"] = sends_by_account()
+    out["warnings_logged"] = sum(1 for r in _rows(SEND_LOG()) if _is_warning(r))
     out["cap_note"] = "5 sends a day is the operator's own account-safety cap (outreach playbook), not a programme benchmark."
     return out
 
@@ -159,7 +208,7 @@ def sources():
 
 def summary():
     ps = prospects(); f = funnel(ps); sk = skool()["latest"]
-    return {"label": LABEL, "paused": paused(), "sources": sources(), "funnel": f, "prospects": len(ps),
+    return {"label": LABEL, "paused": paused(), "sources": sources(), "funnel": f, "funnel_by_account": funnel_by_account(ps), "prospects": len(ps),
             "unclear_rows": sum(1 for p in ps if p["unclear"]), "skool": sk, "kb": kb_counts(), "logins": LOGINS}
 
 def audit(by, what, n): db.audit(by, "live_read", what, f"{n} rows (counts only)")

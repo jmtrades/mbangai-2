@@ -26,8 +26,14 @@ def main():
             "/api/owner/members", "/api/owner/alerts", "/api/calls", "/api/minis", "/api/accountability/summary", "/api/ads/account",
             "/api/kb", "/api/corpus", "/api/settings", "/api/live/summary", "/api/live/prospects", "/api/live/diagnostic",
             "/api/live/lead-rescue", "/api/live/setter-audit", "/api/live/skool", "/api/live/logins", "/api/diagnostic/demo", "/api/coaching/demo",
-            "/api/connectors/meta/campaigns", "/api/connectors/ghl/pipeline", "/api/evals", "/api/audit", "/api/handover"]
-    out = {"user": {"role": me.get("role"), "demo": me.get("demo"), "features": len(me.get("features", []))}, "routes": {}}
+            "/api/connectors/meta_ads/campaigns", "/api/connectors/ghl/pipeline", "/api/evals", "/api/audit", "/api/handover"]
+    # plus every other parameter-free GET the app exposes (owner endpoints), so nothing new slips past the 0-marker target
+    try:
+        spec = json.loads(call(tok, "GET", "/openapi.json")[1])
+        gets += sorted(p for p, ops in spec.get("paths", {}).items() if "get" in ops and "{" not in p and p.startswith("/api/") and p not in gets
+                       and not p.startswith(("/api/auth/", "/api/live/export")) and "stream" not in p)
+    except Exception: pass
+    mu = me.get("user", me); out = {"user": {"role": mu.get("role"), "demo": mu.get("demo"), "features": len(me.get("features", []))}, "routes": {}}
     for p in gets:
         code, txt = call(tok, "GET", p)
         out["routes"][p] = dict(code=code, bytes=len(txt), demo_markers=len(MARK.findall(txt)))
@@ -38,6 +44,9 @@ def main():
         code, txt = call(tok, "POST" if b is not None else "GET", p, b)
         out["routes"][p] = dict(code=code, bytes=len(txt), demo_markers=len(MARK.findall(txt)), cited=txt.count('"licence"') + txt.count('"cite'))
     (ROOT / "data" / "audit").mkdir(parents=True, exist_ok=True)
+    (ROOT / "data" / "audit" / "live_audit.json").write_text(json.dumps(out, indent=1))
+    out["total_markers"] = sum(r["demo_markers"] for r in out["routes"].values()); out["routes_checked"] = len(out["routes"])
+    out["with_markers"] = sorted(p for p, r in out["routes"].items() if r["demo_markers"])
     (ROOT / "data" / "audit" / "live_audit.json").write_text(json.dumps(out, indent=1))
     for p, r in out["routes"].items(): print(f"{r['code']} {r['bytes']:>8} demo={r['demo_markers']:<4} {p}")
     print(out["user"])

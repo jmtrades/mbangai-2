@@ -1,5 +1,5 @@
 """Agent runtime: every agent run has a visible plan, tool-call steps (input/output/timing) and a result, persisted live to SQLite."""
-import json, re, threading, time, traceback
+import contextvars, json, re, threading, time, traceback
 from . import db, config, llm
 
 # Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
@@ -95,6 +95,7 @@ def launch(fn, *args, **kw):
                 db.x("UPDATE runs SET status='error', finished=? WHERE id=?", (time.time(), box["id"]))
         finally:
             ev.set()
-    threading.Thread(target=target, daemon=True).start()
+    ctx = contextvars.copy_context()   # the run keeps the request's database binding (real owner vs demo)
+    threading.Thread(target=ctx.run, args=(target,), daemon=True).start()
     ev.wait(10)
     return box.get("id")

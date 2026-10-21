@@ -299,7 +299,7 @@ def backup_db(keep=5):
     from . import config
     d = pathlib.Path(config.DATA_DIR) / "backups"; d.mkdir(parents=True, exist_ok=True)
     dst = d / f"pre_reset_{time.strftime('%Y%m%d_%H%M%S')}.db"
-    a = sqlite3.connect(str(db.DB)); b = sqlite3.connect(str(dst)); a.backup(b); b.close(); a.close()
+    a = sqlite3.connect(str(db.path())); b = sqlite3.connect(str(dst)); a.backup(b); b.close(); a.close()
     pinned = (_settings.get("scale_test") or {}).get("backup")   # the copy that still holds the 2,000-student load test is never rotated out
     for old in sorted(d.glob("pre_reset_*.db"))[:-keep]:
         if str(old) != pinned: old.unlink()

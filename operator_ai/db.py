@@ -1,9 +1,33 @@
 """SQLite store in the app's own data dir. Approval queue: nothing is ever sent by the app."""
-import json, sqlite3, time, threading
+import contextlib, contextvars, json, os, sqlite3, time, threading
+from pathlib import Path
 from . import config
 
+# Two databases (Junior, 21 Oct 21:07): the REAL owner's data and the fictional pitch demo never share a file.
+#   DB       data/operator.db  real accounts (demo=0) and everything they create; the startup seed never writes here
+#   DEMO_DB  data/demo.db      the demo owner/roles, seeded DEMO students, leads, ads, calls, queue: pitch and screenshots only
+# Each request is bound to one of them by the session it carries (app.py middleware); background threads inherit the binding.
+# OPERATOR_DEMO_DB may point at the same file as DB (the legacy single-file mode the older test files use).
 DB = config.DATA_DIR / "operator.db"
+DEMO_DB = Path(os.environ.get("OPERATOR_DEMO_DB", str(config.DATA_DIR / "demo.db")))
+_CUR = contextvars.ContextVar("opai_db", default=None)
 _lock = threading.Lock()
+
+def path(): return _CUR.get() or DB
+def is_demo_db(): return split() and Path(path()) == Path(DEMO_DB)
+def split(): return Path(DEMO_DB) != Path(DB)
+def bind(p):
+    """Bind the current context (request or thread) to a database file. Returns a token for unbind()."""
+    return _CUR.set(Path(p))
+def unbind(tok): _CUR.reset(tok)
+@contextlib.contextmanager
+def use(p):
+    tok = bind(p)
+    try: yield
+    finally: unbind(tok)
+def each():
+    """The distinct database files (one in legacy mode)."""
+    return [DB] if not split() else [DB, DEMO_DB]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, agent TEXT, title TEXT, status TEXT, input TEXT, trace TEXT, output TEXT, llm TEXT, started REAL, finished REAL, subject TEXT);
 CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY, run_id INTEGER, agent TEXT, kind TEXT, channel TEXT, recipient TEXT, subject TEXT, body TEXT, meta TEXT, status TEXT DEFAULT 'pending', created REAL, decided REAL, decided_by TEXT, note TEXT, demo INTEGER DEFAULT 0);
@@ -15,7 +39,7 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, n
 """
 
 def conn():
-    c = sqlite3.connect(DB, check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row; return c
+    c = sqlite3.connect(path(), check_same_thread=False, timeout=10); c.row_factory = sqlite3.Row; return c
 
 def init():
     with _lock, conn() as c:

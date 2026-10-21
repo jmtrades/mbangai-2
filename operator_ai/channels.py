@@ -132,8 +132,17 @@ def deliver_mock(queue_row):
     db.audit(queue_row.get("decided_by") or "owner", f"{ch}_mock_delivered", f"queue:{queue_row['id']}", f"MOCK transport: nothing sent to {LABEL[ch]}")
     return f"Delivered on the MOCK {LABEL[ch]} transport only ({GO_LIVE[ch]}; nothing left the app)."
 
+def _real():
+    from . import live_ops
+    return live_ops.real()
+
+def _vault(cid, field):
+    """Real owner: secrets come from the encrypted connection vault; the pitch demo keeps its local mock secret."""
+    from . import live_ops, connections
+    return connections.get(cid, field) if live_ops.real() else None
+
 def verify_secret(given):
-    s = settings.get("telegram_webhook_secret")
+    s = _vault("telegram", "webhook_secret") or (None if _real() else settings.get("telegram_webhook_secret"))
     return bool(s) and hmac.compare_digest(str(given), str(s))
 
 def conversation(chat_id=None, limit=100, channel=None):
@@ -206,7 +215,7 @@ def _as(channel, fn, *a, **k):
 
 def slack_verify(ts, body: bytes, sig):
     """Slack's v0 request signature, checked against the LOCAL mock signing secret (no real Slack app exists)."""
-    secret = settings.get("slack_signing_secret")
+    secret = _vault("slack", "signing_secret") or (None if _real() else settings.get("slack_signing_secret"))
     if not secret or not ts or not sig: return False
     if abs(time.time() - float(ts)) > 300: return False
     mine = "v0=" + hmac.new(str(secret).encode(), f"v0:{ts}:".encode() + body, hashlib.sha256).hexdigest()

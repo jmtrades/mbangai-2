@@ -46,10 +46,19 @@ def current(request: Request):
     if r: r.pop("pw", None)
     return r
 
+# Pitch-only features (one-button demo run, demo reset, burst/load test): demo accounts only, never on the real owner's paths.
+DEMO_ONLY = {"demo", "burst"}
+def allowed(u, feature):
+    if not u or u["role"] not in ACCESS.get(feature, {"owner"}): return False
+    if feature in DEMO_ONLY and not u.get("demo", 1): return False
+    if feature in ("live", "beyond") and u.get("demo", 1): return False
+    return True
+
 def require(feature):
     def dep(request: Request):
         u = current(request)
         if not u: raise HTTPException(401, "Sign in first")
+        if feature in DEMO_ONLY and not u.get("demo", 1): raise HTTPException(403, "Pitch demo only")
         if u["role"] not in ACCESS.get(feature, {"owner"}): raise HTTPException(403, f"Role '{u['role']}' can't use {feature}")
         return u
     return dep

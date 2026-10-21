@@ -30,7 +30,8 @@ def _claim(name):
         n = c.execute("UPDATE jobs SET status='running', started=?, attempts=attempts+1, worker=? WHERE id=? AND status='queued'", (time.time(), name, r["id"])).rowcount
         return dict(c.execute("SELECT * FROM jobs WHERE id=?", (r["id"],)).fetchone()) if n else None
 
-def _loop(name):
+def _loop(name, _db=None):
+    if _db: db.bind(_db)        # job workers serve the database that started them (the demo one in production)
     while not _stop.is_set():
         j = _claim(name)
         if not j: time.sleep(0.3); continue
@@ -49,7 +50,7 @@ def start(n):
     db.x("UPDATE jobs SET status='queued' WHERE status='running'")   # recover jobs orphaned by a restart (handlers are idempotent)
     alive = [w for w in _workers if w.is_alive()]
     for i in range(len(alive), n):
-        t = threading.Thread(target=_loop, args=(f"w{i}",), daemon=True); t.start(); _workers.append(t)
+        t = threading.Thread(target=_loop, args=(f"w{i}", db.path()), daemon=True); t.start(); _workers.append(t)
     return len([w for w in _workers if w.is_alive()])
 
 def alive(): return sum(w.is_alive() for w in _workers)

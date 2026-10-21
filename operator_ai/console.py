@@ -109,11 +109,32 @@ def _secret():
 def sign(body: bytes): return hmac.new(_secret().encode(), body, hashlib.sha256).hexdigest()
 
 PRODUCTS = {"prod_mock_coaching": "Coaching programme (MOCK product)", "prod_mock_ai": "MBang AI access (MOCK product)"}
-def payment_webhook(body: bytes, signature: str):
-    """Stripe-shaped MOCK webhook. Only accepts events signed with the local mock secret (never a real Stripe key/endpoint)."""
-    if not signature or not hmac.compare_digest(sign(body), signature): raise PermissionError("bad signature")
+def _real():
+    from . import live_ops
+    return live_ops.real()
+
+def verify_stripe(body: bytes, header: str, secret: str, tolerance=300, now=None):
+    """Stripe-Signature check: 't=<ts>,v1=<hex>' over '<ts>.<body>' with the endpoint's whsec_ secret; 5-minute tolerance."""
+    parts = dict(x.split("=", 1) for x in (header or "").split(",") if "=" in x)
+    try: ts = int(parts.get("t", ""))
+    except ValueError: raise PermissionError("bad signature")
+    if abs((now or time.time()) - ts) > tolerance: raise PermissionError("signature too old")
+    want = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+    sigs = [v for k, v in (x.split("=", 1) for x in header.split(",") if "=" in x) if k == "v1"]
+    if not any(hmac.compare_digest(want, v) for v in sigs): raise PermissionError("bad signature")
+
+def payment_webhook(body: bytes, signature: str, stripe_signature: str = ""):
+    """Pitch demo: Stripe-shaped MOCK webhook signed with the local mock secret. Real owner: real Stripe events only, verified with
+    the webhook signing secret from the connection vault (needs Stripe account owner/admin login until it is set)."""
+    real = _real()
+    if real:
+        from . import connections, connectors
+        sec = connections.get("stripe", "webhook_secret")
+        if not sec: raise connectors.NeedsLogin(connections.needs("stripe"))
+        verify_stripe(body, stripe_signature, sec)
+    elif not signature or not hmac.compare_digest(sign(body), signature): raise PermissionError("bad signature")
     ev = json.loads(body); typ = ev.get("type"); obj = (ev.get("data") or {}).get("object") or {}
-    email = (obj.get("customer_email") or obj.get("email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
+    email = (obj.get("customer_email") or obj.get("email") or (obj.get("customer_details") or {}).get("email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
     if not email: raise ValueError("event has no customer email")
     db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
     if db.q("SELECT id FROM payment_events WHERE event_id=?", (ev.get("id"),), one=True): return {"duplicate": True}
@@ -122,16 +143,16 @@ def payment_webhook(body: bytes, signature: str):
         u = db.q("SELECT * FROM users WHERE username=?", (email,), one=True)
         if u: res = {"member": email, "already": True}
         else:
-            sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,demo,profile) VALUES(?,?,?,?,date('now'),'onboarding',?,1,?)",
-                       (name if "(DEMO)" in name else f"{name} (DEMO)", email, obj.get("niche", ""), "", "", json.dumps({"source": "mock payment"})))
+            sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,demo,profile) VALUES(?,?,?,?,date('now'),'onboarding',?,?,?)",
+                       (name if real or "(DEMO)" in name else f"{name} (DEMO)", email, obj.get("niche", ""), "", "", int(not real), json.dumps({"source": "stripe" if real else "mock payment"})))
             code = secrets.token_urlsafe(9)
-            auth.create_user(email, "student", name, pw=code, student_id=sid, demo=True)
+            auth.create_user(email, "student", name, pw=code, student_id=sid, demo=not real)
             from .runtime import launch
             from .agents import onboarding
-            launch(onboarding.run, {"student_id": sid, "name": name, "email": email, "niche": obj.get("niche", ""), "goal": "", "demo": 1})
+            launch(onboarding.run, {"student_id": sid, "name": name, "email": email, "niche": obj.get("niche", ""), "goal": "", "demo": int(not real)})
             from . import db as _d
             _d.enqueue(None, "members", "welcome", "email (draft)", email, "Your access", f"Hi {name.split()[0]},\n\nYou're in. Sign in at the app with this email and your one-time code: {code}\n\n{owner_name()}",
-                       {"invite": True, "prospect_facing": False}, True)
+                       {"invite": True, "prospect_facing": False}, not real)
             res = {"member": email, "student_id": sid, "onboarding": "started", "welcome": "drafted (not sent)"}
     elif typ in ("customer.subscription.deleted", "charge.refunded"):
         u = db.q("SELECT id FROM users WHERE username=?", (email,), one=True)
@@ -142,9 +163,10 @@ def payment_webhook(body: bytes, signature: str):
     else: res = {"ignored": typ}
     db.x("INSERT INTO payment_events(event_id,type,email,product,amount,created,result) VALUES(?,?,?,?,?,?,?)",
          (ev.get("id"), typ, email, obj.get("product"), obj.get("amount_total"), time.time(), json.dumps(res)))
-    db.audit("payments_mock", f"payment_{typ}", f"member:{email}", json.dumps(res)[:200]); return res
+    db.audit("payments" if real else "payments_mock", f"payment_{typ}", "member", json.dumps({k: v for k, v in res.items() if k != "member"})[:200]); return res
 
 def simulate_payment(email, name, typ="checkout.session.completed", product="prod_mock_coaching"):
+    if _real(): raise PermissionError("Pitch demo only. Real members arrive from Stripe once the webhook secret is saved (needs Stripe account owner/admin login).")
     body = json.dumps({"id": "evt_mock_" + secrets.token_hex(6), "type": typ, "livemode": False,
                        "data": {"object": {"customer_email": email, "customer_name": name, "product": product, "amount_total": 300000}}}).encode()
     return payment_webhook(body, sign(body))

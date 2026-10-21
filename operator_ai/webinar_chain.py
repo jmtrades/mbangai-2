@@ -31,6 +31,8 @@ DEMO_STUDENT = {
 }
 
 def _p(s, d): return d.get(s, "")
+def _pp(d): return f" (${d['price']:,})" if isinstance(d.get("price"), (int, float)) else ""   # no price in follow-ups when none is set
+def _price(d, pre=""): return f"{pre}${d['price']:,}" if isinstance(d.get("price"), (int, float)) else f"{pre}price to be set by you"
 
 # ---------------- step builders: (text body, citations, ai_note) ----------------
 def offer_hook(d):
@@ -43,7 +45,7 @@ Emotional benefit: so they {d['emotional']}.
 
 Mechanism: the {d['mechanism']}, delivered as {', '.join(d['steps'][:-1])} and {d['steps'][-1]}.
 
-Offer: {d['offer']}, ${d['price']:,}. What they get:
+Offer: {d['offer']}{_price(d, ', ')}. What they get:
 """ + "\n".join(f"- {x}" for x in d["deliverables"]) + f"""
 
 Who it's for: {d['avatar']} who want to {d['result']} and will train 3 times a week.
@@ -73,20 +75,20 @@ def slide_script(d):
     s = d["steps"]; L = []
     add = lambda seg, mins, slides: L.append(f"## {seg} ({mins} min)\n" + "\n".join(f"Slide {i}: {t}\n  Say: {say}" for i, (t, say) in enumerate(slides, 1)))
     add(*SEGMENTS[0], [("Title", f"Welcome. By the end of this workshop you'll leave with the exact 3-part plan {d['avatar']} use to {d['result']} in {d['timeframe_days']} days."),
-                       ("Why stay to the end", "Stay to the end: everyone who's live for the Q&A gets the 1-page weekly planner (bonus for attending live)."),
+                       ("Why stay to the end", f"Stay to the end: everyone who's live for the Q&A gets {d.get('live_bonus', 'the 1-page weekly planner')} (bonus for attending live)."),
                        ("Who I am", d["host_bio"])])
-    add(*SEGMENTS[1], [("The opportunity", f"Most {d['avatar']} are told the answer is more hours in the gym. The bigger opportunity is a plan that fits a working week."),
+    add(*SEGMENTS[1], [("The opportunity", f"Most {d['avatar']} are told the answer is {d.get('old_way', 'more hours in the gym')}. The bigger opportunity is {d.get('new_way', 'a plan that fits a working week')}."),
                        ("Why now", "Every month on the old approach is another month of starting over. The window is the next 90 days, not someday.")])
-    add(*SEGMENTS[2], [("My story", f"Story slide: {d['host']}'s honest story of the same struggle, told plainly (host records her own words; nothing invented)."),
+    add(*SEGMENTS[2], [("My story", f"Story slide: {d['host']}'s honest story of the same struggle, told plainly (the host records it in their own words; nothing invented)."),
                        ("Proof", "Proof slide: real student results go here only with written permission. If there are none yet, show the method, not results.")])
     add(*SEGMENTS[3], [(f"The {d['mechanism']} framework", f"Three pillars: {s[0]}, {s[1]} and {s[2]}."),
                        (f"Pillar 1: {s[0]}", "Teach the what and the why; show one example week."),
-                       (f"Pillar 2: {s[1]}", "Teach the plate method with one worked example; give a quick win they can use tonight."),
+                       (f"Pillar 2: {s[1]}", d.get("pillar2_say", "Teach the plate method with one worked example; give a quick win they can use tonight.")),
                        (f"Pillar 3: {s[2]}", "Show why accountability is what keeps results; this is where guidance matters most."),
                        ("Recap", "Recap the three pillars in one slide.")])
     add(*SEGMENTS[4], [("The offer", f"{d['offer']}: " + "; ".join(d["deliverables"]) + "."),
-                       ("Price", f"The price is ${d['price']:,}. Said plainly, no inflated 'worth' number."),
-                       ("Who it's for / not for", f"For {d['avatar']} ready to train 3 times a week. Not for {d['not_for']}."),
+                       ("Price", f"The price is ${d['price']:,}. Said plainly, no inflated 'worth' number." if isinstance(d.get("price"), (int, float)) else "State the price plainly here (left blank: you set it). No inflated 'worth' number."),
+                       ("Who it's for / not for", f"For {d['avatar']} {d.get('ready_to', 'ready to train 3 times a week')}. Not for {d['not_for']}."),
                        ("Next step", "Book a strategy call with the team to check it's a fit. No checkout on this workshop.")])
     add(*SEGMENTS[5], [("Objections", "Time: 40 minutes, 3 days a week. Food: no banned foods, a plate structure. 'I've tried before': the weekly check-in is the difference."),
                        ("Live Q&A", "Take questions from the chat; answer the top 3 objections out loud.")])
@@ -112,7 +114,7 @@ def registration_page(d):
 Pre-headline: Free live workshop for {d['avatar']}
 Headline: How {d['avatar']} {d['result']} in {d['timeframe_days']} days without {d['pain']}
 When: {d['date']}, {d['time']} (live, about 80 minutes)
-Registration video: 60-90 seconds. {d['host']} on camera: who she helps, the one thing they'll leave with, and why to turn up live (the bonus planner is for live attendees).
+Registration video: 60-90 seconds. {d['host']} on camera: who they help, the one thing they'll leave with, and why to turn up live (the live bonus is for live attendees).
 What you'll learn:
 - The 3-part {d['mechanism']} and why it fits a working week
 - {d['steps'][1].capitalize()} you can start tonight
@@ -137,7 +139,7 @@ Headline: You're registered for {d['date']}, {d['time']}.
 Step 1: Add it to your calendar (button: Add to calendar). Whitelist our email so the reminders reach you.
 Step 2: Join the {d['community']} for the live link and reminders.
 Step 3: Reply READY to the confirmation email or text so we know you'll be there.
-Host video (1-2 min): {d['host']} thanks them, says exactly what happens on the workshop, how long it runs, and that live attendees get the weekly planner bonus.
+Host video (1-2 min): {d['host']} thanks them, says exactly what happens on the workshop, how long it runs, and that live attendees get {d.get('live_bonus', 'the weekly planner')} bonus.
 Quick question (one-question survey): What's your #1 challenge with {d['result'].replace('lose', 'losing')}?
 Before the workshop, watch these: two of {d['host']}'s longer videos on the plate method and training around a desk job (links added by the student).
 What happens next: after the workshop, people who want help book a strategy call; nobody is sold on the workshop itself.
@@ -154,11 +156,11 @@ What happens next: after the workshop, people who want help book a strategy call
 def show_up_sequence(d):
     body = f"""SHOW-UP SEQUENCE ({d['brand']} workshop, {d['date']} {d['time']}). Drafts only, nothing is sent.
 1. Email, immediately on registration: You're in. The date and time, the calendar link, the {d['community']} link, and: reply READY so we know you're coming. What you'll walk away with: the 3-part {d['mechanism']}.
-2. Text, immediately: Hi {{first name}}, it's {d['host']}. You're booked for {d['date']} {d['time']}. Reply READY and I'll send the planner bonus link on the day.
+2. Text, immediately: Hi {{first name}}, it's {d['host']}. You're booked for {d['date']} {d['time']}. Reply READY and I'll send the bonus link on the day.
 3. Personal video message (within the hour, from {d['host']}'s phone): a 20-second selfie video by first name: "saw you registered, here's the one thing I want you to bring".
 4. Email, 3 days before: why turning up live matters, plus one of {d['host']}'s long-form videos to watch first. Real student result here only with permission.
 5. Email, day before: the 3 questions the workshop answers. Calendar link again.
-6. Text, morning of: Tonight at {d['time']}. Here's the link. Live attendees get the weekly planner.
+6. Text, morning of: Tonight at {d['time']}. Here's the link. Live attendees get {d.get('live_bonus', 'the weekly planner')}.
 7. Text, 1 hour before: Starting in an hour. Grab a pen; you'll leave with your plan for week one.
 8. Text, at start: We're live now. Join here.
 Retargeting: short video and static reminders to registrants until the workshop.
@@ -173,8 +175,8 @@ Retargeting: short video and static reminders to registrants until the workshop.
 
 def replay_followup(d):
     body = f"""REPLAY + FOLLOW-UP ({d['brand']}). Drafts only, nothing is sent.
-1. Email, within 1-2 hours of the workshop (attendees and no-shows): the replay link (up for {d['replay_hours']} hours), the 3 pillars in five lines, and the next step: book a strategy call to check if {d['offer']} (${d['price']:,}) is a fit.
-2. Text to no-shows, right after: Missed it? The replay is up for {d['replay_hours']} hours. Watch the planner section first.
+1. Email, within 1-2 hours of the workshop (attendees and no-shows): the replay link (up for {d['replay_hours']} hours), the 3 pillars in five lines, and the next step: book a strategy call to check if {d['offer']}{_pp(d)} is a fit.
+2. Text to no-shows, right after: Missed it? The replay is up for {d['replay_hours']} hours. Watch the {d.get('replay_focus', 'planner')} section first.
 3. Email, 24 hours later: the top 3 questions from the live Q&A answered in full (FAQ). Real student story only with written permission.
 4. Email, 48 hours later: the replay comes down in 24 hours (true: it really is removed). One useful idea from the workshop, then the booking link.
 5. Email, 72 hours later: final reminder that the replay is now down, the offer details and price, and how to book a strategy call.
@@ -226,7 +228,7 @@ def render_page(step, body, d):
     for l in body.splitlines():
         if ":" in l: k, v = l.split(":", 1); lines.setdefault(k.strip(), []).append(v.strip())
     g = lambda k: (lines.get(k) or [""])[0]
-    banner = f'<div class="demo">PREVIEW ONLY · DEMO student (fictional) · not published, nothing is live</div>'
+    banner = f'<div class="demo">PREVIEW ONLY · {"DEMO student (fictional) · " if d.get("demo", True) else ""}not published, nothing is live</div>'
     if step == "registration_page":
         learn = [l[2:] for l in body.splitlines() if l.startswith("- ")]
         inner = (f'<div class="pre">{e(g("Pre-headline"))}</div><h1>{e(g("Headline"))}</h1><div class="when">{e(g("When"))}</div>'

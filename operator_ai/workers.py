@@ -196,7 +196,7 @@ CALL_DIMS = [
 def sk_sales_call(inp, prof, corpora=None, by="owner"):
     """Consent-gated: delegates to call_review (nothing is processed without a consent record from every party)."""
     from . import call_review
-    out = call_review.review(inp.get("consent_id"), inp.get("rep") or by, by, transcript=inp.get("transcript"), demo=bool(inp.get("demo", True)))
+    out = call_review.review(inp.get("consent_id"), inp.get("rep") or by, by, transcript=inp.get("transcript"), demo=bool(inp.get("demo", not _real())))
     leak = out.get("biggest_leak") or {}
     return {**out, "headline": f"Overall {out['overall']}/10. Biggest leak: {leak.get('label', 'none found by the rules')}",
             "evidence": evidence("sales call objection handling close", corpora)}
@@ -299,6 +299,11 @@ def sk_coaching(inp, prof, corpora=None):
 
 def sk_cohort_report(inp, prof, corpora=None):
     from .agents import accountability
+    from . import live_ops
+    if live_ops.real():   # real owner: no student cohort exists yet, so the report is the owner's own weekly numbers + Skool
+        w = live_ops.weekly(4); a = live_ops.accountability(); last = w[-1] if w else {}
+        return {"headline": f"Week {a['week']}: {last.get('sends_logged', 0)} sends logged, {last.get('replied', 0)} replies, {last.get('booked', 0)} booked; your risk {a['level']}.",
+                "weeks": w, "flags": a["flags"], "note": "Real numbers from the send log, lead tracker and Skool log (counts only)."}
     sc = accountability.score_all() or []
     tot = db.q("SELECT SUM(outreach) o, SUM(calls_booked) b, SUM(calls_shown) s, SUM(clients) c FROM checkins", one=True) or {}
     hi = [x for x in sc if x["level"] == "high"]
@@ -349,11 +354,14 @@ def list_workers(user):
                     "locked": bool(r["shared"]), "instructions": r["instructions"] if not r["shared"] or user["role"] == "owner" else "Shared worker (locked)."})
     return out
 
-TRIGGERS = {"manual": 0, "daily": 86400, "weekly": 7 * 86400}
+TRIGGERS = {"manual": 0, "daily": 86400, "weekly": 7 * 86400, "on_live_change": 0}
+def _real():
+    from . import live_ops
+    return live_ops.real()
 def create_worker(user, name, skill, instructions="", corpora=None, trigger="manual", inp=None, project="general"):
     if skill not in SKILLS: raise ValueError("unknown skill")
     if user["role"] not in SKILLS[skill]["roles"]: raise PermissionError("your role can't use this skill")
-    if trigger not in TRIGGERS: raise ValueError("trigger must be manual, daily or weekly")
+    if trigger not in TRIGGERS: raise ValueError("trigger must be manual, daily, weekly or on_live_change")
     if trigger != "manual" and user["role"] not in ("owner", "coach"): raise PermissionError("only the owner or a coach can schedule a worker")
     from . import kb_sources
     if corpora: corpora = [c for c in corpora if c in kb_sources.CORPORA or c in ("course", "sops")]
@@ -376,7 +384,7 @@ def run_worker(wid, user, inp=None, subject=None, _started=None, triggered=False
     subject = subject or user["username"]
     prof = get_profile(subject)["data"]; project = w["project"] or "general"
     data = {**json.loads(w["input"] or "{}"), **(inp or {})}
-    demo = bool(data.get("demo", True))
+    demo = bool(data.get("demo", not _real()))
     r = Run("worker", f"{w['name']}" + (" (scheduled)" if triggered else ""), {"worker": wid, "skill": w["skill"], "subject": subject, "input": data}, subject=subject)
     if _started: _started(r.id)
     r.plan([f"1. {sk['name']}: rules over the input + business profile", "2. Save useful facts to this project's memory", "3. Report as a draft (nothing sent)"])
@@ -391,7 +399,7 @@ def run_worker(wid, user, inp=None, subject=None, _started=None, triggered=False
     r.tool("remember", {"project": project}, lambda: remember(subject, project, facts, f"worker:{wid}") or {"saved": len(facts)}, plan_idx=1)
     if triggered or w["skill"] == "cohort_report":
         db.enqueue(r.id, "worker", "client report", "internal report (not sent)", subject, f"[DRAFT] {w['name']}: {out.get('headline', '')}"[:200],
-                   json.dumps(out, default=str)[:6000], {"report": True, "worker": wid, "prospect_facing": False}, True)
+                   json.dumps(out, default=str)[:6000], {"report": True, "worker": wid, "prospect_facing": False}, demo)
     db.x("UPDATE workers SET last_run=?, last_run_id=? WHERE id=?", (time.time(), r.id, wid))
     return r.finish({"worker": w["name"], "skill": w["skill"], "skill_name": sk["name"], "project": project, "subject": subject, "demo": demo,
                      "profile_used": bool(prof), "instructions_note": "Instructions are stored; rules-only skills don't read them until an AI budget is set (needs AI budget)." if w["instructions"] and not w["shared"] else None,
@@ -399,7 +407,17 @@ def run_worker(wid, user, inp=None, subject=None, _started=None, triggered=False
 
 def due(now=None):
     now = now or time.time()
-    return [w for w in db.q("SELECT * FROM workers WHERE enabled=1 AND trigger!='manual'") if now - (w["last_run"] or w["created"] or 0) >= TRIGGERS[w["trigger"]]]
+    rows = db.q("SELECT * FROM workers WHERE enabled=1 AND trigger!='manual'"); out = []
+    fp = None
+    for w in rows:
+        if w["trigger"] == "on_live_change":
+            # row 8: fires when one of the owner's Live sources changes (row count or file time), at most every 10 min
+            if not _real() or now - (w["last_run"] or 0) < 600: continue
+            from . import live_ops
+            fp = fp or live_ops.fingerprint(); key = f"live_fp_worker_{w['id']}"
+            if settings.get(key) != fp: settings.put(key, fp); out.append(w) if settings.get(key + "_armed") else settings.put(key + "_armed", True)
+        elif now - (w["last_run"] or w["created"] or 0) >= TRIGGERS[w["trigger"]]: out.append(w)
+    return out
 
 def tick():
     """Run due scheduled workers as their owner. Called by the app's scheduler thread; output = runs + queue drafts only."""
