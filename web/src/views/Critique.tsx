@@ -3,7 +3,7 @@ import { Check, Info, X } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 import { LineFixes, type Fix } from "@/views/Coaching";
 
@@ -18,8 +18,10 @@ const KINDS: [string, string][] = [["auto", "Auto-detect"], ["dm_opener", "Outbo
 const DEMO_TEXT = "Hi Sam (DEMO), just following up on my last message. Are you still interested? I have 15 min free tomorrow if you want to jump on a quick call.";
 
 export default function Critique(_: { me: Me; go: (k: string) => void }) {
-  const [kind, setKind] = React.useState("follow_up");
-  const [text, setText] = React.useState(DEMO_TEXT);
+  const pitch = useIsDemo();
+  const [kind, setKind] = React.useState(pitch ? "follow_up" : "dm_opener");
+  const [text, setText] = React.useState(pitch ? DEMO_TEXT : "");
+  const [mine, setMine] = React.useState<{ label: string; text: string }[]>([]);
   const [res, setRes] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
@@ -27,8 +29,12 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
     setBusy(true); setErr(undefined);
     try { setRes(await api<Result>("/api/critique", { text: t, kind: k })); } catch (e) { setErr(e); } finally { setBusy(false); }
   }, []);
-  React.useEffect(() => { check(DEMO_TEXT, "follow_up"); }, [check]);   // rules only: same input, same score, no AI
-  const isDemo = text === DEMO_TEXT;
+  React.useEffect(() => {   // rules only: same input, same score, no AI
+    if (pitch) { check(DEMO_TEXT, "follow_up"); return; }
+    // real owner: pre-fill with one of your own sent openers (names removed), from the lead tracker
+    api<{ examples: { label: string; text: string }[] }>("/api/prefill/coaching").then((p) => { setMine(p.examples ?? []); const e = p.examples?.[0]; if (e) { setText(e.text); check(e.text, "dm_opener"); } }).catch(() => null);
+  }, [check, pitch]);
+  const isDemo = pitch && text === DEMO_TEXT;
   return (
     <>
       <PageHeader title="Self-critique" subtitle="Checks a draft against the rules from your signed SOPs plus the copy guardrails. Fails go to a person. AI rewrites stay off until an AI budget is approved." />
@@ -43,8 +49,9 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
             <textarea id="ct" value={text} onChange={(e) => setText(e.target.value)} className="mt-1 min-h-[160px] w-full rounded-[10px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" disabled={busy || text.trim().length < 10}>{busy ? "Checking…" : "Check"}</Button>
-              {!isDemo && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(DEMO_TEXT); setKind("follow_up"); check(DEMO_TEXT, "follow_up"); }}>Load the demo draft</button>}
+              {pitch && !isDemo && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(DEMO_TEXT); setKind("follow_up"); check(DEMO_TEXT, "follow_up"); }}>Load the demo draft</button>}
               {isDemo && <Demo title="Fictional draft written to show common mistakes" />}
+              {!pitch && mine.slice(0, 4).map((e, i) => <button key={i} type="button" className="text-[12px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(e.text); setKind("dm_opener"); check(e.text, "dm_opener"); }}>{e.label.slice(0, 48)}</button>)}
             </div>
           </form>
           <p className="mt-3 text-[12px] text-muted-foreground">Rules only: the same draft always gets the same score. Nothing is rewritten by AI, sent or posted.</p>

@@ -39,7 +39,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
   const can = (f: string) => me.features.includes(f);
   if (error !== undefined) return <><PageHeader title="Day one" /><ErrorBox error={error} /></>;
   if (loading || !d) return <><PageHeader title="Day one" /><Card><Skeleton className="mb-3 h-6 w-64" /><Skeleton className="h-24" /></Card></>;
-  const B = neutral(d.brand);
+  const B = neutral(d.brand); const dm = me.user.demo ? "demo " : ""; const dt = me.user.demo ? " (demo)" : "";
   return (
     <>
       <PageHeader title={`Day one with ${B}`} subtitle="From the first day, the operator works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own course and SOPs. Everything it writes waits for your approval." actions={<Demo title="Counts from the fictional demo workspace" />} />
@@ -47,30 +47,30 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
         <div className="flex flex-wrap gap-1.5">
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Your library: {n(d.library.lessons)} lessons and {n(d.library.sops)} SOPs ({n(d.library.passages)} passages), searchable with line citations</Badge>
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Nothing is sent without your approval</Badge>
-          <Badge className="h-auto py-0.5 whitespace-normal">Ads: practice account only, no real ad account connected</Badge>
+          <Badge className="h-auto py-0.5 whitespace-normal">{me.user.demo ? "Ads: practice account only, no real ad account connected" : "Ads: needs Meta Business Manager admin login (Settings > Connections)"}</Badge>
         </div>
-        <p className="mt-3 text-[12px] text-muted-foreground"><Demo className="mr-1.5 align-middle" />Counts on this page come from the fictional demo workspace (made-up students and leads) so you can see the system working. They are not results. On handover your counts start from zero.</p>
+        {me.user.demo ? <p className="mt-3 text-[12px] text-muted-foreground"><Demo className="mr-1.5 align-middle" />Counts on this page come from the fictional demo workspace (made-up students and leads) so you can see the system working. They are not results. On handover your counts start from zero.</p> : <p className="mt-3 text-[12px] text-muted-foreground">Counts on this page come from your real workspace. Prospect and member details stay in Live (owner only).</p>}
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Lane who="Student Coach + Work Reviewer" title="Students get unstuck without waiting for a call" go={go} open={can("coach") ? "coach" : undefined}
           what="Answers from your lessons and SOPs with the exact line cited, says plainly when your material doesn't cover it, and scores student work against your rules."
-          stats={[[n(d.coach.answered), "questions asked (demo)"], [pc(d.coach.hit5), "right lesson in top 5 (tested)"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
+          stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "right lesson in top 5 (tested)"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
           control="every answer shows its source; coaches can check it in one click." />
         <Lane who="Sales Agent" title="Every enquiry answered, scored and routed" go={go} open={can("sales") ? "sales" : undefined}
           what="Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture."
-          stats={[[n(d.sales.leads), "demo leads scored"], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}
+          stats={[[n(d.sales.leads), `${dm}leads scored`], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}
           control={<>{n(d.sales.replies_waiting)} replies waiting for approval; {n(d.sales.held_by_rules)} held by your copy rules.</>} />
         <Lane who="Onboarding" title="New students start with a plan on day one" go={go} open={can("onboarding") ? "onboarding" : undefined}
           what="Builds each new student's 30/60/90-day plan from your lessons, with the lesson for each step, plus a welcome message."
-          stats={[[n(d.onboarding.plans), "demo plans built"], [n(d.onboarding.waiting), "welcome messages waiting"]]}
+          stats={[[n(d.onboarding.plans), `${dm}plans built`], [n(d.onboarding.waiting), "welcome messages waiting"]]}
           control="coaches review the plan before the student sees it." />
         <Lane who="Accountability + weekly check-in" title="Slipping students spotted before they cancel" go={go} open={can("accountability") ? "accountability" : undefined}
           what="Checks every student's weekly numbers, flags who's falling behind, drafts the nudge and gives each coach their list."
-          stats={[[n(d.accountability.students), "demo students"], [n(d.accountability.high), "high risk"], [n(d.accountability.medium), "medium risk"], [n(d.accountability.nudges_waiting), "nudges drafted"]]}
+          stats={[[n(d.accountability.students), `${dm}students`], [n(d.accountability.high), "high risk"], [n(d.accountability.medium), "medium risk"], [n(d.accountability.nudges_waiting), "nudges drafted"]]}
           control="nudges are drafts in the approval queue, never sent automatically." />
         <Lane who="Webinar Ops" title="More registrants turn up and follow through" go={go} open={can("webinar") ? "webinar" : undefined}
           what="Forecasts show-up, drafts reminders and no-show follow-ups, and hands hot attendees straight to sales."
-          stats={[[n(d.webinar.followups_waiting), "demo follow-ups waiting"]]}
+          stats={[[n(d.webinar.followups_waiting), `${dm}follow-ups waiting`]]}
           control="every reminder and follow-up waits for approval." />
         <Lane who="Ads Ops (practice account)" title="Ad tests built to your rules, behind your approval" go={go} open={can("ads") ? "ads" : undefined}
           what="Reads the account against your course's ad rules, builds test campaigns that start paused at zero budget, and queues budget changes for you."

@@ -1,8 +1,8 @@
 import * as React from "react";
-import { type Me } from "@/lib/api";
+import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
 import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
 type Scen = { registrants: number; show_rate: number; attendees: number; at_offer: number; applications: number };
@@ -11,7 +11,7 @@ interface WebOut {
   forecast: Record<"conservative" | "expected" | "strong", Scen>;
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
-  handoff: { contact: string; name: string; heat: number }[]; evidence: Evidence[]; external?: External[];
+  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string;
 }
 const FIELDS: [string, string, string | number][] = [["title", "Webinar title", "DEMO: How coaches fill their calendar without discounting"], ["registrants", "Registered so far", 140], ["days_left", "Days to go", 6],
   ["daily_registrations", "New sign-ups a day", 30], ["show_rate", "Show rate (0-1)", 0.3], ["length_min", "Length (minutes)", 75]];
@@ -21,10 +21,16 @@ const txt = (m: Msg) => (typeof m === "string" ? m : `${m.when ? m.when + (m.cha
 
 export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void }) {
   const latest = useLatestRun<WebOut>("webinar_ops");
-  const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, v])));
+  const pitch = useIsDemo();
+  const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, pitch ? v : ""])));
+  const [label, setLabel] = React.useState(""); const [csv, setCsv] = React.useState("");
+  React.useEffect(() => {   // real owner: pre-fill from Live (Skool sign-ups, your own show rate); the pitch demo keeps its fictional numbers
+    if (pitch) return;
+    api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF(p.fields); setLabel(p.label); }).catch(() => null);
+  }, [pitch]);
   const { start, busy, error } = useStart<WebOut>("/api/webinar", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
-  const body = () => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)]));
+  const body = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}) });
   return (
     <>
       <PageHeader title="Webinar ops" subtitle="Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval." />
@@ -38,6 +44,12 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </label>
             ))}
           </div>
+          {!pitch && <>
+            {label && <p className="mt-3 text-[12px] text-muted-foreground">{label}</p>}
+            <label className="mt-3 grid gap-1 text-[12px] font-medium text-muted-foreground">After the webinar: attendee export (CSV)
+              <input type="file" accept=".csv,text/csv" className="text-[12.5px] font-normal" onChange={async (e) => { const fl = e.target.files?.[0]; setCsv(fl ? await fl.text() : ""); }} />
+              <span className="font-normal">Columns: minutes, chat_msgs, clicked_offer, applied (name or email optional; replaced by anonymous ids).</span></label>
+          </>}
           <div className="mt-3"><RunButton label="Plan this webinar" busyLabel="Planning…" busy={busy} onClick={() => start(body())} /></div>
           <AiOffNote className="mt-3" what="Planning" />
           {error !== undefined && <div className="mt-3"><ErrorBox error={error} /></div>}
@@ -66,10 +78,11 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
                 {o.pack.notes ? <div className="mt-4 border-t border-border pt-3"><Md text={o.pack.notes} className="text-muted-foreground" /></div> : null}
               </Card>
               <Card>
-                <CardHeader title="Hand-off to sales" subtitle="Hottest attendees first; setters pick them up in the CRM (practice)" />
+                <CardHeader title="Hand-off to sales" subtitle={pitch ? "Hottest attendees first; setters pick them up in the CRM (practice)" : (o.crm_note ?? "Hottest attendees first")} />
+                {!pitch && !o.handoff.length && <Empty title="No attendees scored yet" hint={o.attendee_note ?? "Upload the attendee export after the webinar."} />}
                 <ul className="divide-y divide-border">
-                  {o.handoff.slice(0, 10).map((h) => (
-                    <li key={h.contact} className="flex items-center justify-between gap-3 py-2 text-[13px]"><span>{plain(h.name)}</span><span className="flex items-center gap-2"><span className="tabular-nums text-muted-foreground">heat {h.heat}</span><Badge tone={h.heat >= 60 ? "bad" : h.heat >= 40 ? "warn" : "neutral"}>{h.heat >= 60 ? "Hot" : h.heat >= 40 ? "Warm" : "Cool"}</Badge></span></li>
+                  {o.handoff.slice(0, 10).map((h, hi) => (
+                    <li key={h.contact ?? hi} className="flex items-center justify-between gap-3 py-2 text-[13px]"><span>{plain(h.name)}</span><span className="flex items-center gap-2"><span className="tabular-nums text-muted-foreground">heat {h.heat}</span><Badge tone={h.heat >= 60 ? "bad" : h.heat >= 40 ? "warn" : "neutral"}>{h.heat >= 60 ? "Hot" : h.heat >= 40 ? "Warm" : "Cool"}</Badge></span></li>
                   ))}
                 </ul>
               </Card>

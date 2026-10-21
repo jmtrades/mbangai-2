@@ -144,7 +144,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <AnswerView question={question} a={run.output} />
+            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
           {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? "Covered by the course" : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
@@ -152,4 +152,11 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
       </div>
     </>
   );
+}
+
+/** Owner only (feature 13): caption citations as YouTube links at the cited second. Students and the pitch never see these. */
+function CaptionLinks({ runId }: { runId: number }) {
+  const l = useAsync(() => api<{ links: { ref: string; title: string; at: string; link: string }[] }>(`/api/beyond/links/${runId}`), [runId]);
+  if (!l.data?.links.length) return null;
+  return <Card className="text-[12.5px]"><p className="mb-1.5 font-medium">Open the cited videos at the second (owner only)</p><ul className="grid gap-1">{l.data.links.map((x, i) => <li key={i}><span className="text-muted-foreground">{x.ref} </span><a className="underline underline-offset-2" href={x.link} target="_blank" rel="noreferrer noopener">{x.title} at {x.at}</a></li>)}</ul></Card>;
 }

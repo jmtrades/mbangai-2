@@ -3,6 +3,7 @@ import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { OwnerAccountability } from "@/components/liveops";
 import { AiOffNote, EvidenceList, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface St { id: number; name: string; coach: string | null; risk: number; level: "high" | "medium" | "low"; flags: string[]; trend: string | null }
@@ -16,6 +17,11 @@ const SIGNAL: Record<string, string> = { gap: "Missed check-ins", outreach: "Low
 const coachName = (c: string | null) => (c ? c.replace(/_demo_?/, " ").replace(/^\w/, (x) => x.toUpperCase()) : "Unassigned");
 
 export default function Accountability({ me, go }: { me: Me; go: (k: string) => void }) {
+  if (!me.user.demo && me.user.role === "owner") return <><PageHeader title="Accountability" subtitle="Your own week: sends, replies and bookings from your send log and lead tracker, plus Skool, against the targets you set." /><OwnerAccountability /></>;
+  return <CohortAccountability me={me} go={go} />;
+}
+
+function CohortAccountability({ me, go }: { me: Me; go: (k: string) => void }) {
   const sum = useAsync(() => api<{ students: number; high_risk: number; medium_risk: number }>("/api/accountability/summary"));
   const latest = useLatestRun<AccOut>("accountability");
   const { start, busy, error } = useStart<AccOut>("/api/accountability", (r) => { latest.setRun(r); sum.reload?.(); });

@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, type Me, type RunDetail } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[] }
@@ -17,6 +17,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const latest = useLatestRun<Review>("reviewer");
   const [text, setText] = React.useState("");
   const [kind, setKind] = React.useState("auto");
+  const pitch = useIsDemo();
   const { start, busy, error } = useStart<Review>("/api/review", (r) => latest.setRun(r));
   const run = latest.run;
   const o = run?.output;
@@ -35,7 +36,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
             className="mt-1 min-h-[180px] w-full rounded-[10px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <RunButton label="Review" busyLabel="Reviewing…" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
-            <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad</button>
+            {pitch && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad</button>}
             <Demo />
           </div>
           <AiOffNote className="mt-3" what="Reviewing" />

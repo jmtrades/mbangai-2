@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { Connections } from "@/components/connections";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,7 @@ const NUM: [keyof S, string, string][] = [
 const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "Capital to invest", timeline: "Timeline", decision: "Decision-maker", bottleneck: "Clear bottleneck" };
 
 export default function Settings(_: { me: Me; go: (k: string) => void }) {
+  const pitch = useIsDemo();
   const st = useAsync(() => api<S>("/api/settings"));
   const [form, setForm] = React.useState<S | null>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
@@ -77,7 +79,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
           {err !== undefined && <ErrorBox error={err} />}
         </div>
-        <DemoCard s={orig} onDone={st.reload} />
+        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <div className="lg:col-span-2"><Connections /></div>}
       </div>
     </>
   );

@@ -27,8 +27,13 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     </div>
   );
 }
-/** DEMO label: square-ish, outlined, uppercase. Used wherever data is fictional. */
+/** True in the pitch demo workspace; false for the real owner. Set once in App from /api/me. */
+export const DemoContext = React.createContext(true);
+export const useIsDemo = () => React.useContext(DemoContext);
+/** DEMO label: square-ish, outlined, uppercase. Used wherever data is fictional. Renders nothing outside the pitch demo
+ *  (the real owner's workspace holds no demo data, so there is nothing to label). */
 export function Demo({ children = "DEMO", className, title }: { children?: React.ReactNode; className?: string; title?: string }) {
+  if (!React.useContext(DemoContext)) return null;
   return <span title={title ?? "Fictional demo data, not real results"} className={cn("inline-flex h-5 items-center rounded-[5px] border border-[color-mix(in_oklab,var(--warn)_45%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] px-1.5 text-[10.5px] font-semibold tracking-wide text-warn uppercase", className)}>{children}</span>;
 }
 type Tone = "neutral" | "ok" | "warn" | "bad";

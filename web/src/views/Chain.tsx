@@ -41,10 +41,10 @@ export default function ChainView({ me, go }: { me: Me; go: (k: string) => void 
     <>
       <PageHeader title="Webinar chain"
         subtitle="One student's webinar built end to end from your SOPs, rulebook and lessons: offer and hook, slide script, registration page, thank-you page, show-up sequence, replay and follow-up. Each step is checked against your standards and waits in the approval queue. Nothing is published or sent."
-        actions={<Button size="sm" onClick={again} disabled={busy}>{busy ? "Building…" : "Run again for the DEMO student"}</Button>} />
+        actions={<Button size="sm" onClick={again} disabled={busy}>{busy ? "Building…" : me.user.demo ? "Run again for the DEMO student" : "Build it for my offer"}</Button>} />
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       {runs.loading && !runs.data ? <Skeleton className="h-96" /> : !latest && !o ? (
-        <Card><Empty title="No chain has run yet" hint="Run it for the DEMO student to see each step, its check and its draft." /></Card>
+        <Card><Empty title="No chain has run yet" hint={me.user.demo ? "Run it for the DEMO student to see each step, its check and its draft." : "Builds your own workshop from your offer doc and Live data. Every step is a draft in the approval queue; nothing is published."} /></Card>
       ) : !o ? <Skeleton className="h-96" /> : (
         <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           <Card className="p-0">

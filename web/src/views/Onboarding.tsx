@@ -2,6 +2,7 @@ import * as React from "react";
 import { type Me } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { SkoolOnboarding } from "@/components/liveops";
 import { AiOffNote, EvidenceList, Inline, Md, Pre, RunButton, RunLabel, Section, plain, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Plan { summary: string; days_30: string[]; days_60: string[]; days_90: string[]; weekly_kpis: string[]; welcome_message: string }
@@ -20,9 +21,10 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
   return (
     <>
       <PageHeader title="Onboarding" subtitle="Turns a new student's intake into a 30/60/90-day plan built from your lessons, with the lesson for each step, a coach assignment and a welcome message for approval." />
+      {!me.user.demo && me.user.role === "owner" && <SkoolOnboarding canQueue={me.features.includes("queue")} />}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
-          <CardHeader title="New student intake" actions={<button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => setForm(DEMO_INTAKE)}>Fill a demo student</button>} />
+          <CardHeader title="New student intake" actions={me.user.demo ? <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => setForm(DEMO_INTAKE)}>Fill a demo student</button> : undefined} />
           <form className="grid gap-2.5" onSubmit={(e) => { e.preventDefault(); start({ ...form, demo: /DEMO/.test(form.name ?? "") }); }}>
             {FIELDS.map(([k, l]) => (
               <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}

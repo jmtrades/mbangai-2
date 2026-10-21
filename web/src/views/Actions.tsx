@@ -10,7 +10,7 @@ interface Action {
   reason: string | null; status: string; queue_id: number | null; created: number; executed: number | null; rolled_back: number | null; error: string | null;
 }
 interface AdObject { id: string; level: "campaign" | "adset" | "ad"; parent: string | null; name: string; status: string; daily_budget: number | null; insights: { spend?: number; ctr?: number; leads?: number } | null; origin: string }
-interface Account { account: { id: string; name: string; currency: string; adapter: string; demo: boolean }; objects: AdObject[]; mode: string }
+interface Account { account: { id: string; name: string; currency: string; adapter: string; demo: boolean } | null; objects: AdObject[]; mode: string; needs?: string; note?: string }
 
 const OPS: Record<string, string> = { create_campaign: "Create campaign", create_adset: "Create ad set", create_ad: "Create ad", upload_creative: "Upload creative", set_status: "Change status",
   set_budget: "Change daily budget", set_targeting: "Change targeting", launch_test: "Go live (owner tap)", upsert_contact: "Add or update contact", add_note: "Add note", create_task: "Create task", add_task: "Create task", move_stage: "Move stage" };
@@ -82,8 +82,10 @@ const target = (a: Action) => {
 };
 
 function AccountCard({ a, loading }: { a?: Account; loading: boolean }) {
+  if (a && !a.account) return <Card><CardHeader title="Ad account" subtitle={a.note} /><Empty title={a.needs ?? "Not connected"} hint="Add the key under Settings > Connections. Reads are insights-only; any change still waits for your approval." /></Card>;
   if (loading && !a) return <Card><Skeleton className="h-72" /></Card>;
-  if (!a) return null;
+  if (!a || !a.account) return null;
+  const acc = a.account;
   const kids = (id: string | null) => a.objects.filter((o) => o.parent === id);
   const camps = a.objects.filter((o) => o.level === "campaign");
   const row = (o: AdObject, depth: number): React.ReactNode[] => [
@@ -96,8 +98,8 @@ function AccountCard({ a, loading }: { a?: Account; loading: boolean }) {
   ];
   return (
     <Card className="xl:sticky xl:top-6">
-      <CardHeader title="Practice ad account" subtitle={`${a.account.id} · ${a.account.currency}`} actions={<Demo />} />
-      <p className="mb-2 text-[12px] text-muted-foreground">{a.account.name.replace(/^PRACTICE ad account /, "Practice account ")}</p>
+      <CardHeader title="Practice ad account" subtitle={`${acc.id} · ${acc.currency}`} actions={<Demo />} />
+      <p className="mb-2 text-[12px] text-muted-foreground">{acc.name.replace(/^PRACTICE ad account /, "Practice account ")}</p>
       <ul className="max-h-[60vh] overflow-y-auto">{camps.flatMap((c) => row(c, 0))}</ul>
     </Card>
   );

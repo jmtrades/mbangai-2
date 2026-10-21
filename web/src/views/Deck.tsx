@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, fileToB64, runAgent, type Me, type RunDetail } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useIsDemo } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { neutral } from "@/lib/scrub";
 
@@ -11,7 +11,8 @@ interface Outline { title: string; slides: Slide[]; segments_missing: string[]; 
 const SAMPLE = "Welcome everyone, by the end of this session you'll know exactly how to fill your calendar with calls.\nMost people think the answer is more content. The truth is the problem is your offer, not your reach.\nWhen I started, I struggled for a year posting every day and getting nothing back at all.\nHere's how the method works. Step one, pick one painful problem. Step two, write a promise with a timeframe. Step three, send fifty messages a day.\nThe coaching programme includes weekly calls and a review of every message you send.\nYou might be thinking you don't have time for fifty messages. It takes forty minutes.\nSo the next step is to book a call using the link below and we'll map it out together.";
 
 export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
-  const [title, setTitle] = React.useState("Workshop idea (DEMO)"); const [text, setText] = React.useState(SAMPLE); const [audio, setAudio] = React.useState<File | null>(null);
+  const pitch = useIsDemo();   // the sample note is for the pitch demo; the real owner starts blank
+  const [title, setTitle] = React.useState(pitch ? "Workshop idea (DEMO)" : ""); const [text, setText] = React.useState(pitch ? SAMPLE : ""); const [audio, setAudio] = React.useState<File | null>(null);
   const [o, setO] = React.useState<Outline | null>(null); const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const [chain, setChain] = React.useState<RunDetail<unknown> | null>(null);
   const canChain = me.features.includes("chain");
@@ -37,7 +38,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
             {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain run #{chain.id}: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
           </div>
         </Card>
-        {!o ? <Card><Empty title="No outline yet" hint="The DEMO note is pre-filled. Build the outline to see the slides." /></Card> : (
+        {!o ? <Card><Empty title="No outline yet" hint={pitch ? "The DEMO note is pre-filled. Build the outline to see the slides." : "Upload a voice note (transcribed on this server) or paste what you said, then build the outline."} /></Card> : (
           <div className="grid gap-4">
             <Card>
               <CardHeader title={o.title} subtitle={`${o.slides.length} slides from ${o.sentences} sentences`} actions={<Demo />} />

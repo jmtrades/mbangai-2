@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Check, X } from "lucide-react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ interface Result {
 }
 
 export default function Coaching(_: { me: Me; go: (k: string) => void }) {
+  const pitch = useIsDemo();   // pitch demo: fictional examples; real owner: your own sent openers (names removed)
   const [demo, setDemo] = React.useState<DemoSet | null>(null);
   const [kind, setKind] = React.useState("auto");
   const [text, setText] = React.useState("");
@@ -32,10 +33,10 @@ export default function Coaching(_: { me: Me; go: (k: string) => void }) {
   React.useEffect(() => {
     api<DemoSet>("/api/coaching/demo").then((d) => {
       setDemo(d); const e = d.examples[0];
-      if (e) { setKind(e.kind); setText(e.text); setIsDemo(true); check(e.text, e.kind, true); }
+      if (e) { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); }
     }, setErr);
-  }, [check]);
-  const load = (e: Example) => { setKind(e.kind); setText(e.text); setIsDemo(true); check(e.text, e.kind, true); };
+  }, [check, pitch]);
+  const load = (e: Example) => { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); };
 
   return (
     <>

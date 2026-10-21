@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { AiOffNote, EvidenceList, ExternalList, Md, RunLabel, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
 interface Insight { id: string; name: string; status: string; spend: number; impressions: number; clicks: number; ctr: number; leads: number; booked_calls: number; cost_per_call: number | null; frequency: number }
@@ -17,9 +17,12 @@ const MODES: [string, string, string][] = [["diagnose", "Diagnose", "Read-only: 
 const FLAG: Record<string, string> = { ctr_low: "Click rate low", loser: "Spending without booked calls", freq_low: "Too few impressions per lead", winner: "Winner", freq_high: "Shown too often" };
 
 export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) {
-  const acct = useAsync(() => api<{ account: { id: string; name: string }; mode: string; allowlist?: string[] }>("/api/ads/account"));
+  const pitch = useIsDemo();
+  const acct = useAsync(() => api<{ account: { id: string; name: string } | null; mode: string; allowlist?: string[]; needs?: string }>("/api/ads/account"));
   const latest = useLatestRun<AdsOut>("ads_ops");
-  const [brief, setBrief] = React.useState("DEMO coaching programme: webinar registrations + booked strategy calls");
+  const [brief, setBrief] = React.useState(pitch ? "DEMO coaching programme: webinar registrations + booked strategy calls" : "");
+  React.useEffect(() => { if (!pitch) api<{ brief?: string }>("/api/prefill/ads_brief").then((p) => setBrief(p.brief ?? "")).catch(() => null); }, [pitch]);
+  const needs = !pitch && acct.data && !acct.data.account ? acct.data.needs ?? "needs Meta Business Manager admin login" : null;
   const { start, busy, error } = useStart<AdsOut>("/api/ads/run", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
   return (
@@ -27,8 +30,9 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
       <PageHeader title="Ads ops" subtitle="Reads the ad account against your course's ad rules, flags what's wasting money, and builds tests that start paused at zero budget. Budget changes wait for you." actions={<Demo title="Practice account with fictional data" />} />
       <Card className="mb-4">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          {needs ? <><Badge tone="warn">{needs}</Badge><span className="text-muted-foreground">Add the Meta key under Settings &gt; Connections, then run Diagnose (read-only). The webinar and VSL side already runs on your data.</span></> : <>
           <Badge tone="warn">Practice account</Badge>
-          <span className="text-muted-foreground">{acct.data ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span>
+          <span className="text-muted-foreground">{acct.data?.account ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span></>}
         </div>
       </Card>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
@@ -39,7 +43,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
           </label>
           <ul className="mt-3 grid gap-2.5">
             {MODES.map(([k, l, h]) => (
-              <li key={k} className="grid gap-1"><Button variant={k === "diagnose" ? "primary" : "default"} disabled={busy} onClick={() => start({ brief, mode: k })}>{busy ? "Working…" : l}</Button><span className="text-[12px] text-muted-foreground">{h}</span></li>
+              <li key={k} className="grid gap-1"><Button variant={k === "diagnose" ? "primary" : "default"} disabled={busy || !!needs} title={needs ?? undefined} onClick={() => start({ brief, mode: k })}>{busy ? "Working…" : l}</Button><span className="text-[12px] text-muted-foreground">{h}</span></li>
             ))}
           </ul>
           <AiOffNote className="mt-3" />

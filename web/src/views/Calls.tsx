@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { api, fileToB64, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Stat, useAsync, useIsDemo } from "@/components/ui";
 import { Field, Input, Select, TextArea, ScoreBar, Tabs } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
 
@@ -33,16 +33,18 @@ export default function Calls(_: { me: Me; go: (k: string) => void }) {
 }
 
 function ReviewCall({ onDone }: { onDone: () => void }) {
-  const [ref, setRef] = React.useState("Discovery call, Priya (DEMO)"); const [rep, setRep] = React.useState("Ana (DEMO)");
-  const [parties, setParties] = React.useState<Party[]>([{ name: "Ana (DEMO)", role: "rep", consented: false, method: "verbal_on_recording", at: now() }, { name: "Priya Shah (DEMO)", role: "prospect", consented: false, method: "verbal_on_recording", at: now() }]);
+  const isDemo = useIsDemo();   // pitch demo: fictional call pre-filled; real owner: an empty, consent-first form
+  const [ref, setRef] = React.useState(isDemo ? "Discovery call, Priya (DEMO)" : ""); const [rep, setRep] = React.useState(isDemo ? "Ana (DEMO)" : "");
+  const [parties, setParties] = React.useState<Party[]>(isDemo ? [{ name: "Ana (DEMO)", role: "rep", consented: false, method: "verbal_on_recording", at: now() }, { name: "Priya Shah (DEMO)", role: "prospect", consented: false, method: "verbal_on_recording", at: now() }]
+    : [{ name: "", role: "rep", consented: false, method: "verbal_on_recording", at: now() }, { name: "", role: "prospect", consented: false, method: "verbal_on_recording", at: now() }]);
   const [consentId, setConsentId] = React.useState<number | null>(null);
-  const [transcript, setTranscript] = React.useState(SAMPLE); const [audio, setAudio] = React.useState<File | null>(null);
+  const [transcript, setTranscript] = React.useState(isDemo ? SAMPLE : ""); const [audio, setAudio] = React.useState<File | null>(null);
   const [res, setRes] = React.useState<Review | null>(null); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>();
   const allYes = parties.length >= 2 && parties.every((p) => p.name.trim() && p.consented && p.at);
   const upd = (i: number, p: Partial<Party>) => { setParties(parties.map((x, k) => (k === i ? { ...x, ...p } : x))); setConsentId(null); };
   const record = async () => { setErr(undefined); try { setConsentId((await api<{ consent_id: number }>("/api/calls/consent", { call_ref: ref, parties })).consent_id); } catch (e) { setErr(e); } };
   const review = async () => { setErr(undefined); setBusy(true);
-    try { setRes(await api<Review>("/api/calls/review", { consent_id: consentId, rep, ...(audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name } : { transcript }), demo: true })); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+    try { setRes(await api<Review>("/api/calls/review", { consent_id: consentId, rep, ...(audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name } : { transcript }), demo: isDemo })); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="grid gap-4">
@@ -78,7 +80,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
           </div>
         </Card>
       </div>
-      {res ? <Result r={res} /> : <Card><Empty title="No review yet" hint="Record consent, then review. The DEMO transcript is pre-filled." /></Card>}
+      {res ? <Result r={res} /> : <Card><Empty title={isDemo ? "No review yet" : "No calls reviewed yet"} hint={isDemo ? "Record consent, then review. The DEMO transcript is pre-filled." : "Add everyone on the call, tick their consent and record it. Then upload the recording (transcribed on this server) or paste the transcript."} /></Card>}
     </div>
   );
 }

@@ -11,7 +11,7 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
   if (!r.ok) {
     let msg = r.statusText;
     try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* not json */ }
-    throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 403 ? "Your role can't open this" : msg);
+    throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg);
   }
   return r.json() as Promise<T>;
 }

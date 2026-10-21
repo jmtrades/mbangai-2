@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Copy, KeyRound, Plus } from "lucide-react";
 import { api, send, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync, useIsDemo } from "@/components/ui";
 import { Field, GoLive, Input, Select, TextArea, Tabs } from "@/components/form";
 import { cn } from "@/lib/utils";
 
@@ -93,8 +93,9 @@ interface MemberRow { username: string; display: string; stage: string | null; j
 interface Payment { id: number; type: string; email: string; product: string; amount: number; created: number; result: string }
 function Members() {
   const m = useAsync(() => api<{ members: MemberRow[]; payments: Payment[]; mode: string }>("/api/owner/members"), []);
-  const [email, setEmail] = React.useState("new.member@example.test"); const [name, setName] = React.useState("New Member (DEMO)");
-  const [csv, setCsv] = React.useState("email,name\na.student@example.test,A Student (DEMO)"); const [out, setOut] = React.useState(""); const [err, setErr] = React.useState<unknown>();
+  const pitch = useIsDemo();
+  const [email, setEmail] = React.useState(pitch ? "new.member@example.test" : ""); const [name, setName] = React.useState(pitch ? "New Member (DEMO)" : "");
+  const [csv, setCsv] = React.useState(pitch ? "email,name\na.student@example.test,A Student (DEMO)" : "email,name\n"); const [out, setOut] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const pay = async (type: string) => { setErr(undefined); try { setOut(JSON.stringify(await api("/api/owner/members/simulate-payment", { email, name, type }))); m.reload(); } catch (e) { setErr(e); } };
   const invite = async () => { const rows = csv.trim().split("\n").slice(1).map((l) => { const [e, n] = l.split(","); return { email: (e ?? "").trim(), name: (n ?? "").trim() }; });
     setErr(undefined); try { const r = await api<unknown[]>("/api/owner/members/invite", { rows }); setOut(`${r.length} invites drafted in the approval queue (not sent).`); } catch (e) { setErr(e); } };
@@ -140,24 +141,30 @@ function Queries() {
   );
 }
 
+interface StudentAlert { student_id: number; name: string; risk: number; why: string[] }
+interface LiveAlert { severity: "high" | "medium" | "low"; kind: string; message: string; source: string }
 function Alerts() {
-  const a = useAsync(() => api<{ alerts: { student_id: number; name: string; risk: number; why: string[] }[]; count: number; combines: string }>("/api/owner/alerts"), []);
+  const a = useAsync(() => api<{ alerts: (StudentAlert | LiveAlert)[]; count: number; combines: string; live?: boolean }>("/api/owner/alerts"), []);
   const [msg, setMsg] = React.useState("");
   if (!a.data) return <Skeleton className="h-40" />;
+  const live = !!a.data.live;
   return (
     <Card>
-      <CardHeader title={`Engagement alerts (${a.data.count})`} subtitle={`One risk score from ${a.data.combines}.`} actions={<Button size="sm" onClick={async () => { const r = await api<{ queue_id: number }>("/api/owner/alerts/digest", {}); setMsg(`Digest drafted (queue #${r.queue_id}, not sent).`); }}>Draft owner digest</Button>} />
+      <CardHeader title={`Engagement alerts (${a.data.count})`} subtitle={live ? `From ${a.data.combines}. Prospects appear as anonymous ids.` : `One risk score from ${a.data.combines}.`} actions={<Button size="sm" onClick={async () => { const r = await api<{ queue_id: number }>("/api/owner/alerts/digest", {}); setMsg(`Digest drafted (queue #${r.queue_id}, not sent).`); }}>Draft owner digest</Button>} />
       {msg && <p className="mb-2 text-[12.5px] text-ok">{msg}</p>}
-      {!a.data.alerts.length ? <Empty title="Nobody flagged" /> : <ul className="grid gap-1.5">{a.data.alerts.slice(0, 60).map((x) => (
+      {!a.data.alerts.length ? <Empty title={live ? "Nothing needs you right now" : "Nobody flagged"} hint={live ? "Checks: Skool engagement and members, replies waiting, no-shows, send warnings, DM pause." : undefined} /> : <ul className="grid gap-1.5">{a.data.alerts.slice(0, 60).map((x, i) => "message" in x ? (
+        <li key={i} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5 text-[13px]"><span>{x.message}<span className="block text-[11.5px] text-muted-foreground">{x.source}</span></span>
+          <Badge tone={x.severity === "high" ? "bad" : x.severity === "medium" ? "warn" : "neutral"}>{x.severity}</Badge></li>) : (
         <li key={x.student_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-1.5 text-[13px]"><span>{x.name}<span className="block text-[11.5px] text-muted-foreground">{x.why.join("; ")}</span></span>
           <Badge tone={x.risk >= 70 ? "bad" : "warn"}>Risk {x.risk}</Badge></li>))}</ul>}
     </Card>
   );
 }
 
-interface Conn { id: string; label: string; mode: string; read_only: boolean; go_live: string; note: string }
+interface Conn { id: string; label: string; mode: string; read_only: boolean; go_live: string; note: string; needs?: string | null }
 interface Token { id: number; username: string; label: string; created: number; last_used: number | null; revoked: number }
 function Connectors() {
+  const pitch = useIsDemo();
   const c = useAsync(() => api<Conn[]>("/api/connectors"), []);
   const [peek, setPeek] = React.useState<{ id: string; data: unknown } | null>(null);
   const t = useAsync(() => api<{ tokens: Token[]; endpoint: string; tools: string[] }>("/api/mcp/tokens"), []);
@@ -167,8 +174,8 @@ function Connectors() {
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Card>
-        <CardHeader title="Connectors (read-only)" subtitle="Ads and CRM data for the diagnosis and lead workers. This build reads DEMO fixtures only: no account is connected." />
-        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 ring-1 ring-border"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2"><GoLive>Needs credentials + approval</GoLive><Button size="sm" onClick={() => read(x.id)}>Preview</Button></span></li>)}</ul>
+        <CardHeader title="Connectors (read-only)" subtitle={pitch ? "Ads and CRM data for the diagnosis and lead workers. The pitch demo reads DEMO fixtures only." : "Ads and CRM data for the diagnosis and lead workers. Add each key under Settings > Connections; until then the workers use your own files."} />
+        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 ring-1 ring-border"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => null)}>Preview</Button></span></li>)}</ul>
         {peek && <pre className="mt-3 max-h-[300px] overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{JSON.stringify(peek.data, null, 1)}</pre>}
       </Card>
       <Card>
@@ -184,7 +191,8 @@ function Connectors() {
 interface Mini { id: number; slug: string; name: string; intro: string; topics: string[]; max_questions: number; cta: string; status: string; embed: string; go_live: string; stats: { sessions: number; questions: number; leads: number } }
 function Minis() {
   const list = useAsync(() => api<{ minis: Mini[] }>("/api/minis").then((r) => r.minis), []);
-  const [f, setF] = React.useState({ name: "Show-rate checker (DEMO)", intro: "Three free questions about getting people to turn up to your calls.", topics: "show rate, webinar, reminder, no-show", max_questions: 3, cta: "Want a hand applying this? Book a free review call." });
+    const pitch = useIsDemo();
+  const [f, setF] = React.useState(pitch ? { name: "Show-rate checker (DEMO)", intro: "Three free questions about getting people to turn up to your calls.", topics: "show rate, webinar, reminder, no-show", max_questions: 3, cta: "Want a hand applying this? Book a free review call." } : { ...{ name: "Show-rate checker (DEMO)", intro: "Three free questions about getting people to turn up to your calls.", topics: "show rate, webinar, reminder, no-show", max_questions: 3, cta: "Want a hand applying this? Book a free review call." }, name: "", intro: "", topics: "" });
   const [err, setErr] = React.useState<unknown>(); const [copied, setCopied] = React.useState("");
   const create = async () => { setErr(undefined); try { await api("/api/minis", { ...f, topics: f.topics.split(",").map((t) => t.trim()).filter(Boolean) }); list.reload(); } catch (e) { setErr(e); } };
   const status = async (m: Mini, s: string) => { try { await api(`/api/minis/${m.id}/status`, { status: s }); list.reload(); } catch (e) { setErr(e); } };
@@ -228,7 +236,7 @@ function Minis() {
 interface Integration { id: string; name: string; group: string; status: string; go_live: string; view: string }
 function Integrations() {
   const r = useAsync(() => api<{ integrations: Integration[]; note: string }>("/api/integrations"), []);
-  const tone = (s: string): "ok" | "warn" | "neutral" => s.startsWith("built") ? "ok" : s === "blocked" ? "warn" : "neutral";
+  const tone = (s: string): "ok" | "warn" | "neutral" => s.startsWith("built") || s.startsWith("live") || s.startsWith("connected") ? "ok" : s === "blocked" || s.startsWith("needs") ? "warn" : "neutral";
   return (
     <Card>
       <CardHeader title="Integrations" subtitle={r.data?.note ?? "Curated list"} />
