@@ -85,3 +85,16 @@ MBang is the customer, so for his paid material ask him for exports. Don't buy i
 - **Reading lane done:** 26 of 26 texts (43,292 words) in `ref_reading`: the Boron Letters, all 25 chapters, plus the Copywriter Club Fladlien transcript. They're live with the licence_pending label.
 - **Exclusions:** Kajabi weekly_20 is out in full. Segments of weekly_21 and weekly_24 are cut by timestamp (docs/GUARDRAILS.md). The same rules drop drug promotion, ban-evasion, stereotyping and Base44/$250-per-sign-up passages from every source.
 - **Throttled jobs:** every ingest, embedding, transcription and screenshot job now runs under nice 15 with ionice idle and 2 threads (`scripts/throttle.sh`, `operator_ai/throttle.py`). They wait while free memory is under 2 GB or the load is over 12. The podcast batch size is now 4.
+
+### Status 21 Oct 16:35 UK
+| Source | Live in the KB | State |
+|---|---|---|
+| Kajabi portal (owner) | 189 docs (94 videos, 92 breakdowns, SOP, asset, notes); 29 duplicates skipped | done (101/101 studied); weekly_20 excluded whole, segment exclusions in weekly_21/23/24/26/28/29/31/32 |
+| Kajabi final summary (owner notes) | 2 docs: lessons + not-adopted (all), open questions (owner only); `source_unconfirmed` | done |
+| MBang YouTube (owner_public) | 53 (2 have no English captions) | done |
+| Haynes blog, glossary and skills summaries | 880 live / 886 fetched | running (throttled web lane) |
+| Haynes YouTube + clips | 0 | **blocked**: YouTube bot check (not bypassed) |
+| Fladlien YouTube (ref_webinars) | 37 | partial: the rest is blocked by the same bot check |
+| Fladlien podcast | 209 show notes + 43 local transcripts (4 too short) | running (throttled, batches of 4) |
+| Reading list (Boron Letters 25 chapters, Copywriter Club) | 26 | done |
+| Paid: One to Many, GOAT Webinars, the books | 0 | needs purchase (see above) |
