@@ -1,4 +1,5 @@
-"""Extended knowledge base (SPEC_MBANG_v2.md): per-corpus metadata, third-party switch OFF by default, no names to students."""
+"""Extended knowledge base (SPEC_MBANG_v2.md): per-corpus metadata, third-party switch ON by default since Junior's 21 Oct 13:10
+decision (licence_pending label kept on every third-party chunk), no names to students."""
 import json, os, tempfile
 from pathlib import Path
 import pytest
@@ -21,17 +22,25 @@ def kb(monkeypatch):
     (d / "ref_webinars" / "manifest.jsonl").open("a").write(json.dumps(dict(id="v2", status="no_english_original_captions")) + "\n")
     return d
 
-def test_switch_is_off_by_default():
-    assert os.environ.get("OPERATOR_KB_THIRD_PARTY_PUBLIC", "") != "1"
-    assert config.KB_THIRD_PARTY_PUBLIC is False
+def test_switch_is_on_by_default(monkeypatch):
+    import importlib
+    monkeypatch.delenv("OPERATOR_KB_THIRD_PARTY_PUBLIC", raising=False)
+    c = importlib.reload(config); assert c.KB_THIRD_PARTY_PUBLIC is True
+    monkeypatch.setenv("OPERATOR_KB_THIRD_PARTY_PUBLIC", "0")
+    c = importlib.reload(config); assert c.KB_THIRD_PARTY_PUBLIC is False      # still switchable off
+    monkeypatch.delenv("OPERATOR_KB_THIRD_PARTY_PUBLIC"); importlib.reload(config)
 
-def test_off_by_default_excludes_third_party(kb, monkeypatch):
+def test_watchdog_starts_the_app_with_the_switch_on():
+    w = (Path(__file__).parent.parent / "scripts" / "watchdog.sh").read_text()
+    assert 'OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}"' in w
+
+def test_switch_off_excludes_third_party(kb, monkeypatch):
     monkeypatch.setattr(config, "KB_THIRD_PARTY_PUBLIC", False)
     docs = kb_sources.list_documents()
     assert {d["corpus"] for d in docs} == {"owner_public"}
     assert all(d["licence_status"] == "owner" for d in docs)
     allc = corpus.list_documents()
-    assert not any(d.get("licence_status") == "public_unlicensed" for d in allc)
+    assert not any(kb_sources.is_third_party(d.get("licence_status")) for d in allc)
 
 def test_switch_on_includes_third_party_with_metadata(kb, monkeypatch):
     monkeypatch.setattr(config, "KB_THIRD_PARTY_PUBLIC", True)
@@ -40,7 +49,7 @@ def test_switch_on_includes_third_party_with_metadata(kb, monkeypatch):
     for d in docs.values():
         for k in ("source", "author", "url", "licence_status", "method_label", "method_internal", "corpus"):
             assert d.get(k), (d["corpus"], k)
-    assert docs["ref_webinars"]["licence_status"] == "public_unlicensed"
+    assert docs["ref_webinars"]["licence_status"] == "licence_pending"
     assert docs["ref_webinars"]["author"] == "Jason Fladlien"             # internal field keeps the real source
     assert docs["ref_webinars"]["url"].startswith("https://www.youtube.com/")
     # skipped items (no captions) never become documents
@@ -55,7 +64,7 @@ def test_chunks_carry_metadata(kb, monkeypatch):
     monkeypatch.setattr(config, "KB_THIRD_PARTY_PUBLIC", True)
     d = [x for x in kb_sources.list_documents() if x["corpus"] == "ref_webinars"][0]
     cs = corpus.chunk_document(d)
-    assert cs and all(c.licence_status == "public_unlicensed" and c.method_label == "Webinar method" and c.url for c in cs)
+    assert cs and all(c.licence_status == "licence_pending" and c.method_label == "Webinar method" and c.url for c in cs)
 
 def test_student_facing_titles_and_quotes_have_no_names(kb, monkeypatch):
     monkeypatch.setattr(config, "KB_THIRD_PARTY_PUBLIC", True)
@@ -173,9 +182,23 @@ def test_kajabi_ranks_first_for_mbang_method_questions():
            "refundable deposit on a verbal yes before the sales call. ") * 2
     mk = lambda cid, corp, kind="transcript", lic="owner": Chunk(id=cid, doc_id=cid, kind=kind, title="Lesson", path="/x", line_start=1,
                                                                line_end=1, text=txt, quality="ok", corpus=corp, licence_status=lic)
-    ix = index.Index([mk("course1", "course"), mk("yt1", "owner_public"), mk("ref1", "ref_webinars", lic="public_unlicensed"),
+    ix = index.Index([mk("course1", "course"), mk("yt1", "owner_public"), mk("ref1", "ref_webinars", lic="licence_pending"),
                       mk("sop1", "sops", kind="sop"), mk("kaj1", "kajabi")])
     res = ix.search("how do I fix my webinar show-up rate with the reminder ladder", k=5)
     assert res[0]["chunk"].corpus == "kajabi"
     order = [r["chunk"].corpus for r in res]
     assert order.index("owner_public") < order.index("ref_webinars") and order[-1] == "ref_webinars"
+
+def test_third_party_evidence_carries_licence_pending(kb, monkeypatch):
+    monkeypatch.setattr(config, "KB_THIRD_PARTY_PUBLIC", True)
+    d = [x for x in kb_sources.list_documents() if x["corpus"] == "ref_webinars"][0]
+    ev = tools.evidence_from([{"chunk": corpus.chunk_document(d)[0], "score": 1.0}], query="webinar")
+    assert ev[0]["licence"] == "licence_pending" and ev[0]["method"] == "Webinar method"
+    # legacy manifests written as public_unlicensed still count as third-party
+    assert kb_sources.is_third_party("public_unlicensed") and not kb_sources.enabled("public_unlicensed", third_party=False)
+
+def test_new_corpora_registered_with_neutral_labels():
+    for cid in ("ref_webinars_podcast", "ref_ads_funnels_clips", "ref_reading"):
+        m = kb_sources.CORPORA[cid]
+        assert m["licence_status"] == "licence_pending"
+        assert not any(n in m["method_label"].lower() for n in ("haynes", "fladlien", "jeremy", "jason", "mbang", "halbert"))

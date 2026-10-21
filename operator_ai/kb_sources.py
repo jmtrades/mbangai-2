@@ -2,7 +2,10 @@
 
 Every document carries: corpus, source, author, url, licence_status, method_internal, method_label.
   licence_status = owner              -> the programme owner's own material (course, SOPs, his own public videos). Always on.
-                 = public_unlicensed  -> third-party public material (free YouTube/blog). OFF unless config.KB_THIRD_PARTY_PUBLIC.
+                 = licence_pending    -> third-party public material (free YouTube/blog/podcast notes). Live when
+                                         config.KB_THIRD_PARTY_PUBLIC is on (Junior switched it ON, 21 Oct 13:10). Paid or student-facing
+                                         use stays pending clearance by MBang or Junior; the owner view shows the label.
+                                         ("public_unlicensed" is the old name of the same status; still accepted on read.)
                  = pending_junior_decision -> held material (e.g. transcripts fetched through a third-party transcript site).
                                          NEVER live: not snapshotted, not listed, whatever the switch says, until Junior decides.
 Corpus directory names, doc ids and student-facing titles are neutral on purpose: no third-party names reach students.
@@ -11,7 +14,10 @@ import json, re
 from pathlib import Path
 from . import config, provenance
 
-OWNER, PUBLIC_UNLICENSED, PENDING = "owner", "public_unlicensed", "pending_junior_decision"
+OWNER, PUBLIC_UNLICENSED, PENDING = "owner", "licence_pending", "pending_junior_decision"
+LEGACY_THIRD_PARTY = "public_unlicensed"
+THIRD_PARTY = (PUBLIC_UNLICENSED, LEGACY_THIRD_PARTY)
+def is_third_party(licence_status): return licence_status in THIRD_PARTY
 
 # corpus id -> registry entry. author/method_internal are INTERNAL fields (owner view + docs only, never student-facing).
 CORPORA = {
@@ -38,16 +44,30 @@ CORPORA = {
                             urls=["https://www.youtube.com/@JeremyHaynesTraining/videos"]),
     "ref_ads_funnels_web": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="blog",
                                 method_internal="Haynes high-ticket ads & funnels method (blog)", method_label="High-ticket funnel method",
-                                urls=["https://jeremyhaynes.com/post-sitemap.xml"]),
+                                # posts (575), glossary (306), Agent Skills (39: public summary only; the SKILL.md files sit behind an
+                                # email gate, which we never submit)
+                                urls=["https://jeremyhaynes.com/post-sitemap.xml", "https://jeremyhaynes.com/glossary-sitemap.xml",
+                                      "https://jeremyhaynes.com/jh_skill-sitemap.xml"]),
+    "ref_ads_funnels_clips": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="youtube",
+                                  method_internal="Haynes high-ticket ads & funnels method (clips channel)", method_label="High-ticket ads method",
+                                  urls=["https://www.youtube.com/@TheHaynesFeed/videos"]),
     "ref_webinars": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="youtube",
                          method_internal="Fladlien webinar method", method_label="Webinar method",
                          urls=["https://www.youtube.com/channel/UCP6_pxA7BZ0h3vn39syGzAQ/videos"]),
+    # The Jason Fladlien Show: public RSS. Show notes (chapters + summary) now; audio transcripts are not published in the feed.
+    "ref_webinars_podcast": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="podcast",
+                                 method_internal="Fladlien webinar method (podcast show notes)", method_label="Webinar method",
+                                 urls=["https://anchor.fm/s/b397ec54/podcast/rss"]),
+    # Free public texts MBang told Junior to study in the 20 Oct 1-1 (e.g. the Boron Letters), from the rights holder's own free site.
+    "ref_reading": dict(author="Various (study list from the 20 Oct 1-1)", licence_status=PUBLIC_UNLICENSED, source="web",
+                        method_internal="Study list from the 1-1 (free public texts)", method_label="Direct-response copy method",
+                        urls=[]),
 }
 
 def enabled(licence_status, third_party=None):
     if licence_status == PENDING: return False
     tp = config.KB_THIRD_PARTY_PUBLIC if third_party is None else third_party
-    return licence_status == OWNER or (licence_status == PUBLIC_UNLICENSED and tp)
+    return licence_status == OWNER or (is_third_party(licence_status) and tp)
 
 def manifest_path(cid): return Path(config.KB_DIR) / cid / "manifest.jsonl"
 
@@ -87,10 +107,10 @@ def list_documents(third_party=None, include_owner_only=False):
             p = Path(config.KB_DIR) / cid / (act[cid][m["id"]] or m["file"])
             if not p.exists(): continue
             n += 1
-            third = meta["licence_status"] == PUBLIC_UNLICENSED
+            third = is_third_party(meta["licence_status"])
             # Student-facing title: owner's own titles are fine (provider name is scrubbed anyway); third-party titles are replaced.
             title = f"{meta['method_label']} · reference {n:03d}" if third else m.get("title", m["id"])
-            kind = "transcript" if meta["source"] == "youtube" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" else "article"
+            kind = "transcript" if meta["source"] == "youtube" and m.get("doc_type") != "show_notes" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" else "article"
             docs.append(dict(doc_id=f"{cid}:{m['id']}", kind=kind,
                              subkind=meta["method_label"], title=title, path=str(p), quality="ok",
                              corpus=cid, source=meta["source"], author=meta["author"], url=m.get("url", ""),

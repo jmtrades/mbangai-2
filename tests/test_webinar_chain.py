@@ -30,14 +30,15 @@ def test_chain_end_to_end_demo_drafts_only():
     o, calls = _run()
     assert not calls                                                                     # zero AI
     assert o["demo"] and "DEMO" in o["student"] and o["sent"] == 0 and o["published"] == 0
-    assert [s["step"] for s in o["steps"]] == ["offer_hook", "webinar_script", "registration_page", "thank_you_page", "show_up_sequence", "replay_followup"]
+    assert [s["step"] for s in o["steps"]] == ["offer_hook", "webinar_script", "registration_page", "thank_you_page", "show_up_sequence", "replay_followup",
+                                               "ad_creative", "sales_followup", "outbound_openers"]
     for s in o["steps"]:
         assert s["method"] == "Method taught in the course" and s["citations"] and s["missing_citations"] == 0
         assert s["critique"]["rewrites"]["active"] is False and s["ai_slot"]["status"] == "inactive" and s["ai_slot"]["would_add"]
         q = db.q("SELECT * FROM queue WHERE id=?", (s["queue_id"],), one=True)
         meta = json.loads(q["meta"])
         assert q["agent"] == "webinar_chain" and q["demo"] == 1 and q["status"] in ("pending", "blocked_guardrail")
-        assert meta["client_asset"] and meta["preview_only"] and meta["method"] == "Method taught in the course" and meta["citations"]
+        assert meta["client_asset"] == (s["step"] not in ("sales_followup", "outbound_openers")) and meta["preview_only"] and meta["method"] == "Method taught in the course" and meta["citations"]
         assert "[DEMO]" in q["subject"]
         txt = (q["subject"] + q["body"]).lower()
         for n in ("haynes", "fladlien", "devin", "mbang"): assert n not in txt
@@ -114,3 +115,16 @@ def test_owner_notes_endpoint_owner_only():
         assert client(role).get("/api/owner/notes?q=pricing").status_code == 403
     p = str(Path(config.KB_DIR) / "owner_notes" / "x.txt")
     assert client("owner").get("/api/source", params={"path": p}).status_code == 403
+
+def test_delivery_steps_follow_outreach_rules():
+    """Sales follow-up and openers go to the student's prospects: no amounts, no link, value first; ads are built paused."""
+    db.init()
+    o, _ = _run()
+    by = {s["step"]: s for s in o["steps"]}
+    for k in ("ad_creative", "sales_followup", "outbound_openers"):
+        assert by[k]["critique"]["status"] == "pass" and by[k]["queue_status"] == "pending", k
+    for k in ("sales_followup", "outbound_openers"):
+        meta = json.loads(db.q("SELECT meta FROM queue WHERE id=?", (by[k]["queue_id"],), one=True)["meta"])
+        assert meta["prospect_facing"] and not meta["client_asset"] and "$" not in by[k]["body"]
+        assert guardrails.check("Our programme is $3,000.", prospect=True)["blocked"]
+    assert "PAUSED" in by["ad_creative"]["body"] and "http" not in by["outbound_openers"]["body"]

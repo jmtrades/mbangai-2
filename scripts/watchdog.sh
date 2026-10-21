@@ -3,6 +3,8 @@
 # was wiped, health-checks every 20s and restarts on failure, backs up the data dir every 6h.
 # Usage: scripts/ensure_running.sh   (starts this once; cron re-runs it every minute)
 cd "$(dirname "$0")/.."
+# Third-party public KB material is ON (Junior, 21 Oct 13:10); labelled licence_pending. Export OPERATOR_KB_THIRD_PARTY_PUBLIC=0 to switch off.
+export OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}"
 PORT="${OPERATOR_PORT:-8850}"; LOG=data/logs; mkdir -p "$LOG"
 exec 8>data/watchdog.lock; flock -n 8 || exit 0          # one watchdog only
 echo $$ > data/watchdog.pid
@@ -16,7 +18,7 @@ while true; do
     scripts/ensure_venv.sh >> "$LOG/watchdog.log" 2>&1 || { sleep 60; continue; }
     pkill -f "operator_ai.app:app --host 127.0.0.1 --port $PORT" 2>/dev/null; sleep 1
     echo "$(date -Is) (re)starting on $PORT" >> "$LOG/watchdog.log"
-    OPERATOR_PORT=$PORT nohup scripts/run.sh >> "$LOG/server.log" 2>&1 &
+    OPERATOR_PORT=$PORT OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}" nohup scripts/run.sh >> "$LOG/server.log" 2>&1 &
     for i in $(seq 1 30); do sleep 2; curl -fsS -m 3 "http://127.0.0.1:$PORT/ready" >/dev/null 2>&1 && break; done
   fi
   now=$(date +%s)

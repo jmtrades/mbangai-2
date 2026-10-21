@@ -106,7 +106,7 @@ def kb_status(u=Depends(R("settings"))):
     return {"third_party_public_enabled": config.KB_THIRD_PARTY_PUBLIC, "corpora": st,
             # provenance (owner-only): which material MBang has confirmed as his own; basis per named method (open question, SPEC §10)
             "provenance": {"documents": dict(prov), "methods": [{"key": k, "label": v[1], "provenance": v[2], "basis": v[3]} for k, v in provenance.METHODS.items()]},
-            "note": "public_unlicensed = public material NOT licensed for a paid product; off until Junior confirms commercial use"}
+            "note": "licence_pending = third-party public material, live since Junior switched it on (21 Oct 13:10); paid or student-facing use is pending clearance by MBang or Junior. Students only ever see neutral method labels."}
 @app.get("/api/owner/notes")
 def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
     """Owner-only: search the visibility=owner_only docs (the private 1-1 call notes). They are never in the shared index, so

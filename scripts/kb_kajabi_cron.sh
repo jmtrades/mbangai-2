@@ -24,5 +24,5 @@ echo "$(date -Is) ingest rc=$rc $out" >> "$LOG"
 [ $rc -eq 0 ] || exit $rc
 changed=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1].strip().splitlines()[-1]); print(d["new"]+d["changed"])' "$out" 2>/dev/null || echo 0)
 if [ "${changed:-0}" -gt 0 ] && [ "${KB_AUTO_PROMOTE:-1}" = 1 ]; then
-  PYTHONPATH=. .venv/bin/python scripts/kb_build.py >> "$LOG" 2>&1 && echo "$(date -Is) promoted" >> "$LOG"
+  PYTHONPATH=. .venv/bin/python scripts/kb_build.py --with-third-party >> "$LOG" 2>&1 && echo "$(date -Is) promoted" >> "$LOG"
 fi

@@ -37,7 +37,8 @@ def _method(c):
     """Student-safe method label. Owner material: 'Programme method' only when MBang has confirmed it as his own; otherwise the
     neutral method name with no ownership claim (provenance.py). Third-party material keeps its neutral corpus label."""
     if getattr(c, "licence_status", "owner") != "owner":
-        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED}
+        # licence_pending travels with the evidence: the owner view shows it, students see only the neutral method label
+        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED, "licence": "licence_pending"}
     prov, label, _ = provenance.for_chunk(c)
     return {"method": label, "provenance": prov}
 

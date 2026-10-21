@@ -191,6 +191,10 @@ STEPS = [("offer_hook", "Offer + hook", "offer_hook", offer_hook, ["unique mecha
          ("show_up_sequence", "Show-up email/SMS sequence", "show_up_sequence", show_up_sequence, ["webinar show up rate reminders sms", "show up sequence selfie video text"]),
          ("replay_followup", "Replay + follow-up", "replay_followup", replay_followup, ["webinar replay follow up emails", "value driven follow up non buyers"])]
 PAGE_STEPS = {"registration_page", "thank_you_page"}
+# Delivery half of the chain (parity §12 P1): ad angles + creative brief, sales follow-up, outbound openers.
+from . import delivery_steps as _ds
+FLAGS = {k: f for k, *_m, f in _ds.STEPS}
+STEPS = STEPS + [s[:5] for s in _ds.STEPS]
 
 def _evidence(q, k=4, excluded=None):
     try:
@@ -244,6 +248,7 @@ def run(student=None, _started=None, by="owner"):
     r.plan([f"{i + 1}. {label}: build from the owner's templates, cite, self-critique, queue as a draft" for i, (_, label, *_r) in enumerate(STEPS)])
     budget = int(settings.get("critique_token_budget", 0)); cap = min(int(settings.get("critique_max_rewrites", 2)), critique.MAX_REWRITES)
     out_steps, prev = [], None
+    n = len(STEPS)
     for i, (key, label, kind, fn, q) in enumerate(STEPS):
         def do(fn=fn, kind=kind, key=key, label=label, q=q):
             body, cites, ai_note = fn(d)
@@ -252,10 +257,11 @@ def run(student=None, _started=None, by="owner"):
             excl = []; res, ex0 = guardrails.screen_cites(res); excl += ex0
             crit = critique.run(body, kind, rewriter=None, max_rewrites=cap, token_budget=budget)
             ev = _evidence(q, excluded=excl)
-            meta = {"client_asset": True, "chain_run": r.id, "step": key, "method": METHOD["label"], "method_internal": METHOD["internal"],
+            fl = FLAGS.get(key, {"client_asset": True, "prospect_facing": False})
+            meta = {**fl, "chain_run": r.id, "step": key, "method": METHOD["label"], "method_internal": METHOD["internal"],
                     "citations": res, "critique": {"score": crit["score"], "status": crit["status"], "failing": [f["label"] for f in crit["failing"]]},
                     "ai_slot": {"status": "inactive", "token_budget": budget, "would_add": ai_note}, "depends_on": prev, "preview_only": True}
-            subj = f"[DEMO] Webinar chain {i + 1}/6: {label}" + (" (needs human review)" if crit["status"] != "pass" else "")
+            subj = f"[DEMO] Webinar chain {i + 1}/{n}: {label}" + (" (needs human review)" if crit["status"] != "pass" else "")
             qid = db.enqueue(r.id, "webinar_chain", label.lower(), "not published (preview only)", d["name"], subj, body, meta, d["demo"])
             page = None
             if key in PAGE_STEPS:

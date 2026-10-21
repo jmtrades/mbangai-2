@@ -4,7 +4,9 @@
            requested: YouTube rate-limits them (HTTP 429), and a 429 stops the run.
   YouTube: yt-dlp lists the channel, ranks titles by webinar/funnel/ads relevance, downloads ONLY the auto-subtitles
            (no video/audio), cleans them to text lines + a timestamp sidecar.
-  Blog:    reads the public sitemap, honours robots.txt Crawl-delay, extracts article text.
+  Blog:    reads the public sitemaps (posts, glossary, skills), honours robots.txt Crawl-delay, extracts article text.
+           Email-gated content (the Agent Skills SKILL.md files) is never unlocked: only the public summary is kept.
+  Podcast: reads the public RSS feed; ingests each episode's show notes (summary + chapter list). No audio is downloaded here.
 Stops the whole run on any sign of a block (HTTP 429, bot check, 403). It never retries around a block.
 Usage: PYTHONPATH=. .venv/bin/python scripts/kb_ingest.py <corpus_id> [--limit N] [--sleep S]"""
 import argparse, html, json, re, subprocess, sys, tempfile, time, urllib.request
@@ -18,7 +20,9 @@ PRIORITY = [(r"webinar|webinarmath|presentation|pitch", 6), (r"funnel|vsl|landin
             (r"growth operat|rev[- ]?share|client|agency|info product|scale|scaling", 2), (r"email|sms|book(ed|ing)? calls?|appointment", 2)]
 BLOCK = re.compile(r"HTTP Error 429|Sign in to confirm|not a bot|HTTP Error 403|Too Many Requests", re.I)
 
-BOILER = re.compile(r"^(I hope you enjoy reading|Author:|Earnings Disclaimer|Get my content first|Add jeremyhaynes\.com|Owner and CEO|Do you have questions\?)|is the founder of Megalodon|click here", re.I)
+BOILER = re.compile(r"^(I hope you enjoy reading|Author:|Earnings Disclaimer|Get my content first|Add jeremyhaynes\.com|Owner and CEO|Do you have questions\?"
+                    r"|Enter your email|Copy SKILL\.md|Part of the Jeremy Haynes Agent Skills)|is the founder of Megalodon|click here|unlock the full skill library", re.I)
+MIN_WORDS = {"post": 150, "glossary": 40, "skill": 15, "show_notes": 40, "reading": 150}
 
 class Blocked(Exception): pass
 
@@ -83,33 +87,97 @@ def _get(url):
         if e.code in (403, 429): raise Blocked(f"HTTP {e.code} on {url}")
         raise
 
-def article_text(h):
+def article_text(h, kind="post"):
     m = re.search(r"<article.*?</article>", h, re.S) or re.search(r"<main.*?</main>", h, re.S)
+    if kind == "glossary":                     # glossary pages: the first <article> is a related-post card; the entry is in <main>
+        m = re.search(r"<main.*?</main>", h, re.S) or m
     body = m.group(0) if m else h
     body = re.sub(r"<(script|style|nav|footer|form|aside)[^>]*>.*?</\1>", " ", body, flags=re.S)
     blocks = re.findall(r"<(?:p|h[1-4]|li)[^>]*>(.*?)</(?:p|h[1-4]|li)>", body, re.S)
     lines = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip() for b in blocks]
-    return [l for l in lines if len(l.split()) >= 4 and not BOILER.search(l)]
+    out = [l for l in lines if len(l.split()) >= 4 and not BOILER.search(l)]
+    if kind == "glossary" and sum(len(l.split()) for l in out) < 120:
+        # glossary-style pages keep their text in <div>s: split on block-level tags instead, stop at the related-links footer
+        parts = re.split(r"</?(?:div|section|p|h[1-6]|li|ul|ol|br)[^>]*>", body)
+        alt = []
+        for b in parts:
+            t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip()
+            if re.match(r"^(Back to glossary|Related Articles)", t, re.I): break
+            if len(t.split()) >= 4 and not BOILER.search(t) and not re.match(r"^(Skip to content|Toggle menu)", t): alt.append(t)
+        if sum(len(l.split()) for l in alt) > sum(len(l.split()) for l in out): out = alt
+    return out
+
+def doc_kind(u):
+    path = u.split("://", 1)[-1].split("/", 1)[-1]
+    return "glossary" if path.startswith("glossary/") else "skill" if path.startswith("skills/") else "post"
+
+def blog_id(u):
+    slug = u.rstrip("/").rsplit("/", 1)[-1]; k = doc_kind(u)
+    return slug if k == "post" else f"{k[0]}-{slug}"          # g-<slug> / s-<slug>: glossary and skill slugs can repeat post slugs
 
 def ingest_blog(cid, limit, sleep):
     meta = kb_sources.CORPORA[cid]; have = done_ids(cid)
     robots = _get("https://jeremyhaynes.com/robots.txt")
     m = re.search(r"Crawl-delay:\s*(\d+)", robots); sleep = max(sleep, int(m.group(1)) if m else 0)
-    urls = re.findall(r"<loc>([^<]+)</loc>", _get(meta["urls"][0]))
-    urls = [u for u in urls if u.rstrip("/").rsplit("/", 1)[-1] not in have]
+    urls = []
+    for sm in meta["urls"]:
+        urls += re.findall(r"<loc>([^<]+)</loc>", _get(sm)); time.sleep(sleep)
+    # section index pages (/skills/, /glossary/) are listings, not documents
+    urls = [u for u in dict.fromkeys(urls) if u.rstrip("/").rsplit("/", 1)[-1] not in ("skills", "glossary") and blog_id(u) not in have]
     urls.sort(key=lambda u: -score(u.replace("-", " ")))
-    log(f"{cid}: {len(urls)} posts not yet ingested; taking {min(limit, len(urls))}; crawl-delay {sleep}s")
+    log(f"{cid}: {len(urls)} pages not yet ingested; taking {min(limit, len(urls))}; crawl-delay {sleep}s")
     d = Path(config.KB_DIR) / cid; d.mkdir(parents=True, exist_ok=True); n_ok = 0
     for u in urls[:limit]:
-        slug = u.rstrip("/").rsplit("/", 1)[-1]
+        did, kind = blog_id(u), doc_kind(u)
         h = _get(u); t = re.search(r"<title>(.*?)</title>", h, re.S)
-        lines = article_text(h); words = sum(len(l.split()) for l in lines)
-        res = dict(status="ok", file=f"{slug}.txt", words=words, lines=len(lines)) if words >= 150 else dict(status="too_short", words=words)
-        if res["status"] == "ok": (d / f"{slug}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        append(cid, dict(id=slug, title=html.unescape(t.group(1)).strip() if t else slug, url=u, priority=score(slug.replace("-", " ")),
+        lines = article_text(h, kind); words = sum(len(l.split()) for l in lines)
+        res = dict(status="ok", file=f"{did}.txt", words=words, lines=len(lines)) if words >= MIN_WORDS[kind] else dict(status="too_short", words=words)
+        if kind == "skill": res["note"] = "public summary only; full SKILL.md is email-gated (not unlocked)"
+        if res["status"] == "ok": (d / f"{did}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        append(cid, dict(id=did, title=html.unescape(t.group(1)).strip() if t else did, url=u, priority=score(did.replace("-", " ")), doc_type=kind,
                          source="blog", author=meta["author"], licence_status=meta["licence_status"], ingested=time.strftime("%Y-%m-%dT%H:%M:%S%z"), **res))
-        n_ok += res["status"] == "ok"; log(f"{cid}: {slug} {res['status']} {words}")
+        n_ok += res["status"] == "ok"; log(f"{cid}: {did} {res['status']} {words}")
         time.sleep(sleep)
+    return n_ok
+
+def _cdata(x): return re.sub(r"<!\[CDATA\[|\]\]>", "", x or "")
+
+def notes_lines(desc):
+    """Show notes HTML -> text lines (summary paragraphs + chapter list); chapter stamps feed the timestamp sidecar."""
+    out = []
+    for b in re.findall(r"<(?:p|li)[^>]*>(.*?)</(?:p|li)>", desc, re.S) or [desc]:
+        t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip()
+        if t and not re.match(r"^(follow|subscribe|listen|watch|connect|---)", t, re.I): out.append(t)
+    return out
+
+def ingest_podcast(cid, limit, sleep):
+    meta = kb_sources.CORPORA[cid]; have = done_ids(cid)
+    x = _get(meta["urls"][0]); items = re.findall(r"<item>(.*?)</item>", x, re.S)
+    d = Path(config.KB_DIR) / cid; d.mkdir(parents=True, exist_ok=True); n_ok = 0
+    todo = []
+    for it in items:
+        g = re.search(r"<guid[^>]*>(.*?)</guid>", it, re.S); gid = re.sub(r"[^A-Za-z0-9_-]", "", _cdata(g.group(1)) if g else "")[:40]
+        if gid and gid not in have: todo.append((gid, it))
+    log(f"{cid}: {len(todo)} episodes not yet ingested (of {len(items)}); taking {min(limit, len(todo))}")
+    for gid, it in todo[:limit]:
+        tt = html.unescape(_cdata((re.search(r"<title>(.*?)</title>", it, re.S) or [None, ""])[1])).strip()
+        link = _cdata((re.search(r"<link>(.*?)</link>", it, re.S) or [None, ""])[1]).strip()
+        pub = _cdata((re.search(r"<pubDate>(.*?)</pubDate>", it, re.S) or [None, ""])[1]).strip()
+        desc = html.unescape(_cdata((re.search(r"<description>(.*?)</description>", it, re.S) or [None, ""])[1])) if "<description>" in it else ""
+        lines = [tt] + notes_lines(desc); words = sum(len(l.split()) for l in lines)
+        times = []
+        for l in lines:
+            mm = re.match(r"^(\d{1,2}):(\d\d)(?::(\d\d))?\b", l)
+            times.append((int(mm.group(1)) * 60 + int(mm.group(2)) if not mm.group(3) else int(mm.group(1)) * 3600 + int(mm.group(2)) * 60 + int(mm.group(3))) if mm else (times[-1] if times else 0))
+        res = dict(status="ok", file=f"{gid}.txt", words=words, lines=len(lines)) if words >= MIN_WORDS["show_notes"] else dict(status="too_short", words=words)
+        if res["status"] == "ok":
+            (d / f"{gid}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            if any(times): (d / f"{gid}.times.json").write_text(json.dumps(times))
+        append(cid, dict(id=gid, title=tt, url=link, published=pub, priority=score(tt), doc_type="show_notes", source="podcast",
+                         author=meta["author"], licence_status=meta["licence_status"], ingested=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                         note="show notes only (the feed publishes no transcript)", **res))
+        n_ok += res["status"] == "ok"
+    log(f"{cid}: {n_ok} show-notes docs written"); time.sleep(sleep)
     return n_ok
 
 if __name__ == "__main__":
@@ -118,7 +186,7 @@ if __name__ == "__main__":
     (Path(config.DATA_DIR) / "logs").mkdir(parents=True, exist_ok=True)
     try:
         src = kb_sources.CORPORA[a.corpus]["source"]
-        n = ingest_youtube(a.corpus, a.limit, a.sleep) if src == "youtube" else ingest_blog(a.corpus, a.limit, a.sleep)
+        n = (ingest_youtube if src == "youtube" else ingest_podcast if src == "podcast" else ingest_blog)(a.corpus, a.limit, a.sleep)
         log(f"{a.corpus}: batch finished, {n} ok")
     except Blocked as e:
         Path(config.KB_DIR).mkdir(parents=True, exist_ok=True)
