@@ -139,8 +139,8 @@ def build():
     slides.append('''<section class="slide close">
   <span class="tag corner">Demo workspace</span>
   <p class="kicker">10 · Next step</p>
-  <h1>A pilot on your programme.</h1>
-  <p class="lede">Your lessons and SOPs, under your brand, with a small group of coaches and students for a few weeks. You see every output before anything goes anywhere.</p>
+  <h1>Let’s run it on your programme.</h1>
+  <p class="lede">A monthly retainer, with the terms agreed in writing, and a real client testimonial once it’s earned. Your lessons and SOPs, under your brand, and you see every output before anything goes anywhere.</p>
   <div class="brandslot small"><span class="mark"></span><span>Your programme</span></div>
 </section>''')
     doc = f'''<!doctype html>
