@@ -82,15 +82,32 @@ class Index:
         return out
 
 _INDEX = None
+_SIG = {"t": 0.0, "v": None}
+def signature():
+    if time.time() - _SIG["t"] < 30: return _SIG["v"]
+    _SIG["v"] = _signature(); _SIG["t"] = time.time(); return _SIG["v"]
+
+def _signature():
+    """Cache key for the enabled document set (paths + sizes + mtimes + third-party switch). The legacy index.pkl is used
+    while only the original course corpus is enabled, so adding the KB never silently changes a running demo."""
+    import hashlib, os
+    docs = corpus.list_documents()
+    if all(d.get("corpus") in ("course", "sops") for d in docs): return None
+    h = hashlib.sha1(str(config.KB_THIRD_PARTY_PUBLIC).encode())
+    for d in docs:
+        st = os.stat(d["path"]); h.update(f"{d['doc_id']}|{st.st_size}|{int(st.st_mtime)}".encode())
+    return h.hexdigest()[:12]
+
 def get_index(rebuild=False):
     global _INDEX
-    p = config.DATA_DIR / "index.pkl"
-    if _INDEX is not None and not rebuild: return _INDEX
+    sig = signature()
+    p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
+    if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
     if p.exists() and not rebuild:
         try:
-            _INDEX = pickle.load(open(p, "rb")); return _INDEX
+            _INDEX = pickle.load(open(p, "rb")); _INDEX.sig = sig; return _INDEX
         except Exception:
             pass
-    _INDEX = Index(corpus.build_chunks())
+    _INDEX = Index(corpus.build_chunks()); _INDEX.sig = sig
     pickle.dump(_INDEX, open(p, "wb"))
     return _INDEX

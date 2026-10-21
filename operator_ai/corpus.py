@@ -1,7 +1,7 @@
 """Load the course corpus (read-only) and chunk it with stable ids + line ranges for citations."""
 import json, re
 from dataclasses import dataclass, asdict
-from . import config
+from . import config, kb_sources
 
 # Transcript quality flags (from Junior's course_digest.md section 4; whisper 'base' model garbled these)
 SEVERE = set("zpym3px9df 4df7qfxw9e y3e6z6tpr4 h3yyg3jm1u ce3qns6o7k jjyz4kofzx gpibz1r8w2 of0gaid7hz ycx47o05qe xheoopv9mo p8rrb53mb5 mt1myvaeu0".split())
@@ -13,6 +13,9 @@ SOP_SKIP = {"ids.txt"}  # INDEX.md is Junior's own notes, not course material ->
 @dataclass
 class Chunk:
     id: str; doc_id: str; kind: str; title: str; path: str; line_start: int; line_end: int; text: str; quality: str
+    # Knowledge-base metadata (SPEC_MBANG_v2.md). Defaults keep older pickled indexes readable.
+    corpus: str = "course"; source: str = "course"; author: str = "programme owner"; url: str = ""
+    licence_status: str = "owner"; method_label: str = "Programme method"; method_internal: str = "Programme (course + SOPs)"
 
 def _titles():
     try:
@@ -20,7 +23,9 @@ def _titles():
     except Exception:
         return {}
 
-def list_documents():
+def list_documents(include_kb=True, third_party=None):
+    """Course transcripts + SOPs + course PDFs (owner), then the extended KB corpora that are switched on.
+    third_party=None follows config.KB_THIRD_PARTY_PUBLIC (OFF by default)."""
     docs = []
     titles = _titles()
     if config.TRANSCRIPTS_DIR.exists():
@@ -29,16 +34,24 @@ def list_documents():
             t, prod = titles.get(did, (did, ""))
             q = "garbled" if did in SEVERE else "partial" if did in PARTIAL else "ok"
             kind = "sales-training lesson" if "sales" in prod else "training lesson"
-            docs.append(dict(doc_id=did, kind="transcript", subkind=kind, title=t, path=str(p), quality=q))
+            docs.append(dict(doc_id=did, kind="transcript", subkind=kind, title=t, path=str(p), quality=q, **_owner_meta("course", "course-video", str(p))))
     if config.SOPS_DIR.exists():
         for p in sorted(config.SOPS_DIR.glob("*.txt")):
             if p.name in SOP_SKIP: continue
-            docs.append(dict(doc_id="sop:" + p.stem, kind="sop", subkind="SOP", title=p.stem.replace("_", " ").title(), path=str(p), quality="ok"))
+            docs.append(dict(doc_id="sop:" + p.stem, kind="sop", subkind="SOP", title=p.stem.replace("_", " ").title(), path=str(p), quality="ok", **_owner_meta("sops", "sop", str(p))))
     for n in COURSE_PDF_TXT:
         p = config.COURSE_DIR / n
         if p.exists():
-            docs.append(dict(doc_id="pdf:" + p.stem, kind="sop", subkind="course PDF", title=p.stem.replace("_", " ").replace(" 1 ", " ").strip(), path=str(p), quality="ok"))
+            docs.append(dict(doc_id="pdf:" + p.stem, kind="sop", subkind="course PDF", title=p.stem.replace("_", " ").replace(" 1 ", " ").strip(), path=str(p), quality="ok", **_owner_meta("course", "course-pdf", str(p))))
+    if include_kb:
+        docs.extend(kb_sources.list_documents(third_party))
     return docs
+
+META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal")
+def _owner_meta(corpus, source, path):
+    """The programme's own course material: licence_status=owner (Junior's paid access; SOPs/INDEX.md say 'not for resale')."""
+    return dict(corpus=corpus, source=source, author="programme owner", url="file://" + path, licence_status=kb_sources.OWNER,
+                method_label="Programme method", method_internal="Programme course + SOPs")
 
 def _clean(line):
     return re.sub(r"\s+", " ", line).strip()
@@ -62,7 +75,8 @@ def chunk_document(doc, target_words=180, overlap_lines=2):
         if key in seen or len(txt.split()) < 12: return
         seen.add(key)
         chunks.append(Chunk(id=f"{doc['doc_id']}#{len(chunks)+1}", doc_id=doc["doc_id"], kind=doc["kind"], title=doc["title"],
-                            path=doc["path"], line_start=cur[0][0], line_end=cur[-1][0], text=txt, quality=doc["quality"]))
+                            path=doc["path"], line_start=cur[0][0], line_end=cur[-1][0], text=txt, quality=doc["quality"],
+                            **{k: doc[k] for k in META_KEYS if k in doc}))
     for u in units:
         cur.append(u); n += len(u[1].split())
         if n >= target_words:
@@ -70,19 +84,28 @@ def chunk_document(doc, target_words=180, overlap_lines=2):
     flush()
     return chunks
 
-def build_chunks():
+def build_chunks(third_party=None):
     out = []
-    for d in list_documents():
+    for d in list_documents(third_party=third_party):
         out.extend(chunk_document(d))
     return out
 
 def stats():
-    docs = list_documents()
     import os
+    docs = list_documents(include_kb=False)
     tr = [d for d in docs if d["kind"] == "transcript"]; so = [d for d in docs if d["kind"] == "sop"]
     words = lambda ds: sum(len(open(d["path"], errors="ignore").read().split()) for d in ds)
     return dict(transcripts=len(tr), sops=len(so), transcript_words=words(tr), sop_words=words(so),
                 garbled=sum(d["quality"] == "garbled" for d in tr), partial=sum(d["quality"] == "partial" for d in tr),
-                bytes=sum(os.path.getsize(d["path"]) for d in docs))
+                bytes=sum(os.path.getsize(d["path"]) for d in docs), kb=kb_stats())
+
+def kb_stats():
+    """Per-corpus counts for the extended KB. Includes switched-off corpora (counts only, no titles/names)."""
+    out = {}
+    for cid, meta in kb_sources.CORPORA.items():
+        ok = [m for m in kb_sources.read_manifest(cid) if m.get("status") == "ok"]
+        out[cid] = dict(items=len(ok), words=sum(m.get("words", 0) for m in ok), licence_status=meta["licence_status"],
+                        enabled=kb_sources.enabled(meta["licence_status"]), label=meta["method_label"])
+    return out
 
 def as_dict(c): return asdict(c)

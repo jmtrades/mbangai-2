@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
-from .runtime import launch, scrub
+from .runtime import launch, scrub, scrub_ref
 from .agents import coach, reviewer, sales, onboarding, accountability, fulfilment, ads_ops, webinar_ops
 from .adapters import ads as ads_mod
 from .rubrics import RUBRICS
@@ -71,13 +71,23 @@ def me(request: Request):
 def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}
 @app.get("/api/corpus")
 def corpus_stats(): return corpus.stats()
+@app.get("/api/kb")
+def kb_status(u=Depends(R("settings"))):
+    """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
+    from . import kb_sources
+    st = corpus.kb_stats()
+    for cid, meta in kb_sources.CORPORA.items():
+        st[cid].update(method_internal=meta["method_internal"], author=meta["author"], source=meta["source"])
+    return {"third_party_public_enabled": config.KB_THIRD_PARTY_PUBLIC, "corpora": st,
+            "note": "public_unlicensed = public material NOT licensed for a paid product; off until Junior confirms commercial use"}
 @app.get("/api/source")
 def source(path: str, start: int = 1, end: int = 0):
-    allowed = {d["path"] for d in corpus.list_documents()}
+    allowed = {d["path"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
     if path not in allowed: raise HTTPException(403, "not a corpus file")
+    lic = allowed[path].get("licence_status", "owner")
     lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
-    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub(l) for l in lines[lo - 1:hi]]}
+    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
 
 # ---- agents ----
 @app.post("/api/coach")

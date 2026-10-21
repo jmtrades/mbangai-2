@@ -23,17 +23,29 @@ def _key(chunks):
     h = hashlib.sha1(); [h.update(c.id.encode()) or h.update(str(len(c.text)).encode()) for c in chunks]
     return h.hexdigest()[:12]
 
+REUSE = {}    # {(chunk_id, len(text)): vector}, filled by scripts/kb_build.py from the previous snapshot
+_for = None   # the Index object the cached matrix belongs to (the KB snapshot can be promoted while the app runs)
 def vectors(build=True):
-    global _mat, _ids
-    if _mat is not None: return _mat, _ids
-    chunks = index.get_index().chunks
+    global _mat, _ids, _for
+    ix = index.get_index()
+    if _mat is not None and _for is ix: return _mat, _ids
+    _mat = _ids = None; _for = ix
+    chunks = ix.chunks
     p = EMB_DIR / f"emb_{_key(chunks)}.npy"
     if p.exists():
         _mat = np.load(p); _ids = [c.id for c in chunks]; return _mat, _ids
-    if not build: return None, None
-    texts = [f"{c.title}. {c.text}"[:1500] for c in chunks]
-    m = np.array(list(model().embed(texts, batch_size=64)), dtype=np.float32)
-    m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-9
+    if not build: _for = None; return None, None
+    # reuse already-computed vectors for unchanged chunks (same id, same text length); embed only the new ones
+    m = np.zeros((len(chunks), 384), dtype=np.float32); todo = []
+    for i, c in enumerate(chunks):
+        v = REUSE.get((c.id, len(c.text)))
+        if v is not None: m[i] = v
+        else: todo.append(i)
+    if todo:
+        texts = [f"{chunks[i].title}. {chunks[i].text}"[:1500] for i in todo]
+        new = np.array(list(model().embed(texts, batch_size=64)), dtype=np.float32)
+        new /= np.linalg.norm(new, axis=1, keepdims=True) + 1e-9
+        m[todo] = new
     np.save(p, m); _mat = m; _ids = [c.id for c in chunks]
     return _mat, _ids
 

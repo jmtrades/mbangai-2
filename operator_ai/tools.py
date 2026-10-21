@@ -1,7 +1,7 @@
 """Shared agent tools: corpus search, evidence formatting, citation verification, extractive fallback."""
 import re
 from . import config, index
-from .runtime import scrub
+from .runtime import scrub, scrub_ref
 
 def persona():
     return (f"You are {config.BRAND}, a white-label AI operator for a growth-operator training programme. You are NOT any real person: never claim to be, "
@@ -29,9 +29,12 @@ def evidence_from(results, prefix="S", start=1, query=None):
     qt = set(index.tokens(" ".join(query), expand=True)) if isinstance(query, (list, tuple)) else set(index.tokens(query, expand=True)) if query else set()
     for n, r in enumerate(results, start):
         c = r["chunk"]
-        ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub(c.title),
+        lic = getattr(c, "licence_status", "owner")
+        ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
                    "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
-                   "quality": c.quality, "score": r["score"], "quote": scrub(focus_window(c.text, qt))})
+                   "quality": c.quality, "score": r["score"], "quote": scrub_ref(focus_window(c.text, qt), lic),
+                   # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
+                   "method": getattr(c, "method_label", "Programme method")})
     return ev
 
 def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):

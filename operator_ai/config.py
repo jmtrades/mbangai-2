@@ -14,6 +14,12 @@ TRANSCRIPTS_DIR = Path(os.environ.get("OPERATOR_TRANSCRIPTS", "/workspace/course
 SOPS_DIR = Path(os.environ.get("OPERATOR_SOPS", "/workspace/sops"))
 COURSE_DIR = Path(os.environ.get("OPERATOR_COURSE_DIR", "/workspace/course"))
 
+# Extended knowledge base (SPEC_MBANG_v2.md). Ingested public material lives under KB_DIR/<corpus>/ (gitignored, never in /workspace/course or /sops).
+KB_DIR = Path(os.environ.get("OPERATOR_KB_DIR", DATA_DIR / "kb"))
+# Third-party public material (licence_status=public_unlicensed) is OFF by default in the MBang-facing product.
+# Public does not mean licensed for a paid product: only Junior can switch this on, after he confirms commercial use.
+KB_THIRD_PARTY_PUBLIC = os.environ.get("OPERATOR_KB_THIRD_PARTY_PUBLIC", "") == "1"
+
 LLM_MODEL = os.environ.get("OPERATOR_LLM_MODEL", "grok-4.20-0309-non-reasoning")
 LLM_TIMEOUT = int(os.environ.get("OPERATOR_LLM_TIMEOUT", "75"))
 DISABLE_LLM = os.environ.get("OPERATOR_DISABLE_LLM", "") == "1"
