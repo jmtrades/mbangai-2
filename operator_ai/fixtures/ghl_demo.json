@@ -1,0 +1,14 @@
+{"label": "DEMO fixture (fictional CRM location). Not real contacts.",
+ "location": {"id": "loc_DEMO", "name": "Desk-to-Fit Coaching (DEMO)"},
+ "pipeline": {"id": "p_demo", "name": "Workshop to call (DEMO)", "stages": ["Registered", "Attended", "Booked", "Showed", "Won", "Lost"]},
+ "contacts": [
+  {"id": "ct1", "name": "Sam Rivera (DEMO)", "stage": "Booked", "status": "no-show", "notes": "No-show on Tuesday's call", "days_quiet": 2, "setter": "Ana (DEMO)"},
+  {"id": "ct2", "name": "Priya Shah (DEMO)", "stage": "Showed", "status": "thinking", "notes": "Said she'd think about it", "days_quiet": 5, "setter": "Ana (DEMO)"},
+  {"id": "ct3", "name": "Tom Becker (DEMO)", "stage": "Attended", "status": "quiet", "notes": "Asked about cost in chat, no reply since", "days_quiet": 9, "setter": "Leo (DEMO)"},
+  {"id": "ct4", "name": "Grace Kim (DEMO)", "stage": "Registered", "status": "ghosted", "notes": "Registered, didn't attend", "days_quiet": 12, "setter": "Leo (DEMO)"},
+  {"id": "ct5", "name": "Omar Haddad (DEMO)", "stage": "Won", "status": "client", "notes": "Started 1 Oct", "days_quiet": 0, "setter": "Ana (DEMO)"}],
+ "setters": [
+  {"name": "Ana (DEMO)", "sent": 400, "replies": 92, "quality_conversations": 41, "links_sent": 22, "booked": 14, "showed": 9},
+  {"name": "Leo (DEMO)", "sent": 380, "replies": 60, "quality_conversations": 30, "links_sent": 19, "booked": 6, "showed": 3},
+  {"name": "Mia (DEMO)", "sent": 350, "replies": 85, "quality_conversations": 20, "links_sent": 9, "booked": 6, "showed": 5}],
+ "calendar": [{"when": "2026-10-22T15:00:00+01:00", "contact": "Priya Shah (DEMO)", "type": "follow-up call"}]}

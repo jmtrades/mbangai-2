@@ -1,0 +1,189 @@
+"""Owner console (SPEC_MBANG_v2.md §12 rows 24-31): knowledge-base admin, personality & style, payment-linked members (MOCK payments
+only), Recent Queries + unanswered list, engagement alerts. Zero AI. Nothing is sent: invites and digests are drafts in the queue.
+
+Identity: the brand is shared (Kajabi Live #47 suggests two brothers present as 'MBang'), so no first name is hard-coded anywhere.
+The name shown to members comes from settings.owner_display_name (default "MBang")."""
+import hashlib, hmac, json, re, secrets, statistics, time
+from pathlib import Path
+from . import db, settings, config, kb_sources, index, auth
+from .runtime import scrub
+
+PERSONALITY_DEFAULTS = {"owner_display_name": "MBang", "assistant_name": "MBang AI", "instructions": "", "speaking_style": "",
+                        "rules": [], "examples": [], "no_answer_message": "The course material doesn't cover this. I've flagged it for the team so it can be added."}
+LIMITS = {"rules": 20, "examples": 30}
+STYLE_NOTE = "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."
+
+def personality():
+    p = dict(PERSONALITY_DEFAULTS); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": STYLE_NOTE}
+
+def owner_name(): return personality()["owner_display_name"] or "MBang"
+
+def set_personality(p, by):
+    cur = {k: v for k, v in personality().items() if k in PERSONALITY_DEFAULTS}
+    for k in PERSONALITY_DEFAULTS:
+        if k not in p: continue
+        v = p[k]
+        if k in LIMITS:
+            v = [scrub(str(x)).strip()[:600] for x in (v or []) if str(x).strip()]
+            if len(v) > LIMITS[k]: raise ValueError(f"{k}: at most {LIMITS[k]}")
+        elif k in ("owner_display_name", "assistant_name"):   # the owner's own brand name is allowed here; third-party names are not
+            from .runtime import SOURCE_SCRUB; v = SOURCE_SCRUB.sub("[source author]", str(v or "")).strip()[:80]
+        else: v = scrub(str(v or "")).strip()[:4000 if k == "instructions" else 300]
+        cur[k] = v
+    if not cur["owner_display_name"]: cur["owner_display_name"] = "MBang"
+    settings.put("personality", cur, by); return personality()
+
+def no_answer(out):
+    """Apply the owner's no-answer message to a not-covered coach answer (rules-only; no AI)."""
+    if (out or {}).get("covered") == "no": out["no_answer_message"] = personality()["no_answer_message"]
+    return out
+
+# ---------------- KB admin ----------------
+def load_priority():
+    index.PRIORITY.clear(); index.PRIORITY.update({k: float(v) for k, v in (settings.get("kb_priority", {}) or {}).items()})
+
+def set_priority(corpus, mult, by):
+    if corpus not in kb_sources.CORPORA and corpus not in ("course", "sops"): raise ValueError("unknown corpus")
+    mult = max(0.5, min(1.5, float(mult))); p = dict(settings.get("kb_priority", {}) or {}); p[corpus] = mult
+    settings.put("kb_priority", p, by); load_priority(); return p
+
+def kb_overview():
+    active = kb_sources.active_ids(); pr = settings.get("kb_priority", {}) or {}
+    out = []
+    for cid, c in kb_sources.CORPORA.items():
+        man = kb_sources.read_manifest(cid)
+        ok = [m for m in man.values()] if isinstance(man, dict) else man
+        ok = [m for m in ok if m.get("status") == "ok"]
+        live = active.get(cid, {}) if isinstance(active, dict) else {}
+        out.append({"id": cid, "label": c.get("method_label") or cid, "author_internal": c.get("author"), "licence_status": c["licence_status"],
+                    "third_party": kb_sources.is_third_party(c["licence_status"]), "enabled": kb_sources.enabled(c["licence_status"]),
+                    "source": c.get("source"), "ingested": len(ok), "live": len(live), "words": sum(int(m.get("words") or 0) for m in ok),
+                    "weight": index.CORPUS_WEIGHT.get(cid, 1.0), "priority": pr.get(cid, 1.0)})
+    for base in ("course", "sops"):
+        out.append({"id": base, "label": {"course": "Course transcripts", "sops": "SOP library"}[base], "licence_status": "owner", "third_party": False, "enabled": True,
+                    "source": "files", "ingested": None, "live": None, "weight": index.CORPUS_WEIGHT.get(base, 1.0), "priority": pr.get(base, 1.0)})
+    return out
+
+def kb_docs(corpus, q="", limit=100):
+    if corpus not in kb_sources.CORPORA: raise ValueError("unknown corpus")
+    man = kb_sources.read_manifest(corpus); rows = list(man.values()) if isinstance(man, dict) else man
+    rows = [m for m in rows if not q or q.lower() in (m.get("title") or "").lower()]
+    return [{k: m.get(k) for k in ("id", "title", "doc_type", "status", "words", "licence_status", "ingested", "url")} for m in rows[-limit:][::-1]]
+
+def add_owner_doc(title, text, by):
+    """Owner adds a note/SOP from the console -> owner_notes corpus. Goes live at the next KB build (promotion), like every ingest."""
+    title, text = scrub(title or "").strip()[:150], scrub(text or "").strip()
+    if len(text.split()) < 30: raise ValueError("add at least 30 words")
+    d = Path(config.KB_DIR) / "owner_notes"; d.mkdir(parents=True, exist_ok=True)
+    did = "console-" + time.strftime("%Y%m%d%H%M%S") + "-" + secrets.token_hex(2)
+    (d / f"{did}.txt").write_text(text + "\n", encoding="utf-8")
+    rec = dict(id=did, title=title or "Owner note", doc_type="owner_note", source="console", author="MBang", licence_status="owner", status="ok",
+               file=f"{did}.txt", words=len(text.split()), ingested=time.strftime("%Y-%m-%dT%H:%M:%S"), added_by=by)
+    with open(d / "manifest.jsonl", "a") as f: f.write(json.dumps(rec) + "\n")
+    db.audit(by, "kb_doc_added", f"kb:owner_notes/{did}", title); return {**rec, "live": "at the next KB build (scripts/kb_build.py promotes it)"}
+
+# ---------------- Recent queries ----------------
+def recent_queries(limit=100):
+    rows = db.q("SELECT id, input, output, started, status, subject FROM runs WHERE agent='coach' ORDER BY id DESC LIMIT ?", (limit,))
+    out = []
+    for r in rows:
+        i = json.loads(r["input"] or "{}"); o = json.loads(r["output"] or "{}") if r["output"] else {}
+        out.append({"run_id": r["id"], "question": scrub(i.get("question") or "")[:300], "covered": o.get("covered"), "at": r["started"],
+                    "channel": i.get("channel") or "web", "replayed": bool(o.get("replayed")), "citations": len(o.get("citations") or [])})
+    unanswered = [q for q in out if q["covered"] in ("no", "weak")]
+    return {"queries": out, "unanswered": unanswered, "kb_gaps_note": "Unanswered questions are the to-do list for new KB material (add it under Knowledge base)."}
+
+# ---------------- Members + mock payments ----------------
+def _secret():
+    s = settings.get("mock_payment_secret")
+    if not s: s = "mockwh_" + secrets.token_hex(16); settings.put("mock_payment_secret", s, "system")
+    return s
+
+def sign(body: bytes): return hmac.new(_secret().encode(), body, hashlib.sha256).hexdigest()
+
+PRODUCTS = {"prod_mock_coaching": "Coaching programme (MOCK product)", "prod_mock_ai": "MBang AI access (MOCK product)"}
+def payment_webhook(body: bytes, signature: str):
+    """Stripe-shaped MOCK webhook. Only accepts events signed with the local mock secret (never a real Stripe key/endpoint)."""
+    if not signature or not hmac.compare_digest(sign(body), signature): raise PermissionError("bad signature")
+    ev = json.loads(body); typ = ev.get("type"); obj = (ev.get("data") or {}).get("object") or {}
+    email = (obj.get("customer_email") or obj.get("email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
+    if not email: raise ValueError("event has no customer email")
+    db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
+    if db.q("SELECT id FROM payment_events WHERE event_id=?", (ev.get("id"),), one=True): return {"duplicate": True}
+    res = {}
+    if typ == "checkout.session.completed":
+        u = db.q("SELECT * FROM users WHERE username=?", (email,), one=True)
+        if u: res = {"member": email, "already": True}
+        else:
+            sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,demo,profile) VALUES(?,?,?,?,date('now'),'onboarding',?,1,?)",
+                       (name, email, obj.get("niche", ""), "", "", json.dumps({"source": "mock payment"})))
+            code = secrets.token_urlsafe(9)
+            auth.create_user(email, "student", name, pw=code, student_id=sid, demo=True)
+            from .runtime import launch
+            from .agents import onboarding
+            launch(onboarding.run, {"student_id": sid, "name": name, "email": email, "niche": obj.get("niche", ""), "goal": "", "demo": 1})
+            from . import db as _d
+            _d.enqueue(None, "members", "welcome", "email (draft)", email, "Your access", f"Hi {name.split()[0]},\n\nYou're in. Sign in at the app with this email and your one-time code: {code}\n\n{owner_name()}",
+                       {"invite": True, "prospect_facing": False}, True)
+            res = {"member": email, "student_id": sid, "onboarding": "started", "welcome": "drafted (not sent)"}
+    elif typ in ("customer.subscription.deleted", "charge.refunded"):
+        u = db.q("SELECT id FROM users WHERE username=?", (email,), one=True)
+        if u:
+            db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],)); db.x("UPDATE users SET role='student', pw='disabled$x' WHERE id=?", (u["id"],))
+            db.x("UPDATE students SET stage='cancelled' WHERE email=?", (email,)); res = {"member": email, "access": "revoked"}
+        else: res = {"member": email, "unknown": True}
+    else: res = {"ignored": typ}
+    db.x("INSERT INTO payment_events(event_id,type,email,product,amount,created,result) VALUES(?,?,?,?,?,?,?)",
+         (ev.get("id"), typ, email, obj.get("product"), obj.get("amount_total"), time.time(), json.dumps(res)))
+    db.audit("payments_mock", f"payment_{typ}", f"member:{email}", json.dumps(res)[:200]); return res
+
+def simulate_payment(email, name, typ="checkout.session.completed", product="prod_mock_coaching"):
+    body = json.dumps({"id": "evt_mock_" + secrets.token_hex(6), "type": typ, "livemode": False,
+                       "data": {"object": {"customer_email": email, "customer_name": name, "product": product, "amount_total": 300000}}}).encode()
+    return payment_webhook(body, sign(body))
+
+def members():
+    db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
+    rows = db.q("SELECT u.username, u.display, u.role, u.student_id, u.pw LIKE 'disabled$%' AS revoked, s.stage, s.joined FROM users u LEFT JOIN students s ON s.id=u.student_id WHERE u.role='student' ORDER BY u.id DESC LIMIT 500")
+    ev = db.q("SELECT * FROM payment_events ORDER BY id DESC LIMIT 50")
+    return {"members": rows, "payments": ev, "mode": "MOCK payments only (no Stripe/Whop account connected): needs credentials + approval",
+            "invites_csv_note": "CSV invite: POST rows to /api/owner/members/invite; each becomes a drafted invite (not sent)."}
+
+def invite(rows, by):
+    out = []
+    for r in rows[:500]:
+        email = (r.get("email") or "").strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email): out.append({"email": email, "error": "bad email"}); continue
+        code = secrets.token_urlsafe(6).upper()
+        db.enqueue(None, "members", "invite", "email (draft)", email, "Invitation", f"Hi {(r.get('name') or 'there').split()[0]},\n\nYou've been invited to the programme's AI coach. Your invite code: {code}\n\n{owner_name()}",
+                   {"invite": True, "code_hash": hashlib.sha256(code.encode()).hexdigest(), "prospect_facing": False}, True)
+        out.append({"email": email, "invite": "drafted (not sent)"})
+    db.audit(by, "members_invited", "members", f"{len(out)} rows"); return out
+
+# ---------------- Engagement alerts ----------------
+def engagement_alerts(days_quiet=None):
+    days_quiet = int(days_quiet or settings.get("risk_checkin_days", 10)); now = time.time(); out = []
+    for s in db.q("SELECT id, name, last_checkin, stage FROM students WHERE stage IS NULL OR stage!='cancelled' ORDER BY id LIMIT 3000"):
+        u = db.q("SELECT username FROM users WHERE student_id=?", (s["id"],), one=True)
+        last_app = None
+        if u:
+            r = db.q("SELECT MAX(updated) t FROM threads WHERE username=?", (u["username"],), one=True); last_app = r and r["t"]
+            m = db.q("SELECT MAX(created) t FROM channel_messages WHERE username=? AND direction='in'", (u["username"],), one=True)
+            if m and m["t"]: last_app = max(last_app or 0, m["t"])
+        try: ck_days = (now - time.mktime(time.strptime(s["last_checkin"], "%Y-%m-%d"))) / 86400 if s["last_checkin"] else None
+        except (ValueError, TypeError): ck_days = None
+        ck = db.q("SELECT outreach, calls_booked, calls_shown FROM checkins WHERE student_id=? ORDER BY id DESC LIMIT 1", (s["id"],), one=True)
+        score, why = 0, []
+        if ck_days is None or ck_days > days_quiet: score += 40; why.append("no check-in in %s days" % (int(ck_days) if ck_days else "any"))
+        if last_app is None or (now - last_app) / 86400 > 7: score += 20; why.append("not used the coach in 7+ days")
+        if ck and (ck["outreach"] or 0) < int(settings.get("risk_min_outreach", 50)): score += 25; why.append(f"outreach {ck['outreach']} last week")
+        if ck and ck["calls_booked"] and (ck["calls_shown"] or 0) / ck["calls_booked"] < 0.5: score += 15; why.append("show rate under 50%")
+        if score >= 40: out.append({"student_id": s["id"], "name": s["name"], "risk": min(score, 100), "why": why})
+    out.sort(key=lambda a: -a["risk"])
+    return {"alerts": out[:200], "count": len(out), "combines": "app engagement + business results in one risk score"}
+
+def draft_digest(by):
+    a = engagement_alerts(); top = a["alerts"][:15]
+    body = f"Engagement digest ({a['count']} students flagged)\n\n" + "\n".join(f"- {x['name']}: risk {x['risk']} ({'; '.join(x['why'])})" for x in top)
+    qid = db.enqueue(None, "console", "owner digest", "internal (not sent)", "owner", "Engagement digest", body, {"report": True, "prospect_facing": False}, True)
+    db.audit(by, "digest_drafted", f"queue:{qid}"); return {"queue_id": qid, "count": a["count"]}

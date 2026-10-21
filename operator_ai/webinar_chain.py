@@ -92,6 +92,11 @@ def slide_script(d):
                        ("Live Q&A", "Take questions from the chat; answer the top 3 objections out loud.")])
     add(*SEGMENTS[6], [("Close", f"Recap the promise: {d['result']} in {d['timeframe_days']} days without {d['pain']}."),
                        ("Call to action", "Book your strategy call using the link on screen. Spots on the call calendar are limited by the coach's real capacity.")])
+    vo = d.get("voice_outline")
+    if vo:   # the student's own voice note, mapped to the same segments (each bullet cites its note line)
+        for k, block in enumerate(L):
+            seg = SEGMENTS[k][0]; mine = [x for x in vo.get("slides", []) if x["segment"] == seg]
+            if mine: L[k] = block + "\n  From your voice note:\n" + "\n".join(f"  - {x['title']}: " + " / ".join(f"{b['text']} ({b['cite']})" for b in x["bullets"]) for x in mine)
     body = f"WEBINAR SLIDE SCRIPT: {d['brand']} workshop, {d['date']} {d['time']}\nTotal: {sum(m for _, m in SEGMENTS)} min + 10 min buffer Q&A\n\n" + "\n\n".join(L)
     body += "\n\nOpen question for the programme owner: his own videos favour a 60-90 min transformation with a pitch of an hour or more; the library SOP times the pitch at about 8 min. This script follows the SOP timings."
     cites = [c("sops/mastering_webinars.txt", "This framework is divided into seven main segments", MW), c("sops/mastering_webinars.txt", "Duration: 60–90 minutes total", MW),

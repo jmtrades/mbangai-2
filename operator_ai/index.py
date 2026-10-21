@@ -42,9 +42,12 @@ def tokens(text, expand=False):
 # older course transcripts of the same lessons. Third-party public material (only live when the licence switch is on) ranks
 # below every owner source, so it supplements and never outranks MBang's own method.
 CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "owner_notes": 1.1, "course": 1.0, "sops": 1.0,
-                 "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85}
+                 "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85, "ref_ads_funnels_clips": 0.8,
+                 "ref_webinars_podcast": 0.8, "ref_reading": 0.75}
+PRIORITY = {}   # owner console "content priority" multipliers per corpus (0.5-1.5), loaded from settings.kb_priority (console.set_priority)
 def source_weight(c):
-    w = CORPUS_WEIGHT.get(getattr(c, "corpus", "course"), 1.0)
+    corp = getattr(c, "corpus", "course")
+    w = CORPUS_WEIGHT.get(corp, 1.0) * PRIORITY.get(corp, 1.0)
     if c.kind == "sop" and getattr(c, "corpus", "course") != "kajabi": w *= 1.15   # curated SOP text over noisy transcripts
     return w
 

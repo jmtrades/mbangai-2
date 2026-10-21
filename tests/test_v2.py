@@ -380,6 +380,8 @@ def test_day_one_ads_counts_reset_with_practice_account():
 
 def test_demo_reset_clean_story_is_owner_only_small_and_ai_free(monkeypatch):
     from operator_ai import llm
+    try: import huggingface_hub.utils._http  # noqa: F401  the embedding warm-up thread imports it; its annotations break once httpx.Client is patched
+    except ImportError: pass
     monkeypatch.setattr(llm.config, "DISABLE_LLM", False); monkeypatch.setattr(llm, "_load_key", lambda: "k")
     def boom(*a, **k): raise AssertionError("no HTTP to the AI allowed")
     monkeypatch.setattr(llm.httpx, "post", boom); monkeypatch.setattr(llm.httpx, "Client", boom)

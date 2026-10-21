@@ -47,6 +47,9 @@ def ad_angles_creative(d):
              c("course/rulebook.md", "Split-test until the data decides; simple ads often beat polished ones.", RB),
              c("course/rulebook.md", "Apply the 72-hour rule: if cost per result keeps rising over 72 hours, start the ad-fatigue protocol at once.", RB),
              c("sops/direct_response_ad_creation.txt", "The Basic Ad Flow: Hook → Reasons → CTA", DR)]
+    if d.get("voice_outline"):   # the student's voice note -> Canva-ready deck brief (text only; nothing created in Canva)
+        from . import voice_deck
+        body += "\n\n" + voice_deck.canva_brief(d["voice_outline"], d.get("brand", "the programme"))
     return body, cites, "AI would write 10-20 hook variants in the avatar's own words and pick by the rubric; templates give three angles and leave the filming to the host."
 
 def sales_followup(d):

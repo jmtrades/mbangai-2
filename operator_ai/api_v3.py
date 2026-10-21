@@ -1,0 +1,280 @@
+"""Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
+skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
+import json, threading, time
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
+from .runtime import launch, scrub
+
+router = APIRouter()
+R = auth.require
+auth.ACCESS.update({"chat": set(auth.ROLES), "voice": set(auth.ROLES), "profile": set(auth.ROLES), "workers": set(auth.ROLES),
+                    "channels": {"owner", "coach"}, "connectors": {"owner"}, "console": {"owner"}, "mcp": {"owner"}})
+
+def init():
+    workers.init(); channels.init(); threads.init(); mcp_server.init(); call_review.init(); workers.seed_shared(); console.load_priority()
+def _budget_off():
+    try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    except (TypeError, ValueError): return True
+def _e(fn, *a, **k):
+    try: return fn(*a, **k)
+    except PermissionError as e: raise HTTPException(403, str(e))
+    except (ValueError, KeyError) as e: raise HTTPException(400, str(e))
+
+_sched = {"started": False}
+def start_scheduler(interval=60):
+    """Trigger loop: runs due scheduled workers (output = runs + queue drafts only)."""
+    if _sched["started"]: return
+    _sched["started"] = True
+    def loop():
+        while True:
+            time.sleep(interval)
+            try: workers.tick()
+            except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+    threading.Thread(target=loop, daemon=True).start()
+
+@router.get("/api/v3/status")
+def status(u=Depends(R("chat"))):
+    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on", "owner_display_name": console.owner_name(),
+            "assistant_name": console.personality()["assistant_name"],
+            "go_live": {"telegram": channels.GO_LIVE["telegram"], "voice": channels.GO_LIVE["voice"], "connectors": connectors.GO_LIVE, "payments": "needs credentials + approval"}}
+
+# ---------- chat: projects, threads, uploads ----------
+@router.get("/api/projects")
+def projects(u=Depends(R("chat"))): return threads.projects(u["username"])
+@router.post("/api/projects")
+def new_project(p: dict = Body(...), u=Depends(R("chat"))): return {"name": _e(threads.create_project, u["username"], p.get("name"))}
+@router.get("/api/threads")
+def list_threads(project: str = "", q: str = "", u=Depends(R("chat"))): return threads.list_threads(u, project or None, q)
+@router.post("/api/threads")
+def new_thread(p: dict = Body(default={}), u=Depends(R("chat"))):
+    return {"id": threads.create(u, p.get("title") or "New chat", p.get("project") or "general")}
+@router.get("/api/threads/{tid}")
+def get_thread(tid: int, u=Depends(R("chat"))):
+    t = _e(threads.get, tid, u); return {**t, "messages": threads.messages(tid),
+            "uploads": db.q("SELECT id,name,method,status,words FROM uploads WHERE thread_id=?", (tid,))}
+@router.patch("/api/threads/{tid}")
+def edit_thread(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
+    if "title" in p: _e(threads.rename, tid, u, p["title"])
+    if "project" in p: _e(threads.move, tid, u, p["project"])
+    if p.get("archived"): _e(threads.archive, tid, u)
+    return threads.get(tid, u)
+@router.post("/api/threads/{tid}/share")
+def share_thread(tid: int, u=Depends(R("chat"))): return {"token": _e(threads.share, tid, u), "note": "Read-only link inside this app (signed-in users only). Nothing is published."}
+@router.get("/api/shared/{tok}")
+def shared(tok: str, u=Depends(R("chat"))):
+    t = threads.shared(tok)
+    if not t: raise HTTPException(404)
+    return t
+@router.post("/api/threads/{tid}/messages")
+def post_message(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
+    t = _e(threads.get, tid, u); text = (p.get("text") or "").strip(); ups = [int(x) for x in (p.get("upload_ids") or [])][:5]
+    if not text and not ups: raise HTTPException(400, "Type a message or attach a file")
+    files = [_e(threads.upload_text, i, u) for i in ups]
+    for f in files: db.x("UPDATE uploads SET thread_id=? WHERE id=?", (tid, f["id"]))
+    threads.add_message(tid, "user", text, meta={"uploads": [{"id": f["id"], "name": f["name"], "method": f["method"], "words": f["words"]} for f in files]})
+    threads.auto_title(tid, text or files[0]["name"])
+    q = text or "Review this"
+    if files:   # rules-only: retrieval keys on the question plus the opening of the file ("what I read" is shown on the message)
+        q = (q + "\n\n" + " ".join(" ".join(f["text"].split()[:120]) for f in files))[:2500]
+    hist = [{"role": m["role"], "content": m["text"]} for m in threads.messages(tid)[-8:-1] if m["text"]]
+    rid = launch(_coach_in_thread, q, hist, u["username"], tid)
+    mid = threads.add_message(tid, "assistant", "", run_id=rid, meta={"project": t["project"]})
+    return {"run_id": rid, "message_id": mid, "ai": "off (budget 0): replay or rules-only answer, needs AI budget" if _budget_off() else "on"}
+def _coach_in_thread(q, hist, username, tid, _started=None):
+    from .agents import coach
+    out = coach.run(q, hist, username, _started, no_budget=_budget_off())
+    console.no_answer(out)
+    if out.get("no_answer_message") and out.get("_run_id"):
+        db.x("UPDATE runs SET output=? WHERE id=?", (json.dumps({**out, "answer": (out.get("answer") or "") + "\n\n" + out["no_answer_message"]}, default=str), out["_run_id"]))
+    return out
+@router.post("/api/uploads")
+def upload(p: dict = Body(...), u=Depends(R("chat"))):
+    return _e(threads.upload, u, p.get("name"), p.get("data_b64"), p.get("thread_id"))
+@router.get("/api/uploads/{uid}")
+def upload_get(uid: int, u=Depends(R("chat"))):
+    f = _e(threads.upload_text, uid, u); return {**threads.read_receipt(uid), "text": f["text"][:20000]}
+
+# ---------- business profile + memory ----------
+@router.get("/api/profile")
+def profile(subject: str = "", u=Depends(R("profile"))):
+    s = subject if subject and u["role"] in ("owner", "coach") else u["username"]
+    return {**workers.get_profile(s), "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
+@router.put("/api/profile")
+def put_profile(p: dict = Body(...), u=Depends(R("profile"))):
+    s = p.get("subject") if p.get("subject") and u["role"] in ("owner", "coach") else u["username"]
+    return _e(workers.put_profile, s, p.get("data") or {}, u["username"], bool(p.get("demo")))
+@router.post("/api/profile/demo")
+def demo_profile(u=Depends(R("profile"))): return workers.put_profile(u["username"], workers.DEMO_PROFILE, u["username"], demo=True)
+@router.get("/api/memories")
+def memories(project: str = "", subject: str = "", u=Depends(R("profile"))):
+    s = subject if subject and u["role"] in ("owner", "coach") else u["username"]; return workers.recall(s, project or None)
+@router.post("/api/memories")
+def add_memory(p: dict = Body(...), u=Depends(R("profile"))):
+    workers.remember(u["username"], p.get("project") or "general", [p.get("fact", "")], "manual"); return workers.recall(u["username"], p.get("project") or "general")
+@router.delete("/api/memories/{mid}")
+def del_memory(mid: int, u=Depends(R("profile"))): _e(workers.forget, u["username"], mid); return {"ok": True}
+
+# ---------- skills, workers, triggers ----------
+@router.get("/api/skills")
+def skills(u=Depends(R("workers"))): return workers.catalogue(u["role"])
+@router.get("/api/workers")
+def list_workers(u=Depends(R("workers"))): return workers.list_workers(u)
+@router.post("/api/workers")
+def create_worker(p: dict = Body(...), u=Depends(R("workers"))):
+    return {"id": _e(workers.create_worker, u, p.get("name"), p.get("skill"), p.get("instructions", ""), p.get("corpora"), p.get("trigger", "manual"), p.get("input"), p.get("project"))}
+@router.delete("/api/workers/{wid}")
+def delete_worker(wid: int, u=Depends(R("workers"))): _e(workers.delete_worker, u, wid); return {"ok": True}
+@router.post("/api/workers/{wid}/run")
+def run_worker(wid: int, p: dict = Body(default={}), u=Depends(R("workers"))):
+    inp = dict(p.get("input") or {})
+    if p.get("from_connector"):
+        w = db.q("SELECT skill FROM workers WHERE id=?", (wid,), one=True)
+        if not w: raise HTTPException(404)
+        if u["role"] not in ("owner",): raise HTTPException(403, "Only the owner can read connector data")
+        inp = {**_e(connectors.skill_input, w["skill"]), **inp}
+    return {"run_id": _e(lambda: launch(workers.run_worker, wid, u, inp, p.get("subject")))}
+@router.post("/api/workers/tick")
+def tick(u=Depends(R("console"))): return {"ran": workers.tick()}
+
+# ---------- connectors (read-only fixtures) + MCP tokens ----------
+@router.get("/api/connectors")
+def conn_status(u=Depends(R("connectors"))): return connectors.status()
+@router.get("/api/connectors/{cid}/{what}")
+def conn_read(cid: str, what: str, u=Depends(R("connectors"))):
+    if cid not in connectors.CONNECTORS: raise HTTPException(404)
+    return _e(connectors.read, cid, what)
+@router.get("/api/mcp/tokens")
+def mcp_tokens(u=Depends(R("mcp"))): return {"tokens": mcp_server.tokens(), "endpoint": "/mcp", "tools": [t["name"] for t in mcp_server.TOOLS]}
+@router.post("/api/mcp/tokens")
+def mcp_mint(p: dict = Body(...), u=Depends(R("mcp"))):
+    who = p.get("username") or u["username"]
+    if not db.q("SELECT id FROM users WHERE username=?", (who,), one=True): raise HTTPException(400, "no such user")
+    return {"token": mcp_server.mint(who, p.get("label"), u["username"]), "shown_once": True}
+@router.delete("/api/mcp/tokens/{tid}")
+def mcp_revoke(tid: int, u=Depends(R("mcp"))): mcp_server.revoke(tid, u["username"]); return {"ok": True}
+@router.post("/mcp")
+async def mcp(request: Request):
+    user = mcp_server.user_for(request.headers.get("authorization"))
+    if not user: return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "Unauthorized: Bearer token required"}}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    try: body = await request.json()
+    except Exception: return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}, status_code=400)
+    if isinstance(body, list):
+        out = [r for r in (mcp_server.handle(m, user) for m in body) if r]; return JSONResponse(out) if out else Response(status_code=202)
+    r = mcp_server.handle(body, user)
+    return JSONResponse(r) if r else Response(status_code=202)
+@router.get("/mcp")
+def mcp_get(): return Response(status_code=405, headers={"Allow": "POST"})
+
+# ---------- channels: Telegram (MOCK transport) + voice (MOCK provider) ----------
+@router.post("/api/channels/telegram/link")
+def tg_link(p: dict = Body(default={}), u=Depends(R("chat"))):
+    who = p.get("username") if p.get("username") and u["role"] in ("owner", "coach") else u["username"]
+    return {"code": channels.link_code(who, u["username"]), "how": "Send /start CODE to the bot (valid 24 h).", "go_live": channels.GO_LIVE["telegram"]}
+@router.post("/api/channels/telegram/simulate")
+def tg_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    """In-app simulator: builds a Telegram Update and runs it through the same handler the webhook uses."""
+    upd = {"update_id": int(time.time() * 1000) % 10**9, "message": {"message_id": 1, "date": int(time.time()), "text": p.get("text", ""),
+           "chat": {"id": p.get("chat_id", 1001), "type": p.get("chat_type", "private"), "title": p.get("chat_title")},
+           "from": {"id": p.get("from_id", 5001), "is_bot": False, "first_name": p.get("first_name", "Member")}}}
+    return channels.handle_update(upd)
+@router.post("/api/channels/telegram/webhook/{secret}")
+async def tg_webhook(secret: str, request: Request):
+    if not channels.verify_secret(secret): raise HTTPException(404)
+    return channels.handle_update(await request.json())
+@router.get("/api/channels/telegram/messages")
+def tg_messages(chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None)
+@router.get("/api/channels/status")
+def ch_status(u=Depends(R("chat"))):
+    return {"telegram": {"transport": "mock", "go_live": channels.GO_LIVE["telegram"], "linked": (db.q("SELECT COUNT(*) n FROM channel_links WHERE linked IS NOT NULL", one=True) or {}).get("n", 0)},
+            "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
+@router.post("/api/voice/start")
+def v_start(p: dict = Body(...), u=Depends(R("voice"))): return {"session_id": _e(channels.voice_start, u, bool(p.get("consent"))), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
+@router.post("/api/voice/{sid}/say")
+def v_say(sid: int, p: dict = Body(...), u=Depends(R("voice"))):
+    if not (p.get("text") or "").strip(): raise HTTPException(400, "say something")
+    return _e(channels.voice_say, sid, u, p["text"])
+@router.post("/api/voice/{sid}/end")
+def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u)
+
+# ---------- owner console ----------
+@router.get("/api/owner/personality")
+def get_pers(u=Depends(R("chat"))):
+    p = console.personality()
+    return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
+@router.put("/api/owner/personality")
+def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
+@router.get("/api/owner/kb")
+def kb(u=Depends(R("console"))): return console.kb_overview()
+@router.get("/api/owner/kb/{corpus}")
+def kb_docs(corpus: str, q: str = "", u=Depends(R("console"))): return _e(console.kb_docs, corpus, q)
+@router.post("/api/owner/kb/priority")
+def kb_priority(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_priority, p.get("corpus"), p.get("priority", 1.0), u["username"])
+@router.post("/api/owner/kb/docs")
+def kb_add(p: dict = Body(...), u=Depends(R("console"))): return _e(console.add_owner_doc, p.get("title"), p.get("text"), u["username"])
+@router.get("/api/owner/queries")
+def queries(u=Depends(R("console"))): return console.recent_queries()
+@router.get("/api/owner/members")
+def members(u=Depends(R("console"))): return console.members()
+@router.post("/api/owner/members/invite")
+def invite(p: dict = Body(...), u=Depends(R("console"))): return console.invite(p.get("rows") or [], u["username"])
+@router.post("/api/owner/members/simulate-payment")
+def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
+    return _e(console.simulate_payment, (p.get("email") or "").strip().lower(), p.get("name") or "New member", p.get("type", "checkout.session.completed"))
+@router.post("/api/payments/mock/webhook")
+async def pay_webhook(request: Request):
+    body = await request.body()
+    try: return console.payment_webhook(body, request.headers.get("x-mock-signature", ""))
+    except PermissionError: raise HTTPException(401, "bad signature")
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/owner/alerts")
+def alerts(u=Depends(R("console"))): return console.engagement_alerts()
+@router.post("/api/owner/alerts/digest")
+def digest(u=Depends(R("console"))): return console.draft_digest(u["username"])
+
+# ---------- sales-call review (consent-gated) + voice note -> deck ----------
+from . import call_review, voice_deck
+auth.ACCESS.update({"calls": {"owner", "coach", "closer", "setter"}, "deck": {"owner", "coach", "student"}})
+@router.post("/api/calls/consent")
+def call_consent(p: dict = Body(...), u=Depends(R("calls"))):
+    return {"consent_id": _e(call_review.record_consent, p.get("call_ref"), p.get("parties"), u["username"], p.get("note", ""))}
+@router.get("/api/calls/consent/{cid}")
+def call_consent_get(cid: int, u=Depends(R("calls"))):
+    c = call_review.consent(cid)
+    if not c: raise HTTPException(404)
+    return c
+@router.post("/api/calls/consent/{cid}/withdraw")
+def call_withdraw(cid: int, u=Depends(R("calls"))): return _e(call_review.withdraw, cid, u["username"])
+@router.post("/api/calls/review")
+def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
+    try:
+        return call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
+                                  audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=bool(p.get("demo", True)))
+    except call_review.ConsentError as e: raise HTTPException(412, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/calls")
+def calls(u=Depends(R("calls"))):
+    rows = db.q("SELECT id, call_ref, rep, source, overall, leak, created, consent_id, transcript IS NULL AS transcript_deleted FROM calls ORDER BY id DESC LIMIT 200")
+    return {"calls": rows, "trends": call_review.rep_trends(), "drills": call_review.list_drills()}
+@router.get("/api/calls/{cid}")
+def call_get(cid: int, u=Depends(R("calls"))):
+    r = db.q("SELECT * FROM calls WHERE id=?", (cid,), one=True)
+    if not r: raise HTTPException(404)
+    r["result"] = json.loads(r["result"] or "{}"); r["consent"] = call_review.consent(r["consent_id"]); return r
+@router.post("/api/calls/drills/{did}/done")
+def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["username"]); return {"ok": True}
+
+@router.post("/api/deck/from-voice-note")
+def deck(p: dict = Body(...), u=Depends(R("deck"))):
+    text, times = p.get("transcript") or "", None
+    if p.get("audio_b64"):
+        import base64
+        text = _e(call_review.transcribe_audio, base64.b64decode(p["audio_b64"]), p.get("audio_name") or "note.m4a")
+    o = _e(voice_deck.build, text, p.get("title") or "Voice note", times)
+    db.audit(u["username"], "deck_outline_built", "voice_deck", f"{len(o['slides'])} slides")
+    return {**o, "canva_brief": voice_deck.canva_brief(o, console.personality()["assistant_name"] if u["role"] == "owner" else "your brand")}
+@router.post("/api/deck/to-webinar-chain")
+def deck_chain(p: dict = Body(...), u=Depends(R("chain"))):
+    from . import webinar_chain
+    if not (p.get("outline") or {}).get("slides"): raise HTTPException(400, "build the outline first")
+    return {"run_id": launch(webinar_chain.run, {"voice_outline": p["outline"]}, by=u["username"]), "note": "Webinar chain run (DEMO student) with your voice-note outline in the slide script and the Canva brief. Drafts only."}

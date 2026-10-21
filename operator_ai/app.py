@@ -29,6 +29,8 @@ def _start():
     if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
     index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
     jobs.start(int(settings.get("llm_concurrency", 12)))
+    from . import api_v3
+    api_v3.init(); api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
     def warm():
         try:
             from . import embeddings
@@ -37,6 +39,8 @@ def _start():
             STATE["embeddings"] = f"unavailable ({type(e).__name__}); BM25-only"
     threading.Thread(target=warm, daemon=True).start()
 
+from . import api_v3 as _v3
+app.include_router(_v3.router)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
@@ -314,6 +318,9 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
+    if r["agent"] == "telegram" and r["status"] == "approved":
+        from . import channels
+        r["delivery"] = channels.deliver_mock(r); return r
     r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
     return r
 @app.get("/api/actions")
