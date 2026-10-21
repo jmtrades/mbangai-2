@@ -148,8 +148,9 @@ def _upload_date(info):
 def videos_in(root):
     """{video_id: {"info": dict, "captions": [(path, lang)]}} for an extracted tar."""
     root = Path(root); out = {}
-    caps = [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".vtt", ".srt")]
+    caps = [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in (".vtt", ".srt") and not p.name.startswith("._")]
     for ij in root.rglob("*.info.json"):
+        if ij.name.startswith("._") or "__MACOSX" in ij.parts: continue
         try: info = json.loads(ij.read_text(encoding="utf-8", errors="ignore"))
         except ValueError: continue
         vid = info.get("id")
@@ -179,12 +180,19 @@ def stable(p, wait=None):
     except OSError: return False
     return (a.st_size, a.st_mtime) == (b.st_size, b.st_mtime) and a.st_size > 0
 
+def wanted(m):
+    """Regular caption/JSON members only. Mac tars carry AppleDouble '._name' companions (resource forks: binary, even when named
+    .vtt or .info.json) and __MACOSX/ folders: never extracted. LIBARCHIVE.xattr.* pax headers are read by tarfile and ignored."""
+    parts = m.name.replace("\\", "/").split("/")
+    if not m.isfile() or m.size > MAX_MEMBER or any(x.startswith("._") or x == "__MACOSX" for x in parts): return False
+    return m.name.lower().endswith((".vtt", ".srt", ".info.json"))
+
 def extract(tar_path, dest):
     """Regular .vtt/.srt/.json members only, data filter (no links, absolute paths or '..'). Raises on a bad or partial tar."""
     tmp = Path(tempfile.mkdtemp(prefix="ytm_", dir=dest.parent))
     try:
         with tarfile.open(tar_path, "r:*") as tf:
-            members = [m for m in tf.getmembers() if m.isfile() and m.size <= MAX_MEMBER and m.name.lower().endswith((".vtt", ".srt", ".json"))]
+            members = [m for m in tf.getmembers() if wanted(m)]
             n_ok = 0
             for m in members:
                 try: tf.extract(m, tmp, filter="data"); n_ok += 1
@@ -209,7 +217,7 @@ def guard(lines):
         keep.append((t, txt))
     return keep, dropped
 
-def build_doc(vid, entry, tar_sha):
+def build_doc(vid, entry, tar_sha, prior=None):
     info = entry["info"]; cid = corpus_for(info)
     if not cid: return None, "unknown_channel"
     meta = kb_sources.CORPORA[cid]; short = is_short(info)
@@ -220,7 +228,13 @@ def build_doc(vid, entry, tar_sha):
                provenance=provenance.UNCONFIRMED, tar=tar_sha[:12], ingested=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                note="captions pulled on Junior's Mac (approved 21 Oct); copyright reserved, licence_pending")
     cap = pick_caption(entry["captions"], info)
-    if not cap: return (cid, dict(rec, status="no_english_captions", words=0)), None
+    prev = (prior or {}).get(f"ytm-{vid}")
+    if not cap:
+        if prev and prev.get("status") == "ok": return None, "kept_previous"          # a later tar lost the file: keep what we have
+        if prev and prev.get("status") == "no_english_captions": return None, "unchanged"
+        return (cid, dict(rec, status="no_english_captions", words=0)), None
+    csha = hashlib.sha256(cap["text"].encode()).hexdigest()[:16]
+    if prev and prev.get("caption_sha") == csha and prev.get("status") in ("ok", "too_short"): return None, "unchanged"   # cumulative tars
     cs, d1 = guard(dedupe_rolling(cues(cap["text"])))     # cue level first, so one bad phrase doesn't take its neighbours with it
     lines, d2 = guard(pack(cs)); dropped = d1 + d2         # then the packed lines (phrases split across cues)
     words = sum(len(t.split()) for _, t in lines)
@@ -268,15 +282,17 @@ def process_tar(p, sha):
     dest = lane_dir() / "extract" / sha[:12]; dest.parent.mkdir(parents=True, exist_ok=True)
     nfiles = extract(p, dest)
     vids = videos_in(dest); by_corpus, counts = {}, {}
+    prior = {m["id"]: m for c in set(CHANNELS.values()) for m in kb_sources.read_manifest(c) if str(m.get("id", "")).startswith("ytm-")}
     for vid, e in vids.items():
         throttle.wait()
-        res, err = build_doc(vid, e, sha)
+        res, err = build_doc(vid, e, sha, prior)
         if err: counts[err] = counts.get(err, 0) + 1; continue
         cid, rec = res; by_corpus.setdefault(cid, []).append(rec)
         k = f"{cid}:{rec['status']}"; counts[k] = counts.get(k, 0) + 1
     for cid, recs in by_corpus.items(): upsert(cid, recs)
     n_sup = supersede(by_corpus)
-    return dict(files=nfiles, videos=len(vids), superseded=n_sup, **counts)
+    shutil.rmtree(dest, ignore_errors=True)       # docs are written; cumulative tars make the extract redundant (disk)
+    return dict(files=nfiles, videos=len(vids), superseded=n_sup, changed=sum(len(v) for v in by_corpus.values()), **counts)
 
 def run(once_wait=None, after_each=None):
     """One pass over the drop folder. after_each(sha, result) runs after every tar (the CLI promotes a snapshot there).
@@ -299,13 +315,15 @@ def run(once_wait=None, after_each=None):
         st["tars"][sha] = dict(status="done", at=time.strftime("%Y-%m-%dT%H:%M:%S%z"), promoted=False, result=r); st["seen"][fp] = sha
         _save(state_path(), st); results.append((sha, r))
         log(f"tar {sha[:12]}: {json.dumps(r, sort_keys=True)}")
-        if after_each: after_each(sha, r)
+        if after_each and r.get("changed", 1): after_each(sha, r)
+        elif not r.get("changed", 1): mark_promoted(sha)                 # nothing new in this tar: no snapshot needed
     return results
 
 def pending_promote():
     return [s for s, v in _load(state_path(), {"tars": {}})["tars"].items() if not v.get("promoted")]
 
-def mark_promoted():
+def mark_promoted(sha=None):
     st = _load(state_path(), {"tars": {}})
-    for v in st["tars"].values(): v["promoted"] = True
+    for k, v in st["tars"].items():
+        if sha is None or k == sha: v["promoted"] = True
     _save(state_path(), st)

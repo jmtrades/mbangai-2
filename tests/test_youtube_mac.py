@@ -154,3 +154,40 @@ def test_lane_never_contacts_youtube_and_cron_is_throttled():
         assert banned not in src
     sh = (root / "scripts" / "kb_youtube_mac_cron.sh").read_text()
     assert "flock -n" in sh and "throttle.sh" in sh and "wait_resources" in sh and "_nice" in sh
+
+def test_mac_tar_appledouble_and_xattr_headers_and_cumulative(lane):
+    """Mac-built tars: '._*' AppleDouble companions (binary, even when named .vtt/.info.json), __MACOSX/, and LIBARCHIVE.xattr pax
+    headers. Only real caption/JSON members are extracted; a later cumulative tar with the same captions changes nothing."""
+    Y, drop, kb = lane
+    apple = b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X        " + b"\x00" * 64
+    files = fixture_files()
+    p = drop / "yt_mac.tar"
+    with tarfile.open(p, "w", format=tarfile.PAX_FORMAT) as tf:
+        for name, data in files.items():
+            b = data.encode() if isinstance(data, str) else json.dumps(data).encode()
+            ti = tarfile.TarInfo(name); ti.size = len(b); ti.pax_headers = {"LIBARCHIVE.xattr.com.apple.provenance": "AQIA"}
+            tf.addfile(ti, io.BytesIO(b))
+            d, _, base = name.rpartition("/")
+            for junk in (f"{d}/._{base}", f"__MACOSX/{d}/._{base}"):
+                ti = tarfile.TarInfo(junk); ti.size = len(apple); tf.addfile(ti, io.BytesIO(apple))
+        ti = tarfile.TarInfo("flad/notes.txt"); ti.size = 3; tf.addfile(ti, io.BytesIO(b"abc"))     # not a caption: not extracted
+    old = time.time() - 3600; os.utime(p, (old, old))
+    extracted = []
+    real_extract = tarfile.TarFile.extract
+    def spy(self, member, *a, **k):
+        extracted.append(member.name if hasattr(member, "name") else member); return real_extract(self, member, *a, **k)
+    tarfile.TarFile.extract = spy
+    try: res = Y.run(once_wait=0)
+    finally: tarfile.TarFile.extract = real_extract
+    assert len(res) == 1 and res[0][1]["videos"] == 4
+    assert extracted and not any("/._" in n or n.startswith("._") or "__MACOSX" in n or n.endswith(".txt") for n in extracted)
+    m = {r["id"]: r for r in kb_sources.read_manifest("ref_webinars")}
+    assert m[f"ytm-{FLAD_ID}"]["status"] == "ok" and m[f"ytm-{FLAD_ID}"]["caption_lang"] == "en"    # one language per video
+    assert not (kb / "youtube_mac" / "extract" / res[0][0][:12]).exists()                             # extract removed after ingest
+    # cumulative: next tar holds the same captions plus nothing new -> nothing rewritten, no promote needed
+    before = (kb / "ref_webinars" / "manifest.jsonl").read_text()
+    make_tar(drop / "yt_mac_2.tar.gz", files)
+    promoted = []
+    res2 = Y.run(once_wait=0, after_each=lambda s, r: promoted.append(s))
+    assert res2[0][1]["changed"] == 0 and res2[0][1]["unchanged"] == 3 and promoted == []
+    assert (kb / "ref_webinars" / "manifest.jsonl").read_text() == before
