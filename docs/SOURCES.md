@@ -182,3 +182,29 @@ The YouTube catalogue comes from the public channel tabs and RSS in a plain head
 - One to Many: no free chapter is posted by the author or publisher; the PDF copies online are pirated
 
 jasonfladlien.com is a single-page app with no sitemap and no articles beyond the book page.
+
+## YouTube captions from Junior's Mac (lane added 21 Oct 17:40 UK)
+Junior approved pulling the captions on his own Mac. This box still never contacts YouTube.
+
+**How the files arrive:** a routine copies tarballs into `/workspace/refs/youtube_mac/` (read-only to us) at 19:30, 21:30 and 23:30 UK on 21 and 22 Oct. Each tarball holds .vtt/.srt captions plus yt-dlp `.info.json` files for @JeremyHaynesTraining, @TheHaynesFeed and @JasonFladlien.
+
+**Lane:** `operator_ai/youtube_mac.py`, `scripts/kb_youtube_mac.py`, and the cron job `scripts/kb_youtube_mac_cron.sh`.
+- **Schedule:** cron runs every 10 minutes (`# operator-ai youtube mac ingest`) with a lock, nice 15, ionice idle and 2 threads, and skips a tick while free memory is under 2 GB. Log: `data/logs/kb_youtube_mac.log` (counts and short hashes only).
+- **Pick-up:**
+  - A tar is taken only once its size and mtime are stable across two checks 20 s apart and it is at least 20 s old.
+  - It is keyed on its sha256, so re-runs are idempotent.
+  - A tar that is partial, still growing or fails to extract is not recorded, so the next tick retries it.
+  - Only regular .vtt/.srt/.json members are extracted, with unsafe paths skipped, into `data/kb/youtube_mac/extract/<sha12>/`.
+- **Parsing:**
+  - Timing and styling tags are stripped, and the rolling auto-caption repeats are removed.
+  - Manual English is preferred over auto-generated.
+  - Text is packed into about 45-word lines with a start-time sidecar, so citations show title + mm:ss.
+- **Docs and labels:**
+  - Each video becomes one doc, `ytm-<video id>`, in its channel's corpus (ref_ads_funnels, ref_ads_funnels_clips, ref_webinars).
+  - Each carries licence_pending, source_unconfirmed, author by channel and the watch URL, plus upload date, duration and Short/live flags.
+  - Shorts are tagged and weighted ×0.6 at retrieval.
+  - A later tar replaces a video's row instead of duplicating it.
+- **Dedupe:** when a video's captions land, the older YouTube-derived text for that id is listed in `data/kb/superseded.json` and left out of the next snapshot. That covers the pre-block caption doc and, for Fladlien, the podcast-audio transcript with a matching title. Haynes' blog write-ups are a separate source and are kept.
+- **Guardrails:** caption phrases, then packed lines, that trip the content guardrails (drugs, evasion, stereotyping, slurs, Base44) are dropped before storage. The index build filters chunks again.
+- **Promotion:** a new KB snapshot is promoted after each tar under the shared KB lock, and `data/kb/youtube_catalog/summary.json` is refreshed (per channel: total, with captions, still missing).
+- **Tests:** `tests/test_youtube_mac.py` (synthetic tar).

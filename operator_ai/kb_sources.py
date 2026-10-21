@@ -86,6 +86,11 @@ def read_manifest(cid):
 
 def active_path(): return Path(config.KB_DIR) / "ACTIVE.json"
 
+def superseded():
+    """{corpus: {id: reason}}: docs replaced by a better copy of the same video (written by operator_ai/youtube_mac.py)."""
+    try: return json.loads((Path(config.KB_DIR) / "superseded.json").read_text())
+    except (OSError, ValueError): return {}
+
 _ACTIVE_OVERRIDE = None   # set by scripts/kb_build.py to pre-build a snapshot before it is promoted
 def active_ids():
     """The promoted snapshot ({corpus: {id: pinned file}} or legacy {corpus: [ids]}). Ingestion only writes files + manifests; nothing reaches the live app until
@@ -123,7 +128,7 @@ def list_documents(third_party=None, include_owner_only=False):
                              visibility=m.get("visibility", "all"),
                              # third-party material is never his; owner material is unconfirmed unless he has claimed it (provenance.py)
                              provenance=provenance.UNCONFIRMED if third or m.get("provenance") == provenance.UNCONFIRMED else provenance.for_doc(m.get("title", ""), str(p)),
-                             **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type") if m.get(k)}))
+                             **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type", "short") if m.get(k)}))
     return docs
 
 # ---------- transcript cleaning (YouTube auto-subtitles, WebVTT) ----------
@@ -168,3 +173,6 @@ def times_for(path):
     except (OSError, ValueError): return None
 
 def fmt_ts(sec): sec = int(sec); return f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+def fmt_mmss(sec):
+    """mm:ss under an hour, h:mm:ss above (YouTube-style citation for video captions)."""
+    sec = int(sec); return f"{sec // 60:02d}:{sec % 60:02d}" if sec < 3600 else fmt_ts(sec)

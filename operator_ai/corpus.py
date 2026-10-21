@@ -18,6 +18,7 @@ class Chunk:
     corpus: str = "course"; source: str = "course"; author: str = "programme owner"; url: str = ""
     licence_status: str = "owner"; method_label: str = "Programme method"; method_internal: str = "Programme (course + SOPs)"
     provenance: str = ""   # mbang_confirmed | source_unconfirmed (operator_ai/provenance.py); "" on older pickles -> computed
+    short: bool = False    # YouTube Short (lower retrieval weight, index.source_weight)
 
 def _titles():
     try:
@@ -52,7 +53,7 @@ def list_documents(include_kb=True, third_party=None, include_owner_only=False):
     from . import content_policy   # excluded sources never enter the KB (operator_ai/content_policy.py)
     return [d for d in docs if not content_policy.is_excluded(d.get("doc_id", ""), d.get("path", ""), d.get("url", ""))]
 
-META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal", "provenance")
+META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal", "provenance", "short")
 def _owner_meta(corpus, source, path):
     """The programme's own course material: licence_status=owner (Junior's paid access; SOPs/INDEX.md say 'not for resale')."""
     signed = Path(path).name in SIGNED_BY_OWNER

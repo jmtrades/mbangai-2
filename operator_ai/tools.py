@@ -31,7 +31,9 @@ def _ts(c):
     from . import kb_sources
     if c.path not in _TIMES: _TIMES[c.path] = kb_sources.times_for(c.path)
     t = _TIMES[c.path]
-    return {"at": kb_sources.fmt_ts(t[c.line_start - 1])} if t and 0 < c.line_start <= len(t) else {}
+    if not (t and 0 < c.line_start <= len(t)): return {}
+    fmt = kb_sources.fmt_mmss if ":ytm-" in getattr(c, "doc_id", "") else kb_sources.fmt_ts   # Mac YouTube captions: title + mm:ss
+    return {"at": fmt(t[c.line_start - 1])}
 
 def _method(c):
     """Student-safe method label. Owner material: 'Programme method' only when MBang has confirmed it as his own; otherwise the
