@@ -128,12 +128,20 @@ def check_item(meta, subject, body):
     if meta.get("opener"):
         g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
         return {**g, "flags": g["flags"] + g2["flags"], "blocked": g["blocked"] or g2["blocked"]}
-    return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")))
+    return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")))
 
-def check(text, prospect=False, opener=False, report=False):
+def check(text, prospect=False, opener=False, report=False, client_asset=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
-    prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks."""
+    prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks.
+    client_asset=True (Junior, 21 Oct 10:59): an asset the system builds for a student's OWN business (VSL, webinar script,
+    registration/sales page, the funnel's own show-up/replay emails) follows the programme SOP, so stating the offer price is
+    allowed: the pricing/fee group is skipped. Claims, guarantees, income claims, banned names and style still block.
+    Prospect outreach (cold DMs, openers, follow-ups to prospects) always keeps the no-price rule and the money rule:
+    prospect/opener wins over client_asset."""
     f = scan(text)
+    pricing_exempt = client_asset and not (prospect or opener)
+    if pricing_exempt:
+        f = [x for x in f if x["group"] != "pricing"]
     if prospect or opener:
         f = f + money_flags(text)
     if opener:
@@ -141,7 +149,7 @@ def check(text, prospect=False, opener=False, report=False):
     if report:
         f = f + report_flags(text)
     f = sorted(f, key=lambda x: x["at"])
-    return {"blocked": bool(f), "flags": f, "prospect_facing": bool(prospect or opener), "opener": bool(opener)}
+    return {"blocked": bool(f), "flags": f, "prospect_facing": bool(prospect or opener), "opener": bool(opener), "client_asset": bool(pricing_exempt)}
 
 # Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
 RESULT_PLACEHOLDER = "[insert a real, verifiable result]"

@@ -62,7 +62,7 @@ Junior's bar (21 Oct): be dramatically better than the competitor. The competito
 
 | MBang wants | Today (README status) | Gap |
 |---|---|---|
-| Trained on all his trainings + webinars | 100 lessons + 33 SOPs indexed; Kajabi ingest built (28/101 videos + 25 breakdowns by 11:00, auto-ingested every 10 min); his YouTube 53/55 ingested | Kajabi transcription is still running (Grok Bot); his live webinar recordings aren't in the library |
+| Trained on all his trainings + webinars | 100 lessons + 33 SOPs indexed; Kajabi ingest built (35/101 videos + 33 breakdowns by 11:10, auto-ingested every 10 min); his YouTube 53/55 ingested | Kajabi transcription is still running (Grok Bot); his live webinar recordings aren't in the library |
 | Every Fladlien book, everything on webinars | 37 public Fladlien videos ingested but switched off; no books | Licence decision + purchase decision (Junior) |
 | Trains students on his behalf | Coach answers with citations; Onboarding builds 30/60/90 plans | No curriculum progression, quizzes or "next lesson" tracking per student |
 | Answers questions | Working (eval: hit@10 0.978, citation precision ~0.64-0.73, provisional) | Fresh paid eval needed after the KB grows (xAI spend: Junior) |
@@ -84,10 +84,10 @@ Effort is focused build days for one builder agent, plus Junior's review. "Built
 
 | # | Capability | Status | What exists / what's missing | Effort |
 |---|---|---|---|---|
-| 1a | Webinar: offer | partial | Fulfilment money model + Sales scoring; no offer builder | 1 d |
-| 1b | Webinar: title / hook | partial | Fulfilment ad hooks; no webinar title generator with rubric | 0.5 d |
-| 1c | Webinar: full slide script | to build | Run-of-show only | 2 d |
-| 1d | Webinar: registration + thank-you pages | to build | Rules in SOPs (two-page mobile reg, confirmation video); no page output | 1.5 d |
+| 1a | Webinar: offer | **built (template, M4)** | Offer builder from the USP formula + price + for/not-for; AI variants inactive | AI: budget |
+| 1b | Webinar: title / hook | **built (template, M4)** | 3 hook patterns + workshop title, rubric-checked | AI: budget |
+| 1c | Webinar: full slide script | **partial (M4)** | 7 segments + timings + slide talking points; teaching content is a skeleton without AI or student input | AI pass: budget |
+| 1d | Webinar: registration + thank-you pages | **built (M4, static preview)** | Static HTML previews, rubric-checked; not published anywhere | publishing connector: later, approval-only |
 | 1e | Webinar: reminder sequence | built | Webinar Ops show-up sequences (queued for approval) | 0.5 d polish |
 | 1f | Webinar: replay + follow-up | built | Webinar Ops replay sequence + hand-off to sales | 0.5 d polish |
 | 2a | Ads: angles + copy | built | Fulfilment hooks + Reviewer audit; Ads Ops build | 0.5 d |
@@ -146,7 +146,7 @@ Detail on the new layers:
 | M1 | Kajabi complete | All 101 videos transcribed (Grok Bot) and auto-ingested; spot-check 10 citations | ~0.5 d mine; transcription time is the long pole | Grok Bot pipeline |
 | M2 | Diagnostic engine | Row 8 + tests (pure maths) | **done 21 Oct** (`operator_ai/diagnostic.py`, `/api/diagnostic`, Diagnostic tab) | n/a |
 | M3 | Self-critique pass | Row 9 with caps + `needs_human` state | **done 21 Oct, rules-only** (`operator_ai/critique.py`, `/api/critique`, Self-Critique tab); AI rewrites need a budget | xAI spend to switch rewrites on: Junior OK |
-| M4 | Webinar engine chain | Rows 1a-1f + 3a-3c + 7 for one DEMO student | 6-7 d | M3 |
+| M4 | Webinar engine chain | Rows 1a-1f + 3a-3c + 7 for one DEMO student | **done 21 Oct, template-only (zero AI)**: `operator_ai/webinar_chain.py`, `POST /api/chain/webinar`, Webinar Chain tab; AI slots inactive | M3 |
 | M5 | Coaching mode + synthesis | Rows 10 + 6 (profile/content rubrics from Kajabi SOPs; play cards; owner-only source view) | 5 d | M1 |
 | M6 | UI rebuild (first 4 screens) | §8 order 1-4 on 21st.dev components | 4-5 d | n/a (can run in parallel) |
 | M7 | Eval + QA | Fresh answer eval on the new KB + chain QA + name-leak sweep | 1-2 d | paid eval: Junior OK |
@@ -205,12 +205,30 @@ At 2 free retrievals a day, the first four screens need about 8-10 component pul
 - Rubrics: DM opener, follow-up, cold video pitch script, VSL script, show-up sequence, generic.
   - Rules come from his **signed** SOPs first: the Show Rate guide's selfish-follow-up list (L350-354), "earn the call with value first" (L357) and the micro-yes before a link (L436); Cold Video Pitch (opening on their business L125, one strategy L134, CPR L150, objections L173, call CTA L205); Mastering VSLs (all 9 steps L22-92, no fake value stack L54).
   - Also used: the If This Then That show-up steps and the course rulebook. House rules are labelled "house rule".
-- Guardrails: the existing queue guardrails block (pricing/fee words, claims, $ rule with the "$50k-$100k a month" range for prospect-facing kinds), plus banned names (Haynes, Fladlien, Devin, Jeremy AI, MBang).
+- Guardrails: the existing queue guardrails block claims, guarantees, income claims and banned names (Haynes, Fladlien, Devin, Jeremy AI, MBang) everywhere. Pricing/fee words and the $ rule (only "$50k-$100k a month") block in **prospect outreach** only; client assets (VSL, webinar script, pages, the funnel's own show-up/replay emails) may state the offer price (Junior, 21 Oct 10:59).
 - Pass means no blocking flag and a score of at least 80.
 - Rewrite loop: cap 2 (hard; settings can only lower it), with a token budget (`critique_token_budget`, default 0). With budget 0 the slot is inactive, so a failing draft returns `needs_human` and writes an audit entry (`critique_needs_human`) listing the failing rules. Tests cover the cap, the budget stop and a successful rewrite using a fake rewriter (no AI).
-- Conflict found while building: his signed VSL SOP says "state the price upfront" (L52), but our guardrail bans pricing words in anything we produce. The guardrail wins; the rule is shown as a 0-point advisory for a human to decide per client funnel.
+- Conflict found while building: his signed VSL SOP says "state the price upfront" (L52), but our guardrail banned pricing words everywhere. **Resolved by Junior (21 Oct 10:59):** the pricing guardrail now applies to prospect outreach only, and "states the offer price upfront" is a real scored rule (8 points) for VSL scripts and the webinar-chain client assets.
 
 **What still needs AI spend (Junior's OK):** the AI-written prescription (one call per diagnosis), self-critique rewrites (up to 2 per draft, within the budget), and a judged eval of both. Everything else above runs with zero AI.
+
+## 9b. Built 21 Oct: webinar chain (M4), zero AI
+
+For one DEMO student ("Maya Okafor (DEMO)", fictional), `POST /api/chain/webinar` (owner, coach; "Webinar Chain" tab) runs six steps in order. Each step's output feeds the next, and its queue item records `depends_on`.
+
+| Step | Built from (owner material, quotes resolved to file + line) | Self-critique rubric | What an AI pass would add (slot inactive, budget 0) |
+|---|---|---|---|
+| 1 Offer + hook | Kajabi learnings USP formula + five parts; rulebook unique mechanism, "workshop not webinar", booked call; VSL SOP price upfront | `offer_hook` | Test 10-20 hook angles in the avatar's own words; templates give 3 fixed patterns |
+| 2 Webinar slide script | Mastering Webinars SOP: 7 segments, 60-90 min, timing table; rulebook: open on the outcome, vulnerable story early, live-attendance bonus; VSL SOP: no fake value stack, state the price | `webinar_script` | **Needed for real quality**: the teaching segment is a skeleton (3 pillars, one example each). Real teaching, stories and objection answers must come from the student or an AI pass over their material |
+| 3 Registration page | Mastering Webinars SOP: transformation up front, authority + proof + simple form, 30-50% opt-in; rulebook: registration video sells showing up; If This Then That SOP: collect the phone number | `registration_page` | Headline variants in the avatar's language; the registration-video script in the host's voice |
+| 4 Thank-you page | Confirmation Page SOP; Mastering Webinars SOP: survey, host video, calendar prompt; rulebook: community group, reply READY, what happens next | `thank_you_page` | Pick pre-watch videos from the student's real channel |
+| 5 Show-up email/SMS | Rulebook: registration email at once, email + SMS, reply READY, video/static retargeting; If This Then That SOP: text reminders; signed Show Rate guide: selfie videos | `show_up_sequence` | Segment reminders by survey answers and live data |
+| 6 Replay + follow-up | Mastering Webinars SOP: email within 1-2 h, 24 h story/FAQ, 48-72 h; rulebook: registrants to retargeting, non-buyers to a nurture sequence; signed Show Rate guide: earn the call with value first | `replay_followup` | Write the FAQ email from the real live Q&A transcript |
+
+- **Every step** records its method tag ("Programme method" for students; the real sources live in `meta.method_internal` for the owner), resolved rule citations, and 4 passages retrieved live from the owner corpus. It runs through the self-critique (rewrite slots inactive, token budget 0) and becomes a draft in the approval queue: `agent=webinar_chain`, `[DEMO]` subject, `meta.client_asset=True`, `preview_only`. A failing step is queued with "(needs human review)", and a guardrail hit is held as `blocked_guardrail`. Nothing is published or sent; approving only marks the item approved.
+- **Pages**: static HTML previews only (`GET /api/chain/preview/<run>_<page>.html`, owner/coach). They have no scripts, no submitting form, no external assets, a `default-src 'none'` CSP and a "PREVIEW ONLY · DEMO" banner.
+- **Honest limit**: the self-critique checks structure against his rules, and the templates are written to those same rules, so 6/6 passing proves conformance, not persuasion. The content is generic DEMO copy. Quality that would convince MBang needs the student's real story, proof and teaching, or an AI pass (budget needed).
+- **21st.dev**: not used. Within the free 2-downloads-a-day limit, a React component can't be used in the current single-file UI without the React rebuild (§8), so the current UI stays.
 
 ## 10. Open questions for MBang
 
@@ -225,7 +243,7 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
 | Follow-up subject line | "following up" (Cold Video Pitch SOP) | Show Rate SOP bans "following up" as selfish | Self-critique fails "following up" (Show Rate wins) |
 | Buying followers | "Buy some followers" (1-1) | Not covered | Never recommended (platform-ToS risk) without his explicit sign-off; the course rulebook already drops it |
 | Anchoring | Anchor on numbers "even if you never done them" | Messaging Mastery: big claims attract low-quality buyers | Not taught (income-claim risk); guardrails block invented results |
-| Price in VSLs | n/a | Mastering VSLs: state the price upfront | Our no-pricing-words guardrail wins; shown as an advisory (§9) |
+| Price in VSLs | n/a | Mastering VSLs: state the price upfront | Resolved by Junior 21 Oct: client assets state the price; prospect outreach never does |
 | Link in first message, client-result numbers | Cold Video Pitch DM templates | n/a | Not used (no link in a first message; no results we can't prove) |
 
 **Gaps to ask him for**
@@ -248,4 +266,4 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
 5. 21st paid plan, or a 2-components-a-day pace.
 6. YouTube blocked the box at 10:14 (bot check). Haynes' YouTube is not ingested. Retry later, or skip it.
 7. `owner_pending`: 5 MBang YouTube breakdowns + 4 transcripts from a third-party transcript site are held. The same 5 videos are already live through YouTube's own captions (yt-dlp, fetched before the block), so holding these loses no content.
-8. The 1-1 call notes (`1to1_call_2026-10-20.md`) are **held, not live**. The handoff says not to make Junior's private coaching call student-facing, which conflicts with "1-1 items go live as owner". Junior decides.
+8. The 1-1 call notes (`1to1_call_2026-10-20.md`): **decided by Junior 21 Oct 10:59** — live with `visibility=owner_only`. They are never in the shared index, student/coach retrieval, citations or `/api/source`; only the owner endpoint `GET /api/owner/notes` reads them (tested).

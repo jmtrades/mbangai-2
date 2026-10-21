@@ -24,12 +24,12 @@ def _titles():
     except Exception:
         return {}
 
-def list_documents(include_kb=True, third_party=None):
+def list_documents(include_kb=True, third_party=None, include_owner_only=False):
     """Course transcripts + SOPs + course PDFs (owner), then the extended KB corpora that are switched on.
     third_party=None follows config.KB_THIRD_PARTY_PUBLIC (OFF by default)."""
     docs = []
     titles = _titles()
-    kb_docs = kb_sources.list_documents(third_party) if include_kb else []
+    kb_docs = kb_sources.list_documents(third_party, include_owner_only=include_owner_only) if include_kb else []
     superseded = {d["wistia_id"] for d in kb_docs if d.get("wistia_id")}   # newer Kajabi transcript replaces the old course one
     if config.TRANSCRIPTS_DIR.exists():
         for p in sorted(config.TRANSCRIPTS_DIR.glob("*.txt")):  # excludes *.bak and *.rejected

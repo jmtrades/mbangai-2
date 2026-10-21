@@ -58,7 +58,7 @@ operator_ai/
   llm.py         xAI client, retry, redaction, friendly fallback reasons
   runtime.py     agent runtime: every run = visible plan + tool-call steps (input/output/ms) + result, persisted live to SQLite; white-label name scrub
   tools.py       search, evidence formatting, citation verification (invented refs are stripped), extractive fallback
-  guardrails.py  blocks pricing/fee wording, guarantees/unsourced results, weak outreach phrases (from research/haynes_pitch_style.md), named-person/impersonation, unfilled placeholders
+  guardrails.py  blocks pricing/fee wording in prospect outreach (client assets such as VSLs/webinar pages may state the offer price, see docs/ARCHITECTURE.md), guarantees/unsourced results, weak outreach phrases (from research/haynes_pitch_style.md), named-person/impersonation, unfilled placeholders
   db.py          SQLite: runs, approval queue, audit log, students, check-ins, leads, clients. enqueue() runs guardrails; approval NEVER sends
   rubrics.py     review rubrics (ad, VSL, funnel page, DM script, Loom pitch, sales call), each rule tied to SOP files
   seed.py        fictional DEMO students/leads/clients (every name tagged "(DEMO)", example.invalid emails)

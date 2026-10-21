@@ -80,6 +80,22 @@ def kb_status(u=Depends(R("settings"))):
         st[cid].update(method_internal=meta["method_internal"], author=meta["author"], source=meta["source"])
     return {"third_party_public_enabled": config.KB_THIRD_PARTY_PUBLIC, "corpora": st,
             "note": "public_unlicensed = public material NOT licensed for a paid product; off until Junior confirms commercial use"}
+@app.get("/api/owner/notes")
+def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
+    """Owner-only: search the visibility=owner_only docs (the private 1-1 call notes). They are never in the shared index, so
+    students, coaches, setters and closers can't retrieve, cite or open them; only this owner endpoint reads them."""
+    from . import kb_sources
+    docs = [d for d in kb_sources.list_documents(include_owner_only=True) if d.get("visibility") == kb_sources.OWNER_ONLY]
+    qt = set(index.tokens(q)) if q else set()
+    hits = []
+    for d in docs:
+        for c in corpus.chunk_document(d):
+            sc = len(qt & set(index.tokens(c.text))) if qt else 0
+            hits.append((sc, c))
+    hits.sort(key=lambda x: -x[0])
+    db.audit(u["username"], "owner_notes_read", "owner_only", q[:100])
+    return {"visibility": "owner_only", "docs": [d["title"] for d in docs],
+            "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]}
 @app.get("/api/source")
 def source(path: str, start: int = 1, end: int = 0):
     allowed = {d["path"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
@@ -152,6 +168,20 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
     return _with_paths(out)
+# ---- M4 webinar chain: DEMO student, templates from the owner's material, drafts to the queue, static previews only ----
+@app.post("/api/chain/webinar")
+def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
+    from . import webinar_chain
+    st = {k: v for k, v in (p.get("student") or {}).items() if k in webinar_chain.DEMO_STUDENT and k not in ("demo", "label")}
+    return {"run_id": launch(webinar_chain.run, {**st, "demo": True}, by=u["username"])}   # DEMO only in this milestone
+@app.get("/api/chain/preview/{name}")
+def chain_preview(name: str, u=Depends(R("chain"))):
+    import re as _re
+    from . import webinar_chain
+    if not _re.fullmatch(r"\d+_(registration_page|thank_you_page)\.html", name): raise HTTPException(404, "no such preview")
+    f = webinar_chain.preview_dir() / name
+    if not f.exists(): raise HTTPException(404, "no such preview")
+    return HTMLResponse(f.read_text(), headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:", "X-Robots-Tag": "noindex"})
 @app.post("/api/ads/run")
 def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
 @app.get("/api/ads/account")

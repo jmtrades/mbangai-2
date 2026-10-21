@@ -71,14 +71,18 @@ def active_ids():
     try: return norm(json.loads(active_path().read_text()))
     except (OSError, ValueError): return {}
 
-def list_documents(third_party=None):
-    """Promoted KB documents that are switched on. Each dict matches corpus.list_documents() plus the metadata fields."""
+OWNER_ONLY = "owner_only"
+def list_documents(third_party=None, include_owner_only=False):
+    """Promoted KB documents that are switched on. Each dict matches corpus.list_documents() plus the metadata fields.
+    visibility=owner_only docs (e.g. the private 1-1 call notes) are NEVER returned here unless include_owner_only=True, which only
+    the owner-only endpoint uses. So they are never in the student/coach index, retrieval, citations or /api/source."""
     docs = []; act = active_ids()
     for cid, meta in CORPORA.items():
         if not enabled(meta["licence_status"], third_party): continue
         n = 0
         for m in read_manifest(cid):
             if m.get("status") != "ok" or m["id"] not in act.get(cid, {}): continue
+            if m.get("visibility") == OWNER_ONLY and not include_owner_only: continue
             # pinned file: a promoted snapshot never changes under a running app, even when incremental ingest rewrites a doc
             p = Path(config.KB_DIR) / cid / (act[cid][m["id"]] or m["file"])
             if not p.exists(): continue
@@ -92,6 +96,7 @@ def list_documents(third_party=None):
                              corpus=cid, source=meta["source"], author=meta["author"], url=m.get("url", ""),
                              licence_status=meta["licence_status"], method_internal=meta["method_internal"],
                              method_label=meta["method_label"], internal_title=m.get("title", ""),
+                             visibility=m.get("visibility", "all"),
                              **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type") if m.get(k)}))
     return docs
 

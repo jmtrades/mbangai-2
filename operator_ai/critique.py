@@ -67,7 +67,7 @@ RUBRICS = {
    ("cta_call", "Ends with a clear call to a short call", 10, _has(r"\bcall\b|\bzoom\b|\bchat\b"),
     cite("sops/cold_video_pitch.txt", 205, "hop on a zoom call together this week", CVP), "Close with one clear ask for a short call."),
  ] + COMMON},
- "vsl_script": {"label": "VSL script (for a client funnel)", "prospect": False, "rules": [
+ "vsl_script": {"label": "VSL script (for a client funnel)", "prospect": False, "client_asset": True, "rules": [
    ("hook", "1 Hook: what you can help them with, up front", 10, lambda t: bool(re.search(r"\b(help|you)\b", t[:400], re.I)),
     cite("sops/mastering_vsls.txt", 22, "Hook Them Immediately: What You Can Help Them With", VSL), "Open with the outcome you help them get."),
    ("credibility", "2 Credibility", 8, _has(r"\b(i|we)(?:'ve| have)? (?:helped|worked|built|run|spent|been)\b|years|credib"),
@@ -86,15 +86,15 @@ RUBRICS = {
     cite("sops/mastering_vsls.txt", 82, "Provide Authentic Testimonials: Show Proof", VSL), "Add real, permission-based testimonials; never invent them."),
    ("recap", "9 Restate the value / last doubts", 6, lambda t: bool(re.search(r"recap|remember|so if|to sum up|again|last thing", t[-800:], re.I)),
     cite("sops/mastering_vsls.txt", 92, "Reiterate the Value: Address Any Remaining Skepticism", VSL), "Close by restating the value."),
-   # Conflict: his signed VSL SOP says state the price upfront; our guardrail bans pricing words in anything we produce.
-   # The guardrail wins (it blocks); this stays visible as a 0-point advisory so a human can decide per client funnel.
-   ("price_upfront", "Advisory: his VSL SOP says state the price upfront (conflicts with our no-pricing-words guardrail; a human decides)", 0, _has(r"\$\s?\d|price|investment|costs?\b"),
+   # Junior 21 Oct 10:59: client assets follow his SOP, so price upfront is a real scored rule (the pricing guardrail only
+   # applies to prospect outreach). Fake value stacks are still a fail below; claims/guarantees still block.
+   ("price_upfront", "States the offer price upfront", 8, _has(r"\$\s?\d|price|investment|costs?\b"),
     cite("sops/mastering_vsls.txt", 52, "State the Price Upfront", VSL), "State the price plainly."),
    ("no_fake_stack", "No inflated 'worth $X, today only $Y' value stack", 6,
     lambda t: not re.search(r"(?:worth|valued at|value of)\s+(?:over\s+)?\$[\d,]+[^.\n]{0,80}(?:today|only|just|now)\s+\$[\d,]+", t, re.I),
     cite("sops/mastering_vsls.txt", 54, "Don't make up fake high prices just to slash them", VSL), "Drop the made-up anchor price."),
  ] + COMMON},
- "show_up_sequence": {"label": "Show-up / reminder sequence", "prospect": False, "rules": [
+ "show_up_sequence": {"label": "Show-up / reminder sequence", "prospect": False, "client_asset": True, "rules": [
    ("sms", "Text (SMS) reminders, not email only", 20, _has(r"\bsms\b|\btext\b|whatsapp"),
     cite("sops/if_this_then_that.txt", 106, "Be sure to leverage text based reminders as well", "If This Then That SOP"), "Add text reminders (collect the phone number)."),
    ("video", "A personal video from the closer/host right after booking", 20, _has(r"\bvideo\b|loom|selfie"),
@@ -118,8 +118,8 @@ def detect(text):
     if re.search(r"follow(?:ing)?[- ]up|last message|still interested|checking in", t): return "follow_up"
     return "dm_opener" if len(t.split()) <= 120 else "generic"
 
-def guard_failures(text, prospect):
-    g = guardrails.check(text, prospect=prospect)
+def guard_failures(text, prospect, client_asset=False):
+    g = guardrails.check(text, prospect=prospect, client_asset=client_asset)
     out = [{"key": "guardrail", "label": f"Guardrail: {f['rule']}", "match": f["match"], "group": f["group"], "blocking": True,
             "source": {"title": "existing approval-queue guardrails (house rules)"}} for f in g["flags"]]
     for m in BANNED.finditer(text):
@@ -133,8 +133,8 @@ def score(text, kind="auto", pass_bar=PASS_BAR):
     results, got, total = [], 0, 0
     for key, label, w, test, src, fix in rb["rules"]:
         ok = bool(test(text)); total += w; got += w if ok else 0
-        results.append({"key": key, "label": label, "weight": w, "pass": ok, "source": src, **({} if ok else {"fix": fix})})
-    blocks = guard_failures(text, rb["prospect"])
+        results.append({"key": key, "label": label, "weight": w, "pass": ok, "source": (resolve(src) or src) if src.get("file") else src, **({} if ok else {"fix": fix})})
+    blocks = guard_failures(text, rb["prospect"], rb.get("client_asset", False))
     sc = round(100 * got / total) if total else 100
     passed = not blocks and sc >= pass_bar
     return {"kind": kind, "label": rb["label"], "score": sc, "pass_bar": pass_bar, "passed": passed, "blocking": blocks,
@@ -159,3 +159,75 @@ def run(text, kind="auto", rewriter=None, max_rewrites=MAX_REWRITES, token_budge
     return {**s, "text": text, "status": "pass" if s["passed"] else "needs_human",
             "rewrites": {"cap": cap, "used": len(history) - 1, "active": active, "token_budget": budget, "tokens_spent": spent,
                          "stopped": stop if not s["passed"] else None, "history": history}}
+
+# ---------- M4 webinar-chain asset rubrics (client assets: the student's own funnel; pricing allowed, claims still block) ----------
+MW = "Mastering Webinars SOP (library)"; RB = "Programme rulebook (course)"; LRN = "Kajabi learnings (programme notes)"; CP = "Confirmation Page SOP (library)"
+RUBRICS.update({
+ "offer_hook": {"label": "Offer + hook", "prospect": False, "client_asset": True, "rules": [
+   ("usp", "One-sentence promise: who, result, without what pain, using which mechanism, by when", 25,
+    _has(r"\bhelp\b[^.\n]{3,80}\bwithout\b[^.\n]{3,80}\b(?:using|with)\b[^.\n]{3,80}\b(?:in|within)\s+\d+\s+(?:days|weeks|months)"),
+    cite("refs/mbang_kajabi/learnings.md", 193, "We help [Avatar] get [Result] without [Pain] using [Mechanism] in [Timeframe]", LRN), "Rewrite the promise in the one-sentence formula."),
+   ("mechanism", "Named mechanism with its delivery steps", 20, _has(r"\b(?:method|system|blueprint|framework)\b"),
+    cite("course/rulebook.md", 14, "Build a unique mechanism: name the core result, break down the delivery process, then give it a name (system, method, blueprint).", RB),
+    "Name the mechanism and list its steps."),
+   ("not_for", "Says who it is not for", 15, _has(r"not for\b"), cite("refs/mbang_kajabi/learnings.md", 193, "Not for beginners", LRN), "Add who it's not for."),
+   ("workshop", "Event framed as a workshop/masterclass/training, not 'webinar'", 15, lambda t: bool(re.search(r"workshop|masterclass|training", t, re.I)),
+    cite("course/rulebook.md", 0, "call it a workshop or masterclass rather than a webinar", RB), "Call it a workshop or masterclass in the title."),
+   ("booked_call", "High-ticket offer sold on a booked call, not on-webinar checkout", 15, _has(r"book(?:ed)? (?:a )?call|strategy call|application"),
+    cite("course/rulebook.md", 0, "Send high-ticket webinar buyers to a booked call, not an on-webinar checkout.", RB), "Route buyers to a booked call."),
+   ("price", "Offer price stated plainly", 10, _has(r"\$\s?\d"), cite("sops/mastering_vsls.txt", 52, "State the Price Upfront", VSL), "State the price."),
+ ] + COMMON},
+ "webinar_script": {"label": "Webinar slide script", "prospect": False, "client_asset": True, "rules": [
+   ("segments", "All 7 segments: authority, big opportunity, personal authority/proof, core teaching, offer, objections/Q&A, close", 25,
+    lambda t: all(re.search(p, t, re.I) for p in (r"authority", r"opportunit", r"proof|story", r"teach|framework|pillar", r"offer", r"objection|q&a", r"close|call to action|next step")),
+    cite("sops/mastering_webinars.txt", 94, "This framework is divided into seven main segments", MW), "Add the missing segment."),
+   ("length", "Runs 60-90 minutes in total", 10, lambda t: 60 <= sum(int(m) for m in re.findall(r"\((\d+) min\)", t)) <= 90,
+    cite("sops/mastering_webinars.txt", 91, "Duration: 60–90 minutes total", MW), "Re-time the segments to 60-90 minutes."),
+   ("open_outcome", "Opens by framing the outcome and why to stay", 15, lambda t: bool(re.search(r"by the end|stay (?:until|to) the end|you'll (?:leave|walk away)", t[:2500], re.I)),
+    cite("course/rulebook.md", 0, "Open the webinar by framing the specific outcome attendees will get and why they should stay.", RB), "Say up front what they'll leave with."),
+   ("story", "Vulnerable personal story early", 10, lambda t: bool(re.search(r"\bstory\b", t[:5000], re.I)),
+    cite("course/rulebook.md", 0, "Use a vulnerable personal story early in the webinar to build rapport.", RB), "Add the host's honest story in the first 15 minutes."),
+   ("booked_call", "CTA is a booked call", 15, _has(r"book (?:a|your) (?:call|strategy call)"),
+    cite("course/rulebook.md", 0, "Send high-ticket webinar buyers to a booked call, not an on-webinar checkout.", RB), "Make the CTA a booked call."),
+   ("price", "Offer price stated", 10, _has(r"\$\s?\d"), cite("sops/mastering_vsls.txt", 52, "State the Price Upfront", VSL), "State the price in the offer segment."),
+   ("proof_real", "Proof slots are real (no invented results)", 15, lambda t: not re.search(r"\b\d+\s?% (?:increase|more)\b", t, re.I),
+    cite("sops/mastering_vsls.txt", 83, "Include real testimonials that are believable and relatable", VSL), "Use only real, permission-based results."),
+ ] + COMMON},
+ "registration_page": {"label": "Registration page", "prospect": False, "client_asset": True, "rules": [
+   ("headline", "Headline says who it's for and the outcome", 20, _has(r"\bfor\b[^.\n]{3,80}\b(?:how|lose|get|build|grow|book)\b|\bhow\b[^.\n]{3,80}\bwithout\b"),
+    cite("sops/mastering_webinars.txt", 74, "they should immediately know what transformation", MW), "Lead with who it's for and the outcome."),
+   ("when", "Says when (date/time)", 10, _has(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\d{1,2}(?:am|pm)\b"), cite("sops/mastering_webinars.txt", 77, "Highlight a timeline or countdown", MW), "Add the date and time."),
+   ("authority", "Host authority and social proof on the page", 20, _has(r"\babout (?:your host|the host)|\bhost\b"), cite("sops/mastering_webinars.txt", 78, "authority on display, social proof, and a simple form", MW), "Add a short host bio and real proof."),
+   ("simple_form", "Simple form: 3 fields or fewer", 20, lambda t: len(re.findall(r"^\s*(?:field|-\s*field):", t, re.I | re.M)) <= 3, cite("sops/mastering_webinars.txt", 78, "a simple form", MW), "Cut the form to name, email, phone."),
+   ("show_up_video", "Short registration video that sells showing up", 15, _has(r"registration video|video:"), cite("course/rulebook.md", 0, "A registration-page VSL should sell showing up, with credibility in the opening seconds", RB), "Add a 60-90 s video that sells turning up."),
+   ("one_cta", "One call to action", 15, lambda t: len(set(re.findall(r"button:\s*(.+)", t, re.I))) <= 1, cite("sops/mastering_webinars.txt", 78, "a simple form", MW), "Keep one button."),
+ ] + COMMON},
+ "thank_you_page": {"label": "Thank-you / confirmation page", "prospect": False, "client_asset": True, "rules": [
+   ("confirm", "Confirms they're registered", 10, _has(r"you're registered|you are registered|you're in"), cite("sops/confirmation_page.txt", 0, "Acknowledge the Action", CP), "Confirm the registration first."),
+   ("video", "Host video: what to expect", 20, _has(r"video"), cite("sops/mastering_webinars.txt", 0, "Add a Personalized Video for Instant Authority", MW), "Add a 1-2 minute host video."),
+   ("calendar", "Add-to-calendar / save the link", 15, _has(r"calendar"), cite("sops/mastering_webinars.txt", 0, "always include a direct prompt to mark their calendar", MW), "Add the calendar prompt."),
+   ("survey", "Short survey (biggest challenge)", 15, _has(r"challenge"), cite("sops/mastering_webinars.txt", 0, "Including a quick survey on your confirmation page is a game-changer", MW), "Add a one-question survey."),
+   ("community", "Join the community group", 15, _has(r"whatsapp|telegram|group"), cite("course/rulebook.md", 0, "After registration, move people into a community group (Telegram/WhatsApp).", RB), "Invite them into the group."),
+   ("confirm_reply", "Ask them to reply to confirm", 10, _has(r"\breply\b"), cite("course/rulebook.md", 0, "Ask registrants to reply with a keyword (e.g. 'READY') to confirm they'll attend.", RB), "Ask for a READY reply."),
+   ("bonus", "Bonus for attending live / pre-watch content", 15, _has(r"bonus|watch (?:this|these)|playlist"), cite("course/rulebook.md", 0, "Offer a lead magnet or bonus (e.g. a case-study breakdown) for attending the webinar.", RB), "Offer a bonus for attending live."),
+ ] + COMMON},
+ "replay_followup": {"label": "Replay + follow-up sequence", "prospect": False, "client_asset": True, "rules": [
+   ("fast_replay", "Replay email within 1-2 hours with summary + CTA", 25, _has(r"within (?:an|1|one|2) hours?|1-2 hours|right after"), cite("sops/mastering_webinars.txt", 0, "Send within an hour or two of webinar.", MW), "Send the replay within 1-2 hours."),
+   ("story_faq", "24h email: success story or FAQ", 15, _has(r"24 hours|next day"), cite("sops/mastering_webinars.txt", 0, "Email #2 (24 hours later): Overcome inertia; highlight success story or FAQ.", MW), "Add the 24-hour story/FAQ email."),
+   ("honest_deadline", "48-72h email: real deadline only", 15, _has(r"48|72"), cite("sops/mastering_webinars.txt", 0, "Email #3 (48–72 hours later)", MW), "Add an honest deadline email."),
+   ("not_selfish", "No selfish follow-ups", 20, lambda t: not any(re.search(p, t, re.I) for p in SELFISH), SELFISH_CITE, "Make each follow-up useful."),
+   ("non_buyers", "Non-buyers move to a nurture sequence", 15, _has(r"non-buyers|didn't book|did not book|nurture"), cite("course/rulebook.md", 0, "Put non-buyers and non-bookers into an email sequence instead of letting them go cold.", RB), "Add the non-buyer nurture hand-off."),
+   ("booked_call", "CTA is a booked call", 10, _has(r"book (?:a|your) (?:call|strategy call)"), cite("course/rulebook.md", 0, "Send high-ticket webinar buyers to a booked call, not an on-webinar checkout.", RB), "Point the CTA at a booked call."),
+ ] + COMMON},
+})
+
+def resolve(c):
+    """Fill in the line number (line 0 = find it) for a citation; returns None if the quote is not in the file."""
+    from .diagnostic import _src
+    p = _src(c["file"])
+    try: lines = p.read_text(errors="ignore").splitlines()
+    except OSError: return None
+    if c.get("line") and 0 < c["line"] <= len(lines) and c["quote"] in lines[c["line"] - 1]: return c
+    for i, l in enumerate(lines, 1):
+        if c["quote"] in l: return {**c, "line": i}
+    return None

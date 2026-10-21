@@ -17,11 +17,13 @@ def _all_cites():
 
 def test_every_benchmark_and_rule_quote_is_verbatim_on_its_line():
     for c in _all_cites():
-        assert c["quote"] in _line(c), (c["file"], c["line"], c["quote"])
+        if not D._src(c["file"]).exists(): pytest.skip(f"source not on this box: {c['file']}")
+        r = K.resolve(c)                       # line 0 = "find it": the quote must be in the file verbatim
+        assert r and c["quote"] in _line(r), (c["file"], c["line"], c["quote"])
 
 def test_benchmarks_only_from_owner_material_and_missing_ones_say_so():
     for c in _all_cites():
-        assert c["file"].split("/")[0] in ("sops", "course"), c   # his SOP library / course, never third-party corpora
+        assert c["file"].split("/")[0] in ("sops", "course") or c["file"].startswith("refs/mbang_kajabi/"), c   # his SOP library / course / Kajabi notes, never third-party corpora
     a = D.analyse({"outbound": {"channel": "cold", "sent": 100, "opened": 60, "quality_conversation": 30, "link_sent": 25, "booked": 20, "showed": 15, "closed": 4},
                    "webinar": {"registrations": 300, "attendees": 60, "sales": 3}})
     st = {s["key"]: s for s in a["stages"]}
@@ -104,8 +106,14 @@ def test_vsl_rubric_uses_signed_sop():
     vsl = ("If you run a coaching offer, I can help you fill your calendar. We've helped 40 coaches. Most people miss the bigger opportunity here. "
            "Here's how the offer works: you'll get a done-with-you webinar build. You might be thinking you need a big list; you don't. "
            "This is for coaches already selling; it's not for beginners. Here's what a student said about results. "
-           "So if this sounds like you, click below to book a call.")
+           "The price is $3,000, paid upfront or over three months. So if this sounds like you, click below to book a call.")
     r = K.score(vsl, "vsl_script"); assert r["passed"], [f["label"] for f in r["failing"]]
+    # Junior 21 Oct: price upfront is a real scored rule for client assets, and the price doesn't trip the pricing guardrail there
+    assert {x["key"]: x for x in r["rules"]}["price_upfront"]["weight"] > 0 and {x["key"]: x for x in r["rules"]}["price_upfront"]["pass"]
+    no_price = K.score(vsl.replace(" The price is $3,000, paid upfront or over three months.", ""), "vsl_script")
+    assert "price_upfront" in {f["key"] for f in no_price["failing"]}
+    # ...but the same price line in prospect outreach is still blocked
+    assert K.score("Saw your page. The price is $3,000 for the programme, want the details?", "dm_opener")["blocking"]
     stack = K.score(vsl + " It's worth $20,000 but today only $997.", "vsl_script")
     assert "no_fake_stack" in {f["key"] for f in stack["failing"]}
     assert all(r_[4].get("title", "").endswith("(signed)") for r_ in K.RUBRICS["vsl_script"]["rules"] if r_[4].get("file"))
@@ -133,10 +141,10 @@ def test_mbang_all_pending_never_live(tmp_path, monkeypatch):
     monkeypatch.setenv("OPERATOR_MBANG_ALL_DIR", str(src)); monkeypatch.setenv("OPERATOR_RULEBOOK", str(rb))
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
     import kb_ingest_mbang_all as M; importlib.reload(M)
-    s = M.run(); assert s["live_docs"] == 2 and s["held_docs"] == 2
-    assert M.run()["unchanged"] == 4 and M.run()["new"] == 0                 # idempotent
+    s = M.run(); assert s["live_docs"] == 3 and s["held_docs"] == 2
+    assert M.run()["unchanged"] == 5 and M.run()["new"] == 0                 # idempotent
     notes = {r["id"]: r for r in kb_sources.read_manifest("owner_notes")}
-    assert notes["skip-1to1_call_2026-10-20"]["status"] == "held_private_call"
+    assert notes["owner-1to1-call-2026-10-20"]["visibility"] == "owner_only" and notes["owner-1to1-call-2026-10-20"]["status"] == "ok"
     digest = (kb / "owner_notes" / notes["signed-sops-digest"]["file"]).read_text()
     assert "Junior" not in digest and "selfie video" in digest
     rbt = (kb / "owner_notes" / notes["course-rulebook"]["file"]).read_text()
@@ -148,3 +156,6 @@ def test_mbang_all_pending_never_live(tmp_path, monkeypatch):
     monkeypatch.setattr(kb_sources, "_ACTIVE_OVERRIDE", snap)
     live = kb_sources.list_documents(third_party=True)
     assert {d["corpus"] for d in live} == {"owner_notes"} and all(d["licence_status"] == "owner" for d in live)
+    assert all(d["visibility"] != "owner_only" for d in live) and len(live) == 2          # 1-1 notes never in the shared list
+    own = kb_sources.list_documents(include_owner_only=True)
+    assert any(d["visibility"] == "owner_only" for d in own)
