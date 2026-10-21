@@ -420,6 +420,70 @@ A second workspace, **Live (owner)**, sits beside the fictional **Demo workspace
 | Email channel | mock inbound; **sending is under a full stop** | Mail provider admin: inbound route or IMAP read; a sending domain only if the stop is lifted |
 | Minis / embed / public webhooks | local preview | Hosting account + DNS registrar login, and approval to publish |
 
+### 12.4 Real-owner status after the demo split (21 Oct, 21:50 UK)
+**Demo split.** The pitch demo now has its own database (`data/demo.db`). The real owner works in `data/operator.db`.
+- Nothing is seeded into the real database at startup, and the old demo rows were removed. A backup was taken first: `data/backups/operator_pre_split_20261021_211626.db`.
+- Sign-in opens on the owner login. "Pitch demo" is a collapsed link under it, and the sidebar switcher from §12.3 is gone.
+- The real owner never sees demo pre-fill or demo badges, because `<Demo>` renders nothing for a real owner.
+- Recent queries and the approval queue show real (non-demo) rows only.
+
+**Audit.** `scripts/live_audit.py` signs in as the real owner and checks 75 GET routes: every parameter-free GET in the OpenAPI spec, plus 3 calls. Result: **0 demo markers**.
+- Codes other than 200 are expected:
+  - 409 "needs login" for Meta campaigns and the GHL pipeline.
+  - 400/422 where a query parameter is required.
+- `tests/test_demo_split.py` fails if any owner endpoint shows a demo marker.
+
+**Logins.** Every row marked NEEDS_LOGIN has the full wiring in place:
+- a settings field, under Settings → Connections (`operator_ai/connections.py`);
+- encrypted storage (`data/secrets/`, file mode 600, never returned or printed);
+- a read-only connection test that runs once a key is saved;
+- an empty state that names the exact login.
+
+Only the key itself is missing.
+
+| # | Feature | Final status | Evidence |
+|---|---|---|---|
+| 1 | Chat in the creator's voice | NEEDS_AI_BUDGET | Rules-only cited extracts; `ai_token_budget=0` |
+| 2 | Files, screenshots, links | REAL_OK | `/api/uploads`, test_parity_v3 |
+| 3 | Threads and history | REAL_OK | Chat, test_parity_v3 |
+| 4 | Projects and memory | REAL_OK | `/api/memories` |
+| 5 | Business profile | REAL_OK | `/api/profile/from-sources` fills it from the offer/bio file and the Skool log; still editable. Test: test_demo_split::profile_and_prefill |
+| 6 | Skills library | REAL_OK | Skill forms pre-filled from Live (`/api/prefill/{kind}`) |
+| 7 | Workers | REAL_OK | Workers run on real input or say "needs <login>". Test: test_demo_split::owner_actions (lead_rescue) |
+| 8 | Triggers | REAL_OK | Schedule plus the new `on_live_change` trigger (fingerprint of the Live files, at most once per 10 min). Test: test_demo_split::live_change_trigger |
+| 9 | Bottleneck diagnosis | REAL_OK | Real outreach funnel, §12.3 |
+| 10 | Ad, VSL and webinar diagnosis | REAL_OK (VSL/webinar) · NEEDS_LOGIN (ads: Meta Business Manager admin) | Webinar ops takes a real attendee CSV (anonymous ids). Ad creative returns 409 "needs Meta" |
+| 11 | Sales-call analysis | REAL_OK | Consent → transcript → score → drills runs end to end (test_demo_split::call_pipeline). Only a real consented recording is missing |
+| 12 | Lead Rescue Desk | REAL_OK | Real tracker, anonymous ids (GHL adds calendar data once connected) |
+| 13 | Execution chain | REAL_OK | Chain built from the owner's own offer; host comes from the configurable owner name; no price |
+| 14 | Web voice | NEEDS_LOGIN | Speech provider console login (Deepgram or ElevenLabs) |
+| 15 | Phone and SMS | NEEDS_LOGIN | Twilio console login (a number costs money and needs Junior's OK) |
+| 16 | Telegram | NEEDS_LOGIN | Any Telegram account, to talk to @BotFather |
+| 17 | Slack | NEEDS_LOGIN | Slack workspace admin login |
+| 18 | Email channel | NEEDS_LOGIN | Mail provider admin (IMAP read). Sending stays under the full stop |
+| 19 | MCP server | REAL_OK | test_mcp (read-only; no Live data exposed) |
+| 20 | Meta Ads | NEEDS_LOGIN | Meta Business Manager admin login. Mock ads removed from the real DB |
+| 21 | GoHighLevel | NEEDS_LOGIN | GHL agency or sub-account admin login |
+| 22 | App marketplace | REAL_OK | `/api/integrations` mapped to the Connections vault |
+| 23 | General sandbox | NEEDS_AI_BUDGET | Deck and outline built locally; free-form generation needs a model |
+| 24 | KB admin | REAL_OK | Owner console → Knowledge base |
+| 25 | Source sync | NEEDS_LOGIN (Drive: the Google account that owns the folder) | YouTube is live through the Mac caption lane; the box never contacts YouTube |
+| 26 | Personality | NEEDS_AI_BUDGET | Limits are enforced; style needs a model |
+| 27 | Branding and embed | NEEDS_LOGIN | Hosting account plus DNS registrar login |
+| 28 | Access and roles | REAL_OK | test_auth |
+| 29 | Members and payments | NEEDS_LOGIN | Stripe owner or admin login. The webhook verifies `stripe-signature` against the stored secret; simulated payments are blocked in real mode |
+| 30 | Recent queries | REAL_OK | Real users only |
+| 31 | Engagement alerts | REAL_OK | Built from the Skool log and the tracker (`/api/alerts`) |
+| 32 | Onboarding | REAL_OK | New Skool members (`/api/live/onboarding`) |
+| 33 | Lead-magnet minis | NEEDS_LOGIN | Hosting account plus DNS registrar login |
+| 34 | Auto-translation | NEEDS_AI_BUDGET | — |
+| 35 | Brief builder | REAL_OK | Briefs pre-filled from Live files; free-text briefs are marked "needs AI budget" |
+| 36 | Approvals | REAL_OK | Real queue only (`COALESCE(demo,0)=0`) |
+| 37 | Accountability | REAL_OK | Skool log plus the weekly outreach numbers against editable targets (`/api/live/accountability`) |
+| 38 | Mobile (PWA) | REAL_OK | `web/public/` |
+
+**Totals:** 23 REAL_OK, 11 NEEDS_LOGIN (plus the ads part of row 10), 4 NEEDS_AI_BUDGET. Nothing is left partial or demo-only.
+
 ## 13. Kajabi library final summary (ingested 21 Oct, 15:45 UK)
 
 Source: `/workspace/refs/mbang_kajabi/reports/FINAL_SUMMARY.md` (read-only; all 101 videos, the 29-doc SOP library and the 1-1). Indexed in the KB as `owner_notes:kajabi-library-lessons` (§1 + §3.1 + §3.4; visibility all, "Junior" rewritten to "the operator") and `owner_notes:kajabi-library-open-questions` (§4; **owner only**). Both are **`provenance=source_unconfirmed`**, pinned in the manifest. Lines that hit a safety rule (quoted slurs, Base44 figures, drug lines) are dropped per chunk at build.
@@ -460,3 +524,27 @@ The 24 clash rows (where his advice conflicts with Junior's situation) live in F
 
 ### 13.3 Open questions
 See §10 item 11 (for MBang). Junior's own decisions (D1-D12 and the new batch-18 items) stay in FINAL_SUMMARY §4.1.
+
+## 14. Beyond parity (21 Oct, 21:50 UK)
+Screen: **Growth lab** (`#/lab`), owner only; the pitch demo and students get 403. API: `/api/beyond/*`. Code: `operator_ai/beyond.py`. Tests: `tests/test_beyond.py` (14 tests: one per feature plus the access test).
+- Everything runs on real Live data and on rules only. Any step that would need a model is labelled "needs AI budget".
+- Every output passes the guardrails. Drafts aimed at prospects never include a price.
+- Nothing is sent: drafts go to the approval queue, and Junior posts to Skool himself.
+
+| # | Feature | What it does (real data) | AI needed? | Test |
+|---|---|---|---|---|
+| 1 | Roast loop | Scores a strategy doc or pasted copy against guardrail, vagueness, "I help", CTA-count and length rules. Keeps every version and shows what was fixed or added | Rewrite: needs AI budget | test_1_roast_loop |
+| 2 | DM opener lab | Reply rate by opening move, version and length from the tracker, with a Wilson 95% interval. "Best" ignores unrecorded types | No | test_2_opener_lab |
+| 3 | Weekly funnel | First DMs → replies → quality conversations → link sent → booked → showed, per ISO week | No | test_3_weekly_funnel |
+| 4 | Booking-to-show ladder | Reminder drafts at 24 h, 2 h and 10 min for each booked call (anonymous id). Drafts go to the queue; no price; prospect guard | No | test_4_booking_ladder |
+| 5 | Skool engine | Post plan from Skool engagement and members, queued as drafts. Junior posts them himself | Copy polish: needs AI budget | test_5_skool_engine |
+| 6 | Webinar rehearsal scorer | Promise, who it's for, story, framework, objections, permission-to-pitch and CTA checks; words per minute; where the offer lands. Audio is transcribed with local whisper (nice 15, ionice, 2 threads) | Delivery feedback: needs AI budget | test_6_rehearsal |
+| 7 | Revenue-goal calculator | Works back from goal and deal size to the DMs a day needed. Uses your rates (assumptions when the sample is under 10) and the cap of 5 per sender | No | test_7_goal |
+| 8 | Objection drill bank | Cards from the cited objection rules and call reviews, on a 0-1-3-7-14-30-day spacing. An answer that breaks the guardrails resets the card | Judging answers: needs AI budget | test_8_drills |
+| 9 | Setter league | Top 5 senders. Only 5 sends a day count, and days over the cap are flagged | No | test_9_league |
+| 10 | Retention Star | 5-point community health from Skool growth, engagement, conversion, MRR and visitors | No | test_10_star |
+| 11 | Weekly digest | Owner digest of funnel, Skool and alerts, sent to the internal approval queue only | No | test_11_digest |
+| 12 | Provenance panel | Every corpus with method, licence label (licence_pending, source_unconfirmed) and exclusions. Base44 shows as blocked | No | test_12_provenance |
+| 13 | Caption deep links | Turns caption citations into youtube.com/watch?v=…&t=Ns links. Owner only, on Coach answers and the lab search; never in student evidence | No | test_13_deep_links |
+
+UI: hand-built in the existing design language. The 21st.dev components were not used, so the daily allowance of 2 is still unspent.
