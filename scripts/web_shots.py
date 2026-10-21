@@ -12,7 +12,9 @@ OUT = Path(__file__).resolve().parent.parent / "screens" / "web"
 PLAN = {"dayone": ["owner"], "reviewer": ["owner", "student"], "critique": ["setter"], "sales": ["setter", "owner"], "accountability": ["coach"], "onboarding": ["coach"], "checkin": ["student", "coach"], "webinar": ["owner"], "ads": ["owner"], "fulfilment": ["coach"], "evals": ["owner"], "audit": ["owner"], "command": ["owner"], "coach": ["student", "coach"],
         "queue": ["owner", ("owner", "item=4137", "-asset"), ("owner", "item=4136", "-showup"), ("coach", "", "")], "diagnostic": ["coach"],
         "chain": ["owner", "coach", ("owner", "step=5", "-step5")], "coaching": ["student", "coach"], "students": ["coach", "owner"], "leads": ["setter", "owner"],
-        "actions": ["owner"], "settings": ["owner"]}
+        "actions": ["owner"], "settings": ["owner"],
+        "chat": ["student", "owner"], "profile": ["student"], "workers": ["owner", "student"], "calls": ["closer", "owner"], "deck": ["student", "owner"],
+        "channels": ["owner"], "console": ["owner"]}
 VIEWPORTS = {"desktop": (1440, 900), "mobile": (390, 844)}
 BANNED_ALL = re.compile(r"haynes|fladlien|\bdevin\b", re.I)                   # never on any MBang-facing screen
 BANNED_STUDENT = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)   # student views: no source or business names

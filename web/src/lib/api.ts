@@ -31,3 +31,13 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
     if (r.status !== "running") return r;
   }
 }
+
+/** PUT / PATCH / DELETE with the same error handling as api(). */
+export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
+  const r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!r.ok) { let msg = r.statusText; try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* not json */ } throw new ApiError(r.status, msg); }
+  return r.json() as Promise<T>;
+}
+/** File -> base64 (no data: prefix) for the JSON upload routes. */
+export const fileToB64 = (f: File) => new Promise<string>((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = () => bad(r.error); r.readAsDataURL(f); });
+export const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");

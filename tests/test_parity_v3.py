@@ -36,7 +36,7 @@ def test_telegram_link_ask_checkin_group_and_mock_delivery(monkeypatch):
     assert db.q("SELECT outreach FROM checkins WHERE student_id=? ORDER BY id DESC LIMIT 1", (stu["student_id"],), one=True)["outreach"] == 60
     db.x("DELETE FROM checkins WHERE student_id=? AND blockers='via Telegram (mock)'", (stu["student_id"],))   # leave the shared demo student as it was
     assert sim("chatting with friends", chat_type="group", chat_id=-42)["ignored"]   # group: only answers when addressed
-    g = sim("@mbang_coach_bot what is a good show rate?", chat_type="group", chat_id=-42); assert g["action"] == "answer"
+    g = sim("@coach_bot what is a good show rate?", chat_type="group", chat_id=-42); assert g["action"] == "answer"
     q = db.q("SELECT * FROM queue WHERE id=?", (a["reply"]["queue_id"],), one=True)
     assert q["agent"] == "telegram" and "MOCK" in q["channel"] and json.loads(q["meta"])["go_live"] == "needs a Telegram bot token"
     d = o.post(f"/api/queue/{q['id']}/decide", json={"decision": "approved"}).json(); assert "MOCK" in d["delivery"]

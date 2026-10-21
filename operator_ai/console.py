@@ -47,6 +47,13 @@ def set_priority(corpus, mult, by):
     mult = max(0.5, min(1.5, float(mult))); p = dict(settings.get("kb_priority", {}) or {}); p[corpus] = mult
     settings.put("kb_priority", p, by); load_priority(); return p
 
+SOURCE_LABEL = {"youtube": "public videos", "kajabi": "members' library", "notes": "notes and 1-1s", "youtube_transcript_site": "transcript site", "blog": "public articles",
+                "podcast": "podcast", "web": "free public texts"}
+def _label(cid, c):
+    base = c.get("method_label") or cid
+    if cid == "ref_ads_funnels_clips": return f"{base} (short clips)"
+    return f"{base} ({SOURCE_LABEL.get(c.get('source'), c.get('source') or 'files')})"
+
 def kb_overview():
     active = kb_sources.active_ids(); pr = settings.get("kb_priority", {}) or {}
     out = []
@@ -55,7 +62,7 @@ def kb_overview():
         ok = [m for m in man.values()] if isinstance(man, dict) else man
         ok = [m for m in ok if m.get("status") == "ok"]
         live = active.get(cid, {}) if isinstance(active, dict) else {}
-        out.append({"id": cid, "label": c.get("method_label") or cid, "author_internal": c.get("author"), "licence_status": c["licence_status"],
+        out.append({"id": cid, "label": _label(cid, c), "author_internal": c.get("author"), "licence_status": c["licence_status"],
                     "third_party": kb_sources.is_third_party(c["licence_status"]), "enabled": kb_sources.enabled(c["licence_status"]),
                     "source": c.get("source"), "ingested": len(ok), "live": len(live), "words": sum(int(m.get("words") or 0) for m in ok),
                     "weight": index.CORPUS_WEIGHT.get(cid, 1.0), "priority": pr.get(cid, 1.0)})

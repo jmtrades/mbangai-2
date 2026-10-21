@@ -24,12 +24,22 @@ import AdsOps from "@/views/AdsOps";
 import Fulfilment from "@/views/Fulfilment";
 import Evals from "@/views/Evals";
 import Audit from "@/views/Audit";
+import Chat from "@/views/Chat";
+import ProfileView from "@/views/Profile";
+import Workers from "@/views/Workers";
+import Calls from "@/views/Calls";
+import Deck from "@/views/Deck";
+import Channels from "@/views/Channels";
+import Console from "@/views/Console";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
+  { key: "chat", label: "Chat", feature: "chat", group: "Students", el: Chat },
   { key: "coach", label: "Coach", feature: "coach", group: "Students", el: Coach },
+  { key: "profile", label: "Business profile", feature: "profile", group: "Students", el: ProfileView },
+  { key: "workers", label: "Skills and workers", feature: "workers", group: "Students", el: Workers },
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Students", el: Reviewer },
   { key: "coaching", label: "Coaching", feature: "coaching", group: "Students", el: Coaching },
   { key: "students", label: "Students", feature: "students", group: "Students", el: Students },
@@ -39,11 +49,15 @@ export const SCREENS: Screen[] = [
   { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Sales and delivery", el: Sales },
   { key: "critique", label: "Self-critique", feature: "critique", group: "Sales and delivery", el: Critique },
+  { key: "calls", label: "Call review", feature: "calls", group: "Sales and delivery", el: Calls },
+  { key: "deck", label: "Voice note to deck", feature: "deck", group: "Sales and delivery", el: Deck },
   { key: "chain", label: "Webinar chain", feature: "chain", group: "Sales and delivery", el: ChainView },
   { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Sales and delivery", el: WebinarOps },
   { key: "ads", label: "Ads ops", feature: "ads", group: "Sales and delivery", el: AdsOps },
   { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Sales and delivery", el: Fulfilment },
   { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
+  { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },
+  { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },

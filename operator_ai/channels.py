@@ -71,8 +71,9 @@ def _reply(chat, frm, user, text, run_id=None, kind="reply"):
 HELP = ("Commands: /ask <question> - ask the coach (cited) · /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000 - log your week · "
         "/profile - your business profile · /help. In a group, start with /ask or mention me.")
 
-def handle_update(update, bot_username="mbang_coach_bot"):
+def handle_update(update, bot_username=None):
     """Process one Telegram Update dict. Returns what happened (the simulator shows it)."""
+    bot_username = bot_username or settings.get("telegram_bot_username", "coach_bot")
     msg = update.get("message") or update.get("edited_message") or {}
     text = (msg.get("text") or msg.get("caption") or "").strip(); chat = msg.get("chat") or {}; frm = msg.get("from") or {}
     if not msg or not frm.get("id"): return {"ignored": "no message"}
@@ -113,8 +114,8 @@ def handle_update(update, bot_username="mbang_coach_bot"):
     q = re.sub(r"^/ask(?:@\w+)?\s*", "", clean, flags=re.I).strip()
     if not q: return {"action": "empty", "reply": _reply(chat, frm, user, HELP)}
     out, label = ask_coach(q, user["username"])
-    cites = [c.get("ref") or c.get("title") for c in (out.get("citations") or [])][:4]
-    body = _plain(out.get("answer", "")) + (("\n\nSources: " + "; ".join(str(c) for c in cites if c)) if cites else "") + (f"\n\n({label})" if label else "")
+    cites = [f"[{c.get('ref')}] {c.get('title')}" + (f" at {c['at']}" if c.get("at") else f", lines {c['lines']}" if c.get("lines") else "") for c in (out.get("citations") or []) if c.get("title")][:4]
+    body = _plain(out.get("answer", "")) + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
     return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"))}
 
 def deliver_mock(queue_row):
