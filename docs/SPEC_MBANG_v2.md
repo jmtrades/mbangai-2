@@ -112,7 +112,7 @@ Effort is focused build days for one builder agent, plus Junior's review. "Built
 | 10 | **Student coaching mode** (DMs, scripts, profile, content vs Kajabi SOPs, line-level fixes) | done (rules, M5 part 1) | `operator_ai/coaching.py`, `POST /api/coaching`, Coaching tab (student, coach, owner): quoted line, what's wrong, fix, Kajabi lesson/SOP citation with timestamp. AI rewrites off | AI rewrite + tone pass when a budget is approved |
 | 11 | **Feedback loop** (real results re-rank plays; consent; minimum sample; demo never feeds it) | to build | eval_runs + audit exist; no outcome store | 2.5 d design + build; needs a real pilot to mean anything |
 | 12 | Knowledge base (this task) | built | Corpora, metadata, licence switch, Kajabi slot + cron, weights, tests | done |
-| 13 | UI rebuild with 21st.dev | to build | §8 | 6-8 d |
+| 13 | UI rebuild with 21st.dev | first 4 screens built as /preview/ (§8a); rest to build | §8 | 6-8 d |
 
 Detail on the new layers:
 - **Synthesis (6).**
@@ -158,7 +158,7 @@ Detail on the new layers:
 
 The demo gate is a real product on MBang's own material that does the webinar chain end to end, diagnoses a funnel, coaches line by line and looks premium. Voice, outbound and the learning loop come after he says yes, and they're good reasons for the retainer he floated.
 
-## 8. UI rebuild with 21st.dev (plan only; no rebuild in this task)
+## 8. UI rebuild with 21st.dev (first four screens built 21 Oct as a preview; see §8a)
 
 What the connector really offers (checked 21 Oct with `get_usage` and `search`):
 - **Search** across 21st's React/shadcn component, theme and template catalogue: free metadata, previews.
@@ -178,6 +178,15 @@ Constraint: today's UI is one static `index.html` with vanilla JS. 21st componen
 | 5 | Execution-chain timeline, student workspace, settings | to pick | 2-3 d |
 
 At 2 free retrievals a day, the first four screens need about 8-10 component pulls, so 4-5 days of quota or a paid 21st plan (Junior's spend decision). Pitch visuals and creatives go through Canva, not 21st.
+
+### 8a. Built 21 Oct: React preview, screens 1-4 (M6 first pass)
+- **Where**: `web/` (Vite 6, React 18, TypeScript, Tailwind v4). `npm run verify` builds into `web/dist`, which FastAPI serves at **`/preview/`** on the same port, so the demo sign-in cookie works. CSP `default-src 'self'`, `noindex`, no external fonts, scripts or CDNs. The classic UI stays the default at `/` until Junior switches.
+- **Screens**: owner command centre (`#/command`), coach answer with citations (`#/coach`, `?run=<id>` opens a saved answer), approval queue (`#/queue`), funnel diagnostic (`#/diagnostic`). Each one is gated by the existing role features (`dashboard`, `coach`, `queue`, `diagnostic`) and calls only the existing APIs; the backend gained only the `/preview` route.
+- **21st.dev**: 2 components on the free quota (2/2 used 21 Oct): "Charts & KPI Cards" (33507) and "Source Citation Rail" (29355). The queue, diagnostic meter, shell and primitives are hand-built in the same language. Provenance is logged in `web/COMPONENTS.md`, and `scripts/check.mjs` fails the build if a 21st file is missing from it.
+- **Design rules enforced by `npm run check`**: no emoji, gradients, glow/blur or web fonts. No source names in UI code (`lib/scrub.ts` is the single place that maps them). Never render `meta.method_internal`. Every data screen carries a DEMO label.
+- **Naming**: student-visible text goes through `scrub()`. The diagnostic engine's internal wording ("no MBang benchmark", "His material") goes through `neutral()`, which gives "no benchmark in your material" and "Your material". `tests/test_web_preview.py` fails if the engine gains an unmapped phrase.
+- **Checks**: `scripts/web_shots.py` takes headless Chrome screenshots (desktop 1440 and mobile 390) into `screens/web/` and fails on console errors, 5xx, horizontal overflow or banned names. It is read-only: it opens saved runs and never asks the coach or clicks approve.
+- **Not yet**: execution-chain timeline, student workspace, coaching, settings and the other classic tabs; a funnel chart from 21st (28422) on a later day's quota; switching `/` to the new UI.
 
 ## 9. Built 21 Oct: diagnostic engine (M2) and self-critique (M3), zero AI
 

@@ -41,3 +41,19 @@ def test_preview_screens_use_existing_role_features():
     feats = re.findall(r'feature: "(\w+)"', app)
     assert feats == ["dashboard", "coach", "queue", "diagnostic"]
     for f in feats: assert f in auth.ACCESS
+
+def test_diagnostic_wording_is_neutralised_by_the_preview():
+    """Every engine phrase that names the source ("no MBang benchmark", "His material", "His only") is mapped by web/src/lib/scrub.ts."""
+    from tests.test_v2 import client as cl
+    c = cl("coach"); out = c.post("/api/diagnostic", json=c.get("/api/diagnostic/demo").json()).json()
+    texts = []
+    def walk(x):
+        if isinstance(x, dict): [walk(v) for k, v in x.items() if k not in ("file", "path", "doc_id", "chunk_id", "quote", "title")]
+        elif isinstance(x, list): [walk(v) for v in x]
+        elif isinstance(x, str): texts.append(x)
+    walk(out)
+    scrub_ts = (WEB / "src" / "lib" / "scrub.ts").read_text()
+    for t in texts:
+        for m in re.findall(r"(?i)no MBang benchmark|\bHis \w+", t):
+            key = "no MBang benchmark" if "mbang" in m.lower() else m.split()[1]
+            assert key in scrub_ts, f"unmapped engine wording: {m!r} in {t!r}"
