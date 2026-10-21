@@ -28,9 +28,12 @@ def list_documents(include_kb=True, third_party=None):
     third_party=None follows config.KB_THIRD_PARTY_PUBLIC (OFF by default)."""
     docs = []
     titles = _titles()
+    kb_docs = kb_sources.list_documents(third_party) if include_kb else []
+    superseded = {d["wistia_id"] for d in kb_docs if d.get("wistia_id")}   # newer Kajabi transcript replaces the old course one
     if config.TRANSCRIPTS_DIR.exists():
         for p in sorted(config.TRANSCRIPTS_DIR.glob("*.txt")):  # excludes *.bak and *.rejected
             did = p.stem
+            if did in superseded: continue
             t, prod = titles.get(did, (did, ""))
             q = "garbled" if did in SEVERE else "partial" if did in PARTIAL else "ok"
             kind = "sales-training lesson" if "sales" in prod else "training lesson"
@@ -43,8 +46,7 @@ def list_documents(include_kb=True, third_party=None):
         p = config.COURSE_DIR / n
         if p.exists():
             docs.append(dict(doc_id="pdf:" + p.stem, kind="sop", subkind="course PDF", title=p.stem.replace("_", " ").replace(" 1 ", " ").strip(), path=str(p), quality="ok", **_owner_meta("course", "course-pdf", str(p))))
-    if include_kb:
-        docs.extend(kb_sources.list_documents(third_party))
+    docs.extend(kb_docs)
     return docs
 
 META_KEYS = ("corpus", "source", "author", "url", "licence_status", "method_label", "method_internal")

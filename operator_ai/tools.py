@@ -24,6 +24,15 @@ def focus_window(text, query_terms, maxc=900):
         if sc > best_s + 1e-9: best, best_s = st, sc
     return ("…" if best else "") + text[best:best + maxc - (1 if best else 0)]
 
+_TIMES = {}
+def _ts(c):
+    """Timestamp citation ("at": "0:12:34") for KB transcripts that have a times sidecar."""
+    if getattr(c, "corpus", "course") in ("course", "sops"): return {}
+    from . import kb_sources
+    if c.path not in _TIMES: _TIMES[c.path] = kb_sources.times_for(c.path)
+    t = _TIMES[c.path]
+    return {"at": kb_sources.fmt_ts(t[c.line_start - 1])} if t and 0 < c.line_start <= len(t) else {}
+
 def evidence_from(results, prefix="S", start=1, query=None):
     ev = []
     qt = set(index.tokens(" ".join(query), expand=True)) if isinstance(query, (list, tuple)) else set(index.tokens(query, expand=True)) if query else set()
@@ -34,7 +43,7 @@ def evidence_from(results, prefix="S", start=1, query=None):
                    "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
                    "quality": c.quality, "score": r["score"], "quote": scrub_ref(focus_window(c.text, qt), lic),
                    # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
-                   "method": getattr(c, "method_label", "Programme method")})
+                   "method": getattr(c, "method_label", "Programme method"), **_ts(c)})
     return ev
 
 def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):

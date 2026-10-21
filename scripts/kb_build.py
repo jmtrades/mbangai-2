@@ -8,7 +8,7 @@ import argparse, json, time
 from operator_ai import config, kb_sources
 
 def snapshot():
-    return {cid: sorted(m["id"] for m in kb_sources.read_manifest(cid) if m.get("status") == "ok") for cid in kb_sources.CORPORA}
+    return {cid: {m["id"]: m["file"] for m in kb_sources.read_manifest(cid) if m.get("status") == "ok"} for cid in kb_sources.CORPORA}
 
 def load_reuse():
     """Vectors of the currently live index (legacy index.pkl or the active snapshot), keyed by (chunk id, text length)."""

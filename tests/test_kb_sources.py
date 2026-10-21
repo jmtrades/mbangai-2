@@ -88,3 +88,47 @@ def test_unpromoted_items_never_go_live(kb, monkeypatch):
     assert {d["corpus"] for d in kb_sources.list_documents()} == {"owner_public"}
     (kb / "ACTIVE.json").unlink()
     assert kb_sources.list_documents() == []
+
+# ---------- Kajabi owner corpus: incremental, idempotent ingest ----------
+def _kajabi_src(root):
+    (root / "sops").mkdir(parents=True)
+    para = "We walk the webinar funnel metric by metric and fix the show-up rate first with the reminder ladder. " * 3
+    (root / "transcript_A.md").write_text("# Transcript A: Webinar Funnel Bottleneck Analysis\n\nSource: test.\n\n"
+                                          + "\n\n".join(f"**[0:0{i}:00]** {para}" for i in range(1, 6)))
+    (root / "lesson_A_webinar.md").write_text("# Lesson A\n- URL: https://david-mbang-elemva.mykajabi.com/products/mgo-training-library/categories/1/posts/2\n"
+                                              "- Exact title: Webinar Funnel Bottleneck Analysis\n- Category: MGO - Weekly Group Calls, lesson 24 of 32\n"
+                                              "- Video: Length 1:00:00. Wistia media ID: abcdefghij\n")
+    (root / "sops" / "brand_new_sop__ZZZZZZZZ.txt").write_text(("Step one of the new follow-up SOP is to send a value asset. " * 20 + "\n") * 2)
+    (root / "sops" / "ids.txt").write_text("x\n")
+
+def test_kajabi_ingest_is_incremental_and_idempotent(monkeypatch, tmp_path, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("kik", Path(__file__).parent.parent / "scripts" / "kb_ingest_kajabi.py")
+    kik = importlib.util.module_from_spec(spec); spec.loader.exec_module(kik)
+    src = tmp_path / "src"; _kajabi_src(src)
+    monkeypatch.setattr(kik, "SRC", src); monkeypatch.setattr(config, "KB_DIR", tmp_path / "kb")
+    kik.run(); first = json.loads(capsys.readouterr().out)
+    assert first["new"] == 2 and first["ok_docs"] == 2
+    kik.run(); again = json.loads(capsys.readouterr().out)
+    assert again["unchanged"] == 2 and again["new"] == 0 and again["changed"] == 0
+    recs = {r["id"]: r for r in kb_sources.read_manifest("kajabi")}
+    v = recs["abcdefghij"]
+    assert v["doc_type"] == "video" and v["section"] == "MGO - Weekly Group Calls" and v["product"] == "mgo-training-library"
+    assert v["url"].startswith("https://david-mbang-elemva.mykajabi.com/") and v["licence_status"] == "owner" and v["author"] == "MBang"
+    # change one file -> only that one is re-emitted, under a new pinned name
+    t = src / "transcript_A.md"; t.write_text(t.read_text() + "\n\n**[0:09:00]** " + "New closing section about the replay sequence. " * 5)
+    kik.run(); ch = json.loads(capsys.readouterr().out)
+    assert ch["changed"] == 1 and ch["unchanged"] == 1
+    assert kb_sources.read_manifest("kajabi")[0]["file"] != v["file"] or kb_sources.read_manifest("kajabi")[-1]["file"] != v["file"]
+    # promoted snapshot: timestamp citations + the old course transcript with the same Wistia id is superseded
+    snap = {"kajabi": {r["id"]: r["file"] for r in kb_sources.read_manifest("kajabi") if r["status"] == "ok"}}
+    (tmp_path / "kb" / "ACTIVE.json").write_text(json.dumps(snap))
+    docs = {d["doc_id"]: d for d in kb_sources.list_documents()}
+    vd = docs["kajabi:abcdefghij"]; assert vd["kind"] == "transcript" and vd["wistia_id"] == "abcdefghij"
+    cs = corpus.chunk_document(vd)
+    ev = tools.evidence_from([{"chunk": cs[0], "score": 1.0}], query="show-up rate")
+    assert ev[0]["at"] == "0:01:00" and ev[0]["title"] == "Webinar Funnel Bottleneck Analysis"
+    tdir = tmp_path / "tr"; tdir.mkdir(); (tdir / "abcdefghij.txt").write_text("old whisper base transcript " * 30)
+    monkeypatch.setattr(config, "TRANSCRIPTS_DIR", tdir)
+    ids = {d["doc_id"] for d in corpus.list_documents()}
+    assert "abcdefghij" not in ids and "kajabi:abcdefghij" in ids

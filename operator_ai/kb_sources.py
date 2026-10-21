@@ -16,6 +16,12 @@ CORPORA = {
     "owner_public": dict(author="Programme owner (MBang)", licence_status=OWNER, source="youtube",
                          method_internal="MBang growth-operator / webinar method", method_label="Programme method",
                          urls=["https://www.youtube.com/channel/UClZxqXDyAqwECYhoupV8OjQ/videos"]),
+    # MBang's Kajabi portal (Training Library: Weekly Group Calls + LIVE TRAININGS, Sales Training, Resources & SOPs).
+    # Read-only source folder written by Grok Bot; ingested by scripts/kb_ingest_kajabi.py. Owner material: usable only for
+    # MBang himself (sops/INDEX.md: "not for resale").
+    "kajabi": dict(author="MBang", licence_status=OWNER, source="kajabi",
+                   method_internal="MBang programme (Kajabi portal)", method_label="Programme method",
+                   urls=["https://david-mbang-elemva.mykajabi.com/"]),
     "ref_ads_funnels": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="youtube",
                             method_internal="Haynes high-ticket ads & funnels method", method_label="High-ticket ads method",
                             urls=["https://www.youtube.com/@JeremyHaynesTraining/videos"]),
@@ -46,10 +52,11 @@ def active_path(): return Path(config.KB_DIR) / "ACTIVE.json"
 
 _ACTIVE_OVERRIDE = None   # set by scripts/kb_build.py to pre-build a snapshot before it is promoted
 def active_ids():
-    """The promoted snapshot ({corpus: [ids]}). Ingestion only writes files + manifests; nothing reaches the live app until
+    """The promoted snapshot ({corpus: {id: pinned file}} or legacy {corpus: [ids]}). Ingestion only writes files + manifests; nothing reaches the live app until
     scripts/kb_build.py promotes a snapshot (and pre-builds its index + embeddings). Missing file = no KB docs live."""
-    if _ACTIVE_OVERRIDE is not None: return {k: set(v) for k, v in _ACTIVE_OVERRIDE.items()}
-    try: return {k: set(v) for k, v in json.loads(active_path().read_text()).items()}
+    def norm(d): return {k: (dict(v) if isinstance(v, dict) else {i: None for i in v}) for k, v in d.items()}
+    if _ACTIVE_OVERRIDE is not None: return norm(_ACTIVE_OVERRIDE)
+    try: return norm(json.loads(active_path().read_text()))
     except (OSError, ValueError): return {}
 
 def list_documents(third_party=None):
@@ -59,18 +66,21 @@ def list_documents(third_party=None):
         if not enabled(meta["licence_status"], third_party): continue
         n = 0
         for m in read_manifest(cid):
-            if m.get("status") != "ok" or m["id"] not in act.get(cid, ()): continue
-            p = Path(config.KB_DIR) / cid / m["file"]
+            if m.get("status") != "ok" or m["id"] not in act.get(cid, {}): continue
+            # pinned file: a promoted snapshot never changes under a running app, even when incremental ingest rewrites a doc
+            p = Path(config.KB_DIR) / cid / (act[cid][m["id"]] or m["file"])
             if not p.exists(): continue
             n += 1
             third = meta["licence_status"] == PUBLIC_UNLICENSED
             # Student-facing title: owner's own titles are fine (provider name is scrubbed anyway); third-party titles are replaced.
             title = f"{meta['method_label']} · reference {n:03d}" if third else m.get("title", m["id"])
-            docs.append(dict(doc_id=f"{cid}:{m['id']}", kind="transcript" if meta["source"] == "youtube" else "article",
+            kind = "transcript" if meta["source"] == "youtube" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" else "article"
+            docs.append(dict(doc_id=f"{cid}:{m['id']}", kind=kind,
                              subkind=meta["method_label"], title=title, path=str(p), quality="ok",
                              corpus=cid, source=meta["source"], author=meta["author"], url=m.get("url", ""),
                              licence_status=meta["licence_status"], method_internal=meta["method_internal"],
-                             method_label=meta["method_label"], internal_title=m.get("title", "")))
+                             method_label=meta["method_label"], internal_title=m.get("title", ""),
+                             **{k: m[k] for k in ("wistia_id", "section", "product", "doc_type") if m.get(k)}))
     return docs
 
 # ---------- transcript cleaning (YouTube auto-subtitles, WebVTT) ----------
@@ -107,3 +117,11 @@ def vtt_to_lines(vtt, words_per_line=45):
             lines.append((start, " ".join(buf))); buf, start = [], None
     if buf: lines.append((start or 0, " ".join(buf)))
     return lines
+
+def times_for(path):
+    """Line -> start-seconds sidecar (<doc>.times.json) for timestamped citations; None when the doc has no timestamps."""
+    p = Path(path); t = p.with_name(p.name.rsplit(".txt", 1)[0] + ".times.json")
+    try: return json.loads(t.read_text())
+    except (OSError, ValueError): return None
+
+def fmt_ts(sec): sec = int(sec); return f"{sec // 3600}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
