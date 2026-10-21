@@ -1,12 +1,12 @@
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
-import { scrub } from "@/lib/scrub";
+import { neutral, scrub } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
-interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[] }
+interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
@@ -73,6 +73,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
           )}
         </>
       )}
+      {a.budget_note ? <p className="mt-4 rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">{a.replayed ? neutral(a.replayed.label) + ". " : ""}{neutral(a.budget_note)}</p> : null}
       {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
     </Card>
   );

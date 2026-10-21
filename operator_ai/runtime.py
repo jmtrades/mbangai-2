@@ -22,7 +22,7 @@ def replay(agent, need, match):
     Disabled with OPERATOR_NO_REPLAY=1 (evals must measure fresh answers only)."""
     import os
     if os.environ.get("OPERATOR_NO_REPLAY") == "1": return None
-    for r in db.q("SELECT id, input, output, llm, finished FROM runs WHERE agent=? AND status='done' ORDER BY id DESC LIMIT 400", (agent,)):
+    for r in db.q("SELECT id, input, output, llm, finished FROM runs WHERE agent=? AND status='done' ORDER BY id DESC LIMIT 3000", (agent,)):
         try:
             if need not in json.loads(r["llm"] or "[]"): continue
             out = json.loads(r["output"] or "{}")

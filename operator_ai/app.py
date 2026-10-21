@@ -18,6 +18,8 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 def _start():
     db.init()
     seed.seed()
+    if settings.get("demo_story"):
+        from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
     if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
     index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
     jobs.start(int(settings.get("llm_concurrency", 12)))
@@ -111,7 +113,8 @@ def source(path: str, start: int = 1, end: int = 0):
 @app.post("/api/coach")
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     if not (p.get("question") or "").strip(): raise HTTPException(400, "Type a question first")
-    return {"run_id": launch(coach.run, p["question"].strip(), p.get("history"), u["username"])}
+    no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
+    return {"run_id": launch(coach.run, p["question"].strip(), p.get("history"), u["username"], no_budget=no_budget), "ai": "off (budget 0)" if no_budget else "on"}
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     if len((p.get("text") or "").strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
@@ -243,8 +246,17 @@ def runs(agent: str = "", limit: int = 50, students: bool = False, u=Depends(R("
     return db.q("SELECT id,agent,title,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
                 " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"
                 + (" AND agent=?" if agent else "") + mine + who + " ORDER BY id DESC LIMIT ?", args)
+RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
+def can_see_run(u, r):
+    """Owner and coaches see every run. Everyone else sees runs they asked (subject = their username) plus, for setters and
+    closers, the sales/webinar runs their tabs launch. Students see only their own."""
+    if u["role"] in ("owner", "coach"): return True
+    return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
 @app.get("/api/runs/{rid}")
-def run_detail(rid: int, u=Depends(R("coach"))): return _run(rid)
+def run_detail(rid: int, u=Depends(R("coach"))):
+    r = _run(rid)
+    if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
+    return r
 
 # ---- burst + jobs ----
 @app.post("/api/burst")

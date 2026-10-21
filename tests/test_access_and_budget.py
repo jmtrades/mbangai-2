@@ -1,0 +1,90 @@
+"""Fixes from 21 Oct 12:08: run ownership on /api/runs/{id}; the Ask button never calls the AI while the AI budget is 0;
+the classic UI's cached demo digest is cleared after the clean-story reset."""
+import time, json
+import pytest
+from tests.test_v2 import client
+from operator_ai import db, llm, config, settings
+
+@pytest.fixture(autouse=True)
+def _cleanup_runs():
+    """Runs made here are removed afterwards so later tests (which read the newest student runs) see the usual data."""
+    client("owner")
+    top = (db.q("SELECT MAX(id) m FROM runs", one=True) or {}).get("m") or 0
+    yield
+    db.x("DELETE FROM runs WHERE id>?", (top,))
+
+def _wait(c, rid, t=60):
+    end = time.time() + t
+    while time.time() < end:
+        r = c.get(f"/api/runs/{rid}").json()
+        if r.get("status") in ("done", "error"): return r
+        time.sleep(0.2)
+    raise AssertionError("run did not finish")
+
+def _mk_run(agent, subject):
+    return db.x("INSERT INTO runs(agent,title,input,status,started,finished,subject) VALUES(?,?,?,?,?,?,?)",
+                (agent, f"test {agent}", json.dumps({"question": "x"}), "done", time.time(), time.time(), subject))
+
+def test_run_detail_checks_ownership():
+    student, owner, coach, setter = client("student"), client("owner"), client("coach"), client("setter")
+    me = "student_demo"   # the seeded DEMO student signed in by the role switcher
+    mine, other_student, owners, sales = _mk_run("coach", me), _mk_run("coach", "student_demo_99"), _mk_run("coach", "owner_demo"), _mk_run("sales", "Lead X (DEMO)")
+    assert student.get(f"/api/runs/{mine}").status_code == 200
+    for rid in (other_student, owners, sales):
+        assert student.get(f"/api/runs/{rid}").status_code == 404    # not 403: doesn't confirm the run exists
+    for c in (owner, coach):   # unchanged: staff see everything
+        for rid in (mine, other_student, owners, sales): assert c.get(f"/api/runs/{rid}").status_code == 200
+    assert setter.get(f"/api/runs/{sales}").status_code == 200 and setter.get(f"/api/runs/{mine}").status_code == 404
+    # the list endpoint already scopes students to their own runs
+    ids = {r["id"] for r in student.get("/api/runs?agent=coach&limit=500").json()}
+    assert mine in ids and other_student not in ids and owners not in ids
+
+@pytest.fixture
+def ai_reachable(monkeypatch):
+    """Make the AI look connected (fake key, LLM not disabled) and record every attempted xAI HTTP call instead of making it."""
+    calls = []
+    def fake_post(*a, **k):
+        calls.append(a[0] if a else k.get("url")); raise RuntimeError("blocked in test: no real xAI call")
+    monkeypatch.setattr(config, "DISABLE_LLM", False)
+    monkeypatch.setattr(llm, "_load_key", lambda *a, **k: "test-key-not-real")
+    monkeypatch.setattr(llm.httpx, "post", fake_post)
+    return calls
+
+def test_ask_makes_no_ai_call_when_budget_is_zero(ai_reachable):
+    assert int(settings.get("ai_token_budget", 0) or 0) == 0
+    s = client("student")
+    r = s.post("/api/coach", json={"question": "How many reminder emails should go out before a webinar q7?"}).json()
+    assert r["ai"] == "off (budget 0)"
+    out = _wait(s, r["run_id"])
+    assert ai_reachable == [], "an xAI call was attempted with budget 0"
+    assert out["status"] == "done" and "AI budget is 0" in out["output"]["budget_note"]
+    assert out["llm"] in (None, [])
+
+def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable):
+    """Proves the fixture really catches calls: with a budget set, the same ask attempts the (faked) xAI request."""
+    settings.put("ai_token_budget", 1000, "test")
+    try:
+        s = client("student")
+        r = s.post("/api/coach", json={"question": "How many reminder emails should go out before a webinar q8?"}).json()
+        assert r["ai"] == "on"; _wait(s, r["run_id"])
+        assert ai_reachable, "positive control: expected an attempted (faked) xAI call"
+    finally:
+        settings.put("ai_token_budget", 0, "test")
+
+def test_budget_zero_replays_a_saved_answer_with_a_clear_note(ai_reachable):
+    q = "What is a good show rate for booked calls z5?"
+    db.x("INSERT INTO runs(agent,title,input,output,llm,status,started,finished,subject) VALUES(?,?,?,?,?,?,?,?,?)",
+         ("coach", "saved", json.dumps({"question": q}), json.dumps({"answer": "Aim for most booked calls to show [S1].", "covered": "yes", "citations": [], "related": []}),
+          json.dumps(["answer"]), "done", time.time() - 60, time.time() - 60, "student_demo"))
+    s = client("student"); out = _wait(s, s.post("/api/coach", json={"question": q}).json()["run_id"])
+    o = out["output"]
+    assert ai_reachable == [] and o["replayed"] and "no new AI call" in o["replayed"]["label"] and o["budget_note"]
+
+def test_stale_demo_cache_is_cleared():
+    from operator_ai import demo_story
+    settings.put("demo_story", {"cohort": "clean", "students": 24, "at": "2026-10-21"}, "test")
+    settings.put("demo_cache", {"run_id": 1, "ts": 0, "children": {}, "summary": {"digest": "High: 95, Medium: 144, Low: 61"}}, "test")
+    assert demo_story.drop_demo_cache(force=False) and settings.get("demo_cache") is None
+    settings.put("demo_cache", {"run_id": 2, "ts": time.time() + 10, "children": {}, "summary": {}}, "test")
+    assert not demo_story.drop_demo_cache(force=False)   # a cache made after the reset (new cohort) is kept
+    assert demo_story.drop_demo_cache() and settings.get("demo_cache") is None   # the reset itself always clears it

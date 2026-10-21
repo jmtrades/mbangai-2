@@ -70,6 +70,7 @@ def clean_story(by="owner", backup=None):
             if g.get("blocked") and all(f.get("group") != "money" for f in g.get("flags", [])):
                 db.x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (it["id"],)); break
         story_q = seed_story_questions()
+        drop_demo_cache()   # the classic UI's cached full-AI demo digest describes the old cohort: clear it
         out = {**cohort, "nudges": len(acc["queued"]), "story_questions": story_q, "leads_removed": n_old, "leads_now": db.q("SELECT COUNT(*) n FROM leads WHERE demo=1", one=True)["n"], "queue_archived": arch,
                "waiting_now": db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('pending','blocked_guardrail')", one=True)["n"], "money_rule": mr}
         db.audit(by, "demo_reset_clean_story", "demo", json.dumps(out))
@@ -262,6 +263,18 @@ def _best_saved(question):
 def _scrub(x):
     from .runtime import scrub
     return scrub(x)
+
+def drop_demo_cache(force=True):
+    """Remove the classic UI's cached full-AI demo run (settings.demo_cache). It is re-made by the next full-AI demo run.
+    force=False (startup): only drop a cache older than the last clean-story reset."""
+    c = _settings.get("demo_cache"); st = _settings.get("demo_story")
+    if not c: return False
+    if not force:
+        import datetime as _dt
+        at = (st or {}).get("at")
+        if not at or c.get("ts", 0) >= _dt.datetime.fromisoformat(at).timestamp(): return False
+    db.x("DELETE FROM settings WHERE k='demo_cache'"); db.audit("system", "demo_cache_cleared", "settings:demo_cache", f"run #{c.get('run_id')} described the old cohort")
+    return True
 
 def seed_story_questions():
     """Replays the best saved answer for each realistic student question as that student's run. Idempotent; no AI."""

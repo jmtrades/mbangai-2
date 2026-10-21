@@ -99,19 +99,24 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
 
       {r.line_fixes.length ? (
         <ol className="grid gap-3">
-          {r.line_fixes.map((f, k) => (
-            <li key={k}>
+          {groupByLine(r.line_fixes).map((g) => (
+            <li key={g.key}>
               <Card className="p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                  <Badge>{f.gap ? "Missing" : `Line ${f.line}`}</Badge>
-                  {f.blocking && <Badge tone="bad">Blocked by the copy rules</Badge>}
+                  <Badge>{g.gap ? "Missing" : `Line ${g.line}`}</Badge>
+                  <span className="text-[12px] text-muted-foreground">{g.items.length} issue{g.items.length === 1 ? "" : "s"}</span>
+                  {g.items.some((f) => f.blocking) && <Badge tone="bad">Blocked by the copy rules</Badge>}
                 </div>
-                {f.quote && <blockquote className="mb-3 border-l-2 border-border pl-3 text-[13.5px] leading-[1.55]"><Highlight text={f.quote} match={f.match} /></blockquote>}
-                <dl className="grid gap-2 text-[13px] leading-[1.55]">
-                  <div><dt className="text-[12px] font-medium text-muted-foreground">What's wrong</dt><dd>{neutral(f.issue)}</dd></div>
-                  <div><dt className="text-[12px] font-medium text-muted-foreground">Fix</dt><dd>{neutral(f.fix)}</dd></div>
-                </dl>
-                <SourceList items={f.cites} className="mt-3" />
+                {g.quote && <blockquote className="mb-3 border-l-2 border-border pl-3 text-[13.5px] leading-[1.55]"><Highlight text={g.quote} matches={g.items.map((f) => f.match ?? "")} /></blockquote>}
+                <ol className="grid gap-3">
+                  {g.items.map((f, k) => (
+                    <li key={k} className={cn("grid gap-1.5 text-[13px] leading-[1.55]", k > 0 && "border-t border-border pt-3")}>
+                      <p className="flex flex-wrap items-baseline gap-1.5"><span className="font-medium">{neutral(f.issue)}</span>{f.blocking && <Badge tone="bad">Blocks</Badge>}</p>
+                      <p><span className="text-[12px] font-medium text-muted-foreground">Fix: </span>{neutral(f.fix)}</p>
+                      <SourceList items={f.cites} className="mt-1" />
+                    </li>
+                  ))}
+                </ol>
               </Card>
             </li>
           ))}
@@ -139,8 +144,31 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
   );
 }
 
-function Highlight({ text, match }: { text: string; match?: string }) {
-  const at = match ? text.toLowerCase().indexOf(match.toLowerCase()) : -1;
-  if (at < 0) return <>“{neutral(text)}”</>;
-  return <>“{neutral(text.slice(0, at))}<mark className="rounded-[3px] bg-[color-mix(in_oklab,var(--warn)_16%,transparent)] px-0.5 text-foreground">{text.slice(at, at + match!.length)}</mark>{neutral(text.slice(at + match!.length))}”</>;
+function groupByLine(fixes: Fix[]) {
+  const out: { key: string; line: number; gap: boolean; quote: string | null; items: Fix[] }[] = [];
+  for (const f of fixes) {
+    const key = f.gap ? `gap-${f.line}` : `line-${f.line}`;
+    const g = out.find((x) => x.key === key);
+    if (g) g.items.push(f); else out.push({ key, line: f.line, gap: !!f.gap, quote: f.quote, items: [f] });
+  }
+  for (const g of out) g.items.sort((a, b) => Number(!!b.blocking) - Number(!!a.blocking));
+  return out;
+}
+
+function Highlight({ text, matches }: { text: string; matches: string[] }) {
+  const low = text.toLowerCase(); const spans: [number, number][] = [];
+  for (const m of matches) {
+    if (!m || m.length >= text.length) continue;
+    const at = low.indexOf(m.toLowerCase());
+    if (at >= 0 && !spans.some(([a, b]) => at < b && at + m.length > a)) spans.push([at, at + m.length]);
+  }
+  spans.sort((a, b) => a[0] - b[0]);
+  const parts: React.ReactNode[] = []; let i = 0;
+  spans.forEach(([a, b], k) => {
+    parts.push(neutral(text.slice(i, a)));
+    parts.push(<mark key={k} className="rounded-[3px] bg-[color-mix(in_oklab,var(--warn)_16%,transparent)] px-0.5 text-foreground">{text.slice(a, b)}</mark>);
+    i = b;
+  });
+  parts.push(neutral(text.slice(i)));
+  return <>“{parts}”</>;
 }

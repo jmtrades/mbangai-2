@@ -5,8 +5,17 @@ from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
 
-def run(question, history=None, student=None, _started=None):
-    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answer to the same question, shown again, or, if there is none, "
+               "the most relevant course passages picked by rules.")
+def run(question, history=None, student=None, _started=None, no_budget=False):
+    if no_budget:
+        with llm.offline():   # thread-local: llm.chat raises and available() is False for this whole run
+            return _run(question, history, student, _started, note=BUDGET_NOTE)
+    return _run(question, history, student, _started)
+
+def _run(question, history=None, student=None, _started=None, note=None):
+    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "off: budget 0"} if note else {})}, subject=student or "")
+    if note: r.note(note)
     if _started: _started(r.id)
     r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
             "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
@@ -67,7 +76,7 @@ def run(question, history=None, student=None, _started=None):
                 for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
                 when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
                 return r.finish({**{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
-                                 "replayed": {"run_id": rid, "at": when, "label": f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now"}})
+                                 **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
             lines = tools.extractive(question, ev)
@@ -94,6 +103,6 @@ def run(question, history=None, student=None, _started=None):
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
     return r.finish({"answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
-                     "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded})
+                     "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
