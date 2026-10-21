@@ -69,7 +69,7 @@ _WHO = r"(?:(?:david\s+)?(?:m\s?-?\s?bang|ambang)|david|\[course author\]|the co
 _CLAIM_BY = re.compile(rf"((?:{_UNCONF})(?:\s+(?:method|strategy|framework|system))?)\s*,?\s+(?:(?:which|that)\s+)?(?:(?:was|is)\s+)?(?:invented|created|developed|designed|pioneered)\s+by\s+{_WHO},?", re.I)
 
 # SOP title-page bylines ("Presented By Joël Daniel Mbang"): dropped from student text; they read as an authorship claim.
-_BYLINE = re.compile(r"\bpresented\s+by\s+(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:ambang|m\s?-?\s?bang)\b\s*", re.I)
+_BYLINE = re.compile(r"\bpresented\s+by\s+(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)\b\s*", re.I)
 
 def neutralise(s):
     """Drop ownership claims for unconfirmed material: "MBang's Hammer Them method" -> "the Hammer Them method"."""

@@ -54,11 +54,12 @@ STYLE = [
     (r"\[(?:TARGET|insert|INSERT|BRAND|Brand|X|owner)[^\]]*\]", "unfilled placeholder"),
 ]
 NAMES = [(r"\bm\s?bang\b", "course provider personal name"), (r"\bjeremy\s+haynes\b|\bjeremy\s+ai\b", "named third party"),
-         (r"\bi\s+am\s+(?:jeremy|david)\b", "impersonation")]
+         (r"\bi\s+am\s+(?:jeremy|david|jo[eë]l|juel)\b", "impersonation")]
 
 # ---- 4) Deceptive tactics: refused in every mode (source: refs/mbang_kajabi/videos/live_26_*/breakdown.md lines 4, 7, 49-52, 62) ----
 T_CHAT, T_NAMES, T_INCOME, T_GUAR, T_SCARCE, T_PROOF = ("fake chat or audience accounts / planted questioners", "made-up names in booking or sale shout-outs",
     "false or unverified income claim", "blanket guarantee", "invented deadline or fake scarcity", "testimonial, client or result that isn't real")
+T_FOLLOW = "bought followers or engagement"
 DECEPTION = [
     (r"\b(?:plant(?:ed|ing|s)?|fake|dummy|spy|spies|sock[\s-]?puppets?|burner|shills?)\s+(?:\w+\s+){0,2}?(?:accounts?|questions?|questioners?|commenters?|comments?|attendees?|viewers?|chatters?|profiles?|participants?)\b", T_CHAT),
     (r"\b(?:spies|spy|plants|shills?|teammates?|team\s+members?|staff|friends?|VAs?|assistants?)\s+in\s+(?:the\s+)?(?:chat|comments|audience|there)\b", T_CHAT),
@@ -75,6 +76,8 @@ DECEPTION = [
     (r"\b(?:fake|made[\s-]up|invented|fabricated|composite|fictitious|paid)\s+(?:testimonials?|reviews?|case\s+stud(?:y|ies)|clients?|results?|screenshots?|success\s+stor(?:y|ies)|wins?)\b", T_PROOF),
     (r"\b(?:write|writing|draft|create|make)\s+(?:your\s+own|some|a\s+few|fake|five|three|\d+)\s+(?:testimonials?|reviews?)\b|\b(?:write|writing|draft)\s+(?:testimonials?|reviews?)\s+(?:for|on\s+behalf\s+of)\s+(?:yourself|them|your\s+clients?)\b", T_PROOF),
     (r"\beven\s+if\s+(?:it'?s|its|they'?re|that'?s)\s+not\s+(?:even\s+)?(?:true|real)\b|\bobviously\s+(?:it'?s\s+)?not\s+true\b", T_PROOF),
+    # 1-1 call 20 Oct [9:25] "you will have to buy some followers": declined by Junior ("No buying followers"); flagged wherever it appears.
+    (r"\b(?:buy|buying|bought|purchas(?:e|ed|ing))\s+(?:some\s+|a\s+few\s+|more\s+|\d+k?\s+)?(?:fake\s+)?(?:followers|likes|views|subscribers|engagement|comments)\b", T_FOLLOW),
 ]
 NEGATED = re.compile(r"\b(?:no|never|not|don'?t|do\s+not|without|avoid|zero|nor|refuse|reject(?:ed)?|ban(?:ned)?)\b[^.\n]{0,30}$", re.I)
 # Truthful deadlines / limited capacity: allowed with a stated basis; with none, a person checks it (non-blocking 'review' flag).

@@ -123,7 +123,7 @@ def payment_webhook(body: bytes, signature: str):
         if u: res = {"member": email, "already": True}
         else:
             sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,demo,profile) VALUES(?,?,?,?,date('now'),'onboarding',?,1,?)",
-                       (name, email, obj.get("niche", ""), "", "", json.dumps({"source": "mock payment"})))
+                       (name if "(DEMO)" in name else f"{name} (DEMO)", email, obj.get("niche", ""), "", "", json.dumps({"source": "mock payment"})))
             code = secrets.token_urlsafe(9)
             auth.create_user(email, "student", name, pw=code, student_id=sid, demo=True)
             from .runtime import launch

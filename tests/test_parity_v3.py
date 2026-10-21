@@ -176,6 +176,7 @@ def test_voice_note_to_cited_deck_feeds_chain_and_canva_brief(monkeypatch):
     script = db.q("SELECT body FROM queue WHERE run_id=? AND body LIKE '%From your voice note%'", (r["id"],), one=True)
     assert script and "(note L" in script["body"]
     assert db.q("SELECT body FROM queue WHERE run_id=? AND body LIKE '%CANVA DESIGN BRIEF%'", (r["id"],), one=True)
+    db.x("DELETE FROM queue WHERE run_id=?", (r["id"],)); db.x("DELETE FROM runs WHERE id=?", (r["id"],))   # leave the shared demo state as other tests expect
     assert calls == []
 
 def test_mcp_server_read_only_with_auth(monkeypatch):
@@ -221,3 +222,8 @@ def test_owner_console_kb_personality_members_queries_alerts(monkeypatch):
     assert o.post("/api/owner/alerts/digest").json()["queue_id"]
     settings.put("personality", {}, "test")
     assert calls == []
+
+def test_bought_followers_is_flagged_from_the_1to1():
+    from operator_ai import guardrails
+    assert guardrails.check("You will have to buy some followers, just pick the first site on Google.")["blocked"]
+    assert not guardrails.check("No buying followers. Grow followers by posting 2-3 times a day.")["blocked"]

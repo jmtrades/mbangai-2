@@ -284,12 +284,13 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
 7. The remaining ~50 YouTube videos (blocked from the box), or the original files.
 8. Licence: whether he owns or licenses the outside material in his library (SOPs written by other trainers, book digests) for use in a paid product.
 9. Identity: which name to use (David Mbang Elemva / Daniel Joël Mbang / "MBang"), and consent for an AI "in his style".
+   - 21 Oct (Kajabi Live #47): the 'MBang' brand looks shared by two brothers ("David and Juel"). So no first name is hard-coded anywhere: the name members see is `personality.owner_display_name` in the owner console (default "MBang"), and every first-name variant is scrubbed from generated text.
    - Note (unverified): the main Kajabi host is probably **David's brother, not David**. Evidence: Live #31 [25:42] the main host says "like David just said" about the other presenter, and a member says "Yeah, well, David" to that presenter [45:40]; Live #34 opens with "my brother is going to Monaco" [0:00:22] and a member says "I texted David yesterday" [0:56:50] (breakdowns live_31 line 4, live_34 line 4). The recordings are undated.
 10. **Which material is his own?** Live #39 [0:42:17] says Hammer Them and other methods came from his mentor ("I just took them"). Until he confirms, everything except the Cuban Link method, his review-doc mechanism and his 4 signed SOPs is marked `source_unconfirmed` and is never presented to students as his method (§9, provenance). Ask him to list the methods he created, the ones he adapted, and the ones he took from others, and whether he may teach the latter in a paid product.
 
 ## 11. Not done / open decisions for Junior
 
-1. Licence: switch on third-party public material for MBang's paid product? (Default OFF.)
+1. Licence: switch on third-party public material for MBang's paid product? **Decided by Junior 21 Oct 13:10: ON**, every item labelled `licence_pending`, below the owner's own material in ranking, never named to students.
 2. Purchases: One to Many ($9.99 Kindle) and GOAT Webinars (~$1,497). Neither has been bought.
 3. Paid xAI spend for the self-critique tuning and the fresh eval.
 4. Voice provider, and MBang's consent for "his style" (and for any voice likeness).
@@ -297,3 +298,78 @@ From `/workspace/refs/mbang_all/FOR_MBANG_AI.md`. The AI flags these to students
 6. YouTube blocked the box at 10:14 (bot check). Haynes' YouTube is not ingested. Retry later, or skip it.
 7. `owner_pending`: 5 MBang YouTube breakdowns + 4 transcripts from a third-party transcript site are held. The same 5 videos are already live through YouTube's own captions (yt-dlp, fetched before the block), so holding these loses no content.
 8. The 1-1 call notes (`1to1_call_2026-10-20.md`): **decided by Junior 21 Oct 10:59** — live with `visibility=owner_only`. They are never in the shared index, student/coach retrieval, citations or `/api/source`; only the owner endpoint `GET /api/owner/notes` reads them (tested).
+
+## 12. Parity with Jeremy AI: matrix and status (built 21 Oct)
+
+Source: `docs/JEREMY_AI_TEARDOWN.md` §C (38 rows, research worker) plus the build agent's inventory (§A). The status column is our state **after the 21 Oct parity build** (commits `378ef6f` backend, `8adbe84` UI). Everything is zero AI spend, and nothing is sent or published.
+
+Status key:
+- **Have**: works end to end in the app (API, UI and tests).
+- **Built (mock)**: works end to end against a local mock transport or fixtures. It goes live once the named dependency exists.
+- **Partial**: some of it exists.
+- **Missing**: not built.
+
+| # | Jeremy AI feature | Our status 21 Oct | Where (screen / API / test) | How we exceed it |
+|---|---|---|---|---|
+| 1 | Free-form chat in the creator's voice | **Partial: needs AI budget**. Answers are replayed saved AI answers or rules-only cited extracts. | Chat, `/api/threads/*`, `test_parity_v3` | Passage-level citations on every answer; "covered / partly / not covered" on every answer; owner's no-answer message |
+| 2 | Files, screenshots, links | **Have** for text, MD, CSV, JSON, PDF, DOCX, SRT/VTT, HTML and images (local OCR, rapidocr on CPU). No Drive or links. | Chat attach, `/api/uploads` | A "what I read" receipt per file: words, first lines, method |
+| 3 | Threads, titles, share, history | **Have**: auto-title, rename, search, archive, internal read-only share link | Chat | Voice calls and Telegram land in the same history |
+| 4 | Projects and scoped memory | **Have**: per-project memory the student can see, add to and forget. Workers save facts with their source. | Chat (memory panel), `/api/memories` | One client's facts never leak into another project (tested) |
+| 5 | Business Profile | **Have**: 8 sections, 22 fields, read by every skill, Telegram `/profile`, voice and MCP | Business profile | Used on every channel (Jeremy: web only). No auto-fill from check-ins yet |
+| 6 | Skills library | **Have**: 11 skills (bottleneck, webinar funnel, ad creative, VSL, sales call, lead rescue, setter audit, offer check, objections, line-by-line coaching, cohort report) | Skills and workers, `/api/skills` | Built on the programme's cited rules. Versioning and outcome scores are not built |
+| 7 | Workers (manual, templates, locked shared) | **Have**: shared workers are locked; owner and coaches build their own; students get templates | Skills and workers | Instructions are stored; reading them needs AI budget |
+| 8 | Triggers | **Have**: daily and weekly schedule. The scheduler thread writes runs and queue drafts only | `/api/workers/tick`, `test_parity_v3` | Every scheduled output goes to the approval queue. No event triggers yet |
+| 9 | Bottleneck diagnosis | **Have (ahead)** | Diagnostic, skill | Deterministic maths with cited benchmarks |
+| 10 | Ad creative, VSL and webinar funnel diagnosis | **Have**: rules skills; ad creative can read the Meta fixture | Skills and workers | Line-cited rules; "measure this before rewriting" |
+| 11 | Sales-call analysis | **Have (ahead)**: consent first, then scoring | Call review, `/api/calls/*` | See §12.1 |
+| 12 | Lead Rescue Desk | **Have**: ranked quiet leads, each with a draft text and email in the queue; can read the GHL fixture | Skills and workers | Approval, an audit log and value-only follow-ups |
+| 13 | Execution chain | **Have (ahead)**: webinar chain M4 plus delivery steps; now takes a voice-note outline | Webinar chain, Voice note to deck | — |
+| 14 | Web voice call | **Built (mock): needs a voice provider**. Consent, monthly minutes quota, a "thinking" line, transcript saved as a chat, cited recap, action items queued | Chat → Voice call, `/api/voice/*` | Recap with citations; actions behind approval |
+| 15 | Phone voice and SMS | **Missing**: needs a voice provider and a number | — | — |
+| 16 | Telegram bot | **Built (mock): needs a Telegram bot token**. Uses Telegram's Update shape, one-time link codes, group mode (answers only when addressed), `/ask`, `/checkin`, `/profile`; every reply is a queue draft; approving it delivers on the mock transport | Channels (simulator), `/api/channels/telegram/*` | Check-ins straight into accountability; per-member identity in groups |
+| 17 | Slack bot | **Missing** | — | — |
+| 18 | Email channel | **Missing** (low priority) | — | — |
+| 19 | MCP server | **Have**: local, read-only, owner-minted bearer tokens (hashed, revocable), each acting as one user's role. Tools: ask_coach, search_library, list_skills, run_skill (read-only skills), get_business_profile | `POST /mcp`, Owner console → Connectors and MCP | Scrub rules and citations apply. Nothing is queued (tested) |
+| 20 | Meta Ads connection | **Built (fixtures): needs credentials + approval**. Read-only: verify, campaigns, insights (CTR, CPL, cost per call, ROAS) | Owner console → Connectors | Writes stay on the existing gated action path (mock, approval, rollback) |
+| 21 | GoHighLevel | **Built (fixtures): needs credentials + approval**. Read-only: pipeline, contacts, setters, calendar; feeds lead rescue and setter audit | Owner console → Connectors | — |
+| 22 | App marketplace | **Missing** by design (curated list only) | — | — |
+| 23 | General sandbox (slides, docs…) | **Partial**: voice note → cited slide outline → webinar slide script and Canva brief (text only) | Voice note to deck | Tied to the programme's webinar segments, not a generic tool |
+| 24 | KB admin | **Have**: sources with whose method, licence label, docs ingested and live, words; content priority (0.5-1.5×); browse docs; add an owner note (live at the next build) | Owner console → Knowledge base | Licence and provenance labels. No bulk import, "convert to skill" or summary editing |
+| 25 | Source sync (Drive, YouTube) | **Partial**: Kajabi and public web cron. YouTube is blocked by the bot check (not bypassed). No Drive | — | — |
+| 26 | Personality config | **Partial: needs AI budget**. Owner display name, assistant name, instructions, style, 20 rules, 30 examples and the no-answer message are stored and enforced as limits; the no-answer message is applied | Owner console → Personality | Configurable owner name (shared brand) |
+| 27 | Branding and embed | **Partial** (brand setting; no embed widget) | Settings | — |
+| 28 | Access modes and roles | **Have (ahead)** | — | — |
+| 29 | Members and payment webhooks | **Built (mock payments): needs credentials + approval**. A signed, Stripe-shaped webhook: purchase → member, student record, onboarding run and welcome draft; cancel or refund → access revoked; CSV invites as drafts | Owner console → Members, `/api/payments/mock/webhook` | Payment starts the onboarding plan automatically |
+| 30 | Analytics and Recent Queries | **Have**: Recent Queries, an unanswered list (the KB to-do), replay count; outcome KPIs in Command centre | Owner console → Recent queries | Student outcomes, not just usage |
+| 31 | Engagement notifications | **Have**: one risk score from app use plus check-ins and business numbers; owner digest drafted to the queue | Owner console → Engagement alerts | Business results in the same score. No webhook or DLQ |
+| 32 | Onboarding | **Have (ahead)** | Day one, Onboarding | — |
+| 33 | Lead-magnet mini instances | **Missing** | — | — |
+| 34 | Auto-translation | **Missing** (needs AI budget) | — | — |
+| 35 | Prompt guide / brief builder | **Partial**: structured forms with DEMO pre-fill | — | — |
+| 36 | Approvals | **Have (ahead)**: enforced in code; every new outgoing path (Telegram, voice recap, invites, welcome, digests, worker reports, lead drafts) goes to the queue | Approval queue | — |
+| 37 | Accountability and check-ins | **Have (ahead)**; also via Telegram `/checkin` | — | — |
+| 38 | Mobile app | **Missing** (the UI is responsive; no PWA) | — | — |
+
+### 12.1 Beyond parity (21 Oct)
+- **Voice note → deck** (`operator_ai/voice_deck.py`, screen Voice note to deck). The input is a transcript or a voice note transcribed locally (faster-whisper on CPU). The output is a slide outline on the seven webinar segments.
+  - Every bullet cites its note line, with a timestamp when it came from audio.
+  - Each segment carries a supporting course passage with its licence label.
+  - Segments the note doesn't cover are listed.
+  - The outline feeds the webinar chain's slide script ("From your voice note", with line cites) and a Canva design brief in the ad-creative step. The brief is text only.
+  - Turning the speaker's words into polished headlines needs AI budget.
+- **Call review with mandatory consent** (`operator_ai/call_review.py`, screen Call review). Nothing is transcribed, scored or stored without a consent record from every party: name, consented, how (on the recording / written / e-sign / form) and when.
+  - Refusals are audited.
+  - Withdrawing consent deletes the stored transcripts.
+  - Each stage (discovery, qualification, value, objections, close) is scored against the programme's own sales rules, with file and line citations (rulebook lines 87-211, Show Rate guide line 319).
+  - The **single biggest leak** is the earliest weak stage, shown with the call lines and why.
+  - **Per-rep trends** show the average, the last 3 calls against earlier ones, the most common leak and open drills.
+  - **Every objection becomes a drill**: role-play prompt, target behaviour and cited rule.
+  - The sales-call skill and worker go through the same consent gate, and the MCP server does not expose it. Judging tone and timing needs AI budget.
+
+### 12.2 Blocked by the hard limits (listed, not worked around)
+1. **Chat answer quality: needs AI budget** (`ai_token_budget=0`). Chat, Telegram, voice and MCP answer from saved replays or rules-only cited extracts. The same applies to personality style, worker instructions, call tone, deck headlines and translation.
+2. **Telegram go-live: needs a Telegram bot token.** Replace the mock transport; the webhook route `/api/channels/telegram/webhook/{secret}` and the handler are ready.
+3. **Voice go-live: needs a voice provider** (STT/TTS, plus a phone number for row 15) and MBang's consent for any voice likeness.
+4. **Meta Ads / GHL / payments: need credentials + approval.** Fixture and mock mode only; there is no live code path.
+5. **YouTube:** the bot check blocked the box (10:14 and again at 13:15). The remaining Haynes channel, the clips and the rest of Fladlien's channel are not ingested. The block is not bypassed: no cookies, no proxies.
+6. **Paid sources** (One to Many, GOAT Webinars): not bought; listed in `docs/SOURCES.md` as "needs purchase".

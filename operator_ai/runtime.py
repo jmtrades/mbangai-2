@@ -3,7 +3,7 @@ import json, re, threading, time, traceback
 from . import db, config, llm
 
 # Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
-NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
+NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
 # Third-party method sources: never shown to students (SPEC_MBANG_v2.md section 5). Owner view keeps the real name in method_internal.
 SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b"
                           r"|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b", re.I)

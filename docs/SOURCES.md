@@ -26,7 +26,7 @@ Note: some "owner" SOPs are other authors' work bundled in MBang's portal (Hayne
 | Creator | Source | URL | Approx. items | Ingested so far |
 |---|---|---|---|---|
 | Jason Fladlien | YouTube channel | https://www.youtube.com/channel/UCP6_pxA7BZ0h3vn39syGzAQ/videos | 121 videos, ~34 h | **37** (`ref_webinars`, all webinar/sales-topic ranked) |
-| Jason Fladlien | The Jason Fladlien Show (podcast) | https://podcasts.apple.com/us/podcast/the-jason-fladlien-show/id1649795547 (RSS https://anchor.fm/s/b397ec54/podcast/rss) | 211 episodes (audio; show notes ~100-170 words each) | 0: needs local audio transcription |
+| Jason Fladlien | The Jason Fladlien Show (podcast) | https://podcasts.apple.com/us/podcast/the-jason-fladlien-show/id1649795547 (RSS https://anchor.fm/s/b397ec54/podcast/rss) | 211 episodes (audio; show notes ~100-170 words each) | `ref_webinars_podcast`: show notes for all episodes; **117 local transcripts** (faster-whisper on the box, timestamped) as of 14:40 UK. The job is still running, `scripts/kb_podcast_job.sh` resumable |
 | Jason Fladlien | Interview: "How to Create the Perfect Webinar" (JT Fox) | https://www.youtube.com/watch?v=DQkQ_hoV0xQ | 1 | 0 |
 | Jason Fladlien | Interview: One to Many author interview (2000 Books) | https://www.youtube.com/watch?v=bTcpQ-bgRrc | 1 (63 min) | 0 |
 | Jason Fladlien | Copywriter Club podcast #432 (full transcript on page) | https://thecopywriterclub.com/webinars-jason-fladlien/ | 1 | 0 |
@@ -34,7 +34,7 @@ Note: some "owner" SOPs are other authors' work bundled in MBang's portal (Hayne
 | Jason Fladlien | Own site + Rapid Crush (webinar framework overview) | https://jasonfladlien.com/ , https://rapidcrush.com/ | a few pages | 0 |
 | Jeremy Haynes | YouTube @JeremyHaynesTraining | https://www.youtube.com/@JeremyHaynesTraining/videos | 267 videos, ~170 h | **0**: YouTube bot-check block hit before this channel's turn (see below) |
 | Jeremy Haynes | YouTube @TheHaynesFeed (clips) | https://www.youtube.com/@TheHaynesFeed/videos | 86 clips | 0 (low priority: repurposed clips) |
-| Jeremy Haynes | Blog | https://jeremyhaynes.com/post-sitemap.xml | 575 posts | **30** (`ref_ads_funnels_web`, webinar/funnel posts first, robots.txt crawl-delay 10 s respected; batch done, rest of the 575 not started) |
+| Jeremy Haynes | Blog | https://jeremyhaynes.com/post-sitemap.xml | 575 posts | **412** (`ref_ads_funnels_web`, webinar/funnel posts first, robots.txt crawl-delay 10 s respected; the rest are still to fetch) |
 | Jeremy Haynes | Glossary | https://jeremyhaynes.com/glossary-sitemap.xml | 306 entries | 0 |
 | Jeremy Haynes | Agent Skills Library (markdown SOPs he publishes "for use with any LLM") | https://jeremyhaynes.com/skills/ | 39 skills | 0 (good fit, still unlicensed for resale) |
 | Jeremy Haynes | Free calculators | https://jeremyhaynes.com/webinar-calculator/ , /vsl-calculator/ | 2 | 0 |
@@ -72,3 +72,9 @@ Prices were checked on 21 Oct 2026. "Third-party" means the price comes from a r
 MBang is the customer, so for his paid material ask him for exports. Don't buy it. Never use the "course library" reseller sites that come up in searches: they sell pirated copies.
 
 **Minimum spend for "every Fladlien book + all his webinar material":** One to Many on Kindle ($9.99) plus GOAT Webinars ($1,497) covers essentially all of his webinar method, about $1,507. The older books aren't about webinars. A "buy everything Haynes" option is $7,000 (Master Internet Marketing) or $10,000 a month (Inner Circle). Haynes' free YouTube, blog, glossary and Skills Library cover most of his public method. Buying a course still doesn't licence it for use in someone else's paid AI product. Course terms normally forbid that, so the licence question remains.
+
+## Status update, 21 Oct 2026, 14:40 UK
+
+- **YouTube is still blocked.** `data/kb/BLOCKED` was hit again at 13:15 UK, and there has been no bypass attempt (no cookies, proxies or retries). The Haynes and remaining Fladlien videos are still 0 and listed as blocked.
+- **1-1 resources** that weren't free: *One to Many* ($9.99 Kindle) and *G.O.A.T. Webinars* ($1,497) are **needs purchase** (no spend). Not ingested.
+- The bought-followers warning from the 1-1 ([9:25]) is now a guardrail rule. The owner's SOP library and "thinking time" stay **source_unconfirmed**.
