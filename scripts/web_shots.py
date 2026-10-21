@@ -8,16 +8,20 @@ from playwright.sync_api import sync_playwright
 BASE = "http://127.0.0.1:8850"
 OUT = Path(__file__).resolve().parent.parent / "screens" / "web"
 # Which role views each screen (owner for owner screens; student for the student-facing coach view too).
-PLAN = {"command": ["owner"], "coach": ["student", "coach"], "queue": ["owner"], "diagnostic": ["coach"]}
+# Entries: role, or (role, hash query, file suffix) to open a specific saved item. All read-only: nothing is clicked, no AI runs.
+PLAN = {"command": ["owner"], "coach": [("student", "run=3683", ""), ("coach", "run=3683", "")],
+        "queue": ["owner", ("owner", "item=4137", "-asset"), ("coach", "", "")], "diagnostic": ["coach", "student"]}
 VIEWPORTS = {"desktop": (1440, 900), "mobile": (390, 844)}
-BANNED_STUDENT = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)
+BANNED_ALL = re.compile(r"haynes|fladlien|\bdevin\b", re.I)                   # never on any MBang-facing screen
+BANNED_STUDENT = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)   # student views: no source or business names
 
 def shoot(screens):
     OUT.mkdir(parents=True, exist_ok=True); report = []
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         for scr in screens:
-            for role in PLAN[scr]:
+            for entry in PLAN[scr]:
+                role, query, suffix = (entry, "", "") if isinstance(entry, str) else entry
                 for vp, (w, h) in VIEWPORTS.items():
                     ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if vp == "mobile" else 1, locale="en-GB", timezone_id="Europe/London")
                     pg = ctx.new_page(); errs = []
@@ -25,19 +29,21 @@ def shoot(screens):
                     pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
                     pg.on("response", lambda r: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
                     pg.request.post(BASE + "/api/auth/demo", data=json.dumps({"role": role}), headers={"Content-Type": "application/json"})
-                    t = time.time(); pg.goto(f"{BASE}/preview/#/{scr}" + ("?run=3683" if scr == "coach" else ""))
+                    t = time.time(); pg.goto(f"{BASE}/preview/#/{scr}" + (f"?{query}" if query else ""))
                     pg.wait_for_selector("main h1", timeout=20000)
                     pg.wait_for_function("() => !document.querySelector('main .animate-pulse')", timeout=25000)
                     pg.wait_for_timeout(400)
                     ready_s = round(time.time() - t, 2)
-                    f = OUT / f"{scr}-{role}-{vp}.png"; pg.screenshot(path=str(f), full_page=True)
+                    f = OUT / f"{scr}-{role}{suffix}-{vp}.png"; pg.screenshot(path=str(f), full_page=True)
                     text = pg.inner_text("body")
-                    banned = BANNED_STUDENT.findall(text) if role == "student" else []
+                    banned = (BANNED_STUDENT if role == "student" else BANNED_ALL).findall(text)
                     report.append({"screen": scr, "role": role, "viewport": vp, "file": str(f.relative_to(OUT.parent.parent)), "ready_s": ready_s, "errors": errs, "banned_names": banned,
                                    "demo_label": "DEMO" in text.upper(), "h_overflow": pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")})
                     ctx.close()
         b.close()
-    (OUT / "report.json").write_text(json.dumps(report, indent=1))
+    rp = OUT / "report.json"; old = json.loads(rp.read_text()) if rp.exists() else []
+    done = {r["file"] for r in report}
+    rp.write_text(json.dumps([r for r in old if r["file"] not in done] + report, indent=1))
     return report
 
 if __name__ == "__main__":

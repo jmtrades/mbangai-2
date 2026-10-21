@@ -1,2 +1,249 @@
-import type { Me } from "@/lib/api";
-export default function Queue(_: { me: Me; go: (k: string) => void }) { return <p>Coming next.</p>; }
+import * as React from "react";
+import { api, ApiError, type Me } from "@/lib/api";
+import { Badge, Button, Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { agentName, ago, n, titleCase, when } from "@/lib/format";
+import { scrub } from "@/lib/scrub";
+import { cn } from "@/lib/utils";
+
+interface Flag { group?: string; rule: string; match?: string; at?: number }
+interface Cite { file?: string; line?: number; quote?: string; title?: string }
+interface Meta {
+  guardrail?: { blocked: boolean; flags: Flag[] };
+  citations?: Cite[]; critique?: { score: number; status: string; failing: string[] };
+  ai_slot?: { status: string; token_budget: number; would_add?: string };
+  depends_on?: number; preview_only?: boolean; client_asset?: boolean; prospect_facing?: boolean; risk?: number; client?: string;
+  // method_internal is deliberately absent: it names sources and is never rendered here.
+}
+export interface Item {
+  id: number; run_id: number | null; agent: string; kind: string; channel: string; recipient: string; subject: string | null;
+  body: string | null; meta: Meta; status: string; created: number | string; decided: number | string | null; decided_by: string | null; note: string | null; demo: number;
+}
+type Decided = Item & { delivery?: string };
+
+const STATUS: Record<string, [string, "neutral" | "ok" | "warn" | "bad"]> = {
+  pending: ["Waiting for you", "warn"], blocked_guardrail: ["Held by copy rules", "bad"], approved: ["Approved", "ok"], rejected: ["Rejected", "neutral"],
+};
+const FILTERS = [
+  ["open", "Needs a decision", (i: Item) => i.status === "pending" || i.status === "blocked_guardrail"],
+  ["blocked_guardrail", "Held by copy rules", (i: Item) => i.status === "blocked_guardrail"],
+  ["approved", "Approved", (i: Item) => i.status === "approved"],
+  ["rejected", "Rejected", (i: Item) => i.status === "rejected"],
+  ["all", "All", () => true],
+] as const;
+const ORDER = ["sales", "onboarding", "webinar_ops", "webinar_chain", "accountability", "fulfilment", "actions"];
+const isOpen = (i: Item) => i.status === "pending" || i.status === "blocked_guardrail";
+const isChange = (i: Item) => i.kind.endsWith("-change");
+const ts = (x: number | string | null) => Number(x) || 0;
+/** "show-up email/sms sequence" -> "Show-up email/SMS sequence" (sentence case, like the rest of the UI). */
+const kindLabel = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** Subjects of demo items start with "[DEMO]"; the DEMO pill already says it. */
+const subj = (s: string | null) => scrub(s).replace(/^\[DEMO\]\s*/, "");
+
+function hashParam(k: string) { return new URLSearchParams(location.hash.split("?")[1] ?? "").get(k); }
+function setHashParam(k: string, v: string | null) {
+  const [path, q] = location.hash.split("?"); const p = new URLSearchParams(q ?? "");
+  if (v === null) p.delete(k); else p.set(k, v);
+  history.replaceState(null, "", `${location.pathname}${path}${p.size ? `?${p}` : ""}`);
+}
+
+export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
+  const { data, error, loading, reload } = useAsync(() => api<Item[]>("/api/queue?limit=300"), []);
+  const [filter, setFilter] = React.useState<string>(() => hashParam("show") ?? "open");
+  const [sel, setSel] = React.useState<number | null>(() => Number(hashParam("item")) || null);
+  const detailRef = React.useRef<HTMLDivElement>(null);
+  const items = data ?? [];
+  const pred = (FILTERS.find((f) => f[0] === filter) ?? FILTERS[0])[2];
+  const shown = items.filter(pred).sort((a, b) => {
+    const oa = ORDER.indexOf(a.agent), ob = ORDER.indexOf(b.agent);
+    return (oa < 0 ? 99 : oa) - (ob < 0 ? 99 : ob) || Number(b.status === "blocked_guardrail") - Number(a.status === "blocked_guardrail") || b.id - a.id;
+  });
+  const groups = shown.reduce<[string, Item[]][]>((g, i) => { const last = g[g.length - 1]; if (last && last[0] === i.agent) last[1].push(i); else g.push([i.agent, [i]]); return g; }, []);
+  const current = items.find((i) => i.id === sel) ?? shown[0] ?? null;
+  const pick = (id: number) => { setSel(id); setHashParam("item", String(id)); if (matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "start" })); };
+  const choose = (f: string) => { setFilter(f); setHashParam("show", f === "open" ? null : f); setSel(null); setHashParam("item", null); };
+
+  return (
+    <>
+      <PageHeader title="Approval queue"
+        subtitle="Every draft the agents write waits here. Nothing is sent from this app: approving marks a message ready to send by hand, and ad-account changes run only on the practice account."
+        actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={reload}>Refresh</Button></div>} />
+      {error ? <ErrorBox error={error} /> : (
+        <>
+          <div role="tablist" aria-label="Filter by status" className="mb-4 flex flex-wrap gap-1.5">
+            {FILTERS.map(([k, label, p]) => {
+              const c = items.filter(p).length;
+              return (
+                <button key={k} role="tab" aria-selected={filter === k} onClick={() => choose(k)}
+                  className={cn("inline-flex h-8 items-center gap-2 rounded-[8px] px-3 text-[13px] ring-1 transition-colors", filter === k ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted")}>
+                  {label}<span className={cn("tabular-nums text-[12px]", filter === k ? "opacity-70" : "text-muted-foreground")}>{loading ? "–" : n(c)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
+            <Card className="p-0 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+              {loading ? <div className="grid gap-2 p-4">{[0, 1, 2, 3, 4].map((k) => <Skeleton key={k} className="h-14" />)}</div>
+                : shown.length === 0 ? <div className="p-4"><Empty title={filter === "open" ? "Nothing needs a decision" : "Nothing here"} hint={filter === "open" ? "New drafts appear here when an agent runs." : "Try another filter."} /></div>
+                : groups.map(([agent, rows]) => (
+                  <div key={agent} className="border-b border-border last:border-b-0">
+                    <p className="sticky top-0 z-[1] flex items-center justify-between bg-[var(--color-bg-secondary)] px-4 py-1.5 text-[11.5px] font-medium text-muted-foreground">
+                      <span>{agentName(agent)}</span><span className="tabular-nums">{rows.length}</span>
+                    </p>
+                    <ul>
+                      {rows.map((i) => (
+                        <li key={i.id}>
+                          <button onClick={() => pick(i.id)} aria-current={current?.id === i.id}
+                            className={cn("grid w-full grid-cols-[minmax(0,1fr)] gap-1 border-l-2 px-4 py-2.5 text-left transition-colors", current?.id === i.id ? "border-l-foreground bg-muted" : "border-l-transparent hover:bg-muted/60")}>
+                            <span className="flex items-center gap-2">
+                              <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{kindLabel(i.kind)}</span>
+                              <Badge tone={(STATUS[i.status] ?? ["", "neutral"])[1]}>{(STATUS[i.status] ?? [titleCase(i.status)])[0]}</Badge>
+                            </span>
+                            <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                              <span className="min-w-0 flex-1 truncate">{subj(i.subject) || scrub(i.recipient)}</span>
+                              <span className="shrink-0 tabular-nums">{ago(ts(i.created))}</span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+            </Card>
+            <div ref={detailRef} className="min-w-0 scroll-mt-4">
+              {loading ? <Card><Skeleton className="h-64" /></Card>
+                : current ? <Detail key={current.id} item={current} role={me.user.role} onDone={reload} />
+                : <Card><Empty title="Select a draft" hint="Pick an item on the left to read and decide on it." /></Card>}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () => void }) {
+  const [body, setBody] = React.useState(item.body ?? "");
+  const [note, setNote] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [result, setResult] = React.useState<{ tone: "ok" | "bad" | "neutral"; text: string } | null>(null);
+  const [err, setErr] = React.useState<unknown>();
+  const edited = body !== (item.body ?? "");
+  const g = item.meta.guardrail; const blocked = item.status === "blocked_guardrail";
+  const ownerOnly = isChange(item) && role !== "owner";
+  const open = isOpen(item);
+
+  const decide = async (decision: "approved" | "rejected") => {
+    setBusy(true); setErr(undefined); setResult(null);
+    try {
+      const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
+      if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
+      else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
+      else setResult({ tone: "ok", text: isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
+      onDone();
+    } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <Card className="p-0">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="min-w-0">
+          <p className="text-[12px] text-muted-foreground">{agentName(item.agent)} · {kindLabel(item.kind)} · #{item.id}</p>
+          <h2 className="mt-0.5 text-[16px] font-semibold tracking-[-0.01em] break-words">{subj(item.subject) || kindLabel(item.kind)}</h2>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {item.demo ? <Demo /> : null}
+          <Badge tone={(STATUS[item.status] ?? ["", "neutral"])[1]}>{(STATUS[item.status] ?? [titleCase(item.status)])[0]}</Badge>
+        </div>
+      </header>
+
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 border-b border-border px-5 py-3 text-[13px] sm:grid-cols-2">
+        <Field k="To" v={scrub(item.recipient)} wide />
+        <Field k="Channel" v={item.channel} />
+        <Field k="Drafted" v={when(ts(item.created))} />
+        {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Run" v={item.run_id ? `#${item.run_id}` : "—"} />}
+        {item.meta.depends_on ? <Field k="Comes after" v={`#${item.meta.depends_on}`} /> : null}
+        {item.meta.risk !== undefined ? <Field k="Student risk" v={String(item.meta.risk)} /> : null}
+      </dl>
+
+      <div className="grid gap-4 px-5 py-4">
+        {blocked && g?.flags?.length ? (
+          <div role="alert" className="rounded-[10px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] p-3.5">
+            <p className="text-[13px] font-semibold text-bad">Held by the copy rules</p>
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">This draft can't be approved as written. Edit the wording below; the rules check it again when you approve.</p>
+            <ul className="mt-2.5 grid gap-1.5">
+              {g.flags.map((f, k) => <li key={k} className="text-[13px]"><span className="font-medium">{scrub(f.rule)}</span>{f.match ? <> · <Context body={item.body ?? ""} match={f.match} /></> : null}</li>)}
+            </ul>
+          </div>
+        ) : null}
+        {isChange(item) && (
+          <p className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] text-muted-foreground ring-1 ring-border">
+            This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}
+          </p>
+        )}
+
+        <label className="grid gap-1.5">
+          <span className="flex items-center justify-between text-[12px] font-medium text-muted-foreground">
+            <span>{isChange(item) ? "What will change" : "Draft"}</span>
+            {edited && <span className="font-normal">Edited · <button className="underline underline-offset-2" onClick={() => setBody(item.body ?? "")}>undo</button></span>}
+          </span>
+          <textarea value={scrub(body)} onChange={(e) => setBody(e.target.value)} readOnly={!open || isChange(item)} spellCheck
+            rows={Math.min(18, Math.max(5, Math.ceil((body.length || 1) / 80) + (body.match(/\n/g)?.length ?? 0)))}
+            className={cn("w-full resize-y rounded-[10px] bg-card px-3 py-2.5 text-[13.5px] leading-[1.6] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]", (!open || isChange(item)) && "bg-[var(--color-bg-secondary)] text-foreground/90")} />
+        </label>
+
+        {(item.meta.critique || item.meta.ai_slot) && (
+          <div className="flex flex-wrap gap-2 text-[12px] text-muted-foreground">
+            {item.meta.critique && <Badge tone={item.meta.critique.status === "pass" ? "ok" : "warn"}>Self-check {item.meta.critique.score}/100</Badge>}
+            {item.meta.critique?.failing?.map((f) => <Badge key={f} tone="warn">{scrub(f)}</Badge>)}
+            {item.meta.ai_slot && item.meta.ai_slot.token_budget === 0 && <span title={scrub(item.meta.ai_slot.would_add)}>AI rewrite off (no budget)</span>}
+          </div>
+        )}
+
+        {item.meta.citations?.length ? (
+          <details className="group rounded-[10px] ring-1 ring-border">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
+              <span>Based on {item.meta.citations.length} passage{item.meta.citations.length === 1 ? "" : "s"} from your material</span>
+              <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>›</span>
+            </summary>
+            <ol className="grid gap-2.5 border-t border-border px-3.5 py-3">
+              {item.meta.citations.map((c, k) => (
+                <li key={k} className="text-[12.5px]">
+                  <p className="font-medium">{scrub(c.title) || "Source"}{c.line ? <span className="font-normal text-muted-foreground"> · line {c.line}</span> : null}</p>
+                  {c.quote && <p className="mt-0.5 border-l-2 border-border pl-2.5 text-muted-foreground">{scrub(c.quote)}</p>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
+
+        {item.note ? <p className="text-[12.5px] text-muted-foreground">Note: {item.note}</p> : null}
+        {err !== undefined && <ErrorBox error={err} />}
+        {result && <p role="status" className={cn("rounded-[10px] px-3 py-2 text-[13px] ring-1", result.tone === "ok" ? "text-ok ring-[color-mix(in_oklab,var(--ok)_30%,var(--border))]" : result.tone === "bad" ? "text-bad ring-[color-mix(in_oklab,var(--bad)_30%,var(--border))]" : "text-muted-foreground ring-border")}>{result.text}</p>}
+      </div>
+
+      {open && !ownerOnly && (
+        <footer className="flex flex-wrap items-center gap-2 border-t border-border bg-[var(--color-bg-secondary)] px-5 py-3 rounded-b-[14px]">
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Decision note"
+            className="h-8 min-w-0 flex-1 basis-48 rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide("rejected")}>Reject</Button>
+          <Button size="sm" variant="primary" disabled={busy || (blocked && !edited)} title={blocked && !edited ? "Edit the flagged wording first" : undefined} onClick={() => decide("approved")}>
+            {isChange(item) ? "Approve change" : edited ? "Approve with edits" : "Approve"}
+          </Button>
+        </footer>
+      )}
+    </Card>
+  );
+}
+
+function Field({ k, v, wide }: { k: string; v: React.ReactNode; wide?: boolean }) {
+  return <div className={cn("flex min-w-0 gap-2", wide && "sm:col-span-2")}><dt className="w-24 shrink-0 text-muted-foreground">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>;
+}
+
+/** Shows the flagged phrase with a few words either side, so the reviewer can find it in the draft. */
+function Context({ body, match }: { body: string; match: string }) {
+  const at = body.toLowerCase().indexOf(match.toLowerCase());
+  if (at < 0) return <q className="text-muted-foreground">{match}</q>;
+  const pre = body.slice(Math.max(0, at - 48), at), post = body.slice(at + match.length, at + match.length + 48);
+  return <span className="text-muted-foreground">{at > 48 && "…"}{scrub(pre)}<mark className="rounded-[3px] bg-[color-mix(in_oklab,var(--bad)_14%,transparent)] px-0.5 text-foreground">{body.slice(at, at + match.length)}</mark>{scrub(post)}{post.length === 48 && "…"}</span>;
+}

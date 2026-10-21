@@ -19,6 +19,7 @@ for (const f of src) {
   rule(!/linear-gradient\(|radial-gradient\(/.test(t), `${rel}: CSS gradient`);
   rule(!GLOW.test(t), `${rel}: glow/blur effect`);
   rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font (system fonts only)`);
+  rule(!/\.method_internal|\["method_internal"\]/.test(t), `${rel}: renders meta.method_internal (internal source names)`);
   if (!rel.endsWith("lib/scrub.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
 }
 // Every screen that shows workspace data carries a DEMO label.
