@@ -387,6 +387,34 @@ def test_demo_reset_clean_story_is_owner_only_small_and_ai_free(monkeypatch):
     o = client("owner").post("/api/demo/reset", json={}).json()
     assert o["leads_now"] == 37 and 1 <= o["waiting_now"] <= 15
     with llm.offline(): assert not llm.available()
+    # small believable cohort instead of the 2,000-student load test; the load test survives only as a labelled note
+    assert 15 <= o["students_now"] <= 40 and o["students_removed"] >= 1900 and o["nudges"] >= 1
+    assert db.q("SELECT COUNT(*) n FROM students WHERE email GLOB 's[0-9]*.demo@example.invalid'", one=True)["n"] == 0
+    assert all("(DEMO)" in s["name"] for s in db.q("SELECT name FROM students"))
+    assert o["backup"] if "backup" in o else True
+    d = client("owner").get("/api/dashboard").json(); k = d["kpis"]
+    assert k["students"] == o["students_now"] and k["calls_booked"] < 1000 and k["clients_won"] < 30 and 0.5 <= k["show_rate"] <= 0.9
+    assert d["scale_test"]["students"] >= 2000 and "Not results" in d["scale_test"]["note"] and d["cohort"]["cohort"] == "clean"
+    assert db.q("SELECT 1 FROM users WHERE username='student_demo' AND student_id=1", one=True) and db.q("SELECT 1 FROM students WHERE id=1", one=True)
+    assert not db.q("SELECT 1 FROM coach_tasks t LEFT JOIN students s ON s.id=t.student_id WHERE s.id IS NULL")
+    o2 = client("owner").post("/api/demo/reset", json={}).json()          # idempotent: same cohort size, no duplicates
+    assert o2["students_now"] == o["students_now"] and db.q("SELECT COUNT(DISTINCT email) n FROM students", one=True)["n"] == o["students_now"]
+    import pathlib; assert list((pathlib.Path(db.DB).parent / "backups").glob("pre_reset_*.db"))
+
+def test_story_questions_replay_saved_answers_without_ai(monkeypatch):
+    import json
+    from operator_ai import demo_story, llm
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no AI")))
+    q, _, _ = demo_story.STORY_QUESTIONS[0]
+    out = {"answer": "Send reminders [S1] and a confirmation video [S2].", "covered": "yes", "citations": [{"ref": "S1"}, {"ref": "S2"}]}
+    src = db.x("INSERT INTO runs(agent,title,status,input,trace,output,llm,started,finished,subject) VALUES('coach','t','done',?,'{}',?,'[\"answer\"]',0,1,'')",
+               (json.dumps({"question": q, "student": None}), json.dumps(out)))
+    assert demo_story.seed_story_questions() >= 1 and demo_story.seed_story_questions() >= 1      # idempotent
+    rows = db.q("SELECT * FROM runs WHERE agent='coach' AND input LIKE '%demo_story%'")
+    assert len(rows) == 1 and json.loads(rows[0]["output"]) == out and json.loads(rows[0]["input"])["replayed_from"] == src and rows[0]["subject"] == "student_demo"
+    c = client("coach"); r = c.get("/api/runs?agent=coach&students=1&limit=50").json()
+    assert r and all(x["asked_by"] for x in r) and r[0]["replayed_from"] == src
+    assert client("student").get("/api/runs?agent=coach").json()[0]["id"] == rows[0]["id"]      # Ava sees her own question
 
 
 def test_stored_demo_drafts_migrate_to_range_rule():

@@ -17,7 +17,9 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 @app.on_event("startup")
 def _start():
     db.init()
-    seed.seed(); pipeline.seed_scale(); index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
+    seed.seed()
+    if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
+    index.get_index(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init()
     jobs.start(int(settings.get("llm_concurrency", 12)))
     def warm():
         try:
@@ -214,7 +216,9 @@ def ads_account(u=Depends(R("ads"))):
 def demo_reset(u=Depends(R("demo"))):
     """Owner-only: reset the fictional DEMO workspace to a clean, believable story (no AI calls; old DEMO drafts archived, history kept)."""
     from . import demo_story
-    return demo_story.clean_story(u["username"])
+    out = demo_story.clean_story(u["username"], backup=demo_story.backup_db())
+    _DASH["t"] = 0   # the cohort changed: re-score on the next dashboard read
+    return out
 @app.post("/api/ads/practice/reset")
 def ads_practice_reset(u=Depends(R("ads"))):
     """Owner-only reset of the PRACTICE (mock) account. Refuses on anything but the mock adapter. Pending go-live items are archived, history kept."""
@@ -231,10 +235,14 @@ def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_i
 def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 
 @app.get("/api/runs")
-def runs(agent: str = "", limit: int = 50, u=Depends(R("coach"))):
+def runs(agent: str = "", limit: int = 50, students: bool = False, u=Depends(R("coach"))):
+    """students=1: only questions asked by students (live asks and the replayed DEMO story), not answer-eval probes or owner tests."""
     mine = "" if u["role"] in ("owner", "coach") else " AND subject=?"
     args = ([agent] if agent else []) + ([u["username"]] if mine else []) + [limit]
-    return db.q("SELECT id,agent,title,status,started,finished,llm FROM runs WHERE 1=1" + (" AND agent=?" if agent else "") + mine + " ORDER BY id DESC LIMIT ?", args)
+    who = " AND subject LIKE 'student%'" if students else ""
+    return db.q("SELECT id,agent,title,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
+                " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"
+                + (" AND agent=?" if agent else "") + mine + who + " ORDER BY id DESC LIMIT ?", args)
 @app.get("/api/runs/{rid}")
 def run_detail(rid: int, u=Depends(R("coach"))): return _run(rid)
 
@@ -368,7 +376,9 @@ def dashboard(u=Depends(R("dashboard"))):
     if time.time() - _DASH["t"] > 5:   # risk scoring over 2,000 students is cached for 5 s; counts below are always live
         _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
     sc = _DASH["sc"]
-    agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last FROM runs GROUP BY agent")
+    # test_runs: load-test bursts and answer-eval probes, so screens can show real usage without them
+    agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last,"
+                  " SUM(input LIKE '%burst DEMO%' OR (agent='coach' AND subject='')) test_runs FROM runs GROUP BY agent")
     qs = db.q("SELECT status, COUNT(*) n FROM queue GROUP BY status")
     tot = db.q("SELECT SUM(outreach) o, SUM(calls_booked) b, SUM(calls_shown) s, SUM(clients) c FROM checkins", one=True)
     leads = db.q("SELECT tier, COUNT(*) n FROM leads GROUP BY tier")
@@ -378,7 +388,8 @@ def dashboard(u=Depends(R("dashboard"))):
             "actions": {r["status"]: r["n"] for r in acts},
             "kpis": {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc),
                      "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": True},
-            "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}}
+            "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")},
+            "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
 @app.get("/api/students")
 def students(limit: int = 50, offset: int = 0, q: str = "", u=Depends(R("students"))):
     return db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))

@@ -9,7 +9,7 @@ BASE = "http://127.0.0.1:8850"
 OUT = Path(__file__).resolve().parent.parent / "screens" / "web"
 # Which role views each screen (owner for owner screens; student for the student-facing coach view too).
 # Entries: role, or (role, hash query, file suffix) to open a specific saved item. All read-only: nothing is clicked, no AI runs.
-PLAN = {"command": ["owner"], "coach": [("student", "run=3683", ""), ("coach", "run=3683", "")],
+PLAN = {"command": ["owner"], "coach": ["student", "coach"],
         "queue": ["owner", ("owner", "item=4137", "-asset"), ("coach", "", "")], "diagnostic": ["coach"]}
 VIEWPORTS = {"desktop": (1440, 900), "mobile": (390, 844)}
 BANNED_ALL = re.compile(r"haynes|fladlien|\bdevin\b", re.I)                   # never on any MBang-facing screen

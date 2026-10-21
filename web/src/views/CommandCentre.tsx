@@ -8,7 +8,9 @@ interface Dashboard {
   brand: string;
   kpis: { students: number; high_risk: number; medium_risk: number; outreach_total: number; calls_booked: number; show_rate: number; clients_won: number; demo_data: boolean };
   queue: Record<string, number>; actions: Record<string, number>; leads_by_tier: Record<string, number>; llm: boolean; jobs: Record<string, number>;
-  agents: { agent: string; runs: number; done: number; errors: number; last: number }[];
+  agents: { agent: string; runs: number; done: number; errors: number; last: number; test_runs?: number }[];
+  cohort?: { cohort: string; students: number; at: string } | null;
+  scale_test?: { students: number; checkins: number; risk_scoring_s: number; recorded: string; tested?: string; note: string } | null;
   students_top_risk: { id: number; name: string; coach: string | null; risk: number; level: string; flags: string[]; demo: number }[];
 }
 interface Run { id: number; agent: string; title: string; status: string; started: number; finished: number | null }
@@ -56,7 +58,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
       {k?.demo_data && (
         <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
           <Demo />
-          <span>Every number on this page comes from the fictional demo workspace (made-up students and leads). They show the system working; they are not results.</span>
+          <span>Every number on this page comes from a fictional demo cohort{k && d.data?.cohort ? ` of ${n(k.students)} made-up students and their last six weeks of check-ins` : " (made-up students and leads)"}. They show the system working; they are not results.</span>
         </div>
       )}
       {d.error !== undefined && <ErrorBox error={d.error} />}
@@ -131,14 +133,16 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Agents" subtitle="Runs since the workspace was set up" />
-          {d.data ? (
+          <CardHeader title="Agents" subtitle="Work runs since the workspace was set up" />
+          {d.data ? (<>
             <table className="w-full text-left text-[13px]">
               <thead><tr className="text-[11.5px] text-muted-foreground"><th className="pb-2 font-medium">Agent</th><th className="pb-2 text-right font-medium">Runs</th><th className="pb-2 text-right font-medium">Errors</th><th className="pb-2 text-right font-medium">Last run</th></tr></thead>
-              <tbody>{[...d.data.agents].sort((a, b) => b.last - a.last).map((a) => (
-                <tr key={a.agent} className="border-t border-border"><td className="py-1.5">{agentName(a.agent)}</td><td className="py-1.5 text-right tabular-nums">{n(a.runs)}</td>
+              <tbody>{[...d.data.agents].filter((a) => a.runs - (a.test_runs ?? 0) > 0).sort((a, b) => b.last - a.last).map((a) => (
+                <tr key={a.agent} className="border-t border-border"><td className="py-1.5">{agentName(a.agent)}</td><td className="py-1.5 text-right tabular-nums">{n(a.runs - (a.test_runs ?? 0))}</td>
                   <td className={`py-1.5 text-right tabular-nums ${a.errors ? "text-bad" : "text-muted-foreground"}`}>{a.errors || 0}</td><td className="py-1.5 text-right text-muted-foreground">{ago(a.last)}</td></tr>))}</tbody>
-            </table>) : <Skeleton className="h-56" />}
+            </table>
+            {d.data.agents.some((a) => a.test_runs) && <p className="mt-3 text-[11.5px] text-muted-foreground">Not counted: {n(d.data.agents.reduce((t, a) => t + (a.test_runs ?? 0), 0))} test runs (load test and answer-quality checks).</p>}
+            </>) : <Skeleton className="h-56" />}
         </Card>
         <Card>
           <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" actions={<a className="text-[12px] text-muted-foreground underline underline-offset-2" href="/">Open traces in the current interface</a>} />
@@ -151,6 +155,17 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
               </li>))}</ul>) : <Empty title="No runs yet" /> : <Skeleton className="h-56" />}
         </Card>
       </div>
+      {d.data?.scale_test && <ScaleNote t={d.data.scale_test} />}
     </>
+  );
+}
+
+/** The 2,000-student load test, kept as a labelled note: it shows capacity, never results. */
+function ScaleNote({ t }: { t: NonNullable<Dashboard["scale_test"]> }) {
+  return (
+    <section aria-label="Scale test" className="mt-4 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-[10px] border border-dashed border-border px-3.5 py-2.5 text-[12px] text-muted-foreground">
+      <span className="font-medium text-foreground">Scale test</span>
+      <span className="min-w-0 flex-1">Load-tested{t.tested ? ` on ${t.tested}` : ""} with {n(t.students)} fictional students and {n(t.checkins)} check-ins: the risk sweep scored all of them in {t.risk_scoring_s}s. Test data only, not results, and not part of the cohort above.</span>
+    </section>
   );
 }

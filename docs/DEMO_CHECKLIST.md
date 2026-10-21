@@ -3,7 +3,7 @@
 Exact click path for LOOM_SCRIPT.md, same sections, same timings. Everything on screen is fictional DEMO data.
 
 ## 10 minutes before recording
-- [ ] **Settings → Demo workspace → Reset demo to clean story.** Puts the fictional DEMO data back to a believable cohort (37 leads, about 10 drafts waiting, practice ad account restored). No AI is used; old DEMO drafts are archived. Do this before every take (a burst adds 500 leads).
+- [ ] **Settings → Demo workspace → Reset demo to clean story.** Backs up the DB (`data/backups/pre_reset_*.db`), then puts the fictional DEMO data back to a believable cohort: 24 students with six weeks of check-ins, 37 leads, about 18 drafts waiting (incl. the latest webinar chain), 13 realistic student questions answered by replaying saved answers, practice ad account restored. The 2,000-student load test is kept only as a labelled 'Scale test' note. No AI is used; old DEMO drafts are archived. Do this before every take (a burst adds 500 leads).
 - [ ] `curl -s localhost:8850/ready` returns ready. Don't restart anything during the take (the watchdog only restarts it if it goes down).
 - [ ] Header pill (top right). Either is fine for the take:
       - Green **AI connected**: outputs are fresh.

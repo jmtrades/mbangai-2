@@ -7,10 +7,10 @@ import { CitationMarker, SourceCitationRail, type CitationSource } from "@/compo
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
 interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[] }
-interface RunRow { id: number; agent: string; title: string; status: string; started: number }
+interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
-const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the rules for a Thunder Dome test?", "Is it OK to just double the budget on a winning ad set?"];
+const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts of a VSL script?", "Should I run webinars weekly or monthly?"];
 
 /** Course-relative label for a citation; never shows file paths or names from outside the programme. */
 function toSource(c: Cite): CitationSource {
@@ -86,7 +86,7 @@ function listed(rows: RunRow[], open: RunDetail<Answer> | null) {
 
 export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
   const staff = ["owner", "coach"].includes(me.user.role);
-  const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&limit=40"));
+  const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&students=1&limit=40"));
   const [sel, setSel] = React.useState<number | null>(null);
   const [run, setRun] = React.useState<RunDetail<Answer> | null>(null);
   const [q, setQ] = React.useState("");
@@ -117,12 +117,12 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Ask the course" subtitle="Answers come only from the programme's lessons and SOPs, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
-          <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by students and coaches" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
+          <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
           {recent.error !== undefined ? <ErrorBox error={recent.error} /> : recent.loading && !recent.data ? <Skeleton className="h-40" /> : answered.length ? (
             <ul className="-mx-1 grid max-h-[60vh] gap-0.5 overflow-y-auto">{listed(answered, run).map((r) => (
               <li key={r.id}><button onClick={() => setSel(r.id)} aria-current={r.id === sel ? "true" : undefined}
                 className={`w-full rounded-[8px] px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${r.id === sel ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]"}`}>
-                <span className="line-clamp-2">{scrub(r.title.replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{ago(r.started)}</span></button></li>))}</ul>
+                <span className="line-clamp-2">{scrub(r.title.replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{staff && r.asked_by ? `${scrub(r.asked_by).replace(/\s*\(DEMO\)$/, "").split(" ")[0]} · ` : ""}{ago(r.started)}</span></button></li>))}</ul>
           ) : <Empty title="No questions yet" hint="Ask your first one on the right." />}
         </Card>
         <div className="order-1 grid min-w-0 content-start gap-4 xl:order-none">
@@ -145,7 +145,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
             : run?.output ? <AnswerView question={question} a={run.output} />
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
-          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? "Covered by the course" : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}</p>}
+          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? "Covered by the course" : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
         </div>
       </div>
     </>
