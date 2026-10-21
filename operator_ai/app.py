@@ -400,3 +400,21 @@ def search(q: str, u=Depends(R("coach"))):
     from . import retrieval
     res, info = retrieval.retrieve(q, k=8, use_llm=False)
     return {"info": info, "results": [{"chunk": r["chunk"].id, "title": scrub(r["chunk"].title), "via": r.get("via")} for r in res]}
+
+# ---- M6: new React interface (web/), preview only at /preview/. The classic UI at / stays the default until the new screens pass checks. ----
+WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+_PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
+                    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}
+@app.get("/preview", include_in_schema=False)
+def preview_redirect():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/preview/")
+@app.get("/preview/{path:path}", include_in_schema=False)
+def preview(path: str = ""):
+    from fastapi.responses import FileResponse
+    if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
+    f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
+    if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
+    h = dict(_PREVIEW_HEADERS)
+    if "/assets/" in str(f): h["Cache-Control"] = "public, max-age=31536000, immutable"
+    return FileResponse(f, headers=h)

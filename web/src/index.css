@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@source "./";
+
+/* Operator preview design tokens: neutral, system fonts, no gradients or glow. */
+:root {
+  --background: #f7f7f5;
+  --foreground: #1c1c1a;
+  --card: #ffffff;
+  --card-foreground: #1c1c1a;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1a;
+  --muted: #efefec;
+  --muted-foreground: #6b6b66;
+  --accent: #efefec;
+  --border: #e4e4e0;
+  --ring: #1c1c1a;
+  --ok: #2f6b45;
+  --warn: #8a5a12;
+  --bad: #9b2c2c;
+  --chart-1: var(--foreground);
+  --chart-2: color-mix(in oklch, var(--foreground) 55%, var(--background));
+  --chart-3: color-mix(in oklch, var(--foreground) 28%, var(--background));
+  --chart-4: color-mix(in oklch, var(--foreground) 75%, var(--background));
+  --chart-5: color-mix(in oklch, var(--foreground) 40%, var(--background));
+  /* tokens the citation rail reads */
+  --color-fg: var(--foreground);
+  --color-muted: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-surface: var(--card);
+  --color-bg-secondary: #f4f4f1;
+  --color-accent: #1c1c1a;
+  --color-accent-fg: #ffffff;
+  --color-focus: #1c1c1a;
+  --color-success: var(--ok);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html, body { background: var(--background); color: var(--foreground); }
+body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

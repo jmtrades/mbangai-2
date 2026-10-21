@@ -1,0 +1,84 @@
+import * as React from "react";
+import { api, ApiError, type Me } from "@/lib/api";
+import { Button, Demo, ErrorBox } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import CommandCentre from "@/views/CommandCentre";
+import Coach from "@/views/Coach";
+import Queue from "@/views/Queue";
+import Diagnostic from "@/views/Diagnostic";
+
+export interface Screen { key: string; label: string; feature: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
+export const SCREENS: Screen[] = [
+  { key: "command", label: "Command centre", feature: "dashboard", el: CommandCentre },
+  { key: "coach", label: "Coach", feature: "coach", el: Coach },
+  { key: "queue", label: "Approval queue", feature: "queue", el: Queue },
+  { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", el: Diagnostic },
+];
+const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
+
+function useHash() {
+  const [h, set] = React.useState(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
+  React.useEffect(() => { const on = () => set(location.hash.replace(/^#\/?/, "").split("?")[0]); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  return h;
+}
+
+function SignIn({ onDone }: { onDone: () => void }) {
+  const [err, setErr] = React.useState<unknown>();
+  const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
+  return (
+    <main className="grid min-h-screen place-items-center p-6">
+      <div className="w-full max-w-[400px] rounded-[16px] bg-card p-6 ring-1 ring-border">
+        <p className="text-[12px] font-medium text-muted-foreground">Operator · new interface preview</p>
+        <h1 className="mt-1 text-[18px] font-semibold tracking-[-0.01em]">Open the demo workspace</h1>
+        <p className="mt-2 text-[13px] text-muted-foreground">Pick a role to see what that person sees. Everything inside is <Demo className="mx-0.5 align-middle" /> data: fictional students, leads and numbers.</p>
+        <div className="mt-5 grid grid-cols-2 gap-2">{ROLES.map(([k, l]) => <Button key={k} onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
+        {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
+        <p className="mt-5 text-[12px] text-muted-foreground"><a className="underline underline-offset-2" href="/">Back to the current interface</a></p>
+      </div>
+    </main>
+  );
+}
+
+export default function App() {
+  const [me, setMe] = React.useState<Me | null | undefined>(undefined);
+  const [err, setErr] = React.useState<unknown>();
+  const load = React.useCallback(() => api<Me>("/api/me").then(setMe, (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
+  React.useEffect(() => { load(); }, [load]);
+  const hash = useHash();
+  if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
+  if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
+  if (me === null) return <SignIn onDone={load} />;
+  const allowed = SCREENS.filter((s) => me.features.includes(s.feature));
+  const cur = allowed.find((s) => s.key === hash) ?? allowed[0];
+  const go = (k: string) => { location.hash = `/${k}`; };
+  const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      <aside className="border-b border-border bg-card lg:border-r lg:border-b-0"><div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <div className="flex items-center justify-between gap-2 px-5 py-4 lg:block">
+          <div>
+            <p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p>
+            <p className="text-[11.5px] text-muted-foreground">Preview of the new interface</p>
+          </div>
+        </div>
+        <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:grid lg:gap-0.5 lg:pb-0">
+          {allowed.map((s) => (
+            <a key={s.key} href={`#/${s.key}`} aria-current={s === cur ? "page" : undefined}
+              className={cn("rounded-[8px] px-2.5 py-1.5 text-[13px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                s === cur ? "bg-[var(--color-bg-secondary)] font-medium text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>{s.label}</a>
+          ))}
+          {allowed.length === 0 && <p className="px-2.5 py-1.5 text-[12.5px] text-muted-foreground">None of the preview screens are for this role yet.</p>}
+        </nav>
+        <div className="hidden px-5 pt-6 pb-5 text-[12px] text-muted-foreground lg:mt-auto lg:block">
+          <p className="font-medium text-foreground">{me.user.display}</p>
+          <p className="mt-0.5 flex items-center gap-1.5">{me.user.demo ? <Demo>Demo workspace</Demo> : null}</p>
+          <div className="mt-3 grid gap-1"><a className="underline underline-offset-2" href="/">Current interface</a><button className="text-left underline underline-offset-2" onClick={logout}>Switch role</button></div>
+        </div>
+        </div>
+      </aside>
+      <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8">
+        {cur ? <cur.el me={me} go={go} /> : <ErrorBox error="No preview screens for this role yet. Use the current interface." />}
+      </main>
+    </div>
+  );
+}

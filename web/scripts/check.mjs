@@ -1,0 +1,43 @@
+// Build checks for the preview UI: design rules + naming rules + provenance log. Run after `vite build` (npm run check).
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const root = new URL("..", import.meta.url).pathname;
+const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const src = walk(join(root, "src")).filter((f) => /\.(tsx?|css)$/.test(f));
+const fail = [];
+const rule = (ok, msg) => { if (!ok) fail.push(msg); };
+
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}]/u;
+const GRADIENT_UTIL = /\b(?:bg-gradient-|bg-linear-|bg-radial-|from-\w+-\d|via-\w+-\d)/;
+const GLOW = /(?:shadow-\[0_0_\d+px|drop-shadow-\[|blur-(?:xl|2xl|3xl)|backdrop-blur)/;
+const NAMES = /haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon/i;
+for (const f of src) {
+  const t = readFileSync(f, "utf8"), rel = relative(root, f);
+  rule(!EMOJI.test(t), `${rel}: emoji character`);
+  rule(!GRADIENT_UTIL.test(t), `${rel}: gradient utility class`);
+  rule(!/linear-gradient\(|radial-gradient\(/.test(t), `${rel}: CSS gradient`);
+  rule(!GLOW.test(t), `${rel}: glow/blur effect`);
+  rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font (system fonts only)`);
+  if (!rel.endsWith("lib/scrub.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
+}
+// Every screen that shows workspace data carries a DEMO label.
+for (const v of ["CommandCentre", "Coach", "Queue", "Diagnostic"]) {
+  const p = join(root, "src/views", `${v}.tsx`);
+  if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
+}
+// Provenance: every file taken from 21st.dev is logged in COMPONENTS.md with its catalogue id.
+const log = readFileSync(join(root, "COMPONENTS.md"), "utf8");
+for (const f of src) {
+  const m = readFileSync(f, "utf8").match(/From 21st\.dev: "([^"]+)" by \S+ \(catalogue id (\d+)/);
+  if (m) rule(log.includes(m[2]), `${relative(root, f)}: 21st component ${m[2]} missing from COMPONENTS.md`);
+}
+// Built output exists and has no external URLs to load at runtime.
+const dist = join(root, "dist");
+rule(existsSync(join(dist, "index.html")), "dist/index.html missing: run vite build");
+if (existsSync(dist)) for (const f of walk(dist).filter((x) => /\.(js|css|html)$/.test(x))) {
+  const t = readFileSync(f, "utf8");
+  rule(!/https?:\/\/(?:fonts|cdn|unpkg|esm\.sh)[^"'\s)]*/.test(t), `${relative(root, f)}: loads from an external CDN`);
+}
+if (fail.length) { console.error("UI checks failed:\n- " + fail.join("\n- ")); process.exit(1); }
+console.log(`UI checks passed (${src.length} source files).`);
