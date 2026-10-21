@@ -8,4 +8,5 @@ export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex =
 export const neutral = (s?: string | null) => scrub((s ?? "")
   .replace(/no MBang benchmark/gi, "no benchmark in your material")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
-  .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only"));
+  .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
+  .replace(/\b(?:from )?his SOPs\b/g, (m) => m.replace("his", "the")).replace(/\bHis SOPs\b/g, "The SOPs"));

@@ -39,7 +39,7 @@ def test_preview_screens_use_existing_role_features():
     from operator_ai import auth
     app = (WEB / "src" / "App.tsx").read_text()
     feats = re.findall(r'feature: "(\w+)"', app)
-    assert feats == ["dashboard", "coach", "queue", "diagnostic"]
+    assert feats == ["dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings"]
     for f in feats: assert f in auth.ACCESS
 
 def test_diagnostic_wording_is_neutralised_by_the_preview():
@@ -57,3 +57,29 @@ def test_diagnostic_wording_is_neutralised_by_the_preview():
         for m in re.findall(r"(?i)no MBang benchmark|\bHis \w+", t):
             key = "no MBang benchmark" if "mbang" in m.lower() else m.split()[1]
             assert key in scrub_ts, f"unmapped engine wording: {m!r} in {t!r}"
+
+def test_students_detail_for_preview_is_staff_only():
+    """/api/students?detail=1 adds risk, level, flags and recent check-ins; coaches and owners only."""
+    from tests.test_v2 import client as cl
+    r = cl("coach").get("/api/students?detail=1&limit=200"); assert r.status_code == 200
+    d = r.json(); assert d["total"] >= 1 and d["rows"]
+    row = d["rows"][0]
+    for k in ("risk", "level", "flags", "checkins"): assert k in row
+    assert len(row["checkins"]) <= 6
+    assert cl("owner").get("/api/students?detail=1").status_code == 200
+    assert cl("student").get("/api/students?detail=1").status_code == 403
+
+def test_backup_rotation_keeps_the_pinned_scale_test_copy(tmp_path, monkeypatch):
+    from operator_ai import demo_story, config, settings
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    first = demo_story.backup_db(keep=2)
+    old = settings.get("scale_test")
+    try:
+        settings.put("scale_test", {**(old or {}), "backup": first})
+        import time
+        for _ in range(3): time.sleep(1.05); demo_story.backup_db(keep=2)
+        from pathlib import Path
+        assert Path(first).exists()
+        assert len(list((tmp_path / "backups").glob("pre_reset_*.db"))) == 3
+    finally:
+        if old is not None: settings.put("scale_test", old)

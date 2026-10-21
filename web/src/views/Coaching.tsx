@@ -1,0 +1,146 @@
+import * as React from "react";
+import { Check, X } from "lucide-react";
+import { api, type Me } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { SourceList, type Source } from "@/components/sources";
+import { neutral } from "@/lib/scrub";
+import { cn } from "@/lib/utils";
+
+interface Example { kind: string; label: string; text: string }
+interface DemoSet { label: string; kinds: Record<string, string>; examples: Example[] }
+interface Fix { line: number; quote: string | null; match?: string; rule: string; issue: string; fix: string; cites: Source[]; blocking?: boolean; gap?: boolean }
+interface Rule { key: string; label: string; weight: number; pass: boolean; source: Source | null; fix?: string }
+interface Result {
+  kind: string; label: string; score: number; pass_bar: number; passed: boolean; status: string; lines_flagged: number;
+  guardrail_mode: string; line_fixes: Fix[]; rules: Rule[]; rewrite: { status: string; reason: string }; excluded?: { title?: string; note: string }[];
+}
+
+export default function Coaching(_: { me: Me; go: (k: string) => void }) {
+  const [demo, setDemo] = React.useState<DemoSet | null>(null);
+  const [kind, setKind] = React.useState("auto");
+  const [text, setText] = React.useState("");
+  const [isDemo, setIsDemo] = React.useState(false);
+  const [res, setRes] = React.useState<Result | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState<unknown>();
+
+  const check = React.useCallback(async (t: string, k: string, d: boolean) => {
+    setBusy(true); setErr(undefined);
+    try { setRes(await api<Result>("/api/coaching", { text: t, kind: k, demo: d })); } catch (e) { setErr(e); } finally { setBusy(false); }
+  }, []);
+  // Rules only, same input -> same fixes: open on the first DEMO example so the page shows what it does.
+  React.useEffect(() => {
+    api<DemoSet>("/api/coaching/demo").then((d) => {
+      setDemo(d); const e = d.examples[0];
+      if (e) { setKind(e.kind); setText(e.text); setIsDemo(true); check(e.text, e.kind, true); }
+    }, setErr);
+  }, [check]);
+  const load = (e: Example) => { setKind(e.kind); setText(e.text); setIsDemo(true); check(e.text, e.kind, true); };
+
+  return (
+    <>
+      <PageHeader title="Coaching"
+        subtitle="Paste one DM, follow-up, video pitch script, profile bio, caption or reminder. Each fix quotes your line, says what's wrong and how to fix it, and links the lesson or SOP behind it. Rules only: nothing is rewritten by AI, sent or posted." />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <Card className="xl:sticky xl:top-6">
+          <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">
+            <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">What is it?
+              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
+                <option value="auto">Work it out for me</option>
+                {Object.entries(demo?.kinds ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">Your draft
+              <textarea value={text} onChange={(e) => { setText(e.target.value); setIsDemo(false); }} rows={9} placeholder="Paste it here"
+                className="w-full resize-y rounded-[10px] bg-card px-3 py-2.5 text-[13.5px] font-normal leading-[1.6] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="submit" variant="primary" size="sm" disabled={busy || text.trim().length < 10}>{busy ? "Checking…" : "Get fixes"}</Button>
+              {isDemo && <Demo title={demo?.label} />}
+            </div>
+          </form>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 flex items-center gap-2 text-[12px] font-medium">Examples <Demo /></p>
+            <p className="mb-2.5 text-[12px] text-muted-foreground">{demo ? neutral(demo.label) : ""}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(demo?.examples ?? []).map((e) => (
+                <button key={e.kind} type="button" onClick={() => load(e)}
+                  className={cn("rounded-full px-2.5 py-1 text-[12px] ring-1 transition-colors", isDemo && kind === e.kind && text === e.text ? "bg-foreground text-background ring-foreground" : "text-muted-foreground ring-border hover:text-foreground")}>
+                  {demo?.kinds[e.kind] ?? e.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Card>
+        <div className="grid min-w-0 gap-4">
+          {err !== undefined && <ErrorBox error={err} />}
+          {!res ? (busy || !err ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="mb-2 h-20" /><Skeleton className="h-20" /></Card> : null)
+            : <ResultView r={res} demo={isDemo} busy={busy} />}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean }) {
+  const failing = r.rules.filter((x) => !x.pass);
+  return (
+    <div className={cn("grid gap-4 transition-opacity", busy && "opacity-60")}>
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[12px] text-muted-foreground">{r.label}</p>
+            <p className="mt-1 flex items-baseline gap-2"><span className={cn("text-[34px] leading-none font-semibold tabular-nums tracking-[-0.02em]", r.passed ? "text-ok" : "text-foreground")}>{r.score}</span><span className="text-[13px] text-muted-foreground">/100 · pass mark {r.pass_bar}</span></p>
+          </div>
+          <div className="flex items-center gap-1.5">{demo && <Demo />}<Badge tone={r.passed ? "ok" : "warn"}>{r.passed ? "Good to go" : `${r.line_fixes.length} fix${r.line_fixes.length === 1 ? "" : "es"} on ${r.lines_flagged} line${r.lines_flagged === 1 ? "" : "s"}`}</Badge></div>
+        </div>
+        <p className="mt-3 text-[12px] text-muted-foreground">Copy rules applied: {neutral(r.guardrail_mode)}.</p>
+      </Card>
+
+      {r.line_fixes.length ? (
+        <ol className="grid gap-3">
+          {r.line_fixes.map((f, k) => (
+            <li key={k}>
+              <Card className="p-4">
+                <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                  <Badge>{f.gap ? "Missing" : `Line ${f.line}`}</Badge>
+                  {f.blocking && <Badge tone="bad">Blocked by the copy rules</Badge>}
+                </div>
+                {f.quote && <blockquote className="mb-3 border-l-2 border-border pl-3 text-[13.5px] leading-[1.55]"><Highlight text={f.quote} match={f.match} /></blockquote>}
+                <dl className="grid gap-2 text-[13px] leading-[1.55]">
+                  <div><dt className="text-[12px] font-medium text-muted-foreground">What's wrong</dt><dd>{neutral(f.issue)}</dd></div>
+                  <div><dt className="text-[12px] font-medium text-muted-foreground">Fix</dt><dd>{neutral(f.fix)}</dd></div>
+                </dl>
+                <SourceList items={f.cites} className="mt-3" />
+              </Card>
+            </li>
+          ))}
+        </ol>
+      ) : <Card><Empty title="Nothing to fix" hint="Every line passes the rules for this kind of draft." /></Card>}
+
+      <Card>
+        <CardHeader title="Whole-draft checklist" subtitle={`${r.rules.length - failing.length} of ${r.rules.length} pass`} />
+        <ul className="grid gap-2">
+          {[...failing, ...r.rules.filter((x) => x.pass)].map((x) => (
+            <li key={x.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-2 text-[13px]">
+              {x.pass ? <Check aria-label="passes" className="mt-0.5 size-4 text-ok" /> : <X aria-label="fails" className="mt-0.5 size-4 text-bad" />}
+              <div className="min-w-0">
+                <p className={x.pass ? "text-muted-foreground" : ""}>{neutral(x.label)}</p>
+                {!x.pass && x.fix && <p className="text-[12px] text-muted-foreground">{neutral(x.fix)}</p>}
+              </div>
+              <span className="text-[11.5px] text-muted-foreground tabular-nums">{x.weight} pts</span>
+            </li>
+          ))}
+        </ul>
+        {r.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{r.excluded.length} source passage{r.excluded.length > 1 ? "s" : ""} left out: {r.excluded[0].note}</p> : null}
+        <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>
+      </Card>
+    </div>
+  );
+}
+
+function Highlight({ text, match }: { text: string; match?: string }) {
+  const at = match ? text.toLowerCase().indexOf(match.toLowerCase()) : -1;
+  if (at < 0) return <>“{neutral(text)}”</>;
+  return <>“{neutral(text.slice(0, at))}<mark className="rounded-[3px] bg-[color-mix(in_oklab,var(--warn)_16%,transparent)] px-0.5 text-foreground">{text.slice(at, at + match!.length)}</mark>{neutral(text.slice(at + match!.length))}”</>;
+}

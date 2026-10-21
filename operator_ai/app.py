@@ -391,8 +391,19 @@ def dashboard(u=Depends(R("dashboard"))):
             "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")},
             "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
 @app.get("/api/students")
-def students(limit: int = 50, offset: int = 0, q: str = "", u=Depends(R("students"))):
-    return db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
+def students(limit: int = 50, offset: int = 0, q: str = "", detail: bool = False, u=Depends(R("students"))):
+    rows = db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
+    if not detail: return rows
+    # detail=1 (new UI): each student with risk, flags and their last 6 weekly check-ins, newest first (one query, no AI)
+    from collections import defaultdict
+    ch = defaultdict(list)
+    ids = [r["id"] for r in rows]
+    if ids:
+        for c in db.q(f"SELECT student_id, week, outreach, calls_booked, calls_shown, clients, mood FROM checkins WHERE student_id IN ({','.join('?' * len(ids))}) ORDER BY week DESC, id DESC", ids):
+            ch[c["student_id"]].append(c)
+    T = settings.all_settings()
+    return {"total": db.q("SELECT COUNT(*) n FROM students WHERE name LIKE ?", (f"%{q}%",), one=True)["n"],
+            "rows": [{**r, **{k: v for k, v in accountability.score_one(r, ch[r["id"]], T).items() if k != "codes"}, "checkins": ch[r["id"]][:6]} for r in rows]}
 @app.get("/api/leads")
 def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
     """Setters see new + setter-routed leads, closers see closer-routed leads, owner sees all. Search + pagination."""

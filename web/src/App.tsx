@@ -6,13 +6,25 @@ import CommandCentre from "@/views/CommandCentre";
 import Coach from "@/views/Coach";
 import Queue from "@/views/Queue";
 import Diagnostic from "@/views/Diagnostic";
+import ChainView from "@/views/Chain";
+import Coaching from "@/views/Coaching";
+import Students from "@/views/Students";
+import Leads from "@/views/Leads";
+import Actions from "@/views/Actions";
+import Settings from "@/views/Settings";
 
 export interface Screen { key: string; label: string; feature: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
   { key: "command", label: "Command centre", feature: "dashboard", el: CommandCentre },
   { key: "coach", label: "Coach", feature: "coach", el: Coach },
+  { key: "coaching", label: "Coaching", feature: "coaching", el: Coaching },
+  { key: "students", label: "Students", feature: "students", el: Students },
+  { key: "leads", label: "Leads", feature: "leads", el: Leads },
   { key: "queue", label: "Approval queue", feature: "queue", el: Queue },
+  { key: "chain", label: "Webinar chain", feature: "chain", el: ChainView },
   { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", el: Diagnostic },
+  { key: "actions", label: "Actions", feature: "actions", el: Actions },
+  { key: "settings", label: "Settings", feature: "settings", el: Settings },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 

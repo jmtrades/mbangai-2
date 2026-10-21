@@ -23,7 +23,7 @@ for (const f of src) {
   if (!rel.endsWith("lib/scrub.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
 }
 // Every screen that shows workspace data carries a DEMO label.
-for (const v of ["CommandCentre", "Coach", "Queue", "Diagnostic"]) {
+for (const v of ["CommandCentre", "Coach", "Queue", "Diagnostic", "Chain", "Coaching", "Students", "Leads", "Actions", "Settings"]) {
   const p = join(root, "src/views", `${v}.tsx`);
   if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
 }

@@ -1,0 +1,124 @@
+import * as React from "react";
+import { api, type Me } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { ago, n, when } from "@/lib/format";
+import { scrub } from "@/lib/scrub";
+import { cn } from "@/lib/utils";
+
+interface Answers { business?: string; brand?: string; revenue?: number; capital?: string; timeline?: string; decision?: string; bottleneck?: string }
+interface Lead { id: number; name: string; email: string; source: string; message: string; answers: string | Answers; score: number | null; tier: string | null; status: string | null; created: number; demo: number }
+interface Page { total: number; offset: number; limit: number; rows: Lead[] }
+interface QItem { id: number; kind: string; status: string; subject: string | null; meta: { lead_id?: number } }
+
+const TIER: Record<string, [string, "ok" | "warn" | "neutral"]> = { hot: ["Hot", "ok"], warm: ["Warm", "warn"], cold: ["Cold", "neutral"] };
+const PAGE = 25;
+const parse = (a: Lead["answers"]): Answers => { if (typeof a !== "string") return a ?? {}; try { return JSON.parse(a); } catch { return {}; } };
+const plain = (s: string) => s.replace(/\s*\(DEMO\)$/, "");
+/** "routed:closer_demo_1" -> "Closer 1"; "routed:nurture-list" -> "Nurture list" */
+const routed = (s: string | null) => {
+  if (!s || !s.startsWith("routed:")) return s === "new" || !s ? "Not routed yet" : s;
+  const w = s.slice(7).replace(/_demo_?/, " ").replace(/-/g, " ");
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
+const money = (v?: number) => (v === undefined ? "–" : v >= 1000 ? `$${Math.round(v / 1000)}k / month` : `$${v} / month`);
+
+export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
+  const [q, setQ] = React.useState(""); const [term, setTerm] = React.useState("");
+  const [offset, setOffset] = React.useState(0);
+  const [tier, setTier] = React.useState("all");
+  const page = useAsync(() => api<Page>(`/api/leads?limit=${PAGE}&offset=${offset}&q=${encodeURIComponent(term)}`), [offset, term]);
+  const queue = useAsync(() => (me.features.includes("queue") ? api<QItem[]>("/api/queue?limit=300") : Promise.resolve([] as QItem[])));
+  const [sel, setSel] = React.useState<number | null>(null);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { const t = setTimeout(() => { setTerm(q); setOffset(0); }, 250); return () => clearTimeout(t); }, [q]);
+  const rows = (page.data?.rows ?? []).filter((l) => tier === "all" || (l.tier ?? "unscored") === tier);
+  const current = rows.find((l) => l.id === sel) ?? rows[0];
+  const pick = (id: number) => { setSel(id); if (matchMedia("(max-width: 1279px)").matches) requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "start" })); };
+  const total = page.data?.total ?? 0;
+
+  return (
+    <>
+      <PageHeader title="Leads" subtitle="Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here." actions={<Demo title="Fictional leads" />} />
+      {page.error !== undefined ? <ErrorBox error={page.error} /> : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[9px] bg-card p-0.5 ring-1 ring-border">
+              {[["all", "All"], ["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["unscored", "New"]].map(([k, l]) => (
+                <button key={k} role="radio" aria-checked={tier === k} onClick={() => setTier(k)}
+                  className={cn("h-7 rounded-[7px] px-2.5 text-[12.5px]", tier === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>))}
+            </div>
+            <span className="text-[12px] text-muted-foreground">{n(total)} lead{total === 1 ? "" : "s"}{tier !== "all" ? ` · tier filter applies to this page` : ""}</span>
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business or message" aria-label="Search leads"
+              className="ml-auto h-8 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)] sm:w-64" />
+          </div>
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <Card className="overflow-hidden p-0">
+              {page.loading && !page.data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4"><Empty title="No leads match" /></div> : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] text-left text-[13px]">
+                    <thead><tr className="bg-[var(--color-bg-secondary)] text-[11.5px] text-muted-foreground">
+                      <th className="px-4 py-2 font-medium">Lead</th><th className="px-2 py-2 font-medium">Source</th><th className="px-2 py-2 text-right font-medium">Score</th>
+                      <th className="px-2 py-2 font-medium">Routed to</th><th className="px-4 py-2 text-right font-medium">Arrived</th></tr></thead>
+                    <tbody>{rows.map((l) => {
+                      const a = parse(l.answers); const t = TIER[l.tier ?? ""];
+                      return (
+                        <tr key={l.id} onClick={() => pick(l.id)} className={cn("cursor-pointer border-t border-border align-top hover:bg-muted/60", current?.id === l.id && "bg-muted")}>
+                          <td className="px-4 py-2.5"><button className="text-left font-medium outline-none focus-visible:underline" onClick={() => pick(l.id)}>{plain(l.name)}</button>
+                            <span className="block text-[12px] text-muted-foreground">{a.brand || a.business || "–"}</span></td>
+                          <td className="px-2 py-2.5 text-muted-foreground">{l.source}</td>
+                          <td className="px-2 py-2.5 text-right">{l.score === null ? <span className="text-muted-foreground">–</span> : <span className="inline-flex items-center gap-1.5"><span className="tabular-nums">{l.score}</span>{t && <Badge tone={t[1]}>{t[0]}</Badge>}</span>}</td>
+                          <td className="px-2 py-2.5 text-muted-foreground">{routed(l.status)}</td>
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap text-muted-foreground">{ago(l.created)}</td>
+                        </tr>);
+                    })}</tbody>
+                  </table>
+                </div>
+              )}
+              {total > PAGE && (
+                <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
+                  <span>{offset + 1}–{Math.min(total, offset + PAGE)} of {n(total)}</span>
+                  <span className="flex gap-1.5"><Button size="sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>Previous</Button><Button size="sm" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>Next</Button></span>
+                </div>
+              )}
+            </Card>
+            <div ref={ref} className="scroll-mt-4 xl:sticky xl:top-6">
+              {current ? <Detail l={current} drafts={(queue.data ?? []).filter((x) => x.meta?.lead_id === current.id)} canQueue={me.features.includes("queue")} go={go} /> : null}
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueue: boolean; go: (k: string) => void }) {
+  const a = parse(l.answers); const t = TIER[l.tier ?? ""];
+  const row = (k: string, v?: string) => <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{k}</dt><dd className="min-w-0 break-words">{v || "–"}</dd></div>;
+  return (
+    <Card>
+      <CardHeader title={plain(l.name)} subtitle={a.brand ? `${a.brand} · ${a.business ?? ""}` : a.business} actions={<div className="flex items-center gap-1.5">{l.demo ? <Demo /> : null}{t && <Badge tone={t[1]}>{t[0]} · {l.score}</Badge>}</div>} />
+      <dl className="grid gap-1.5 text-[13px]">
+        {row("Stated revenue", money(a.revenue))}
+        {row("Biggest problem", a.bottleneck ? scrub(a.bottleneck) : "Not given")}
+        {row("Can invest", a.capital)}
+        {row("Timeline", a.timeline)}
+        {row("Decision maker", a.decision)}
+        {row("Source", l.source)}
+        {row("Arrived", when(l.created))}
+        {row("Routed to", routed(l.status))}
+        {row("Email", l.email)}
+      </dl>
+      {canQueue && (
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 text-[12px] font-medium">Drafts for this lead</p>
+          {drafts.length ? (
+            <ul className="grid gap-1.5">{drafts.map((d) => (
+              <li key={d.id}><button onClick={() => go(`queue?item=${d.id}`)} className="flex w-full items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-left text-[13px] ring-1 ring-border hover:bg-muted">
+                <span className="truncate">{d.kind.charAt(0).toUpperCase() + d.kind.slice(1)} · {scrub(d.subject)}</span>
+                <Badge tone={d.status === "blocked_guardrail" ? "bad" : d.status === "approved" ? "ok" : "warn"}>{d.status === "blocked_guardrail" ? "Held" : d.status === "approved" ? "Approved" : "Waiting"}</Badge></button></li>))}</ul>
+          ) : <p className="text-[12.5px] text-muted-foreground">No drafts waiting for this lead.</p>}
+        </div>
+      )}
+    </Card>
+  );
+}
