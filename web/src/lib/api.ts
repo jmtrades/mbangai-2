@@ -18,7 +18,7 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
 
 export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[] }
 
-export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown }
+export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }
 /** Start a background agent run and poll it to the end (same contract as the classic UI's runAgent). */
 export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDetail<O>) => void, signal?: AbortSignal): Promise<RunDetail<O>> {
   const { run_id } = await api<{ run_id: number }>(url, body);

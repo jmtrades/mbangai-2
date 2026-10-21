@@ -12,19 +12,25 @@ import Students from "@/views/Students";
 import Leads from "@/views/Leads";
 import Actions from "@/views/Actions";
 import Settings from "@/views/Settings";
+import DayOne from "@/views/DayOne";
+import Reviewer from "@/views/Reviewer";
+import Critique from "@/views/Critique";
 
-export interface Screen { key: string; label: string; feature: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
+export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
-  { key: "command", label: "Command centre", feature: "dashboard", el: CommandCentre },
-  { key: "coach", label: "Coach", feature: "coach", el: Coach },
-  { key: "coaching", label: "Coaching", feature: "coaching", el: Coaching },
-  { key: "students", label: "Students", feature: "students", el: Students },
-  { key: "leads", label: "Leads", feature: "leads", el: Leads },
-  { key: "queue", label: "Approval queue", feature: "queue", el: Queue },
-  { key: "chain", label: "Webinar chain", feature: "chain", el: ChainView },
-  { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", el: Diagnostic },
-  { key: "actions", label: "Actions", feature: "actions", el: Actions },
-  { key: "settings", label: "Settings", feature: "settings", el: Settings },
+  { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
+  { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
+  { key: "coach", label: "Coach", feature: "coach", group: "Students", el: Coach },
+  { key: "reviewer", label: "Work reviewer", feature: "review", group: "Students", el: Reviewer },
+  { key: "coaching", label: "Coaching", feature: "coaching", group: "Students", el: Coaching },
+  { key: "students", label: "Students", feature: "students", group: "Students", el: Students },
+  { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
+  { key: "critique", label: "Self-critique", feature: "critique", group: "Sales and delivery", el: Critique },
+  { key: "chain", label: "Webinar chain", feature: "chain", group: "Sales and delivery", el: ChainView },
+  { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
+  { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
+  { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
+  { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
@@ -74,10 +80,13 @@ export default function App() {
           </div>
         </div>
         <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:grid lg:gap-0.5 lg:pb-0">
-          {allowed.map((s) => (
-            <a key={s.key} href={`#/${s.key}`} aria-current={s === cur ? "page" : undefined}
+          {allowed.map((s, i) => (
+            <React.Fragment key={s.key}>
+            {(i === 0 || allowed[i - 1].group !== s.group) && <p className="hidden px-2.5 pt-3 pb-1 text-[11px] font-medium tracking-[0.02em] text-muted-foreground uppercase first:pt-0 lg:block">{s.group}</p>}
+            <a href={`#/${s.key}`} aria-current={s === cur ? "page" : undefined}
               className={cn("rounded-[8px] px-2.5 py-1.5 text-[13px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 s === cur ? "bg-[var(--color-bg-secondary)] font-medium text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>{s.label}</a>
+            </React.Fragment>
           ))}
           {allowed.length === 0 && <p className="px-2.5 py-1.5 text-[12.5px] text-muted-foreground">None of the preview screens are for this role yet.</p>}
         </nav>

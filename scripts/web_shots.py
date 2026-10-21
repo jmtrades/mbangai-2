@@ -9,7 +9,7 @@ BASE = "http://127.0.0.1:8850"
 OUT = Path(__file__).resolve().parent.parent / "screens" / "web"
 # Which role views each screen (owner for owner screens; student for the student-facing coach view too).
 # Entries: role, or (role, hash query, file suffix) to open a specific saved item. All read-only: nothing is clicked, no AI runs.
-PLAN = {"command": ["owner"], "coach": ["student", "coach"],
+PLAN = {"dayone": ["owner"], "reviewer": ["owner", "student"], "critique": ["setter"], "command": ["owner"], "coach": ["student", "coach"],
         "queue": ["owner", ("owner", "item=4137", "-asset"), ("coach", "", "")], "diagnostic": ["coach"],
         "chain": ["owner", "coach"], "coaching": ["student", "coach"], "students": ["coach", "owner"], "leads": ["setter", "owner"],
         "actions": ["owner"], "settings": ["owner"]}

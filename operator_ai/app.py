@@ -5,7 +5,13 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
-from .runtime import launch, scrub, scrub_ref
+from .runtime import launch as _launch, scrub, scrub_ref
+
+def ai_budget():
+    """Approved AI token budget (settings.ai_token_budget, default 0 = no AI spend approved). Not editable via /api/settings."""
+    try: return int(settings.get("ai_token_budget", 0) or 0)
+    except (TypeError, ValueError): return 0
+launch = _launch   # the AI budget gate itself lives in llm._off(): with budget 0 no thread can reach xAI
 from .agents import coach, reviewer, sales, onboarding, accountability, fulfilment, ads_ops, webinar_ops
 from .adapters import ads as ads_mod
 from .rubrics import RUBRICS
@@ -32,6 +38,7 @@ def _start():
     threading.Thread(target=warm, daemon=True).start()
 
 R = auth.require
+RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
     r = db.q("SELECT * FROM runs WHERE id=?", (rid,), one=True)
     if not r: raise HTTPException(404, "run not found")
@@ -238,15 +245,16 @@ def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))): return {"run_i
 def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 
 @app.get("/api/runs")
-def runs(agent: str = "", limit: int = 50, students: bool = False, u=Depends(R("coach"))):
+def runs(agent: str = "", limit: int = 50, students: bool = False, subject: str = "", u=Depends(R("coach"))):
     """students=1: only questions asked by students (live asks and the replayed DEMO story), not answer-eval probes or owner tests."""
-    mine = "" if u["role"] in ("owner", "coach") else " AND subject=?"
-    args = ([agent] if agent else []) + ([u["username"]] if mine else []) + [limit]
+    extra = sorted(RUN_ROLE_AGENTS.get(u["role"], set()))   # same rule as can_see_run (detail)
+    mine = "" if u["role"] in ("owner", "coach") else " AND (subject=?" + (f" OR agent IN ({','.join('?' * len(extra))})" if extra else "") + ")"
+    args = ([agent] if agent else []) + ([u["username"], *extra] if mine else []) + [limit]
     who = " AND subject LIKE 'student%'" if students else ""
+    if subject: who += " AND subject=?"; args.insert(-1, subject)
     return db.q("SELECT id,agent,title,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
                 " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"
                 + (" AND agent=?" if agent else "") + mine + who + " ORDER BY id DESC LIMIT ?", args)
-RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def can_see_run(u, r):
     """Owner and coaches see every run. Everyone else sees runs they asked (subject = their username) plus, for setters and
     closers, the sales/webinar runs their tabs launch. Students see only their own."""
@@ -261,7 +269,7 @@ def run_detail(rid: int, u=Depends(R("coach"))):
 # ---- burst + jobs ----
 @app.post("/api/burst")
 def api_burst(p: dict = Body(default={}), u=Depends(R("burst"))):
-    n = max(1, min(1000, int(p.get("n", 500)))); return pipeline.burst(n, bool(p.get("use_ai", True)))
+    n = max(1, min(1000, int(p.get("n", 500)))); return pipeline.burst(n, bool(p.get("use_ai", True)) and ai_budget() > 0)
 @app.get("/api/burst/{batch}")
 def api_burst_status(batch: str, u=Depends(R("burst"))): return pipeline.burst_report(batch)
 @app.get("/api/jobs")
@@ -317,6 +325,15 @@ def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
     db.x("UPDATE students SET last_checkin=? WHERE id=?", (dt.date.today().isoformat(), sid)); db.audit(u["username"], "checkin_submitted", f"student:{sid}")
     s = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
     return {"ok": True, "risk": accountability.score_one(s, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
+@app.get("/api/checkin")
+def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
+    """Recent check-ins + current risk. Students: their own only (student_id ignored). Owner/coach: any DEMO student."""
+    sid = u.get("student_id") if u["role"] == "student" else student_id
+    s = db.q("SELECT id,name,niche,goal,joined,coach,demo FROM students WHERE id=?", (sid,), one=True) if sid else None
+    if not s: raise HTTPException(404, "student not found")
+    cks = db.q("SELECT week,outreach,calls_booked,calls_shown,clients,mood,blockers FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC LIMIT 8", (sid,))
+    full = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
+    return {"student": s, "checkins": cks, "risk": accountability.score_one(full, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
 @app.get("/api/settings")
 def get_settings(u=Depends(R("settings"))): return settings.all_settings()
 @app.post("/api/settings")

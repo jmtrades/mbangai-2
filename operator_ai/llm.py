@@ -43,6 +43,7 @@ def status(probe=True):
     probe=False (used by /ready, which the watchdog polls) reports the last known state without making a 1-token check call."""
     _probe = _probe_bg if probe else (lambda: None)
     if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI offline · saved AI runs replayed"}
+    if budget_zero(): return {"state": "disabled", "label": "AI off (budget 0) · saved answers replayed, rules-only otherwise"}
     with _stl: st = dict(_ST)
     err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
     if not st["last_ok"] and not st["last_err_at"]:
@@ -77,7 +78,15 @@ class offline:
     """Context manager: no AI calls at all on this thread (chat raises, available() is False). Used by zero-AI maintenance like the demo reset."""
     def __enter__(self): self.prev = getattr(_OFF, "on", False); _OFF.on = True; return self
     def __exit__(self, *a): _OFF.on = self.prev
-def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False)
+def budget_zero():
+    """AI budget gate (Junior, 21 Oct 12:08): settings.ai_token_budget defaults to 0 = no AI spend approved. While it is 0,
+    no thread can make an xAI call (agents fall back to saved/replayed output or their rules-only path, labelled)."""
+    try:
+        from . import settings
+        return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    except Exception:
+        return True   # fail closed
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero()
 
 def available():
     return (not _off()) and bool(_load_key())

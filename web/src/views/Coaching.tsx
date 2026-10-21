@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 interface Example { kind: string; label: string; text: string }
 interface DemoSet { label: string; kinds: Record<string, string>; examples: Example[] }
-interface Fix { line: number; quote: string | null; match?: string; rule: string; issue: string; fix: string; cites: Source[]; blocking?: boolean; gap?: boolean }
+export interface Fix { line: number; quote: string | null; match?: string; rule: string; issue: string; fix: string; cites: Source[]; blocking?: boolean; gap?: boolean }
 interface Rule { key: string; label: string; weight: number; pass: boolean; source: Source | null; fix?: string }
 interface Result {
   kind: string; label: string; score: number; pass_bar: number; passed: boolean; status: string; lines_flagged: number;
@@ -98,8 +98,34 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
       </Card>
 
       {r.line_fixes.length ? (
+        <LineFixes fixes={r.line_fixes} />
+      ) : <Card><Empty title="Nothing to fix" hint="Every line passes the rules for this kind of draft." /></Card>}
+
+      <Card>
+        <CardHeader title="Whole-draft checklist" subtitle={`${r.rules.length - failing.length} of ${r.rules.length} pass`} />
+        <ul className="grid gap-2">
+          {[...failing, ...r.rules.filter((x) => x.pass)].map((x) => (
+            <li key={x.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-2 text-[13px]">
+              {x.pass ? <Check aria-label="passes" className="mt-0.5 size-4 text-ok" /> : <X aria-label="fails" className="mt-0.5 size-4 text-bad" />}
+              <div className="min-w-0">
+                <p className={x.pass ? "text-muted-foreground" : ""}>{neutral(x.label)}</p>
+                {!x.pass && x.fix && <p className="text-[12px] text-muted-foreground">{neutral(x.fix)}</p>}
+              </div>
+              <span className="text-[11.5px] text-muted-foreground tabular-nums">{x.weight} pts</span>
+            </li>
+          ))}
+        </ul>
+        {r.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{r.excluded.length} source passage{r.excluded.length > 1 ? "s" : ""} left out: {r.excluded[0].note}</p> : null}
+        <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>
+      </Card>
+    </div>
+  );
+}
+
+export function LineFixes({ fixes }: { fixes: Fix[] }) {
+  return (
         <ol className="grid gap-3">
-          {groupByLine(r.line_fixes).map((g) => (
+          {groupByLine(fixes).map((g) => (
             <li key={g.key}>
               <Card className="p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -121,26 +147,6 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
             </li>
           ))}
         </ol>
-      ) : <Card><Empty title="Nothing to fix" hint="Every line passes the rules for this kind of draft." /></Card>}
-
-      <Card>
-        <CardHeader title="Whole-draft checklist" subtitle={`${r.rules.length - failing.length} of ${r.rules.length} pass`} />
-        <ul className="grid gap-2">
-          {[...failing, ...r.rules.filter((x) => x.pass)].map((x) => (
-            <li key={x.key} className="grid grid-cols-[18px_minmax(0,1fr)_auto] gap-x-2 text-[13px]">
-              {x.pass ? <Check aria-label="passes" className="mt-0.5 size-4 text-ok" /> : <X aria-label="fails" className="mt-0.5 size-4 text-bad" />}
-              <div className="min-w-0">
-                <p className={x.pass ? "text-muted-foreground" : ""}>{neutral(x.label)}</p>
-                {!x.pass && x.fix && <p className="text-[12px] text-muted-foreground">{neutral(x.fix)}</p>}
-              </div>
-              <span className="text-[11.5px] text-muted-foreground tabular-nums">{x.weight} pts</span>
-            </li>
-          ))}
-        </ul>
-        {r.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{r.excluded.length} source passage{r.excluded.length > 1 ? "s" : ""} left out: {r.excluded[0].note}</p> : null}
-        <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>
-      </Card>
-    </div>
   );
 }
 

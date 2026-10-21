@@ -39,7 +39,7 @@ def test_preview_screens_use_existing_role_features():
     from operator_ai import auth
     app = (WEB / "src" / "App.tsx").read_text()
     feats = re.findall(r'feature: "(\w+)"', app)
-    assert feats == ["dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings"]
+    assert len(feats) == len(set(feats)) and {"dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings", "handover", "review", "critique"} <= set(feats)
     for f in feats: assert f in auth.ACCESS
 
 def test_diagnostic_wording_is_neutralised_by_the_preview():

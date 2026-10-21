@@ -88,3 +88,26 @@ def test_stale_demo_cache_is_cleared():
     settings.put("demo_cache", {"run_id": 2, "ts": time.time() + 10, "children": {}, "summary": {}}, "test")
     assert not demo_story.drop_demo_cache(force=False)   # a cache made after the reset (new cohort) is kept
     assert demo_story.drop_demo_cache() and settings.get("demo_cache") is None   # the reset itself always clears it
+
+def test_every_agent_launch_is_ai_off_at_budget_zero(ai_reachable):
+    """The gate lives in llm._off(), so it also covers agents that fan out to worker threads."""
+    from operator_ai import llm as L
+    assert not L.available() and L.status()["state"] == "disabled"
+    o = client("owner")
+    rids = [o.post("/api/review", json={"text": "Hey! Love your content. Want to jump on a quick call this week? We help coaches grow.", "kind": "auto"}).json()["run_id"],
+            o.post("/api/accountability", json={"limit": 5}).json()["run_id"],
+            o.post("/api/webinar", json={"title": "DEMO webinar budget test"}).json()["run_id"]]
+    for rid in rids: assert _wait(o, rid, 120)["status"] == "done"
+    assert ai_reachable == [], "an xAI call was attempted with budget 0"
+
+def test_run_list_matches_detail_rule_for_setters():
+    sales, other = _mk_run("sales", "Lead Y (DEMO)"), _mk_run("coach", "student_demo")
+    ids = {r["id"] for r in client("setter").get("/api/runs?limit=500").json()}
+    assert sales in ids and other not in ids
+
+def test_checkin_history_students_see_only_their_own():
+    s = client("student")
+    r = s.get("/api/checkin?student_id=2").json()
+    assert r["student"]["id"] == 1 and "risk" in r and len(r["checkins"]) <= 8   # student_id is ignored for students
+    assert client("coach").get("/api/checkin?student_id=2").json()["student"]["id"] == 2
+    assert client("setter").get("/api/checkin").status_code == 403
