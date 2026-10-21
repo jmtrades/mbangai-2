@@ -1,0 +1,45 @@
+"""Real-data audit (21 Oct 21:07 order, Phase 1 B). Signs in as the real non-demo owner (password read from
+data/live_owner_password.txt, never printed) and calls each route Junior uses. For every response it records the HTTP status, the
+size, and whether it contains DEMO markers ("(DEMO)", ".demo@example.invalid", "act_DEMO", "_DEMO_", "demo": true/1).
+Output: data/audit/live_audit.json. The output and stdout carry counts only, never row contents."""
+import http.cookiejar, json, re, sys, urllib.request, urllib.error
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; BASE = "http://127.0.0.1:8850"
+MARK = re.compile(r"\(DEMO\)|\.demo@example\.invalid|act_DEMO|_DEMO_|DEMO \||\"demo\":\s*(?:true|1)\b|fixture", re.I)
+
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+def call(tok, method, path, body=None):
+    req = urllib.request.Request(BASE + path, method=method, data=None if body is None else json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json", **({"Authorization": f"Bearer {tok}"} if tok else {})})
+    try:
+        with OPENER.open(req, timeout=120) as r: txt = r.read().decode("utf-8", "ignore"); code = r.status
+    except urllib.error.HTTPError as e: txt = e.read().decode("utf-8", "ignore"); code = e.code
+    return code, txt
+
+def main():
+    pw = (ROOT / "data" / "live_owner_password.txt").read_text().strip()
+    code, txt = call(None, "POST", "/api/auth/login", {"username": "owner-live", "password": pw}); tok = json.loads(txt).get("token") if code == 200 else sys.exit(f"login failed {code}")
+    me = json.loads(call(tok, "GET", "/api/me")[1])
+    gets = ["/api/me", "/api/dashboard", "/api/students", "/api/leads", "/api/clients", "/api/queue", "/api/actions", "/api/runs",
+            "/api/projects", "/api/threads", "/api/profile", "/api/memories", "/api/skills", "/api/workers", "/api/connectors",
+            "/api/integrations", "/api/mcp/tokens", "/api/channels/status", "/api/owner/personality", "/api/owner/kb", "/api/owner/queries",
+            "/api/owner/members", "/api/owner/alerts", "/api/calls", "/api/minis", "/api/accountability/summary", "/api/ads/account",
+            "/api/kb", "/api/corpus", "/api/settings", "/api/live/summary", "/api/live/prospects", "/api/live/diagnostic",
+            "/api/live/lead-rescue", "/api/live/setter-audit", "/api/live/skool", "/api/live/logins", "/api/diagnostic/demo", "/api/coaching/demo",
+            "/api/connectors/meta/campaigns", "/api/connectors/ghl/pipeline", "/api/evals", "/api/audit", "/api/handover"]
+    out = {"user": {"role": me.get("role"), "demo": me.get("demo"), "features": len(me.get("features", []))}, "routes": {}}
+    for p in gets:
+        code, txt = call(tok, "GET", p)
+        out["routes"][p] = dict(code=code, bytes=len(txt), demo_markers=len(MARK.findall(txt)))
+    posts = {"/api/coach": {"question": "How do I raise my webinar show-up rate?"},
+             "/api/guardrail/check": {"text": "We guarantee results"},
+             "/api/search?q=webinar": None}
+    for p, b in posts.items():
+        code, txt = call(tok, "POST" if b is not None else "GET", p, b)
+        out["routes"][p] = dict(code=code, bytes=len(txt), demo_markers=len(MARK.findall(txt)), cited=txt.count('"licence"') + txt.count('"cite'))
+    (ROOT / "data" / "audit").mkdir(parents=True, exist_ok=True)
+    (ROOT / "data" / "audit" / "live_audit.json").write_text(json.dumps(out, indent=1))
+    for p, r in out["routes"].items(): print(f"{r['code']} {r['bytes']:>8} demo={r['demo_markers']:<4} {p}")
+    print(out["user"])
+
+if __name__ == "__main__": main()
