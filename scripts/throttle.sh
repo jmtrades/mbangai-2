@@ -4,7 +4,7 @@
 #                                (1.5 x CPUs). Returns 1 if max_wait_s (default: forever) passes first, so cron ticks can skip.
 #   heavy CMD...                 wait_resources, then run CMD under nice -n 15 + ionice idle, 2 threads, small batches.
 THROTTLE_MIN_FREE_MB="${THROTTLE_MIN_FREE_MB:-2048}"
-THROTTLE_MAX_LOAD="${THROTTLE_MAX_LOAD:-$(( $(nproc 2>/dev/null || echo 4) * 3 / 2 ))}"
+THROTTLE_MAX_LOAD="${THROTTLE_MAX_LOAD:-$(( $(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc --all 2>/dev/null || echo 4) * 3 / 2 ))}"
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}" OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-2}"
 export OPERATOR_EMB_THREADS="${OPERATOR_EMB_THREADS:-2}" OPERATOR_EMB_BATCH="${OPERATOR_EMB_BATCH:-16}" ORT_NUM_THREADS="${ORT_NUM_THREADS:-2}"
 _free_mb() { awk '/^MemAvailable:/ {print int($2/1024)}' /proc/meminfo; }

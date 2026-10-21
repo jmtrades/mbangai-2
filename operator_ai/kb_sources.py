@@ -58,6 +58,10 @@ CORPORA = {
     "ref_webinars_podcast": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="podcast",
                                  method_internal="Fladlien webinar method (podcast show notes)", method_label="Webinar method",
                                  urls=["https://anchor.fm/s/b397ec54/podcast/rss"]),
+    # Jason Fladlien's own Substack: public archive (audience "everyone" only; paid or subscriber-only posts are never fetched).
+    "ref_webinars_newsletter": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="newsletter",
+                                    method_internal="Fladlien webinar method (public newsletter archive)", method_label="Webinar method",
+                                    urls=["https://jasonfladlien.substack.com/api/v1/archive"]),
     # Free public texts MBang told Junior to study in the 20 Oct 1-1 (e.g. the Boron Letters), from the rights holder's own free site.
     "ref_reading": dict(author="Various (study list from the 20 Oct 1-1)", licence_status=PUBLIC_UNLICENSED, source="web",
                         method_internal="Study list from the 1-1 (free public texts)", method_label="Direct-response copy method",

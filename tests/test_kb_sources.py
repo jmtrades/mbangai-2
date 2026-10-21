@@ -198,7 +198,7 @@ def test_third_party_evidence_carries_licence_pending(kb, monkeypatch):
     assert kb_sources.is_third_party("public_unlicensed") and not kb_sources.enabled("public_unlicensed", third_party=False)
 
 def test_new_corpora_registered_with_neutral_labels():
-    for cid in ("ref_webinars_podcast", "ref_ads_funnels_clips", "ref_reading"):
+    for cid in ("ref_webinars_podcast", "ref_ads_funnels_clips", "ref_reading", "ref_webinars_newsletter"):
         m = kb_sources.CORPORA[cid]
         assert m["licence_status"] == "licence_pending"
         assert not any(n in m["method_label"].lower() for n in ("haynes", "fladlien", "jeremy", "jason", "mbang", "halbert"))

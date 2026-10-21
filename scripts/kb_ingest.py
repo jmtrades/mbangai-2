@@ -231,13 +231,49 @@ def ingest_reading(cid, limit, sleep):
         time.sleep(delays[r["robots"]])
     return n_ok
 
+def ingest_newsletter(cid, limit, sleep):
+    """Substack public archive: lists posts via the public archive endpoint and keeps only audience == "everyone".
+    Subscriber-only or paid posts are recorded as skipped and never fetched (no sign-up, no paywall)."""
+    meta = kb_sources.CORPORA[cid]; have = done_ids(cid); base = meta["urls"][0]
+    posts, off = [], 0
+    while True:
+        page = json.loads(_get(f"{base}?sort=new&offset={off}&limit=25"))
+        if not page: break
+        posts += page; off += len(page); time.sleep(sleep)
+    todo = [p for p in posts if p["slug"] not in have][:limit]
+    log(f"{cid}: {len(posts)} posts in the public archive; {len(todo)} not yet ingested")
+    d = Path(config.KB_DIR) / cid; d.mkdir(parents=True, exist_ok=True); n_ok = 0
+    host = base.split("/api/")[0]
+    for p in todo:
+        throttle.wait()
+        url = p.get("canonical_url") or f"{host}/p/{p['slug']}"
+        if p.get("audience") != "everyone":
+            res = dict(status="skipped_gated", words=0)
+        else:
+            full = json.loads(_get(f"{host}/api/v1/posts/{p['slug']}"))
+            body = full.get("body_html") or ""
+            blocks = re.findall(r"<(?:p|h[1-4]|li|blockquote)[^>]*>(.*?)</(?:p|h[1-4]|li|blockquote)>", body, re.S)
+            lines = [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", b))).strip() for b in blocks]
+            lines = [l for l in lines if len(l.split()) >= 3 and not re.match(r"^(Subscribe|Share|Leave a comment)", l)]
+            if full.get("subtitle"): lines.insert(0, full["subtitle"].strip())
+            words = sum(len(l.split()) for l in lines)
+            res = dict(status="ok", file=f"{p['slug']}.txt", words=words, lines=len(lines)) if words >= 150 else dict(status="too_short", words=words)
+            if res["status"] == "ok": (d / f"{p['slug']}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            time.sleep(sleep)
+        append(cid, dict(id=p["slug"], title=html.unescape(p.get("title") or p["slug"]).strip(), url=url, priority=score(p.get("title") or ""),
+                         doc_type="newsletter", source="newsletter", author=meta["author"], licence_status=meta["licence_status"],
+                         published=p.get("post_date"), ingested=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                         note="public post on the author's own newsletter; copyright reserved, licence_pending", **res))
+        n_ok += res["status"] == "ok"; log(f"{cid}: {p['slug']} {res['status']} {res['words']}")
+    return n_ok
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("corpus"); ap.add_argument("--limit", type=int, default=40); ap.add_argument("--sleep", type=float, default=4)
     a = ap.parse_args()
     (Path(config.DATA_DIR) / "logs").mkdir(parents=True, exist_ok=True)
     try:
         src = kb_sources.CORPORA[a.corpus]["source"]
-        n = (ingest_youtube if src == "youtube" else ingest_podcast if src == "podcast" else ingest_reading if a.corpus == "ref_reading" else ingest_blog)(a.corpus, a.limit, a.sleep)
+        n = (ingest_youtube if src == "youtube" else ingest_podcast if src == "podcast" else ingest_newsletter if src == "newsletter" else ingest_reading if a.corpus == "ref_reading" else ingest_blog)(a.corpus, a.limit, a.sleep)
         log(f"{a.corpus}: batch finished, {n} ok")
     except Blocked as e:
         Path(config.KB_DIR).mkdir(parents=True, exist_ok=True)
