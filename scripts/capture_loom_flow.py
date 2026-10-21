@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=2); pg = ctx.new_page()
     pg.on("console", lambda m: m.type == "error" and errs.append(m.text)); pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("dialog", lambda d: d.accept())
-    pg.goto(base + "/"); pg.wait_for_selector("#login .roles button", state="attached")
+    pg.goto(base + "/classic/"); pg.wait_for_selector("#login .roles button", state="attached")
     if pg.is_visible("#login"): pg.click("#login .roles button:has-text('owner')")
     pg.wait_for_selector("#nav button")
     # 1. Student Coach: covered + not covered

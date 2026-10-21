@@ -29,7 +29,7 @@ def capture(base, out_dir=None, roles=None, viewports=None, full_page=True):
                 pg.on("console", lambda m: m.type == "error" and errs.append(f"console: {m.text}"))
                 pg.on("pageerror", lambda e: errs.append(f"pageerror: {e}"))
                 pg.on("response", lambda r: r.status >= 500 and errs.append(f"HTTP {r.status} {r.url}"))
-                t = time.time(); pg.goto(base + "/"); pg.wait_for_selector("#login .roles button", state="attached", timeout=20000)
+                t = time.time(); pg.goto(base + "/classic/"); pg.wait_for_selector("#login .roles button", state="attached", timeout=20000)
                 fp = fp if fp is not None else time.time() - t
                 if pg.is_visible("#login"):
                     pg.click(f"#login .roles button:has-text('{role}')")

@@ -209,7 +209,7 @@ def review(text, kind="auto", max_rewrites=2, token_budget=0):
     sc = critique.run(text, CRITIQUE_KIND[kind], rewriter=None, max_rewrites=max_rewrites, token_budget=token_budget)  # no rewriter: zero AI
     fixes = sc["line_fixes"] or []
     return {"kind": kind, "label": KINDS[kind], "critique_kind": sc["kind"],
-            "guardrail_mode": "prospect outreach (no prices/fees; only \"$50k-$100k a month\")" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
+            "guardrail_mode": "prospect outreach (no prices or fees; the only figure allowed is the fixed income range)" if kind in OUTREACH else "your own asset (price allowed; claims, deceptive tactics and names still blocked)",
             "score": sc["score"], "pass_bar": sc["pass_bar"], "status": sc["status"] if not any(f["blocking"] for f in fixes) else "needs_human",
             "passed": sc["passed"] and not any(f["blocking"] for f in fixes), "rules": sc["rules"], "blocking": sc["blocking"], "line_fixes": fixes,
             "lines_flagged": len({f["line"] for f in fixes if not f.get("gap")}), "rewrites": sc["rewrites"],

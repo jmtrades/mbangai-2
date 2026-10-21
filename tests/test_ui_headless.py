@@ -41,7 +41,7 @@ def test_demo_run_path_renders(server):
         b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
         pg = b.new_page(viewport=screens.VIEWPORTS["desktop"]); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.goto(server + "/"); pg.click("#login .roles button:has-text('owner')"); pg.wait_for_selector("#demoBtn")
+        pg.goto(server + "/classic/"); pg.click("#login .roles button:has-text('owner')"); pg.wait_for_selector("#demoBtn")
         pg.click("#demoBtn"); pg.wait_for_selector("#demoOut .btns button", timeout=120000)
         txt = pg.inner_text("#demoOut")
         assert "Lead scored" in txt and "PAUSED" in txt and "Rules-only output" in txt   # AI disabled here -> labelled fallback

@@ -489,7 +489,7 @@ VIEWS.chain=async()=>{$("#main").innerHTML=`<div class="grid"><div class="card">
   runAgent("/api/chain/webinar",{},$("#tr"),r=>{$("#cr").disabled=false;const o=r.output;if(!o){$("#res").innerHTML=errBox("Run failed. Open the trace");return}
    o.steps.forEach(s=>regEv(s.evidence));
    $("#res").innerHTML=`<p><span class="tag">${esc(o.label||"DEMO")}</span></p><p>${o.passed}/6 steps pass your standards · ${o.queued.length} drafts in the Approval Queue · sent 0 · published 0</p>`+o.steps.map((s,i)=>`<div class="src"><div class="row"><b style="flex:3">${i+1}. ${esc(s.label)}</b><span style="flex:0;white-space:nowrap">${s.critique.score}/100 · <span class="${s.critique.status=="pass"?"ok":"bad"}">${s.critique.status=="pass"?"passes":"needs human"}</span></span></div>
-   <div class="muted" style="font-size:12px">${esc(s.method)} · queue #${s.queue_id} (${esc(s.queue_status)})${s.preview?` · <a href="/api/chain/preview/${s.preview}" target="_blank" rel="noopener">open page preview</a>`:""}</div>
+   <div class="muted" style="font-size:12px">${esc(s.method=="Programme method"?"Method taught in the course":s.method)} · queue #${s.queue_id} (${esc(s.queue_status)})${s.preview?` · <a href="/api/chain/preview/${s.preview}" target="_blank" rel="noopener">open page preview</a>`:""}</div>
    <details><summary class="muted" style="cursor:pointer">Draft</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(s.body)}</pre></details>
    <details><summary class="muted" style="cursor:pointer">Rules and sources (${s.citations.length})</summary>${citeL(s.citations)}${srcList(s.evidence,"From your material")}</details>
    <div class="muted" style="font-size:12px">AI slot inactive (budget 0). With AI: ${esc(s.ai_slot.would_add)}</div></div>`).join("")})}};

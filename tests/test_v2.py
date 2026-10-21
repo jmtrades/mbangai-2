@@ -72,7 +72,7 @@ def test_checkin_and_settings():
     assert r["ok"] and r["risk"]["level"] in ("medium", "high") and any("outreach" in f for f in r["risk"]["flags"])
     o = client("owner")
     assert o.post("/api/settings", json={"brand": "Acme Ops"}).json()["brand"] == "Acme Ops"
-    assert "Acme Ops" in o.get("/").text
+    assert "Acme Ops" in o.get("/classic/").text
     assert o.post("/api/settings", json={"brand": "setup fee club"}).status_code == 400
     assert o.post("/api/settings", json={"nope": 1}).status_code == 400
     o.post("/api/settings", json={"brand": settings.DEFAULTS["brand"]})

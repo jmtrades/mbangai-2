@@ -1,4 +1,4 @@
-"""M6: the React preview is served at /preview/ alongside the classic UI (which stays the default at /)."""
+"""M6: the React UI is the default at / (and at /preview/); the classic UI is the fallback at /classic/."""
 import json, re, subprocess, shutil
 from pathlib import Path
 import pytest
@@ -19,7 +19,10 @@ def test_preview_served_with_csp_and_classic_ui_stays_default():
     assert c.get("/preview/anything/deep#/queue").text == r.text                       # SPA fallback
     assert c.get("/preview/..%2f..%2foperator_ai/app.py").text == r.text                # no traversal out of dist
     assert c.get("/preview/../operator_ai/app.py").status_code in (200, 404) and "FastAPI" not in c.get("/preview/../operator_ai/app.py").text
-    home = c.get("/"); assert home.status_code == 200 and "/preview/assets" not in home.text   # classic UI still the default
+    home = c.get("/"); assert home.status_code == 200 and home.text == r.text and '<div id="root">' in home.text   # new UI is the default
+    assert "noindex" in home.headers.get("x-robots-tag", "") and "default-src 'self'" in home.headers["content-security-policy"]
+    cl = c.get("/classic/"); assert cl.status_code == 200 and '<div id="root">' not in cl.text and 'id="login"' in cl.text   # classic fallback
+    assert c.get("/classic", follow_redirects=False).status_code in (302, 307)
 
 @built
 def test_preview_build_has_no_secrets_or_external_loads():

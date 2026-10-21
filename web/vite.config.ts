@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath, URL } from "node:url";
 
-// Served by the FastAPI app under /preview/ (same origin, same session cookie). The classic UI at / stays the default.
+// Served by the FastAPI app at / and /preview/ (same origin, same session cookie); assets under /preview/assets. Classic UI: /classic/.
 export default defineConfig({
   base: "/preview/",
   plugins: [react(), tailwindcss()],

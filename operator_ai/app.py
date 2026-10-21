@@ -45,8 +45,19 @@ def _run(rid):
     for k in ("trace", "output", "input", "llm"): r[k] = json.loads(r[k]) if r.get(k) else None
     return r
 
-@app.get("/", response_class=HTMLResponse)
-def home(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
+def _classic(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
+@app.get("/", include_in_schema=False)
+def home():
+    """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
+    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page."""
+    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
+    return preview("")
+@app.get("/classic", include_in_schema=False)
+def classic_redirect():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/classic/")
+@app.get("/classic/", response_class=HTMLResponse, include_in_schema=False)
+def classic(): return _classic()
 
 # ---- health ----
 @app.get("/health")
@@ -457,7 +468,8 @@ def search(q: str, u=Depends(R("coach"))):
     res, info = retrieval.retrieve(q, k=8, use_llm=False)
     return {"info": info, "results": [{"chunk": r["chunk"].id, "title": scrub(r["chunk"].title), "via": r.get("via")} for r in res]}
 
-# ---- M6: new React interface (web/), preview only at /preview/. The classic UI at / stays the default until the new screens pass checks. ----
+# ---- M6: new React interface (web/): the default at / since 21 Oct 12:53 BST, also at /preview/ (its assets live under /preview/assets).
+# The classic UI is the fallback at /classic/. ----
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 _PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
                     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}

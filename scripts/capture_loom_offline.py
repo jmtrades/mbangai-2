@@ -23,7 +23,7 @@ with sync_playwright() as p:
     def shot(name, sel=None):
         if sel: pg.locator(sel).first.scroll_into_view_if_needed(); pg.wait_for_timeout(300)
         f = f"{OUT}/loom_flow_{name}.png"; pg.screenshot(path=f); shots.append(f)
-    pg.goto(BASE + "/"); pg.wait_for_selector("#login .roles button", state="attached"); pg.click("#login .roles button:has-text('owner')"); pg.wait_for_selector("#nav button"); settle()
+    pg.goto(BASE + "/classic/"); pg.wait_for_selector("#login .roles button", state="attached"); pg.click("#login .roles button:has-text('owner')"); pg.wait_for_selector("#nav button"); settle()
     tab("Day One"); shot("day_one"); shot("day_one_lanes", ".lane >> nth=3"); shot("day_one_handover", "text=The handover")
     tab("Command Centre"); pg.click("#demoBtn"); pg.wait_for_selector("#demoOut .ok, #demoOut .err", timeout=180000); pg.wait_for_timeout(500); shot("demo_run", "#demoOut")
     ai = pg.locator("#demoOut button:has-text('Sales (AI)')"); (ai if ai.count() else pg.locator("#demoOut button:has-text('Sales')")).first.click()

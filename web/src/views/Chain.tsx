@@ -83,8 +83,14 @@ function Fact({ k, v }: { k: string; v: string }) {
   return <div><dt className="text-[12px] text-muted-foreground">{k}</dt><dd className="text-[20px] leading-tight font-semibold tabular-nums">{v}</dd></div>;
 }
 
+// The chain mixes SOPs and lessons whose provenance isn't confirmed, so runs saved before 21 Oct 12:41 that say
+// "Programme method" show the neutral label (operator_ai/provenance.py; no ownership claim).
+const chainMethod = (m: string) => (m === "Programme method" ? "Method taught in the course" : neutral(m));
+
 function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boolean; status: string; onOpen?: () => void }) {
-  const [open, setOpen] = React.useState(i === 0);
+  // ?step=N in the hash opens that step instead of the first (deep link; read-only)
+  const want = Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("step")) || 1;
+  const [open, setOpen] = React.useState(i === want - 1);
   const pass = s.critique.passed ?? s.critique.score >= s.critique.pass_bar;
   const st = Q_STATUS[status] ?? [status, "neutral" as const];
   const lines = s.body.split("\n").filter(Boolean);
@@ -98,9 +104,9 @@ function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boo
           <Badge tone={pass ? "ok" : "bad"}>Self-check {s.critique.score}/100</Badge>
           <Badge tone={st[1]}>{st[0]}</Badge>
         </div>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">{neutral(s.method)} · draft #{s.queue_id}{s.citations.length ? ` · ${s.citations.length} rule${s.citations.length === 1 ? "" : "s"} cited` : ""}</p>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">{chainMethod(s.method)} · draft #{s.queue_id}{s.citations.length ? ` · ${s.citations.length} rule${s.citations.length === 1 ? "" : "s"} cited` : ""}</p>
         {!open ? (
-          <p className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">{neutral(lines.slice(1, 3).join(" ") || lines[0])}</p>
+          <p className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">{neutral((lines.slice(1, 3).join(" ") || lines[0]).replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/\*\*/g, ""))}</p>
         ) : (
           <div className="mt-3 grid gap-3">
             <pre className="max-h-80 overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{neutral(s.body)}</pre>
