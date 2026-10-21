@@ -15,10 +15,10 @@ CROP_H = round(CROP_W * 0.6)
 # (kicker, headline, sub, screenshot, crop top y, address path, tag, zoom, transform-origin)
 SHOTS_PLAN = [
     ("01 · Your material", "It answers from your lessons and SOPs.",
-     "A student asks a question. The answer comes from your material, and every point links to the exact lesson and line it rests on. If your material doesn’t cover it, it says so instead of guessing.",
+     "A student asks a question and gets cited passages from your material, each linked to the exact lesson and line. If your material doesn’t cover it, it says so instead of guessing. Fluent answers in your voice switch on with an AI budget.",
      "coach-student-desktop.png", 0, "coach", "Demo student", 1.04, "30% 0%"),
     ("02 · Webinar chain", "A student’s webinar, from offer to replay.",
-     "Offer and hook, slide script, registration and thank-you pages, show-up reminders, replay and follow-up. Each step is checked against your rules, cites them, and waits for approval.",
+     "Offer and hook, slide-script outline, registration and thank-you pages, show-up reminders, replay and follow-up. Each step is checked against your rules, cites them, and waits for approval.",
      "chain-owner-step5-desktop.png", 0, "webinar-chain", "Demo student", 1.04, "30% 0%"),
     ("03 · Funnel diagnostic", "One bottleneck to fix first.",
      "Enter a student’s funnel numbers. It compares each stage with the benchmark in your material, names the one stage to fix first, and quotes the line the benchmark and the fix come from.",
@@ -44,7 +44,7 @@ SHOTS_PLAN2 = [
      "Students, leads, drafts waiting and answer quality in one place. Every agent run can be opened step by step.",
      "command-owner-desktop.png", 0, "command-centre", "Demo data", 1.04, "30% 0%"),
 ]
-NEXT = ("09 · Outreach", "Research first. Then one short message.", "Research-first DMs and calls are the next piece. The method is written; it is not live in the app yet.",
+NEXT = ("09 · Outreach", "Research first. Then one short message.", "Research-first DMs are the next piece. The method is written; it is not live in the app yet.",
         [("Look properly", "About 20 minutes per prospect on public pages: recent posts, offer, link in bio, ads and tracking."),
          ("Find one real leak", "Something that costs them now and that they can check in ten seconds. No leak, no message."),
          ("Write it from a blank page", "Two to four short lines: what we saw, why it matters this week, and one thing they get by replying."),
