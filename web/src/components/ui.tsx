@@ -7,12 +7,12 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
 }
 export function CardHeader({ title, subtitle, actions }: { title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <header className="mb-4 flex items-start justify-between gap-3">
-      <div className="grid gap-0.5">
+    <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="grid min-w-[12rem] flex-1 gap-0.5">
         <h2 className="text-[14px] font-semibold tracking-[-0.01em]">{title}</h2>
         {subtitle && <p className="text-[12px] text-muted-foreground">{subtitle}</p>}
       </div>
-      {actions}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

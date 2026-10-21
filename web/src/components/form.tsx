@@ -25,7 +25,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
 }
 /** "Needs X to go live" marker for features built against mock transports / fixtures. */
 export function GoLive({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex h-5 items-center rounded-[5px] border border-dashed border-border px-1.5 text-[10.5px] font-medium text-muted-foreground">{children}</span>;
+  return <span className="inline-flex min-h-5 items-center rounded-[5px] border border-dashed border-border px-1.5 py-0.5 text-[10.5px] leading-snug font-medium text-muted-foreground">{children}</span>;
 }
 /** Small score bar 0-10. */
 export function ScoreBar({ value, max = 10 }: { value: number; max?: number }) {
