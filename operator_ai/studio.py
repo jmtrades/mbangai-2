@@ -1,0 +1,181 @@
+"""Studio: one end-to-end flow per line of work (22 Oct overnight order, workstream 4).
+outreach · ads · funnels · creatives · webinars · student training · client delivery.
+
+Every flow is the same three steps, all rules-only (AI budget is 0):
+  1. DRAFT   - built from a short brief with the programme's cited rules as the template (no model call)
+  2. REVIEW  - each asset is scored by the self-critique rubric for its type plus the approval-queue guardrails
+  3. QUEUE   - each asset goes to the approval queue (db.enqueue). Held items ('blocked_guardrail') cannot be approved until edited clean.
+NOTHING is sent, posted, launched or written to any ad/client account here. Ad plans are paused-only proposals in the queue.
+Prospect-facing copy never states a price (money rule); client assets may (programme SOP). No names of people from the programme.
+The pitch demo writes to the demo DB with fictional briefs; the real owner's runs write to the real DB, no demo marker anywhere."""
+import json, re, time
+from . import db, critique, guardrails
+from .runtime import scrub
+
+SCHEMA = """CREATE TABLE IF NOT EXISTS studio_runs(id INTEGER PRIMARY KEY, domain TEXT, brief TEXT, assets TEXT, by TEXT, created REAL, demo INTEGER DEFAULT 0)"""
+def init(): db.x(SCHEMA)
+
+def _real():
+    from . import live_ops
+    return live_ops.real()
+
+F = lambda i, label, ph="", long=False: {"id": i, "label": label, "placeholder": ph, "long": long}
+COMMON = [F("business", "Business (the student's or client's)", "e.g. a physio studio for runners"),
+          F("audience", "Who it's for", "e.g. amateur runners training for a first marathon"),
+          F("outcome", "Outcome you can honestly promise (no guarantee)", "e.g. train without the knee pain that stops you at 20 km")]
+DOMAINS = {
+ "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one prospect, from something real you noticed on their page.",
+                  fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page", "e.g. their reel on pacing long runs", True), *COMMON[1:]],
+                  rules=["Opens on their business, one question, no link and no price in message 1 (DM opener rubric)", "Follow-up carries value, never 'just checking in' (Show Rate SOP)"]),
+ "ads": dict(label="Ads", lane="Sales", what="Three ad-copy angles plus a paused test plan. The plan is a proposal in the queue; nothing touches an ad account.",
+             fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("cta", "What the ad asks for", "e.g. watch the free 20-minute class")],
+             rules=["Hook names the audience and the outcome, no income claim or guarantee", "Test plan stays paused; any spend or activation is the owner's tap (ads approval rule)"]),
+ "funnels": dict(label="Funnels", lane="Delivery", what="Registration page, thank-you page and a show-up reminder sequence for the student's own funnel.",
+                 fields=[*COMMON, F("event", "Event or lead magnet", "e.g. free class: run 30 km without knee pain"), F("when", "When it happens", "e.g. Thursday 7pm UK")],
+                 rules=["Registration page: who it's for and not for, one promise, one CTA (Registration page rubric)", "Thank-you page and reminders build show rate before the event (Confirmation Page SOP)"]),
+ "creatives": dict(label="Creatives", lane="Delivery", what="A creative brief, a static-design brief for Canva and a shot list, ready for a designer or editor.",
+                   fields=[*COMMON, F("format", "Format", "e.g. 4:5 static + 9:16 short video"), F("proof", "Real proof you're allowed to show (leave blank if none)", "")],
+                   rules=["No invented results: proof only if it's real and verifiable", "Text on the creative mirrors the ad hook; one message per creative"]),
+ "webinars": dict(label="Webinars", lane="Delivery", what="Webinar outline with slide-by-slide beats, the transition to the offer and the replay follow-up.",
+                  fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("event", "Webinar title", "e.g. Run 30 km without knee pain"), F("offer", "Offer made at the end (client asset: price allowed)", "e.g. 12-week coaching, £600")],
+                  rules=["Honest opening deal, show not tell, engagement every 5-10 minutes (Mastering Webinars SOP)", "Permission-based transition, Q&A as the second pitch (programme lessons)"]),
+ "training": dict(label="Student training", lane="Students", what="A one-week training plan for a student or cohort: lesson, assignment, check-in questions and the number to track.",
+                  fields=[F("student", "Student or cohort (anonymous id)", "e.g. cohort-oct"), F("stage", "Where they're stuck", "e.g. replies but no booked calls"), F("hours", "Hours they have this week", "e.g. 6")],
+                  rules=["Fix only the weakest stage, one at a time (bottleneck lesson)", "Every step carries a number to report at the weekly check-in"]),
+ "delivery": dict(label="Client delivery", lane="Delivery", what="A weekly client report with this week's numbers, what changed and the next three actions, plus the delivery checklist.",
+                  fields=[F("client", "Client (anonymous id)", "e.g. client-07"), F("numbers", "This week's numbers (as recorded)", "e.g. 41 leads, 9 booked, 6 showed, 2 closed", True), F("changed", "What changed this week", "e.g. new hook on the main ad", True)],
+                  rules=["Numbers exactly as recorded; nothing projected or invented (report guardrail)", "Next actions tied to the weakest stage"]),
+}
+DEMO_BRIEF = {"business": "Northside Physio (fictional demo business)", "audience": "amateur runners training for a first marathon",
+              "outcome": "train through the long runs without the knee pain that stops you at 20 km", "prospect": "prospect-demo-0142",
+              "observation": "your reel on why slowing your easy runs down made the long run feel shorter", "mechanism": "the Stride Reset",
+              "cta": "watch the free 20-minute class", "event": "Run 30 km without knee pain", "when": "Thursday 7pm UK", "format": "4:5 static and a 9:16 short",
+              "proof": "", "offer": "12-week coaching programme, $750", "student": "student-demo-03", "stage": "gets replies but no booked calls", "hours": "6",
+              "client": "client-demo-07", "numbers": "41 leads, 9 booked calls, 6 showed, 2 closed", "changed": "new hook on the main ad; reminder at 2 hours added"}
+
+def _v(b, k, dflt=""):
+    v = (b.get(k) or "").strip()
+    return re.sub(r"\s+", " ", v)[:400] if v else dflt
+
+def _assets(domain, b):
+    biz, aud, out = _v(b, "business", "your business"), _v(b, "audience", "the people you help"), _v(b, "outcome", "the result they're after")
+    mech, ev, when, cta = _v(b, "mechanism", "the method"), _v(b, "event", "the free class"), _v(b, "when", "this week"), _v(b, "cta", "watch the free class")
+    A = []
+    def add(kind, rubric, title, body, agent="studio", channel="draft", recipient="", prospect=False, client_asset=False, report=False):
+        A.append(dict(kind=kind, rubric=rubric, title=title, body=body.strip(), agent=agent, channel=channel, recipient=recipient,
+                      prospect=prospect, client_asset=client_asset, report=report))
+    if domain == "outreach":
+        p, obs = _v(b, "prospect", "prospect"), _v(b, "observation", "your last post")
+        add("outreach", "dm_opener", "First message", f"Saw {obs} - the bit about the long run stuck with me. Are you coaching {aud} one to one right now, or mostly through content?",
+            agent="sales", channel="instagram_dm", recipient=p, prospect=True)
+        add("follow-up 1", "follow_up", "Follow-up with value (day 3)",
+            f"Had an idea after your last post: a short checklist of three things {aud} get wrong before a big block. Want me to send it over? No call needed.",
+            agent="sales", channel="instagram_dm", recipient=p, prospect=True)
+    elif domain == "ads":
+        hooks = [f"{aud.capitalize()}: {out}.", f"If {aud} keep stalling at the same point, it's rarely effort. It's the plan.", f"The {mech}: what changes in week one, step by step."]
+        for i, h in enumerate(hooks, 1):
+            add("ad copy", "generic", f"Ad angle {i}", f"{h}\n\nIn the free class we walk through {mech} for {aud}: what to change first and what to stop doing. No hype, just the steps.\n\nCTA: {cta}.",
+                agent="ads_ops", channel="meta_ads_draft", recipient="ad account (not connected)", prospect=True)
+        add("ad test plan", "generic", "Test plan (paused proposal)",
+            f"Campaign: {biz} - {ev}\nStatus: PAUSED proposal. Nothing is created in any ad account.\nAd sets: 1 broad audience, 3 ads (angles 1-3), equal split.\n"
+            f"Read after 3 days: CTR (keep anything profitable even under 2%), cost per lead against your own history, booked calls per lead.\n"
+            f"Budget and activation: left blank on purpose. Setting a budget or switching anything on is the owner's decision in the approval queue.", agent="studio", channel="internal")
+    elif domain == "funnels":
+        add("registration page", "registration_page", "Registration page",
+            f"# {ev}\n\nFor {aud}: how to {out}.\nNot for people looking for a quick fix.\n\nWhen: {when}. Free, live, about an hour.\n\nVideo: a 60-second clip from the host on why it's worth turning up live.\n\nIn this free class you'll learn:\n- the one change to make first\n- what to stop doing this week\n- how {mech} fits around your schedule\n\n"
+            f"About your host: two true lines on who runs the class and why (written by the host before approval; no invented results).\n\nField: name\nField: email\nButton: Save my seat\n\nYou'll get a confirmation email and a reminder before we start.", client_asset=True)
+        add("thank-you page", "thank_you_page", "Thank-you page",
+            f"# You're in. Here's what happens next.\n\n1. Add {ev} ({when}) to your calendar now.\n2. Watch this 3-minute video from the host so you arrive knowing what we'll cover.\n3. One question: what's your biggest challenge right now? Reply to the confirmation email with it and we'll answer it live.\n4. Join the free community group for the class.\n\n"
+            f"Bonus for coming live: the one-page plan we use in the class.", client_asset=True)
+        add("show-up sequence", "show_up_sequence", "Show-up reminders",
+            f"Right after booking (short video from the host): thanks for signing up, here's why the first 10 minutes matter.\n"
+            f"24 hours before (email + text): Tomorrow, {when}: {ev}. You'll learn the one change most {aud} miss. Reply YES so we know you're coming.\n"
+            f"2 hours before (text): Starts in 2 hours. Why turn up live: we answer your questions on the spot. Link below.\n10 minutes before (text): We're live in 10 minutes. See you soon.", client_asset=True)
+    elif domain == "creatives":
+        proof = _v(b, "proof", "")
+        add("creative brief", "generic", "Creative brief",
+            f"Business: {biz}\nAudience: {aud}\nSingle message: {out}\nFormat: {_v(b, 'format', '4:5 static and a 9:16 short')}\n"
+            f"Proof: {proof if proof else 'none yet - leave proof off the creative rather than invent it'}\nLook: calm, natural light, real setting, no stock smiles, no text over faces.\nCTA on creative: {cta}", channel="internal")
+        add("canva brief", "generic", "Static design brief (Canva)",
+            f"Canvas 1080x1350. Headline (max 8 words) from the ad hook. Sub-line: {mech}. One photo, lots of space, brand palette. Logo bottom right, small.\n"
+            f"Variants: A headline-led, B photo-led, C question-led. Export PNG. Designer builds in Canva; nothing is published from here.", channel="internal")
+        add("shot list", "generic", "Shot list (9:16, 30-40 s)",
+            f"1. 0-3 s: the problem in one line, on screen and spoken.\n2. 3-12 s: what most {aud} do instead.\n3. 12-28 s: the first step of {mech}, shown not told.\n4. 28-35 s: CTA: {cta}.\nSubtitles on, keyword on screen, no music over speech.", channel="internal")
+    elif domain == "webinars":
+        off = _v(b, "offer", "the programme")
+        add("webinar script", "webinar_script", "Webinar outline (60-75 min)",
+            f"Title: {ev}\nWho it's for: {aud}. Who it's not for: anyone after a quick fix.\n\n"
+            f"1. Opening (5 min): honest deal - by the end you'll leave with the first step of {mech}, even if you never buy; there's an offer at the end.\n"
+            f"2. Authority (5 min): who the host is and why they teach this, in two true lines.\n3. The big opportunity (5 min): why most {aud} stall at the same point.\n"
+            f"4. Personal story (5 min): the host's own story of getting it wrong first.\n5. Core teaching (25 min): {mech} in three steps, each shown on screen, a question to the chat every 5-10 minutes.\n"
+            f"6. Offer (10 min): ask permission first - 'Want to hear how we can do this together?' Then {off}: who it's for, what happens after they join.\n"
+            f"7. Objections and Q&A (10 min): time, cost, 'I've tried before' - Q&A is the second pitch.\n8. Close (5 min): next step - book a call to see if it fits.", client_asset=True)
+        add("replay follow-up", "replay_followup", "Replay and follow-up",
+            f"Within 2 hours: the replay of {ev}, a three-line summary of {mech}, and one next step: book a call if you want help applying it.\n"
+            f"Next day (24 hours): the question most people asked - how this fits a busy week - answered as a short FAQ, plus the replay link.\n"
+            f"48 hours: the real deadline, only if there is one (the date the offer actually closes). Book a call before then if it's a fit.\n"
+            f"After that: non-buyers move to the nurture sequence (one useful email a week, no pressure).", client_asset=True)
+    elif domain == "training":
+        st, stage, hrs = _v(b, "student", "student"), _v(b, "stage", "the weakest stage"), _v(b, "hours", "5")
+        add("training plan", "generic", "One-week training plan",
+            f"For: {st} · Stuck at: {stage} · Time this week: {hrs} hours\n\nLesson: the bottleneck lesson - fix one stage at a time.\n"
+            f"Day 1 (1 h): re-read your last 20 conversations and mark where they stop.\nDay 2 (1 h): rewrite the message at that point using the small-yes rule (one question, earn the next step).\n"
+            f"Days 3-5 (3 h): send to warm contacts first; log every reply in the tracker.\nDay 6 (1 h): bring 3 conversations to the review tool and fix what it flags.\n\n"
+            f"Number to report at check-in: replies that reached a booked call, out of conversations started.\nCheck-in questions: What did you send? What happened? What will you change?", recipient=st, channel="student_portal")
+    elif domain == "delivery":
+        cl, nums, chg = _v(b, "client", "client"), _v(b, "numbers", "(numbers not entered)"), _v(b, "changed", "(nothing recorded)")
+        add("client report", "generic", "Weekly client report",
+            f"Client: {cl}\nThis week, as recorded: {nums}.\nWhat changed: {chg}.\n\nWhat the numbers say: look at the stage with the biggest drop first; we only change one thing at a time.\n"
+            f"Next three actions:\n1. Keep the change that's working for another full week before judging it.\n2. Add a reminder before every booked call.\n3. Review the three calls that didn't close and note the objection.\n\nAll figures are this week's recorded numbers. Nothing here is a forecast.",
+            recipient=cl, channel="client_report_draft", report=True)
+        add("delivery checklist", "generic", "Delivery checklist",
+            "[ ] Numbers pulled from the tracker (not estimated)\n[ ] One change agreed for next week\n[ ] Assets updated and sent for approval\n[ ] Call booked for the weekly review\n[ ] Anything outgoing is in the approval queue",
+            channel="internal")
+    return A
+
+def review(asset):
+    s = critique.score(asset["body"], asset["rubric"])
+    g = guardrails.check(f"{asset['title']}\n{asset['body']}", prospect=asset["prospect"], report=asset["report"], client_asset=asset["client_asset"])
+    return {"score": s["score"], "pass_bar": s["pass_bar"], "rubric": s["label"], "passed": s["passed"] and not g["blocked"], "blocked": g["blocked"],
+            "failing": [{"label": f.get("label"), "fix": f.get("fix"), "blocking": f.get("blocking", False)} for f in s["failing"]][:8],
+            "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]][:8],
+            "sources": [r["source"].get("title") for r in s["rules"] if isinstance(r.get("source"), dict) and r["source"].get("title")][:4]}
+
+def run(domain, brief, by):
+    if domain not in DOMAINS: raise KeyError(domain)
+    demo = not _real()
+    b = {**(DEMO_BRIEF if demo else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
+    out = []
+    for a in _assets(domain, b):
+        r = review(a)
+        meta = {"studio": domain, "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
+        if a["kind"] in ("outreach", "follow-up 1"): meta["opener"] = a["kind"] == "outreach"
+        qid = db.enqueue(None, a["agent"], a["kind"], a["channel"], a["recipient"] or "-", a["title"], a["body"], meta=meta, demo=demo)
+        st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        out.append({**{k: a[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")}, "review": r, "queue_id": qid, "queue_status": st})
+    rid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)", (domain, json.dumps(b), json.dumps(out), by, time.time(), int(demo)))
+    db.audit(by, "studio_run", f"studio:{rid}", f"{domain}: {len(out)} drafts queued for approval, nothing sent")
+    return {"id": rid, "domain": domain, "steps": _steps(out), "assets": out, "sent": 0,
+            "note": "Drafts only. Every asset is in the approval queue; nothing was sent, posted or written to any account."}
+
+def _steps(out):
+    held = sum(1 for a in out if a["queue_status"] == "blocked_guardrail")
+    return [{"key": "draft", "label": "Drafted", "detail": f"{len(out)} assets from your brief, rules only (no AI call)"},
+            {"key": "review", "label": "Reviewed", "detail": f"{sum(1 for a in out if a['review']['passed'])}/{len(out)} pass the rubric and guardrails"},
+            {"key": "queue", "label": "In approval queue", "detail": f"{len(out) - held} waiting for you" + (f", {held} held until edited" if held else "")}]
+
+def catalogue():
+    demo = not _real()
+    rows = db.q("SELECT id,domain,by,created,assets FROM studio_runs WHERE COALESCE(demo,0)=? ORDER BY id DESC LIMIT 20", (int(demo),))
+    recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
+    return {"domains": [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}} for k, v in DOMAINS.items()],
+            "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"}
+
+def get(rid):
+    demo = not _real()
+    r = db.q("SELECT * FROM studio_runs WHERE id=? AND COALESCE(demo,0)=?", (rid, int(demo)), one=True)
+    if not r: raise KeyError(rid)
+    out = json.loads(r["assets"] or "[]")
+    for a in out:   # live queue status (it may have been approved/rejected since)
+        q = db.q("SELECT status FROM queue WHERE id=?", (a["queue_id"],), one=True); a["queue_status"] = q["status"] if q else "gone"
+    return {"id": r["id"], "domain": r["domain"], "brief": json.loads(r["brief"] or "{}"), "assets": out, "steps": _steps(out), "created": r["created"]}

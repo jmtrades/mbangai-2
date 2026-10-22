@@ -32,7 +32,7 @@ def _start():
     from . import api_v3
     for p in db.each():
         with db.use(p):
-            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init()
+            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init()
     index.get_index()
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
@@ -81,6 +81,8 @@ async def _bind_db(request: Request, call_next):
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
+from . import api_v4 as _v4
+app.include_router(_v4.router)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
