@@ -9,7 +9,7 @@ No person is depicted anywhere: abstract still life and architecture only. Ad sa
 Components: `web/src/components/media.tsx` (`Still`, `Loop`, `Tour`, `OnboardingSteps`, `CoachMark`, `ExampleCreatives`).
 All loops are muted, lazy (IntersectionObserver, `preload="none"`) and fall back to the poster still under `prefers-reduced-motion`.
 
-**Credits:** before 700.7 · see the ledger at the bottom for the final figure.
+**Credits:** before 700.7 · used 75.98 · left 624.72 (Plus plan, checked with `balance` after the last generation).
 
 ## Manifest (asset → slot)
 
@@ -23,8 +23,15 @@ All loops are muted, lazy (IntersectionObserver, `preload="none"`) and fall back
 | `coach-mark.{avif,webp}` | Abstract "presenter"/coach mark (sculpture, not a person): sidebar brand, sign-in card, assistant avatar | `App.tsx` sidebar + sign-in | Nano Banana Pro | 2 |
 | `empty-stone.{avif,webp}` | Empty-state illustration | `Empty art` in Onboarding, Reviewer, Coach, Chat | Nano Banana Pro | 2 |
 | `ad-fitness.*`, `ad-workshop.*`, `ad-cafe.*` | Student ad-review area, labelled **Example creative** (fictional businesses) | Reviewer → "Example creatives" (+ "Review this example") | Nano Banana Pro | 6 |
-| `banner-*.{avif,webp}` (21:9) | Section header art for main screens (see list below) | not wired: for the redesign to place | Nano Banana Pro | see ledger |
-| `hero-tall.{avif,webp}` (9:16) | Mobile sign-in hero | see ledger | Nano Banana Pro | see ledger |
+| `hero-tall.{mp4,webm}` + `hero-tall.{avif,webp}` (9:16, 720×1280) | Mobile sign-in hero band | `App.tsx` SignIn (`lg:hidden`) | Kling 3.0 Omni Frames loop from Nano Banana Pro still | 7.5 + 2 |
+| `banner-room` | Header art: Day one, Growth lab | `ScreenBanner` (App, above every mapped screen; "Hide images" switch, remembered per device) | Nano Banana Pro 21:9 | 2 |
+| `banner-tiers` (three vessels, ascending) | Command centre, Leads, Ads ops | same | same | 2 |
+| `banner-cards` (clipped index cards on linen) | Chat, Coach, Coaching, Skills and workers | same | same | 2 |
+| `banner-draft` (drafting table, blank sheets, ruler) | Work reviewer, Self-critique, Voice note to deck, Webinar chain, Client fulfilment, Diagnostic | same | same | 2 |
+| `banner-clock` (plain wall clock, no numerals) | Students, Accountability, Weekly check-in | same | same | 2 |
+| `banner-stage` (empty chair, pool of light) | Sales, Call review, Webinar ops | same | same | 2 |
+| `banner-inbox` (envelopes in an oak rack) | Approval queue, Actions, Channels | same | same | 2 |
+| (no banner) | Live (owner), Owner console, Onboarding (has its own step loops), Business profile, Quality checks, Audit log, Settings | n/a | n/a | n/a |
 
 ## Prompts (shared style suffix)
 Style suffix on every still: *"Matte 35mm film look, subtle grain, muted off-white, oak/stone and charcoal palette, soft natural daylight. No text, no people, no hands, no logos."*
@@ -49,3 +56,14 @@ Style suffix on every still: *"Matte 35mm film look, subtle grain, muted off-whi
 ## Rules kept
 Demo-database screens only (every tour capture checked `me.user.demo` and scanned for banned names: none). No real prospect/member data, no likeness of anyone, no names in student-facing copy.
 `scripts/live_audit.py` after wiring: 75 owner routes, 0 demo markers. `tests/test_demo_split.py` (incl. the 0-marker guard) passes.
+
+## Credit ledger
+| Batch | What | Credits |
+|---|---|---|
+| 1 | 12 test stills (4 Soul Cinema @ ~0.12, 8 Nano Banana Pro @ 2) | ~16.5 |
+| 2 | 4 seamless loops, Kling 3.0 Omni Frames pro, 6 s, no audio (hero + 3 onboarding) | 30 |
+| 3 | 3 example-ad stills (1 rejected) | 6 |
+| 4 | 7 banners + 1 tall hero still (Nano Banana Pro) | 16 |
+| 5 | 1 vertical loop (mobile hero) | 7.5 |
+| | **Total** (balance 700.7 → 624.72) | **75.98** |
+Product tour, encoding, crops and captions were done locally with ffmpeg/Pillow (0 credits).
