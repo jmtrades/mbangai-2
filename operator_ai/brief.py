@@ -27,7 +27,7 @@ def build(now=None):
     na = studio.next_action()
     if na.get("domain"):
         items.append({"key": "funnel", "screen": "studio", "weight": 70,
-                      "title": f"Fix {na['stage']} first ({na.get('rate_pct'):g}%)",
+                      "title": f"Fix {na['stage']} first ({na.get('rate_pct') or 0:g}%)",
                       "why": f"{na['why']} Run {na['domain_label']} in the Studio. Source: {na['source']}."})
     s = readiness.scorecard()
     waiting = [k for k in s["logins"] if k["state"] == "waiting for the key"]
