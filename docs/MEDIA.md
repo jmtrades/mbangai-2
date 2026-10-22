@@ -53,6 +53,11 @@ Style suffix on every still: *"Matte 35mm film look, subtle grain, muted off-whi
 - Tour cut 1: white caption box vanished on white UI; re-rendered with a charcoal caption bar. Tour WebM dropped (MP4 alone, saves 4.8 MB).
 - Queue screen showing a held draft with a revenue figure: swapped for the show-up sequence item so no income-style copy appears.
 
+## Rebuilding the product tour (after UI changes)
+`.venv/bin/python scripts/media_tour_shots.py` (demo-workspace screenshots into `data/media_tour/`, fails on banned names or a non-demo session), then
+`scripts/media_build_tour.sh` (segments with slow push-in + burned captions, crossfades, writes `web/public/media/tour.mp4` + `tour-poster.webp`), then `npm run build` in `web/`. 0 credits.
+Last rebuilt 22 Oct 03:11 UK on the UI v2 foundation (5de08c5).
+
 ## Rules kept
 Demo-database screens only (every tour capture checked `me.user.demo` and scanned for banned names: none). No real prospect/member data, no likeness of anyone, no names in student-facing copy.
 `scripts/live_audit.py` after wiring: 75 owner routes, 0 demo markers. `tests/test_demo_split.py` (incl. the 0-marker guard) passes.
