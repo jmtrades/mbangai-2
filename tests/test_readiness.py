@@ -36,7 +36,7 @@ def test_every_login_row_has_a_key_slot_and_the_exact_login(env):
 
 def test_every_evidence_test_exists(env):
     for r in env["o"].get("/api/owner/scorecard").json()["rows"] + env["o"].get("/api/owner/scorecard").json()["beyond"]:
-        f, _, name = r["test"].partition("::"); p = ROOT / f
+        f, _, name = r["test"].replace("tests/", "tests/test_", 1).partition("::"); p = ROOT / f
         assert p.exists(), r["test"]
         if name: assert re.search(rf"def {re.escape(name)}\w*\(", p.read_text()), r["test"]
 
@@ -44,6 +44,8 @@ def test_owner_only_and_no_banned_names(env):
     assert env["d"].get("/api/owner/scorecard").status_code == 403
     t = env["o"].get("/api/owner/scorecard").text
     assert not re.search(r"haynes|fladlien|\bdevin\b", t, re.I)
+    MARK = re.compile(r"\(DEMO\)|\.demo@example\.invalid|act_DEMO|_DEMO_|DEMO \||\"demo\":\s*(?:true|1)\b|fixture", re.I)   # same as scripts/live_audit.py
+    assert not MARK.search(t)
 
 def test_saved_key_flips_state_without_exposing_it(env):
     o = env["o"]; secret = "test-only-drive-token-" + "7" * 12

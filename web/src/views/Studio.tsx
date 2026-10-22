@@ -1,7 +1,7 @@
 /* Studio (22 Oct): seven lines of work end to end. Brief → draft (rules only) → review (rubric + guardrails) → approval queue.
    Nothing is sent, posted or written to an ad or client account. */
 import * as React from "react";
-import { ArrowRight, Check, CircleDashed, Clapperboard, FileText, Inbox, Megaphone, MonitorPlay, PackageCheck, Presentation, Send, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, Clapperboard, FileText, Inbox, Megaphone, MonitorPlay, PackageCheck, Presentation, Send, ShieldCheck, Target, Users } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
@@ -15,9 +15,14 @@ interface Asset { kind: string; title: string; body: string; channel: string; re
 interface Result { id: number; domain: string; steps: { key: string; label: string; detail: string }[]; assets: Asset[]; note: string }
 const ICON: Record<string, typeof Send> = { outreach: Send, ads: Megaphone, funnels: FileText, creatives: Clapperboard, webinars: Presentation, training: Users, delivery: PackageCheck };
 const STEP_ICON = [FileText, ShieldCheck, Inbox];
+interface Next { stage: string | null; rate_pct?: number; domain: string | null; domain_label?: string; why: string; source: string }
+interface Kit { runs: { id: number; domain: string; assets: number; passed: number }[]; assets: number; held: number; note: string }
 
 export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
   const cat = useAsync(() => api<Cat>("/api/studio"));
+  const nxt = useAsync(() => api<Next>("/api/studio/next"));
+  const [kit, setKit] = React.useState<Kit | null>(null); const [kitBusy, setKitBusy] = React.useState(false);
+  const runKit = async () => { setKitBusy(true); setErr(undefined); try { setKit(await api<Kit>("/api/studio/kit", { brief })); cat.reload(); } catch (e) { setErr(e); } finally { setKitBusy(false); } };
   const [d, setD] = React.useState("outreach");
   const [brief, setBrief] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [res, setRes] = React.useState<Result | null>(null);
@@ -29,6 +34,20 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle="Seven lines of work end to end. Each brief becomes drafts built from the programme's rules, every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here."
         actions={<Button onClick={() => go("queue")}><Inbox size={14} />Approval queue</Button>} />
       {cat.error ? <ErrorBox error={cat.error} /> : !cat.data ? <Skeleton className="h-64" /> : <>
+        {nxt.data && <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 p-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary ring-1 ring-border"><Target size={16} aria-hidden /></span>
+            <div className="min-w-0"><p className="text-[11.5px] font-semibold tracking-[0.05em] text-primary uppercase">Next best action</p>
+              <p className="mt-0.5 text-[13.5px] font-medium">{nxt.data.stage ? <>Bottleneck: {nxt.data.stage}{nxt.data.rate_pct != null ? ` (${nxt.data.rate_pct}%)` : ""}</> : "Not enough data yet"}</p>
+              <p className="text-[12.5px] text-muted-foreground">{nxt.data.why} <span className="opacity-80">From {nxt.data.source}.</span></p></div>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            {nxt.data.domain && nxt.data.domain !== d && <Button size="sm" onClick={() => setD(nxt.data!.domain!)}>Open {nxt.data.domain_label}<ArrowRight size={13} /></Button>}
+            <Button size="sm" onClick={runKit} disabled={kitBusy} title="Outreach, ads, funnel, creatives, webinar and client report from one brief">{kitBusy ? "Building…" : "Build the launch kit"}</Button>
+          </div>
+        </Card>}
+        {kit && <Card className="mb-4 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[13px] font-medium">Launch kit: {kit.note}</p><Button size="sm" variant="primary" onClick={() => go("queue")}>Review in the queue<ArrowRight size={13} /></Button></div>
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{kit.runs.map((r) => <li key={r.id} className="rounded-[9px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border"><p className="text-[12.5px] font-medium">{cat.data!.domains.find((x) => x.id === r.domain)?.label}</p><p className="text-[11.5px] text-muted-foreground tabular-nums">{r.passed}/{r.assets} pass review</p></li>)}</ul></Card>}
         <div role="tablist" aria-label="Line of work" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
           {cat.data.domains.map((x) => { const I = ICON[x.id] ?? MonitorPlay; const on = x.id === d; return (
             <button key={x.id} role="tab" aria-selected={on} onClick={() => setD(x.id)}

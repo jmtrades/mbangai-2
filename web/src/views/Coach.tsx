@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
-interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string } }
+interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
@@ -64,6 +64,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       )}
       {sources.length ? (
         <SourceCitationRail sources={sources} layout="rail" title="Sources from your course">
+          {a.language && <p lang="und" className="mb-3 rounded-[10px] bg-primary-soft px-3 py-2 text-[12.5px] leading-[1.5] ring-1 ring-border"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
           <AnswerBody text={scrub(a.answer)} known={known} />
           <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on. Select one to see the quote.</p>
         </SourceCitationRail>

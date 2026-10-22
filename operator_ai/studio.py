@@ -179,3 +179,37 @@ def get(rid):
     for a in out:   # live queue status (it may have been approved/rejected since)
         q = db.q("SELECT status FROM queue WHERE id=?", (a["queue_id"],), one=True); a["queue_status"] = q["status"] if q else "gone"
     return {"id": r["id"], "domain": r["domain"], "brief": json.loads(r["brief"] or "{}"), "assets": out, "steps": _steps(out), "created": r["created"]}
+
+# ---------------------------------------------------------------- beyond: next best action + launch kit
+# Bottleneck stage (diagnostic engine) -> the Studio line that fixes it. One stage at a time (bottleneck lesson).
+FIX = {"open_rate": ("outreach", "Few messages get opened: rewrite the first line around something real on their page."),
+       "reply_rate": ("outreach", "Opened but no conversation: one question, about them, no link."),
+       "link_rate": ("outreach", "Conversations stall before the link: earn a small yes first, then offer the next step."),
+       "book_rate": ("outreach", "Links sent but few bookings: follow up with value, not a nudge."),
+       "show_rate": ("funnels", "Booked calls don't show: build the show-up sequence (video right after booking, text reminders, reply YES)."),
+       "close_rate": ("training", "Calls show but don't close: a week of objection practice on the calls that didn't close."),
+       "optin_rate": ("funnels", "Visitors don't register: rebuild the registration page (who it's for, one promise, one button)."),
+       "webinar_show_rate": ("funnels", "Registrants don't attend: thank-you page and reminders that resell showing up."),
+       "webinar_close_rate": ("webinars", "Attendees don't buy: rework the transition and the offer segment."),
+       "ctr": ("ads", "Ads don't get clicks: three new hook angles to test (paused proposal).")}
+
+def next_action():
+    """The one Studio line to run next, from the funnel diagnosis (real tracker for the owner, fictional numbers in the demo)."""
+    from . import diagnostic as dg
+    if _real():
+        from . import live_data
+        a = live_data.diagnostic(); src = "your lead tracker"
+    else:
+        a = dg.analyse(dg.DEMO_INPUT); src = "the fictional demo numbers"
+    bn = a.get("bottleneck")
+    if not bn: return {"stage": None, "domain": None, "why": f"No stage has enough volume to judge yet (at least {dg.MIN_SAMPLE} events) in {src}. Keep logging; nothing to fix blindly.", "source": src}
+    dom, why = FIX.get(bn["key"], ("outreach", "Start with outreach."))
+    return {"stage": bn["label"], "rate_pct": bn.get("rate_pct"), "domain": dom, "domain_label": DOMAINS[dom]["label"], "why": why, "source": src}
+
+KIT = ["outreach", "ads", "funnels", "creatives", "webinars", "delivery"]
+def launch_kit(brief, by):
+    """One brief > the whole launch: outreach, ads, funnel pages, creatives, webinar, client report. Every asset reviewed and queued."""
+    runs = [run(d, brief, by) for d in KIT]
+    assets = sum(len(r["assets"]) for r in runs); held = sum(1 for r in runs for a in r["assets"] if a["queue_status"] == "blocked_guardrail")
+    return {"runs": [{"id": r["id"], "domain": r["domain"], "assets": len(r["assets"]), "passed": sum(1 for a in r["assets"] if a["review"]["passed"])} for r in runs],
+            "assets": assets, "held": held, "sent": 0, "note": f"{assets} drafts across {len(KIT)} lines of work are in the approval queue ({held} held until edited). Nothing was sent."}

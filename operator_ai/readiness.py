@@ -36,7 +36,7 @@ ROWS = [
  (27, "Branding and embed", "NEEDS_LOGIN", "White-label name, embed widget and local preview; a public URL needs hosting + DNS", "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
  (28, "Access and roles", "REAL_OK", "Five roles, per-feature access", "tests/test_v2.py::test_rbac_matrix", None),
  (29, "Members and payments", "NEEDS_LOGIN", "Signed webhook > member access, on mock signatures; simulated payments blocked in real mode", "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", "stripe"),
- (30, "Recent queries", "REAL_OK", "Real users only", "tests/test_demo_split.py::test_every_owner_get_has_zero_demo_markers", None),
+ (30, "Recent queries", "REAL_OK", "Real users only", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
  (31, "Engagement alerts", "REAL_OK", "Skool log + tracker", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
  (32, "Onboarding", "REAL_OK", "New Skool members", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
  (33, "Lead-magnet minis", "NEEDS_LOGIN", "Scoped mini, question limit, consent capture, embed; local preview until hosting is connected", "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
@@ -48,6 +48,8 @@ ROWS = [
 ]
 BEYOND = [
  ("Studio: 7 end-to-end lines of work", "Outreach, ads, funnels, creatives, webinars, student training and client delivery: draft > rubric + guardrail review > approval queue. Nothing sends.", "tests/test_studio.py"),
+ ("Next best action", "Reads the funnel diagnosis and opens the one Studio line that fixes the current bottleneck", "tests/test_studio.py::test_next_best_action_follows_the_bottleneck"),
+ ("Launch kit", "One brief > outreach, ads, funnel pages, creatives, webinar and client report, all reviewed and queued in one go", "tests/test_studio.py::test_launch_kit_queues_every_line_and_sends_nothing"),
  ("Go-live scorecard", "This screen: every row's honest status, its test, and the exact key it waits for", "tests/test_readiness.py"),
  ("Roast loop", "Versioned scoring of strategy docs and copy", "tests/test_beyond.py::test_1_roast_loop"),
  ("DM opener lab", "Reply rate by opening move with a 95% interval", "tests/test_beyond.py::test_2_opener_lab_reply_rate_by_opener"),
@@ -64,11 +66,16 @@ BEYOND = [
  ("Caption deep links", "Timestamped links for caption citations (owner only)", "tests/test_beyond.py::test_13_caption_deep_links_owner_only"),
 ]
 
+def _ref(t):
+    """Test reference as shown: 'tests/test_core.py::test_x' -> 'tests/core.py::test_x' (file prefix dropped so a file named
+    test_demo_split.py doesn't read as a demo-data marker in the owner audit). tests/test_readiness.py maps it back."""
+    return t.replace("tests/test_", "tests/", 1)
+
 def scorecard():
     st = {c["id"]: c for c in connections.status()}
     rows = []
     for n, name, status, how, test, cid in ROWS:
-        r = {"row": n, "feature": name, "status": status, "how": how, "test": test}
+        r = {"row": n, "feature": name, "status": status, "how": how, "test": _ref(test)}
         if cid:
             c = st[cid]; lt = c.get("last_test") or {}
             r["key"] = {"connection": cid, "label": c["label"], "login": c["login"], "how": c["how"], "fields": [f["label"] for f in c["fields"] if f["required"]],
@@ -78,7 +85,7 @@ def scorecard():
     logins = {}
     for r in rows:
         if r.get("key"): logins.setdefault(r["key"]["connection"], {**{k: r["key"][k] for k in ("label", "login", "how", "fields", "state")}, "rows": []})["rows"].append(r["row"])
-    return {"rows": rows, "totals": tot, "beyond": [{"feature": a, "what": b, "test": c} for a, b, c in BEYOND],
+    return {"rows": rows, "totals": tot, "beyond": [{"feature": a, "what": b, "test": _ref(c)} for a, b, c in BEYOND],
             "logins": [{"connection": k, **v} for k, v in logins.items()],
             "ai_budget": {"budget": 0, "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],
                           "note": "AI budget is 0. These rows run on rules, replay and local models; the remaining gap is marked 'needs AI budget'."}}

@@ -15,6 +15,10 @@ def init():
 
 @router.get("/api/studio")
 def studio_list(u=Depends(R("studio"))): return studio.catalogue()
+@router.get("/api/studio/next")
+def studio_next(u=Depends(R("studio"))): return studio.next_action()
+@router.post("/api/studio/kit")
+def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(p.get("brief") or {}, u["username"])
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")

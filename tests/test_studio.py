@@ -67,3 +67,12 @@ def test_ads_plan_is_a_paused_proposal_only(env):
     assert "PAUSED" in plan["body"] and "Nothing is created in any ad account" in plan["body"]
     from operator_ai import db
     with db.use(db.DB): assert db.q("SELECT COUNT(*) n FROM actions", one=True)["n"] == 0   # no ad-account action was created
+
+def test_next_best_action_follows_the_bottleneck(env):
+    d = env["d"].get("/api/studio/next").json(); assert d["domain"] == "funnels" and d["stage"].startswith("Booked")   # demo numbers: show rate
+    o = env["o"].get("/api/studio/next").json(); assert "domain" in o and not MARK.search(json.dumps(o))
+
+def test_launch_kit_queues_every_line_and_sends_nothing(env):
+    j = env["o"].post("/api/studio/kit", json={"brief": BRIEF}).json()
+    assert [r["domain"] for r in j["runs"]] == ["outreach", "ads", "funnels", "creatives", "webinars", "delivery"] and j["sent"] == 0
+    assert j["assets"] == sum(r["assets"] for r in j["runs"]) >= 14
