@@ -2,6 +2,7 @@ import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { Button, Demo, DemoContext, ErrorBox } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { CoachMark, Loop } from "@/components/media";
 import CommandCentre from "@/views/CommandCentre";
 import Coach from "@/views/Coach";
 import Queue from "@/views/Queue";
@@ -80,9 +81,14 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   return (
-    <main className="grid min-h-screen place-items-center p-6">
+    <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(440px,520px)]">
+      <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
+        <Loop name="hero-light" poster="hero-light" className="absolute inset-0 [&_img]:object-[85%_center] object-[85%_center]" />
+        <p className="absolute bottom-8 left-8 max-w-[34ch] rounded-[10px] bg-card/90 px-4 py-3 text-[13px] leading-[1.5] text-foreground ring-1 ring-border">Coaching operations in one place: answers from your own lessons, plans, reviews and follow-ups, with every outgoing message waiting for your approval.</p>
+      </div>
+      <div className="grid place-items-center p-6">
       <div className="w-full max-w-[400px] rounded-[16px] bg-card p-6 ring-1 ring-border">
-        <p className="text-[12px] font-medium text-muted-foreground">Operator</p>
+        <p className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground"><CoachMark size={22} />Operator</p>
         <h1 className="mt-1 text-[18px] font-semibold tracking-[-0.01em]">Sign in</h1>
         <p className="mt-2 text-[13px] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
         <OwnerSignIn onDone={onDone} />
@@ -97,6 +103,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
           {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
         </div>
         <p className="mt-5 text-[12px] text-muted-foreground"><a className="underline underline-offset-2" href="/classic/">Use the classic interface</a></p>
+      </div>
       </div>
     </main>
   );
@@ -118,7 +125,7 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
 export default function App() {
   const [me, setMe] = React.useState<Me | null | undefined>(undefined);
   const [err, setErr] = React.useState<unknown>();
-  const load = React.useCallback(() => api<Me>("/api/me").then(setMe, (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
+  const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? m : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
   const hash = useHash();
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
@@ -133,9 +140,12 @@ export default function App() {
     <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="border-b border-border bg-card lg:border-r lg:border-b-0"><div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className="flex items-center justify-between gap-2 px-5 py-4 lg:block">
-          <div>
+          <div className="flex items-center gap-2.5">
+            <CoachMark size={30} />
+            <div>
             <p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p>
             <p className="text-[11.5px] text-muted-foreground">Coaching operations</p>
+            </div>
           </div>
         </div>
         <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:grid lg:gap-0.5 lg:pb-0">

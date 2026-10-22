@@ -3,6 +3,7 @@ import { type Me } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
 import { SkoolOnboarding } from "@/components/liveops";
+import { OnboardingSteps } from "@/components/media";
 import { AiOffNote, EvidenceList, Inline, Md, Pre, RunButton, RunLabel, Section, plain, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Plan { summary: string; days_30: string[]; days_60: string[]; days_90: string[]; weekly_kpis: string[]; welcome_message: string }
@@ -21,6 +22,7 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
   return (
     <>
       <PageHeader title="Onboarding" subtitle="Turns a new student's intake into a 30/60/90-day plan built from your lessons, with the lesson for each step, a coach assignment and a welcome message for approval." />
+      <OnboardingSteps />
       {!me.user.demo && me.user.role === "owner" && <SkoolOnboarding canQueue={me.features.includes("queue")} />}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
@@ -37,7 +39,7 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
           {error !== undefined && <div className="mt-3"><ErrorBox error={error} /></div>}
         </Card>
         <div className="grid min-w-0 gap-4 self-start">
-          {latest.error !== undefined ? <ErrorBox error={latest.error} /> : latest.loading ? <Card><Skeleton className="h-48" /></Card> : !o || !run ? <Card><Empty title="No plans yet" hint="Fill in the intake and build the plan." /></Card> : (
+          {latest.error !== undefined ? <ErrorBox error={latest.error} /> : latest.loading ? <Card><Skeleton className="h-48" /></Card> : !o || !run ? <Card><Empty art title="No plans yet" hint="Fill in the intake and build the plan." /></Card> : (
             <>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">

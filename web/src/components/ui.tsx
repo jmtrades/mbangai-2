@@ -51,8 +51,8 @@ export function Button({ variant = "default", size = "md", className, ...rest }:
     ghost: "hover:bg-[var(--color-bg-secondary)]", danger: "bg-card ring-1 ring-border text-bad hover:bg-[color-mix(in_oklab,var(--bad)_6%,transparent)]" }[variant];
   return <button className={cn("inline-flex items-center justify-center gap-1.5 rounded-[9px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-45", size === "sm" ? "h-8 px-3 text-[12.5px]" : "h-9 px-3.5 text-[13px]", v, className)} {...rest} />;
 }
-export function Empty({ title, hint }: { title: string; hint?: string }) {
-  return <div className="grid place-items-center rounded-[10px] border border-dashed border-border px-4 py-8 text-center"><p className="text-[13px] font-medium">{title}</p>{hint && <p className="mt-1 text-[12px] text-muted-foreground">{hint}</p>}</div>;
+export function Empty({ title, hint, art }: { title: string; hint?: string; art?: boolean }) {
+  return <div className="grid place-items-center rounded-[10px] border border-dashed border-border px-4 py-8 text-center">{art && <picture className="mb-3 block h-16 w-16 overflow-hidden rounded-[10px] ring-1 ring-border"><source srcSet={`${import.meta.env.BASE_URL}media/empty-stone.avif`} type="image/avif" /><img src={`${import.meta.env.BASE_URL}media/empty-stone.webp`} alt="" aria-hidden loading="lazy" decoding="async" width={64} height={64} className="h-full w-full object-cover" /></picture>}<p className="text-[13px] font-medium">{title}</p>{hint && <p className="mt-1 text-[12px] text-muted-foreground">{hint}</p>}</div>;
 }
 export function ErrorBox({ error }: { error: unknown }) {
   return <div role="alert" className="rounded-[10px] border border-[color-mix(in_oklab,var(--bad)_35%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] px-3 py-2.5 text-[13px] text-bad">{error instanceof Error ? error.message : String(error)}</div>;

@@ -551,4 +551,5 @@ def preview(path: str = ""):
     if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
     h = dict(_PREVIEW_HEADERS)
     if "/assets/" in str(f): h["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif "/media/" in str(f): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
     return FileResponse(f, headers=h)

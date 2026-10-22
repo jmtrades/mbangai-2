@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Tour } from "@/components/media";
 
 type Metric = { v: number; provisional: boolean } | null | undefined;
 interface Handover {
@@ -50,6 +51,10 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
           <Badge className="h-auto py-0.5 whitespace-normal">{me.user.demo ? "Ads: practice account only, no real ad account connected" : "Ads: needs Meta Business Manager admin login (Settings > Connections)"}</Badge>
         </div>
         {me.user.demo ? <p className="mt-3 text-[12px] text-muted-foreground"><Demo className="mr-1.5 align-middle" />Counts on this page come from the fictional demo workspace (made-up students and leads) so you can see the system working. They are not results. On handover your counts start from zero.</p> : <p className="mt-3 text-[12px] text-muted-foreground">Counts on this page come from your real workspace. Prospect and member details stay in Live (owner only).</p>}
+      </Card>
+      <Card className="mb-4">
+        <CardHeader title="Product tour" subtitle="A short silent walkthrough, captioned. Recorded in the pitch demo workspace: every student, lead and number in it is fictional." actions={<Demo title="Screens from the fictional demo workspace" />} />
+        <div className="mx-auto max-w-[880px]"><Tour /></div>
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Lane who="Student Coach + Work Reviewer" title="Students get unstuck without waiting for a call" go={go} open={can("coach") ? "coach" : undefined}

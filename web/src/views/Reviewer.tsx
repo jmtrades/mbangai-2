@@ -3,6 +3,7 @@ import { api, type Me, type RunDetail } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { ExampleCreatives } from "@/components/media";
 import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[] }
@@ -45,10 +46,11 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
         <div className="grid min-w-0 gap-4">
           {latest.error !== undefined ? <ErrorBox error={latest.error} />
             : latest.loading ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card>
-            : !o || !run ? <Card><Empty title={me.user.role === "student" ? "No reviews yet" : "No reviews yet"} hint="Paste a piece of work and press Review." /></Card>
+            : !o || !run ? <Card><Empty art title={me.user.role === "student" ? "No reviews yet" : "No reviews yet"} hint="Paste a piece of work and press Review." /></Card>
             : <ReviewView run={run} o={o} />}
         </div>
       </div>
+      <div className="mt-4"><ExampleCreatives onUse={(c) => { setText(c); setKind("ad"); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></div>
     </>
   );
 }

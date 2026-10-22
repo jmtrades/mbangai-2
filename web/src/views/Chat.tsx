@@ -50,7 +50,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
           </ul>
         </Card>
         {voice ? <VoiceCall onEnded={(t) => { setVoice(false); threads.reload(); setTid(t); }} /> : tid ? <ThreadView key={tid} id={tid} onChange={() => { threads.reload(); mem.reload(); }} /> :
-          <Card><Empty title="Start a chat" hint="Pick a chat on the left, or start a new one. You can attach a PDF, DOCX, CSV, text file or a screenshot." /><div className="mt-4 flex justify-center"><Button variant="primary" size="sm" onClick={newChat}><Plus size={14} />New chat</Button></div></Card>}
+          <Card><Empty art title="Start a chat" hint="Pick a chat on the left, or start a new one. You can attach a PDF, DOCX, CSV, text file or a screenshot." /><div className="mt-4 flex justify-center"><Button variant="primary" size="sm" onClick={newChat}><Plus size={14} />New chat</Button></div></Card>}
         <Card className="hidden xl:block">
           <CardHeader title="Project memory" subtitle={`What the coach keeps for ${project === "general" ? "General" : project}. Only this project sees it.`} />
           <MemoryList items={mem.data} onDelete={async (id) => { await send("DELETE", `/api/memories/${id}`); mem.reload(); }} />
