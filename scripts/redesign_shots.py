@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 BASE = "http://127.0.0.1:8850"
 SHOTS = [("signin", None), ("home", "student"), ("command", "owner"), ("dayone", "owner"), ("coach", "student"), ("chat", "student"), ("reviewer", "student"),
-         ("onboarding", "coach"), ("queue", "owner"), ("console", "owner"), ("settings", "owner"), ("studio", "owner"), ("scorecard", "owner")]
+         ("onboarding", "coach"), ("queue", "owner"), ("diagnostic", "coach"), ("console", "owner"), ("settings", "owner"), ("studio", "owner"), ("scorecard", "owner")]
 VIEW = {"desktop": (1440, 900), "mobile": (390, 844)}
 
 def main(phase, only=()):
@@ -30,6 +30,8 @@ def main(phase, only=()):
                         pg.goto(f"{BASE}/preview/" + (f"#/{scr}" if role else ""))
                         pg.wait_for_selector("h1", timeout=20000)
                         try: pg.wait_for_function("() => !document.querySelector('main .animate-pulse')", timeout=20000)
+                        except Exception: pass
+                        try: pg.wait_for_load_state("networkidle", timeout=15000)
                         except Exception: pass
                         pg.wait_for_timeout(600)
                         f = out / f"{scr}-{role or 'public'}-{vp}{'-dark' if scheme == 'dark' else ''}.png"

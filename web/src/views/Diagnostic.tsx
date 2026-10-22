@@ -1,6 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Funnel } from "@/components/ui/funnel";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
@@ -141,11 +142,21 @@ function FixCard({ r }: { r: Result }) {
   );
 }
 
+function OutboundFunnel({ r }: { r: Result }) {
+  const st = r.stages.filter((s) => s.funnel === "outbound");
+  if (st.length < 2 || !st[0].denominator) return null;
+  const name = (l: string) => l.split("→").pop()!.trim();
+  const data = [{ category: st[0].label.split("→")[0].trim(), value: st[0].denominator }, ...st.map((s) => ({ category: name(s.label), value: s.numerator }))];
+  const hi = st.findIndex((s) => s.key === r.bottleneck?.key);
+  return <div className="px-5 pb-4"><Funnel config={{ data, title: "Outbound, step by step" }} highlight={hi >= 0 ? hi + 1 : undefined} /></div>;
+}
+
 function StagesCard({ r }: { r: Result }) {
   const funnels = (["outbound", "webinar", "ads"] as const).filter((f) => r.stages.some((s) => s.funnel === f));
   return (
     <Card className="p-0">
       <div className="px-5 pt-5"><CardHeader title="Every stage" subtitle="Rate at each step, against the minimum in your material where there is one" actions={r.demo ? <Demo /> : undefined} /></div>
+      <OutboundFunnel r={r} />
       {funnels.map((f) => (
         <section key={f} className="border-t border-border">
           <h3 className="bg-[var(--color-bg-secondary)] px-5 py-1.5 text-[11.5px] font-medium text-muted-foreground">
