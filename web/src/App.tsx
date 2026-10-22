@@ -3,7 +3,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { Button, Demo, DemoContext, ErrorBox } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
-import { Finder, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
+import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 import { CoachMark, Loop, ScreenBanner } from "@/components/media";
 const CommandCentre = React.lazy(() => import("@/views/CommandCentre"));
 const Coach = React.lazy(() => import("@/views/Coach"));
@@ -36,11 +36,13 @@ const Channels = React.lazy(() => import("@/views/Channels"));
 const Console = React.lazy(() => import("@/views/Console"));
 const Live = React.lazy(() => import("@/views/Live"));
 const Beyond = React.lazy(() => import("@/views/Beyond"));
+const Home = React.lazy(() => import("@/views/Home"));
 const Studio = React.lazy(() => import("@/views/Studio"));
 const Scorecard = React.lazy(() => import("@/views/Scorecard"));
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
+  { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
@@ -171,7 +173,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
     <div className="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
       <Sidebar items={allowed} cur={cur?.key}
         brand={<div className="flex items-center gap-2.5"><CoachMark size={30} /><div><p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p><p className="text-[11.5px] text-muted-foreground">Coaching operations</p></div></div>}
-        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} />
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
         <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8 lg:py-9">

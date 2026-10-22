@@ -7,7 +7,7 @@ from .connectors import NeedsLogin
 
 router = APIRouter()
 R = auth.require
-auth.ACCESS.update({"studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}})
+auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}})
 
 def init():
     for p in db.each():

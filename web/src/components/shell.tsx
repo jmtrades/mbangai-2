@@ -3,12 +3,12 @@
 import * as React from "react";
 import { Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap, Handshake, Inbox, LayoutDashboard,
   ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch,
-  ScrollText, Search, Settings, SlidersHorizontal, Sun, Sunrise, Target, Trophy, UserPlus, Users, Workflow, Zap, type LucideIcon } from "lucide-react";
+  ScrollText, Search, Settings, SlidersHorizontal, Sun, Sunrise, House, Target, Trophy, UserPlus, Users, Workflow, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Demo } from "@/components/ui";
 
 export const ICONS: Record<string, LucideIcon> = {
-  live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, scorecard: Trophy,
+  home: House, live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, scorecard: Trophy,
   chat: MessagesSquare, coach: GraduationCap, profile: Building2, workers: Workflow, reviewer: FileCheck2, coaching: Target, students: Users,
   accountability: ListChecks, onboarding: UserPlus, checkin: CalendarCheck, leads: Contact, sales: Handshake, critique: ScanSearch, calls: PhoneCall,
   deck: Mic, chain: Presentation, webinar: MonitorPlay, ads: Megaphone, fulfilment: PackageCheck, diagnostic: Activity, console: SlidersHorizontal,
@@ -46,11 +46,11 @@ export function ThemeSwitch() {
 }
 
 export interface NavItem { key: string; label: string; group: string }
-export function Sidebar({ items, cur, brand, footer }: { items: NavItem[]; cur?: string; brand: React.ReactNode; footer: React.ReactNode }) {
+export function Sidebar({ items, cur, brand, footer, mobile }: { items: NavItem[]; cur?: string; brand: React.ReactNode; footer: React.ReactNode; mobile?: React.ReactNode }) {
   return (
     <aside className="border-b border-sidebar-border bg-sidebar lg:border-r lg:border-b-0">
       <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <div className="px-4 pt-4 pb-3">{brand}</div>
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3"><div className="min-w-0">{brand}</div>{mobile && <div className="lg:hidden">{mobile}</div>}</div>
         <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-2.5 pb-3 lg:grid lg:flex-1 lg:content-start lg:gap-px lg:overflow-y-auto lg:pb-4">
           {items.map((s, i) => {
             const I = ICONS[s.key] ?? LayoutDashboard; const on = s.key === cur;
@@ -95,6 +95,10 @@ export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolea
       <a className="text-[11.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Classic interface</a>
     </div>
   );
+}
+
+export function MobileUser({ demo, onLogout }: { demo: boolean; onLogout: () => void }) {
+  return <div className="flex items-center gap-1.5"><ThemeSwitch /><button type="button" onClick={onLogout} aria-label={demo ? "Switch role" : "Sign out"} title={demo ? "Switch role" : "Sign out"} className="grid h-7 w-7 place-items-center rounded-[7px] text-muted-foreground ring-1 ring-border hover:text-foreground"><LogOut size={13} aria-hidden /></button></div>;
 }
 
 export function TopBar({ group, label, onFind }: { group?: string; label?: string; onFind: () => void }) {
