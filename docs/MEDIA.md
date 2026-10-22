@@ -56,7 +56,7 @@ Style suffix on every still: *"Matte 35mm film look, subtle grain, muted off-whi
 ## Rebuilding the product tour (after UI changes)
 `.venv/bin/python scripts/media_tour_shots.py` (demo-workspace screenshots into `data/media_tour/`, fails on banned names or a non-demo session), then
 `scripts/media_build_tour.sh` (segments with slow push-in + burned captions, crossfades, writes `web/public/media/tour.mp4` + `tour-poster.webp`), then `npm run build` in `web/`. 0 credits.
-Last rebuilt 22 Oct 03:11 UK on the UI v2 foundation (5de08c5).
+Last rebuilt 22 Oct 03:37 UK on the final UI v2 (after the Studio, scorecard, funnel and sidebar changes; commit 39f9810).
 
 ## Rules kept
 Demo-database screens only (every tour capture checked `me.user.demo` and scanned for banned names: none). No real prospect/member data, no likeness of anyone, no names in student-facing copy.

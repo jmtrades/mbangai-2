@@ -548,3 +548,21 @@ Screen: **Growth lab** (`#/lab`), owner only; the pitch demo and students get 40
 | 13 | Caption deep links | Turns caption citations into youtube.com/watch?v=…&t=Ns links. Owner only, on Coach answers and the lab search; never in student evidence | No | test_13_deep_links |
 
 UI: hand-built in the existing design language. The 21st.dev components were not used, so the daily allowance of 2 is still unspent.
+
+## 22 Oct 2026 overnight build (02:57–07:00 UK)
+
+**UI v2 (web/).** New tokens in `src/index.css` (paper neutrals, ink-blue accent, AA status colours, a full dark set with a light/dark/system switch, no-flash script in `public/theme-init.js` so the CSP stays strict). Inter + Source Serif 4 are bundled locally (@fontsource, no external font request). New app shell (`components/shell.tsx`): icon sidebar with section groups, breadcrumb top bar, ⌘K screen finder, mobile drawer. All views are lazy-loaded (initial JS 1.1 MB → 235 kB). New sign-in landing. Higgsfield media from the media worker placed per `docs/MEDIA.md` (lazy, posters, reduced-motion stills). 21st.dev: the Morgen Capital theme (token structure only) and the Funnel Chart (28422, rebuilt by hand without @antv/gpt-vis) — see `web/COMPONENTS.md`. Before/after screenshots: `docs/screens/before|after/` (demo login only; `scripts/redesign_shots.py`).
+
+**New screens.** Studio (owner, coach), Go-live scorecard (owner), My week (student home), outbound funnel chart on the Diagnostic, Morning brief on the Command centre.
+
+**Studio (`operator_ai/studio.py`, `/api/studio*`).** Seven end-to-end lines of work — outreach, ads, funnels, creatives, webinars, student training, client delivery. Each: brief → drafts (rules, no AI) → self-critique rubric + guardrails → approval queue. Nothing is sent. Prospect copy never states a price; a bad brief is held by the guardrail. "Next best action" picks the line from the funnel bottleneck; "Launch kit" runs six lines from one brief.
+
+**Go-live scorecard (`operator_ai/readiness.py`, `/api/owner/scorecard`).** The 38 rows with honest status (23 REAL_OK · 11 NEEDS_LOGIN · 4 NEEDS_AI_BUDGET), the test that proves each one, and per login the exact key it waits for and whether it is saved/tested. Plus the beyond-parity list (18).
+
+**Row 25 Drive sync (`operator_ai/drive_sync.py`).** Mock Drive in the demo, read-only Drive v3 adapter behind the vault key: list → diff on modifiedTime → fetch → guardrail screen → staged as source_unconfirmed/licence_pending → one internal review item. Without the key it answers 409 "needs login".
+
+**Row 34 translation, rules layer (`operator_ai/translate.py`).** Detects French/Spanish/Portuguese questions, maps programme terms to English for retrieval, answers with a language note. Writing the answer in the student's language still needs AI budget.
+
+**Morning brief (`operator_ai/brief.py`, `/api/owner/brief`).** Owner-only, read-only, ranked: decisions waiting, high-risk students, the funnel fix, logins missing. "Copy as text" is local; nothing is sent.
+
+Tests: `tests/test_studio.py`, `test_readiness.py`, `test_drive_sync.py`, `test_translate.py`, `test_brief.py` (run file by file).
