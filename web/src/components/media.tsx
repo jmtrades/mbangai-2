@@ -14,11 +14,11 @@ export function useReducedMotion() {
 }
 
 /** A still as <picture>: AVIF first, WebP fallback. Lazy unless `eager`. Empty alt = decorative. */
-export function Still({ name, alt = "", className, imgClassName, eager, width, height }: { name: string; alt?: string; className?: string; imgClassName?: string; eager?: boolean; width?: number; height?: number }) {
+export function Still({ name, alt = "", className, imgClassName, imgStyle, eager, width, height }: { name: string; alt?: string; className?: string; imgClassName?: string; imgStyle?: React.CSSProperties; eager?: boolean; width?: number; height?: number }) {
   return (
-    <picture className={cn("block", className)}>
+    <picture className={cn("block h-full w-full", className)}>
       <source srcSet={mediaUrl(`${name}.avif`)} type="image/avif" />
-      <img src={mediaUrl(`${name}.webp`)} alt={alt} aria-hidden={alt ? undefined : true} loading={eager ? "eager" : "lazy"} decoding="async" width={width} height={height} className={cn("block h-full w-full object-cover", imgClassName)} />
+      <img src={mediaUrl(`${name}.webp`)} alt={alt} aria-hidden={alt ? undefined : true} loading={eager ? "eager" : "lazy"} decoding="async" width={width} height={height} style={imgStyle} className={cn("block h-full w-full object-cover", imgClassName)} />
     </picture>
   );
 }
@@ -137,13 +137,16 @@ const BANNERS: Record<string, string> = {
   queue: "banner-inbox", actions: "banner-inbox", channels: "banner-inbox",
 };
 const BANNER_KEY = "screen-banners-hidden";
+/** Vertical focal point per banner so the subject stays in the thin strip. */
+const FOCUS: Record<string, string> = { "banner-room": "50% 88%", "banner-tiers": "50% 75%", "banner-cards": "60% 42%", "banner-draft": "50% 72%",
+  "banner-clock": "40% 62%", "banner-stage": "60% 68%", "banner-inbox": "60% 42%" };
 export function ScreenBanner({ screen }: { screen: string }) {
   const [hidden, setHidden] = React.useState(() => { try { return localStorage.getItem(BANNER_KEY) === "1"; } catch { return false; } });
   const name = BANNERS[screen];
   if (!name || hidden) return null;
   return (
-    <div className="relative mb-6 h-[96px] overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)] ring-1 ring-border sm:h-[112px]">
-      <Still key={name} name={name} imgClassName="object-[center_60%]" />
+    <div className="relative mb-6 h-[112px] overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)] ring-1 ring-border sm:h-[148px]">
+      <Still key={name} name={name} imgStyle={{ objectPosition: FOCUS[name] ?? "50% 50%" }} />
       <button type="button" onClick={() => { setHidden(true); try { localStorage.setItem(BANNER_KEY, "1"); } catch { /* private mode */ } }}
         className="absolute top-2 right-2 inline-flex h-6 items-center rounded-[7px] bg-card px-2 text-[11px] text-muted-foreground ring-1 ring-border hover:text-foreground">Hide images</button>
     </div>
