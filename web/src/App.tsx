@@ -2,7 +2,9 @@ import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { Button, Demo, DemoContext, ErrorBox } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { CoachMark, Loop } from "@/components/media";
+import { CheckCircle2, ChevronDown } from "lucide-react";
+import { Finder, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
+import { CoachMark, Loop, ScreenBanner } from "@/components/media";
 import CommandCentre from "@/views/CommandCentre";
 import Coach from "@/views/Coach";
 import Queue from "@/views/Queue";
@@ -77,33 +79,47 @@ function useHash() {
   return h;
 }
 
+const VALUE = [
+  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and says so when the course doesn't cover it."],
+  ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
+  ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
+] as const;
+
 function SignIn({ onDone }: { onDone: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   return (
-    <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(440px,520px)]">
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(460px,1fr)]">
       <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
         <Loop name="hero-light" poster="hero-light" className="absolute inset-0 [&_img]:object-[85%_center] object-[85%_center]" />
-        <p className="absolute bottom-8 left-8 max-w-[34ch] rounded-[10px] bg-card/90 px-4 py-3 text-[13px] leading-[1.5] text-foreground ring-1 ring-border">Coaching operations in one place: answers from your own lessons, plans, reviews and follow-ups, with every outgoing message waiting for your approval.</p>
-      </div>
-      <div className="grid place-items-center p-6">
-      <div className="w-full max-w-[400px] rounded-[16px] bg-card p-6 ring-1 ring-border">
-        <p className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground"><CoachMark size={22} />Operator</p>
-        <h1 className="mt-1 text-[18px] font-semibold tracking-[-0.01em]">Sign in</h1>
-        <p className="mt-2 text-[13px] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
-        <OwnerSignIn onDone={onDone} />
-        <div className="mt-6 border-t border-border pt-4">
-          <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[12.5px] font-medium text-muted-foreground hover:text-foreground">
-            <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><span aria-hidden>{pitch ? "−" : "+"}</span>
-          </button>
-          {pitch && <>
-            <p className="mt-2 text-[12px] text-muted-foreground">A separate workspace with fictional students, leads and numbers, used for the pitch and screenshots. Nothing in it touches your real data.</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">{ROLES.map(([k, l]) => <Button key={k} size="sm" onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
-          </>}
-          {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
+        <div className="absolute bottom-10 left-10 max-w-[30ch] rounded-[12px] bg-[color-mix(in_oklab,var(--background)_92%,transparent)] px-6 py-5 ring-1 ring-border">
+          <p className="font-display text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground text-balance">Run the whole programme from one quiet screen.</p>
         </div>
-        <p className="mt-5 text-[12px] text-muted-foreground"><a className="underline underline-offset-2" href="/classic/">Use the classic interface</a></p>
       </div>
+      <div className="relative h-[30vh] overflow-hidden bg-[var(--color-bg-secondary)] lg:hidden" aria-hidden><Loop name="hero-tall" poster="hero-tall" className="absolute inset-0" /></div>
+      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
+        <div className="w-full max-w-[420px]">
+          <p className="flex items-center gap-2.5 text-[13px] font-semibold tracking-[-0.01em]"><CoachMark size={28} />Operator</p>
+          <h1 className="mt-8 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.02em]">Sign in</h1>
+          <p className="mt-2 text-[13.5px] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
+          <OwnerSignIn onDone={onDone} />
+          <ul className="mt-8 grid gap-3.5 border-t border-border pt-6">
+            {VALUE.map(([t, b]) => (
+              <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
+            ))}
+          </ul>
+          <div className="mt-7 rounded-[12px] bg-card p-4 ring-1 ring-border">
+            <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
+              <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
+            </button>
+            {pitch && <>
+              <p className="mt-2 text-[12.5px] text-muted-foreground">A separate workspace with fictional students, leads and numbers, used for the pitch and screenshots. Nothing in it touches your real data.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{ROLES.map(([k, l]) => <Button key={k} size="sm" onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
+            </>}
+            {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
+          </div>
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground"><a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a><ThemeSwitch /></div>
+        </div>
       </div>
     </main>
   );
@@ -113,10 +129,10 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
   const [u, setU] = React.useState(""); const [p, setP] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
   return (
-    <form onSubmit={go} className="mt-4 grid gap-2">
-      <input aria-label="Username" autoComplete="username" className="h-8 rounded-[8px] px-2 text-[13px] ring-1 ring-border" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
-      <input aria-label="Password" type="password" autoComplete="current-password" className="h-8 rounded-[8px] px-2 text-[13px] ring-1 ring-border" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
-      <Button type="submit">Sign in</Button>
+    <form onSubmit={go} className="mt-6 grid gap-2.5">
+      <input aria-label="Username" autoComplete="username" className="h-10 rounded-[9px] bg-card px-3 text-[13.5px] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
+      <input aria-label="Password" type="password" autoComplete="current-password" className="h-10 rounded-[9px] bg-card px-3 text-[13.5px] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      <Button type="submit" variant="primary" className="h-10">Sign in</Button>
       {err !== undefined && <ErrorBox error={err} />}
     </form>
   );
@@ -137,39 +153,28 @@ export default function App() {
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   return (
     <DemoContext.Provider value={!!me.user.demo}>
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="border-b border-border bg-card lg:border-r lg:border-b-0"><div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <div className="flex items-center justify-between gap-2 px-5 py-4 lg:block">
-          <div className="flex items-center gap-2.5">
-            <CoachMark size={30} />
-            <div>
-            <p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p>
-            <p className="text-[11.5px] text-muted-foreground">Coaching operations</p>
-            </div>
-          </div>
-        </div>
-        <nav aria-label="Screens" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:grid lg:gap-0.5 lg:pb-0">
-          {allowed.map((s, i) => (
-            <React.Fragment key={s.key}>
-            {(i === 0 || allowed[i - 1].group !== s.group) && <p className="hidden px-2.5 pt-3 pb-1 text-[11px] font-medium tracking-[0.02em] text-muted-foreground uppercase first:pt-0 lg:block">{s.group}</p>}
-            <a href={`#/${s.key}`} aria-current={s === cur ? "page" : undefined}
-              className={cn("rounded-[8px] px-2.5 py-1.5 text-[13px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                s === cur ? "bg-[var(--color-bg-secondary)] font-medium text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground")}>{s.label}</a>
-            </React.Fragment>
-          ))}
-          {allowed.length === 0 && <p className="px-2.5 py-1.5 text-[12.5px] text-muted-foreground">No screens for this role yet.</p>}
-        </nav>
-        <div className="hidden px-5 pt-6 pb-5 text-[12px] text-muted-foreground lg:mt-auto lg:block">
-          <p className="font-medium text-foreground">{me.user.display}</p>
-          <p className="mt-0.5 flex items-center gap-1.5">{me.user.demo ? <Demo>Pitch demo</Demo> : <span>Your workspace (real data)</span>}</p>
-          <div className="mt-3 grid gap-1"><a className="underline underline-offset-2" href="/classic/">Classic interface</a><button className="text-left underline underline-offset-2" onClick={logout}>{me.user.demo ? "Switch role" : "Sign out"}</button></div>
-        </div>
-        </div>
-      </aside>
-      <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8">
-        {cur ? <cur.el me={me} go={go} /> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
-      </main>
-    </div>
+    <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />
     </DemoContext.Provider>
+  );
+}
+
+function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cur?: Screen; go: (k: string) => void; logout: () => void }) {
+  const [find, setFind] = React.useState(false);
+  useFinderHotkey(setFind);
+  useTheme();
+  React.useEffect(() => { document.title = cur ? `${cur.label} · Operator` : "Operator"; window.scrollTo({ top: 0 }); }, [cur]);
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
+      <Sidebar items={allowed} cur={cur?.key}
+        brand={<div className="flex items-center gap-2.5"><CoachMark size={30} /><div><p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p><p className="text-[11.5px] text-muted-foreground">Coaching operations</p></div></div>}
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} />
+      <div className="min-w-0">
+        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
+        <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8 lg:py-9">
+          {cur && <ScreenBanner screen={cur.key} />}{cur ? <cur.el me={me} go={go} /> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+        </main>
+      </div>
+      <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />
+    </div>
   );
 }

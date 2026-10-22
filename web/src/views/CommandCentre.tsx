@@ -67,7 +67,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         <div className="grid gap-0.5"><h2 className="text-[14px] font-semibold">Waiting for you</h2><p className="text-[12px] text-muted-foreground">Decisions only you or a coach can make.</p></div>
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
           {d.loading && !d.data ? <Skeleton className="h-9 w-72" /> : waiting.map((w) => (
-            <div key={w.label} className="grid gap-0.5"><span className={`text-[20px] leading-none font-semibold tabular-nums ${w.tone === "warn" ? "text-warn" : ""}`}>{n(w.value)}</span><span className="text-[12px] text-muted-foreground">{w.label}</span></div>
+            <div key={w.label} className="grid gap-0.5"><span className={`font-display text-[26px] leading-none font-semibold tabular-nums ${w.tone === "warn" ? "text-warn" : ""}`}>{n(w.value)}</span><span className="text-[12px] text-muted-foreground">{w.label}</span></div>
           ))}
           <Button variant="primary" size="sm" onClick={() => go("queue")}>Open approval queue</Button>
         </div>

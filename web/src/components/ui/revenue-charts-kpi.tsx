@@ -402,7 +402,7 @@ export function KpiCard({ label, value, delta, good = "up", period, trend, class
     <div className={cn("grid gap-2 rounded-[14px] bg-card p-4 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
       <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
       <div className="flex items-end justify-between gap-3">
-        <p className="text-[24px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value}</p>
+        <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value}</p>
         {trend && <Sparkline data={trend} className="w-20" slot={1} height={28} />}
       </div>
       {delta !== undefined && (

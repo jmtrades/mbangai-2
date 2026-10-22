@@ -126,3 +126,26 @@ export function ExampleCreatives({ onUse }: { onUse?: (copy: string) => void }) 
     </section>
   );
 }
+
+/** Quiet header photograph per screen (slot list in docs/MEDIA.md). One switch hides them everywhere on this device. */
+const BANNERS: Record<string, string> = {
+  dayone: "banner-room", lab: "banner-room", command: "banner-tiers", leads: "banner-tiers", ads: "banner-tiers",
+  chat: "banner-cards", coach: "banner-cards", coaching: "banner-cards", workers: "banner-cards",
+  reviewer: "banner-draft", critique: "banner-draft", deck: "banner-draft", chain: "banner-draft", fulfilment: "banner-draft", diagnostic: "banner-draft",
+  students: "banner-clock", accountability: "banner-clock", checkin: "banner-clock",
+  sales: "banner-stage", calls: "banner-stage", webinar: "banner-stage",
+  queue: "banner-inbox", actions: "banner-inbox", channels: "banner-inbox",
+};
+const BANNER_KEY = "screen-banners-hidden";
+export function ScreenBanner({ screen }: { screen: string }) {
+  const [hidden, setHidden] = React.useState(() => { try { return localStorage.getItem(BANNER_KEY) === "1"; } catch { return false; } });
+  const name = BANNERS[screen];
+  if (!name || hidden) return null;
+  return (
+    <div className="relative mb-6 h-[96px] overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)] ring-1 ring-border sm:h-[112px]">
+      <Still key={name} name={name} imgClassName="object-[center_60%]" />
+      <button type="button" onClick={() => { setHidden(true); try { localStorage.setItem(BANNER_KEY, "1"); } catch { /* private mode */ } }}
+        className="absolute top-2 right-2 inline-flex h-6 items-center rounded-[7px] bg-card px-2 text-[11px] text-muted-foreground ring-1 ring-border hover:text-foreground">Hide images</button>
+    </div>
+  );
+}
