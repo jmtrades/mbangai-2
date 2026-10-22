@@ -73,6 +73,8 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         </div>
       </Card>
 
+      <BriefCard go={go} />
+
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {k ? <>
           <KpiCard label="Students" value={n(k.students)} />
@@ -167,5 +169,33 @@ function ScaleNote({ t }: { t: NonNullable<Dashboard["scale_test"]> }) {
       <span className="font-medium text-foreground">Scale test</span>
       <span className="min-w-0 flex-1">Load-tested{t.tested ? ` on ${t.tested}` : ""} with {n(t.students)} fictional students and {n(t.checkins)} check-ins: the risk sweep scored all of them in {t.risk_scoring_s}s. Test data only, not results, and not part of the cohort above.</span>
     </section>
+  );
+}
+
+interface Brief { day: string; text: string; items: { key: string; rank: number; title: string; why: string; screen: string }[] }
+/** Morning brief: the few things to do today, ranked by rules from data the app already has. Read-only; copying is local. */
+function BriefCard({ go }: { go: (k: string) => void }) {
+  const b = useAsync(() => api<Brief>("/api/owner/brief"));
+  const [copied, setCopied] = React.useState(false);
+  const copy = async () => { if (!b.data) return; try { await navigator.clipboard.writeText(b.data.text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked: nothing to do */ } };
+  if (b.error !== undefined) return null;
+  return (
+    <Card className="mb-4">
+      <CardHeader title={b.data ? `Today, in order · ${b.data.day}` : "Today, in order"} subtitle="Ranked by rules from your queue, student risk, funnel and connections. No AI, nothing sent."
+        actions={<Button size="sm" onClick={copy} disabled={!b.data}>{copied ? "Copied" : "Copy as text"}</Button>} />
+      {!b.data ? <Skeleton className="h-28" /> : b.data.items.length === 0 ? <p className="text-[13px] text-muted-foreground">Nothing needs you today.</p> : (
+        <ol className="grid gap-px overflow-hidden rounded-[10px] bg-border ring-1 ring-border">
+          {b.data.items.map((x) => (
+            <li key={x.key}>
+              <button type="button" onClick={() => go(x.screen)} className="group flex w-full items-start gap-3 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                <span className="font-display mt-px w-5 shrink-0 text-[18px] leading-none font-semibold text-primary tabular-nums">{x.rank}</span>
+                <span className="grid min-w-0 flex-1 gap-0.5"><span className="text-[14px] font-medium">{x.title}</span><span className="text-[12.5px] text-muted-foreground">{x.why}</span></span>
+                <span aria-hidden className="mt-0.5 text-[13px] text-muted-foreground transition-transform group-hover:translate-x-0.5">→</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
   );
 }

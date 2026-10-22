@@ -51,6 +51,7 @@ BEYOND = [
  ("Next best action", "Reads the funnel diagnosis and opens the one Studio line that fixes the current bottleneck", "tests/test_studio.py::test_next_best_action_follows_the_bottleneck"),
  ("Launch kit", "One brief > outreach, ads, funnel pages, creatives, webinar and client report, all reviewed and queued in one go", "tests/test_studio.py::test_launch_kit_queues_every_line_and_sends_nothing"),
  ("Go-live scorecard", "This screen: every row's honest status, its test, and the exact key it waits for", "tests/test_readiness.py"),
+ ("Morning brief", "Command centre: today's few decisions ranked by rules (queue, student risk, funnel bottleneck, missing logins); read-only, copy as text", "tests/test_brief.py"),
  ("Roast loop", "Versioned scoring of strategy docs and copy", "tests/test_beyond.py::test_1_roast_loop"),
  ("DM opener lab", "Reply rate by opening move with a 95% interval", "tests/test_beyond.py::test_2_opener_lab_reply_rate_by_opener"),
  ("Weekly funnel", "DM > reply > conversation > link > booked > showed, per week", "tests/test_beyond.py::test_3_weekly_funnel_tracker"),

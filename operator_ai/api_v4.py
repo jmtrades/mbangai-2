@@ -2,12 +2,12 @@
 scorecard (38 rows + beyond), Drive source sync (row 25, mock in the pitch demo, read-only real adapter behind the vault key).
 Included by app.py. Nothing here sends, posts or touches an ad or client account."""
 from fastapi import APIRouter, Body, Depends, HTTPException
-from . import auth, db, studio, readiness, drive_sync
+from . import auth, db, studio, readiness, drive_sync, brief
 from .connectors import NeedsLogin
 
 router = APIRouter()
 R = auth.require
-auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}})
+auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}})
 
 def init():
     for p in db.each():
@@ -40,3 +40,6 @@ def drive_run(u=Depends(R("drive"))):
     try: return drive_sync.sync(u["username"])
     except NeedsLogin as e: raise HTTPException(409, str(e))
     except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.get("/api/owner/brief")
+def owner_brief(u=Depends(R("brief"))): return brief.build()
