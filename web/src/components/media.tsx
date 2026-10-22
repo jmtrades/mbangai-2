@@ -134,7 +134,7 @@ const BANNERS: Record<string, string> = {
   reviewer: "banner-draft", critique: "banner-draft", deck: "banner-draft", chain: "banner-draft", fulfilment: "banner-draft", diagnostic: "banner-draft",
   students: "banner-clock", accountability: "banner-clock", checkin: "banner-clock",
   sales: "banner-stage", calls: "banner-stage", webinar: "banner-stage",
-  queue: "banner-inbox", actions: "banner-inbox", channels: "banner-inbox",
+  queue: "banner-inbox", actions: "banner-inbox", channels: "banner-inbox", studio: "banner-draft", scorecard: "banner-tiers",
 };
 const BANNER_KEY = "screen-banners-hidden";
 /** Vertical focal point per banner so the subject stays in the thin strip. */

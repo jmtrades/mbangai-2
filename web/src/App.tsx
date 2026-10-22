@@ -5,37 +5,39 @@ import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Finder, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 import { CoachMark, Loop, ScreenBanner } from "@/components/media";
-import CommandCentre from "@/views/CommandCentre";
-import Coach from "@/views/Coach";
-import Queue from "@/views/Queue";
-import Diagnostic from "@/views/Diagnostic";
-import ChainView from "@/views/Chain";
-import Coaching from "@/views/Coaching";
-import Students from "@/views/Students";
-import Leads from "@/views/Leads";
-import Actions from "@/views/Actions";
-import Settings from "@/views/Settings";
-import DayOne from "@/views/DayOne";
-import Reviewer from "@/views/Reviewer";
-import Critique from "@/views/Critique";
-import Sales from "@/views/Sales";
-import Accountability from "@/views/Accountability";
-import Onboarding from "@/views/Onboarding";
-import Checkin from "@/views/Checkin";
-import WebinarOps from "@/views/WebinarOps";
-import AdsOps from "@/views/AdsOps";
-import Fulfilment from "@/views/Fulfilment";
-import Evals from "@/views/Evals";
-import Audit from "@/views/Audit";
-import Chat from "@/views/Chat";
-import ProfileView from "@/views/Profile";
-import Workers from "@/views/Workers";
-import Calls from "@/views/Calls";
-import Deck from "@/views/Deck";
-import Channels from "@/views/Channels";
-import Console from "@/views/Console";
-import Live from "@/views/Live";
-import Beyond from "@/views/Beyond";
+const CommandCentre = React.lazy(() => import("@/views/CommandCentre"));
+const Coach = React.lazy(() => import("@/views/Coach"));
+const Queue = React.lazy(() => import("@/views/Queue"));
+const Diagnostic = React.lazy(() => import("@/views/Diagnostic"));
+const ChainView = React.lazy(() => import("@/views/Chain"));
+const Coaching = React.lazy(() => import("@/views/Coaching"));
+const Students = React.lazy(() => import("@/views/Students"));
+const Leads = React.lazy(() => import("@/views/Leads"));
+const Actions = React.lazy(() => import("@/views/Actions"));
+const Settings = React.lazy(() => import("@/views/Settings"));
+const DayOne = React.lazy(() => import("@/views/DayOne"));
+const Reviewer = React.lazy(() => import("@/views/Reviewer"));
+const Critique = React.lazy(() => import("@/views/Critique"));
+const Sales = React.lazy(() => import("@/views/Sales"));
+const Accountability = React.lazy(() => import("@/views/Accountability"));
+const Onboarding = React.lazy(() => import("@/views/Onboarding"));
+const Checkin = React.lazy(() => import("@/views/Checkin"));
+const WebinarOps = React.lazy(() => import("@/views/WebinarOps"));
+const AdsOps = React.lazy(() => import("@/views/AdsOps"));
+const Fulfilment = React.lazy(() => import("@/views/Fulfilment"));
+const Evals = React.lazy(() => import("@/views/Evals"));
+const Audit = React.lazy(() => import("@/views/Audit"));
+const Chat = React.lazy(() => import("@/views/Chat"));
+const ProfileView = React.lazy(() => import("@/views/Profile"));
+const Workers = React.lazy(() => import("@/views/Workers"));
+const Calls = React.lazy(() => import("@/views/Calls"));
+const Deck = React.lazy(() => import("@/views/Deck"));
+const Channels = React.lazy(() => import("@/views/Channels"));
+const Console = React.lazy(() => import("@/views/Console"));
+const Live = React.lazy(() => import("@/views/Live"));
+const Beyond = React.lazy(() => import("@/views/Beyond"));
+const Studio = React.lazy(() => import("@/views/Studio"));
+const Scorecard = React.lazy(() => import("@/views/Scorecard"));
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -53,6 +55,7 @@ export const SCREENS: Screen[] = [
   { key: "accountability", label: "Accountability", feature: "accountability", group: "Students", el: Accountability },
   { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Students", el: Onboarding },
   { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Students", el: Checkin },
+  { key: "studio", label: "Studio", feature: "studio", group: "Sales and delivery", el: Studio },
   { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Sales and delivery", el: Sales },
   { key: "critique", label: "Self-critique", feature: "critique", group: "Sales and delivery", el: Critique },
@@ -63,6 +66,7 @@ export const SCREENS: Screen[] = [
   { key: "ads", label: "Ads ops", feature: "ads", group: "Sales and delivery", el: AdsOps },
   { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Sales and delivery", el: Fulfilment },
   { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
+  { key: "scorecard", label: "Go-live scorecard", feature: "scorecard", group: "Control", el: Scorecard },
   { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },
   { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
@@ -171,7 +175,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
       <div className="min-w-0">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
         <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8 lg:py-9">
-          {cur && <ScreenBanner screen={cur.key} />}{cur ? <cur.el me={me} go={go} /> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-3"><div className="h-8 w-1/3 animate-pulse rounded-[8px] bg-muted" /><div className="h-48 animate-pulse rounded-[14px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
         </main>
       </div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />

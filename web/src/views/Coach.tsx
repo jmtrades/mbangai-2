@@ -39,7 +39,12 @@ function AnswerBody({ text, known }: { text: string; known: Set<string> }) {
   }
   return <div className="grid gap-3 text-[14px] leading-[1.65]">{blocks.filter((b) => b.lines.length).map((b, i) => b.list
     ? <ul key={i} className="grid list-disc gap-1.5 pl-5 marker:text-muted-foreground">{b.lines.map((l, j) => <li key={j}><Inline text={l} known={known} /></li>)}</ul>
-    : <p key={i}>{b.lines.map((l, j) => <Inline key={j} text={l} known={known} />)}</p>)}</div>;
+    : <p key={i}>{b.lines.map((l, j) => <Em key={j} text={l} known={known} />)}</p>)}</div>;
+}
+/** `_note_` segments (the engine's mode notes) render as quiet emphasis instead of raw underscores. */
+function Em({ text, known }: { text: string; known: Set<string> }) {
+  return <>{text.split(/(\b_[^_\n]+_\B|^_[^_\n]+_)/).filter(Boolean).map((seg, k) => /^_[^_]+_$/.test(seg)
+    ? <em key={k} className="text-[13px] text-muted-foreground not-italic">{seg.slice(1, -1)} </em> : <Inline key={k} text={seg} known={known} />)}</>;
 }
 
 function AnswerView({ question, a }: { question: string; a: Answer }) {
