@@ -11,10 +11,17 @@ from .runtime import scrub
 PERSONALITY_DEFAULTS = {"owner_display_name": "MBang", "assistant_name": "MBang AI", "instructions": "", "speaking_style": "",
                         "rules": [], "examples": [], "no_answer_message": "The course material doesn't cover this. I've flagged it for the team so it can be added."}
 LIMITS = {"rules": 20, "examples": 30}
-STYLE_NOTE = "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."
+def _style_note():
+    try:
+        from . import llm
+        if not llm.budget_zero():
+            return "Speaking style, instructions and examples are applied to AI answers (AI budget on). Limits and banned words stay enforced on every answer."
+    except Exception: pass
+    return "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."
+STYLE_NOTE = "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."  # fallback constant
 
 def personality():
-    p = dict(PERSONALITY_DEFAULTS); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": STYLE_NOTE}
+    p = dict(PERSONALITY_DEFAULTS); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": _style_note()}
 
 def owner_name(): return personality()["owner_display_name"] or "MBang"
 

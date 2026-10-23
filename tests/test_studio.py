@@ -76,3 +76,23 @@ def test_launch_kit_queues_every_line_and_sends_nothing(env):
     j = env["o"].post("/api/studio/kit", json={"brief": BRIEF}).json()
     assert [r["domain"] for r in j["runs"]] == ["outreach", "ads", "funnels", "creatives", "webinars", "delivery"] and j["sent"] == 0
     assert j["assets"] == sum(r["assets"] for r in j["runs"]) >= 14
+
+def test_catalogue_reports_live_ai_budget(env):
+    from operator_ai import settings
+    cat = env["o"].get("/api/studio").json()
+    bud = int(settings.get("ai_token_budget", 0) or 0)
+    if bud > 0:
+        assert "on" in cat["ai"].lower() and "free-form" in cat["ai"].lower()
+    else:
+        assert "off" in cat["ai"].lower() or "budget 0" in cat["ai"].lower()
+
+def test_freeform_route_rewrites_or_notes_honestly(env):
+    from operator_ai import settings, llm
+    r = env["o"].post("/api/studio/outreach/freeform", json={"brief": BRIEF, "instruction": "Tighten the opener. Under 40 words. No price."})
+    assert r.status_code == 200, r.text
+    j = r.json(); assert j["sent"] == 0 and j["assets"] and not MARK.search(r.text)
+    bud = int(settings.get("ai_token_budget", 0) or 0)
+    if bud > 0 and not llm.budget_zero() and llm.available():
+        assert j.get("ai") == "on" and "Free-form AI rewrite" in j["note"]
+    else:
+        assert j.get("ai") == "off" or "skipped" in (j.get("note") or "").lower()

@@ -1,4 +1,5 @@
-"""Row 25 Drive source sync (22 Oct): mock folder in the pitch demo; real adapter is read-only (GET only) behind the vault key.
+"""Row 25 Drive source sync (22 Oct / local folder 23 Oct): mock folder in the pitch demo; owner without Google key uses LocalFolder
+(data/drive_inbox/); real Google adapter is read-only (GET only) behind the vault key.
 list > diff > fetch > content policy + guardrail screen > staged (source_unconfirmed, licence_pending) > one internal queue item."""
 from pathlib import Path
 import pytest
@@ -27,10 +28,18 @@ def test_mock_sync_stages_clean_files_and_holds_the_rest(env):
         q = db.q("SELECT * FROM queue WHERE kind='kb-source review' ORDER BY id DESC LIMIT 1", one=True); assert q and q["channel"] == "internal"
         again = drive_sync.sync("demo-owner"); assert again["unchanged"] == 3 and again["new"] == 0 and again["staged"] == 0
 
-def test_real_owner_without_key_gets_the_exact_login(env):
-    r = env["o"].post("/api/owner/drive/sync"); assert r.status_code == 409 and "Google account that owns the Drive folder" in r.text
-    j = env["o"].get("/api/owner/drive").json(); assert j["connected"] is False and j["staged"] == []
-    assert env["d"].post("/api/owner/drive/sync").status_code in (200, 403)
+def test_real_owner_without_key_uses_local_folder(env):
+    from operator_ai import config, drive_sync
+    inbox = Path(config.DATA_DIR) / "drive_inbox"
+    inbox.mkdir(parents=True, exist_ok=True)
+    sample = inbox / "practice-notes.txt"
+    sample.write_text("Ask one question per message and earn the next step. No price in the first DM.\n", encoding="utf-8")
+    j = env["o"].get("/api/owner/drive").json()
+    assert j["connected"] is False and j["adapter"] == "local_folder" and "drive_inbox" in (j.get("local_inbox") or "")
+    r = env["o"].post("/api/owner/drive/sync"); assert r.status_code == 200, r.text
+    body = r.json(); assert body["adapter"] == "local_folder" and body["listed"] >= 1
+    # clean up sample so later runs stay deterministic
+    sample.unlink(missing_ok=True)
 
 def test_real_adapter_only_reads(env, monkeypatch):
     import requests

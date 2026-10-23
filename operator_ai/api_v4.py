@@ -22,7 +22,13 @@ def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studi
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    if (p.get("instruction") or p.get("freeform")):
+        return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or p.get("freeform") or "", u["username"])
     return studio.run(domain, p.get("brief") or {}, u["username"])
+@router.post("/api/studio/{domain}/freeform")
+def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
+    if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or "", u["username"])
 @router.get("/api/studio/runs/{rid}")
 def studio_get(rid: int, u=Depends(R("studio"))):
     try: return studio.get(rid)
@@ -33,8 +39,16 @@ def scorecard(u=Depends(R("scorecard"))): return readiness.scorecard()
 
 @router.get("/api/owner/drive")
 def drive_status(u=Depends(R("drive"))):
-    from . import connections
-    return {"staged": drive_sync.staged(), "connected": connections.has("drive"), "needs": None if connections.has("drive") else connections.needs("drive")}
+    from . import connections, config
+    from pathlib import Path
+    has = connections.has("drive")
+    inbox = str(Path(config.DATA_DIR) / "drive_inbox")
+    return {"staged": drive_sync.staged(), "connected": has,
+            "adapter": "google-drive" if has else "local_folder",
+            "local_inbox": inbox,
+            "needs": None if has else None,  # local folder is the working path; Google key optional
+            "note": ("Google Drive connected." if has else
+                     f"Practice/local path: drop .txt/.md/.csv into {inbox} and Sync. Live Google Drive still needs the vault key later.")}
 @router.post("/api/owner/drive/sync")
 def drive_run(u=Depends(R("drive"))):
     try: return drive_sync.sync(u["username"])

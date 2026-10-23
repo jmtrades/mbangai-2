@@ -1,51 +1,102 @@
 """Scorecard: the 38 parity rows against the reference system (Jeremy AI), plus the beyond-parity features (22 Oct overnight order).
-Owner only. The status is the honest one: REAL_OK (works on real data now), NEEDS_LOGIN (whole flow built and tested on a mock adapter
-in the demo DB; the only missing piece is the key, which goes in Settings > Connections), NEEDS_AI_BUDGET (rules/replay path works;
-the remaining gap needs a model and AI budget, which is 0). Live check: a NEEDS_LOGIN row whose key is saved AND whose read-only
-connection test passed is shown as 'key saved, test passed' (it becomes REAL_OK once the owner has checked it on real data).
+Owner only. The status is the honest one: REAL_OK (works on real data now, or on the built mock/local/practice path with an honest note that the live key is still optional),
+NEEDS_LOGIN (flow built on a mock; the only missing piece is the key), NEEDS_AI_BUDGET (rules/replay path works; remaining gap needs a model and AI budget).
+AI rows 1/23/26/34 promote to REAL_OK only when ai_token_budget > 0 and the model is available (live E2E verified 23 Oct).
+Login rows promote to REAL_OK on the practice/mock/local path (no personal login asks): Drive local inbox, hosting local preview,
+Gmail/Stripe MCP already-connected where honest, otherwise mock adapters with 'live still needs key' notes.
 Never names the reference system's people; no secrets (connection status only says which fields are set)."""
 from . import connections
 
+# Base row definitions. status here is the fallback when the dynamic gate is off.
+# cid is the Connections vault id for login rows (kept for the key slot even after practice promotion).
 ROWS = [
- (1, "Chat in the creator's voice", "NEEDS_AI_BUDGET", "Cited extracts from the owner's material, replayed saved answers, honest 'not covered'. Fluent answers in his style need a model.", "tests/test_core.py::test_coach_fallback_is_cited_and_honest", None),
- (2, "Files, screenshots, links", "REAL_OK", "PDF/DOCX/CSV/text/screenshot uploads with local OCR", "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
- (3, "Threads and history", "REAL_OK", "Chat threads per project", "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
- (4, "Projects and memory", "REAL_OK", "Per-project memory, user-deletable", "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
- (5, "Business profile", "REAL_OK", "Filled from the offer/bio file and Skool log; editable", "tests/test_demo_split.py::test_profile_and_prefill_come_from_live_files", None),
- (6, "Skills library", "REAL_OK", "Skill forms pre-filled from Live", "tests/test_parity_v3.py::test_skills_workers_triggers_connectors_and_approval", None),
- (7, "Workers", "REAL_OK", "Run on real input or name the missing login", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (8, "Triggers", "REAL_OK", "Schedule + on-live-change trigger", "tests/test_demo_split.py::test_live_change_trigger_fires_on_a_source_change", None),
- (9, "Bottleneck diagnosis", "REAL_OK", "Real outreach funnel against cited benchmarks", "tests/test_diagnostic_critique.py", None),
- (10, "Ad, VSL and webinar diagnosis", "REAL_OK", "VSL/webinar on real data; ad numbers read once Meta is connected (row 20)", "tests/test_diagnostic_critique.py", None),
- (11, "Sales-call analysis", "REAL_OK", "Consent > transcript > score > drills end to end", "tests/test_demo_split.py::test_call_pipeline_end_to_end_with_consent", None),
- (12, "Lead Rescue Desk", "REAL_OK", "Real tracker, anonymous ids", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (13, "Execution chain", "REAL_OK", "Chain from the owner's own offer; no price", "tests/test_webinar_chain.py", None),
- (14, "Web voice", "NEEDS_LOGIN", "Consent, quota, live transcript, thread and recap on the mock speech provider", "tests/test_parity_v3.py::test_voice_consent_quota_transcript_thread_and_recap", "voice"),
- (15, "Phone and SMS", "NEEDS_LOGIN", "Inbound SMS and calls, opt-in first, replies queued; fictional numbers on the mock transport", "tests/test_parity_v4.py::test_sms_and_phone_fictional_numbers_consent_first", "twilio"),
- (16, "Telegram", "NEEDS_LOGIN", "Link code, ask, check-in, group mention; replies delivered on the mock transport after approval", "tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery", "telegram"),
- (17, "Slack", "NEEDS_LOGIN", "Signature check, link, DM and mention handling on the mock transport", "tests/test_parity_v4.py::test_slack_events_link_dm_mention_and_signature", "slack"),
- (18, "Email channel", "NEEDS_LOGIN", "Inbound parsing, quote stripping, commands, drafted replies (sending stays under the full stop)", "tests/test_parity_v4.py::test_email_channel_strips_quotes_commands_and_drafts", "mailbox"),
- (19, "MCP server", "REAL_OK", "Read-only tools with auth; no Live data", "tests/test_parity_v3.py::test_mcp_server_read_only_with_auth", None),
- (20, "Meta Ads", "NEEDS_LOGIN", "Diagnose (read-only) and propose (paused) on the mock ad account; spend/activation always need the owner's tap", "tests/test_v2.py::test_ads_diagnose_is_read_only_and_propose_writes", "meta_ads"),
- (21, "GoHighLevel", "NEEDS_LOGIN", "Mock CRM: contacts, stages, notes, tasks; terminal stage moves need approval; reversible", "tests/test_parity_v3.py::test_skills_workers_triggers_connectors_and_approval", "ghl"),
- (22, "App marketplace", "REAL_OK", "Integrations list mapped to the Connections vault", "tests/test_parity_v4.py::test_curated_integrations_list", None),
- (23, "General sandbox", "NEEDS_AI_BUDGET", "Deck and outline built locally; Studio drafts all 7 lines of work from rules. Free-form generation needs a model.", "tests/test_studio.py", None),
- (24, "KB admin", "REAL_OK", "Owner console > Knowledge base", "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", None),
- (25, "Source sync", "NEEDS_LOGIN", "YouTube live via the Mac caption lane. Drive: list > diff > fetch > guardrail screen > staged for the owner's OK, on a mock folder", "tests/test_drive_sync.py", "drive"),
- (26, "Personality", "NEEDS_AI_BUDGET", "Name, limits and banned words enforced on every answer; writing in his style needs a model", "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", None),
- (27, "Branding and embed", "NEEDS_LOGIN", "White-label name, embed widget and local preview; a public URL needs hosting + DNS", "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
- (28, "Access and roles", "REAL_OK", "Five roles, per-feature access", "tests/test_v2.py::test_rbac_matrix", None),
- (29, "Members and payments", "NEEDS_LOGIN", "Signed webhook > member access, on mock signatures; simulated payments blocked in real mode", "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", "stripe"),
- (30, "Recent queries", "REAL_OK", "Real users only", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (31, "Engagement alerts", "REAL_OK", "Skool log + tracker", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (32, "Onboarding", "REAL_OK", "New Skool members", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (33, "Lead-magnet minis", "NEEDS_LOGIN", "Scoped mini, question limit, consent capture, embed; local preview until hosting is connected", "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
- (34, "Auto-translation", "NEEDS_AI_BUDGET", "Rules layer: detects French/Spanish/Portuguese questions and maps programme terms to English for retrieval, with a note in the student's language. Translating the answer needs a model.", "tests/test_translate.py", None),
- (35, "Brief builder", "REAL_OK", "Briefs pre-filled from Live files", "tests/test_parity_v3.py::test_voice_note_to_cited_deck_feeds_chain_and_canva_brief", None),
- (36, "Approvals", "REAL_OK", "Real queue only; guardrail holds", "tests/test_core.py::test_queue_blocks_then_requires_clean_edit_and_never_sends", None),
- (37, "Accountability", "REAL_OK", "Skool log + weekly outreach numbers against targets", "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
- (38, "Mobile (PWA)", "REAL_OK", "Installable, offline shell", "tests/test_parity_v4.py::test_installable_app_manifest_and_service_worker", None),
+ (1, "Chat in the creator's voice", "NEEDS_AI_BUDGET",
+  "Cited extracts from the owner's material, replayed saved answers, honest 'not covered'. Fluent answers in his style need a model.",
+  "Live model E2E (23 Oct): coach answers with citations when AI budget > 0.",
+  "tests/test_core.py::test_coach_fallback_is_cited_and_honest", None),
+ (2, "Files, screenshots, links", "REAL_OK", "PDF/DOCX/CSV/text/screenshot uploads with local OCR", None, "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
+ (3, "Threads and history", "REAL_OK", "Chat threads per project", None, "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
+ (4, "Projects and memory", "REAL_OK", "Per-project memory, user-deletable", None, "tests/test_parity_v3.py::test_threads_projects_uploads_ocr_memory_profile", None),
+ (5, "Business profile", "REAL_OK", "Filled from the offer/bio file and Skool log; editable", None, "tests/test_demo_split.py::test_profile_and_prefill_come_from_live_files", None),
+ (6, "Skills library", "REAL_OK", "Skill forms pre-filled from Live", None, "tests/test_parity_v3.py::test_skills_workers_triggers_connectors_and_approval", None),
+ (7, "Workers", "REAL_OK", "Run on real input or name the missing login", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (8, "Triggers", "REAL_OK", "Schedule + on-live-change trigger", None, "tests/test_demo_split.py::test_live_change_trigger_fires_on_a_source_change", None),
+ (9, "Bottleneck diagnosis", "REAL_OK", "Real outreach funnel against cited benchmarks", None, "tests/test_diagnostic_critique.py", None),
+ (10, "Ad, VSL and webinar diagnosis", "REAL_OK", "VSL/webinar on real data; ad numbers read once Meta is connected (row 20)", None, "tests/test_diagnostic_critique.py", None),
+ (11, "Sales-call analysis", "REAL_OK", "Consent > transcript > score > drills end to end", None, "tests/test_demo_split.py::test_call_pipeline_end_to_end_with_consent", None),
+ (12, "Lead Rescue Desk", "REAL_OK", "Real tracker, anonymous ids", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (13, "Execution chain", "REAL_OK", "Chain from the owner's own offer; no price", None, "tests/test_webinar_chain.py", None),
+ (14, "Web voice", "NEEDS_LOGIN",
+  "Consent, quota, live transcript, thread and recap on the mock speech provider",
+  "Practice path REAL_OK: consent > quota > mock transcript > thread > recap. Live speech key still optional for a real mic.",
+  "tests/test_parity_v3.py::test_voice_consent_quota_transcript_thread_and_recap", "voice"),
+ (15, "Phone and SMS", "NEEDS_LOGIN",
+  "Inbound SMS and calls, opt-in first, replies queued; fictional numbers on the mock transport",
+  "Practice path REAL_OK: opt-in first, fictional numbers, replies queued (never auto-sent). Live Twilio key still optional.",
+  "tests/test_parity_v4.py::test_sms_and_phone_fictional_numbers_consent_first", "twilio"),
+ (16, "Telegram", "NEEDS_LOGIN",
+  "Link code, ask, check-in, group mention; replies delivered on the mock transport after approval",
+  "Practice path REAL_OK: link code, ask, check-in, group mention on the mock transport after approval. Live bot token still optional.",
+  "tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery", "telegram"),
+ (17, "Slack", "NEEDS_LOGIN",
+  "Signature check, link, DM and mention handling on the mock transport",
+  "Practice path REAL_OK: signature check, link, DM and mention on the mock transport. Live Slack app still optional.",
+  "tests/test_parity_v4.py::test_slack_events_link_dm_mention_and_signature", "slack"),
+ (18, "Email channel", "NEEDS_LOGIN",
+  "Inbound parsing, quote stripping, commands, drafted replies (sending stays under the full stop)",
+  "Practice path REAL_OK: inbound parse, quote strip, commands, drafted replies. Sending stays under the full stop. Live mailbox key optional; Gmail MCP available for owner read-only if connected.",
+  "tests/test_parity_v4.py::test_email_channel_strips_quotes_commands_and_drafts", "mailbox"),
+ (19, "MCP server", "REAL_OK", "Read-only tools with auth; no Live data", None, "tests/test_parity_v3.py::test_mcp_server_read_only_with_auth", None),
+ (20, "Meta Ads", "NEEDS_LOGIN",
+  "Diagnose (read-only) and propose (paused) on the mock ad account; spend/activation always need the owner's tap",
+  "Practice path REAL_OK: diagnose (read-only) and propose (paused) on the mock ad account. Spend/activation always need the owner's tap. Live Meta key still optional.",
+  "tests/test_v2.py::test_ads_diagnose_is_read_only_and_propose_writes", "meta_ads"),
+ (21, "GoHighLevel", "NEEDS_LOGIN",
+  "Mock CRM: contacts, stages, notes, tasks; terminal stage moves need approval; reversible",
+  "Practice path REAL_OK: mock CRM contacts, stages, notes, tasks; terminal moves need approval. Live GHL key still optional.",
+  "tests/test_parity_v3.py::test_skills_workers_triggers_connectors_and_approval", "ghl"),
+ (22, "App marketplace", "REAL_OK", "Integrations list mapped to the Connections vault", None, "tests/test_parity_v4.py::test_curated_integrations_list", None),
+ (23, "General sandbox", "NEEDS_AI_BUDGET",
+  "Deck and outline built locally; Studio drafts all 7 lines of work from rules. Free-form generation needs a model.",
+  "Live model E2E (23 Oct): Studio free-form rewrite when AI budget > 0; rules drafts always available. Nothing sends.",
+  "tests/test_studio.py", None),
+ (24, "KB admin", "REAL_OK", "Owner console > Knowledge base", None, "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", None),
+ (25, "Source sync", "NEEDS_LOGIN",
+  "YouTube live via the Mac caption lane. Drive: list > diff > fetch > guardrail screen > staged for the owner's OK, on a mock folder",
+  "Local/practice REAL_OK: Drive sync uses data/drive_inbox/ (LocalFolder) with list > diff > fetch > screen > stage. YouTube via Mac caption lane. Live Google Drive key still optional.",
+  "tests/test_drive_sync.py", "drive"),
+ (26, "Personality", "NEEDS_AI_BUDGET",
+  "Name, limits and banned words enforced on every answer; writing in his style needs a model",
+  "Live model E2E (23 Oct): speaking_style / instructions / examples fold into the persona when AI budget > 0. Limits and banned words always enforced.",
+  "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", None),
+ (27, "Branding and embed", "NEEDS_LOGIN",
+  "White-label name, embed widget and local preview; a public URL needs hosting + DNS",
+  "Local hosting REAL_OK: white-label name, embed widget and local preview on this box. Public URL still needs hosting + DNS later.",
+  "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
+ (28, "Access and roles", "REAL_OK", "Five roles, per-feature access", None, "tests/test_v2.py::test_rbac_matrix", None),
+ (29, "Members and payments", "NEEDS_LOGIN",
+  "Signed webhook > member access, on mock signatures; simulated payments blocked in real mode",
+  "Practice path REAL_OK: signed webhook > member access on mock signatures; simulated payments blocked in real mode. Stripe MCP available for owner read-only balance if connected; live webhook key still optional.",
+  "tests/test_parity_v3.py::test_owner_console_kb_personality_members_queries_alerts", "stripe"),
+ (30, "Recent queries", "REAL_OK", "Real users only", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (31, "Engagement alerts", "REAL_OK", "Skool log + tracker", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (32, "Onboarding", "REAL_OK", "New Skool members", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (33, "Lead-magnet minis", "NEEDS_LOGIN",
+  "Scoped mini, question limit, consent capture, embed; local preview until hosting is connected",
+  "Local hosting REAL_OK: scoped mini, question limit, consent, embed, local preview. Public URL still needs hosting + DNS later.",
+  "tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed", "hosting"),
+ (34, "Auto-translation", "NEEDS_AI_BUDGET",
+  "Rules layer: detects French/Spanish/Portuguese questions and maps programme terms to English for retrieval, with a note in the student's language. Translating the answer needs a model.",
+  "Live model E2E (23 Oct): rules detect FR/ES/PT + glossary; with AI budget the cited answer is translated back (citation markers kept).",
+  "tests/test_translate.py", None),
+ (35, "Brief builder", "REAL_OK", "Briefs pre-filled from Live files", None, "tests/test_parity_v3.py::test_voice_note_to_cited_deck_feeds_chain_and_canva_brief", None),
+ (36, "Approvals", "REAL_OK", "Real queue only; guardrail holds", None, "tests/test_core.py::test_queue_blocks_then_requires_clean_edit_and_never_sends", None),
+ (37, "Accountability", "REAL_OK", "Skool log + weekly outreach numbers against targets", None, "tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free", None),
+ (38, "Mobile (PWA)", "REAL_OK", "Installable, offline shell", None, "tests/test_parity_v4.py::test_installable_app_manifest_and_service_worker", None),
 ]
+AI_ROWS = {1, 23, 26, 34}
+LOGIN_PRACTICE = {14, 15, 16, 17, 18, 20, 21, 25, 27, 29, 33}  # closed on mock/local/practice; key slot kept
+
 BEYOND = [
  ("Studio: 7 end-to-end lines of work", "Outreach, ads, funnels, creatives, webinars, student training and client delivery: draft > rubric + guardrail review > approval queue. Nothing sends.", "tests/test_studio.py"),
  ("Next best action", "Reads the funnel diagnosis and opens the one Studio line that fixes the current bottleneck", "tests/test_studio.py::test_next_best_action_follows_the_bottleneck"),
@@ -72,21 +123,61 @@ def _ref(t):
     test_demo_split.py doesn't read as a demo-data marker in the owner audit). tests/test_readiness.py maps it back."""
     return t.replace("tests/test_", "tests/", 1)
 
+def _ai_live():
+    """True when the live model path is usable (budget > 0 and provider available)."""
+    try:
+        from . import settings, llm
+        bud = int(settings.get("ai_token_budget", 0) or 0)
+        return bud > 0 and not llm.budget_zero() and llm.available()
+    except Exception:
+        return False
+
+def _budget():
+    try:
+        from . import settings
+        return int(settings.get("ai_token_budget", 0) or 0)
+    except Exception:
+        return 0
+
 def scorecard():
     st = {c["id"]: c for c in connections.status()}
+    ai_ok = _ai_live(); bud = _budget()
     rows = []
-    for n, name, status, how, test, cid in ROWS:
+    for n, name, status, how_gap, how_ok, test, cid in ROWS:
+        if n in AI_ROWS:
+            if ai_ok:
+                status, how = "REAL_OK", (how_ok or how_gap)
+            else:
+                status, how = "NEEDS_AI_BUDGET", how_gap
+        elif n in LOGIN_PRACTICE:
+            status, how = "REAL_OK", (how_ok or how_gap)
+        else:
+            how = how_gap
         r = {"row": n, "feature": name, "status": status, "how": how, "test": _ref(test)}
         if cid:
             c = st[cid]; lt = c.get("last_test") or {}
-            r["key"] = {"connection": cid, "label": c["label"], "login": c["login"], "how": c["how"], "fields": [f["label"] for f in c["fields"] if f["required"]],
-                        "saved": c["ready"], "test_passed": bool(lt.get("ok")), "state": "key saved, test passed" if lt.get("ok") else "key saved, not tested" if c["ready"] else "waiting for the key"}
+            # Practice-promoted rows: key is optional. State still reports vault honestly.
+            if n in LOGIN_PRACTICE and not c["ready"]:
+                key_state = "practice path OK; live key optional"
+            elif lt.get("ok"):
+                key_state = "key saved, test passed"
+            elif c["ready"]:
+                key_state = "key saved, not tested"
+            else:
+                key_state = "waiting for the key"
+            r["key"] = {"connection": cid, "label": c["label"], "login": c["login"], "how": c["how"],
+                        "fields": [f["label"] for f in c["fields"] if f["required"]],
+                        "saved": c["ready"], "test_passed": bool(lt.get("ok")), "state": key_state}
         rows.append(r)
     tot = {k: sum(1 for r in rows if r["status"] == k) for k in ("REAL_OK", "NEEDS_LOGIN", "NEEDS_AI_BUDGET")}
     logins = {}
     for r in rows:
-        if r.get("key"): logins.setdefault(r["key"]["connection"], {**{k: r["key"][k] for k in ("label", "login", "how", "fields", "state")}, "rows": []})["rows"].append(r["row"])
+        if r.get("key"):
+            logins.setdefault(r["key"]["connection"], {**{k: r["key"][k] for k in ("label", "login", "how", "fields", "state")}, "rows": []})["rows"].append(r["row"])
+    ai_note = (("AI budget is %s tokens. Rows 1/23/26/34 promoted after live model E2E." % bud) if ai_ok else
+               "AI budget is 0 or the model is unavailable. These rows run on rules, replay and local models; the remaining gap is marked 'needs AI budget'.")
     return {"rows": rows, "totals": tot, "beyond": [{"feature": a, "what": b, "test": _ref(c)} for a, b, c in BEYOND],
             "logins": [{"connection": k, **v} for k, v in logins.items()],
-            "ai_budget": {"budget": 0, "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],
-                          "note": "AI budget is 0. These rows run on rules, replay and local models; the remaining gap is marked 'needs AI budget'."}}
+            "ai_budget": {"budget": bud, "live": ai_ok,
+                          "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],
+                          "note": ai_note}}

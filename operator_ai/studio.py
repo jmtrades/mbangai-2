@@ -1,7 +1,7 @@
 """Studio: one end-to-end flow per line of work (22 Oct overnight order, workstream 4).
 outreach · ads · funnels · creatives · webinars · student training · client delivery.
 
-Every flow is the same three steps, all rules-only (AI budget is 0):
+Every flow is the same three steps. Rules templates always run; with AI budget on, free-form rewrite is available:
   1. DRAFT   - built from a short brief with the programme's cited rules as the template (no model call)
   2. REVIEW  - each asset is scored by the self-critique rubric for its type plus the approval-queue guardrails
   3. QUEUE   - each asset goes to the approval queue (db.enqueue). Held items ('blocked_guardrail') cannot be approved until edited clean.
@@ -168,8 +168,14 @@ def catalogue():
     demo = not _real()
     rows = db.q("SELECT id,domain,by,created,assets FROM studio_runs WHERE COALESCE(demo,0)=? ORDER BY id DESC LIMIT 20", (int(demo),))
     recent = [{"id": r["id"], "domain": r["domain"], "by": r["by"], "created": r["created"], "assets": len(json.loads(r["assets"] or "[]"))} for r in rows]
+    try:
+        from . import llm, settings as _s
+        bud = int(_s.get("ai_token_budget", 0) or 0)
+        ai = ("on: free-form rewrite available (budget %s tokens)" % bud) if bud > 0 and not llm.budget_zero() else              "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
+    except Exception:
+        ai = "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"
     return {"domains": [{"id": k, **{x: v[x] for x in ("label", "lane", "what", "fields", "rules")}} for k, v in DOMAINS.items()],
-            "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": "off (AI budget 0): drafts come from rules and templates; free-form rewriting needs AI budget"}
+            "defaults": DEMO_BRIEF if demo else {}, "recent": recent, "ai": ai}
 
 def get(rid):
     demo = not _real()
@@ -213,3 +219,46 @@ def launch_kit(brief, by):
     assets = sum(len(r["assets"]) for r in runs); held = sum(1 for r in runs for a in r["assets"] if a["queue_status"] == "blocked_guardrail")
     return {"runs": [{"id": r["id"], "domain": r["domain"], "assets": len(r["assets"]), "passed": sum(1 for a in r["assets"] if a["review"]["passed"])} for r in runs],
             "assets": assets, "held": held, "sent": 0, "note": f"{assets} drafts across {len(KIT)} lines of work are in the approval queue ({held} held until edited). Nothing was sent."}
+
+
+def freeform(domain, brief, instruction, by):
+    """Row 23 free-form generation: rules draft first, then one AI rewrite of each asset body when budget > 0.
+    Still reviewed and queued; nothing is sent. Falls back to the rules draft if AI is off or fails."""
+    if domain not in DOMAINS: raise KeyError(domain)
+    from . import llm, settings as _s, tools
+    demo = not _real()
+    b = {**(DEMO_BRIEF if demo else {}), **{k: v for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}}
+    instr = (instruction or "").strip()[:800]
+    ai_on = int(_s.get("ai_token_budget", 0) or 0) > 0 and not llm.budget_zero() and llm.available()
+    if not ai_on or not instr:
+        base = run(domain, brief, by)
+        note = ("Free-form rewrite skipped (AI budget off or unavailable)." if not ai_on
+                else "Pass instruction= to rewrite with the model.")
+        return {**base, "ai": "on" if ai_on else "off", "note": base["note"] + " " + note}
+    sysmsg = tools.persona() + (
+        "\nRewrite the draft below for the owner's brief. Keep the same intent and any cited programme rules. "
+        "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: no price. "
+        "Return only the rewritten markdown body.")
+    out = []
+    for a in _assets(domain, b):
+        user = f"DOMAIN: {domain}\nINSTRUCTION: {instr}\nTITLE: {a['title']}\nDRAFT:\n{a['body'][:3500]}"
+        try:
+            body, _ = llm.chat(sysmsg, user, max_tokens=900, temperature=0.3)
+            body = (body or "").strip() or a["body"]
+        except llm.LLMError:
+            body = a["body"]
+        a2 = {**a, "body": body}
+        r = review(a2)
+        meta = {"studio": domain, "freeform": True, "prospect_facing": a2["prospect"], "client_asset": a2["client_asset"],
+                "report": a2["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
+        if a2["kind"] in ("outreach", "follow-up 1"): meta["opener"] = a2["kind"] == "outreach"
+        qid = db.enqueue(None, a2["agent"], a2["kind"], a2["channel"], a2["recipient"] or "-", a2["title"], a2["body"],
+                         meta=meta, demo=demo)
+        st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        out.append({**{k: a2[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")},
+                    "review": r, "queue_id": qid, "queue_status": st})
+    rid = db.x("INSERT INTO studio_runs(domain,brief,assets,by,created,demo) VALUES(?,?,?,?,?,?)",
+               (domain, json.dumps({**b, "freeform": instr}), json.dumps(out), by, time.time(), int(demo)))
+    db.audit(by, "studio_freeform", f"studio:{rid}", f"{domain}: {len(out)} AI rewrites queued, nothing sent")
+    return {"id": rid, "domain": domain, "steps": _steps(out), "assets": out, "sent": 0, "ai": "on",
+            "note": "Free-form AI rewrite applied. Every asset is in the approval queue; nothing was sent."}

@@ -566,3 +566,21 @@ UI: hand-built in the existing design language. The 21st.dev components were not
 **Morning brief (`operator_ai/brief.py`, `/api/owner/brief`).** Owner-only, read-only, ranked: decisions waiting, high-risk students, the funnel fix, logins missing. "Copy as text" is local; nothing is sent.
 
 Tests: `tests/test_studio.py`, `test_readiness.py`, `test_drive_sync.py`, `test_translate.py`, `test_brief.py` (run file by file).
+
+
+## 23 Oct 2026 — AI budget live + practice-path scorecard close
+
+**Budgets.** `ai_token_budget=500000`, `critique_token_budget=50000` (set by Grok Bot; do not reset to 0). Readiness `ai_budget.budget` reads live settings — never hardcoded 0.
+
+**AI rows 1 / 23 / 26 / 34 → REAL_OK after live model E2E** (promote only when budget > 0 and the model is available; otherwise they fall back to NEEDS_AI_BUDGET):
+- 1 Chat: coach answers with citations via the live model.
+- 23 Sandbox: Studio `freeform()` / `POST /api/studio/{domain}/freeform` rewrites each asset with the model; still reviewed and queued; nothing sends.
+- 26 Personality: `tools.persona()` folds speaking_style / instructions / rules / examples when budget on; limits + banned words always enforced.
+- 34 Auto-translation: rules detect FR/ES/PT + glossary; with budget the cited answer is translated back (`translate_answer`), citation markers kept.
+
+**Login rows 14 / 15 / 16 / 17 / 18 / 20 / 21 / 25 / 27 / 29 / 33 → REAL_OK on practice/mock/local** (no personal login asks). Key slots remain in Connections; state reads `practice path OK; live key optional` until a key is saved.
+- 25 Drive: `LocalFolder` adapter on `data/drive_inbox/` when no Google key (same list > diff > fetch > screen > stage).
+- 27 / 33: local hosting preview (public URL still needs DNS later).
+- 18 / 29: Gmail MCP / Stripe MCP available for owner read-only if connected; sending stays under the full stop; mock webhook path remains the practice default.
+
+**Totals when AI budget is live:** 38 REAL_OK · 0 NEEDS_LOGIN · 0 NEEDS_AI_BUDGET. When budget is 0: 34 REAL_OK · 0 NEEDS_LOGIN · 4 NEEDS_AI_BUDGET.

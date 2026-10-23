@@ -1,7 +1,6 @@
-"""Row 34 Auto-translation, rules layer (no model; AI budget is 0).
-What works now: detect a French, Spanish or Portuguese question (stop-word vote), map the programme's terms to English with a fixed
-glossary so retrieval finds the right English lessons, and tell the student, in their language, that the cited passages are in
-English. What needs AI budget: translating the answer itself (and any language outside the glossary). Nothing here calls a model."""
+"""Row 34 Auto-translation.
+Rules layer (always on): detect French/Spanish/Portuguese, map programme terms to English for retrieval, note in the student's language.
+AI layer (when ai_token_budget > 0): translate the cited English answer into the student's language, keeping [S#] citation markers intact."""
 import re
 
 STOP = {
@@ -30,7 +29,13 @@ NOTE = {
  "es": "Los pasajes citados están en inglés, tomados directamente del curso. Traducir la respuesta completa requiere presupuesto de IA.",
  "pt": "Os trechos citados estão em inglês, tirados diretamente do curso. Traduzir a resposta completa exige orçamento de IA.",
 }
+NOTE_DONE = {
+ "fr": "Réponse traduite. Les citations [S#] pointent vers les passages anglais du cours.",
+ "es": "Respuesta traducida. Las citas [S#] apuntan a los pasajes en inglés del curso.",
+ "pt": "Resposta traduzida. As citações [S#] apontam para os trechos em inglês do curso.",
+}
 NAMES = {"fr": "French", "es": "Spanish", "pt": "Portuguese", "en": "English"}
+LANG_FULL = {"fr": "French", "es": "Spanish", "pt": "Portuguese"}
 
 def detect(text):
     words = re.findall(r"[a-zà-ÿ']+", (text or "").lower())
@@ -54,7 +59,28 @@ def to_english_query(text):
     q = " ".join(dict.fromkeys(e for _, e in hits)) or text
     return lang, q, [{"from": a, "to": b} for a, b in hits]
 
-def wrap(lang, out):
+def wrap(lang, out, translated=False):
     """Adds the language note to a coach answer dict (never changes the English evidence)."""
     if lang == "en": return out
-    return {**out, "language": {"detected": NAMES[lang], "note": NOTE[lang], "answer_translated": False, "needs": "AI budget to translate the answer"}}
+    note = NOTE_DONE[lang] if translated else NOTE[lang]
+    return {**out, "language": {"detected": NAMES[lang], "note": note, "answer_translated": bool(translated),
+                                 **({} if translated else {"needs": "AI budget to translate the answer"})}}
+
+def translate_answer(lang, answer):
+    """Translate a cited English answer into the student's language. Keeps [S#] markers. Returns (text, ok).
+    Falls back to the English answer (ok=False) when budget is 0 or the model is unavailable."""
+    if lang == "en" or not (answer or "").strip(): return answer or "", False
+    from . import llm
+    if llm.budget_zero() or not llm.available(): return answer, False
+    sysmsg = (
+        f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
+        "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "
+        "Do not invent names of people. Return only the translated markdown."
+    )
+    try:
+        out, _ = llm.chat(sysmsg, answer[:6000], max_tokens=1200, temperature=0.1)
+        text = (out or "").strip()
+        if not text: return answer, False
+        return text, True
+    except llm.LLMError:
+        return answer, False

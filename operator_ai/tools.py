@@ -4,10 +4,27 @@ from . import config, index, provenance
 from .runtime import scrub, scrub_ref
 
 def persona():
-    return (f"You are {config.BRAND}, a white-label AI operator for a growth-operator training programme. You are NOT any real person: never claim to be, "
+    """Base coach persona. When AI budget is on, fold in the owner's speaking_style / instructions / examples (row 26)."""
+    base = (f"You are {config.BRAND}, a white-label AI operator for a growth-operator training programme. You are NOT any real person: never claim to be, "
             "or speak as, a named individual (no course authors, no Jeremy Haynes, no one). Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
             "benchmarks: label them that way. Plain British English, direct, no hype, no swearing.")
+    try:
+        from . import llm, console
+        if llm.budget_zero(): return base
+        pers = console.personality()
+        bits = []
+        if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:500]}")
+        if pers.get("instructions"): bits.append(f"Owner instructions: {pers['instructions'][:800]}")
+        rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
+        if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:200] for r in rules[:10]))
+        ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
+        if ex: bits.append("Style examples (match the voice, not the content):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:5]))
+        name = (pers.get("assistant_name") or "").strip()
+        if name and name.lower() not in base.lower(): bits.append(f"When referring to yourself, the assistant name is {name[:80]}.")
+        return base + ("\n\n" + "\n".join(bits) if bits else "")
+    except Exception:
+        return base
 
 def focus_window(text, query_terms, maxc=900):
     """Query-focused passage window: when a chunk is longer than what the model/judge sees (maxc), return the maxc-character

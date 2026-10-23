@@ -28,3 +28,14 @@ def test_coach_run_uses_the_english_query():
             if not (isinstance(out, dict) and "language" in out):
                 import json; r = db.q("SELECT output FROM runs WHERE agent='coach' ORDER BY id DESC LIMIT 1", one=True); out = json.loads(r["output"])
     assert out["language"]["detected"] == "French" and out["language"]["searched_as"].startswith("show rate") and out.get("citations") is not None
+
+def test_wrap_translated_note_when_done():
+    out = t.wrap("fr", {"answer": "x"}, translated=True); lg = out["language"]
+    assert lg["answer_translated"] is True and "Réponse traduite" in lg["note"]
+
+def test_translate_answer_keeps_citation_markers_when_budget_on():
+    from operator_ai import llm, settings
+    if int(settings.get("ai_token_budget", 0) or 0) <= 0 or llm.budget_zero() or not llm.available():
+        pytest = __import__("pytest"); pytest.skip("AI budget off")
+    text, ok = t.translate_answer("fr", "Raise reply rate with one observation [S1].")
+    assert ok and "[S1]" in text and text != "Raise reply rate with one observation [S1]."

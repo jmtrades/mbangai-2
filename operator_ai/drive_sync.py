@@ -29,6 +29,29 @@ class MockDrive:
     def list(self, folder_id): return [{k: v for k, v in f.items() if not k.startswith("_")} for f in self.FILES]
     def fetch(self, f): return next(x["_text"] for x in self.FILES if x["id"] == f["id"])
 
+
+class LocalFolder:
+    """Owner substitute for Drive (Junior, 23 Oct): sync text files from data/drive_inbox/ with no Google login.
+    Same list > diff > fetch > screen > stage flow. Live Google Drive still available once the vault key is saved."""
+    name = "local_folder"
+    def __init__(self, root=None):
+        from pathlib import Path
+        from . import config
+        self.root = Path(root) if root else Path(config.DATA_DIR) / "drive_inbox"
+        self.root.mkdir(parents=True, exist_ok=True)
+    def list(self, folder_id=None):
+        out = []
+        for f in sorted(self.root.iterdir()):
+            if not f.is_file() or f.name.startswith("."): continue
+            mime = "text/plain" if f.suffix.lower() in (".txt", ".md", ".csv", ".markdown") else "application/octet-stream"
+            mtime = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(f.stat().st_mtime))
+            out.append({"id": "local-" + f.name, "name": f.name, "mimeType": mime, "modifiedTime": mtime})
+        return out
+    def fetch(self, f):
+        name = (f.get("name") or str(f.get("id", "")).replace("local-", "", 1))
+        path = self.root / name
+        return path.read_text(encoding="utf-8", errors="replace")[:400000] if path.exists() else ""
+
 class RealDrive:
     """Read-only Drive v3. Only GET requests; nothing is written to the Drive."""
     name = "google-drive"
@@ -53,8 +76,10 @@ class RealDrive:
         return self._get(url, {"mimeType": "text/plain"} if how == "export" else {"alt": "media"}).text[:400000]
 
 def adapter():
-    from . import live_ops
-    return RealDrive() if live_ops.real() else MockDrive()
+    from . import live_ops, connections
+    if not live_ops.real(): return MockDrive()
+    if connections.has("drive"): return RealDrive()
+    return LocalFolder()   # owner without Google key: local inbox folder
 
 def screen(text):
     """Content policy + guardrails. Drug promotion or any blocking guardrail (claims, guarantees, banned names) holds the file."""
@@ -68,7 +93,7 @@ def screen(text):
 def sync(by, folder_id=None, ad=None):
     from . import live_ops
     ad = ad or adapter(); demo = not live_ops.real()
-    folder_id = folder_id or (connections.get("drive", "folder_id") if not demo else "mock-folder")
+    folder_id = folder_id or (connections.get("drive", "folder_id") if (not demo and connections.has("drive")) else ("mock-folder" if demo else "local-inbox"))
     files = ad.list(folder_id); res = {"listed": len(files), "new": 0, "changed": 0, "unchanged": 0, "staged": 0, "held": 0, "skipped": []}
     for f in files:
         if f.get("mimeType") not in TEXT_TYPES: res["skipped"].append({"name": f.get("name"), "why": f"type {f.get('mimeType')} not read (text and Google Docs only)"}); continue
