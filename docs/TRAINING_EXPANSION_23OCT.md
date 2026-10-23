@@ -1,4 +1,4 @@
-# Training expansion: inventory and retention (23 Oct 2026, 18:20 UK)
+# Training expansion: inventory and retention (23 Oct 2026; updated ~19:25 UK after free ingest)
 
 **Scope: free content only.** Junior's instruction (23 Oct, voice): nothing gets bought for this training expansion. Paid items are listed below as UNAVAILABLE_WITHOUT_PURCHASE for completeness only. There is no recommendation to buy and no pending purchase.
 
@@ -14,13 +14,15 @@ Counts are taken from `data/kb/ACTIVE.json` (the live snapshot), `data/kb/supers
 | MBang | course transcripts `/workspace/course/transcripts` (115 files), SOPs `/workspace/sops` (31 files) | read-only sources | owner |
 | Haynes | `ref_ads_funnels`: @JeremyHaynesTraining YouTube, from Mac captions | 266 (catalogue 273; 267 have text, 6 missing) | licence_pending, source_unconfirmed |
 | Haynes | `ref_ads_funnels_clips`: @TheHaynesFeed | 273 / 273 | licence_pending |
-| Haynes | `ref_ads_funnels_web`: blog posts, glossary, skills summaries | 921 / 921 sitemap pages | licence_pending |
+| Haynes | `ref_ads_funnels_web`: blog posts, glossary, skills summaries + 2 free calculators | 927 live (921 sitemap + 2 calculators + 4 previously missing posts) | licence_pending |
 | Fladlien | `ref_webinars`: YouTube, Mac captions (121 long-form, the rest Shorts) | 1,370 live (catalogue 1,391; 21 have no captions; 37 older docs superseded) | licence_pending |
 | Fladlien | `ref_webinars_podcast`: show notes plus local whisper transcripts | 386 live (209 show notes + 208 transcript files on disk; 31 superseded by matching videos) | licence_pending |
 | Fladlien | `ref_webinars_newsletter`: Substack public archive | 100 (+3 too short) | licence_pending |
+| Haynes | `ref_ads_funnels_guest`: 4 public guest-podcast transcripts (local whisper) | 4 / 4 | licence_pending |
+| Fladlien | `ref_webinars_web`: jasonfladlien.com SPA overview + rapidcrush.com public pages | 9 / 9 | licence_pending |
 | Fladlien / Halbert | `ref_reading`: Copywriter Club #432 transcript and the Boron Letters (25 chapters) | 26 | licence_pending |
 
-**Total live docs: about 3,589** (from ACTIVE.json).
+**Total live docs: 3,608** (from ACTIVE.json after 23 Oct evening free ingest).
 
 **Third-party switch.** Third-party corpora are switched off by default in the product (`OPERATOR_KB_THIRD_PARTY_PUBLIC`). Turning them on is Junior's licence decision. This change doesn't alter that.
 
@@ -33,15 +35,26 @@ Counts are taken from `data/kb/ACTIVE.json` (the live snapshot), `data/kb/supers
 ## 2. Free and legal, still to grab (no purchase)
 | Item | URL | State |
 |---|---|---|
-| Remaining YouTube without captions (Haynes 6, Fladlien 21) | — | Only through the Mac lane, if captions exist. Many have none. No box bypass. |
-| Fladlien interviews: JT Fox "Perfect Webinar", 2000 Books "One to Many" interview, "Webinar GOAT" | youtube.com/watch?v=DQkQ_hoV0xQ , bTcpQ-bgRrc , _2xqFkVF078 | 0. Off-channel videos, so they need a Mac caption pull |
-| MBang guest spot (Lotgenoten, Dutch) | youtube.com/watch?v=f-GlpngnaFw | 0. Mac lane; Dutch only |
-| Haynes podcast guest spots (Masters of Lead Gen, Max Tornow #293, Robin Bouwman #2, Founder's Playbook #058) | see SOURCES.md (a) | 0. Public audio; could be transcribed locally through the same whisper lane where public RSS/audio exists |
-| Haynes free calculators (webinar, VSL) | jeremyhaynes.com/webinar-calculator/ , /vsl-calculator/ | 0. Page text and formulas only |
-| Fladlien site / Rapid Crush overview pages | jasonfladlien.com , rapidcrush.com | 0. A few pages (single-page app) |
+| Remaining YouTube without captions (Haynes 6, Fladlien 21) | — | Only through the Mac lane, if captions exist. Many have none. No box bypass. **needs Mac captions lane** |
+| Fladlien interviews: JT Fox "Perfect Webinar", 2000 Books "One to Many" interview, "Webinar GOAT" | youtube.com/watch?v=DQkQ_hoV0xQ , bTcpQ-bgRrc , _2xqFkVF078 | 0. Off-channel videos. **needs Mac captions lane** |
+| MBang guest spot (Lotgenoten, Dutch) | youtube.com/watch?v=f-GlpngnaFw | 0. **needs Mac captions lane**; Dutch only |
+| Haynes podcast guest spots (Masters of Lead Gen, Max Tornow #293, Robin Bouwman #2, Founder's Playbook #058) | see SOURCES.md (a) | **DONE 23 Oct evening** — 4 local whisper transcripts in `ref_ads_funnels_guest` (64,049 words; licence_pending + provenance). Audio deleted after transcription. |
+| Haynes free calculators (webinar, VSL) | jeremyhaynes.com/webinar-calculator/ , /vsl-calculator/ | **DONE 23 Oct evening** — both in `ref_ads_funnels_web` (formulas/labels/copy only). Also ingested 4 sitemap posts that were still missing. |
+| Fladlien site / Rapid Crush overview pages | jasonfladlien.com , rapidcrush.com | **DONE 23 Oct evening** — 9 docs in `ref_webinars_web` (SPA marketing copy + Rapid Crush public pages including published sample assessment). Assessment form never submitted. No gated/login content. |
 | *The Cult of Done Manifesto* (CC BY-NC) | quoted in full in his Substack post | already covered by the newsletter |
 
 **Not taken on purpose:** anything gated (Haynes DAP opt-in, SKILL.md files behind an email gate, Notion "Persuasive Patterns"), anything behind a login wall (LinkedIn, X), and pirated copies such as One to Many PDFs.
+
+### 2b. Added this run (23 Oct evening, free only)
+| Corpus | Docs added | Notes |
+|---|---|---|
+| `ref_ads_funnels_guest` | **4** | Masters of Lead Gen; Max Tornow #293; Robin Bouwman #2; Founder's Playbook #058. Scripts: `kb_guest_transcribe.py` / `kb_guest_job.sh`. |
+| `ref_ads_funnels_web` | **+6** (921→927) | webinar-calculator, vsl-calculator, funnel-plan-change-results, defending-funnel-numbers, tax-strategy-business-funnel-cleanup, meta-cost-cap-vs-bid-cap |
+| `ref_webinars_web` | **9** (new corpus) | jf-home + 8 Rapid Crush public pages. Script: `kb_ingest_free_pages.py`. |
+| **Net live** | **3,589 → 3,608** | ACTIVE promoted with `--with-third-party`. |
+
+Hard override unchanged: nothing bought; paid items stay UNAVAILABLE_WITHOUT_PURCHASE.
+
 
 ## 3. UNAVAILABLE_WITHOUT_PURCHASE (not pursued, per Junior)
 These need payment and are out of scope. The list is for reference only.

@@ -59,9 +59,20 @@ CORPORA = {
                                  method_internal="Fladlien webinar method (podcast show notes)", method_label="Webinar method",
                                  urls=["https://anchor.fm/s/b397ec54/podcast/rss"]),
     # Jason Fladlien's own Substack: public archive (audience "everyone" only; paid or subscriber-only posts are never fetched).
+    # Public guest-podcast appearances (RSS/enclosure audio transcribed locally). Not his own show.
+    "ref_ads_funnels_guest": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="guest_podcast",
+                                  method_internal="Haynes high-ticket ads & funnels method (guest podcasts)", method_label="High-ticket ads method",
+                                  urls=["https://feeds.buzzsprout.com/2467142.rss",
+                                        "https://feed.podbean.com/maxtornow/feed.xml",
+                                        "https://feed.podbean.com/robinjohannesbouwman/feed.xml",
+                                        "https://feeds.captivate.fm/founders-playbook/"]),
     "ref_webinars_newsletter": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="newsletter",
                                     method_internal="Fladlien webinar method (public newsletter archive)", method_label="Webinar method",
                                     urls=["https://jasonfladlien.substack.com/api/v1/archive"]),
+    # Public overview pages on jasonfladlien.com (SPA) and rapidcrush.com (no gated/login content).
+    "ref_webinars_web": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="web",
+                             method_internal="Fladlien webinar method (public site pages)", method_label="Webinar method",
+                             urls=["https://jasonfladlien.com/", "https://rapidcrush.com/"]),
     # Free public texts MBang told Junior to study in the 20 Oct 1-1 (e.g. the Boron Letters), from the rights holder's own free site.
     "ref_reading": dict(author="Various (study list from the 20 Oct 1-1)", licence_status=PUBLIC_UNLICENSED, source="web",
                         method_internal="Study list from the 1-1 (free public texts)", method_label="Direct-response copy method",
