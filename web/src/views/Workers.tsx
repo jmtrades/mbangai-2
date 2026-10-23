@@ -36,7 +36,7 @@ export default function Workers({ me }: { me: Me; go: (k: string) => void }) {
           {groups.map((g) => (
             <div key={g} className="mb-3"><p className="px-2.5 pb-1 text-[11px] font-medium tracking-[0.02em] text-muted-foreground uppercase">{g}</p>
               <ul className="grid gap-0.5">{workers.data!.filter((w) => w.group === g).map((w) => (
-                <li key={w.id}><button onClick={() => { setSel(w); setCreating(false); }} className={cn("flex w-full items-center justify-between gap-2 rounded-[8px] px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring", sel?.id === w.id ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]")}>
+                <li key={w.id}><button onClick={() => { setSel(w); setCreating(false); }} className={cn("flex w-full items-center justify-between gap-2 rounded-[10px] px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring", sel?.id === w.id ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]")}>
                   <span className="truncate">{w.name}</span>{w.locked ? <Lock size={12} className="shrink-0 text-muted-foreground" aria-label="Shared, locked" /> : <Badge>{w.trigger}</Badge>}
                 </button></li>))}</ul></div>
           ))}
@@ -111,7 +111,7 @@ function ResultBody({ o }: { o: Out }) {
   return (
     <div className="grid gap-4">
       {scores && <ul className="grid gap-2">{scores.map((s) => <li key={s.label} className="flex items-center justify-between gap-3 text-[13px]"><span>{s.label}</span><span className="flex items-center gap-2 tabular-nums"><ScoreBar value={s.score} />{s.score}/10</span></li>)}</ul>}
-      {leads && <ol className="grid gap-2">{leads.map((l) => <li key={l.lead} className="rounded-[10px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{l.rank}. {l.lead} <Badge className="ml-1">{l.why}</Badge></p><p className="mt-1 text-muted-foreground">{l.text}</p></li>)}<li className="text-[12px] text-muted-foreground">Each draft is in the approval queue. Nothing is sent.</li></ol>}
+      {leads && <ol className="grid gap-2">{leads.map((l) => <li key={l.lead} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{l.rank}. {l.lead} <Badge className="ml-1">{l.why}</Badge></p><p className="mt-1 text-muted-foreground">{l.text}</p></li>)}<li className="text-[12px] text-muted-foreground">Each draft is in the approval queue. Nothing is sent.</li></ol>}
       {Array.isArray(list) && <ul className="grid list-disc gap-1 pl-5 text-[13px]">{list.slice(0, 12).map((x, i) => <li key={i}>{typeof x === "string" ? x : String((x as Record<string, unknown>).text ?? (x as Record<string, unknown>).fix ?? (x as Record<string, unknown>).label ?? JSON.stringify(x))}</li>)}</ul>}
       <SourceList items={[...(o.citations ?? []), ...(o.evidence ?? [])]} max={6} />
     </div>

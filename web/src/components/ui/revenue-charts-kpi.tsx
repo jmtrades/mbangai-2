@@ -58,10 +58,10 @@ export interface ChartCardProps extends Omit<React.HTMLAttributes<HTMLDivElement
 
 export function ChartCard({ title, subtitle, actions, className, children, ...rest }: ChartCardProps) {
   return (
-    <figure className={cn("m-0 grid gap-4 rounded-[18px] bg-card p-5 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
+    <figure className={cn("m-0 grid gap-4 rounded-[16px] bg-card p-6 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
       <figcaption className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5">
-          <span className="text-[14px] font-semibold tracking-[-0.01em]">{title}</span>
+          <span className="text-[17px] font-semibold tracking-[-0.022em]">{title}</span>
           {subtitle && <span className="text-[12px] text-muted-foreground">{subtitle}</span>}
         </div>
         {actions}
@@ -97,7 +97,7 @@ function ChartTooltip({
 }: TooltipProps<number, string> & { series: Series[]; format: (v: number) => string; labelFormat?: (l: string) => string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="min-w-[140px] rounded-[10px] bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-lg ring-1 ring-border">
+    <div className="min-w-[140px] rounded-[12px] bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-lg ring-1 ring-border">
       {label !== undefined && <p className="mb-1.5 font-medium">{labelFormat ? labelFormat(String(label)) : label}</p>}
       <ul className="grid gap-1">
         {payload.map((p) => {
@@ -197,8 +197,8 @@ export function AreaTrend<T extends Record<string, unknown>>({
             <defs>
               {series.map((s, i) => (
                 <linearGradient key={s.key} id={`${id}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color(s, i)} stopOpacity={0.14} />
-                  <stop offset="100%" stopColor={color(s, i)} stopOpacity={0.02} />
+                  <stop offset="0%" stopColor={color(s, i)} stopOpacity={0.10} />
+                  <stop offset="100%" stopColor={color(s, i)} stopOpacity={0.0} />
                 </linearGradient>
               ))}
             </defs>
@@ -399,7 +399,7 @@ export function KpiCard({ label, value, delta, good = "up", period, trend, class
   const up = (delta ?? 0) >= 0;
   const positive = delta === undefined ? null : (up && good === "up") || (!up && good === "down");
   return (
-    <div className={cn("grid gap-2 rounded-[14px] bg-card p-4 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
+    <div className={cn("grid gap-2 rounded-[16px] bg-card p-4 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
       <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value}</p>

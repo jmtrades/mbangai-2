@@ -56,7 +56,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         actions={<div className="flex items-center gap-2"><span className="text-[12px] text-muted-foreground">Updated {when(stamp)}</span><Button size="sm" onClick={refresh}>Refresh</Button></div>} />
 
       {k?.demo_data && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 rounded-[10px] border border-border bg-card px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-[14px] border border-border/80 bg-card px-4 py-3 text-[13px] text-muted-foreground">
           <Demo />
           <span>Every number on this page comes from a fictional demo cohort{k && d.data?.cohort ? ` of ${n(k.students)} made-up students and their last six weeks of check-ins` : " (made-up students and leads)"}. They show the system working; they are not results.</span>
         </div>
@@ -67,7 +67,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         <div className="grid gap-0.5"><h2 className="text-[14px] font-semibold">Waiting for you</h2><p className="text-[12px] text-muted-foreground">Decisions only you or a coach can make.</p></div>
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
           {d.loading && !d.data ? <Skeleton className="h-9 w-72" /> : waiting.map((w) => (
-            <div key={w.label} className="grid gap-0.5"><span className={`font-display text-[26px] leading-none font-semibold tabular-nums ${w.tone === "warn" ? "text-warn" : ""}`}>{n(w.value)}</span><span className="text-[12px] text-muted-foreground">{w.label}</span></div>
+            <div key={w.label} className="grid gap-0.5"><span className={`font-display text-[32px] leading-none font-semibold tracking-[-0.03em] tabular-nums ${w.tone === "warn" ? "text-warn" : ""}`}>{n(w.value)}</span><span className="text-[12px] text-muted-foreground">{w.label}</span></div>
           ))}
           <Button variant="primary" size="sm" onClick={() => go("queue")}>Open approval queue</Button>
         </div>
@@ -75,7 +75,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
 
       <BriefCard go={go} />
 
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {k ? <>
           <KpiCard label="Students" value={n(k.students)} />
           <KpiCard label="Calls booked" value={n(k.calls_booked)} />
@@ -84,7 +84,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         </> : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[86px]" />)}
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard title="Student risk" subtitle="From the weekly accountability sweep">
           {k ? <DonutBreakdown description={`${k.students} students: ${k.high_risk} high risk, ${k.medium_risk} medium risk, ${onTrack} on track`}
             centerLabel="Students" data={[{ label: "High risk", value: k.high_risk, slot: 1 }, { label: "Medium risk", value: k.medium_risk, slot: 2 }, { label: "On track", value: onTrack, slot: 3 }]} />
@@ -97,7 +97,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         </ChartCard>
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Highest-risk students" subtitle="Who needs a coach this week, and why" actions={<Demo />} />
           {d.data ? d.data.students_top_risk.length ? (
@@ -165,7 +165,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
 /** The 2,000-student load test, kept as a labelled note: it shows capacity, never results. */
 function ScaleNote({ t }: { t: NonNullable<Dashboard["scale_test"]> }) {
   return (
-    <section aria-label="Scale test" className="mt-4 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-[10px] border border-dashed border-border px-3.5 py-2.5 text-[12px] text-muted-foreground">
+    <section aria-label="Scale test" className="mt-4 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-[12px] border border-dashed border-border px-3.5 py-2.5 text-[12px] text-muted-foreground">
       <span className="font-medium text-foreground">Scale test</span>
       <span className="min-w-0 flex-1">Load-tested{t.tested ? ` on ${t.tested}` : ""} with {n(t.students)} fictional students and {n(t.checkins)} check-ins: the risk sweep scored all of them in {t.risk_scoring_s}s. Test data only, not results, and not part of the cohort above.</span>
     </section>
@@ -184,7 +184,7 @@ function BriefCard({ go }: { go: (k: string) => void }) {
       <CardHeader title={b.data ? `Today, in order · ${b.data.day}` : "Today, in order"} subtitle="Ranked by rules from your queue, student risk, funnel and connections. No AI, nothing sent."
         actions={<Button size="sm" onClick={copy} disabled={!b.data}>{copied ? "Copied" : "Copy as text"}</Button>} />
       {!b.data ? <Skeleton className="h-28" /> : b.data.items.length === 0 ? <p className="text-[13px] text-muted-foreground">Nothing needs you today.</p> : (
-        <ol className="grid gap-px overflow-hidden rounded-[10px] bg-border ring-1 ring-border">
+        <ol className="grid gap-px overflow-hidden rounded-[12px] bg-border ring-1 ring-border">
           {b.data.items.map((x) => (
             <li key={x.key}>
               <button type="button" onClick={() => go(x.screen)} className="group flex w-full items-start gap-3 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">

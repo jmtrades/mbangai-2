@@ -109,7 +109,7 @@ function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boo
           <p className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">{neutral((lines.slice(1, 3).join(" ") || lines[0]).replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/\*\*/g, ""))}</p>
         ) : (
           <div className="mt-3 grid gap-3">
-            <pre className="max-h-80 overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{neutral(s.body)}</pre>
+            <pre className="max-h-80 overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{neutral(s.body)}</pre>
             {!pass && s.critique.blocking?.length ? <p className="text-[12.5px] text-bad">Needs a human: {s.critique.blocking.map((b) => neutral(b.label)).join("; ")}</p> : null}
             <div className="grid gap-3 md:grid-cols-2">
               <div><p className="mb-1.5 text-[12px] font-medium">Rules it follows</p><SourceList items={s.citations} max={4} /></div>
@@ -121,7 +121,7 @@ function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boo
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {onOpen && <Button size="sm" onClick={onOpen}>Open draft in approval queue</Button>}
-              {s.preview && <a className="inline-flex h-7 items-center rounded-[8px] px-2.5 text-[12.5px] ring-1 ring-border hover:bg-muted" href={`/api/chain/preview/${s.preview}`} target="_blank" rel="noopener noreferrer">Open page preview</a>}
+              {s.preview && <a className="inline-flex h-7 items-center rounded-[10px] px-2.5 text-[12.5px] ring-1 ring-border hover:bg-muted" href={`/api/chain/preview/${s.preview}`} target="_blank" rel="noopener noreferrer">Open page preview</a>}
               {s.excluded?.length ? <span className="block text-[12px] text-muted-foreground">{s.excluded.length} retrieved passage{s.excluded.length > 1 ? "s" : ""} left out: {s.excluded[0].note}</span> : null}
               <span className="text-[12px] text-muted-foreground">AI pass off (no budget). With AI: {neutral(s.ai_slot.would_add).replace(/^AI would /, "it would ")}</span>
             </div>

@@ -30,9 +30,9 @@ export default function Audit(_: { me: Me; go: (k: string) => void }) {
       <PageHeader title="Audit log" subtitle="Every sign-in, run, approval, change and rollback, newest first (last 200). Read-only." actions={<Demo />} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex flex-wrap gap-1">
-          {GROUPS.map(([k, l]) => <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)} className={`h-8 rounded-[8px] px-2.5 text-[12.5px] ring-1 ring-border ${g === k ? "bg-foreground text-background ring-foreground" : "bg-card hover:bg-muted"}`}>{l}</button>)}
+          {GROUPS.map(([k, l]) => <button key={k} role="tab" aria-selected={g === k} onClick={() => setG(k)} className={`h-8 rounded-[10px] px-2.5 text-[12.5px] ring-1 ring-border ${g === k ? "bg-foreground text-background ring-foreground" : "bg-card hover:bg-muted"}`}>{l}</button>)}
         </div>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter" className="h-8 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto sm:w-56" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter" className="h-8 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring sm:ml-auto sm:w-56" />
       </div>
       <Card className="p-0">
         {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : !rows.length ? <div className="p-5"><Empty title="Nothing matches" /></div> : (

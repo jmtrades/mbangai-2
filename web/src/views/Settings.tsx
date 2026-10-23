@@ -49,7 +49,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
           <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
-            className="h-9 w-full max-w-sm rounded-[8px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+            className="h-9 w-full max-w-sm rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
         </Card>
         <Card>
           <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={wsum === 100 ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
@@ -57,7 +57,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
             {Object.entries(form.lead_weights).map(([k, v]) => (
               <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
                 <input type="number" min={0} max={100} value={v} onChange={(e) => set("lead_weights", { ...form.lead_weights, [k]: Number(e.target.value) })}
-                  className="h-9 rounded-[8px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                  className="h-9 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
               </label>))}
           </div>
         </Card>
@@ -67,13 +67,13 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
             {NUM.map(([k, l, h]) => (
               <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
                 <input type="number" value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
-                  className="h-9 max-w-40 rounded-[8px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                  className="h-9 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
               </label>))}
           </div>
           {form.warm_threshold >= form.hot_threshold && <p className="mt-3 text-[12.5px] text-bad">The warm score must be lower than the hot score.</p>}
         </Card>
-        <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[12px] bg-background/95 px-1 py-3">
+        <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
           <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
           {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(orig)}>Discard</Button>}
           {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}

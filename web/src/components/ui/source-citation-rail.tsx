@@ -317,7 +317,7 @@ export function CitationMarker({
       aria-label={`Citation ${src.index}: ${src.title}${active ? " (selected)" : ""}`}
       onClick={() => ctx.setActive(active ? null : source, "marker")}
       className={cn(
-        "mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] translate-y-[-0.28em] items-center justify-center gap-0.5 rounded-[5px] border px-1 align-baseline text-[0.72em] font-semibold leading-none no-underline outline-none transition-colors",
+        "mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] translate-y-[-0.28em] items-center justify-center gap-0.5 rounded-md border px-1 align-baseline text-[0.72em] font-semibold leading-none no-underline outline-none transition-colors",
         "border-[var(--color-border)] bg-[var(--color-bg-secondary)] text-[var(--color-accent)]",
         "hover:border-[var(--color-accent)] focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]",
         "data-[active]:border-transparent data-[active]:bg-[var(--color-accent)] data-[active]:text-[var(--color-accent-fg)] data-[active]:shadow-[0_0_0_2px_color-mix(in_oklab,var(--color-accent)_40%,transparent)]",

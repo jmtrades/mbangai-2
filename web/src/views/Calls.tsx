@@ -53,7 +53,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
           <div className="grid gap-3">
             <Field label="Which call"><Input value={ref} onChange={(e) => { setRef(e.target.value); setConsentId(null); }} /></Field>
             {parties.map((p, i) => (
-              <div key={i} className="grid gap-2 rounded-[10px] p-3 ring-1 ring-border">
+              <div key={i} className="grid gap-2 rounded-[12px] p-3 ring-1 ring-border">
                 <div className="grid grid-cols-[minmax(0,1fr)_120px_auto] gap-2">
                   <Input aria-label="Name" value={p.name} onChange={(e) => upd(i, { name: e.target.value })} placeholder="Name" />
                   <Select aria-label="Role" value={p.role} onChange={(e) => upd(i, { role: e.target.value })}><option value="rep">Rep</option><option value="prospect">Prospect</option><option value="other">Other</option></Select>
@@ -106,7 +106,7 @@ function Result({ r }: { r: Review }) {
       </Card>
       {r.drills.length > 0 && <Card>
         <CardHeader title="Drills from this call" subtitle="Every objection the prospect raised becomes a practice drill for the rep." />
-        <ul className="grid gap-3">{r.drills.map((d) => <li key={d.id} className="rounded-[10px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium capitalize">{d.objection}</p><p className="mt-1">{d.drill}</p><p className="mt-1 text-muted-foreground">{d.practice}</p><p className="mt-1 text-[12px]">Target: {d.target}</p></li>)}</ul>
+        <ul className="grid gap-3">{r.drills.map((d) => <li key={d.id} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium capitalize">{d.objection}</p><p className="mt-1">{d.drill}</p><p className="mt-1 text-muted-foreground">{d.practice}</p><p className="mt-1 text-[12px]">Target: {d.target}</p></li>)}</ul>
       </Card>}
       <p className="text-[12px] text-muted-foreground">Rules only: keyword evidence per stage, not a judgement of tone. AI pass: {r.ai_slot.reason}. Would add: {r.ai_slot.would_add}</p>
     </div>
@@ -137,7 +137,7 @@ function Drills({ data, onDone }: { data?: CallsList; onDone: () => void }) {
   return (
     <Card>
       <CardHeader title="Open drills" subtitle="Practise each one, then mark it done." actions={<Demo />} />
-      <ul className="grid gap-3">{data.drills.map((d) => <li key={d.id} className="flex items-start justify-between gap-3 rounded-[10px] p-3 text-[13px] ring-1 ring-border"><div><p className="font-medium">{d.rep} · <span className="capitalize">{d.objection}</span></p><p className="mt-1">{d.drill.drill}</p><p className="mt-1 text-muted-foreground">{d.drill.practice}</p><SourceList className="mt-1.5" items={d.drill.rules} compact max={2} /></div><Button size="sm" onClick={async () => { await api(`/api/calls/drills/${d.id}/done`, {}); onDone(); }}>Done</Button></li>)}</ul>
+      <ul className="grid gap-3">{data.drills.map((d) => <li key={d.id} className="flex items-start justify-between gap-3 rounded-[12px] p-3 text-[13px] ring-1 ring-border"><div><p className="font-medium">{d.rep} · <span className="capitalize">{d.objection}</span></p><p className="mt-1">{d.drill.drill}</p><p className="mt-1 text-muted-foreground">{d.drill.practice}</p><SourceList className="mt-1.5" items={d.drill.rules} compact max={2} /></div><Button size="sm" onClick={async () => { await api(`/api/calls/drills/${d.id}/done`, {}); onDone(); }}>Done</Button></li>)}</ul>
     </Card>
   );
 }

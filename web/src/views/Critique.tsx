@@ -42,11 +42,11 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
         <Card className="self-start">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind); }}>
             <label className="text-[12px] font-medium text-muted-foreground" htmlFor="ck">Draft type</label>
-            <select id="ck" value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 mb-3 h-9 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border">
+            <select id="ck" value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 mb-3 h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
               {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
             <label className="text-[12px] font-medium text-muted-foreground" htmlFor="ct">Draft</label>
-            <textarea id="ct" value={text} onChange={(e) => setText(e.target.value)} className="mt-1 min-h-[160px] w-full rounded-[10px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <textarea id="ct" value={text} onChange={(e) => setText(e.target.value)} className="mt-1 min-h-[160px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" disabled={busy || text.trim().length < 10}>{busy ? "Checking…" : "Check"}</Button>
               {pitch && !isDemo && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(DEMO_TEXT); setKind("follow_up"); check(DEMO_TEXT, "follow_up"); }}>Load the demo draft</button>}

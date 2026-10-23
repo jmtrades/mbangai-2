@@ -42,7 +42,7 @@ export default function Students({ me }: { me: Me; go: (k: string) => void }) {
             {isCoach && <Seg value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[["mine", "My students"], ["all", "Everyone"]]} />}
             <Seg value={level} onChange={(v) => setLevel(v as typeof level)} options={[["all", `All ${scope.length || ""}`], ["high", `High risk ${scope.filter((s) => s.level === "high").length}`], ["medium", `Watch ${scope.filter((s) => s.level === "medium").length}`], ["low", `On track ${scope.filter((s) => s.level === "low").length}`]]} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or niche" aria-label="Search students"
-              className="ml-auto h-8 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)] sm:w-56" />
+              className="ml-auto h-8 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)] sm:w-56" />
           </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="overflow-hidden p-0">
@@ -78,10 +78,10 @@ export default function Students({ me }: { me: Me; go: (k: string) => void }) {
 
 function Seg({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-[9px] bg-card p-0.5 ring-1 ring-border">
+    <div role="radiogroup" className="inline-flex rounded-[10px] bg-card p-0.5 ring-1 ring-border">
       {options.map(([k, l]) => (
         <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)}
-          className={cn("h-7 rounded-[7px] px-2.5 text-[12.5px] whitespace-nowrap transition-colors", value === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>
+          className={cn("h-7 rounded-[8px] px-2.5 text-[12.5px] whitespace-nowrap transition-colors", value === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>
       ))}
     </div>
   );

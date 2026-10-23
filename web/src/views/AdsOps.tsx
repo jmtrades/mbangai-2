@@ -39,7 +39,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
         <Card className="self-start">
           <CardHeader title="Run the agent" />
           <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">Brief
-            <input value={brief} onChange={(e) => setBrief(e.target.value)} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <input value={brief} onChange={(e) => setBrief(e.target.value)} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           </label>
           <ul className="mt-3 grid gap-2.5">
             {MODES.map(([k, l, h]) => (
@@ -82,7 +82,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
                   <CardHeader title="Creative drafts" subtitle="Checked by the copy rules before they can be built" />
                   <ul className="grid gap-3 md:grid-cols-3">
                     {o.creatives.map((c, i) => (
-                      <li key={i} className="rounded-[10px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{neutral(c.headline)}</p><p className="mt-1 text-muted-foreground">{neutral(c.primary_text)}</p><p className="mt-2"><Badge tone={c.allowed ? "ok" : "bad"}>{c.allowed ? "Passes copy rules" : "Held by copy rules"}</Badge></p></li>
+                      <li key={i} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{neutral(c.headline)}</p><p className="mt-1 text-muted-foreground">{neutral(c.primary_text)}</p><p className="mt-2"><Badge tone={c.allowed ? "ok" : "bad"}>{c.allowed ? "Passes copy rules" : "Held by copy rules"}</Badge></p></li>
                     ))}
                   </ul>
                 </Card>

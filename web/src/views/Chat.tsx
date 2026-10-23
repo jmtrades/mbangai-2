@@ -29,7 +29,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Chat" subtitle={<>Ask the coach anything about the programme, attach files or screenshots, and keep each client in its own project. Answers cite the course. <Demo className="ml-1 align-middle" /></>}
         actions={<div className="flex gap-2"><Button size="sm" onClick={() => setVoice(true)}><Phone size={14} />Voice call</Button><Button size="sm" variant="primary" onClick={newChat}><Plus size={14} />New chat</Button></div>} />
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_260px]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_240px]">
         <Card className="p-3">
           <div className="flex items-center gap-2">
             <Select aria-label="Project" value={project} onChange={(e) => { setProject(e.target.value); setTid(null); }}>
@@ -41,7 +41,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
           <ul className="mt-3 grid gap-0.5">
             {threads.loading && !threads.data && <Skeleton className="h-16" />}
             {threads.data?.map((t) => (
-              <li key={t.id}><button onClick={() => { setTid(t.id); setVoice(false); }} className={cn("w-full rounded-[8px] px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring", tid === t.id ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]")}>
+              <li key={t.id}><button onClick={() => { setTid(t.id); setVoice(false); }} className={cn("w-full rounded-[10px] px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring", tid === t.id ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]")}>
                 <span className="block truncate font-medium">{t.title}</span>
                 <span className="text-[11.5px] text-muted-foreground">{t.source === "voice" ? "Voice call · " : t.source === "telegram" ? "Telegram · " : ""}{when(t.updated)}</span>
               </button></li>
@@ -88,17 +88,17 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
   if (t.error) return <ErrorBox error={t.error} />;
   if (!t.data) return <Card><Skeleton className="h-40" /></Card>;
   return (
-    <Card className="flex min-h-[520px] flex-col">
+    <Card className="flex min-h-[560px] flex-col">
       <CardHeader title={t.data.title} subtitle={`${t.data.project === "general" ? "General" : t.data.project} · ${t.data.messages.length} messages`}
         actions={<div className="flex gap-1">
           <Button size="sm" variant="ghost" onClick={async () => { const n = prompt("Rename chat", t.data!.title); if (n) { await send("PATCH", `/api/threads/${id}`, { title: n }); t.reload(); onChange(); } }}>Rename</Button>
           <Button size="sm" variant="ghost" onClick={async () => { const r = await api<{ token: string }>(`/api/threads/${id}/share`, {}); setShared(`${location.origin}/api/shared/${r.token}`); }}><Share2 size={14} />Share</Button>
           <Button size="sm" variant="ghost" aria-label="Archive" onClick={async () => { await send("PATCH", `/api/threads/${id}`, { archived: true }); onChange(); }}><Archive size={14} /></Button>
         </div>} />
-      {shared && <p className="mb-3 rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground">Read-only link for signed-in team members (nothing is published): <span className="font-mono text-foreground">{shared}</span></p>}
+      {shared && <p className="mb-3 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground">Read-only link for signed-in team members (nothing is published): <span className="font-mono text-foreground">{shared}</span></p>}
       <ol className="grid min-w-0 flex-1 grid-cols-1 content-start gap-4">
         {t.data.messages.map((m) => (
-          <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[12px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
+          <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
             {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Checking the course material…</p> :
               m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{m.meta.covered && <Badge tone={m.meta.covered === "yes" ? "ok" : m.meta.covered === "no" ? "bad" : "warn"}>{m.meta.covered === "no" ? "Not covered" : m.meta.covered === "yes" ? "Covered" : "Partly covered"}</Badge>}</div>{m.meta.label && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{m.meta.label}</p>}<SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
@@ -108,8 +108,8 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
       </ol>
       {files.length > 0 && <div className="mt-4 grid gap-2">{files.map((f) => <WhatIRead key={f.id} u={f} onRemove={() => setFiles((x) => x.filter((y) => y.id !== f.id))} />)}</div>}
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
-      <form onSubmit={submit} className="mt-4 flex items-end gap-2 rounded-[12px] p-2 ring-1 ring-border">
-        <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-[8px] hover:bg-[var(--color-bg-secondary)]" title="Attach a file or screenshot">
+      <form onSubmit={submit} className="mt-5 flex items-end gap-2 rounded-[16px] p-2.5 ring-1 ring-border/80 bg-[var(--color-bg-secondary)]/40">
+        <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-[10px] hover:bg-[var(--color-bg-secondary)]" title="Attach a file or screenshot">
           <Paperclip size={16} aria-hidden /><span className="sr-only">Attach</span>
           <input type="file" multiple className="sr-only" accept=".txt,.md,.csv,.json,.pdf,.docx,.srt,.vtt,.html,.png,.jpg,.jpeg,.webp" onChange={(e) => attach(e.target.files)} />
         </label>
@@ -125,7 +125,7 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
 
 function WhatIRead({ u, onRemove }: { u: Upload; onRemove: () => void }) {
   return (
-    <div className="rounded-[10px] px-3 py-2 text-[12px] ring-1 ring-border">
+    <div className="rounded-[12px] px-3 py-2 text-[12px] ring-1 ring-border">
       <div className="flex items-center justify-between gap-2"><span className="font-medium">{u.name}</span><span className="flex items-center gap-2"><Badge tone={u.status === "ok" ? "ok" : "warn"}>{u.status === "ok" ? `${u.words} words read` : u.status === "no_text" ? "No text found" : "Not supported"}</Badge><button className="underline underline-offset-2" onClick={onRemove}>Remove</button></span></div>
       {u.what_i_read && <><p className="mt-1 text-muted-foreground">What I read{u.method === "ocr_local" ? " (local OCR)" : ""}: {u.what_i_read.first_lines.slice(0, 3).join(" · ").slice(0, 220) || "nothing"}</p>{u.what_i_read.note && <p className="text-muted-foreground">{u.what_i_read.note}</p>}</>}
     </div>
@@ -151,12 +151,12 @@ function VoiceCall({ onEnded }: { onEnded: (thread: number) => void }) {
         <p className="text-[12px] text-muted-foreground">In this build there is no audio: type what you would say. The speech-to-text and voice come from a provider once one is connected.</p>
       </div>}
       {sid && !recap && <>
-        <ol className="grid gap-3">{turns.map((t, i) => <li key={i} className={cn("max-w-[70ch] text-[13.5px]", t.who === "caller" && "justify-self-end rounded-[12px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border")}>{t.text}{t.label && <span className="mt-1 block text-[11.5px] text-muted-foreground">{t.label}</span>}{t.citations && <SourceList className="mt-1" items={t.citations} compact max={3} />}</li>)}</ol>
+        <ol className="grid gap-3">{turns.map((t, i) => <li key={i} className={cn("max-w-[70ch] text-[13.5px]", t.who === "caller" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border")}>{t.text}{t.label && <span className="mt-1 block text-[11.5px] text-muted-foreground">{t.label}</span>}{t.citations && <SourceList className="mt-1" items={t.citations} compact max={3} />}</li>)}</ol>
         {busy && <p className="mt-3 text-[13px] text-muted-foreground">{busy}</p>}
         <form onSubmit={talk} className="mt-4 flex gap-2"><Input value={say} onChange={(e) => setSay(e.target.value)} placeholder="Say something" aria-label="Say something" /><Button type="submit" size="sm" disabled={!!busy}>Say</Button><Button type="button" size="sm" variant="danger" onClick={end}>End call</Button></form>
         {quota && <p className="mt-2 text-[11.5px] text-muted-foreground">Minutes this month: {quota.used_min} of {quota.quota_min}</p>}
       </>}
-      {recap && <div className="grid gap-3"><Field label="Recap (queued for approval, not sent)"><pre className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] whitespace-pre-wrap">{recap.recap}</pre></Field><div><Button size="sm" variant="primary" onClick={() => onEnded(recap.thread_id)}>Open the saved chat</Button></div></div>}
+      {recap && <div className="grid gap-3"><Field label="Recap (queued for approval, not sent)"><pre className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] whitespace-pre-wrap">{recap.recap}</pre></Field><div><Button size="sm" variant="primary" onClick={() => onEnded(recap.thread_id)}>Open the saved chat</Button></div></div>}
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
     </Card>
   );

@@ -73,7 +73,7 @@ export function SkoolOnboarding({ canQueue }: { canQueue: boolean }) {
             : <p className="text-[13px] text-muted-foreground">No new members logged yet.</p>}</div>
         <div><p className="mb-1.5 text-[12px] font-medium text-muted-foreground">First week, for every new member</p>
           <ol className="grid list-decimal gap-1 pl-4 text-[13px]">{d.plan.map((p) => <li key={p}>{p}</li>)}</ol>
-          <p className="mt-2 rounded-[8px] bg-[var(--color-bg-secondary)] p-2.5 text-[12.5px] leading-[1.55]">{d.welcome_draft}</p></div>
+          <p className="mt-2 rounded-[10px] bg-[var(--color-bg-secondary)] p-2.5 text-[12.5px] leading-[1.55]">{d.welcome_draft}</p></div>
       </div>
       {msg && <p role="status" className="mt-3 text-[12.5px] text-ok">{msg}</p>}
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}

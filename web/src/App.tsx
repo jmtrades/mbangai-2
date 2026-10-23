@@ -95,26 +95,26 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.15fr)_minmax(460px,1fr)]">
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(480px,1fr)]">
       <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
         <Loop name="hero-light" poster="hero-light" className="absolute inset-0 [&_img]:object-[85%_center] object-[85%_center]" />
-        <div className="absolute bottom-10 left-10 max-w-[30ch] rounded-[12px] bg-[color-mix(in_oklab,var(--background)_92%,transparent)] px-6 py-5 ring-1 ring-border">
-          <p className="font-display text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] text-foreground text-balance">Run the whole programme from one quiet screen.</p>
+        <div className="absolute bottom-12 left-12 max-w-[28ch] rounded-[18px] bg-[color-mix(in_oklab,var(--background)_94%,transparent)] px-7 py-6 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
+          <p className="font-display text-[32px] leading-[1.12] font-semibold tracking-[-0.03em] text-foreground text-balance">Run the whole programme from one quiet screen.</p>
         </div>
       </div>
       <div className="relative h-[30vh] overflow-hidden bg-[var(--color-bg-secondary)] lg:hidden" aria-hidden><Loop name="hero-tall" poster="hero-tall" className="absolute inset-0" /></div>
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
-        <div className="w-full max-w-[420px]">
-          <p className="flex items-center gap-2.5 text-[13px] font-semibold tracking-[-0.01em]"><CoachMark size={28} />Operator</p>
-          <h1 className="mt-8 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.02em]">Sign in</h1>
-          <p className="mt-2 text-[13.5px] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
+      <div className="flex flex-col justify-center px-8 py-12 sm:px-14 lg:px-20">
+        <div className="w-full max-w-[400px]">
+          <p className="flex items-center gap-2.5 text-[14px] font-semibold tracking-[-0.02em]"><CoachMark size={26} />Operator</p>
+          <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">Sign in</h1>
+          <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
           <OwnerSignIn onDone={onDone} />
-          <ul className="mt-8 grid gap-3.5 border-t border-border pt-6">
+          <ul className="mt-10 grid gap-4 border-t border-border pt-8">
             {VALUE.map(([t, b]) => (
               <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
             ))}
           </ul>
-          <div className="mt-7 rounded-[12px] bg-card p-4 ring-1 ring-border">
+          <div className="mt-8 rounded-[16px] bg-card p-5 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
             <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
               <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
             </button>
@@ -136,9 +136,9 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
   const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
   return (
     <form onSubmit={go} className="mt-6 grid gap-2.5">
-      <input aria-label="Username" autoComplete="username" className="h-10 rounded-[9px] bg-card px-3 text-[13.5px] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
-      <input aria-label="Password" type="password" autoComplete="current-password" className="h-10 rounded-[9px] bg-card px-3 text-[13.5px] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
-      <Button type="submit" variant="primary" className="h-10">Sign in</Button>
+      <input aria-label="Username" autoComplete="username" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
+      <input aria-label="Password" type="password" autoComplete="current-password" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      <Button type="submit" variant="primary" className="h-11 text-[15px]">Sign in</Button>
       {err !== undefined && <ErrorBox error={err} />}
     </form>
   );
@@ -170,14 +170,14 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   useTheme();
   React.useEffect(() => { document.title = cur ? `${cur.label} · Operator` : "Operator"; window.scrollTo({ top: 0 }); }, [cur]);
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <Sidebar items={allowed} cur={cur?.key}
-        brand={<div className="flex items-center gap-2.5"><CoachMark size={30} /><div><p className="text-[14px] font-semibold tracking-[-0.01em]">Operator</p><p className="text-[11.5px] text-muted-foreground">Coaching operations</p></div></div>}
+        brand={<div className="flex items-center gap-3"><CoachMark size={28} /><div><p className="text-[15px] font-semibold tracking-[-0.02em]">Operator</p><p className="text-[12px] text-muted-foreground">Coaching operations</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
-        <main className="mx-auto w-full max-w-[1240px] px-5 py-7 lg:px-8 lg:py-9">
-          {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-3"><div className="h-8 w-1/3 animate-pulse rounded-[8px] bg-muted" /><div className="h-48 animate-pulse rounded-[14px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+        <main className="mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-10 lg:py-12">
+          {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
         </main>
       </div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />

@@ -58,7 +58,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
         actions={<Button size="sm" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>{editing ? "Hide numbers" : "Enter your numbers"}</Button>} />
 
       {input?.demo && (
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[10px] bg-card px-4 py-2.5 text-[13px] ring-1 ring-border">
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[12px] bg-card px-4 py-2.5 text-[13px] ring-1 ring-border">
           <Demo /> <span className="text-muted-foreground">Fictional numbers, not a real student or client. Enter your own to replace them.</span>
         </div>
       )}
@@ -101,7 +101,7 @@ function BottleneckCard({ r }: { r: Result }) {
       <Meter className="mt-4" rate={b.rate_pct ?? 0} bench={b.benchmark} status={b.status} big />
       <p className="mt-3 text-[13px] text-muted-foreground">{cap(neutral(b.benchmark.context))}.</p>
       {b.if_fixed && (
-        <p className="mt-3 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[13px] ring-1 ring-border">
+        <p className="mt-3 rounded-[12px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[13px] ring-1 ring-border">
           At the minimum this is about <span className="font-semibold tabular-nums">{b.if_fixed.extra_closes_at_benchmark_min}</span> more close{b.if_fixed.extra_closes_at_benchmark_min === 1 ? "" : "s"} on the same volume
           <span className="text-muted-foreground"> ({neutral(b.if_fixed.assumes)})</span>.
         </p>
@@ -123,7 +123,7 @@ function FixCard({ r }: { r: Result }) {
       <p className="text-[14px] leading-[1.65]">{neutral(p.rules_only_fix)}</p>
       <Cites list={p.fix_cite} className="mt-4" />
       {evidence.length > 0 && (
-        <details className="group mt-4 rounded-[10px] ring-1 ring-border">
+        <details className="group mt-4 rounded-[12px] ring-1 ring-border">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
             <span>Related lessons ({evidence.length})</span><span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-90">›</span>
           </summary>
@@ -197,7 +197,7 @@ function AdsCard({ ads }: { ads: Record<string, AdCost> }) {
       <CardHeader title="Ad costs" subtitle="Your material sets no fixed cost targets: compare each with your own history" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries(ads).map(([k, a]) => (
-          <div key={k} className="rounded-[10px] p-3.5 ring-1 ring-border">
+          <div key={k} className="rounded-[12px] p-3.5 ring-1 ring-border">
             <p className="text-[12px] text-muted-foreground">{neutral(a.label)}</p>
             <p className="mt-1 text-[20px] font-semibold tabular-nums tracking-[-0.015em]">{k.includes("ratio") ? `${a.value}×` : money(a.value)}</p>
             <p className="mt-1 text-[12px] text-muted-foreground">
@@ -274,7 +274,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-6">
               {g === "outbound" && (
                 <label className="grid gap-1 text-[12px] text-muted-foreground">Channel
-                  <select value={vals["outbound.channel"]} onChange={(e) => set("outbound.channel", e.target.value)} className="h-8 rounded-[8px] bg-card px-2 text-[13px] text-foreground ring-1 ring-border">
+                  <select value={vals["outbound.channel"]} onChange={(e) => set("outbound.channel", e.target.value)} className="h-8 rounded-[10px] bg-card px-2 text-[13px] text-foreground ring-1 ring-border">
                     <option value="cold">Cold</option><option value="warm">Warm intro</option>
                   </select>
                 </label>
@@ -282,7 +282,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
               {FIELDS[g].map((k) => (
                 <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{label(k)}
                   <input inputMode="decimal" value={vals[`${g}.${k}`]} onChange={(e) => set(`${g}.${k}`, e.target.value)}
-                    className="h-8 min-w-0 rounded-[8px] bg-card px-2 text-[13px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                    className="h-8 min-w-0 rounded-[10px] bg-card px-2 text-[13px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 </label>
               ))}
             </div>

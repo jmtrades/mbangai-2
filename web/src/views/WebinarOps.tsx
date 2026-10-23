@@ -40,7 +40,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
           <div className="grid grid-cols-2 gap-2.5">
             {FIELDS.map(([k, l]) => (
               <label key={k} className={k === "title" ? "col-span-2 grid gap-1 text-[12px] font-medium text-muted-foreground" : "grid gap-1 text-[12px] font-medium text-muted-foreground"}>{l}
-                <input value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input value={String(f[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
             ))}
           </div>

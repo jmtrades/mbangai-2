@@ -31,35 +31,35 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   ];
   return (
     <div>
-      <div className="mb-7 border-b border-border pb-5">
-        <p className="mb-1.5 flex items-center gap-2 text-[11.5px] font-medium tracking-[0.06em] text-primary uppercase">Your week <Demo /></p>
-        <h1 className="font-display text-[30px] leading-[1.15] font-semibold tracking-[-0.02em]">{first ? `Good to see you, ${first}.` : "Your week"}</h1>
-        {mine.data && <p className="mt-2 text-[13.5px] text-muted-foreground">{mine.data.student.niche} · goal: {mine.data.student.goal}</p>}
+      <div className="mb-10">
+        <p className="mb-2 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">Your week <Demo /></p>
+        <h1 className="font-display text-[36px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[42px]">{first ? `Good to see you, ${first}.` : "Your week"}</h1>
+        {mine.data && <p className="mt-3 max-w-[48ch] text-[15px] text-muted-foreground">{mine.data.student.niche} · goal: {mine.data.student.goal}</p>}
       </div>
       {mine.error ? <ErrorBox error={mine.error} /> : !mine.data ? <Skeleton className="h-40" /> : <>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Card>
             <CardHeader title="Work on this next" subtitle="One stage at a time, from your last check-in." actions={<Badge tone={mine.data.risk.level === "high" ? "bad" : mine.data.risk.level === "medium" ? "warn" : "ok"}>{mine.data.risk.level === "low" ? "On track" : `${mine.data.risk.level} risk`}</Badge>} />
-            <p className="font-display text-[22px] font-semibold tracking-[-0.01em]">{f.stage}</p>
-            <p className="mt-1 max-w-[60ch] text-[13.5px] leading-[1.55] text-muted-foreground">{f.tip}</p>
+            <p className="font-display text-[26px] font-semibold tracking-[-0.025em]">{f.stage}</p>
+            <p className="mt-2 max-w-[52ch] text-[15px] leading-[1.5] text-muted-foreground">{f.tip}</p>
             <Button variant="primary" size="sm" className="mt-4" onClick={() => go(f.go)}>Start<ArrowRight size={13} /></Button>
           </Card>
           <Card>
             <CardHeader title="Last check-in" subtitle={last ? `Week of ${new Date(last.week).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "None yet"} />
             {last ? <dl className="grid grid-cols-4 gap-3">{([["Outreach", last.outreach], ["Booked", last.calls_booked], ["Showed", last.calls_shown], ["Clients", last.clients]] as const).map(([l, v]) => (
-              <div key={l}><dd className="font-display text-[24px] leading-none font-semibold tabular-nums">{v}</dd><dt className="mt-1 text-[11.5px] text-muted-foreground">{l}</dt></div>))}</dl>
+              <div key={l}><dd className="font-display text-[28px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{v}</dd><dt className="mt-1.5 text-[12px] text-muted-foreground">{l}</dt></div>))}</dl>
               : <p className="text-[13px] text-muted-foreground">Send your first check-in to see your numbers here.</p>}
             {mine.data.checkins.length > 1 && <Spark data={mine.data.checkins.slice().reverse().map((c) => c.outreach)} />}
           </Card>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-5 grid gap-3 md:grid-cols-3">
           {actions.filter((a) => me.features.includes(a.k === "reviewer" ? "review" : a.k)).map(({ k, I, t, b }) => (
-            <button key={k} onClick={() => go(k)} className="group flex items-start gap-3 rounded-[14px] bg-card p-4 text-left shadow-[var(--shadow-card)] ring-1 ring-border transition-colors hover:bg-[var(--color-bg-secondary)]">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary-soft text-primary"><I size={16} aria-hidden /></span>
+            <button key={k} onClick={() => go(k)} className="group flex items-start gap-3.5 rounded-[16px] bg-card p-5 text-left shadow-[var(--shadow-card)] ring-1 ring-border/80 transition-colors hover:bg-[var(--color-bg-secondary)]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-bg-secondary)] text-foreground ring-1 ring-border"><I size={16} aria-hidden /></span>
               <span className="min-w-0"><span className="flex items-center gap-1 text-[13.5px] font-medium">{t}<ArrowRight size={13} className="opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></span><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-muted-foreground">{b}</span></span>
             </button>))}
         </div>
-        <Card className="mt-4">
+        <Card className="mt-5">
           <CardHeader title="Your recent questions" subtitle="Only you and your coach see these." actions={<Button size="sm" onClick={() => go("chat")}><MessagesSquare size={13} />Open chat</Button>} />
           {runs.data?.length ? <ul className="divide-y divide-border">{runs.data.filter((r, i, a) => a.findIndex((x) => x.title === r.title) === i).slice(0, 5).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-[13px]"><span className="truncate">{r.title.replace(/^Coach:\s*/, "")}</span><span className="shrink-0 text-[12px] text-muted-foreground">{new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></li>)}</ul>
             : <p className="text-[13px] text-muted-foreground">No questions yet.</p>}

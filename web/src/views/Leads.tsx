@@ -42,14 +42,14 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
       {page.error !== undefined ? <ErrorBox error={page.error} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[9px] bg-card p-0.5 ring-1 ring-border">
+            <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[10px] bg-card p-0.5 ring-1 ring-border">
               {[["all", "All"], ["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["unscored", "New"]].map(([k, l]) => (
                 <button key={k} role="radio" aria-checked={tier === k} onClick={() => setTier(k)}
-                  className={cn("h-7 rounded-[7px] px-2.5 text-[12.5px]", tier === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>))}
+                  className={cn("h-7 rounded-[8px] px-2.5 text-[12.5px]", tier === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>))}
             </div>
             <span className="text-[12px] text-muted-foreground">{n(total)} lead{total === 1 ? "" : "s"}{tier !== "all" ? ` · tier filter applies to this page` : ""}</span>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business or message" aria-label="Search leads"
-              className="ml-auto h-8 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)] sm:w-64" />
+              className="ml-auto h-8 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)] sm:w-64" />
           </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="overflow-hidden p-0">
@@ -113,7 +113,7 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
           <p className="mb-2 text-[12px] font-medium">Drafts for this lead</p>
           {drafts.length ? (
             <ul className="grid gap-1.5">{drafts.map((d) => (
-              <li key={d.id}><button onClick={() => go(`queue?item=${d.id}`)} className="flex w-full items-center justify-between gap-2 rounded-[8px] px-2 py-1.5 text-left text-[13px] ring-1 ring-border hover:bg-muted">
+              <li key={d.id}><button onClick={() => go(`queue?item=${d.id}`)} className="flex w-full items-center justify-between gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px] ring-1 ring-border hover:bg-muted">
                 <span className="truncate">{d.kind.charAt(0).toUpperCase() + d.kind.slice(1)} · {scrub(d.subject)}</span>
                 <Badge tone={d.status === "blocked_guardrail" ? "bad" : d.status === "approved" ? "ok" : "warn"}>{d.status === "blocked_guardrail" ? "Held" : d.status === "approved" ? "Approved" : "Waiting"}</Badge></button></li>))}</ul>
           ) : <p className="text-[12.5px] text-muted-foreground">No drafts waiting for this lead.</p>}

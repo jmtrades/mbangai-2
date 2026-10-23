@@ -36,8 +36,8 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
       {cat.error ? <ErrorBox error={cat.error} /> : !cat.data ? <Skeleton className="h-64" /> : <>
         {nxt.data && <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 p-4">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-primary ring-1 ring-border"><Target size={16} aria-hidden /></span>
-            <div className="min-w-0"><p className="text-[11.5px] font-semibold tracking-[0.05em] text-primary uppercase">Next best action</p>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-bg-secondary)] text-foreground ring-1 ring-border"><Target size={16} aria-hidden /></span>
+            <div className="min-w-0"><p className="text-[12px] font-medium text-muted-foreground">Next best action</p>
               <p className="mt-0.5 text-[13.5px] font-medium">{nxt.data.stage ? <>Bottleneck: {nxt.data.stage}{nxt.data.rate_pct != null ? ` (${nxt.data.rate_pct}%)` : ""}</> : "Not enough data yet"}</p>
               <p className="text-[12.5px] text-muted-foreground">{nxt.data.why} <span className="opacity-80">From {nxt.data.source}.</span></p></div>
           </div>
@@ -47,16 +47,16 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
           </div>
         </Card>}
         {kit && <Card className="mb-4 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[13px] font-medium">Launch kit: {kit.note}</p><Button size="sm" variant="primary" onClick={() => go("queue")}>Review in the queue<ArrowRight size={13} /></Button></div>
-          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{kit.runs.map((r) => <li key={r.id} className="rounded-[9px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border"><p className="text-[12.5px] font-medium">{cat.data!.domains.find((x) => x.id === r.domain)?.label}</p><p className="text-[11.5px] text-muted-foreground tabular-nums">{r.passed}/{r.assets} pass review</p></li>)}</ul></Card>}
-        <div role="tablist" aria-label="Line of work" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{kit.runs.map((r) => <li key={r.id} className="rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border"><p className="text-[12.5px] font-medium">{cat.data!.domains.find((x) => x.id === r.domain)?.label}</p><p className="text-[11.5px] text-muted-foreground tabular-nums">{r.passed}/{r.assets} pass review</p></li>)}</ul></Card>}
+        <div role="tablist" aria-label="Line of work" className="mb-8 flex flex-wrap gap-2">
           {cat.data.domains.map((x) => { const I = ICON[x.id] ?? MonitorPlay; const on = x.id === d; return (
             <button key={x.id} role="tab" aria-selected={on} onClick={() => setD(x.id)}
-              className={cn("flex flex-col items-start gap-2 rounded-[12px] p-3 text-left ring-1 transition-colors", on ? "bg-primary-soft ring-[color-mix(in_oklab,var(--primary)_40%,var(--border))]" : "bg-card ring-border hover:bg-[var(--color-bg-secondary)]")}>
-              <I size={16} strokeWidth={1.75} className={on ? "text-primary" : "text-muted-foreground"} aria-hidden />
+              className={cn("flex min-w-[7.5rem] flex-col items-start gap-2 rounded-[14px] px-3.5 py-3 text-left ring-1 transition-colors", on ? "bg-[var(--color-bg-secondary)] ring-border" : "bg-card ring-border/80 hover:bg-[var(--color-bg-secondary)]")}>
+              <I size={16} strokeWidth={1.7} className={on ? "text-foreground" : "text-muted-foreground"} aria-hidden />
               <span className="text-[13px] font-medium">{x.label}</span><span className="text-[11px] text-muted-foreground">{x.lane}</span>
             </button>); })}
         </div>
-        {dom && <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {dom && <div className="grid gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]">
           <Card>
             <CardHeader title={`${dom.label} brief`} subtitle={dom.what} actions={<Demo title="The pitch demo pre-fills a fictional brief" />} />
             <div className="grid gap-3">
@@ -66,7 +66,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
                     : <Input value={brief[f.id] ?? ""} placeholder={cat.data!.defaults[f.id] || f.placeholder} onChange={(e) => setBrief({ ...brief, [f.id]: e.target.value })} />}
                 </Field>))}
             </div>
-            <div className="mt-4 rounded-[10px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
+            <div className="mt-4 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
               <p className="text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">Rules this follows</p>
               <ul className="mt-1.5 grid gap-1">{dom.rules.map((r) => <li key={r} className="flex gap-2 text-[12.5px] leading-[1.45]"><Check size={13} className="mt-0.5 shrink-0 text-ok" aria-hidden />{r}</li>)}</ul>
             </div>
@@ -105,7 +105,7 @@ function AssetCard({ a }: { a: Asset }) {
     <Card>
       <CardHeader title={a.title} subtitle={`${a.kind} · ${a.prospect ? "prospect-facing: no price" : a.client_asset ? "client asset" : "internal"}${a.recipient && a.recipient !== "-" ? ` · for ${a.recipient}` : ""}`}
         actions={<><Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
-      <pre className="max-h-[320px] overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{a.body}</pre>
+      <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{a.body}</pre>
       {(a.review.failing.length > 0 || a.review.flags.length > 0) && <ul className="mt-3 grid gap-1.5">
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}
         {a.review.failing.map((f, i) => <li key={`r${i}`} className={cn("text-[12.5px]", f.blocking ? "text-bad" : "text-warn")}>{f.label}{f.fix ? ` · ${f.fix}` : ""}</li>)}

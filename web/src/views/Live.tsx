@@ -24,7 +24,7 @@ export default function Live(_: { me: Me; go: (k: string) => void }) {
   return (
     <div>
       <PageHeader title="Live (owner)" subtitle={<>Real data from the box: the lead tracker, the send log, the dossiers and the Skool log. It names real people, so it is owner only and never appears in the pitch, screenshots, student views or MCP tools. Read-only: nothing here queues or sends. <LiveBadge className="ml-1 align-middle" /></>} />
-      {s.data?.paused && <div className="mb-4 rounded-[10px] px-3 py-2 text-[12.5px] ring-1 ring-[var(--warn)]">DM pause is on. Nothing should be sent until it is cleared.</div>}
+      {s.data?.paused && <div className="mb-4 rounded-[12px] px-3 py-2 text-[12.5px] ring-1 ring-[var(--warn)]">DM pause is on. Nothing should be sent until it is cleared.</div>}
       <Tabs className="mb-4" value={tab} onChange={setTab} items={[["overview", "Overview"], ["prospects", "Prospects"], ["diagnostic", "Diagnostic"], ["rescue", "Lead rescue"], ["audit", "Send audit"], ["logins", "Logins needed"]]} />
       {s.error !== undefined && <ErrorBox error={s.error} />}
       {tab === "overview" && (s.loading ? <Skeleton className="h-40" /> : s.data && <Overview d={s.data} />)}
@@ -71,7 +71,7 @@ function Diagnostic() {
   if (!r.data) return <Skeleton className="h-60" />;
   return (
     <Card><CardHeader title="Bottleneck diagnostic on the real funnel" subtitle={r.data.bottleneck ? `Bottleneck: ${r.data.bottleneck.label}` : "No benchmarked stage has enough volume to call a bottleneck yet (house minimum: 20 events)."} />
-      <ul className="grid gap-2">{r.data.stages.map((s) => <li key={s.key} className="rounded-[10px] px-3 py-2.5 ring-1 ring-border text-[12.5px]">
+      <ul className="grid gap-2">{r.data.stages.map((s) => <li key={s.key} className="rounded-[12px] px-3 py-2.5 ring-1 ring-border text-[12.5px]">
         <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{s.label}</span><span className="tabular-nums">{s.numerator} / {s.denominator}{s.rate_pct != null && ` · ${s.rate_pct}%`} <Badge tone={s.status === "below" ? "bad" : s.status === "good" ? "ok" : "neutral"}>{lab(s.status)}</Badge></span></div>
         {typeof s.benchmark === "string" ? <p className="mt-1 text-muted-foreground">{s.benchmark}{s.note ? `. ${s.note}` : ""}</p> :
           <div className="mt-1 text-muted-foreground"><p>Benchmark: at least {s.benchmark.min_pct}%{s.benchmark.good_pct ? `, good ${s.benchmark.good_pct}%` : ""} ({s.benchmark.context})</p>
@@ -87,7 +87,7 @@ function RescueTab() {
   return (
     <Card><CardHeader title="Lead rescue on real prospects" subtitle={`${r.data.headline} ${r.data.note ?? ""}`} />
       {r.data.leads.length === 0 ? <Empty title="Nobody to rescue" /> :
-        <ul className="grid gap-2">{r.data.leads.map((l) => <li key={l.id} className="rounded-[10px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><div className="flex justify-between gap-2"><span className="font-medium">{l.lead}</span><span className="text-muted-foreground">{l.why} · {l.touches} touch{l.touches === 1 ? "" : "es"}</span></div><p className="mt-1 text-muted-foreground">Draft (not queued): {l.text}</p></li>)}</ul>}</Card>
+        <ul className="grid gap-2">{r.data.leads.map((l) => <li key={l.id} className="rounded-[12px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><div className="flex justify-between gap-2"><span className="font-medium">{l.lead}</span><span className="text-muted-foreground">{l.why} · {l.touches} touch{l.touches === 1 ? "" : "es"}</span></div><p className="mt-1 text-muted-foreground">Draft (not queued): {l.text}</p></li>)}</ul>}</Card>
   );
 }
 
@@ -109,6 +109,6 @@ function AuditTab() {
 function Logins({ items }: { items: Login[] }) {
   return (
     <Card><CardHeader title="Logins needed to go live" subtitle="Each line is the one login the owner would use to create the key. Nothing is connected from here." />
-      <ul className="grid gap-2">{items.map((x) => <li key={x.feature} className="rounded-[10px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><p className="font-medium">{x.feature}</p><p className="mt-0.5 text-muted-foreground">{x.needs}</p><p className="mt-0.5">Login: {x.login}</p></li>)}</ul></Card>
+      <ul className="grid gap-2">{items.map((x) => <li key={x.feature} className="rounded-[12px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><p className="font-medium">{x.feature}</p><p className="mt-0.5 text-muted-foreground">{x.needs}</p><p className="mt-0.5">Login: {x.login}</p></li>)}</ul></Card>
   );
 }

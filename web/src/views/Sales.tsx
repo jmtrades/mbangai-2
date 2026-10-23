@@ -47,7 +47,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
         <Card className="self-start p-0">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, business or message" aria-label="Search leads"
-              className="h-8 w-full max-w-[260px] rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              className="h-8 w-full max-w-[260px] rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} leads</span>
           </div>
           {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4"><Empty title="No leads match" /></div> : (

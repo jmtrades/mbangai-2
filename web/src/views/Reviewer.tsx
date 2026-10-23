@@ -28,13 +28,13 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
           <label className="text-[12px] font-medium text-muted-foreground" htmlFor="rk">What is it?</label>
-          <select id="rk" value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 mb-3 h-9 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border">
+          <select id="rk" value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 mb-3 h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
             <option value="auto">Auto-detect</option>
             {Object.entries(cfg.data?.rubrics ?? {}).map(([k, v]) => <option key={k} value={k}>{neutral(v)}</option>)}
           </select>
           <label className="text-[12px] font-medium text-muted-foreground" htmlFor="rt">The work</label>
           <textarea id="rt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste ad copy, a VSL script, a funnel page, a DM script or a call transcript"
-            className="mt-1 min-h-[180px] w-full rounded-[10px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            className="mt-1 min-h-[180px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <RunButton label="Review" busyLabel="Reviewing…" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
             {pitch && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad</button>}
@@ -74,7 +74,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
         <Card>
           <CardHeader title="Top fixes" subtitle="Do these first" />
           <ol className="grid list-decimal gap-1.5 pl-5 text-[13.5px] leading-[1.55] marker:text-muted-foreground">{o.top_fixes.map((f, i) => <li key={i}><Inline text={neutral(f)} /></li>)}</ol>
-          {o.rewrite ? <Section title="Suggested opening, rewritten" className="mt-4"><div className="rounded-[10px] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-[13px] leading-[1.6] ring-1 ring-border">{neutral(o.rewrite)}</div></Section> : null}
+          {o.rewrite ? <Section title="Suggested opening, rewritten" className="mt-4"><div className="rounded-[12px] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-[13px] leading-[1.6] ring-1 ring-border">{neutral(o.rewrite)}</div></Section> : null}
         </Card>
       ) : null}
       <Card>

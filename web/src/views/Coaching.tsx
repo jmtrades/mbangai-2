@@ -46,14 +46,14 @@ export default function Coaching(_: { me: Me; go: (k: string) => void }) {
         <Card className="xl:sticky xl:top-6">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">
             <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">What is it?
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
+              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
                 <option value="auto">Work it out for me</option>
                 {Object.entries(demo?.kinds ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
             <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">Your draft
               <textarea value={text} onChange={(e) => { setText(e.target.value); setIsDemo(false); }} rows={9} placeholder="Paste it here"
-                className="w-full resize-y rounded-[10px] bg-card px-3 py-2.5 text-[13.5px] font-normal leading-[1.6] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                className="w-full resize-y rounded-[12px] bg-card px-3 py-2.5 text-[13.5px] font-normal leading-[1.6] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
             </label>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" size="sm" disabled={busy || text.trim().length < 10}>{busy ? "Checking…" : "Get fixes"}</Button>

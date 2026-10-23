@@ -74,7 +74,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
               const c = items.filter(p).length;
               return (
                 <button key={k} role="tab" aria-selected={filter === k} onClick={() => choose(k)}
-                  className={cn("inline-flex h-8 items-center gap-2 rounded-[8px] px-3 text-[13px] ring-1 transition-colors", filter === k ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted")}>
+                  className={cn("inline-flex h-8 items-center gap-2 rounded-[10px] px-3 text-[13px] ring-1 transition-colors", filter === k ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-muted")}>
                   {label}<span className={cn("tabular-nums text-[12px]", filter === k ? "opacity-70" : "text-muted-foreground")}>{loading ? "–" : n(c)}</span>
                 </button>
               );
@@ -168,7 +168,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
 
       <div className="grid gap-4 px-5 py-4">
         {blocked && g?.flags?.length ? (
-          <div role="alert" className="rounded-[10px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] p-3.5">
+          <div role="alert" className="rounded-[12px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_5%,transparent)] p-3.5">
             <p className="text-[13px] font-semibold text-bad">Held by the copy rules</p>
             <p className="mt-0.5 text-[12.5px] text-muted-foreground">This draft can't be approved as written. Edit the wording below; the rules check it again when you approve.</p>
             <ul className="mt-2.5 grid gap-1.5">
@@ -177,14 +177,14 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </div>
         ) : null}
         {!blocked && g?.review?.length ? (
-          <div className="rounded-[10px] border border-[color-mix(in_oklab,var(--warn)_30%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] p-3.5">
+          <div className="rounded-[12px] border border-[color-mix(in_oklab,var(--warn)_30%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] p-3.5">
             <p className="text-[13px] font-semibold">Check before approving</p>
             <p className="mt-0.5 text-[12.5px] text-muted-foreground">A deadline or limited capacity with no stated reason. Approve only if it's real; better, add why it exists.</p>
             <ul className="mt-2 grid gap-1">{g.review.map((f, k) => <li key={k} className="text-[13px]"><Context body={item.body ?? ""} match={f.match ?? ""} /></li>)}</ul>
           </div>
         ) : null}
         {isChange(item) && (
-          <p className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] text-muted-foreground ring-1 ring-border">
+          <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] text-muted-foreground ring-1 ring-border">
             This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}
           </p>
         )}
@@ -196,7 +196,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </span>
           <textarea value={scrub(body)} onChange={(e) => setBody(e.target.value)} readOnly={!open || isChange(item)} spellCheck
             rows={Math.min(18, Math.max(5, Math.ceil((body.length || 1) / 80) + (body.match(/\n/g)?.length ?? 0)))}
-            className={cn("w-full resize-y rounded-[10px] bg-card px-3 py-2.5 text-[13.5px] leading-[1.6] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]", (!open || isChange(item)) && "bg-[var(--color-bg-secondary)] text-foreground/90")} />
+            className={cn("w-full resize-y rounded-[12px] bg-card px-3 py-2.5 text-[13.5px] leading-[1.6] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]", (!open || isChange(item)) && "bg-[var(--color-bg-secondary)] text-foreground/90")} />
         </label>
 
         {(item.meta.critique || item.meta.ai_slot) && (
@@ -208,7 +208,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         )}
 
         {item.meta.citations?.length ? (
-          <details className="group rounded-[10px] ring-1 ring-border">
+          <details className="group rounded-[12px] ring-1 ring-border">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
               <span>Based on {item.meta.citations.length} passage{item.meta.citations.length === 1 ? "" : "s"} from your material</span>
               <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>›</span>
@@ -226,13 +226,13 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
 
         {item.note ? <p className="text-[12.5px] text-muted-foreground">Note: {item.note}</p> : null}
         {err !== undefined && <ErrorBox error={err} />}
-        {result && <p role="status" className={cn("rounded-[10px] px-3 py-2 text-[13px] ring-1", result.tone === "ok" ? "text-ok ring-[color-mix(in_oklab,var(--ok)_30%,var(--border))]" : result.tone === "bad" ? "text-bad ring-[color-mix(in_oklab,var(--bad)_30%,var(--border))]" : "text-muted-foreground ring-border")}>{result.text}</p>}
+        {result && <p role="status" className={cn("rounded-[12px] px-3 py-2 text-[13px] ring-1", result.tone === "ok" ? "text-ok ring-[color-mix(in_oklab,var(--ok)_30%,var(--border))]" : result.tone === "bad" ? "text-bad ring-[color-mix(in_oklab,var(--bad)_30%,var(--border))]" : "text-muted-foreground ring-border")}>{result.text}</p>}
       </div>
 
       {open && !ownerOnly && (
         <footer className="flex flex-wrap items-center gap-2 border-t border-border bg-[var(--color-bg-secondary)] px-5 py-3 rounded-b-[14px]">
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" aria-label="Decision note"
-            className="h-8 min-w-0 flex-1 basis-48 rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+            className="h-8 min-w-0 flex-1 basis-48 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide("rejected")}>Reject</Button>
           <Button size="sm" variant="primary" disabled={busy || (blocked && !edited)} title={blocked && !edited ? "Edit the flagged wording first" : undefined} onClick={() => decide("approved")}>
             {isChange(item) ? "Approve change" : edited ? "Approve with edits" : "Approve"}

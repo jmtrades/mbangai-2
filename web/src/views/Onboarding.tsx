@@ -30,7 +30,7 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
           <form className="grid gap-2.5" onSubmit={(e) => { e.preventDefault(); start({ ...form, demo: /DEMO/.test(form.name ?? "") }); }}>
             {FIELDS.map(([k, l]) => (
               <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}
-                <input value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
             ))}
             <div className="mt-1 flex items-center gap-2"><RunButton label="Build the plan" busyLabel="Building…" busy={busy} disabled={!(form.name ?? "").trim()} onClick={() => start({ ...form, demo: /DEMO/.test(form.name ?? "") })} /><Demo /></div>

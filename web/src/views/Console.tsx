@@ -34,7 +34,7 @@ function KB() {
       <Card>
         <CardHeader title="Sources" subtitle="Each folder shows whose method it is, its licence, how much is live, and its priority in answers. The owner's own material always ranks first." />
         {!kb.data ? <Skeleton className="h-40" /> : <ul className="grid gap-2">{kb.data.map((c) => (
-          <li key={c.id} className="rounded-[10px] ring-1 ring-border">
+          <li key={c.id} className="rounded-[12px] ring-1 ring-border">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
               <button className="text-left" onClick={() => setOpen(open === c.id ? null : c.id)}><p className="text-[13px] font-medium">{c.label}</p>
                 <p className="text-[11.5px] text-muted-foreground">{c.source} · {c.ingested ?? "all"} docs{c.live != null ? ` · ${c.live} live` : ""}{c.words ? ` · ${Math.round(c.words / 1000)}k words` : ""}{c.enabled ? "" : " · switched off"}</p></button>
@@ -175,13 +175,13 @@ function Connectors() {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader title="Connectors (read-only)" subtitle={pitch ? "Ads and CRM data for the diagnosis and lead workers. The pitch demo reads DEMO fixtures only." : "Ads and CRM data for the diagnosis and lead workers. Add each key under Settings > Connections; until then the workers use your own files."} />
-        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 ring-1 ring-border"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => null)}>Preview</Button></span></li>)}</ul>
-        {peek && <pre className="mt-3 max-h-[300px] overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{JSON.stringify(peek.data, null, 1)}</pre>}
+        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2.5 ring-1 ring-border"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => null)}>Preview</Button></span></li>)}</ul>
+        {peek && <pre className="mt-3 max-h-[300px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{JSON.stringify(peek.data, null, 1)}</pre>}
       </Card>
       <Card>
         <CardHeader title="MCP server" subtitle={`Lets Claude, Cursor or another MCP client ask the coach. Read-only; each token acts as one user. Tools: ${(t.data?.tools ?? []).join(", ")}.`} />
         <div className="flex gap-2"><Input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Token label" /><Button size="sm" variant="primary" onClick={async () => { setTok((await api<{ token: string }>("/api/mcp/tokens", { label })).token); t.reload(); }}><KeyRound size={14} />Make a token</Button></div>
-        {tok && <div className="mt-3 grid gap-1.5"><p className="text-[12px] text-warn">Shown once. Copy it now.</p><pre className="overflow-auto rounded-[10px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{cfg}</pre><div><Button size="sm" onClick={() => navigator.clipboard?.writeText(cfg)}><Copy size={14} />Copy config</Button></div></div>}
+        {tok && <div className="mt-3 grid gap-1.5"><p className="text-[12px] text-warn">Shown once. Copy it now.</p><pre className="overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{cfg}</pre><div><Button size="sm" onClick={() => navigator.clipboard?.writeText(cfg)}><Copy size={14} />Copy config</Button></div></div>}
         <ul className="mt-3 grid gap-1.5 text-[12.5px]">{(t.data?.tokens ?? []).map((x) => <li key={x.id} className={cn("flex items-center justify-between gap-2", x.revoked && "text-muted-foreground line-through")}><span>{x.label} · {x.username}</span><span className="flex items-center gap-2 text-muted-foreground">{x.last_used ? `used ${when(x.last_used)}` : "never used"}{!x.revoked && <button className="underline underline-offset-2" onClick={async () => { await send("DELETE", `/api/mcp/tokens/${x.id}`); t.reload(); }}>Revoke</button>}</span></li>)}</ul>
       </Card>
     </div>
@@ -221,7 +221,7 @@ function Minis() {
               <div className="grid grid-cols-3 gap-2"><Stat label="Visitors" value={m.stats.sessions} /><Stat label="Questions" value={m.stats.questions} /><Stat label="Leads (opted in)" value={m.stats.leads} /></div>
               <Field label="Embed snippet"><div className="flex gap-2"><Input readOnly value={m.embed} className="font-mono text-[12px]" /><Button size="sm" onClick={() => { navigator.clipboard?.writeText(m.embed); setCopied(m.slug); }}><Copy size={14} />{copied === m.slug ? "Copied" : "Copy"}</Button></div></Field>
               <div className="flex flex-wrap gap-2">
-                {m.status === "preview" && <a className="inline-flex h-8 items-center rounded-[8px] px-3 text-[13px] ring-1 ring-border hover:bg-[var(--color-bg-secondary)]" href={`/mini/${m.slug}`} target="_blank" rel="noreferrer">Open preview</a>}
+                {m.status === "preview" && <a className="inline-flex h-8 items-center rounded-[10px] px-3 text-[13px] ring-1 ring-border hover:bg-[var(--color-bg-secondary)]" href={`/mini/${m.slug}`} target="_blank" rel="noreferrer">Open preview</a>}
                 <Button size="sm" variant="ghost" onClick={() => status(m, m.status === "preview" ? "paused" : "preview")}>{m.status === "preview" ? "Pause" : "Resume preview"}</Button>
                 <Button size="sm" variant="ghost" onClick={() => status(m, "archived")}>Archive</Button>
               </div>

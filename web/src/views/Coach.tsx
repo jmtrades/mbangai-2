@@ -57,14 +57,14 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <p className="text-[12px] font-medium text-muted-foreground">Question</p>
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       {covered && (
-        <div className="mb-4 rounded-[10px] border border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] px-3.5 py-2.5 text-[13px]">
+        <div className="mb-4 rounded-[12px] border border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] px-3.5 py-2.5 text-[13px]">
           <b className="font-semibold">{covered === "not" ? "The course doesn't cover this." : "The course only partly covers this."}</b>{" "}
           <span className="text-muted-foreground">{covered === "not" ? "Rather than guess, here are the closest passages. Ask your coach if you need more." : "Parts without a source are left out."}</span>
         </div>
       )}
       {sources.length ? (
         <SourceCitationRail sources={sources} layout="rail" title="Sources from your course">
-          {a.language && <p lang="und" className="mb-3 rounded-[10px] bg-primary-soft px-3 py-2 text-[12.5px] leading-[1.5] ring-1 ring-border"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
+          {a.language && <p lang="und" className="mb-3 rounded-[12px] bg-primary-soft px-3 py-2 text-[12.5px] leading-[1.5] ring-1 ring-border"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
           <AnswerBody text={scrub(a.answer)} known={known} />
           <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on. Select one to see the quote.</p>
         </SourceCitationRail>
@@ -79,7 +79,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
           )}
         </>
       )}
-      {a.budget_note ? <p className="mt-4 rounded-[8px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">{a.replayed ? neutral(a.replayed.label) + ". " : ""}{neutral(a.budget_note)}</p> : null}
+      {a.budget_note ? <p className="mt-4 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">{a.replayed ? neutral(a.replayed.label) + ". " : ""}{neutral(a.budget_note)}</p> : null}
       {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
     </Card>
   );
@@ -129,7 +129,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           {recent.error !== undefined ? <ErrorBox error={recent.error} /> : recent.loading && !recent.data ? <Skeleton className="h-40" /> : answered.length ? (
             <ul className="-mx-1 grid max-h-[60vh] gap-0.5 overflow-y-auto">{listed(answered, run).map((r) => (
               <li key={r.id}><button onClick={() => setSel(r.id)} aria-current={r.id === sel ? "true" : undefined}
-                className={`w-full rounded-[8px] px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${r.id === sel ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]"}`}>
+                className={`w-full rounded-[10px] px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${r.id === sel ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]"}`}>
                 <span className="line-clamp-2">{scrub(r.title.replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{staff && r.asked_by ? `${scrub(r.asked_by).replace(/\s*\(DEMO\)$/, "").split(" ")[0]} · ` : ""}{ago(r.started)}</span></button></li>))}</ul>
           ) : <Empty title="No questions yet" hint="Ask your first one on the right." />}
         </Card>
@@ -140,7 +140,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
               <textarea id="q" value={q} onChange={(e) => setQ(e.target.value)} rows={2} maxLength={1000}
                 onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); }}
                 placeholder="e.g. My booked calls keep flaking. What should I do before the call?"
-                className="w-full resize-y rounded-[10px] bg-card px-3 py-2 text-[14px] ring-1 ring-border outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
+                className="w-full resize-y rounded-[12px] bg-card px-3 py-2 text-[14px] ring-1 ring-border outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
               <div className="flex flex-wrap items-center gap-2">
                 <Button type="submit" variant="primary" disabled={busy || !q.trim()}>{busy ? "Reading the course…" : "Ask"}</Button>
                 <span className="text-[12px] text-muted-foreground">Ctrl + Enter to send</span>

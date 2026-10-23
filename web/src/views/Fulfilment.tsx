@@ -30,7 +30,7 @@ export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void
         <Card className="self-start">
           <CardHeader title="Client" />
           {clients.error !== undefined ? <ErrorBox error={clients.error} /> : (
-            <select value={cur?.id ?? ""} onChange={(e) => setCid(Number(e.target.value))} aria-label="Client" className="h-9 w-full rounded-[8px] bg-card px-2.5 text-[13px] ring-1 ring-border">
+            <select value={cur?.id ?? ""} onChange={(e) => setCid(Number(e.target.value))} aria-label="Client" className="h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
               {list.map((c) => <option key={c.id} value={c.id}>{neutral(c.name)} · {plain(c.student)}</option>)}
             </select>
           )}
@@ -38,7 +38,7 @@ export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void
           <div className="grid grid-cols-2 gap-2.5">
             {MODEL.map(([k, l]) => (
               <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}
-                <input inputMode="decimal" value={m[k]} onChange={(e) => setM({ ...m, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                <input inputMode="decimal" value={m[k]} onChange={(e) => setM({ ...m, [k]: e.target.value })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               </label>
             ))}
           </div>

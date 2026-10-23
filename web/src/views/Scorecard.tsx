@@ -23,14 +23,14 @@ export default function Scorecard({ go }: { me: Me; go: (k: string) => void }) {
   return (
     <div>
       <PageHeader eyebrow="Control" title="Go-live scorecard" subtitle="Every feature of the reference system, row by row, with its honest status and the test that proves it. A row waiting for a key is fully built and tested on a mock; saving the key in Settings is the last step." />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
         {(Object.keys(LABEL) as Status[]).map((s) => { const I = ICON[s]; return (
           <Card key={s} className="p-4">
-            <div className="flex items-start justify-between"><p className="font-display text-[34px] leading-none font-semibold tabular-nums">{d.totals[s]}</p><I size={18} className={cn(s === "REAL_OK" ? "text-ok" : s === "NEEDS_LOGIN" ? "text-warn" : "text-primary")} aria-hidden /></div>
+            <div className="flex items-start justify-between"><p className="font-display text-[44px] leading-none font-semibold tracking-[-0.04em] tabular-nums">{d.totals[s]}</p><I size={18} className={cn(s === "REAL_OK" ? "text-ok" : s === "NEEDS_LOGIN" ? "text-warn" : "text-primary")} aria-hidden /></div>
             <p className="mt-2 text-[13px] font-medium">{LABEL[s]}</p><p className="text-[12px] text-muted-foreground">{s === "REAL_OK" ? "of 38 rows" : s === "NEEDS_LOGIN" ? `${d.logins.length} logins unlock them` : `AI budget is ${d.ai_budget.budget}`}</p>
           </Card>); })}
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="All 38 rows" actions={<><Demo title="Opened from the pitch demo: the statuses are the real build status, not demo data" /><Tabs value={f} onChange={setF} items={[["all", "All"], ["REAL_OK", "Working"], ["NEEDS_LOGIN", "Key"], ["NEEDS_AI_BUDGET", "AI budget"]]} /></>} />
           <ul className="divide-y divide-border">
@@ -50,7 +50,7 @@ export default function Scorecard({ go }: { me: Me; go: (k: string) => void }) {
           <Card>
             <CardHeader title="Logins that unlock the rest" subtitle="Each goes in Settings → Connections. Stored encrypted; never shown again." actions={<button className="text-[12px] text-primary underline-offset-2 hover:underline" onClick={() => go("settings")}>Open settings</button>} />
             <ul className="grid gap-3">{d.logins.map((l) => (
-              <li key={l.connection} className="rounded-[10px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
+              <li key={l.connection} className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
                 <div className="flex items-center justify-between gap-2"><p className="text-[13px] font-medium">{l.label}</p><span className="text-[11px] text-muted-foreground tabular-nums">row{l.rows.length > 1 ? "s" : ""} {l.rows.join(", ")}</span></div>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">{l.login}</p><p className="mt-1 text-[11.5px] text-muted-foreground">Fields: {l.fields.join(", ")}</p>
               </li>))}</ul>

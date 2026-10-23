@@ -31,7 +31,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
         <Card className="self-start">
           {!student && (
             <label className="mb-3 grid gap-1 text-[12px] font-medium text-muted-foreground">Student
-              <select value={sid} onChange={(e) => setSid(Number(e.target.value))} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border">
+              <select value={sid} onChange={(e) => setSid(Number(e.target.value))} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border">
                 {(list.data ?? []).map((s) => <option key={s.id} value={s.id}>{plain(s.name)}</option>)}
               </select>
             </label>
@@ -40,7 +40,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
             <div className="grid grid-cols-2 gap-2.5">
               {FIELDS.map(([k, l, h]) => (
                 <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}
-                  <input inputMode="numeric" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} className="h-9 w-full min-w-0 rounded-[8px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  <input inputMode="numeric" value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, "") })} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                   {h && <span className="font-normal">{h}</span>}
                 </label>
               ))}
@@ -49,7 +49,7 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
               <div className="flex gap-1.5">{[1, 2, 3, 4, 5].map((v) => <Button key={v} type="button" size="sm" variant={f.mood === String(v) ? "primary" : "default"} onClick={() => setF({ ...f, mood: String(v) })} aria-pressed={f.mood === String(v)}>{v}</Button>)}</div>
             </fieldset>
             <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">What's in the way?
-              <textarea value={f.blockers ?? ""} onChange={(e) => setF({ ...f, blockers: e.target.value })} className="min-h-[72px] rounded-[10px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+              <textarea value={f.blockers ?? ""} onChange={(e) => setF({ ...f, blockers: e.target.value })} className="min-h-[72px] rounded-[12px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
             <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
           </form>
