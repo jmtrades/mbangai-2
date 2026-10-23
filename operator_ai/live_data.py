@@ -131,8 +131,9 @@ def diagnostic(ps=None):
     a["funnel"] = f; a["source"] = "lead tracker + send log (real); benchmarks and citations from the programme's own material"
     return a
 
-def lead_rescue(ps=None, profile=None):
-    """Quiet real prospects ranked, with value-only drafts SHOWN to the owner (never queued, never sent). Cold never-replied: max 3 touches."""
+def lead_rescue(ps=None, profile=None, queue_dms=False, by="owner"):
+    """Quiet real prospects ranked, with value-only drafts SHOWN to the owner.
+    queue_dms=True: queue Instagram DM drafts only via outreach_loop (approval-gated, never email, never auto-send)."""
     from . import workers
     ps = prospects() if ps is None else ps
     leads = []
@@ -143,14 +144,23 @@ def lead_rescue(ps=None, profile=None):
         elif s["replied"] and not s["link_sent"]: status = "thinking"
         elif not s["replied"] and p["touches"] < 3 and (p["days_quiet"] or 0) >= 3: status = "went quiet"
         else: continue
-        leads.append({"name": p["name"] or p["handle"], "status": status, "notes": p["next_step"], "days_quiet": p["days_quiet"] or 0, "_id": p["id"], "_touches": p["touches"]})
-    if not leads: return {"headline": "No quiet real leads to rescue right now.", "leads": [], "paused": paused()}
+        leads.append({"name": p["name"] or p["handle"], "brand": p["name"] or p["handle"], "status": status, "notes": p["next_step"],
+                      "days_quiet": p["days_quiet"] or 0, "_id": p["id"], "id": p["id"], "_touches": p["touches"]})
+    if not leads: return {"headline": "No quiet real leads to rescue right now.", "leads": [], "paused": paused(), "queued": []}
     out = workers.sk_lead_rescue({"leads": leads}, profile or {}, run=None)
     byname = {l["name"]: l for l in leads}
     for o in out["leads"]:
         l = byname.get(o["lead"], {}); o["id"] = l.get("_id"); o["touches"] = l.get("_touches")
-    out["note"] = "Drafts shown here only. Nothing is queued or sent from the Live workspace." + (" DM pause is ON." if paused() else "")
-    out["paused"] = paused(); return out
+    queued = []
+    if queue_dms and not paused():
+        from . import outreach_loop as _ol
+        queued = _ol.queue_rescue_dms(leads, by=by).get("queued") or []
+        out["note"] = f"{len(queued)} DM drafts queued for approval (Instagram MOCK; email never used). Nothing sent." + (" DM pause is ON." if paused() else "")
+    else:
+        out["note"] = ("Drafts shown here only. Pass queue_dms to put DM drafts in the approval queue (never email)."
+                       + (" DM pause is ON — queue skipped." if paused() else ""))
+    out["paused"] = paused(); out["queued"] = queued; out["sent"] = 0
+    return out
 
 def setter_audit(ps=None):
     from . import workers

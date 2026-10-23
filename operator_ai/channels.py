@@ -15,8 +15,9 @@ from .runtime import scrub
 
 GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice provider",
            "slack": "needs a Slack app (bot token + signing secret) and approval", "email": "needs a mailbox (inbound route + sending domain) and approval",
-           "sms": "needs an SMS provider and a real number", "phone": "needs a voice provider and a real number"}
-LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone"}
+           "sms": "needs an SMS provider and a real number", "phone": "needs a voice provider and a real number",
+           "instagram": "needs a Meta/Instagram Graph API key + approval"}
+LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone", "instagram": "Instagram DM"}
 CH = contextvars.ContextVar("channel", default="telegram")   # which adapter is handling the current update
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channel_links(id INTEGER PRIMARY KEY, channel TEXT, external_id TEXT, username TEXT, code TEXT, created REAL, linked REAL);

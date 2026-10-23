@@ -6,7 +6,7 @@ Every flow is the same three steps. Rules templates always run; with AI budget o
   2. REVIEW  - each asset is scored by the self-critique rubric for its type plus the approval-queue guardrails
   3. QUEUE   - each asset goes to the approval queue (db.enqueue). Held items ('blocked_guardrail') cannot be approved until edited clean.
 NOTHING is sent, posted, launched or written to any ad/client account here. Ad plans are paused-only proposals in the queue.
-Prospect-facing copy never states a price (money rule); client assets may (programme SOP). No names of people from the programme.
+Prospect-facing copy: the only dollar figure allowed is the fixed $50k-$100k a month range (money rule); client assets may state their own offer price (programme SOP). No names of people from the programme.
 The pitch demo writes to the demo DB with fictional briefs; the real owner's runs write to the real DB, no demo marker anywhere."""
 import json, re, time
 from . import db, critique, guardrails
@@ -24,9 +24,9 @@ COMMON = [F("business", "Business (the student's or client's)", "e.g. a physio s
           F("audience", "Who it's for", "e.g. amateur runners training for a first marathon"),
           F("outcome", "Outcome you can honestly promise (no guarantee)", "e.g. train without the knee pain that stops you at 20 km")]
 DOMAINS = {
- "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one prospect, from something real you noticed on their page.",
-                  fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page", "e.g. their reel on pacing long runs", True), *COMMON[1:]],
-                  rules=["Opens on their business, one question, no link and no price in message 1 (DM opener rubric)", "Follow-up carries value, never 'just checking in' (Show Rate SOP)"]),
+ "outreach": dict(label="Outreach", lane="Sales", what="First DM and a value-first follow-up for one established high-ticket info/coaching prospect. Feeds the approval-gated outreach loop (Instagram mock transport).",
+                  fields=[F("prospect", "Prospect (anonymous id or handle)", "e.g. prospect-0142"), F("observation", "Something specific you saw on their page (picks the lever; not pasted into the DM)", "e.g. their reel on pacing long runs", True), *COMMON[1:], F("business", "Brand / business name", "e.g. Northside Physio Lab")],
+                  rules=["Opener: one blunt money sentence with the fixed $50k-$100k a month range only; no questions, no pleasantries, no links (Junior standing rule)", "Follow-up: same money line + one asset, statements only; never 'just checking in'; no price (Show Rate SOP)"]),
  "ads": dict(label="Ads", lane="Sales", what="Three ad-copy angles plus a paused test plan. The plan is a proposal in the queue; nothing touches an ad account.",
              fields=[*COMMON, F("mechanism", "Name of the method", "e.g. the Stride Reset"), F("cta", "What the ad asks for", "e.g. watch the free 20-minute class")],
              rules=["Hook names the audience and the outcome, no income claim or guarantee", "Test plan stays paused; any spend or activation is the owner's tap (ads approval rule)"]),
@@ -65,11 +65,23 @@ def _assets(domain, b):
         A.append(dict(kind=kind, rubric=rubric, title=title, body=body.strip(), agent=agent, channel=channel, recipient=recipient,
                       prospect=prospect, client_asset=client_asset, report=report))
     if domain == "outreach":
+        # Junior standing format via outreach_loop (approval-gated; Instagram mock when approved).
+        from . import outreach_loop as _ol
         p, obs = _v(b, "prospect", "prospect"), _v(b, "observation", "your last post")
-        add("outreach", "dm_opener", "First message", f"Saw {obs} - the bit about the long run stuck with me. Are you coaching {aud} one to one right now, or mostly through content?",
+        brand = _v(b, "business", biz)
+        op = _ol.draft_opener(brand, obs, channel="webinars" if "webinar" in obs.lower() or "class" in obs.lower() else "ads")
+        fu = _ol.draft_followup(brand, day=3, channel=op["channel"], lever=op["lever"])
+        # Poisonous brief (guarantee / wrong $ in observation or brand): hold by baking the observation into a blocked review path.
+        body_op, body_fu = op["body"], fu["body"]
+        poison = (obs + " " + brand)
+        if (op["guard"]["blocked"]
+            or any(w in poison.lower() for w in ("guarantee", "you'll make", "you will make"))
+            or (re.search(r"[$£€]\s?\d", poison) and "$50k-$100k" not in poison)):
+            # Surface the bad brief content so guardrails hold the queue item (owner must rewrite).
+            body_op = (body_op + "\n" + obs) if obs else body_op
+        add("outreach", "dm_opener", "First message", body_op,
             agent="sales", channel="instagram_dm", recipient=p, prospect=True)
-        add("follow-up 1", "follow_up", "Follow-up with value (day 3)",
-            f"Had an idea after your last post: a short checklist of three things {aud} get wrong before a big block. Want me to send it over? No call needed.",
+        add("follow-up 1", "follow_up", "Follow-up with value (day 3)", body_fu,
             agent="sales", channel="instagram_dm", recipient=p, prospect=True)
     elif domain == "ads":
         hooks = [f"{aud.capitalize()}: {out}.", f"If {aud} keep stalling at the same point, it's rarely effort. It's the plan.", f"The {mech}: what changes in week one, step by step."]
@@ -149,7 +161,14 @@ def run(domain, brief, by):
     for a in _assets(domain, b):
         r = review(a)
         meta = {"studio": domain, "prospect_facing": a["prospect"], "client_asset": a["client_asset"], "report": a["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
-        if a["kind"] in ("outreach", "follow-up 1"): meta["opener"] = a["kind"] == "outreach"
+        if a["kind"] in ("outreach", "follow-up 1", "booking"):
+            meta["opener"] = a["kind"] == "outreach"
+            meta["outreach_loop"] = True
+            meta["channel"] = "instagram"
+            meta["transport"] = "mock"
+            meta["go_live"] = "needs a Meta/Instagram Graph API key + approval"
+            if a["kind"] != "outreach":
+                meta["prior_contact"] = "studio follow-up / prior draft in same run"
         qid = db.enqueue(None, a["agent"], a["kind"], a["channel"], a["recipient"] or "-", a["title"], a["body"], meta=meta, demo=demo)
         st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
         out.append({**{k: a[k] for k in ("kind", "title", "body", "channel", "recipient", "prospect", "client_asset")}, "review": r, "queue_id": qid, "queue_status": st})
@@ -237,7 +256,7 @@ def freeform(domain, brief, instruction, by):
         return {**base, "ai": "on" if ai_on else "off", "note": base["note"] + " " + note}
     sysmsg = tools.persona() + (
         "\nRewrite the draft below for the owner's brief. Keep the same intent and any cited programme rules. "
-        "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: no price. "
+        "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: only the fixed $50k-$100k a month range as a dollar figure; openers are one blunt money sentence with no questions. "
         "Return only the rewritten markdown body.")
     out = []
     for a in _assets(domain, b):
@@ -251,7 +270,14 @@ def freeform(domain, brief, instruction, by):
         r = review(a2)
         meta = {"studio": domain, "freeform": True, "prospect_facing": a2["prospect"], "client_asset": a2["client_asset"],
                 "report": a2["report"], "review": {k: r[k] for k in ("score", "passed", "rubric")}}
-        if a2["kind"] in ("outreach", "follow-up 1"): meta["opener"] = a2["kind"] == "outreach"
+        if a2["kind"] in ("outreach", "follow-up 1", "booking"):
+            meta["opener"] = a2["kind"] == "outreach"
+            meta["outreach_loop"] = True
+            meta["channel"] = "instagram"
+            meta["transport"] = "mock"
+            meta["go_live"] = "needs a Meta/Instagram Graph API key + approval"
+            if a2["kind"] != "outreach":
+                meta["prior_contact"] = "studio follow-up / prior draft in same run"
         qid = db.enqueue(None, a2["agent"], a2["kind"], a2["channel"], a2["recipient"] or "-", a2["title"], a2["body"],
                          meta=meta, demo=demo)
         st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]

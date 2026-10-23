@@ -380,6 +380,14 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     if r["agent"] in ("telegram", "slack", "email", "sms") and r["status"] == "approved":
         from . import channels
         r["delivery"] = channels.deliver_mock(r); return r
+    # Outreach loop / Instagram DM / booking ladder / lead rescue: MOCK Instagram delivery only (never email, never live Meta).
+    meta = r.get("meta") or {}
+    is_ig = (r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (
+             meta.get("outreach_loop") or meta.get("channel") == "instagram" or meta.get("ladder") or meta.get("rescue")
+             or (r.get("channel") or "").startswith("instagram")))
+    if is_ig and r["status"] == "approved":
+        from . import outreach_loop
+        r["delivery"] = outreach_loop.deliver_instagram_mock(r); return r
     r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
     return r
 @app.get("/api/actions")

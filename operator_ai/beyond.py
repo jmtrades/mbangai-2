@@ -107,8 +107,14 @@ def opener_lab():
         rows.append({**g, "reply_rate": round(100 * g["replied"] / g["sent"], 1), "ci95": [lo, hi], "enough_data": g["sent"] >= 10})
     rows.sort(key=lambda r: (r["dimension"], -r["reply_rate"], -r["sent"]))
     best = max((r for r in rows if r["dimension"] == "type" and r["enough_data"] and r["value"] not in ("unrecorded", "other")), key=lambda r: r["ci95"][0] or 0, default=None)
+    # Practice path: mock-delivered Instagram openers from the outreach loop (never live Meta).
+    try:
+        practice_sent = db.q("SELECT COUNT(*) n FROM channel_messages WHERE channel='instagram' AND direction='out' AND status='delivered_mock'", one=True)["n"]
+    except Exception:
+        practice_sent = 0
     return {"rows": rows, "best": best, "sent": sum(r["sent"] for r in rows if r["dimension"] == "type"),
-            "note": "Reply rate by opener from your lead tracker and send log. Groups under 10 sends are shown but not ranked; the 95% range shows how sure it is.",
+            "practice_mock_delivered": practice_sent,
+            "note": "Reply rate by opener from your lead tracker and send log. Groups under 10 sends are shown but not ranked; the 95% range shows how sure it is. practice_mock_delivered counts approval-gated Instagram MOCK deliveries from the outreach loop (not live Meta).",
             "next_test": _next_test(rows)}
 def _len_bucket(v):
     try: n = int(float(v))
@@ -129,7 +135,14 @@ def funnel_weeks(weeks=12):
         prev = w[i - 1] if i else None
         out.append({**r, "conversion": conv, "wow": {k: r[k] - prev[k] for k in ("first_dms", "replied", "booked")} if prev else None,
                     "leak": min(((k, v) for k, v in conv.items() if v is not None), key=lambda kv: kv[1], default=(None, None))[0]})
-    return {"weeks": out, "note": "Counted from your send log and lead tracker; each prospect is counted in the week of the first DM."}
+    # Outreach-loop practice stages (demo/practice DB) map onto the same ladder for owner visibility.
+    try:
+        from . import outreach_loop as _ol
+        loop_status = _ol.status()
+    except Exception:
+        loop_status = None
+    return {"weeks": out, "outreach_loops": loop_status,
+            "note": "Counted from your send log and lead tracker; each prospect is counted in the week of the first DM. outreach_loops stages (opener→followup→booked→showed) feed the same ladder on the practice path."}
 
 # =============================================================== 4. booking-to-show ladder (drafts only)
 LADDER = [("on booking", "Booked. Here is what we'll cover on the call: where your funnel leaks and the one fix that matters most. Reply with your main question so I can prep."),
@@ -148,12 +161,16 @@ def booking_ladder(queue=False, by="owner"):
         drafts = [{"when": w, "text": t, "guard": _guard(t, prospect=True)} for w, t in steps]
         item = {"id": p["id"], "call_at": call_at or None, "showed": p["stages"]["showed"], "drafts": drafts}
         if queue and drafts:
-            item["queued"] = [db.enqueue(None, "booking_ladder", "show-up reminder", "DM (draft, not sent)", p["id"], f"[DRAFT] Show-up {d['when']} for {p['id']}", d["text"],
-                                         {"prospect_facing": True, "when": d["when"], "ladder": True}, False) for d in drafts if not d["guard"]["blocked"]]
+            item["queued"] = [db.enqueue(None, "booking_ladder", "show-up reminder", "instagram_dm (MOCK transport)", p["id"], f"[DRAFT] Show-up {d['when']} for {p['id']}", d["text"],
+                                         {"prospect_facing": True, "when": d["when"], "ladder": True, "outreach_loop": True,
+                                          "channel": "instagram", "transport": "mock", "prior_contact": True,
+                                          "go_live": "needs a Meta/Instagram Graph API key + approval"}, False)
+                              for d in drafts if not d["guard"]["blocked"]]
         out.append(item)
     if queue: db.audit(by, "booking_ladder_drafted", "queue", f"{sum(len(i.get('queued', [])) for i in out)} drafts")
-    return {"booked": out, "steps": [w for w, _ in LADDER], "rule": "Drafts only, no price, no link in reminders after the first; you send them yourself after approval.",
-            "show_rate": round(100 * sum(p["showed"] for p in out) / len(out), 1) if out else None}
+    return {"booked": out, "steps": [w for w, _ in LADDER], "rule": "Drafts only, no price, no link in reminders after the first; approval-gated Instagram MOCK delivery (live Meta key later).",
+            "show_rate": round(100 * sum(p["showed"] for p in out) / len(out), 1) if out else None,
+            "feeds": "outreach_loop.queue_ladder / practice booking path"}
 
 # =============================================================== 5. Skool engine (Junior posts himself)
 POST_TYPES = [("win thread", "Weekly wins thread: share one number you moved this week, however small. I'll reply to every one."),

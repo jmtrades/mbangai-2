@@ -2,16 +2,16 @@
 scorecard (38 rows + beyond), Drive source sync (row 25, mock in the pitch demo, read-only real adapter behind the vault key).
 Included by app.py. Nothing here sends, posts or touches an ad or client account."""
 from fastapi import APIRouter, Body, Depends, HTTPException
-from . import auth, db, studio, readiness, drive_sync, brief
+from . import auth, db, studio, readiness, drive_sync, brief, outreach_loop
 from .connectors import NeedsLogin
 
 router = APIRouter()
 R = auth.require
-auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}})
+auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}, "outreach": {"owner", "coach", "closer", "setter"}})
 
 def init():
     for p in db.each():
-        with db.use(p): studio.init(); drive_sync.init()
+        with db.use(p): studio.init(); drive_sync.init(); outreach_loop.init()
 
 @router.get("/api/studio")
 def studio_list(u=Depends(R("studio"))): return studio.catalogue()
@@ -57,3 +57,50 @@ def drive_run(u=Depends(R("drive"))):
 
 @router.get("/api/owner/brief")
 def owner_brief(u=Depends(R("brief"))): return brief.build()
+
+# ---------- Outreach loop (Junior voice stack item 3, 23 Oct 2026) ----------
+# Approval-gated DMs → follow-ups → call booking → show-up ladder on the PRACTICE / MOCK path.
+# Instagram MOCK transport only; email never used; live Meta key optional later. No UI chrome.
+@router.get("/api/outreach")
+def outreach_status(u=Depends(R("outreach"))): return outreach_loop.status()
+@router.get("/api/outreach/prospects")
+def outreach_prospects(u=Depends(R("outreach"))): return outreach_loop.practice_prospects()
+@router.get("/api/outreach/loops")
+def outreach_list(u=Depends(R("outreach"))): return outreach_loop.list_loops()
+@router.get("/api/outreach/loops/{lid}")
+def outreach_get(lid: int, u=Depends(R("outreach"))):
+    row = outreach_loop.get(lid)
+    if not row: raise HTTPException(404, "loop not found")
+    return row
+@router.post("/api/outreach/start")
+def outreach_start(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    try: return outreach_loop.start(p.get("brief") or p, by=u["username"], queue_followups=bool(p.get("queue_followups", True)))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/loops/{lid}/booking")
+def outreach_booking(lid: int, p: dict = Body(default={}), u=Depends(R("outreach"))):
+    try: return outreach_loop.queue_booking(lid, by=u["username"], slots=p.get("slots"))
+    except KeyError: raise HTTPException(404, "loop not found")
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/loops/{lid}/ladder")
+def outreach_ladder(lid: int, u=Depends(R("outreach"))):
+    try: return outreach_loop.queue_ladder(lid, by=u["username"])
+    except KeyError: raise HTTPException(404, "loop not found")
+@router.post("/api/outreach/loops/{lid}/practice")
+def outreach_practice(lid: int, p: dict = Body(...), u=Depends(R("outreach"))):
+    try: return outreach_loop.practice_advance(lid, p.get("event"), by=u["username"])
+    except KeyError: raise HTTPException(404, "loop not found")
+    except (ValueError, PermissionError) as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/practice/run")
+def outreach_practice_run(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    """One-shot practice path. approve=true auto-approves the opener via the queue (still MOCK delivery only)."""
+    return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=p.get("prospect_id"))
+@router.post("/api/outreach/draft/opener")
+def outreach_draft_opener(p: dict = Body(...), u=Depends(R("outreach"))):
+    return outreach_loop.draft_opener(p.get("brand") or "", p.get("observation") or "", channel=p.get("channel") or "webinars", lever=p.get("lever"), qualified=bool(p.get("qualified", True)))
+@router.post("/api/outreach/draft/followup")
+def outreach_draft_followup(p: dict = Body(...), u=Depends(R("outreach"))):
+    return outreach_loop.draft_followup(p.get("brand") or "", day=int(p.get("day") or 3), channel=p.get("channel") or "webinars", lever=p.get("lever"))
+@router.post("/api/outreach/rescue")
+def outreach_rescue(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    """Queue DM-only lead-rescue drafts (never email)."""
+    return outreach_loop.queue_rescue_dms(p.get("leads") or [], by=u["username"])

@@ -1,0 +1,458 @@
+"""Approval-gated outreach loop (Junior voice stack item 3, 23 Oct 2026).
+
+End-to-end on the PRACTICE / MOCK path only:
+  opener (Instagram DM) → value follow-ups → call booking → show-up ladder.
+
+Every outgoing draft lands in the existing approval queue. Approving an Instagram DM
+"delivers" it on the MOCK transport only (channel_messages.delivered_mock). Nothing
+leaves the app; email is never used for outreach; live Meta/IG needs a vault key later.
+
+Prospect-facing copy follows standing rules: one blunt money sentence with the fixed
+$50k-$100k a month range, no setup fees/pricing talk, no questions/pleasantries in
+openers, targets = established high-ticket info/coaching businesses, banned names scrubbed.
+"""
+from __future__ import annotations
+
+import json, re, time
+from . import db, guardrails, channels
+from .agents import sales as sales_agent
+from .agents.common import next_slots
+from .guardrails import RANGE_TEXT
+from .runtime import scrub
+
+GO_LIVE_IG = "needs a Meta/Instagram Graph API key + approval"
+CHANNEL = "instagram"  # mock transport key (channels.LABEL / deliver_mock)
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS outreach_loops(
+  id INTEGER PRIMARY KEY,
+  prospect_id TEXT, brand TEXT, observation TEXT, channel TEXT, lever TEXT,
+  stage TEXT, steps TEXT, by TEXT, created REAL, updated REAL, demo INTEGER DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS outreach_practice_prospects(
+  id TEXT PRIMARY KEY, brand TEXT, niche TEXT, offer TEXT, signal TEXT, fit TEXT, created REAL, demo INTEGER DEFAULT 1
+);
+"""
+
+# Fictional high-ticket info/coaching brands for the practice path (never real people).
+PRACTICE_PROSPECTS = [
+    {"id": "practice-0142", "brand": "Northside Physio Lab", "niche": "run-coach physio for marathoners",
+     "offer": "12-week high-ticket run rehab programme", "signal": "running Meta ads to a free class",
+     "fit": "established high-ticket coaching, webinar/VSL path"},
+    {"id": "practice-0143", "brand": "Summit Sales Academy", "niche": "B2B closer training",
+     "offer": "8-week high-ticket closer cohort", "signal": "weekly live webinar + calendar bookings",
+     "fit": "info product, booked-call funnel"},
+    {"id": "practice-0144", "brand": "ClearPath Coaching", "niche": "executive career coaching",
+     "offer": "90-day high-ticket coaching retainer", "signal": "active Ad Library presence, VSL on site",
+     "fit": "personal-brand coaching business"},
+]
+
+STAGES = ("new", "opener_queued", "opener_sent", "followup_queued", "followup_sent",
+          "booking_queued", "booked", "ladder_queued", "showed", "closed", "stopped")
+
+def init():
+    c = db.conn(); c.executescript(SCHEMA); c.commit(); c.close()
+    for p in PRACTICE_PROSPECTS:
+        if not db.q("SELECT id FROM outreach_practice_prospects WHERE id=?", (p["id"],), one=True):
+            db.x("INSERT INTO outreach_practice_prospects(id,brand,niche,offer,signal,fit,created,demo) VALUES(?,?,?,?,?,?,?,1)",
+                 (p["id"], p["brand"], p["niche"], p["offer"], p["signal"], p["fit"], time.time()))
+
+
+def _demo():
+    from . import live_ops
+    return not live_ops.real()
+
+
+def practice_prospects():
+    init()
+    rows = db.q("SELECT * FROM outreach_practice_prospects ORDER BY id")
+    return {"prospects": rows, "note": "Fictional practice prospects only. ICP: established high-ticket info/coaching. Nothing is sent.",
+            "go_live": GO_LIVE_IG}
+
+
+# ---------- draft helpers (shared with Studio + Lead Rescue) ----------
+def draft_opener(brand, observation="", channel="webinars", lever=None, qualified=True):
+    """Junior standing format: one blunt money sentence. No questions, no pleasantries, no links on cold openers."""
+    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
+    if not lever:
+        obs = (observation or "").strip().lower()
+        lever = ("the booked calls that never show up" if any(w in obs for w in ("no-show", "show", "booked"))
+                 else "the ad traffic that isn't turning into booked calls" if any(w in obs for w in ("ad", "meta", "facebook", "ig "))
+                 else "the registrants who never turn up live" if "webinar" in obs or "class" in obs
+                 else "the leads already sitting in your pipeline")
+    lever = scrub(str(lever))[:120]
+    answers = {"brand": brand, "bottleneck": lever, "revenue": 15000 if qualified else 0,
+               "capital": "yes" if qualified else "no", "timeline": "now" if qualified else "later",
+               "decision": "yes", "business": brand}
+    tg = sales_agent.target(answers, "hot" if qualified else "cold")
+    tg["lever"] = lever; tg["channel"] = ch; tg["brand"] = brand
+    line = sales_agent.target_line(tg)
+    # Optional second line: contextual observation as a STATEMENT (never a question) — still one money figure total.
+    obs = scrub((observation or "").strip())[:160]
+    body = line
+    if obs and "?" not in obs:
+        # Keep opener as single statement line 1; context only if it doesn't break opener_flags.
+        # Standing rule: line 1 is the money sentence alone. Observation stays in meta for the owner.
+        body = line
+    g = guardrails.check(body, prospect=True, opener=True)
+    return {"body": body, "brand": brand, "channel": ch, "lever": lever, "figure": tg.get("figure"),
+            "observation": obs, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
+            "rule": f"One blunt money sentence. Only dollar figure allowed: {RANGE_TEXT}. No questions, no pleasantries, no links on cold openers."}
+
+
+def draft_followup(brand, day=3, channel="webinars", lever=None):
+    """Value-only follow-up. Starts with the same money line; offers ONE asset; statements only."""
+    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    ch = "webinars" if (channel or "").lower().startswith("web") else "ads"
+    lever = scrub(str(lever or "the leads already sitting in your pipeline"))[:120]
+    answers = {"brand": brand, "bottleneck": lever, "revenue": 15000, "capital": "yes", "timeline": "now", "decision": "yes"}
+    tg = sales_agent.target(answers, "hot"); tg["lever"] = lever; tg["channel"] = ch; tg["brand"] = brand
+    l1 = sales_agent.target_line(tg)
+    assets = {
+        3: f"{l1}\nI mapped where {ch} usually break for programmes like yours: three fixes, in order.\nReply 'map' and it's yours.",
+        7: f"{l1}\nI can run the model on your own numbers, kept conservative.\nReply 'model' and I'll send it.",
+        14: f"{l1}\nLast note from me on this.\nIf it becomes a priority, reply 'clip' for a two-minute walkthrough on demo data.",
+    }
+    body = assets.get(int(day), assets[3])
+    g = guardrails.check(body, prospect=True)
+    return {"body": body, "day": int(day), "brand": brand, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
+            "rule": "Value only. Same money line. Never 'just checking in'. No price."}
+
+
+def draft_booking(brand, slots=None):
+    """Call-booking ask after a reply. Statements + two slots; no price; no email."""
+    brand = scrub((brand or "your programme").strip())[:80] or "your programme"
+    slots = slots or next_slots(2)
+    a, b = slots[0], slots[1] if len(slots) > 1 else slots[0]
+    body = (f"Let me make {brand} {RANGE_TEXT} through webinars, starting with the one leak on your page.\n"
+            f"{a} or {b} both work for a 15-minute look.")
+    g = guardrails.check(body, prospect=True)
+    return {"body": body, "slots": slots, "brand": brand,
+            "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]},
+            "rule": "Book the call after a reply. No price in DMs. Owner sends after approval."}
+
+
+def draft_ladder(brand, call_at=None):
+    """Show-up ladder drafts (same steps as beyond.booking_ladder), prospect-facing, no price."""
+    brand = scrub((brand or "your programme").strip())[:80]
+    steps = [
+        ("on booking", "Booked. Here is what we'll cover on the call: where your funnel leaks and the one fix that matters most. Reply with your main question so I can prep."),
+        ("24 hours before", "Tomorrow's call: bring one number you want to move. If the time no longer works, reply and we'll move it."),
+        ("2 hours before", "See you in two hours. Same link as before."),
+        ("10 minutes before", "Jumping on in 10."),
+        ("no-show, same day", "Missed you today. No problem. Want to pick a new time this week?"),
+        ("no-show, +2 days", "Last nudge from me on this one: happy to find a slot if it's still useful."),
+    ]
+    out = []
+    for when, text in steps:
+        g = guardrails.check(text, prospect=True)
+        out.append({"when": when, "text": text, "guard": {"blocked": g["blocked"], "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]]}})
+    return {"brand": brand, "call_at": call_at, "drafts": out,
+            "rule": "Drafts only. You send them yourself after approval. No price, no email."}
+
+
+# ---------- queue + mock IG delivery ----------
+def _queue_dm(agent, kind, recipient, subject, body, meta, demo, opener=False):
+    """Enqueue an Instagram DM draft. Email is never a channel here."""
+    meta = dict(meta or {})
+    meta.update({"prospect_facing": True, "opener": bool(opener), "transport": "mock",
+                 "channel": CHANNEL, "go_live": GO_LIVE_IG, "outreach_loop": True})
+    # Hard ban: never queue outreach as email
+    return db.enqueue(None, agent, kind, f"{CHANNEL}_dm (MOCK transport)", recipient, subject, body, meta=meta, demo=demo)
+
+
+def _log_out(recipient, text, status, queue_id=None, loop_id=None):
+    channels.init()
+    return db.x(
+        "INSERT INTO channel_messages(channel,direction,chat_id,chat_type,external_user,username,text,status,run_id,queue_id,thread_id,created) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        (CHANNEL, "out", str(recipient), "private", str(recipient), None, scrub(text or "")[:4000], status,
+         None, queue_id, loop_id, time.time()))
+
+
+def deliver_instagram_mock(queue_row):
+    """Called when an Instagram outreach queue item is approved. MOCK delivery only."""
+    meta = queue_row.get("meta") or {}
+    if isinstance(meta, str):
+        try: meta = json.loads(meta)
+        except Exception: meta = {}
+    mid = meta.get("channel_message")
+    body = scrub(queue_row.get("body") or "")[:4000]
+    if mid:
+        db.x("UPDATE channel_messages SET status='delivered_mock', text=? WHERE id=?", (body, mid))
+    else:
+        mid = _log_out(queue_row.get("recipient") or "prospect", body, "delivered_mock", queue_row.get("id"), meta.get("loop_id"))
+    db.audit(queue_row.get("decided_by") or "owner", "instagram_mock_delivered", f"queue:{queue_row['id']}",
+             f"MOCK Instagram DM transport only ({GO_LIVE_IG}; nothing left the app).")
+    # Advance the loop stage if linked
+    lid = meta.get("loop_id")
+    if lid:
+        _on_delivered(lid, queue_row.get("kind") or "", queue_row.get("id"))
+    return f"Delivered on the MOCK Instagram DM transport only ({GO_LIVE_IG}; nothing left the app)."
+
+
+def _on_delivered(loop_id, kind, qid):
+    row = db.q("SELECT * FROM outreach_loops WHERE id=?", (loop_id,), one=True)
+    if not row: return
+    steps = json.loads(row["steps"] or "[]")
+    for s in steps:
+        if s.get("queue_id") == qid:
+            s["status"] = "delivered_mock"; s["delivered_at"] = time.time()
+    stage = row["stage"]
+    k = (kind or "").lower()
+    if k in ("outreach", "opener") or k.startswith("opener"):
+        stage = "opener_sent"
+    elif k.startswith("follow-up") or k == "followup":
+        stage = "followup_sent"
+    elif k in ("booking", "call booking"):
+        stage = "booked"
+    elif "ladder" in k or "show-up" in k:
+        stage = "ladder_queued"
+    db.x("UPDATE outreach_loops SET stage=?, steps=?, updated=? WHERE id=?",
+         (stage, json.dumps(steps), time.time(), loop_id))
+
+
+# ---------- loop orchestration ----------
+def start(brief=None, by="owner", queue_followups=True):
+    """Start a practice outreach loop: opener (+ optional follow-ups) queued for approval. Never auto-sends."""
+    init(); channels.init()
+    demo = _demo()
+    brief = brief or {}
+    pid = (brief.get("prospect_id") or brief.get("prospect") or "").strip()
+    prospect = None
+    if pid:
+        prospect = db.q("SELECT * FROM outreach_practice_prospects WHERE id=?", (pid,), one=True)
+    if not prospect:
+        # Allow custom brand for practice; fall back to first practice prospect
+        brand = (brief.get("brand") or "").strip()
+        if not brand and PRACTICE_PROSPECTS:
+            prospect = PRACTICE_PROSPECTS[0]
+            brand = prospect["brand"]; pid = prospect["id"]
+            observation = brief.get("observation") or prospect.get("signal") or ""
+        else:
+            brand = brand or "Acme Coaching"
+            pid = pid or f"practice-custom-{int(time.time()) % 100000}"
+            observation = brief.get("observation") or "your latest webinar registration page"
+            prospect = {"id": pid, "brand": brand, "signal": observation}
+    else:
+        brand = prospect["brand"]
+        observation = brief.get("observation") or prospect.get("signal") or ""
+
+    channel = brief.get("channel") or ("webinars" if "webinar" in (observation or "").lower() or "class" in (observation or "").lower() else "ads")
+    opener = draft_opener(brand, observation, channel=channel, lever=brief.get("lever"), qualified=True)
+    if opener["guard"]["blocked"]:
+        raise ValueError(f"Opener blocked by guardrail: {[f['rule'] for f in opener['guard']['flags']]}")
+
+    lid = db.x("INSERT INTO outreach_loops(prospect_id,brand,observation,channel,lever,stage,steps,by,created,updated,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               (pid, brand, observation, opener["channel"], opener["lever"], "new", "[]", by, time.time(), time.time(), int(demo)))
+
+    mid = _log_out(pid, opener["body"], "pending_approval", None, lid)
+    qid = _queue_dm("sales", "outreach", pid, f"[DRAFT] Opener → {brand}", opener["body"],
+                    {"loop_id": lid, "channel_message": mid, "step": "opener", "brand": brand, "observation": observation},
+                    demo, opener=True)
+    db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
+
+    steps = [{"step": "opener", "kind": "outreach", "queue_id": qid, "channel_message": mid, "status": "pending", "body": opener["body"]}]
+    stage = "opener_queued"
+
+    if queue_followups:
+        for day in (3, 7):
+            fu = draft_followup(brand, day=day, channel=opener["channel"], lever=opener["lever"])
+            if fu["guard"]["blocked"]: continue
+            fmid = _log_out(pid, fu["body"], "pending_approval", None, lid)
+            fqid = _queue_dm("sales", f"follow-up {day}", pid, f"[DRAFT] Follow-up day {day} → {brand}", fu["body"],
+                            {"loop_id": lid, "channel_message": fmid, "step": "followup", "day": day, "brand": brand, "prior_contact": f"opener queue {qid}"},
+                            demo, opener=False)
+            db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (fqid, fmid))
+            steps.append({"step": "followup", "day": day, "kind": f"follow-up {day}", "queue_id": fqid,
+                          "channel_message": fmid, "status": "pending", "body": fu["body"]})
+
+    db.x("UPDATE outreach_loops SET stage=?, steps=?, updated=? WHERE id=?", (stage, json.dumps(steps), time.time(), lid))
+    db.audit(by, "outreach_loop_started", f"loop:{lid}", f"{brand}: opener + {sum(1 for s in steps if s['step']=='followup')} follow-ups queued; nothing sent")
+    return get(lid)
+
+
+def queue_booking(loop_id, by="owner", slots=None):
+    """After a (practice) reply: queue the call-booking DM. Never auto-sends."""
+    init()
+    row = get(loop_id)
+    if not row: raise KeyError("loop not found")
+    demo = bool(row["demo"])
+    bk = draft_booking(row["brand"], slots=slots)
+    if bk["guard"]["blocked"]:
+        raise ValueError(f"Booking draft blocked: {[f['rule'] for f in bk['guard']['flags']]}")
+    mid = _log_out(row["prospect_id"], bk["body"], "pending_approval", None, loop_id)
+    qid = _queue_dm("sales", "booking", row["prospect_id"], f"[DRAFT] Call booking → {row['brand']}", bk["body"],
+                    {"loop_id": loop_id, "channel_message": mid, "step": "booking", "brand": row["brand"],
+                     "slots": bk["slots"], "prior_contact": True}, demo, opener=False)
+    db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
+    steps = row["steps"]
+    steps.append({"step": "booking", "kind": "booking", "queue_id": qid, "channel_message": mid, "status": "pending",
+                  "body": bk["body"], "slots": bk["slots"]})
+    db.x("UPDATE outreach_loops SET stage=?, steps=?, updated=? WHERE id=?",
+         ("booking_queued", json.dumps(steps), time.time(), loop_id))
+    db.audit(by, "outreach_loop_booking_queued", f"loop:{loop_id}", f"queue:{qid}")
+    return get(loop_id)
+
+
+def queue_ladder(loop_id, by="owner"):
+    """Queue show-up ladder drafts for a booked practice prospect."""
+    init()
+    row = get(loop_id)
+    if not row: raise KeyError("loop not found")
+    demo = bool(row["demo"])
+    ladder = draft_ladder(row["brand"])
+    steps = row["steps"]; queued = []
+    for d in ladder["drafts"]:
+        if d["guard"]["blocked"]: continue
+        mid = _log_out(row["prospect_id"], d["text"], "pending_approval", None, loop_id)
+        qid = _queue_dm("booking_ladder", "show-up reminder", row["prospect_id"],
+                        f"[DRAFT] Show-up {d['when']} → {row['brand']}", d["text"],
+                        {"loop_id": loop_id, "channel_message": mid, "step": "ladder", "when": d["when"],
+                         "brand": row["brand"], "ladder": True, "prior_contact": True}, demo, opener=False)
+        db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
+        steps.append({"step": "ladder", "when": d["when"], "kind": "show-up reminder", "queue_id": qid,
+                      "channel_message": mid, "status": "pending", "body": d["text"]})
+        queued.append(qid)
+    db.x("UPDATE outreach_loops SET stage=?, steps=?, updated=? WHERE id=?",
+         ("ladder_queued", json.dumps(steps), time.time(), loop_id))
+    db.audit(by, "outreach_loop_ladder_queued", f"loop:{loop_id}", f"{len(queued)} drafts")
+    return get(loop_id)
+
+
+def practice_advance(loop_id, event, by="owner"):
+    """Practice-path only: simulate a prospect reply / show / close so the owner can exercise the full loop.
+    Never contacts a real person. Events: replied | showed | closed | stop."""
+    init()
+    row = get(loop_id)
+    if not row: raise KeyError("loop not found")
+    if not row["demo"] and _demo() is False:
+        # Allow on demo DB always; on real owner workspace still ok for practice_* prospect ids
+        if not str(row["prospect_id"]).startswith("practice-"):
+            raise PermissionError("practice_advance is for practice prospects only")
+    event = (event or "").lower().strip()
+    if event == "replied":
+        # Log inbound mock reply, then queue booking
+        channels.init()
+        db.x("INSERT INTO channel_messages(channel,direction,chat_id,chat_type,external_user,username,text,status,run_id,queue_id,thread_id,created) "
+             "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+             (CHANNEL, "in", row["prospect_id"], "private", row["prospect_id"], None,
+              "Interested. Tell me more.", "received", None, None, loop_id, time.time()))
+        out = queue_booking(loop_id, by=by)
+        db.audit(by, "outreach_loop_practice_replied", f"loop:{loop_id}", "mock inbound reply; booking queued")
+        return out
+    if event == "showed":
+        db.x("UPDATE outreach_loops SET stage=?, updated=? WHERE id=?", ("showed", time.time(), loop_id))
+        db.audit(by, "outreach_loop_practice_showed", f"loop:{loop_id}", "")
+        return get(loop_id)
+    if event == "closed":
+        db.x("UPDATE outreach_loops SET stage=?, updated=? WHERE id=?", ("closed", time.time(), loop_id))
+        db.audit(by, "outreach_loop_practice_closed", f"loop:{loop_id}", "")
+        return get(loop_id)
+    if event == "stop":
+        db.x("UPDATE outreach_loops SET stage=?, updated=? WHERE id=?", ("stopped", time.time(), loop_id))
+        db.audit(by, "outreach_loop_stopped", f"loop:{loop_id}", "")
+        return get(loop_id)
+    raise ValueError("event must be replied, showed, closed, or stop")
+
+
+def run_practice_end_to_end(by="owner", approve=False, prospect_id=None):
+    """One-shot practice exercise: start → (optional approve opener) → simulate reply → booking → ladder.
+    If approve=False, drafts sit pending (the normal path). If approve=True, auto-approves via db.decide
+    so tests can assert mock delivery without a UI. Still never leaves the app."""
+    init()
+    loop = start({"prospect_id": prospect_id} if prospect_id else {}, by=by, queue_followups=True)
+    lid = loop["id"]
+    approved = []
+    if approve:
+        for s in loop["steps"]:
+            if s["step"] != "opener": continue
+            item = db.decide(s["queue_id"], "approved", by, "practice path")
+            if item and item["status"] == "approved":
+                deliver_instagram_mock({**item, "meta": json.loads(item["meta"]) if isinstance(item.get("meta"), str) else (item.get("meta") or {})})
+                approved.append(s["queue_id"])
+        loop = get(lid)
+    loop = practice_advance(lid, "replied", by=by)
+    loop = queue_ladder(lid, by=by)
+    return {"loop": get(lid), "approved_queue_ids": approved, "sent": 0,
+            "note": "Practice path only. Every draft went through the approval queue; Instagram mock transport only; email never used."}
+
+
+def get(loop_id):
+    init()
+    row = db.q("SELECT * FROM outreach_loops WHERE id=?", (loop_id,), one=True)
+    if not row: return None
+    row["steps"] = json.loads(row["steps"] or "[]")
+    row["demo"] = bool(row.get("demo"))
+    pending = sum(1 for s in row["steps"] if s.get("status") == "pending")
+    delivered = sum(1 for s in row["steps"] if s.get("status") == "delivered_mock")
+    row["summary"] = {"pending_approval": pending, "delivered_mock": delivered, "total_steps": len(row["steps"])}
+    row["go_live"] = GO_LIVE_IG
+    row["rules"] = ["Approval-gated: nothing auto-sends",
+                    f"Only dollar figure in prospect copy: {RANGE_TEXT}",
+                    "No email outreach (full stop)",
+                    "Instagram live sends need Meta key later; practice uses MOCK transport",
+                    "Banned names scrubbed from client-facing copy"]
+    return row
+
+
+def list_loops(limit=50, demo=None):
+    init()
+    if demo is None: demo = _demo()
+    rows = db.q("SELECT id,prospect_id,brand,stage,by,created,updated,demo FROM outreach_loops WHERE COALESCE(demo,0)=? ORDER BY id DESC LIMIT ?",
+                (int(demo), limit))
+    return {"loops": rows, "go_live": GO_LIVE_IG,
+            "note": "Approval-gated outreach loops. Approve drafts in the queue; MOCK Instagram delivery only."}
+
+
+def status():
+    """Owner-facing summary that existing screens / scorecard can call without new UI chrome."""
+    init()
+    demo = _demo()
+    loops = list_loops(20, demo=demo)["loops"]
+    by_stage = {}
+    for r in loops:
+        by_stage[r["stage"]] = by_stage.get(r["stage"], 0) + 1
+    q_pending = db.q("SELECT COUNT(*) n FROM queue WHERE status='pending' AND meta LIKE '%\"outreach_loop\": true%' AND COALESCE(demo,0)=?",
+                     (int(demo),), one=True)["n"]
+    delivered = db.q("SELECT COUNT(*) n FROM channel_messages WHERE channel=? AND status='delivered_mock'", (CHANNEL,), one=True)["n"]
+    return {"loops": len(loops), "by_stage": by_stage, "pending_in_queue": q_pending, "mock_delivered": delivered,
+            "practice_prospects": len(PRACTICE_PROSPECTS), "go_live": GO_LIVE_IG,
+            "feeds": {"studio_outreach": "uses draft_opener / draft_followup",
+                      "booking_ladder": "queue_ladder mirrors beyond.booking_ladder",
+                      "lead_rescue": "queue_rescue_dms queues DM-only drafts (never email)",
+                      "opener_lab": "counts practice delivered_mock as practice sends when labelled",
+                      "weekly_funnel": "loop stages map onto first_dms → replied → booked → showed"},
+            "note": "Nothing auto-sends. Email never used for outreach. Live IG needs a Meta key."}
+
+
+def queue_rescue_dms(leads, by="owner"):
+    """Lead Rescue → loop: queue DM-only value follow-ups (never the email body). leads: [{id, brand|name, status, notes}]."""
+    init(); channels.init()
+    demo = _demo()
+    queued = []
+    for i, l in enumerate((leads or [])[:20], 1):
+        brand = scrub((l.get("brand") or l.get("name") or "your programme").strip())[:80]
+        pid = l.get("id") or l.get("_id") or f"rescue-{i}"
+        status = (l.get("status") or "went quiet").lower()
+        # Value-only DM (no email). Avoid opener rules: these are follow-ups to prior contact.
+        if status == "no-show":
+            body = f"Missed you on the call. I put together a 2-minute walkthrough of the first fix for {brand}. Reply 'video' and it's yours."
+        elif status == "thinking":
+            body = f"One thing programmes like {brand} usually weigh up here is timing. I have a one-page first-two-weeks plan. Reply 'plan' and I'll send it."
+        else:
+            body = f"Came across one idea that fits what you told me about {brand}. Reply 'idea' and I'll send it. No call needed."
+        # Strip any accidental $ / price
+        if re.search(r"[$£€]|\bprice\b|\bfee\b|\bsetup\b", body, re.I):
+            continue
+        g = guardrails.check(body, prospect=True)
+        if g["blocked"]: continue
+        mid = _log_out(pid, body, "pending_approval")
+        qid = _queue_dm("lead_rescue", "follow-up", pid, f"[DRAFT] Lead rescue #{i}: {brand}", body,
+                        {"channel_message": mid, "step": "rescue", "brand": brand, "why": status,
+                         "prior_contact": True, "rescue": True}, demo, opener=False)
+        db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
+        queued.append({"queue_id": qid, "brand": brand, "why": status, "body": body})
+    db.audit(by, "lead_rescue_dms_queued", "queue", f"{len(queued)} DM drafts (email never queued)")
+    return {"queued": queued, "sent": 0, "note": "DM drafts only in the approval queue. Email is never used for outreach.",
+            "go_live": GO_LIVE_IG}

@@ -230,12 +230,19 @@ def sk_lead_rescue(inp, prof, corpora=None, run=None, by="owner", demo=True):
     for i, o in enumerate(out, 1):
         o["rank"] = i
         if run is not None:
-            o["queue_id"] = db.enqueue(run.id, "lead_rescue", "follow-up", "draft (not sent)", o["lead"] or "lead", f"[DRAFT{' · DEMO' if demo else ''}] Lead rescue #{i}: {o['lead']}",
-                                       f"TEXT:\n{o['text']}\n\nEMAIL:\n{o['email']}", {"prospect_facing": True, "client_asset": False, "skill": "lead_rescue", "why": o["why"]}, demo)
+            # Email full-stop for outreach: queue the DM text only (Instagram MOCK transport). Never queue an email body.
+            o["queue_id"] = db.enqueue(run.id, "lead_rescue", "follow-up", "instagram_dm (MOCK transport)", o["lead"] or "lead",
+                                       f"[DRAFT{' · DEMO' if demo else ''}] Lead rescue #{i}: {o['lead']}",
+                                       o["text"],
+                                       {"prospect_facing": True, "client_asset": False, "skill": "lead_rescue", "why": o["why"],
+                                        "rescue": True, "outreach_loop": True, "channel": "instagram", "transport": "mock",
+                                        "prior_contact": True, "go_live": "needs a Meta/Instagram Graph API key + approval"}, demo)
+            o["email_queued"] = False
     return {"headline": f"{len(out)} quiet leads ranked; contact {out[0]['lead']} first ({out[0]['why']})." if out else "No leads.", "leads": out,
             "citations": _res([C("course/rulebook.md", "Make every follow-up add value (an asset, an idea, a relevant insight), never a bare 'just checking in'.", RB),
                                C("sops/show_rate_sales_guide.txt", "Always go by the golden rule of earning the call with value first", SR)]),
-            "ai_slot": {"status": "inactive", "reason": AI_OFF, "would_add": "Write each draft from the lead's own notes and call transcript."}, "note": "Drafts only. Each one is in the approval queue; nothing is sent."}
+            "ai_slot": {"status": "inactive", "reason": AI_OFF, "would_add": "Write each draft from the lead's own notes and call transcript."},
+            "note": "DM drafts only in the approval queue (Instagram MOCK). Email is never queued for outreach. Nothing is sent."}
 
 SET_STAGES = [("sent", "replies"), ("replies", "quality_conversations"), ("quality_conversations", "links_sent"), ("links_sent", "booked"), ("booked", "showed")]
 def sk_setter_audit(inp, prof, corpora=None):

@@ -431,6 +431,12 @@ def live_diagnostic(u=Depends(LIVE)):
 def live_lead_rescue(u=Depends(LIVE)):
     from . import live_data as L
     out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"]); L.audit(u["username"], "lead_rescue", len(out["leads"])); return out
+@router.post("/api/live/lead-rescue")
+def live_lead_rescue_queue(p: dict = Body(default={}), u=Depends(LIVE)):
+    """queue_dms=true puts Instagram DM drafts in the approval queue (never email, never auto-send)."""
+    from . import live_data as L
+    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"], queue_dms=bool(p.get("queue_dms")), by=u["username"])
+    L.audit(u["username"], "lead_rescue", len(out.get("queued") or out["leads"])); return out
 @router.get("/api/live/setter-audit")
 def live_setter_audit(u=Depends(LIVE)):
     from . import live_data as L
