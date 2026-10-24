@@ -53,7 +53,7 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
     db.audit("agent", f"{system}_action_proposed", f"action:{aid}", f"{op} on {target or '-'} via {a.name}: {reason[:200]}")
     if na:
         qid = db.enqueue(run_id, "actions", f"{system}-change", f"{system} ({a.name} adapter)", getattr(a, "account_id", "crm"), describe(op, target, params, prior),
-                         f"{describe(op, target, params, prior)}\nReason: {reason}\nAdapter: {a.name} (DEMO). Prior state stored; revertible.", {"action_id": aid}, demo)
+                         f"{describe(op, target, params, prior)}\nReason: {reason}\nAdapter: {a.name} ({'DEMO' if a.name == 'mock' else 'LIVE Meta: creates stay PAUSED, no spend until a separate approved change'}). Prior state stored; revertible.", {"action_id": aid}, demo)
         db.x("UPDATE actions SET queue_id=? WHERE id=?", (qid, aid))
         return get(aid)
     return execute(aid, by="auto (no spend, paused/internal)")

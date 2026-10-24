@@ -3,7 +3,10 @@ import json
 from . import db, config
 DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25, "timeline": 20, "decision": 15, "bottleneck": 15},
             "hot_threshold": 70, "warm_threshold": 40, "risk_checkin_days": 10, "risk_min_outreach": 50, "ads_target_cost_per_call": 150,
-            "llm_concurrency": 12, "accent": "#5b8cff"}
+            "llm_concurrency": 12, "accent": "#5b8cff",
+            # live switches (24 Oct): OFF until Junior says yes directly; flipped only on the box (scripts/tenant_admin.py)
+            "live_meta_enabled": False, "live_calendar_enabled": False, "meta_allowlist": []}
+BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist"}   # never writable over HTTP
 def _init(): db.x("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
 def get(k, default=None):
     _init(); r = db.q("SELECT v FROM settings WHERE k=?", (k,), one=True)

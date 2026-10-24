@@ -1,11 +1,12 @@
 """Ads adapters behind ONE interface.
   MockAdsAdapter  - DEMO ad account in SQLite (default; the only adapter used in this build).
-  MetaGraphAdapter - Meta Marketing API (Graph) implementation. HARD GATES (enforced in code):
-     * refuses to construct unless OPERATOR_ADS_MODE=real AND the account id is in OPERATOR_META_ALLOWLIST (EMPTY by default)
-     * reads its token only from env OPERATOR_META_TOKEN at construction (no token files are read)
-     * every create_* forces status=PAUSED
+  MetaGraphAdapter - Meta Marketing API (Graph) implementation, built on operator_ai.live.meta. HARD GATES (enforced in code, per tenant):
+     * owner setting live_meta_enabled must be True (default False)
+     * the account id must be on the allowlist (setting meta_allowlist + env OPERATOR_META_ALLOWLIST; both EMPTY by default)
+     * token + app secret come only from the tenant's encrypted vault slot meta_ads (no env tokens, no token files)
+     * every create_* forces status=PAUSED and re-reads it; spend/activation always needs the owner's tap
      * all writes go through operator_ai.actions (owner approval + prior-state snapshot + rollback); nothing here is called directly by agents
-  NOTE: never exercised against a real account in this build. Graph version is configurable (default v26.0, reported current Oct 2026)."""
+  Contract-tested against a fake Graph server (tests/fakes.py); never exercised against a real account in this build."""
 import json, os, random, time, uuid
 from .. import db
 
@@ -85,46 +86,62 @@ class MockAdsAdapter(AdsAdapter):
 class RealAdsDisabled(Exception): pass
 
 class MetaGraphAdapter(AdsAdapter):
-    """Meta Marketing API adapter. Constructing it is gated; in this build it is never constructed outside the refusal tests."""
+    """Meta Marketing API adapter: the code that runs live. Construction re-checks the tenant gates in operator_ai.live.meta
+    (owner switch live_meta_enabled, non-empty allowlist containing this account, token + app secret in the tenant vault).
+    Every create is PAUSED and verified PAUSED. Writes are reached only through operator_ai.actions after an approval."""
     name = "meta"
     def __init__(self, account_id):
-        if MODE != "real": raise RealAdsDisabled("Real ads mode is off (OPERATOR_ADS_MODE != 'real'). Using the mock adapter.")
-        if account_id not in ALLOWLIST: raise RealAdsDisabled(f"Account {account_id} is not in OPERATOR_META_ALLOWLIST (empty by default). Refusing.")
-        self.account_id = account_id; self.token = os.environ.get("OPERATOR_META_TOKEN", "")
-        if not self.token: raise RealAdsDisabled("No OPERATOR_META_TOKEN in env.")
-        import httpx; self.http = httpx.Client(base_url=f"https://graph.facebook.com/{GRAPH_VERSION}", timeout=30)
-    def _get(self, path, **params): r = self.http.get(path, params={**params, "access_token": self.token}); r.raise_for_status(); return r.json()
-    def _post(self, path, **data): r = self.http.post(path, data={**data, "access_token": self.token}); r.raise_for_status(); return r.json()
-    def account(self): return self._get(f"/{self.account_id}", fields="id,name,currency,account_status")
-    def list_objects(self, level="campaign"):
-        edge = {"campaign": "campaigns", "adset": "adsets", "ad": "ads"}[level or "campaign"]
-        return self._get(f"/{self.account_id}/{edge}", fields="id,name,status,daily_budget", limit=200).get("data", [])
-    def get(self, obj_id): return self._get(f"/{obj_id}", fields="id,name,status,daily_budget,targeting")
-    def insights(self, level="adset"):
-        return self._get(f"/{self.account_id}/insights", level=level, date_preset="last_7d", fields="adset_id,adset_name,spend,impressions,clicks,ctr,cpm,frequency,actions").get("data", [])
+        from ..live import meta
+        g = meta.gates(account_id)
+        if not g["ok"]: raise RealAdsDisabled("Real Meta ads are off: " + "; ".join(g["reasons"]) + ". Using the mock adapter.")
+        self.account_id = account_id; self.c = meta.client_for_tenant(account_id)
+    def account(self):
+        a = self.c.ad_account(self.account_id); return {**a, "adapter": "meta", "demo": False}
+    def list_objects(self, level="campaign"): return self.c.objects(self.account_id, level or "campaign")
+    def get(self, obj_id):
+        from ..live.meta import _norm_obj
+        o = self.c.get(obj_id, fields="id,name,status,effective_status,daily_budget,campaign_id,adset_id,targeting")
+        lvl = "adset" if "campaign_id" in o and "adset_id" not in o else ("ad" if "adset_id" in o else "campaign")
+        r = _norm_obj(o, lvl); r["targeting"] = o.get("targeting") or {}; return r
+    def insights(self, level="adset"): return self.c.insights(self.account_id, level)
     def create_campaign(self, name, objective, buying="ABO", daily_budget=None):
-        d = {"name": name, "objective": objective, "status": "PAUSED", "special_ad_categories": "[]"}
-        if buying == "CBO" and daily_budget: d["daily_budget"] = int(daily_budget * 100)
-        return self._post(f"/{self.account_id}/campaigns", **d)
+        d = {"name": name, "objective": objective, "special_ad_categories": [], "buying_type": "AUCTION"}
+        if buying == "CBO" and daily_budget: d["daily_budget"] = int(round(daily_budget * 100))
+        else: d["is_adset_budget_sharing_enabled"] = "false"
+        return {**self.c.create_paused(self.account_id, "campaigns", **d), "status": "PAUSED"}
     def create_adset(self, campaign_id, name, daily_budget, targeting, exclusions=None):
-        t = dict(targeting or {});  t["excluded_custom_audiences"] = [{"id": e} for e in (exclusions or [])]
-        return self._post(f"/{self.account_id}/adsets", name=name, campaign_id=campaign_id, daily_budget=int(daily_budget * 100), billing_event="IMPRESSIONS",
-                          optimization_goal="LEAD_GENERATION", targeting=json.dumps(t), status="PAUSED")
+        t = dict(targeting or {})
+        if exclusions: t["excluded_custom_audiences"] = [{"id": e} for e in exclusions]
+        d = dict(name=name, campaign_id=campaign_id, billing_event="IMPRESSIONS", optimization_goal="LEAD_GENERATION",
+                 bid_strategy="LOWEST_COST_WITHOUT_CAP", targeting=t)
+        if daily_budget: d["daily_budget"] = int(round(daily_budget * 100))
+        return {**self.c.create_paused(self.account_id, "adsets", **d), "status": "PAUSED"}
     def upload_creative(self, name, primary_text, headline, media_ref):
-        return self._post(f"/{self.account_id}/adcreatives", name=name, object_story_spec=json.dumps(media_ref | {"message": primary_text, "name": headline}) if isinstance(media_ref, dict) else "{}")
+        if not isinstance(media_ref, dict) or not media_ref.get("page_id"):
+            raise ValueError("a live creative needs media_ref={'page_id':..., 'link':..., 'image_hash':...}")
+        spec = {"page_id": media_ref["page_id"], "link_data": {k: v for k, v in {"message": primary_text, "name": headline, "link": media_ref.get("link"),
+                "image_hash": media_ref.get("image_hash")}.items() if v}}
+        return self.c.create_paused(self.account_id, "adcreatives", name=name, object_story_spec=spec)
     def create_ad(self, adset_id, name, creative_id, creative=None):
-        return self._post(f"/{self.account_id}/ads", name=name, adset_id=adset_id, creative=json.dumps({"creative_id": creative_id}), status="PAUSED")
-    def set_targeting(self, adset_id, targeting): return self._post(f"/{adset_id}", targeting=json.dumps(targeting))
-    def set_status(self, obj_id, status): return self._post(f"/{obj_id}", status=status)
-    def set_budget(self, obj_id, daily_budget): return self._post(f"/{obj_id}", daily_budget=int(daily_budget * 100))
-    def delete(self, obj_id): return self._post(f"/{obj_id}", status="DELETED")
+        return {**self.c.create_paused(self.account_id, "ads", name=name, adset_id=adset_id, creative={"creative_id": creative_id}), "status": "PAUSED"}
+    def set_targeting(self, adset_id, targeting): self.c.post(adset_id, targeting=targeting); return self.get(adset_id)
+    def set_status(self, obj_id, status):
+        assert status in ("ACTIVE", "PAUSED", "ARCHIVED"); self.c.post(obj_id, status=status); return self.get(obj_id)
+    def set_budget(self, obj_id, daily_budget): self.c.post(obj_id, daily_budget=int(round(float(daily_budget) * 100))); return self.get(obj_id)
+    def delete(self, obj_id): self.c.post(obj_id, status="DELETED"); return {"id": obj_id, "deleted": True}
+
+def live_ready(account_id=None):
+    from ..live import meta
+    return meta.gates(account_id)
 
 def get_adapter(account_id=None):
-    """Default = mock. Real only if explicitly enabled AND allowlisted (both off by default).
-    The practice (mock) account exists only in the pitch demo database: on the real owner's database it is never seeded."""
-    from .. import live_ops, connectors, connections
-    if live_ops.real() and not (MODE == "real" and account_id and account_id in ALLOWLIST):
-        raise connectors.NeedsLogin(connections.needs("meta_ads") + " (ad writes also need Junior's approval and an allowlisted account)")
-    if MODE == "real" and account_id and account_id in ALLOWLIST:
-        return MetaGraphAdapter(account_id)
+    """Default = mock. Meta only when the bound tenant's gates are all open (owner switch ON, allowlisted account, token +
+    app secret in the vault). The practice (mock) account exists only in the pitch demo database; on a real database with
+    the gates closed, ad tools explain what is missing instead of pretending."""
+    from .. import live_ops, connectors, connections, tenancy
+    from ..live import meta
+    g = meta.gates(account_id) if account_id else {"ok": False, "reasons": ["no ad account chosen"]}
+    if g["ok"]: return MetaGraphAdapter(account_id)
+    if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
+        raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
     return MockAdsAdapter(account_id if account_id and account_id.startswith("act_DEMO") else "act_DEMO_0001")

@@ -9,8 +9,18 @@ import base64, hashlib, hmac, json, os, secrets, time
 from pathlib import Path
 from . import config, db
 
+class VaultError(Exception): pass
+
+def _scope():
+    """Which vault this context uses: a client tenant's own vault, or the original owner vault (data/secrets)."""
+    from . import tenancy
+    t = tenancy.current()
+    return t["id"] if t and not t.get("legacy") else "owner"
 def _dir():
-    d = Path(config.DATA_DIR) / "secrets"; d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+    from . import tenancy
+    sc = _scope()
+    d = (tenancy.tenant_dir(sc) / "secrets") if sc != "owner" else (Path(config.DATA_DIR) / "secrets")
+    d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
 def _key():
     p = _dir() / "vault.key"
     if not p.exists():
@@ -20,19 +30,32 @@ def _stream(key, nonce, n):
     out = b""; i = 0
     while len(out) < n: out += hashlib.sha256(key + nonce + i.to_bytes(8, "big")).digest(); i += 1
     return out[:n]
+_V2 = b"v2:"
+def _aad(): return b"opai-vault|" + _scope().encode()
 def _seal(obj):
-    k = _key(); nonce = secrets.token_bytes(16); raw = json.dumps(obj).encode()
-    ct = bytes(a ^ b for a, b in zip(raw, _stream(k, nonce, len(raw))))
-    tag = hmac.new(k, nonce + ct, hashlib.sha256).digest()
-    return base64.b64encode(nonce + tag + ct)
+    """AES-256-GCM, a fresh 96-bit nonce per write, the vault scope (tenant id) as associated data: a blob copied into
+    another tenant's directory fails authentication instead of decrypting."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = secrets.token_bytes(12)
+    return _V2 + base64.b64encode(nonce + AESGCM(_key()).encrypt(nonce, json.dumps(obj).encode(), _aad()))
 def _open(blob):
+    if blob.startswith(_V2):
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.exceptions import InvalidTag
+        b = base64.b64decode(blob[len(_V2):])
+        try: return json.loads(AESGCM(_key()).decrypt(b[:12], b[12:], _aad()))
+        except InvalidTag: raise VaultError("vault integrity check failed")
+    # legacy format (before 24 Oct): SHA-256 keystream + HMAC tag. Read once; the next save rewrites it as v2.
     k = _key(); b = base64.b64decode(blob); nonce, tag, ct = b[:16], b[16:48], b[48:]
-    if not hmac.compare_digest(tag, hmac.new(k, nonce + ct, hashlib.sha256).digest()): raise ValueError("vault integrity check failed")
+    if not hmac.compare_digest(tag, hmac.new(k, nonce + ct, hashlib.sha256).digest()): raise VaultError("vault integrity check failed")
     return json.loads(bytes(a ^ b for a, b in zip(ct, _stream(k, nonce, len(ct)))))
 def _path(): return _dir() / "vault.bin"
 def _load():
-    try: return _open(_path().read_bytes())
-    except (OSError, ValueError): return {}
+    """A missing vault is empty. A vault that fails authentication raises: it is never silently treated as empty
+    (that used to let the next save overwrite every stored key)."""
+    p = _path()
+    if not p.exists(): return {}
+    return _open(p.read_bytes())
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
 
@@ -48,10 +71,12 @@ def _http(method, url, headers=None, data=None, auth=None, timeout=15):
     return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else {})
 
 def _t_meta(c):
-    import requests
-    r = requests.get(f"https://graph.facebook.com/v19.0/{c['ad_account_id']}", params={"fields": "name,account_status"},
-                     headers={"Authorization": f"Bearer {c['access_token']}"}, timeout=15)
-    return r.status_code == 200, "ad account readable" if r.status_code == 200 else f"HTTP {r.status_code}"
+    from .live import meta
+    acct = meta.MetaClient(c["access_token"], c.get("app_secret") or None).ad_account(c["ad_account_id"])
+    return True, f"ad account readable ({acct.get('account_status_label', 'status ' + str(acct.get('account_status')))})"
+def _t_gcal(c):
+    from .live import gcal
+    cal = gcal.GoogleCalendar(c).calendar_meta(); return True, f"calendar readable ({cal.get('timeZone', '?')})"
 def _t_ghl(c):
     code, _ = _http("GET", f"https://services.leadconnectorhq.com/locations/{c['location_id']}",
                     {"Authorization": f"Bearer {c['private_token']}", "Version": "2021-07-28", "Accept": "application/json"})
@@ -95,7 +120,16 @@ F = lambda i, label, secret=True, required=True: {"id": i, "label": label, "secr
 CONN = {
  "meta_ads": dict(label="Meta Ads (read-only insights)", rows=[10, 20], login="Meta Business Manager admin login",
                   how="Business Settings > System users > add a system user, assign the ad account, generate a token with ads_read.",
-                  fields=[F("access_token", "System-user access token (ads_read)"), F("ad_account_id", "Ad account id (act_...)", False)], test=_t_meta),
+                  fields=[F("access_token", "System-user access token (ads_read; ads_management for paused proposals; leads_retrieval for lead ads)"),
+                          F("ad_account_id", "Ad account id (act_...)", False),
+                          F("app_secret", "Meta app secret (signs webhooks + appsecret_proof)", True, False),
+                          F("verify_token", "Webhook verify token (you choose it)", True, False),
+                          F("page_id", "Facebook Page id that owns the lead forms", False, False)], test=_t_meta),
+ "google_calendar": dict(label="Google Calendar (bookings + invites)", rows=[22], login="Google account that owns the booking calendar",
+                  how="Google Cloud project > OAuth client (Web) with calendar.events + calendar.freebusy; consent once to get a refresh token. "
+                      "Invites only go out after an approval tap.",
+                  fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
+                          F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
  "ghl": dict(label="GoHighLevel (pipeline, contacts, calendar)", rows=[21], login="GHL agency or sub-account admin login",
              how="Sub-account Settings > Private Integrations > new token with contacts.readonly, opportunities.readonly, calendars.readonly.",
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False)], test=_t_ghl),

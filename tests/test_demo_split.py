@@ -131,7 +131,7 @@ def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
         assert secret not in o.get(p).text, p
     d = Path(config.DATA_DIR) / "secrets"
     assert stat.S_IMODE(d.stat().st_mode) == 0o700 and stat.S_IMODE((d / "vault.bin").stat().st_mode) == 0o600 and stat.S_IMODE((d / "vault.key").stat().st_mode) == 0o600
-    assert secret.encode() not in (d / "vault.bin").read_bytes() and secret.encode() not in base64.b64decode((d / "vault.bin").read_bytes())
+    assert secret.encode() not in (d / "vault.bin").read_bytes() and secret.encode() not in base64.b64decode((d / "vault.bin").read_bytes().split(b":", 1)[-1] if (d / "vault.bin").read_bytes().startswith(b"v2:") else (d / "vault.bin").read_bytes())
     called = {}
     monkeypatch.setitem(connections.CONN["slack"], "test", lambda c: (called.setdefault("tok", c["bot_token"]) == secret, "bot token valid"))
     t = o.post("/api/owner/connections/slack/test", json={}).json()

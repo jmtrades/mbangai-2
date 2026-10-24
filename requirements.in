@@ -2,6 +2,7 @@
 fastapi
 uvicorn
 httpx
+cryptography
 fastembed
 numpy
 pytest
