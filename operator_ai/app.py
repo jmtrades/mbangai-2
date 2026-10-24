@@ -32,7 +32,7 @@ def _start():
     from . import api_v3
     for p in db.each():
         with db.use(p):
-            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init()
+            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init(); __import__("operator_ai.chain", fromlist=["init"]).init()
     index.get_index()
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
@@ -81,6 +81,8 @@ async def _bind_db(request: Request, call_next):
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)
+from . import tenant_app as _tenant_app
+_tenant_app.mount(app)   # /t/<tenant>/...: isolated per-tenant workspaces (operator_ai/tenancy.py)
 from . import api_v4 as _v4
 app.include_router(_v4.router)
 R = auth.require
@@ -108,10 +110,21 @@ def classic(): return _classic()
 # ---- health ----
 @app.get("/health")
 def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}
+def _live_status():
+    """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
+    from .live import meta as _meta, gcal as _gcal
+    from . import tenancy as _ten
+    try: mg, cg = _meta.gates(), _gcal.gates()
+    except Exception: mg, cg = {"ok": False, "allowlist_size": len(ads_mod.ALLOWLIST)}, {"ok": False}
+    try: nt = len(_ten.all_tenants())
+    except Exception: nt = None
+    return {"ads_adapter": "meta" if mg["ok"] else "mock", "meta_allowlist_size": mg.get("allowlist_size", 0),
+            "live_meta_enabled": settings.get("live_meta_enabled", False) is True, "live_calendar_enabled": settings.get("live_calendar_enabled", False) is True,
+            "calendar": "google" if cg["ok"] else "local", "tenants": nt}
 @app.get("/ready")
 def ready():
     checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
-              "llm": llm.status(probe=False)["state"], "ads_adapter": ads_mod.MODE, "meta_allowlist_size": len(ads_mod.ALLOWLIST)}
+              "llm": llm.status(probe=False)["state"], **_live_status()}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
 @app.get("/api/health")
@@ -373,7 +386,7 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
 def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
-    if item and item["kind"].endswith("-change") and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes")
+    if item and (item["kind"].endswith("-change") or item["kind"] == "calendar-invite") and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes and calendar invites")
     r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
@@ -428,8 +441,9 @@ def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
 def get_settings(u=Depends(R("settings"))): return settings.all_settings()
 @app.post("/api/settings")
 def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
-    allowed = set(settings.DEFAULTS)
+    allowed = set(settings.DEFAULTS) - settings.BOX_ONLY
     for k, v in p.items():
+        if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
         if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
         if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
         settings.put(k, v, u["username"])

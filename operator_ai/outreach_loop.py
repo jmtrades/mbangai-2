@@ -278,13 +278,21 @@ def queue_booking(loop_id, by="owner", slots=None):
     row = get(loop_id)
     if not row: raise KeyError("loop not found")
     demo = bool(row["demo"])
+    slots_source = "given" if slots else "calendar"
+    if not slots:
+        # Real free slots from this tenant's calendar (local calendar by default; Google when live_calendar_enabled + connected).
+        try:
+            from .live import gcal
+            cal = gcal.for_tenant(); slots = [s["label"] for s in gcal.offer_slots(cal, n=2)]; slots_source = f"calendar:{cal.mode}"
+        except Exception as e:
+            slots, slots_source = None, f"placeholder ({type(e).__name__})"
     bk = draft_booking(row["brand"], slots=slots)
     if bk["guard"]["blocked"]:
         raise ValueError(f"Booking draft blocked: {[f['rule'] for f in bk['guard']['flags']]}")
     mid = _log_out(row["prospect_id"], bk["body"], "pending_approval", None, loop_id)
     qid = _queue_dm("sales", "booking", row["prospect_id"], f"[DRAFT] Call booking → {row['brand']}", bk["body"],
                     {"loop_id": loop_id, "channel_message": mid, "step": "booking", "brand": row["brand"],
-                     "slots": bk["slots"], "prior_contact": True}, demo, opener=False)
+                     "slots": bk["slots"], "slots_source": slots_source, "prior_contact": True}, demo, opener=False)
     db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
     steps = row["steps"]
     steps.append({"step": "booking", "kind": "booking", "queue_id": qid, "channel_message": mid, "status": "pending",

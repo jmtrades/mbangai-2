@@ -95,4 +95,7 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").endswith("-change"):   # external-system action: approval executes it (mock adapter by default)
         from . import actions
         actions.on_queue_decision(item, decision)
+    if (item.get("kind") or "") == "calendar-invite":   # booking: approval is the ONLY path to a calendar event / invite
+        from . import chain
+        chain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
