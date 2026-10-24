@@ -43,7 +43,7 @@ def tokens(text, expand=False):
 # below every owner source, so it supplements and never outranks MBang's own method.
 CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "owner_notes": 1.1, "course": 1.0, "sops": 1.0,
                  "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85, "ref_ads_funnels_clips": 0.8,
-                 "ref_webinars_podcast": 0.8, "ref_webinars_newsletter": 0.8, "ref_reading": 0.75}
+                 "ref_webinars_podcast": 0.8, "ref_webinars_guest": 0.8, "owner_guest": 0.9, "ref_webinars_newsletter": 0.8, "ref_reading": 0.75}
 SHORT_WEIGHT = 0.6
 PRIORITY = {}   # owner console "content priority" multipliers per corpus (0.5-1.5), loaded from settings.kb_priority (console.set_priority)
 def source_weight(c):

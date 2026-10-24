@@ -1,4 +1,4 @@
-# Training expansion: inventory and retention (23 Oct 2026; updated ~19:25 UK after free ingest)
+# Training expansion: inventory and retention (23 Oct 2026; updated 24 Oct ~15:55 UK after full transcript audit)
 
 **Scope: free content only.** Junior's instruction (23 Oct, voice): nothing gets bought for this training expansion. Paid items are listed below as UNAVAILABLE_WITHOUT_PURCHASE for completeness only. There is no recommendation to buy and no pending purchase.
 
@@ -16,13 +16,15 @@ Counts are taken from `data/kb/ACTIVE.json` (the live snapshot), `data/kb/supers
 | Haynes | `ref_ads_funnels_clips`: @TheHaynesFeed | 273 / 273 | licence_pending |
 | Haynes | `ref_ads_funnels_web`: blog posts, glossary, skills summaries + 2 free calculators | 927 live (921 sitemap + 2 calculators + 4 previously missing posts) | licence_pending |
 | Fladlien | `ref_webinars`: YouTube, Mac captions (121 long-form, the rest Shorts) | 1,370 live (catalogue 1,391; 21 have no captions; 37 older docs superseded) | licence_pending |
-| Fladlien | `ref_webinars_podcast`: show notes plus local whisper transcripts | 386 live (209 show notes + 208 transcript files on disk; 31 superseded by matching videos) | licence_pending |
+| Fladlien | `ref_webinars_podcast`: show notes plus local whisper transcripts | 389 live (24 Oct: 7 thin/short transcripts re-done) | licence_pending |
 | Fladlien | `ref_webinars_newsletter`: Substack public archive | 100 (+3 too short) | licence_pending |
 | Haynes | `ref_ads_funnels_guest`: 4 public guest-podcast transcripts (local whisper) | 4 / 4 | licence_pending |
 | Fladlien | `ref_webinars_web`: jasonfladlien.com SPA overview + rapidcrush.com public pages | 9 / 9 | licence_pending |
+| Fladlien | `ref_webinars_guest` (new 24 Oct): 5 off-channel interviews, transcribed locally from the public podcast copies | 5 | licence_pending |
+| MBang | `owner_guest` (new 24 Oct): Lotgenoten #334 guest spot, Dutch, transcribed locally from the public podcast copy | 1 | licence_pending (the show owns the recording) |
 | Fladlien / Halbert | `ref_reading`: Copywriter Club #432 transcript and the Boron Letters (25 chapters) | 26 | licence_pending |
 
-**Total live docs: 3,608** (from ACTIVE.json after 23 Oct evening free ingest).
+**Total live docs: 3,617** (from ACTIVE.json after the 24 Oct audit and fills; it was 3,608 on 23 Oct evening).
 
 **Third-party switch.** Third-party corpora are switched off by default in the product (`OPERATOR_KB_THIRD_PARTY_PUBLIC`). Turning them on is Junior's licence decision. This change doesn't alter that.
 
@@ -36,8 +38,8 @@ Counts are taken from `data/kb/ACTIVE.json` (the live snapshot), `data/kb/supers
 | Item | URL | State |
 |---|---|---|
 | Remaining YouTube without captions (Haynes 6, Fladlien 21) | — | Only through the Mac lane, if captions exist. Many have none. No box bypass. **needs Mac captions lane** |
-| Fladlien interviews: JT Fox "Perfect Webinar", 2000 Books "One to Many" interview, "Webinar GOAT" | youtube.com/watch?v=DQkQ_hoV0xQ , bTcpQ-bgRrc , _2xqFkVF078 | 0. Off-channel videos. **needs Mac captions lane** |
-| MBang guest spot (Lotgenoten, Dutch) | youtube.com/watch?v=f-GlpngnaFw | 0. **needs Mac captions lane**; Dutch only |
+| Fladlien interviews: JT Fox "Perfect Webinar", 2000 Books "One to Many" interview, "Webinar GOAT" | youtube.com/watch?v=DQkQ_hoV0xQ , bTcpQ-bgRrc , _2xqFkVF078 | **DONE 24 Oct**: transcribed from the public podcast copies into `ref_webinars_guest` (see 2c) |
+| MBang guest spot (Lotgenoten, Dutch) | youtube.com/watch?v=f-GlpngnaFw | **DONE 24 Oct**: Lotgenoten podcast #334 audio (megaphone) transcribed in Dutch into `owner_guest` (see 2c) |
 | Haynes podcast guest spots (Masters of Lead Gen, Max Tornow #293, Robin Bouwman #2, Founder's Playbook #058) | see SOURCES.md (a) | **DONE 23 Oct evening** — 4 local whisper transcripts in `ref_ads_funnels_guest` (64,049 words; licence_pending + provenance). Audio deleted after transcription. |
 | Haynes free calculators (webinar, VSL) | jeremyhaynes.com/webinar-calculator/ , /vsl-calculator/ | **DONE 23 Oct evening** — both in `ref_ads_funnels_web` (formulas/labels/copy only). Also ingested 4 sitemap posts that were still missing. |
 | Fladlien site / Rapid Crush overview pages | jasonfladlien.com , rapidcrush.com | **DONE 23 Oct evening** — 9 docs in `ref_webinars_web` (SPA marketing copy + Rapid Crush public pages including published sample assessment). Assessment form never submitted. No gated/login content. |
@@ -54,6 +56,40 @@ Counts are taken from `data/kb/ACTIVE.json` (the live snapshot), `data/kb/supers
 | **Net live** | **3,589 → 3,608** | ACTIVE promoted with `--with-third-party`. |
 
 Hard override unchanged: nothing bought; paid items stay UNAVAILABLE_WITHOUT_PURCHASE.
+
+### 2c. Full transcript audit and fills (24 Oct, free/legit only)
+Audit script: `scripts/kb_transcript_audit.py`, which writes `data/kb/transcript_audit.json`. It covers every video-derived doc: owner_public, owner_guest, kajabi (each lesson judged on its video plus breakdown transcript), ref_ads_funnels, clips, both guest corpora, ref_webinars, the ref_webinars_podcast transcripts, catalogue videos with no doc, and the off-channel list. A video counts as covered when another doc carries its `fills_video` id.
+
+A doc is flagged as a gap if it is:
+- missing, empty, a placeholder, or title-only;
+- very short: under 50 wpm on audio of 120s or more;
+- truncated: the last timestamp falls short of the duration by more than max(300s, 25%).
+
+- **Before:** 2,434 audited, 2,391 complete, **43 gaps**. That is the 33 already known plus 10 newly found: 1 truncated, 5 very short, 3 too-short podcast rows and 1 Haynes video with no captions.
+- **After:** 2,434 audited, **2,404 complete, 30 gaps**.
+
+**Box YouTube retry:** I made one normal yt-dlp attempt, with no cookies, proxy or UA changes. It hit "Sign in to confirm you're not a bot", which is now logged in `data/kb/BLOCKED`. YouTube from the box was stopped at that point, with no bypass. Disclosure: two WebFetch reads of YouTube watch pages returned caption text. That text was used only to confirm which recording a podcast copy matches. It was not ingested, and those fetches were not repeated.
+
+**Filled (13):**
+| Method | Items |
+|---|---|
+| Public podcast copy + local faster-whisper (`scripts/kb_altcopy_transcribe.py` / `kb_altcopy_job.sh`), audio deleted | DQkQ_hoV0xQ (JT Fox, 14,485 w), bTcpQ-bgRrc (2000 Books #415, 12,871 w), _2xqFkVF078 (Headsmack, 13,614 w), rfykHUf8xQY (Cole Gordon, 22,199 w), x3VAdYIXJms (DSH #1921, 9,002 w) → `ref_webinars_guest`; f-GlpngnaFw (Lotgenoten #334, Dutch, kept in Dutch, `small` model, 15,875 w) → `owner_guest` |
+| Re-transcription of the public RSS audio with VAD off (`scripts/kb_podcast_redo.py`), row replaced in place, `.bak-redo` kept | 360098cb (156→2,769 w), b309eb47 (459→3,703), 78f5281e (296→2,157), 16429c53 (586→2,372), a031c30d (23→897), d1f68fe6 (58→618), e1ac6764 (21s clip, 85 w, now ok) |
+
+Every row carries the source URL, audio URL, `fills_video`, provenance (method, model, date) and `licence_pending`. `yt_tally.py` has a new `podcast_copy` route.
+
+**Remaining (30):**
+- **Haynes**
+  - qfA3RYsumm0 (92 min live scale) and dZR0bpdhWoc (Miami meetup): no English captions, and no public non-YouTube copy found. **needs Mac captions lane** (audio).
+  - 1jMm0wGVu4w: **truncated**. The captions stop at 4,693s of 6,328s. **needs Mac captions lane** re-pull.
+  - 5 "To My Kids" videos (TNIHp3Rv630, Bw-eP6rkTfE, DQaZBMslTAE, rLrU0z97KHo, 6fBz-2EoPOE): in the catalogue but no Mac tar row yet, and no public copy found. **needs Mac captions lane**.
+- **Fladlien:** 18 Shorts with no English captions (z0zgHFVetqE, 9u4R1d4hazI, N1oNQfc8n_Y, BQjZpUtE2uc, lKefqIh8n2E, gRc9rvmCQXs, GP6K-ciybVE, 1ipEde_KEOE, OUoM4FTZ70c, zlo8i8EnIUU, zhjvjNeR3iA, jS9Lv2T9oI4, PATd28zeGD8, 6Q4gqlU_Kms, bnQkb_ddFLY, 1la04WgU2xQ, OmVOloBEuAA, lVkm1Tdb9_8), plus hnlesMZnwBA (23s, too short). No alternate copy exists. **needs Mac captions lane** (audio), or they may have no speech at all.
+- **Fladlien:** 9WA78B0kzhg is 144 words over 180s, with captions ending around 55s. It is probably a music tail; possibly partial, and a Mac audio check would settle it.
+- **MBang:** n0kx8DiHJ2I and RehLiT13XYM show "This video is not available" (private or removed), and no public copy was found. **needs Mac captions lane** if they come back.
+
+Index rebuilt and promoted with `--with-third-party` (63,558 chunks); `/ready` is healthy. Snapshot: `kb_20261024_155109_550d020c4b6a96ca.tgz` (6,220 files), mirrored to the Grok Bot store.
+
+Kajabi: every one of the 92 breakdowns has a matching lesson transcript (94 video transcripts). Course transcripts and SOPs were read only.
 
 
 ## 3. UNAVAILABLE_WITHOUT_PURCHASE (not pursued, per Junior)

@@ -66,6 +66,18 @@ CORPORA = {
                                         "https://feed.podbean.com/maxtornow/feed.xml",
                                         "https://feed.podbean.com/robinjohannesbouwman/feed.xml",
                                         "https://feeds.captivate.fm/founders-playbook/"]),
+    # Public guest-podcast copies of Fladlien talks that the box cannot caption on YouTube (bot check, not bypassed): the same talk's
+    # public podcast audio (show's own RSS/enclosure), transcribed locally (scripts/kb_altcopy_transcribe.py, 24 Oct). Not his own show.
+    "ref_webinars_guest": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="guest_podcast",
+                               method_internal="Fladlien webinar method (guest podcasts)", method_label="Webinar method",
+                               urls=["https://anchor.fm/s/158e1f74/podcast/rss", "https://rss.libsyn.com/shows/81777/destinations/380666.xml",
+                                     "https://rss.buzzsprout.com/2352873.rss", "https://rss.buzzsprout.com/2624998.rss",
+                                     "https://feeds.simplecast.com/gVWKQwJq"]),
+    # The programme owner as a GUEST on a third-party show (Dutch; original language kept). His words, but the recording is the
+    # show's copyright, so licence_pending like other third-party material (live only with the third-party switch on).
+    "owner_guest": dict(author="Programme owner (MBang)", licence_status=PUBLIC_UNLICENSED, source="guest_podcast",
+                        method_internal="MBang growth-operator method (guest podcast, Dutch)", method_label="Programme method",
+                        urls=["https://feeds.megaphone.fm/LOTGENOTENPODCAST9050755971"]),
     "ref_webinars_newsletter": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="newsletter",
                                     method_internal="Fladlien webinar method (public newsletter archive)", method_label="Webinar method",
                                     urls=["https://jasonfladlien.substack.com/api/v1/archive"]),
