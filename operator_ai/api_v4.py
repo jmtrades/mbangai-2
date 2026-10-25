@@ -2,17 +2,44 @@
 scorecard (38 rows + beyond), Drive source sync (row 25, mock in the pitch demo, read-only real adapter behind the vault key).
 Included by app.py. Nothing here sends, posts or touches an ad or client account."""
 from fastapi import APIRouter, Body, Depends, HTTPException
-from . import auth, db, studio, readiness, drive_sync, brief, outreach_loop
+from . import auth, db, studio, readiness, drive_sync, brief, outreach_loop, departments
+from .runtime import launch
 from . import validate as V
 from .connectors import NeedsLogin
 
 router = APIRouter()
 R = auth.require
-auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}, "outreach": {"owner", "coach", "closer", "setter"}})
+auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}, "outreach": {"owner", "coach", "closer", "setter"}, "builder": {"owner", "coach"}})
 
 def init():
     for p in db.each():
-        with db.use(p): studio.init(); drive_sync.init(); outreach_loop.init()
+        with db.use(p): studio.init(); drive_sync.init(); outreach_loop.init(); departments.init()
+
+# ---- Department builder (25 Oct pitch build): pick a business > generate its AI departments > run one agent on DEMO data ----
+@router.get("/api/builder")
+def builder_home(u=Depends(R("builder"))):
+    departments.init(); return departments.catalogue()
+@router.post("/api/builder/build")
+def builder_build(p: dict = Body(default={}), u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.build(V.s(p, "preset", "", maxlen=20) or None, p.get("business") if isinstance(p.get("business"), dict) else None, u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/builder/build/{bid}")
+def builder_get(bid: int, u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.get(bid)
+    except KeyError: raise HTTPException(404, "build not found")
+@router.post("/api/builder/build/{bid}/agents/{agent}/run")
+def builder_run(bid: int, agent: str, u=Depends(R("builder"))):
+    departments.init()
+    try: departments._find(departments.get(bid), agent)
+    except KeyError: raise HTTPException(404, "agent not found")
+    return {"run_id": launch(departments.run_agent, bid, agent, u["username"])}
+@router.post("/api/builder/reset")
+def builder_reset(u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.reset(u["username"])
+    except PermissionError as e: raise HTTPException(403, str(e))
 
 @router.get("/api/studio")
 def studio_list(u=Depends(R("studio"))): return studio.catalogue()

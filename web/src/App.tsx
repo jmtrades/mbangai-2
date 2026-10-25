@@ -37,6 +37,7 @@ const Console = React.lazy(() => import("@/views/Console"));
 const Live = React.lazy(() => import("@/views/Live"));
 const Beyond = React.lazy(() => import("@/views/Beyond"));
 const Home = React.lazy(() => import("@/views/Home"));
+const Builder = React.lazy(() => import("@/views/Builder"));
 const Studio = React.lazy(() => import("@/views/Studio"));
 const Scorecard = React.lazy(() => import("@/views/Scorecard"));
 
@@ -47,6 +48,7 @@ export const SCREENS: Screen[] = [
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
+  { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
   { key: "chat", label: "Chat", feature: "chat", group: "Students", el: Chat },
   { key: "coach", label: "Coach", feature: "coach", group: "Students", el: Coach },
   { key: "profile", label: "Business profile", feature: "profile", group: "Students", el: ProfileView },
