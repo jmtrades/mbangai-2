@@ -1,0 +1,34 @@
+"""Prune stale search caches in the data dir (each KB change leaves a ~150MB index_<sig>.pkl and a ~50-100MB emb_<key>.npy).
+Kept always: the legacy index.pkl, the ACTIVE index (current signature) and its embeddings, plus the newest --keep of each
+(kb_build reuses vectors from the newest snapshots). Everything here is a rebuildable cache; no user data is touched.
+Dry run by default.  Usage: .venv/bin/python scripts/prune_caches.py [--keep 3] [--apply]"""
+import pickle, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from operator_ai import config, index, embeddings
+
+def main():
+    keep = int(sys.argv[sys.argv.index("--keep") + 1]) if "--keep" in sys.argv else 3
+    apply = "--apply" in sys.argv
+    d = config.DATA_DIR
+    sig = index.signature()
+    active_ix = d / ("index.pkl" if sig is None else f"index_{sig}.pkl")
+    keep_set = {d / "index.pkl", active_ix}
+    pkls = sorted(d.glob("index_*.pkl"), key=lambda p: p.stat().st_mtime, reverse=True)
+    keep_set |= set(pkls[:keep])
+    for p in list(keep_set):                                   # the embeddings that belong to each kept index
+        if p.exists():
+            try:
+                keep_set.add(embeddings.EMB_DIR / f"emb_{embeddings._key(pickle.load(open(p, 'rb')).chunks)}.npy")
+            except Exception as e:
+                print("could not read", p.name, type(e).__name__, "- keeping all embeddings to be safe"); return 1
+    embs = sorted(embeddings.EMB_DIR.glob("emb_*.npy"), key=lambda p: p.stat().st_mtime, reverse=True)
+    keep_set |= set(embs[:keep])
+    drop = [p for p in pkls + embs if p not in keep_set]
+    size = sum(p.stat().st_size for p in drop)
+    print(f"active index: {active_ix.name}; keeping {len(pkls) + len(embs) - len(drop)} cache files; "
+          f"{'deleting' if apply else 'would delete'} {len(drop)} files, {size / 1e9:.2f} GB")
+    if apply:
+        for p in drop: p.unlink(missing_ok=True)
+    return 0
+sys.exit(main())

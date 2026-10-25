@@ -55,11 +55,18 @@ async def meta_webhook(tid: str, request: Request):
 
 # ---------------- auth
 @router.post("/{tid}/auth/login")
-def login(tid: str, resp: Response, p: dict = Body(...)):
+def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
+    username, password = p.get("username", ""), p.get("password", "")
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
+        raise HTTPException(400, "Enter a username and password")
+    ip, key = (request.client.host if request.client else "?"), f"{tid}:{username}"
+    wait = auth.throttled(ip, key)
+    if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
-        tok = auth.login(p.get("username", ""), p.get("password", ""))
-        if not tok: raise HTTPException(401, "Wrong username or password")
-        resp.set_cookie(f"opai_t_{tid}", tok, httponly=True, samesite="lax", path=f"/t/{tid}")
+        tok = auth.login(username, password)
+        if not tok: auth.note_failure(ip, key); raise HTTPException(401, "Wrong username or password")
+        auth.clear_failures(ip, key)
+        resp.set_cookie(f"opai_t_{tid}", tok, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
         return {"ok": True}
 @router.post("/{tid}/auth/logout")
 def logout(tid: str, request: Request, resp: Response):

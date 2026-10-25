@@ -218,7 +218,7 @@ def start(brief=None, by="owner", queue_followups=True):
     init(); channels.init()
     demo = _demo()
     brief = brief or {}
-    pid = (brief.get("prospect_id") or brief.get("prospect") or "").strip()
+    pid = str(brief.get("prospect_id") or brief.get("prospect") or "").strip()
     prospect = None
     if pid:
         prospect = db.q("SELECT * FROM outreach_practice_prospects WHERE id=?", (pid,), one=True)

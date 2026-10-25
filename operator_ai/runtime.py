@@ -89,13 +89,21 @@ def launch(fn, *args, **kw):
     def target():
         try:
             fn(*args, _started=lambda rid: (box.__setitem__("id", rid), ev.set()), **kw)
-        except Exception:
-            traceback.print_exc()
+        except Exception as e:
             if "id" in box:
+                traceback.print_exc()
                 db.x("UPDATE runs SET status='error', finished=? WHERE id=?", (time.time(), box["id"]))
+            else: box["error"] = e          # failed before the run row existed: report it to the caller instead of a null run id
         finally:
             ev.set()
     ctx = contextvars.copy_context()   # the run keeps the request's database binding (real owner vs demo)
     threading.Thread(target=ctx.run, args=(target,), daemon=True).start()
     ev.wait(10)
+    if "id" not in box and "error" in box:
+        from fastapi import HTTPException
+        e = box["error"]
+        if isinstance(e, HTTPException): raise e
+        if isinstance(e, (ValueError, AssertionError, KeyError, TypeError, AttributeError)):
+            raise HTTPException(400, str(e) if isinstance(e, ValueError) and str(e) else "The request is missing or has a wrongly typed field")
+        traceback.print_exception(e); raise HTTPException(500, "The run could not start")
     return box.get("id")

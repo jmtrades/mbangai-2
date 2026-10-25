@@ -4,6 +4,7 @@ import json, re, threading, time
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
+from . import validate as V
 from .runtime import launch, scrub
 
 router = APIRouter()
@@ -51,12 +52,12 @@ def status(u=Depends(R("chat"))):
 @router.get("/api/projects")
 def projects(u=Depends(R("chat"))): return threads.projects(u["username"])
 @router.post("/api/projects")
-def new_project(p: dict = Body(...), u=Depends(R("chat"))): return {"name": _e(threads.create_project, u["username"], p.get("name"))}
+def new_project(p: dict = Body(...), u=Depends(R("chat"))): return {"name": _e(threads.create_project, u["username"], V.s(p, "name", maxlen=200))}
 @router.get("/api/threads")
 def list_threads(project: str = "", q: str = "", u=Depends(R("chat"))): return threads.list_threads(u, project or None, q)
 @router.post("/api/threads")
 def new_thread(p: dict = Body(default={}), u=Depends(R("chat"))):
-    return {"id": threads.create(u, p.get("title") or "New chat", p.get("project") or "general")}
+    return {"id": threads.create(u, V.s(p, "title", maxlen=500) or "New chat", V.s(p, "project", maxlen=60) or "general")}
 @router.get("/api/threads/{tid}")
 def get_thread(tid: int, u=Depends(R("chat"))):
     t = _e(threads.get, tid, u); return {**t, "messages": threads.messages(tid),
@@ -110,8 +111,12 @@ def profile(subject: str = "", u=Depends(R("profile"))):
     return {**workers.get_profile(s), "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
 @router.put("/api/profile")
 def put_profile(p: dict = Body(...), u=Depends(R("profile"))):
-    s = p.get("subject") if p.get("subject") and u["role"] in ("owner", "coach") else u["username"]
-    return _e(workers.put_profile, s, p.get("data") or {}, u["username"], bool(p.get("demo")))
+    subj = V.s(p, "subject", maxlen=120)
+    s = subj if subj and u["role"] in ("owner", "coach") else u["username"]
+    data = V.d(p, "data")
+    for k, v in data.items():
+        if isinstance(v, (dict, list)): raise HTTPException(422, f"profile field '{k}' must be text or a number")
+    return _e(workers.put_profile, s, data, u["username"], bool(p.get("demo")))
 @router.post("/api/profile/demo")
 def demo_profile(u=Depends(R("profile"))):
     from . import live_ops
@@ -122,7 +127,8 @@ def memories(project: str = "", subject: str = "", u=Depends(R("profile"))):
     s = subject if subject and u["role"] in ("owner", "coach") else u["username"]; return workers.recall(s, project or None)
 @router.post("/api/memories")
 def add_memory(p: dict = Body(...), u=Depends(R("profile"))):
-    workers.remember(u["username"], p.get("project") or "general", [p.get("fact", "")], "manual"); return workers.recall(u["username"], p.get("project") or "general")
+    project, fact = V.s(p, "project", maxlen=60) or "general", V.s(p, "fact", maxlen=2000)
+    workers.remember(u["username"], project, [fact], "manual"); return workers.recall(u["username"], project)
 @router.delete("/api/memories/{mid}")
 def del_memory(mid: int, u=Depends(R("profile"))): _e(workers.forget, u["username"], mid); return {"ok": True}
 
@@ -133,7 +139,7 @@ def skills(u=Depends(R("workers"))): return workers.catalogue(u["role"])
 def list_workers(u=Depends(R("workers"))): return workers.list_workers(u)
 @router.post("/api/workers")
 def create_worker(p: dict = Body(...), u=Depends(R("workers"))):
-    return {"id": _e(workers.create_worker, u, p.get("name"), p.get("skill"), p.get("instructions", ""), p.get("corpora"), p.get("trigger", "manual"), p.get("input"), p.get("project"))}
+    return {"id": _e(workers.create_worker, u, V.s(p, "name", maxlen=120), V.s(p, "skill", maxlen=60), V.s(p, "instructions", maxlen=8000), [str(c) for c in V.l(p, "corpora")] or None, V.s(p, "trigger", "manual", maxlen=40) or "manual", V.d(p, "input") if isinstance(p.get("input"), dict) else (V.s(p, "input", maxlen=20000) or None), V.s(p, "project", maxlen=60) or None)}
 @router.delete("/api/workers/{wid}")
 def delete_worker(wid: int, u=Depends(R("workers"))): _e(workers.delete_worker, u, wid); return {"ok": True}
 @router.post("/api/workers/{wid}/run")
@@ -159,7 +165,7 @@ def conn_read(cid: str, what: str, u=Depends(R("connectors"))):
 def mcp_tokens(u=Depends(R("mcp"))): return {"tokens": mcp_server.tokens(), "endpoint": "/mcp", "tools": [t["name"] for t in mcp_server.TOOLS]}
 @router.post("/api/mcp/tokens")
 def mcp_mint(p: dict = Body(...), u=Depends(R("mcp"))):
-    who = p.get("username") or u["username"]
+    who = V.s(p, "username", maxlen=120) or u["username"]; V.s(p, "label", maxlen=120)
     if not db.q("SELECT id FROM users WHERE username=?", (who,), one=True): raise HTTPException(400, "no such user")
     return {"token": mcp_server.mint(who, p.get("label"), u["username"]), "shown_once": True}
 @router.delete("/api/mcp/tokens/{tid}")
@@ -187,6 +193,7 @@ def ch_link(channel: str, p: dict = Body(default={}), u=Depends(R("chat"))):
     return {"code": channels.link_code(who, u["username"], channel), "how": HOW[channel], "go_live": channels.GO_LIVE[channel]}
 @router.post("/api/channels/telegram/simulate")
 def tg_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    V.scalars(p, ("text", "chat_id", "chat_type", "chat_title", "from_id", "first_name", "username", "handle"), maxlen=8000)
     """In-app simulator: builds a Telegram Update and runs it through the same handler the webhook uses."""
     upd = {"update_id": int(time.time() * 1000) % 10**9, "message": {"message_id": 1, "date": int(time.time()), "text": p.get("text", ""),
            "chat": {"id": p.get("chat_id", 1001), "type": p.get("chat_type", "private"), "title": p.get("chat_title")},
@@ -203,6 +210,7 @@ def ch_messages(channel: str, chat_id: str = "", u=Depends(R("channels"))): retu
 # Simulators (owner/coach) run the SAME handler the provider webhooks would; webhooks verify a local mock secret.
 @router.post("/api/channels/slack/simulate")
 def slack_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    V.scalars(p, ("text", "user", "channel", "channel_type"), maxlen=8000)
     dm = p.get("channel_type", "im") == "im"
     return channels.slack_event({"type": "event_callback", "event": {"type": "app_mention" if p.get("mention") else "message", "user": p.get("user", "U0MEMBER1"),
                                  "text": p.get("text", ""), "channel": p.get("channel", "D0DM1" if dm else "C0GROUP1"), "channel_type": "im" if dm else "channel"}})
@@ -212,9 +220,9 @@ async def slack_events(request: Request):
     if not channels.slack_verify(request.headers.get("x-slack-request-timestamp"), raw, request.headers.get("x-slack-signature")): raise HTTPException(401)
     return channels.slack_event(json.loads(raw or b"{}"))
 @router.post("/api/channels/email/simulate")
-def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(p)
+def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(V.scalars(p, ("from", "subject", "text"), maxlen=50000))
 @router.post("/api/channels/sms/simulate")
-def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": p.get("from"), "Body": p.get("text", "")})
+def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": V.s(p, "from", maxlen=200) or None, "Body": V.s(p, "text", maxlen=5000)})
 @router.post("/api/channels/phone/simulate")
 def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.phone_call, p)
 @router.get("/api/channels/status")
@@ -244,9 +252,9 @@ def kb(u=Depends(R("console"))): return console.kb_overview()
 @router.get("/api/owner/kb/{corpus}")
 def kb_docs(corpus: str, q: str = "", u=Depends(R("console"))): return _e(console.kb_docs, corpus, q)
 @router.post("/api/owner/kb/priority")
-def kb_priority(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_priority, p.get("corpus"), p.get("priority", 1.0), u["username"])
+def kb_priority(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_priority, V.s(p, "corpus", maxlen=80), p.get("priority", 1.0) if isinstance(p.get("priority", 1.0), (int, float)) and not isinstance(p.get("priority"), bool) else V.s(p, "priority", "1.0", maxlen=20), u["username"])
 @router.post("/api/owner/kb/docs")
-def kb_add(p: dict = Body(...), u=Depends(R("console"))): return _e(console.add_owner_doc, p.get("title"), p.get("text"), u["username"])
+def kb_add(p: dict = Body(...), u=Depends(R("console"))): return _e(console.add_owner_doc, V.s(p, "title", maxlen=500), V.s(p, "text", maxlen=200000), u["username"])
 @router.get("/api/owner/queries")
 def queries(u=Depends(R("console"))): return console.recent_queries()
 @router.get("/api/owner/members")
@@ -255,7 +263,7 @@ def members(u=Depends(R("console"))): return console.members()
 def invite(p: dict = Body(...), u=Depends(R("console"))): return console.invite(p.get("rows") or [], u["username"])
 @router.post("/api/owner/members/simulate-payment")
 def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
-    return _e(console.simulate_payment, (p.get("email") or "").strip().lower(), p.get("name") or "New member", p.get("type", "checkout.session.completed"))
+    return _e(console.simulate_payment, V.s(p, "email", maxlen=200).strip().lower(), V.s(p, "name", maxlen=200) or "New member", V.s(p, "type", "checkout.session.completed", maxlen=80))
 @router.post("/api/payments/mock/webhook")
 async def pay_webhook(request: Request):
     body = await request.body()
@@ -291,6 +299,7 @@ def call_consent_get(cid: int, u=Depends(R("calls"))):
 def call_withdraw(cid: int, u=Depends(R("calls"))): return _e(call_review.withdraw, cid, u["username"])
 @router.post("/api/calls/review")
 def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
+    V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name"))
     try:
         return call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
                                   audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=_pitch() and bool(p.get("demo", True)))
@@ -310,7 +319,7 @@ def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["
 
 @router.post("/api/deck/from-voice-note")
 def deck(p: dict = Body(...), u=Depends(R("deck"))):
-    text, times = p.get("transcript") or "", None
+    V.scalars(p, ("transcript", "audio_b64", "audio_name", "title")); text, times = V.s(p, "transcript", maxlen=200000), None
     if p.get("audio_b64"):
         import base64
         text = _e(call_review.transcribe_audio, base64.b64decode(p["audio_b64"]), p.get("audio_name") or "note.m4a")
@@ -320,7 +329,7 @@ def deck(p: dict = Body(...), u=Depends(R("deck"))):
 @router.post("/api/deck/export.pptx")
 def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
     """Download the cited outline as a .pptx built on this machine (no Canva, no upload)."""
-    if not (p.get("outline") or {}).get("slides"): raise HTTPException(400, "build an outline first")
+    if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build an outline first")
     data = voice_deck.to_pptx(p["outline"]); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
     name = re.sub(r"[^A-Za-z0-9_-]+", "-", p["outline"].get("title") or "deck")[:40] or "deck"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -328,7 +337,7 @@ def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
 @router.post("/api/deck/to-webinar-chain")
 def deck_chain(p: dict = Body(...), u=Depends(R("chain"))):
     from . import webinar_chain
-    if not (p.get("outline") or {}).get("slides"): raise HTTPException(400, "build the outline first")
+    if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build the outline first")
     return {"run_id": launch(webinar_chain.run, {"voice_outline": p["outline"]}, by=u["username"]), "note": "Webinar chain run (DEMO student) with your voice-note outline in the slide script and the Canva brief. Drafts only."}
 
 # ---------- lead-magnet minis + embed widget (§12 rows 27, 33). Public routes are local preview only; publishing needs approval ----------
@@ -347,7 +356,7 @@ _WIDGET_CSP = {"Content-Security-Policy": "default-src 'self'; style-src 'self' 
 def mini_list(u=Depends(R("minis"))): return {"minis": minis.list_all(), "go_live": minis.GO_LIVE}
 @router.post("/api/minis")
 def mini_create(p: dict = Body(...), u=Depends(R("minis"))):
-    return _e(minis.create, u["username"], p.get("name"), p.get("intro", ""), p.get("topics") or [], p.get("max_questions", 3), p.get("cta", ""))
+    return _e(minis.create, u["username"], V.s(p, "name", maxlen=200), V.s(p, "intro", maxlen=2000), [V.s({"t": t}, "t", label="topics", maxlen=200) for t in V.l(p, "topics")], V.i(p, "max_questions", 3, lo=1, hi=10), V.s(p, "cta", maxlen=500))
 @router.post("/api/minis/{mid}/status")
 def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e(minis.set_status, mid, p.get("status"), u["username"])
 @router.post("/api/mini/{slug}/ask")

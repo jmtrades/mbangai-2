@@ -3,6 +3,47 @@
 **Status: everything is built up to the live switch. Every switch is OFF.** Nothing has touched a real ad account or calendar,
 nothing has been sent and nothing has been bought. Going live needs Junior's direct yes, then the box-only steps below.
 
+## 0. Ready-to-go-live checklist (one page, 25 Oct 2026)
+Run `.venv/bin/python scripts/preflight_live.py` at any time: it lists exactly what is still missing (read-only, offline, never prints a value).
+Today: **37 checks, 18 missing**, all of them outside the box (accounts, keys, a server, a domain). Everything on the box is OK.
+
+**A. Box (done)**
+- [x] `/ready` 200: db, index, embeddings, AI connected; live_meta / live_calendar OFF; ads adapter `mock`
+- [x] Readiness scorecard: live workspace 38/38 REAL_OK (demo workspace shows 4 AI rows as NEEDS_AI_BUDGET, by design: demo has no AI budget)
+- [x] Test suite green file by file (`scripts/test_all.sh`; per-file counts in `qa/test_by_file.txt`)
+- [x] API sweep: no 5xx on any GET or wrong-shaped body (`scripts/api_sweep.py` → `qa/api_sweep.json`)
+- [x] Watchdog: /health liveness, restarts a dead process at once, a slow one only after 4 misses in a row; log rotation; 6-hourly backup
+- [x] Disk: `scripts/prune_caches.py --apply` (data/ 8.9 GB → 1.2 GB); KB snapshot cron `15 */6 * * *`
+
+**B. Hosting (needs Junior: purchases)**
+- [ ] Buy a server (small VPS ~£5–£15/month) and a domain (~£10/yr); DNS A/AAAA record → server
+- [ ] `cp deploy/.env.template deploy/.env`, `chmod 600`, fill OPERATOR_DOMAIN, ACME_EMAIL, XAI_API_KEY (or OPERATOR_SECRETS_FILE), optional OPERATOR_OFFSITE_BACKUP
+- [ ] Install with `deploy/README.md` (systemd + Caddy, or Docker Compose). Caddy gets the HTTPS certificate itself
+- [ ] `deploy/healthcheck.sh --ready` and `https://<domain>/ready` return ready
+- [ ] Save the public URL in Connections > Hosting; run `scripts/preflight_live.py --env deploy/.env` on the server
+
+**C. Meta (needs Junior's Business Manager + 2FA)** — see §5
+- [ ] System-user token, app secret, ad account id, webhook verify token saved in Connections (vault)
+- [ ] Webhook URL `https://<domain>/t/<tid>/webhooks/meta` subscribed; read-only Test passes
+- [ ] Junior's recorded yes → `tenant_admin.py allow <t> act_… --juniors-yes "…"` and `switch <t> meta on --juniors-yes "…"`
+
+**D. Google Calendar (needs the calendar account's consent + 2FA)** — see §5
+- [ ] OAuth client id/secret + refresh token in Connections; consent screen "In production"; read-only Test passes
+- [ ] Junior's recorded yes → `tenant_admin.py switch <t> calendar on --juniors-yes "…"`
+
+**Settings added in the hardening pass (25 Oct)**
+| Env | Default | Meaning |
+|---|---|---|
+| `OPERATOR_COOKIE_SECURE` | 0 (box) / 1 (hosted) | session cookie only over HTTPS |
+| `OPERATOR_SESSION_DAYS` | 30 | sign-in lifetime; sessions are also ended server-side on logout |
+| `OPERATOR_WD_INTERVAL / _TIMEOUT / _FAILS / _STARTUP / _GRACE` | 20 / 15 / 4 / 180 / 60 | watchdog check period, /health timeout, misses before restart, startup wait, grace |
+| `OPERATOR_LOG_MAX_MB / OPERATOR_LOG_KEEP` | 20 / 5 | log rotation size and gzipped copies kept |
+| `OPERATOR_EMB_DIR` | `<app>/data` | embedding model + vector cache location |
+| `OPERATOR_OFFSITE_BACKUP` | empty | rclone `remote:path` or rsync `user@host:path` for a copy of each backup |
+Blank `KEY=` lines in an env file now count as unset (they used to crash startup or point paths at ".").
+Sign-in throttling: 8 failures per 15 min per IP or username. Behind Caddy, uvicorn runs with `--proxy-headers` so each client is throttled on its own IP.
+Backups: `scripts/backup.sh` (operator.db + every tenant DB, 0600, keeps 20); `scripts/restore.sh <tgz> --check` verifies without changing anything.
+
 ## 1. Switches (all default OFF, per tenant)
 | Switch | Where it can change | Effect when OFF |
 |---|---|---|

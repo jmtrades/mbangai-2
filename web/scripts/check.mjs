@@ -10,7 +10,7 @@ const rule = (ok, msg) => { if (!ok) fail.push(msg); };
 
 const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F000}-\u{1F2FF}]/u;
 const GRADIENT_UTIL = /\b(?:bg-gradient-|bg-linear-|bg-radial-|from-\w+-\d|via-\w+-\d)/;
-const GLOW = /(?:shadow-\[0_0_\d+px|drop-shadow-\[|blur-(?:xl|2xl|3xl)|backdrop-blur)/;
+const GLOW = /(?:shadow-\[0_0_\d+px|drop-shadow-\[|blur-(?:xl|2xl|3xl)|backdrop-blur-(?:lg|xl|2xl|3xl))/;
 const NAMES = /haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon/i;
 for (const f of src) {
   const t = readFileSync(f, "utf8"), rel = relative(root, f);

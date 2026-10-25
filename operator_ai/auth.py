@@ -5,7 +5,10 @@ from fastapi import Request, HTTPException
 from . import db
 
 ROLES = ["owner", "coach", "setter", "closer", "student"]
-DEMO_MODE = os.environ.get("OPERATOR_DEMO_MODE", "1") == "1"
+from .config import _env
+DEMO_MODE = _env("OPERATOR_DEMO_MODE", "1") == "1"
+SESSION_TTL = float(_env("OPERATOR_SESSION_DAYS", "30")) * 86400   # a session older than this signs out
+COOKIE_SECURE = _env("OPERATOR_COOKIE_SECURE", "0") == "1"           # set to 1 when served over HTTPS (hosted deploy)
 DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
 # which roles may use which feature
 ACCESS = {"dashboard": {"owner"}, "handover": {"owner"}, "queue": {"owner", "closer", "setter", "coach"}, "audit": {"owner"}, "settings": {"owner"}, "evals": {"owner"},
@@ -39,10 +42,33 @@ def demo_login(role):
     u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
     return _session(u) if u else None
 
+# ---- sign-in throttling: 8 failed attempts per IP or per username in 15 minutes -> wait (in-memory; resets on restart) ----
+import threading as _th
+_FAILS, _FLOCK, FAIL_WINDOW, FAIL_LIMIT = {}, _th.Lock(), 900, 8
+def _recent(key, now):
+    xs = [x for x in _FAILS.get(key, []) if now - x < FAIL_WINDOW]; _FAILS[key] = xs; return xs
+def throttled(ip, username):
+    """Seconds to wait before another attempt (0 = go ahead)."""
+    now = time.time()
+    with _FLOCK:
+        waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k in (("ip", ip), ("user", username.lower())) if len(xs := _recent(k, now)) >= FAIL_LIMIT]
+    return max(waits) if waits else 0
+def note_failure(ip, username):
+    now = time.time()
+    with _FLOCK:
+        for k in (("ip", ip), ("user", username.lower())): _FAILS.setdefault(k, []).append(now)
+        if len(_FAILS) > 10000: _FAILS.clear()
+def clear_failures(ip, username):
+    with _FLOCK:
+        for k in (("ip", ip), ("user", username.lower())): _FAILS.pop(k, None)
+def end_session(t):
+    if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (t,))
+
 def current(request: Request):
     t = request.cookies.get("opai_session") or request.headers.get("x-session")
     if not t: return None
-    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?", (t,), one=True)
+    if not isinstance(t, str) or len(t) > 200: return None
+    r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (t, time.time() - SESSION_TTL), one=True)
     if r: r.pop("pw", None)
     return r
 

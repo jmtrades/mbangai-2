@@ -23,7 +23,10 @@ def test_demo_brief_is_ranked_and_points_at_screens(env):
     assert b["sends"] is False and b["items"]
     assert [x["rank"] for x in b["items"]] == list(range(1, len(b["items"]) + 1))
     w = [x["weight"] for x in b["items"]]; assert w == sorted(w, reverse=True)
-    assert {x["key"] for x in b["items"]} >= {"funnel", "logins"}
+    from operator_ai import readiness, db as _db
+    with _db.use(_db.DEMO_DB): waiting = [k for k in readiness.scorecard()["logins"] if k["state"] == "waiting for the key"]
+    assert "funnel" in {x["key"] for x in b["items"]}
+    assert ("logins" in {x["key"] for x in b["items"]}) == bool(waiting)   # the login item shows only while a connection still waits for its key
     assert all(x["screen"] in {"queue", "accountability", "studio", "scorecard"} for x in b["items"])
     assert b["text"].startswith("Morning brief") and b["items"][0]["title"] in b["text"]
 

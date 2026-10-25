@@ -14,7 +14,7 @@ def _port():
 def clone():
     d = Path(tempfile.mkdtemp(prefix="opai_clone_"))
     subprocess.run(["git", "clone", "-q", str(ROOT), str(d / "repo")], check=True)
-    for f in ["requirements.lock", "scripts/ensure_venv.sh", "scripts/ensure_running.sh", "scripts/watchdog.sh", "scripts/run.sh"]:
+    for f in ["requirements.lock", "scripts/ensure_venv.sh", "scripts/ensure_running.sh", "scripts/watchdog.sh", "scripts/run.sh", "scripts/rotate_logs.sh"]:
         shutil.copy2(ROOT / f, d / "repo" / f)     # test the working-tree versions even before they are committed
     yield d / "repo"
     pid = d / "repo/data/watchdog.pid"

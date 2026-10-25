@@ -10,3 +10,4 @@ prospects/
 .venv.build.lock
 screens/
 data/llm_cache/
+deploy/.env

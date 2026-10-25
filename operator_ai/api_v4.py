@@ -3,6 +3,7 @@ scorecard (38 rows + beyond), Drive source sync (row 25, mock in the pitch demo,
 Included by app.py. Nothing here sends, posts or touches an ad or client account."""
 from fastapi import APIRouter, Body, Depends, HTTPException
 from . import auth, db, studio, readiness, drive_sync, brief, outreach_loop
+from . import validate as V
 from .connectors import NeedsLogin
 
 router = APIRouter()
@@ -18,7 +19,7 @@ def studio_list(u=Depends(R("studio"))): return studio.catalogue()
 @router.get("/api/studio/next")
 def studio_next(u=Depends(R("studio"))): return studio.next_action()
 @router.post("/api/studio/kit")
-def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(p.get("brief") or {}, u["username"])
+def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(V.d(p, "brief"), u["username"])
 @router.post("/api/studio/{domain}")
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
@@ -74,7 +75,8 @@ def outreach_get(lid: int, u=Depends(R("outreach"))):
     return row
 @router.post("/api/outreach/start")
 def outreach_start(p: dict = Body(default={}), u=Depends(R("outreach"))):
-    try: return outreach_loop.start(p.get("brief") or p, by=u["username"], queue_followups=bool(p.get("queue_followups", True)))
+    brief = V.d(p, "brief") or p; V.scalars(brief, ("prospect_id", "prospect", "brand", "name", "observation", "channel", "lever", "niche", "offer"), maxlen=4000)
+    try: return outreach_loop.start(brief, by=u["username"], queue_followups=bool(p.get("queue_followups", True)))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/outreach/loops/{lid}/booking")
 def outreach_booking(lid: int, p: dict = Body(default={}), u=Depends(R("outreach"))):
@@ -93,14 +95,18 @@ def outreach_practice(lid: int, p: dict = Body(...), u=Depends(R("outreach"))):
 @router.post("/api/outreach/practice/run")
 def outreach_practice_run(p: dict = Body(default={}), u=Depends(R("outreach"))):
     """One-shot practice path. approve=true auto-approves the opener via the queue (still MOCK delivery only)."""
-    return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=p.get("prospect_id"))
+    return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=V.s(p, "prospect_id", maxlen=120) or None)
 @router.post("/api/outreach/draft/opener")
 def outreach_draft_opener(p: dict = Body(...), u=Depends(R("outreach"))):
-    return outreach_loop.draft_opener(p.get("brand") or "", p.get("observation") or "", channel=p.get("channel") or "webinars", lever=p.get("lever"), qualified=bool(p.get("qualified", True)))
+    return outreach_loop.draft_opener(V.s(p, "brand", maxlen=200), V.s(p, "observation", maxlen=2000), channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None, qualified=bool(p.get("qualified", True)))
 @router.post("/api/outreach/draft/followup")
 def outreach_draft_followup(p: dict = Body(...), u=Depends(R("outreach"))):
-    return outreach_loop.draft_followup(p.get("brand") or "", day=int(p.get("day") or 3), channel=p.get("channel") or "webinars", lever=p.get("lever"))
+    return outreach_loop.draft_followup(V.s(p, "brand", maxlen=200), day=V.i(p, "day", 3, lo=0, hi=365) or 3, channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None)
 @router.post("/api/outreach/rescue")
 def outreach_rescue(p: dict = Body(default={}), u=Depends(R("outreach"))):
     """Queue DM-only lead-rescue drafts (never email)."""
-    return outreach_loop.queue_rescue_dms(p.get("leads") or [], by=u["username"])
+    leads = V.l(p, "leads")
+    for l in leads:
+        if not isinstance(l, dict): raise HTTPException(422, "each lead must be an object")
+        V.scalars(l, ("id", "_id", "brand", "name", "status", "notes"), maxlen=4000)
+    return outreach_loop.queue_rescue_dms(leads, by=u["username"])

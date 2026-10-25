@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
+from . import validate as V
 from .runtime import launch as _launch, scrub, scrub_ref
 
 def ai_budget():
@@ -109,7 +110,7 @@ def classic(): return _classic()
 
 # ---- health ----
 @app.get("/health")
-def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}
+async def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}   # async: answers even when the threadpool is busy (watchdog liveness)
 def _live_status():
     """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
     from .live import meta as _meta, gcal as _gcal
@@ -131,18 +132,30 @@ def ready():
 def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
 
 # ---- auth ----
+def _set_session_cookie(resp, t):
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
 @app.post("/api/auth/login")
-def login(resp: Response, p: dict = Body(...)):
-    t = auth.login(p.get("username", ""), p.get("password", ""))
-    if not t: raise HTTPException(401, "Wrong username or password")
-    resp.set_cookie("opai_session", t, httponly=True, samesite="lax"); return {"ok": True}
+def login(request: Request, resp: Response, p: dict = Body(...)):
+    username, password = p.get("username", ""), p.get("password", "")
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
+        raise HTTPException(400, "Enter a username and password")
+    ip = request.client.host if request.client else "?"
+    wait = auth.throttled(ip, username)
+    if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
+    t = auth.login(username, password)
+    if not t:
+        auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
+    auth.clear_failures(ip, username); _set_session_cookie(resp, t); return {"ok": True}
 @app.post("/api/auth/demo")
 def demo_login(resp: Response, p: dict = Body(...)):
-    t = auth.demo_login(p.get("role", "owner"))
+    role = p.get("role", "owner")
+    if not isinstance(role, str) or role not in auth.ROLES: raise HTTPException(400, "role must be one of " + ", ".join(auth.ROLES))
+    t = auth.demo_login(role)
     if not t: raise HTTPException(403, "Demo mode off or no demo user for that role")
-    resp.set_cookie("opai_session", t, httponly=True, samesite="lax"); return {"ok": True}
+    _set_session_cookie(resp, t); return {"ok": True}
 @app.post("/api/auth/logout")
-def logout(resp: Response): resp.delete_cookie("opai_session"); return {"ok": True}
+def logout(request: Request, resp: Response):
+    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session"); return {"ok": True}
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)
@@ -195,29 +208,36 @@ def source(path: str, start: int = 1, end: int = 0):
 # ---- agents ----
 @app.post("/api/coach")
 def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
-    if not (p.get("question") or "").strip(): raise HTTPException(400, "Type a question first")
+    question = V.s(p, "question", maxlen=4000).strip()
+    if not question: raise HTTPException(400, "Type a question first")
+    history = V.l(p, "history")
     no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
-    return {"run_id": launch(coach.run, p["question"].strip(), p.get("history"), u["username"], no_budget=no_budget), "ai": "off (budget 0)" if no_budget else "on"}
+    return {"run_id": launch(coach.run, question, history, u["username"], no_budget=no_budget), "ai": "off (budget 0)" if no_budget else "on"}
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
-    if len((p.get("text") or "").strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
-    return {"run_id": launch(reviewer.run, p["text"], p.get("kind", "auto"), u["username"])}
+    text = V.s(p, "text", maxlen=60000)
+    if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
+    return {"run_id": launch(reviewer.run, text, V.s(p, "kind", "auto", maxlen=40) or "auto", u["username"])}
 @app.post("/api/sales/qualify")
 def api_sales(p: dict = Body(...), u=Depends(R("sales"))):
     if p.get("lead_id"):
-        l = db.q("SELECT * FROM leads WHERE id=?", (p["lead_id"],), one=True)
+        l = db.q("SELECT * FROM leads WHERE id=?", (V.i(p, "lead_id", lo=1),), one=True)
         if not l: raise HTTPException(404, "lead not found")
         p = {"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "message": l["message"], "answers": json.loads(l["answers"] or "{}"), "demo": l["demo"]}
-    elif not (p.get("name") or "").strip(): raise HTTPException(400, "Lead name required")
+    elif not V.s(p, "name", maxlen=200).strip(): raise HTTPException(400, "Lead name required")
+    else: V.scalars(p, ("name", "email", "source", "message"), maxlen=5000)
     return {"run_id": launch(sales.run, p)}
 @app.post("/api/onboarding")
 def api_onb(p: dict = Body(...), u=Depends(R("onboarding"))):
-    if not (p.get("name") or "").strip(): raise HTTPException(400, "Student name required")
+    V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "start", "coach"), maxlen=2000)
+    if not V.s(p, "name").strip(): raise HTTPException(400, "Student name required")
     return {"run_id": launch(onboarding.run, p)}
 @app.post("/api/accountability")
-def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, p.get("limit"))}
+def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, V.i(p, "limit", lo=1, hi=10000))}
 @app.post("/api/fulfilment")
-def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))): return {"run_id": launch(fulfilment.run, p)}
+def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))):
+    V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "price", "start"), maxlen=4000)
+    return {"run_id": launch(fulfilment.run, p)}
 # ---- diagnostic engine + self-critique (SPEC_MBANG_v2 M2/M3): deterministic, zero AI calls ----
 def _with_paths(o):
     """Add a servable path to every benchmark/rule citation whose file is a live corpus document (so the UI can open the line)."""
@@ -249,11 +269,11 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
 @app.post("/api/critique")
 def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     from . import critique
-    text = (p.get("text") or "").strip()
+    text = V.s(p, "text", maxlen=60000).strip()
     if len(text) < 10: raise HTTPException(400, "Paste the draft (10+ characters)")
     cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
     budget = int(settings.get("critique_token_budget", 0))   # 0 = no AI budget approved: rewrite slots stay inactive
-    out = critique.run(text, p.get("kind", "auto"), rewriter=None, max_rewrites=cap, token_budget=budget)
+    out = critique.run(text, V.s(p, "kind", "auto", maxlen=40) or "auto", rewriter=None, max_rewrites=cap, token_budget=budget)
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
     return _with_paths(out)
@@ -266,11 +286,11 @@ def api_coaching_demo(u=Depends(R("coaching"))):
 @app.post("/api/coaching")
 def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
     from . import coaching, critique
-    text = (p.get("text") or "").strip()
+    text = V.s(p, "text", maxlen=100000).strip()
     if len(text) < 10: raise HTTPException(400, "Paste your draft (10+ characters)")
     if len(text) > 20000: raise HTTPException(400, "Too long: paste one asset at a time (20,000 characters max)")
     cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
-    out = coaching.review(text, p.get("kind", "auto"), max_rewrites=cap, token_budget=int(settings.get("critique_token_budget", 0)))
+    out = coaching.review(text, V.s(p, "kind", "auto", maxlen=40) or "auto", max_rewrites=cap, token_budget=int(settings.get("critique_token_budget", 0)))
     db.audit(u["username"], "coaching_review", out["kind"], f"score={out['score']} fixes={len(out['line_fixes'])} demo={bool(p.get('demo'))}")
     out = _with_paths(out)
     def neutral(x):   # internal folder names never reach the student UI; the cite keeps title, timestamp, line and quote
@@ -282,7 +302,7 @@ def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
 @app.post("/api/chain/webinar")
 def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
     from . import webinar_chain
-    st = {k: v for k, v in (p.get("student") or {}).items() if k in webinar_chain.DEMO_STUDENT and k not in ("demo", "label")}
+    st = {k: v for k, v in V.d(p, "student").items() if k in webinar_chain.DEMO_STUDENT and k not in ("demo", "label")}
     from . import live_ops
     if live_ops.real():   # real owner: the chain runs on the owner's own offer (offer doc + Live), drafts to the real queue
         return {"run_id": launch(webinar_chain.run, {**live_ops.chain_student(), **st, "demo": False}, by=u["username"])}
@@ -296,7 +316,11 @@ def chain_preview(name: str, u=Depends(R("chain"))):
     if not f.exists(): raise HTTPException(404, "no such preview")
     return HTMLResponse(f.read_text(), headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:", "X-Robots-Tag": "noindex"})
 @app.post("/api/ads/run")
-def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, p.get("brief"), p.get("mode", "diagnose"))}
+def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, V.s(p, "brief", maxlen=8000) or None, _ads_mode(p))}
+def _ads_mode(p):
+    m = V.s(p, "mode", "diagnose", maxlen=20) or "diagnose"
+    if m not in ("diagnose", "propose", "build"): raise HTTPException(422, "mode must be diagnose, propose or build")
+    return m
 @app.get("/api/ads/account")
 def ads_account(u=Depends(R("ads"))):
     from . import live_ops, connections
@@ -413,18 +437,18 @@ def list_actions(limit: int = 100, u=Depends(R("actions"))):
 def rollback(aid: int, u=Depends(R("actions"))): return actions.rollback(aid, u["username"])
 
 @app.post("/api/guardrail/check")
-def guard(p: dict = Body(...)): return guardrails.check(p.get("text", ""))
+def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=100000))
 
 # ---- students, check-ins, settings, evals, dashboard ----
 @app.post("/api/checkin")
 def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
-    sid = u.get("student_id") if u["role"] == "student" else p.get("student_id")
+    sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
     if not sid: raise HTTPException(400, "student_id required")
     import datetime as dt
-    vals = [int(p.get(k) or 0) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
+    vals = [V.i(p, k, 0, lo=0, hi=1_000_000) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
     if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")
     db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
-         (sid, dt.date.today().isoformat(), *vals, 0, (p.get("blockers") or "")[:500], max(1, min(5, int(p.get("mood") or 3)))))
+         (sid, dt.date.today().isoformat(), *vals, 0, V.s(p, "blockers")[:500], max(1, min(5, V.i(p, "mood", 3) or 3))))
     db.x("UPDATE students SET last_checkin=? WHERE id=?", (dt.date.today().isoformat(), sid)); db.audit(u["username"], "checkin_submitted", f"student:{sid}")
     s = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
     return {"ok": True, "risk": accountability.score_one(s, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}

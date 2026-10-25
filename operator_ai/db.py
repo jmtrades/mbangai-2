@@ -47,14 +47,21 @@ def init():
         if "coach" not in [r[1] for r in c.execute("PRAGMA table_info(students)")]: c.execute("ALTER TABLE students ADD COLUMN coach TEXT")
         c.execute("CREATE INDEX IF NOT EXISTS checkins_sid ON checkins(student_id, week)"); c.execute("CREATE INDEX IF NOT EXISTS leads_email ON leads(email)")
 
+def _exec(c, sql, args):
+    try: return c.execute(sql, args)
+    except (sqlite3.ProgrammingError, sqlite3.InterfaceError) as e:   # a list/object reached a bind: bad request input, not a server fault
+        if "binding parameter" not in str(e) and "type" not in str(e): raise
+        from .validate import BadInput
+        raise BadInput("A field has the wrong type (expected text or a number)") from e
+
 def q(sql, args=(), one=False):
     with _lock, conn() as c:
-        cur = c.execute(sql, args); rows = [dict(r) for r in cur.fetchall()]
+        cur = _exec(c, sql, args); rows = [dict(r) for r in cur.fetchall()]
         return (rows[0] if rows else None) if one else rows
 
 def x(sql, args=()):
     with _lock, conn() as c:
-        cur = c.execute(sql, args); return cur.lastrowid
+        cur = _exec(c, sql, args); return cur.lastrowid
 
 def audit(actor, action, target="", detail=""):
     x("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)", (time.time(), actor, action, str(target), detail if isinstance(detail, str) else json.dumps(detail)[:2000]))

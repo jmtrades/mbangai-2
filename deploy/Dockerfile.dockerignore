@@ -1,0 +1,13 @@
+.venv
+.venv.old
+data
+backups
+**/__pycache__
+web/node_modules
+web/dist
+qa
+screens
+prospects
+deploy/.env
+*.pyc
+.git

@@ -81,7 +81,8 @@ def handle_update(update, bot_username=None):
     """Process one Telegram Update dict. Returns what happened (the simulator shows it)."""
     bot_username = bot_username or settings.get("telegram_bot_username", "coach_bot")
     msg = update.get("message") or update.get("edited_message") or {}
-    text = (msg.get("text") or msg.get("caption") or "").strip(); chat = msg.get("chat") or {}; frm = msg.get("from") or {}
+    text = str(msg.get("text") or msg.get("caption") or "").strip(); chat = msg.get("chat") or {}; frm = msg.get("from") or {}
+    if not isinstance(chat, dict) or not isinstance(frm, dict): return {"ignored": "malformed message"}
     if not msg or not frm.get("id"): return {"ignored": "no message"}
     if frm.get("is_bot"): return {"ignored": "message from a bot"}
     group = chat.get("type") in ("group", "supergroup")
@@ -226,10 +227,11 @@ def slack_event(payload):
     """Slack Events API payload (url_verification, event_callback with message / app_mention)."""
     if payload.get("type") == "url_verification": return {"challenge": payload.get("challenge")}
     ev = payload.get("event") or {}
+    if not isinstance(ev, dict): return {"ignored": "malformed event"}
     if ev.get("bot_id") or ev.get("subtype"): return {"ignored": "bot message or edit"}
     if ev.get("type") not in ("message", "app_mention"): return {"ignored": f"event {ev.get('type')}"}
     bot = settings.get("slack_bot_user_id", "U0COACH")
-    text = (ev.get("text") or "").replace(f"<@{bot}>", "@coach").strip()
+    text = str(ev.get("text") or "").replace(f"<@{bot}>", "@coach").strip()
     if ev.get("type") == "app_mention" and "@coach" not in text: text = "@coach " + text
     dm = ev.get("channel_type") == "im"
     upd = {"message": {"text": text, "chat": {"id": ev.get("channel"), "type": "private" if dm else "group"}, "from": {"id": ev.get("user")},
@@ -239,13 +241,13 @@ def slack_event(payload):
 QUOTED = re.compile(r"^(>|On .{5,80} wrote:$|-----Original Message-----)")
 def email_inbound(msg):
     """Inbound email (provider-neutral: from, subject, text). Quoted history and signatures are dropped; a plain email is a question."""
-    frm = (msg.get("from") or "").strip().lower(); m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", frm); frm = m.group(0) if m else ""
+    frm = str(msg.get("from") or "").strip().lower(); m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", frm); frm = m.group(0) if m else ""
     if not frm: return {"ignored": "no sender"}
     body = []
-    for line in (msg.get("text") or "").splitlines():
+    for line in str(msg.get("text") or "").splitlines():
         if QUOTED.match(line.strip()) or line.strip() == "--": break
         body.append(line)
-    body = "\n".join(body).strip(); subj = re.sub(r"^(re|fwd?):\s*", "", (msg.get("subject") or "").strip(), flags=re.I)
+    body = "\n".join(body).strip(); subj = re.sub(r"^(re|fwd?):\s*", "", str(msg.get("subject") or "").strip(), flags=re.I)
     cmd = re.search(r"(?m)^\s*(/(?:start|checkin|profile|help)\b.*)$", body)
     text = cmd.group(1).strip() if cmd else "/ask " + " ".join(x for x in (subj, body) if x)[:2000]
     upd = {"message": {"text": text, "chat": {"id": frm, "type": "private"}, "from": {"id": frm}}}
