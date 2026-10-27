@@ -8,9 +8,9 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
             "live_meta_enabled": False, "live_calendar_enabled": False, "meta_allowlist": [],
             # 28 Oct parity build: every new live adapter is OFF by default and flipped only on the box (scripts/tenant_admin.py)
             "live_phone_enabled": False, "live_sms_enabled": False, "live_telegram_enabled": False, "live_slack_enabled": False,
-            "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False}
+            "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False}
 LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enabled", "live_slack_enabled", "live_whatsapp_enabled",
-                 "live_ghl_enabled", "live_voice_enabled", "live_voice_clone_enabled")
+                 "live_ghl_enabled", "live_voice_enabled", "live_voice_clone_enabled", "live_web_read_enabled")
 BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES}   # never writable over HTTP
 def _init(): db.x("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
 def get(k, default=None):

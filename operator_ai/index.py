@@ -86,15 +86,15 @@ class Index:
             c = self.chunks[i]
             if kinds and c.kind not in kinds: continue
             if doc_ids and c.doc_id not in doc_ids: continue
-            if content_policy.blocked_chunk(c): continue
             if c.quality == "garbled": s *= 0.6  # garbled transcripts are down-weighted, not hidden
             s *= source_weight(c)
             res.append(dict(score=round(s, 3), coverage=round(len(matched[i]) / uq, 2), chunk=c))
         res.sort(key=lambda r: -r["score"])
         # diversity: at most 2 chunks per doc in the top-k
         out, per = [], Counter()
-        for r in res:
+        for r in res:   # policy filter applied lazily in score order: same result, but a cold query no longer scans every matched chunk
             if per[r["chunk"].doc_id] >= 3: continue
+            if content_policy.blocked_chunk(r["chunk"]): continue
             per[r["chunk"].doc_id] += 1; out.append(r)
             if len(out) >= k: break
         return out

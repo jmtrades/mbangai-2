@@ -3,18 +3,19 @@ GoHighLevel CRM adapter (mock + live behind a switch). Included by app.py. Nothi
 import base64
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import Response
-from . import auth, db, voice_agent, voice_clone
+from . import auth, db, voice_agent, voice_clone, workspace
 from .adapters import ghl
 from .live import twilio
 from . import validate as V
 
 router = APIRouter()
 R = auth.require
-auth.ACCESS.update({"voice_agent": {"owner", "coach", "setter", "closer", "student"}, "voice_clone": {"owner"}, "crm_ghl": {"owner", "setter", "closer"}})
+auth.ACCESS.update({"voice_agent": {"owner", "coach", "setter", "closer", "student"}, "voice_clone": {"owner"}, "crm_ghl": {"owner", "setter", "closer"},
+                    "workspace": {"owner", "coach", "setter", "closer"}})
 
 def init():
     for p in db.each():
-        with db.use(p): voice_agent.init(); voice_clone.init(); db.x(twilio.CALLS); __import__("operator_ai.channels_ext", fromlist=["init"]).init()
+        with db.use(p): voice_agent.init(); voice_clone.init(); workspace.init(); db.x(twilio.CALLS); __import__("operator_ai.channels_ext", fromlist=["init"]).init()
 
 def _e(fn, *a, **k):
     try: return fn(*a, **k)
@@ -183,3 +184,24 @@ def widget_preview(key: str, request: Request):
 def inbox(channel: str = "", u=Depends(R("inbox"))): return CX.inbox(channel[:20] or None)
 @router.get("/api/inbox/{channel}/{chat_id}")
 def inbox_thread(channel: str, chat_id: str, u=Depends(R("inbox"))): return CX.thread(channel[:20], chat_id[:80])
+
+# ---------------------------------------------------------------- agent workspace (plan > tools > steps; outward = approval queue)
+@router.get("/api/workspace")
+def ws_home(u=Depends(R("workspace"))):
+    from . import settings
+    return {"tools": workspace.TOOLS, "files": workspace.files(u), "runs": workspace.runs(u), "demo_url": f"https://{workspace.DEMO_HOST}/competitor-offer",
+            "web_read_live": settings.get("live_web_read_enabled", False) is True}
+@router.post("/api/workspace/files")
+def ws_upload(p: dict = Body(...), u=Depends(R("workspace"))):
+    return {"id": _e(workspace.upload, u, V.s(p, "name", "file.txt", maxlen=200), p.get("text") if isinstance(p.get("text"), str) else "")}
+@router.get("/api/workspace/files/{fid}")
+def ws_file(fid: int, u=Depends(R("workspace"))):
+    f = _e(workspace.get_file, u, fid)
+    return Response(f["text"], media_type="text/csv" if f["name"].endswith(".csv") else "text/plain",
+                    headers={"Content-Disposition": f'attachment; filename="{f["name"]}"'})
+@router.post("/api/workspace/run")
+def ws_run(p: dict = Body(...), u=Depends(R("workspace"))):
+    ids = [i for i in (p.get("file_ids") or []) if isinstance(i, int)]
+    return _e(workspace.run, u, V.s(p, "goal", "", maxlen=2000), ids)
+@router.get("/api/workspace/runs/{rid}")
+def ws_get(rid: int, u=Depends(R("workspace"))): return _e(workspace.get_run, u, rid)

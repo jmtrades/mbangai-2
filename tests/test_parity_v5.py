@@ -160,3 +160,38 @@ def test_widget_is_setter_only_and_approval_first(monkeypatch):
 def test_live_delivery_needs_switch_and_keys():
     from operator_ai import channels_ext as CX
     for ch in ("telegram", "slack", "sms", "whatsapp"): assert CX.live_state(ch)["live"] is False
+
+# ---------------------------------------------------------------- agent workspace
+def test_workspace_plans_runs_steps_and_queues_outward(monkeypatch):
+    calls = _no_ai(monkeypatch); o = client("owner")
+    h = o.get("/api/workspace").json()
+    leads = next(f for f in h["files"] if "leads" in f["name"]); onb = next(f for f in h["files"] if "onboarding" in f["name"])
+    r = o.post("/api/workspace/run", json={"goal": "Find the top 3 warm leads by budget, check what the course says about following up with "
+               "warm leads, save them to a sheet and draft a follow-up email to the top lead.", "file_ids": [leads["id"]]}).json()
+    tools = [s["tool"] for s in r["steps"]]
+    assert tools == ["analyse_table", "kb_search", "write_sheet", "draft_message"] and r["status"] == "done", r
+    t = r["steps"][0]["output"]
+    assert t["filter"] == {"column": "stage", "value": "warm"} and len(t["top"]) == 3 and t["top"][0]["name"] == "DEMO Ken Ito"
+    sheet = r["steps"][2]["output"]; csvtxt = o.get(f"/api/workspace/files/{sheet['file_id']}").text
+    assert csvtxt.splitlines()[0].startswith("name,email") and len(csvtxt.splitlines()) == 4
+    dr = r["steps"][3]["output"]; q = db.q("SELECT * FROM queue WHERE id=?", (dr["queue_id"],), one=True)
+    assert q["status"] in ("pending", "blocked_guardrail") and q["recipient"] == "ken.ito@example.com" and q["agent"] == "workspace"
+    r2 = o.post("/api/workspace/run", json={"goal": "Turn the onboarding doc into a checklist sheet and draft a Slack note to the team.", "file_ids": [onb["id"]]}).json()
+    assert [s["tool"] for s in r2["steps"]] == ["read_doc", "write_sheet", "draft_message"] and r2["steps"][2]["output"]["channel"] == "slack"
+    assert calls == []
+
+def test_workspace_web_read_guarded():
+    from operator_ai import workspace
+    for bad in ["http://127.0.0.1/", "http://169.254.169.254/latest/meta-data", "file:///etc/passwd", "http://localhost:8850/ready",
+                "http://user:pw@example.com/", "http://example.com:8850/", "http://[::1]/", "gopher://example.com/"]:
+        with pytest.raises(ValueError): workspace.check_url(bad)
+    out = workspace.t_web_read("https://demo.operator.local/competitor-offer")
+    assert out["mode"].startswith("DEMO") and "£2,997" in out["prices"] and out["claims_to_check"]
+    with pytest.raises(PermissionError): workspace.t_web_read("https://www.wikipedia.org/")   # switch OFF (or refused before network)
+
+def test_workspace_other_users_cannot_read_runs_or_files():
+    o, s = client("owner"), client("setter")
+    r = o.post("/api/workspace/run", json={"goal": "Read https://demo.operator.local/competitor-offer and summarise it."}).json()
+    up = o.post("/api/workspace/files", json={"name": "private.txt", "text": "owner only"}).json()
+    assert s.get(f"/api/workspace/runs/{r['id']}").status_code == 404 and s.get(f"/api/workspace/files/{up['id']}").status_code == 404
+    assert client("student").get("/api/workspace").status_code == 403

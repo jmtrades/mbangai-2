@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 KEYS = {"meta": "live_meta_enabled", "calendar": "live_calendar_enabled", "phone": "live_phone_enabled", "sms": "live_sms_enabled",
         "telegram": "live_telegram_enabled", "slack": "live_slack_enabled", "whatsapp": "live_whatsapp_enabled", "ghl": "live_ghl_enabled",
-        "voice": "live_voice_enabled", "voice_clone": "live_voice_clone_enabled"}
+        "voice": "live_voice_enabled", "voice_clone": "live_voice_clone_enabled", "web_read": "live_web_read_enabled"}
 
 def status(tid):
     from operator_ai import tenancy, settings, connections

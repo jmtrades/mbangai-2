@@ -42,6 +42,7 @@ const Studio = React.lazy(() => import("@/views/Studio"));
 const Scorecard = React.lazy(() => import("@/views/Scorecard"));
 const VoiceAgent = React.lazy(() => import("@/views/VoiceAgent"));
 const Inbox = React.lazy(() => import("@/views/Inbox"));
+const Workspace = React.lazy(() => import("@/views/Workspace"));
 const Crm = React.lazy(() => import("@/views/Crm"));
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
@@ -52,6 +53,7 @@ export const SCREENS: Screen[] = [
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
   { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
+  { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
   { key: "chat", label: "Chat", feature: "chat", group: "Students", el: Chat },
   { key: "coach", label: "Coach", feature: "coach", group: "Students", el: Coach },
   { key: "profile", label: "Business profile", feature: "profile", group: "Students", el: ProfileView },
