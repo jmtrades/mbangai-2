@@ -1,7 +1,7 @@
 """Shared agent tools: corpus search, evidence formatting, citation verification, extractive fallback."""
 import re
 from . import config, index, provenance
-from .runtime import scrub, scrub_ref
+from .runtime import scrub, scrub_ref, strip_income_claims
 
 def persona():
     """Base coach persona. When AI budget is on, fold in the owner's speaking_style / instructions / examples (row 26)."""
@@ -67,9 +67,13 @@ def evidence_from(results, prefix="S", start=1, query=None):
     for n, r in enumerate(results, start):
         c = r["chunk"]
         lic = getattr(c, "licence_status", "owner")
+        from . import layers
+        lay = layers.layer_of(c)
+        quote = scrub_ref(focus_window(c.text, qt), lic)
+        if lay == "enrichment": quote = strip_income_claims(quote)   # no borrowed income/result claims from the enrichment layer
         ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
                    "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
-                   "quality": c.quality, "score": r["score"], "quote": scrub_ref(focus_window(c.text, qt), lic),
+                   "quality": c.quality, "score": r["score"], "quote": quote, **({"layer": "enrichment"} if lay == "enrichment" else {}),
                    # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
                    **_method(c), **_ts(c)})
     return ev
@@ -93,6 +97,7 @@ def fmt_evidence(ev, maxc=900):
     lines = []
     for e in ev:
         q = " [WARNING: garbled machine transcript]" if e["quality"] == "garbled" else " [partially garbled transcript]" if e["quality"] == "partial" else ""
+        if e.get("layer") == "enrichment": q += f" [ENRICHMENT: {e.get('method', 'reference')}]"
         lines.append(f"[{e['ref']}] {e['kind'].upper()} '{e['title']}' ({e['file']} lines {e['lines']}){q}\n{e['quote'][:maxc]}")
     return "\n\n".join(lines)
 

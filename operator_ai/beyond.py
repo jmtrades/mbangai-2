@@ -281,6 +281,10 @@ def drills_sync():
         for prompt in (f"Prospect: \"{obj}\". Your first line?", f"Prospect says '{obj}' after you've shown the plan. Isolate it."):
             n += db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
                       (obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", time.time())) or 0
+    from . import sales_line   # role-play drills graded on the sales-call method principles (sales_line.py)
+    for key, prompt in sales_line.DRILLS:
+        n += db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
+                  (key, prompt, json.dumps(sales_line.RULES), sales_line.SOURCE, time.time())) or 0
     try:
         for d in call_review.list_drills():
             db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
@@ -299,9 +303,11 @@ def drill_grade(cid, grade, answer="", by="owner"):
     if not c: raise ValueError("no such card")
     if grade not in ("again", "good", "easy"): raise ValueError("grade must be again, good or easy")
     g = _guard(answer, prospect=True) if answer else None
-    box = 0 if grade == "again" or (g and g["blocked"]) else min(len(INTERVALS) - 1, c["box"] + (2 if grade == "easy" else 1))
+    from . import sales_line
+    rub = sales_line.grade(answer) if answer and c["source"] == sales_line.SOURCE else None   # a typed line under 3/6 comes back today
+    box = 0 if grade == "again" or (g and g["blocked"]) or (rub and rub["score"] < 3) else min(len(INTERVALS) - 1, c["box"] + (2 if grade == "easy" else 1))
     db.x("UPDATE drill_cards SET box=?, due=?, last=?, reps=reps+1 WHERE id=?", (box, time.time() + INTERVALS[box] * 86400, time.time(), cid))
-    return {"id": cid, "box": box, "next_in_days": INTERVALS[box], "guard": g}
+    return {"id": cid, "box": box, "next_in_days": INTERVALS[box], "guard": g, **({"rubric": rub} if rub else {})}
 
 # =============================================================== 9. setter league (cap of 5)
 def setter_league(cap=5, size=5):

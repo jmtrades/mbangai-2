@@ -89,7 +89,37 @@ CORPORA = {
     "ref_reading": dict(author="Various (study list from the 20 Oct 1-1)", licence_status=PUBLIC_UNLICENSED, source="web",
                         method_internal="Study list from the 1-1 (free public texts)", method_label="Direct-response copy method",
                         urls=[]),
+    # ---- Top-names enrichment layer (27 Oct, for the 28 Oct call). FREE/PUBLIC ONLY: each show's own public RSS (audio enclosures
+    # transcribed locally with faster-whisper, or the transcript the show itself publishes in the feed) and free public blog posts.
+    # No YouTube (bot check, never bypassed), nothing bought, nothing gated. Enrichment ONLY: ranked below every owner corpus
+    # (index.CORPUS_WEIGHT) and framed in the programme's voice by the coach prompt. Real names live in author/method_internal
+    # (owner view); students only ever see the neutral method_label. scripts/kb_topnames_queue.py + kb_topnames_transcribe.py.
+    "ref_sales_line": dict(author="Jordan Belfort", licence_status=PUBLIC_UNLICENSED, source="podcast",
+                           method_internal="Belfort Straight Line selling (free Sales School podcast + The Wolf's Den)",
+                           method_label="Sales-call method", layer="sales",
+                           urls=["https://anchor.fm/s/38fa8e34/podcast/rss", "https://rss.art19.com/the-wolfs-den"]),
+    "ref_agency": dict(author="Iman Gadzhi", licence_status=PUBLIC_UNLICENSED, source="podcast",
+                       method_internal="Gadzhi agency / client-acquisition method (his public podcast)",
+                       method_label="Agency client-acquisition method", layer="agency",
+                       urls=["https://feeds.megaphone.fm/PODAGEN8206352756"]),
+    "ref_scale": dict(author="Tai Lopez", licence_status=PUBLIC_UNLICENSED, source="podcast",
+                      method_internal="Tai Lopez content / mindset / scale (The Tai Lopez Show, public RSS)",
+                      method_label="Scale & content method", layer="scale",
+                      urls=["https://www.omnycontent.com/d/playlist/5735a385-62b7-491b-b36f-aec3014a4a76/2ce1fb40-0d8a-4c3c-ac8b-afea00fafce5/b2649854-4a5f-4a39-93a7-afea00fafd02/podcast.rss"]),
+    "ref_offers": dict(author="Alex Hormozi", licence_status=PUBLIC_UNLICENSED, source="podcast_transcript",
+                       method_internal="Hormozi offers / leads / sales teams (The Game podcast: the show's own published transcripts)",
+                       method_label="Offer & lead method", layer="offers",
+                       urls=["https://rss2.flightcast.com/zz5nwp81tktx53wb8fw6qq7j.xml"]),
+    "ref_funnels_story": dict(author="Russell Brunson", licence_status=PUBLIC_UNLICENSED, source="podcast",
+                              method_internal="Brunson funnels / story selling (his public podcast)",
+                              method_label="Funnel & story method", layer="funnels",
+                              urls=["https://feeds.megaphone.fm/YAP7634977833"]),
+    "ref_direct_response": dict(author="Dan Kennedy (Magnetic Marketing)", licence_status=PUBLIC_UNLICENSED, source="podcast+blog",
+                                method_internal="Kennedy direct-response marketing (Magnetic Marketing podcast + free public blog)",
+                                method_label="Direct-response method", layer="direct_response",
+                                urls=["https://rss.libsyn.com/shows/385907/destinations/3173804.xml", "https://magneticmarketing.com/sitemap.xml"]),
 }
+TOPNAMES = ("ref_sales_line", "ref_agency", "ref_scale", "ref_offers", "ref_funnels_story", "ref_direct_response")
 
 def enabled(licence_status, third_party=None):
     if licence_status == PENDING: return False

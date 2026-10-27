@@ -219,8 +219,8 @@ function Drills() {
   const [ans, setAns] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-48" />;
   const c = d.data.due[0];
-  const grade = async (gr: string) => { setErr(undefined); try { const r = await api<{ next_in_days: number; guard: { blocked: boolean } | null }>(`/api/beyond/drills/${c.id}`, { grade: gr, answer: ans });
-    setMsg(r.guard?.blocked ? "Your answer broke a copy rule (price or claim), so it comes back today." : `Next time in ${r.next_in_days} day(s).`); setAns(""); d.reload(); } catch (e) { setErr(e); } };
+  const grade = async (gr: string) => { setErr(undefined); try { const r = await api<{ next_in_days: number; guard: { blocked: boolean } | null; rubric?: { score: number; max: number; next: string } }>(`/api/beyond/drills/${c.id}`, { grade: gr, answer: ans });
+    setMsg((r.guard?.blocked ? "Your answer broke a copy rule (price or claim), so it comes back today." : `Next time in ${r.next_in_days} day(s).`) + (r.rubric ? ` Sales-call score ${r.rubric.score}/${r.rubric.max}. Next: ${r.rubric.next}` : "")); setAns(""); d.reload(); } catch (e) { setErr(e); } };
   return (
     <Card><CardHeader title={`${n(d.data.due.length)} due · ${n(d.data.mastered)} of ${n(d.data.total)} mastered`} subtitle={d.data.scoring} />
       {!c ? <Empty title="Nothing due" hint="Come back tomorrow. Cards from your own reviewed calls join the deck automatically." /> : (

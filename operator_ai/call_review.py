@@ -175,6 +175,11 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
     transcript = scrub((transcript or "").strip())
     if len(transcript.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
     res = score(transcript)
+    try:   # extra read on the sales-call method principles (sales_line.py); additive field, rules-only
+        from . import sales_line
+        _t = split_turns(transcript)
+        res["sales_line"] = sales_line.score_call([x["text"] for x in _t if x["rep"]], [x["text"] for x in _t if not x["rep"]])
+    except Exception: pass
     cid = db.x("INSERT INTO calls(consent_id,call_ref,rep,source,transcript,result,leak,overall,created,reviewed_by,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                (consent_id, c["call_ref"], rep, source, transcript[:200000], json.dumps(res), (res["biggest_leak"] or {}).get("key"), res["overall"], time.time(), by, int(demo)))
     res["drills"] = drills_for(res["objections"], rep, cid)

@@ -6,9 +6,17 @@ from . import db, config, llm
 NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
 # Third-party method sources: never shown to students (SPEC_MBANG_v2.md section 5). Owner view keeps the real name in method_internal.
 SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b"
-                          r"|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b", re.I)
+                          r"|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b"
+                          # top-names enrichment layer (27 Oct) + the usual speech-to-text spellings of the same names
+                          r"|\b(?:jordan\s+)?bel+-?for[td]s?\b|\b(?:tai|ty)\s+lopez\b|\b(?:iman\s+)?gad[sz]h?(?:i|ee|y)\b|\b(?:alex\s+)?h[oe]rmo[sz][iy]\b"
+                          r"|\b(?:russell\s+)?brunson\b|\brussell\s+bronson\b|\bdan\s+kennedy\b", re.I)
+# Brands that identify the people behind the enrichment layer (client-facing copy never names them).
+BRAND_SCRUB = re.compile(r"\b(?:the\s+)?wolf\s+of\s+wall\s+street\b|\bthe\s+wolf'?s\s+den\b|\bstraight[\s-]+line\s+(?:persuasion|system|selling\s+system)\b"
+                         r"|\bclick\s?funnels?(?:\.com)?\b|\bacquisition\.com\b|\bmagnetic\s+marketing\b|\bmagneticmarketing\.com\b"
+                         r"|\bjb\.online\b|\bjordanbelfort\.com\b|\btailopez\.com\b|\bimangadzhi\.com\b|\bagency\s+navigator\b"
+                         r"|\b(?:dotcom|expert|traffic)\s+secrets\b|\$100m\s+(?:offers|leads|money\s+models)\b|\bway\s+of\s+the\s+wolf\b", re.I)
 # Extra first-name scrub for third-party transcripts only (speakers introduce themselves: "I'm Jeremy", "Jason here").
-FIRSTNAME_SCRUB = re.compile(r"\b(?:jeremy|jason)(?:'s)?\b", re.I)
+FIRSTNAME_SCRUB = re.compile(r"\b(?:jeremy|jason|jordan|tai|iman|alex|russell|kennedy)(?:'s)?\b", re.I)
 def scrub_ref(s, licence_status="owner"):
     s = scrub(s)
     return FIRSTNAME_SCRUB.sub("[source author]", s) if isinstance(s, str) and licence_status != "owner" else s
@@ -16,7 +24,16 @@ def scrub(s):
     """White-label: keep named people/companies behind the source material out of client-facing output."""
     if not isinstance(s, str): return s
     from .provenance import neutralise   # no "MBang's method" claims on unconfirmed material (provenance.py)
-    return SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s)))
+    return BRAND_SCRUB.sub("[source brand]", SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s))))
+
+# Income / result claims in third-party enrichment material never reach an answer (no income claims; no borrowed proof).
+_MONEY = r"(?:[$£€]\s?\d[\d,.]*\s?(?:k|m|mm|b|bn|million|billion|thousand|grand)?|\d[\d,.]*\s?(?:million|billion|thousand|grand)\s+(?:dollars|pounds|bucks|a\s+(?:year|month))|\d+\s?(?:k|m)\s+(?:a|per)\s+(?:month|year|day))"
+INCOME_CLAIM = re.compile(r"[^.!?\n]*(?:" + _MONEY + r"|\b(?:made|make|making|earned|earn|generated|did|doing|net\s+worth|revenue|profit|sold)\b[^.!?\n]{0,40}\b\d+\s?(?:k|m|million|billion|figures?)\b|\b(?:six|seven|eight|nine)[\s-]figures?\b|\bmillionaire|billionaire\b)[^.!?\n]*[.!?]?", re.I)
+def strip_income_claims(s):
+    """Replace every sentence that states money made / revenue / net worth / income figures with a neutral marker."""
+    if not isinstance(s, str): return s
+    out = INCOME_CLAIM.sub(" [result claim removed] ", s)
+    return re.sub(r"(?:\s*\[result claim removed\]\s*){2,}", " [result claim removed] ", re.sub(r"[ \t]{2,}", " ", out)).strip()
 
 def _norm(q): return re.sub(r"[^a-z0-9 ]+", "", (q or "").lower()).strip()
 def replay(agent, need, match):

@@ -37,7 +37,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     for i in range(max(len(l) for l, _ in ranked)):
         for lst, _ in ranked:
             if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
-    res = res[:12]
+    from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
+    res, linfo = layers.blend(question, res, limit=12)
+    if linfo["enrichment"]: r.note(f"Enrichment layer: {len(linfo['enrichment'])} reference passage(s) added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
     if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
@@ -63,12 +65,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
-                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}")
+                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
                 sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
+            answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
         except llm.LLMError:
             from ..runtime import replay, _norm
             rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
