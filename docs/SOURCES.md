@@ -208,3 +208,14 @@ Junior approved pulling the captions on his own Mac. This box still never contac
 - **Guardrails:** caption phrases, then packed lines, that trip the content guardrails (drugs, evasion, stereotyping, slurs, Base44) are dropped before storage. The index build filters chunks again.
 - **Promotion:** a new KB snapshot is promoted after each tar under the shared KB lock, and `data/kb/youtube_catalog/summary.json` is refreshed (per channel: total, with captions, still missing).
 - **Tests:** `tests/test_youtube_mac.py` (synthetic tar).
+
+## Top-names enrichment layer (27 Oct 2026, internal)
+Public, free sources only; tagged `layer: enrichment`, `licence_status: public_unlicensed`; live only with
+`OPERATOR_KB_THIRD_PARTY_PUBLIC=1`; names never shown to students (neutral labels + scrub). Full detail, per-person
+counts and the unavailable list: `docs/TOPNAMES_LAYER_27OCT.md`.
+- ref_sales_line (Belfort, podcast audio, local transcription): 27 docs
+- ref_agency (Gadzhi, podcast audio): 9 docs
+- ref_scale (Tai Lopez, podcast audio): 6 docs
+- ref_offers (Hormozi, podcast's published transcripts): 220 docs
+- ref_funnels_story (Brunson, podcast audio): 7 docs
+- ref_direct_response (Kennedy, public blog + podcast audio): 266 docs

@@ -39,3 +39,24 @@ Six public, per-person collections are layered on top as **enrichment**. They ar
 Free/public only; nothing bought; no bot-check bypass; no Mac pulls. Never impersonate; never fabricate quotes (every
 citation points to a stored passage with its source URL). No testimonials or income claims in outputs. Course KB stays
 owner-tenant only. Budgets untouched. UI frozen (text-only status line change).
+
+## Counts (snapshot promoted 27 Oct evening, GMT; ok docs)
+| Person | Corpus | Docs | Notes |
+|---|---|---|---|
+| Jordan Belfort | ref_sales_line | 27 | 256 episodes queued (~41.6 h audio); transcription continues in the background |
+| Iman Gadzhi | ref_agency | 9 | 28 queued (~14.1 h) |
+| Tai Lopez | ref_scale | 6 | 22 queued (~13.9 h) |
+| Alex Hormozi | ref_offers | 220 | podcast's own published transcripts |
+| Russell Brunson | ref_funnels_story | 7 | 22 queued (~15.8 h) |
+| Dan Kennedy | ref_direct_response | 266 | 260 public blog posts + 6 podcast episodes |
+
+Deepening: `scripts/kb_topnames_transcribe.py --worker N` (claims in `data/topnames/claims`, `touch data/topnames/STOP`
+to stop), then `scripts/kb_build.py --with-third-party` to promote.
+
+## Not available (listed, not worked around)
+- tailopez.com: HTTP 403 to our fetcher. imangadzhi.com: unreachable. jb.online blog: show notes only (skipped).
+  acquisition.com: landing pages only.
+- YouTube captions for these people: not used (YouTube bot check; not bypassed). No Mac pulls.
+- Paid, not bought: Way of the Wolf book / Straight Line course; $100M Offers / $100M Leads books (only the free chapters
+  the podcast itself publishes are in); DotCom / Expert / Traffic Secrets; Gadzhi and Tai paid programmes; Kennedy's paid
+  books and newsletter.
