@@ -61,7 +61,7 @@ to stop), then `scripts/kb_build.py --with-third-party` to promote.
   the podcast itself publishes are in); DotCom / Expert / Traffic Secrets; Gadzhi and Tai paid programmes; Kennedy's paid
   books and newsletter.
 
-## Verified demo questions (27 Oct, ~20:35-20:50 GMT; `qa/topnames_demo_q.py`)
+## Verified demo questions (27 Oct, ~20:15-20:40 GMT; `qa/topnames_demo_q.py`)
 1. "How do I use looping and tonality to handle 'I need to think about it' on a sales call?" -> cites ref_sales_line (2/2 runs).
 2. "What prospecting methods should my agency use to find new clients?" -> cites ref_agency (2/2 runs).
 3. "How do I make my offer more valuable without dropping the price?" -> cites ref_offers (4/4 runs).
