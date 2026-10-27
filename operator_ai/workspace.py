@@ -128,7 +128,7 @@ def _text(htm):
     body = re.sub(r"[ \t]+", " ", html.unescape(body)); body = re.sub(r"\n\s*\n+", "\n", body).strip()
     return (html.unescape(t.group(1)).strip() if t else ""), body
 
-def t_web_read(url, **_):
+def t_web_read(url, full=False, **_):
     u = check_url(url, resolve=False)   # syntax/port/host checks first; DNS only once the switch allows a live read
     if u.hostname == DEMO_HOST:
         title, body = _text((FIX / "demo_web_page.html").read_text()); mode = "DEMO fixture (no network)"
@@ -144,7 +144,7 @@ def t_web_read(url, **_):
             title, body = _text(r.read(MAX_WEB).decode("utf-8", "replace")); mode = "live read (switch ON)"
     prices = re.findall(r"[£$€]\s?\d[\d,]*(?:\.\d\d)?", body)
     claims = [s.strip() for s in re.split(r"(?<=[.!?\n])\s+", body) if re.search(r"\b(guarantee|promise|in \d+ days|first client|income|\d+k)\b", s, re.I)]
-    return {"url": u.geturl(), "mode": mode, "title": title[:200], "text": body[:4000], "prices": prices[:10], "claims_to_check": claims[:5],
+    return {"url": u.geturl(), "mode": mode, "title": title[:200], "text": body if full else body[:4000], "prices": prices[:10], "claims_to_check": claims[:5],
             "summary": f"{len(body.split())} words read; {len(prices)} prices; {len(claims)} claims flagged to check"}
 
 def t_write_sheet(user, run_id, name, rows):

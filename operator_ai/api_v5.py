@@ -1,9 +1,9 @@
 """Routes for the 28 Oct parity build: AI voice agent (browser + Twilio phone behind a switch), owner-consented voice clone gate,
 GoHighLevel CRM adapter (mock + live behind a switch). Included by app.py. Nothing here sends: outward actions are approval-queue drafts."""
-import base64
+import base64, re
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import Response
-from . import auth, db, voice_agent, voice_clone, workspace
+from . import auth, db, voice_agent, voice_clone, workspace, kb_bulk
 from .adapters import ghl
 from .live import twilio
 from . import validate as V
@@ -15,7 +15,7 @@ auth.ACCESS.update({"voice_agent": {"owner", "coach", "setter", "closer", "stude
 
 def init():
     for p in db.each():
-        with db.use(p): voice_agent.init(); voice_clone.init(); workspace.init(); db.x(twilio.CALLS); __import__("operator_ai.channels_ext", fromlist=["init"]).init()
+        with db.use(p): voice_agent.init(); voice_clone.init(); workspace.init(); kb_bulk.init(); db.x(twilio.CALLS); __import__("operator_ai.channels_ext", fromlist=["init"]).init()
 
 def _e(fn, *a, **k):
     try: return fn(*a, **k)
@@ -205,3 +205,14 @@ def ws_run(p: dict = Body(...), u=Depends(R("workspace"))):
     return _e(workspace.run, u, V.s(p, "goal", "", maxlen=2000), ids)
 @router.get("/api/workspace/runs/{rid}")
 def ws_get(rid: int, u=Depends(R("workspace"))): return _e(workspace.get_run, u, rid)
+
+# ---------------------------------------------------------------- KB bulk import (owner; staged > owner approval > next build)
+@router.get("/api/owner/kb-import")
+def kbi_list(u=Depends(R("console"))):
+    from . import settings
+    return {"items": kb_bulk.recent(), "demo_urls": [f"https://{workspace.DEMO_HOST}{p}" for p in kb_bulk.DEMO_PAGES],
+            "live": settings.get("live_web_read_enabled", False) is True, "max": kb_bulk.MAX_BATCH}
+@router.post("/api/owner/kb-import")
+def kbi_run(p: dict = Body(...), u=Depends(R("console"))):
+    urls = p.get("urls") if isinstance(p.get("urls"), list) else [x for x in re.split(r"\s+", p.get("urls") or "") if x] if isinstance(p.get("urls"), str) else []
+    return _e(kb_bulk.import_batch, u["username"], urls, p.get("docs") if isinstance(p.get("docs"), list) else [])

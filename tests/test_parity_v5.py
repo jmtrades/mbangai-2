@@ -195,3 +195,21 @@ def test_workspace_other_users_cannot_read_runs_or_files():
     up = o.post("/api/workspace/files", json={"name": "private.txt", "text": "owner only"}).json()
     assert s.get(f"/api/workspace/runs/{r['id']}").status_code == 404 and s.get(f"/api/workspace/files/{up['id']}").status_code == 404
     assert client("student").get("/api/workspace").status_code == 403
+
+def test_kb_bulk_import_stages_holds_refuses_and_needs_owner_approval():
+    o = client("owner")
+    before = db.q("SELECT COUNT(*) n FROM kb_import", one=True)["n"] if db.q("SELECT name FROM sqlite_master WHERE name='kb_import'") else 0
+    r = o.post("/api/owner/kb-import", json={"urls": ["https://demo.operator.local/faq", "https://demo.operator.local/hype", "http://169.254.169.254/x", "https://www.wikipedia.org/"],
+                                              "docs": [{"title": "short.txt", "text": "too short"}]}).json()
+    st = {i["src"]: i["status"] for i in r["items"]}
+    assert st["https://demo.operator.local/faq"] == "staged" and st["https://demo.operator.local/hype"] == "held"
+    assert st["http://169.254.169.254/x"] == "refused" and st["https://www.wikipedia.org/"] == "blocked" and st["short.txt"] == "skipped"
+    q = db.q("SELECT * FROM queue WHERE id=?", (r["queue_id"],), one=True)
+    assert q["status"] == "pending" and q["kind"] == "kb-import-change" and "Held" in q["body"] and "hype" not in q["body"].lower()
+    assert client("coach").post(f"/api/queue/{r['queue_id']}/decide", json={"decision": "approved"}).status_code == 403
+    d = o.post(f"/api/queue/{r['queue_id']}/decide", json={"decision": "approved"}).json()
+    assert "DEMO" in d["delivery"] or "added" in d["delivery"]
+    again = o.post("/api/owner/kb-import", json={"urls": ["https://demo.operator.local/faq"]}).json()
+    assert again["items"][0]["status"] == "skipped" and again["queue_id"] is None   # duplicate
+    assert client("student").get("/api/owner/kb-import").status_code == 403
+    assert o.post("/api/owner/kb-import", json={"urls": []}).status_code == 400

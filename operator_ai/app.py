@@ -422,6 +422,11 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
         try: r["delivery"] = channels_ext.deliver(r)
         except Exception as e: r["delivery"] = f"NOT SENT: {type(e).__name__}: {str(e)[:160]}"
         return r
+    if r["agent"] == "kb_import" and r["status"] == "approved":
+        from . import kb_bulk   # staged bulk-import items enter owner notes only here, after the owner's approval tap (demo: recorded only)
+        try: r["delivery"] = kb_bulk.apply(r)
+        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
+        return r
     if r["agent"] in ("ghl", "voice_setter") and r["status"] == "approved":
         from .adapters import ghl   # GoHighLevel writes run only here, after the owner's approval tap
         try: r["delivery"] = ghl.apply(r)
