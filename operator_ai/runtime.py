@@ -28,7 +28,7 @@ def scrub(s):
 
 # Income / result claims in third-party enrichment material never reach an answer (no income claims; no borrowed proof).
 _MONEY = r"(?:[$£€]\s?\d[\d,.]*\s?(?:k|m|mm|b|bn|million|billion|thousand|grand)?|\d[\d,.]*\s?(?:million|billion|thousand|grand)\s+(?:dollars|pounds|bucks|a\s+(?:year|month))|\d+\s?(?:k|m)\s+(?:a|per)\s+(?:month|year|day))"
-INCOME_CLAIM = re.compile(r"[^.!?\n]*(?:" + _MONEY + r"|\b(?:made|make|making|earned|earn|generated|did|doing|net\s+worth|revenue|profit|sold)\b[^.!?\n]{0,40}\b\d+\s?(?:k|m|million|billion|figures?)\b|\b(?:six|seven|eight|nine)[\s-]figures?\b|\bmillionaire|billionaire\b)[^.!?\n]*[.!?]?", re.I)
+INCOME_CLAIM = re.compile(r"[^.!?\n]*(?:" + _MONEY + r"|\b(?:made|make|making|earned|earn|generated|did|doing|net\s+worth|revenue|profit|sold)\b[^.!?\n]{0,40}\b\d+\s?(?:k|m|million|billion|figures?)\b|\b(?:closed|closing|landed|signed|won)\b[^.!?\n]{0,30}\b\d[\d,.]*\s?(?:k|m)?\s+(?:deals?|contracts?|retainers?|clients?)\b|\b\d{1,3}(?:,\d{3})+\s+(?:a|per)\s+(?:month|year|week)\b|\b(?:six|seven|eight|nine)[\s-]figures?\b|\bmillionaire|billionaire\b)[^.!?\n]*[.!?]?", re.I)
 def strip_income_claims(s):
     """Replace every sentence that states money made / revenue / net worth / income figures with a neutral marker."""
     if not isinstance(s, str): return s

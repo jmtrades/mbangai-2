@@ -75,3 +75,10 @@ def test_internal_layer_tag_never_reaches_the_answer():
     assert layers.clean_answer("**ENRICHMENT drill:** loop it back [S3]") == "**Extra drill:** loop it back [S3]"
     assert "ENRICHMENT" not in layers.clean_answer("ENRICHMENT adds: one more step [ENRICHMENT: Sales-call method] [S2]")
     assert layers.focus_query("How do I handle objections on a sales call?", "ref_sales_line").split()[:3] == ["objections", "sales", "call"]
+
+
+def test_spoken_deal_figures_are_stripped():
+    from operator_ai.runtime import strip_income_claims
+    s = strip_income_claims("And today I'll teach four methods. Aryan who recently closed a 4,000 deal in a week. Build a list first.")
+    assert "4,000" not in s and "Build a list first." in s and "four methods" in s
+    assert "12,000 a month" not in strip_income_claims("He now does 12,000 a month. Next.")
