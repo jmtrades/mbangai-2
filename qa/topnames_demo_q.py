@@ -2,8 +2,8 @@
 import json, re, sys, time
 from operator_ai.agents import coach
 from operator_ai import kb_sources, layers
-QS = ["How should I handle 'I need to think about it' on a sales call?",
-      "How do I land my first agency clients with outreach?",
+QS = ["How do I use looping and tonality to handle 'I need to think about it' on a sales call?",
+      "How do I find and qualify prospects for my agency before I start outreach?",
       "How do I make my offer more valuable without dropping the price?"]
 NAMES = re.compile(r"belfort|tai\b|lopez|gadzhi|iman\b|hormozi|brunson|kennedy|mbang|haynes|fladlien|devin|wolf of wall|clickfunnels|acquisition\.com|magnetic marketing|straight line", re.I)
 out = []

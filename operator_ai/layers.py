@@ -98,7 +98,8 @@ PROMPT = ("\nKNOWLEDGE LAYERS: sources tagged [ENRICHMENT] are the programme's e
           "individual, brand, show or book behind any source; never repeat a result, revenue, income or net-worth figure from an ENRICHMENT "
           "source; never claim to be, or speak as, anyone. The 'which part isn't covered' opening sentence is only for a part that NO source "
           "covers (programme or extended library); if an extended-library source covers it, skip that sentence and just answer, citing it. "
-          "Write short separate lines or numbered steps, each ending with its citation.")
+          "Write short separate lines or numbered steps, each ending with its citation. If any extended-library source is on-topic, the answer "
+          "MUST include at least one concrete step taken from it (cited), placed after the programme's steps.")
 
 _TAG = [(re.compile(r"\*\*\s*ENRICHMENT\s+(drill|step|technique)\s*:?\s*\*\*", re.I), r"**Extra \1:**"),
         (re.compile(r"\bENRICHMENT\s+(drill|step|technique)\b", re.I), r"Extra \1"),
