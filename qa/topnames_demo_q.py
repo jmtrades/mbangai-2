@@ -4,7 +4,7 @@ from operator_ai.agents import coach
 from operator_ai import kb_sources, layers
 QS = ["How should I handle 'I need to think about it' on a sales call?",
       "How do I land my first agency clients with outreach?",
-      "How should I structure an offer so it converts?"]
+      "How do I make my offer more valuable without dropping the price?"]
 NAMES = re.compile(r"belfort|tai\b|lopez|gadzhi|iman\b|hormozi|brunson|kennedy|mbang|haynes|fladlien|devin|wolf of wall|clickfunnels|acquisition\.com|magnetic marketing|straight line", re.I)
 out = []
 for q in (QS if len(sys.argv) < 2 else [QS[int(sys.argv[1])]]):

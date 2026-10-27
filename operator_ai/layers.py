@@ -96,7 +96,9 @@ PROMPT = ("\nKNOWLEDGE LAYERS: sources tagged [ENRICHMENT] are the programme's e
           "saying it isn't covered. When an ENRICHMENT source adds a usable technique, end with one short 'Extra drill:' line built on it (cited). "
           "Never write the word ENRICHMENT. Skip an ENRICHMENT source that is off-topic. Never name, quote as a person, or attribute anything to an "
           "individual, brand, show or book behind any source; never repeat a result, revenue, income or net-worth figure from an ENRICHMENT "
-          "source; never claim to be, or speak as, anyone.")
+          "source; never claim to be, or speak as, anyone. The 'which part isn't covered' opening sentence is only for a part that NO source "
+          "covers (programme or extended library); if an extended-library source covers it, skip that sentence and just answer, citing it. "
+          "Write short separate lines or numbered steps, each ending with its citation.")
 
 _TAG = [(re.compile(r"\*\*\s*ENRICHMENT\s+(drill|step|technique)\s*:?\s*\*\*", re.I), r"**Extra \1:**"),
         (re.compile(r"\bENRICHMENT\s+(drill|step|technique)\b", re.I), r"Extra \1"),
