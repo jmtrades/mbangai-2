@@ -37,7 +37,11 @@ FOCUS = {"ref_sales_line": "objection objections loop looping certainty tonality
 def focus_query(question, corp):
     rx = dict(ROUTES).get(corp)
     words = [m.group(0) for m in rx.finditer(question or "")] if rx else []
-    return " ".join(words * 2 + [FOCUS.get(corp, "")]).strip()
+    quoted = re.findall(r"[\'\"\u2018\u201c]([^\'\"\u2019\u201d]{3,60})[\'\"\u2019\u201d]", question or "")   # the objection/line being asked about
+    focus = FOCUS.get(corp, "").split()
+    if quoted:   # a named objection/line: keep the query tight so the passage that discusses it wins
+        return " ".join(quoted * 2 + focus[:3]).strip()
+    return " ".join(words * 2 + focus).strip()
 
 def layer_of(c):
     corp = getattr(c, "corpus", "course")
@@ -70,13 +74,12 @@ def blend(question, res, limit=12, recall=None):
     if recall is None:
         from .retrieval import recall
     for corp in info["routed"]:
-        if any(getattr(r["chunk"], "corpus", "") == corp for r in enr): continue
         ids = _doc_ids(corp)
         if not ids: continue
         fq = focus_query(question, corp)
         for r in recall(fq, [fq], pool=4, doc_filter=ids, dense=False)[:2]:
             if r["chunk"].id not in have and r.get("score", 1) > 0:
-                enr.append(r); have.add(r["chunk"].id); info["added"].append(r["chunk"].id)
+                enr.insert(len(info["added"]), r); have.add(r["chunk"].id); info["added"].append(r["chunk"].id)   # targeted hits lead
     routed = set(info["routed"])
     enr.sort(key=lambda r: 0 if getattr(r["chunk"], "corpus", "") in routed else 1)   # stable: routed layers first
     enr = enr[:MAX_ENRICH]
