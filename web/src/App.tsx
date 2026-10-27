@@ -40,6 +40,9 @@ const Home = React.lazy(() => import("@/views/Home"));
 const Builder = React.lazy(() => import("@/views/Builder"));
 const Studio = React.lazy(() => import("@/views/Studio"));
 const Scorecard = React.lazy(() => import("@/views/Scorecard"));
+const VoiceAgent = React.lazy(() => import("@/views/VoiceAgent"));
+const Inbox = React.lazy(() => import("@/views/Inbox"));
+const Crm = React.lazy(() => import("@/views/Crm"));
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -59,6 +62,8 @@ export const SCREENS: Screen[] = [
   { key: "accountability", label: "Accountability", feature: "accountability", group: "Students", el: Accountability },
   { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Students", el: Onboarding },
   { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Students", el: Checkin },
+  { key: "voice", label: "AI voice agent", feature: "voice_agent", group: "Sales and delivery", el: VoiceAgent },
+  { key: "crm", label: "CRM (GoHighLevel)", feature: "crm_ghl", group: "Sales and delivery", el: Crm },
   { key: "studio", label: "Studio", feature: "studio", group: "Sales and delivery", el: Studio },
   { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Sales and delivery", el: Sales },
@@ -72,6 +77,7 @@ export const SCREENS: Screen[] = [
   { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
   { key: "scorecard", label: "Go-live scorecard", feature: "scorecard", group: "Control", el: Scorecard },
   { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },
+  { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
   { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },

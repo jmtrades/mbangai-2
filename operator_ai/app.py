@@ -34,6 +34,7 @@ def _start():
     for p in db.each():
         with db.use(p):
             db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init(); _v4.departments.init(); __import__("operator_ai.chain", fromlist=["init"]).init()
+    __import__("operator_ai.api_v5", fromlist=["init"]).init()
     index.get_index()
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
@@ -86,6 +87,8 @@ from . import tenant_app as _tenant_app
 _tenant_app.mount(app)   # /t/<tenant>/...: isolated per-tenant workspaces (operator_ai/tenancy.py)
 from . import api_v4 as _v4
 app.include_router(_v4.router)
+from . import api_v5 as _v5
+app.include_router(_v5.router)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
@@ -414,9 +417,16 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
-    if r["agent"] in ("telegram", "slack", "email", "sms") and r["status"] == "approved":
-        from . import channels
-        r["delivery"] = channels.deliver_mock(r); return r
+    if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat") and r["status"] == "approved":
+        from . import channels_ext   # live only when that channel's box switch is ON and its keys are in the vault; else the mock transport
+        try: r["delivery"] = channels_ext.deliver(r)
+        except Exception as e: r["delivery"] = f"NOT SENT: {type(e).__name__}: {str(e)[:160]}"
+        return r
+    if r["agent"] in ("ghl", "voice_setter") and r["status"] == "approved":
+        from .adapters import ghl   # GoHighLevel writes run only here, after the owner's approval tap
+        try: r["delivery"] = ghl.apply(r)
+        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
+        return r
     # Outreach loop / Instagram DM / booking ladder / lead rescue: MOCK Instagram delivery only (never email, never live Meta).
     meta = r.get("meta") or {}
     is_ig = (r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (

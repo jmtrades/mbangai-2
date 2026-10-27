@@ -13,7 +13,9 @@ Turning a switch ON needs --juniors-yes "<when/where Junior said yes, verbatim>"
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-KEYS = {"meta": "live_meta_enabled", "calendar": "live_calendar_enabled"}
+KEYS = {"meta": "live_meta_enabled", "calendar": "live_calendar_enabled", "phone": "live_phone_enabled", "sms": "live_sms_enabled",
+        "telegram": "live_telegram_enabled", "slack": "live_slack_enabled", "whatsapp": "live_whatsapp_enabled", "ghl": "live_ghl_enabled",
+        "voice": "live_voice_enabled", "voice_clone": "live_voice_clone_enabled"}
 
 def status(tid):
     from operator_ai import tenancy, settings, connections
@@ -21,7 +23,7 @@ def status(tid):
     with tenancy.use(tid) as t:
         return {"tenant": t["id"], "kind": t["kind"], "kb_scope": t["kb_scope"], "status": t["status"],
                 "live_meta_enabled": settings.get("live_meta_enabled", False), "live_calendar_enabled": settings.get("live_calendar_enabled", False),
-                "meta_allowlist": settings.get("meta_allowlist", []) or [], "meta_gates": meta.gates(), "calendar_gates": gcal.gates(),
+                "meta_allowlist": settings.get("meta_allowlist", []) or [], **{k: settings.get(k, False) for k in settings.LIVE_SWITCHES}, "meta_gates": meta.gates(), "calendar_gates": gcal.gates(),
                 "connections": {c: [f["id"] for f in connections.status(c)[0]["fields"] if f.get("set")] for c in ("meta_ads", "google_calendar")}}
 
 def main(argv=None):
@@ -47,7 +49,7 @@ def main(argv=None):
         except (tenancy.TenantError, IndexError) as e: print(f"refused: {e}"); return 2
     with tenancy.use(tid):
         if a.cmd == "switch":
-            if len(rest) != 2 or rest[0] not in KEYS or rest[1] not in ("on", "off"): print("usage: switch <tenant> meta|calendar on|off"); return 2
+            if len(rest) != 2 or rest[0] not in KEYS or rest[1] not in ("on", "off"): print("usage: switch <tenant> " + "|".join(KEYS) + " on|off"); return 2
             on = rest[1] == "on"
             if on and not need_yes(): return 2
             settings.put(KEYS[rest[0]], on, by="cli:tenant_admin")

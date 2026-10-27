@@ -81,6 +81,9 @@ def _t_ghl(c):
     code, _ = _http("GET", f"https://services.leadconnectorhq.com/locations/{c['location_id']}",
                     {"Authorization": f"Bearer {c['private_token']}", "Version": "2021-07-28", "Accept": "application/json"})
     return code == 200, "location readable" if code == 200 else f"HTTP {code}"
+def _t_whatsapp(c):
+    code, _ = _http("GET", f"https://graph.facebook.com/v20.0/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
+    return code == 200, "phone number readable" if code == 200 else f"HTTP {code}"
 def _t_telegram(c):
     code, j = _http("GET", f"https://api.telegram.org/bot{c['bot_token']}/getMe")
     return code == 200 and j.get("ok"), "bot token valid" if code == 200 else f"HTTP {code}"
@@ -131,8 +134,15 @@ CONN = {
                   fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token"),
                           F("calendar_id", "Calendar id (e.g. bookings@yourdomain or the calendar's id)", False)], test=lambda c: _t_gcal(c)),
  "ghl": dict(label="GoHighLevel (pipeline, contacts, calendar)", rows=[21], login="GHL agency or sub-account admin login",
-             how="Sub-account Settings > Private Integrations > new token with contacts.readonly, opportunities.readonly, calendars.readonly.",
-             fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False)], test=_t_ghl),
+             how="Sub-account Settings > Private Integrations > new token with contacts, opportunities, calendars and calendars/events scopes "
+                 "(read-only scopes are enough until you want approved writes). Writes only ever run after an owner approval tap.",
+             fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
+                     F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
+ "whatsapp": dict(label="WhatsApp (Cloud API)", rows=[16], login="Meta Business Manager admin login (WhatsApp Manager)",
+                  how="Meta for Developers > your app > WhatsApp > API setup: phone number id + a permanent system-user token; "
+                      "Webhooks: callback URL + a verify token you choose; app secret signs the webhook. A business number is a paid item: Junior's OK.",
+                  fields=[F("phone_number_id", "Phone number id", False), F("access_token", "System-user access token (whatsapp_business_messaging)"),
+                          F("app_secret", "App secret (checks X-Hub-Signature-256)"), F("verify_token", "Webhook verify token (you choose it)")], test=_t_whatsapp),
  "telegram": dict(label="Telegram bot", rows=[16], login="Any Telegram account (to talk to @BotFather)",
                   how="Message @BotFather, /newbot, copy the token. The webhook also needs the hosting connection.",
                   fields=[F("bot_token", "Bot token from @BotFather"), F("webhook_secret", "Webhook secret_token (you choose it; set with setWebhook)", True, False)], test=_t_telegram),
@@ -146,7 +156,7 @@ CONN = {
                 how="Console > Account info: SID and auth token. A phone number is a paid item and needs Junior's OK.",
                 fields=[F("account_sid", "Account SID", False), F("auth_token", "Auth token"), F("phone_number", "Phone number (E.164)", False, False)], test=_t_twilio),
  "voice": dict(label="Web voice (speech-to-text / text-to-speech)", rows=[14], login="Speech provider console login (Deepgram or ElevenLabs)",
-               how="Create an API key in the provider console (paid per minute: needs a voice budget). Any voice likeness needs MBang's written consent.",
+               how="Create an API key in the provider console (paid per minute: needs a voice budget). A cloned voice is only ever the workspace owner's own, with their typed consent.",
                fields=[F("provider", "Provider (deepgram or elevenlabs)", False), F("api_key", "API key")], test=_t_voice),
  "drive": dict(label="Google Drive source sync", rows=[25], login="Google account that owns the Drive folder",
                how="Create an OAuth client with drive.readonly and paste an access token, plus the folder id from the folder's URL.",

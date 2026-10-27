@@ -1,0 +1,305 @@
+"""AI voice agent (28 Oct parity build): talk to it in the browser, or (behind a switch) over a phone line.
+
+  speech in  -> local speech-to-text (faster-whisper 'base', multilingual, kept warm in one worker process; zero AI spend, no network)
+  brain      -> 'coach' (cited answer from the programme knowledge base, short enough to say out loud) or
+                'setter' (qualifies an inbound lead: goal, situation, obstacle, timeline, decision; offers two real free slots;
+                 a booking is a DRAFT in the approval queue, never sent)
+  speech out -> the browser's own stock voice (speechSynthesis, neutral, no provider), or a provider's STOCK voice when the
+                tenant's live_voice_enabled switch is ON and a key is in the vault. A cloned voice exists only behind the owner
+                consent gate in voice_clone.py.
+
+Every turn records stt_ms / brain_ms / total_ms so latency is measured, not guessed (GET /api/voice/metrics).
+Language: auto-detected (whisper's language id for audio, translate.detect for text); the answer comes back in that language when
+the AI layer is on, citations [S#] untouched. Outgoing anything (recap, booking) goes to the approval queue."""
+import json, os, re, subprocess, tempfile, threading, time
+from pathlib import Path
+from . import db, settings, guardrails, translate
+from .runtime import scrub
+
+ROOT = Path(__file__).resolve().parent.parent
+WHISPER_PY = os.environ.get("WHISPER_PY", "/workspace/editor2/.venv/bin/python")
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS voice_agent(sid INTEGER PRIMARY KEY, mode TEXT, lang TEXT, state TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mode TEXT, source TEXT, lang TEXT, audio_s REAL,
+  stt_ms INTEGER, brain_ms INTEGER, total_ms INTEGER, words INTEGER, created REAL);
+"""
+MODES = {"coach": "Student coach (cited answers from the programme)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
+MAX_AUDIO = 6 * 1024 * 1024   # ~2-3 min of compressed speech per turn
+
+def init():
+    for s in SCHEMA.strip().split(";"):
+        if s.strip(): db.x(s)
+
+# ------------------------------------------------------------------ speech-to-text (warm local worker)
+class _Stt:
+    def __init__(self): self.p, self.lock, self.model = None, threading.Lock(), None
+    def available(self): return Path(WHISPER_PY).exists() and (ROOT / "scripts" / "stt_worker.py").exists()
+    def _start(self):
+        if self.p and self.p.poll() is None: return
+        env = {**os.environ, "STT_THREADS": os.environ.get("STT_THREADS", "3")}
+        self.p = subprocess.Popen(["nice", "-n", "5", WHISPER_PY, str(ROOT / "scripts" / "stt_worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, text=True, bufsize=1, env=env)
+        hello = self._read(180)
+        if not hello or not hello.get("ready"): self.stop(); raise RuntimeError("speech-to-text worker did not start")
+        self.model = hello.get("model")
+    def _read(self, timeout):
+        box = {}
+        th = threading.Thread(target=lambda: box.setdefault("l", self.p.stdout.readline()), daemon=True); th.start(); th.join(timeout)
+        if th.is_alive() or not box.get("l"): return None
+        return json.loads(box["l"])
+    def stop(self):
+        try:
+            if self.p: self.p.kill()
+        except Exception: pass
+        self.p = None
+    def warm(self):
+        with self.lock: self._start(); return {"model": self.model}
+    def transcribe(self, data: bytes, suffix=".webm", lang=None):
+        if not self.available(): raise ValueError("local speech-to-text isn't installed on this server: type instead")
+        with self.lock, tempfile.TemporaryDirectory() as tmp:
+            self._start()
+            f = Path(tmp) / ("turn" + suffix); f.write_bytes(data)
+            self.p.stdin.write(json.dumps({"path": str(f), "lang": lang}) + "\n"); self.p.stdin.flush()
+            out = self._read(90)
+            if out is None: self.stop(); raise ValueError("speech-to-text timed out: try a shorter turn or type it")
+            if out.get("error"): raise ValueError("couldn't read that audio: " + out["error"][:120])
+            return out
+STT = _Stt()
+
+def stt_status():
+    return {"engine": "faster-whisper (local, CPU)", "installed": STT.available(), "warm": bool(STT.p and STT.p.poll() is None), "model": STT.model or "base (multilingual)",
+            "cost": "0 (runs on this server, no network)"}
+
+# ------------------------------------------------------------------ sessions
+def start(user, consent, mode="coach"):
+    from . import channels
+    init()
+    if mode not in MODES: raise ValueError("mode must be coach or setter")
+    if mode == "setter" and user["role"] not in ("owner", "setter", "closer", "coach"): raise PermissionError("setter mode is for the sales team")
+    sid = channels.voice_start(user, consent)
+    greet = greeting(mode)
+    state = {"stage": 0, "fields": {}, "slots": [], "booked": None, "done": False}
+    db.x("INSERT OR REPLACE INTO voice_agent(sid,mode,lang,state,created) VALUES(?,?,?,?,?)", (sid, mode, "en", json.dumps(state), time.time()))
+    _append(sid, "agent", greet, {"label": "greeting"})
+    threading.Thread(target=lambda: _try_warm(), daemon=True).start()   # first spoken turn shouldn't pay the model load
+    return {"session_id": sid, "mode": mode, "greeting": greet, "speak": greet, "quota": channels.voice_quota(user["username"]), "stt": stt_status(), "tts": tts_status()}
+
+def _try_warm():
+    try: STT.warm()
+    except Exception: pass
+
+def greeting(mode):
+    brand = settings.get("brand") or "the programme"
+    if mode == "setter":
+        return (f"Hi, you're through to the assistant for {brand}. Just so you know, I'm an AI and this call is saved as a transcript. "
+                "What made you reach out today?")
+    return f"Hi, I'm the {brand} coaching assistant, an AI. Ask me anything about the programme and I'll answer from the course material."
+
+def _sess(sid, user):
+    s = db.q("SELECT * FROM voice_sessions WHERE id=?", (sid,), one=True)
+    if not s or (s["username"] != user["username"] and user["role"] != "owner"): raise KeyError("call not found")
+    a = db.q("SELECT * FROM voice_agent WHERE sid=?", (sid,), one=True) or {"mode": "coach", "lang": "en", "state": json.dumps({"stage": 0, "fields": {}})}
+    return s, a
+
+def _append(sid, who, text, extra=None):
+    s = db.q("SELECT transcript FROM voice_sessions WHERE id=?", (sid,), one=True)
+    tr = json.loads((s or {}).get("transcript") or "[]")
+    tr.append({"who": "caller" if who == "caller" else "coach", "text": text, "t": time.time(), **(extra or {})})
+    db.x("UPDATE voice_sessions SET transcript=? WHERE id=?", (json.dumps(tr, default=str), sid))
+
+def speakable(md):
+    t = re.sub(r"\s*\[(?:[SEX]\d+)(?:\s*[,;]\s*[SEX]\d+)*\]", "", md or "")
+    t = re.sub(r"\*\*|__|`|^#+\s*|^\s*[-*]\s+", "", t, flags=re.M)
+    return re.sub(r"\s+", " ", t).strip()
+
+# ------------------------------------------------------------------ one turn
+def turn(sid, user, text=None, audio=None, suffix=".webm"):
+    from . import channels
+    t0 = time.time()
+    s, a = _sess(sid, user)
+    if s["status"] != "live": raise ValueError("call has ended")
+    if channels.voice_quota(user["username"])["left_min"] <= 0: raise ValueError("Monthly voice minutes used up.")
+    stt, source, audio_s = None, "typed", 0.0
+    if audio:
+        if len(audio) > MAX_AUDIO: raise ValueError("that turn is too long: keep each turn under about two minutes")
+        stt = STT.transcribe(audio, suffix=suffix)
+        text, source, audio_s = stt.get("text", ""), "speech", float(stt.get("duration") or 0)
+        lang = stt.get("lang") if (stt.get("lang") in translate.NAMES and (stt.get("lang_prob") or 0) >= 0.6) else translate.detect(text)
+    else:
+        lang = translate.detect(text or "")
+    text = scrub((text or "").strip())[:2000]
+    if not text: raise ValueError("I didn't catch anything: try again a little closer to the mic")
+    t1 = time.time()
+    _append(sid, "caller", text, {"source": source, "lang": lang})
+    state = json.loads(a["state"] or "{}")
+    if a["mode"] == "setter": out = setter_brain(state, text, lang, user)
+    else: out = coach_brain(text, lang)
+    db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(out.pop("_state", state)), lang, sid))
+    t2 = time.time()
+    flags = [f for f in guardrails.scan(out["answer"]) if f["group"] in ("claims", "identity", "pricing")]
+    if flags:   # the guardrails screen every spoken line too; a flagged line is replaced, never said
+        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+    out["speak"] = speakable(out["answer"])
+    _append(sid, "agent", out["answer"], {"citations": out.get("citations", [])[:4], "label": out.get("label", ""), "lang": lang})
+    secs = audio_s + len(out["speak"].split()) / 2.5 if audio_s else (len(text.split()) + len(out["speak"].split())) / 2.5
+    db.x("UPDATE voice_sessions SET seconds=seconds+? WHERE id=?", (secs, sid))
+    timings = {"stt_ms": int((t1 - t0) * 1000) if audio else 0, "stt_worker_ms": (stt or {}).get("ms"), "brain_ms": int((t2 - t1) * 1000), "total_ms": int((time.time() - t0) * 1000)}
+    db.x("INSERT INTO voice_metrics(sid,mode,source,lang,audio_s,stt_ms,brain_ms,total_ms,words,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
+         (sid, a["mode"], source, lang, audio_s, timings["stt_ms"], timings["brain_ms"], timings["total_ms"], len(out["speak"].split()), time.time()))
+    return {**out, "heard": text, "source": source, "lang": lang, "language": translate.NAMES.get(lang, lang), "timings": timings,
+            "thinking": "One moment, checking the course material…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
+
+def end(sid, user):
+    from . import channels
+    _sess(sid, user)
+    return channels.voice_end(sid, user)
+
+# ------------------------------------------------------------------ coach brain (fast, cited, short enough to say)
+def coach_brain(text, lang="en"):
+    from . import tools, index, llm, console
+    q = text
+    if lang != "en": _, q, _ = translate.to_english_query(text)
+    res = tools.search([q], k=6)
+    res, _ex = guardrails.screen_results(res)
+    bm = index.get_index().search(q, k=3)
+    top, cov = max([x["score"] for x in bm] or [0]), max([x.get("coverage", 1) for x in bm] or [0])
+    ev = tools.evidence_from(res[:5], query=[q])
+    # spoken answers are stricter than the text coach: without the AI judge, every key term of the question must be in the passage
+    if not res or top < 4.2 or cov < (0.34 if llm.available() else 0.75):
+        msg = console.personality().get("no_answer_message") or "The course material doesn't cover that. I'll flag it for your coach."
+        return {"answer": msg, "covered": "no", "citations": [], "label": "not covered"}
+    answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
+    if llm.available():
+        try:
+            out, _ = llm.chat(tools.persona() + "\nYou are the coaching assistant ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken "
+                              "sentences (under 60 words), no lists, no markdown. Put the source ref in square brackets after each claim, e.g. [S2]. "
+                              "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
+                              'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
+                              f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260, temperature=0.1)
+            j = json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "AI answer from the course (voice-length)"
+        except Exception:
+            answer = None
+    if not answer:
+        picks = tools.extractive(q, ev, n=2)
+        if not picks: return {"answer": "The course material doesn't cover that.", "covered": "no", "citations": [], "label": "not covered"}
+        answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
+    clean, used, _bad = tools.verify_citations(answer, ev)
+    if lang != "en":
+        tr, ok = translate.translate_answer(lang, clean)
+        clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
+    cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
+    return {"answer": clean, "covered": covered, "citations": cites, "label": label}
+
+# ------------------------------------------------------------------ setter brain (qualify > offer two real slots > booking draft)
+STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, what's different for you?"),
+         ("situation", "And where are things right now? What are you doing at the moment to get there?"),
+         ("obstacle", "What's been the main thing getting in the way so far?"),
+         ("timeline", "How soon do you want this sorted: straight away, in the next few months, or are you just looking around?"),
+         ("decision", "If it looks like a fit, is anyone else involved in the decision, or is it just you?")]
+STOP_RX = re.compile(r"\b(not interested|stop calling|no thanks|leave me alone|unsubscribe|don'?t call)\b", re.I)
+PICK_RX = re.compile(r"\b(first|1st|one|second|2nd|two|earlier|later|that works|sounds good|yes|yeah|ok(?:ay)?|sure|perfect)\b", re.I)
+NOT_NOW_RX = re.compile(r"\b(just looking|no rush|not (?:right )?now|next year|maybe later)\b", re.I)
+
+def setter_brain(state, text, lang, user):
+    from . import llm
+    st = dict(state or {}); st.setdefault("fields", {}); stage = int(st.get("stage", 0))
+    if st.get("done"): return {"answer": "Thanks again. The team will be in touch. Have a good day.", "citations": [], "label": "call wrapped", "stage": "done", "_state": st}
+    if STOP_RX.search(text):
+        st["done"] = True; st["outcome"] = "opted out"
+        return {"answer": "No problem at all, I won't take more of your time. Thanks for picking up.", "citations": [], "label": "opt-out respected", "stage": "opted out", "_state": st}
+    booking = None
+    if stage < len(STEPS):
+        key = ["opener", *[k for k, _ in STEPS]][stage]
+        st["fields"][key] = text[:400]
+        if stage < len(STEPS):
+            nxt_key, line = STEPS[stage]
+            st["stage"] = stage + 1
+            reply = _setter_llm(line, st, text) if llm.available() else line
+        label = f"qualifying: {nxt_key}"
+    elif stage == len(STEPS):
+        st["fields"]["decision"] = text[:400]
+        if NOT_NOW_RX.search(st["fields"].get("timeline", "")):
+            st["done"] = True; st["outcome"] = "nurture"
+            reply = "Totally fair. I'll have the team send you something useful to look at, and you can book whenever it suits. Sound OK?"
+            label = "nurture (not ready yet)"
+        else:
+            st["slots"] = _slots()
+            reply = ("Thanks, that's really clear. The best next step is a short call with the team. I have "
+                     + " or ".join(s["label"] for s in st["slots"]) + ". Which works better?") if st["slots"] else "The best next step is a short call with the team; they'll message you a time."
+            st["stage"] = stage + 1; label = "offering two free slots"
+    else:
+        slots = st.get("slots") or []
+        pick = None
+        if slots:
+            low = text.lower()
+            if re.search(r"\b(second|2nd|two|later)\b", low) and len(slots) > 1: pick = slots[1]
+            elif PICK_RX.search(low): pick = slots[0]
+            else:
+                for s in slots:
+                    if any(tok.lower() in low for tok in s["label"].split()[:3] + [s["label"].split()[-2]]): pick = s; break
+        if not pick:
+            reply = "No problem. Which of those two times suits you, or would another day be better?" if slots else "The team will message you a time."
+            label = "waiting for a time"
+        else:
+            st["booked"] = pick; st["done"] = True; st["outcome"] = "booked (pending approval)"
+            booking = _booking_draft(st, user)
+            reply = f"Great, I've pencilled in {pick['label']}. Someone from the team confirms it before any invite goes out. Thanks, speak soon."
+            label = "booking requested: draft in the approval queue"
+    if lang != "en":
+        tr, ok = translate.translate_answer(lang, reply)
+        if ok: reply = tr
+    out = {"answer": reply, "citations": [], "label": label, "stage": label, "fields": st["fields"], "_state": st}
+    if booking: out["booking"] = booking
+    return out
+
+def _setter_llm(line, st, said):
+    from . import llm
+    try:
+        out, _ = llm.chat("You are an AI appointment-setting assistant on a phone call for a coaching programme. You already said you're an AI. "
+                          "Reply in ONE or TWO short spoken sentences: briefly acknowledge what the caller just said (no flattery, no promises, no income "
+                          "or results claims, no prices, no pressure, never claim to be a person), then ask exactly this next question in your own words: "
+                          f"\"{line}\". Return only the spoken reply.", f"Caller just said: {said[:600]}", max_tokens=120, temperature=0.4)
+        out = (out or "").strip()
+        return out if out and not [f for f in guardrails.scan(out) if f["group"] in ("claims", "pricing", "identity")] else line
+    except Exception:
+        return line
+
+def _slots():
+    try:
+        from .adapters import ghl
+        return ghl.adapter().free_slots(n=2)
+    except Exception:
+        from .live import gcal
+        return gcal.offer_slots(gcal.LocalCalendar(), n=2)
+
+def _booking_draft(st, user):
+    f, pick = st["fields"], st["booked"]
+    body = (f"Booking request from the AI voice setter (DEMO caller).\n\nSlot: {pick['label']}\n\nWhat they said:\n"
+            + "\n".join(f"- {k}: {v[:200]}" for k, v in f.items())
+            + "\n\nApproving books the slot on the calendar adapter (mock unless live is switched on). No invite is sent before approval.")
+    qid = db.enqueue(None, "voice_setter", "ghl-change", "calendar (approval first)", "DEMO caller", f"Book call: {pick['label']}", body,
+                     {"slot": pick, "fields": f, "prospect_facing": False}, True)
+    db.audit(user["username"], "voice_setter_booking_draft", f"queue:{qid}", pick["label"])
+    return {"queue_id": qid, "slot": pick}
+
+# ------------------------------------------------------------------ text-to-speech
+def tts_status():
+    from . import connections
+    live = settings.get("live_voice_enabled", False) is True
+    try: has = connections.has("voice")
+    except Exception: has = False
+    return {"engine": "provider stock voice" if (live and has) else "browser stock voice (speechSynthesis)", "live": bool(live and has),
+            "gates": [] if (live and has) else [r for r, ok in (("owner switch live_voice_enabled is OFF", live), ("no voice provider key in this tenant's vault", has)) if not ok],
+            "voice": "neutral stock voice; no cloned or imitated voice"}
+
+def metrics(limit=200):
+    init()
+    rows = db.q("SELECT * FROM voice_metrics ORDER BY id DESC LIMIT ?", (limit,))
+    def pct(xs, p):
+        xs = sorted(x for x in xs if x is not None)
+        return xs[min(len(xs) - 1, int(round(p / 100 * (len(xs) - 1))))] if xs else None
+    out = {"turns": len(rows), "stt": stt_status()}
+    for k in ("stt_ms", "brain_ms", "total_ms"):
+        xs = [r[k] for r in rows if r[k] and (k != "stt_ms" or r["source"] == "speech")]
+        out[k] = {"p50": pct(xs, 50), "p95": pct(xs, 95), "n": len(xs)}
+    return out

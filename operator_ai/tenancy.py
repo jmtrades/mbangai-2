@@ -66,6 +66,8 @@ def use(tid):
 
 DEFAULT_SETTINGS = {
     "live_meta_enabled": False, "live_calendar_enabled": False, "meta_allowlist": [],
+    "live_phone_enabled": False, "live_sms_enabled": False, "live_telegram_enabled": False, "live_slack_enabled": False,
+    "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False,
     "calendar_timezone": "Europe/London", "calendar_hours": [10, 11, 14, 15, 16], "calendar_slot_minutes": 30,
     "calendar_blocked_attendees": ["jmtrades1990@gmail.com", "juniorcontentai@gmail.com"],
     "ai_token_budget": 0,

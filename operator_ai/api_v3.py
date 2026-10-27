@@ -185,7 +185,8 @@ def mcp_get(): return Response(status_code=405, headers={"Allow": "POST"})
 
 # ---------- channels: Telegram (MOCK transport) + voice (MOCK provider) ----------
 HOW = {"telegram": "Send /start CODE to the bot (valid 24 h).", "slack": "DM the coach app: /start CODE (valid 24 h).",
-       "email": "Email the coach address with /start CODE in the body (valid 24 h).", "sms": "Text START CODE to the coach number (valid 24 h). Calls use the same link."}
+       "email": "Email the coach address with /start CODE in the body (valid 24 h).", "sms": "Text START CODE to the coach number (valid 24 h). Calls use the same link.",
+       "whatsapp": "Send START CODE to the coach's WhatsApp number (valid 24 h)."}
 @router.post("/api/channels/{channel}/link")
 def ch_link(channel: str, p: dict = Body(default={}), u=Depends(R("chat"))):
     if channel not in HOW: raise HTTPException(404)
