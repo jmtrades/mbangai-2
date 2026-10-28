@@ -17,7 +17,7 @@ const SIGNAL: Record<string, string> = { gap: "Missed check-ins", outreach: "Low
 const coachName = (c: string | null) => (c ? c.replace(/_demo_?/, " ").replace(/^\w/, (x) => x.toUpperCase()) : "Unassigned");
 
 export default function Accountability({ me, go }: { me: Me; go: (k: string) => void }) {
-  if (!me.user.demo && me.user.role === "owner") return <><PageHeader title="Accountability" subtitle="Your own week: sends, replies and bookings from your send log and lead tracker, plus Skool, against the targets you set." /><OwnerAccountability /></>;
+  if (!me.user.demo && !me.tenant && me.user.role === "owner") return <><PageHeader title="Accountability" subtitle="Your own week: sends, replies and bookings from your send log and lead tracker, plus Skool, against the targets you set." /><OwnerAccountability /></>;
   return <CohortAccountability me={me} go={go} />;
 }
 

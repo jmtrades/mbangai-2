@@ -61,11 +61,11 @@ with sync_playwright() as pw_:
     p.check("input[type=checkbox]"); p.click("text=Create my workspace"); wait_app(p)
     R["steps"].append(("signup", p.url)); scan(p, "ownerA", "first_landing"); shot(p, "03_owner_first_landing_setup")
     # 3 wizard
-    p.fill("text=Your offer >> xpath=following::textarea[1]", "A 12-week online strength programme for busy parents: three home sessions a week, weekly check-in call, nutrition basics.")
-    p.fill("text=Ideal client >> xpath=following::textarea[1]", "Parents aged 30 to 50 who want to get stronger at home. Not for competitive athletes or people needing medical rehab.")
-    p.fill("text=Price point >> xpath=following::input[1]", "£900 programme"); p.click("text=Save and continue"); p.wait_for_timeout(1500)
+    p.get_by_label("Your offer").first.fill( "A 12-week online strength programme for busy parents: three home sessions a week, weekly check-in call, nutrition basics.")
+    p.get_by_label("Ideal client").first.fill( "Parents aged 30 to 50 who want to get stronger at home. Not for competitive athletes or people needing medical rehab.")
+    p.get_by_label("Price point").first.fill( "£900 programme"); p.click("text=Save and continue"); p.wait_for_timeout(1500)
     scan(p, "ownerA", "wizard_voice"); shot(p, "04_wizard_voice")
-    p.fill("text=Speaking style >> xpath=following::textarea[1]", "Warm, direct, short sentences, British spelling.")
+    p.get_by_label("Speaking style").first.fill( "Warm, direct, short sentences, British spelling.")
     p.click("text=Save and continue"); p.wait_for_timeout(1500); scan(p, "ownerA", "wizard_knowledge"); shot(p, "05_wizard_knowledge")
     p.fill("form[aria-label='Add knowledge'] input >> nth=0", "Missed sessions policy")
     p.fill("form[aria-label='Add knowledge'] textarea", f"If a client misses two sessions in a week, the coach sends a short check-in message the next morning and offers a 20 minute catch-up session. The code word for this policy is {UNIQ}. Never shame the client; ask what got in the way and agree one small next step.")
@@ -108,7 +108,7 @@ with sync_playwright() as pw_:
             if ta: ta.fill("I missed two sessions this week, what happens now?"); pp.click("button:has-text('Ask')"); pp.wait_for_timeout(9000); scan(pp, role, "coach_answer"); shot(pp, "22_student_coach_answer")
             pp.goto(f"{BASE}/#/checkin"); pp.wait_for_timeout(1500)
             ins = pp.query_selector_all("form input[inputmode=numeric]")
-            for i, x in enumerate(ins): x.fill(str(i + 1))
+            for i, x in enumerate(ins): x.fill(str(len(ins) - i))
             pp.click("fieldset button:has-text('4')"); pp.fill("form textarea", "Busy week at work, hard to fit sessions in.")
             pp.click("text=Submit check-in"); pp.wait_for_timeout(4000); scan(pp, role, "checkin_submitted"); shot(pp, "23_student_checkin_submitted")
             pp.goto(f"{BASE}/#/reviewer"); pp.wait_for_timeout(1500); ta = pp.query_selector("textarea")
@@ -139,7 +139,7 @@ with sync_playwright() as pw_:
     pp.fill("[aria-label='Your name']", "Blake QA"); pp.fill("[aria-label='Choose a username']", B["user"]); pp.fill("[aria-label='Choose a password']", B["pw"]); pp.check("input[type=checkbox]")
     pp.click("text=Create my workspace"); wait_app(pp); shot(pp, "40_buyerB_landing")
     probe = pp.evaluate("""(u) => Promise.all([
-      fetch('/api/tenant/kb').then(r=>r.json()), fetch('/api/search?q='+u).then(r=>r.status===200?r.json():{status:r.status}),
+      fetch('/api/tenant/kb').then(r=>r.json()), fetch('/api/search?q='+u).then(r=>r.status===200?r.json().then(j=>j.results):{status:r.status}),
       fetch('/api/students').then(r=>r.json()), fetch('/api/tenant/team').then(r=>r.json()), fetch('/api/leads').then(r=>r.json()),
       fetch('/api/corpus').then(r=>r.json()), fetch('/api/me').then(r=>r.json())])""", UNIQ)
     s = json.dumps(probe)

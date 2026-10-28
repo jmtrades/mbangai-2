@@ -34,10 +34,11 @@ function quality(ev: Eval[]) {
 const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { done: "ok", running: "warn", error: "bad" };
 const TIER_ORDER = ["hot", "warm", "cold", "unscored"];
 
-export default function CommandCentre({ go }: { me: Me; go: (k: string) => void }) {
+export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => void }) {
+  const ws = !!me.tenant;   // client workspace: owner-only eval runs and brief are not fetched
   const d = useAsync(() => api<Dashboard>("/api/dashboard"));
   const runs = useAsync(() => api<Run[]>("/api/runs?limit=8"));
-  const ev = useAsync(() => api<Eval[]>("/api/evals"));
+  const ev = useAsync(() => ws ? Promise.resolve([] as Eval[]) : api<Eval[]>("/api/evals"));
   const [stamp, setStamp] = React.useState(() => Date.now() / 1000);
   const refresh = () => { d.reload(); runs.reload(); ev.reload(); setStamp(Date.now() / 1000); };
 
@@ -73,7 +74,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         </div>
       </Card>
 
-      <BriefCard go={go} />
+      {!ws && <BriefCard go={go} />}
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {k ? <>
@@ -116,7 +117,7 @@ export default function CommandCentre({ go }: { me: Me; go: (k: string) => void 
         </Card>
         <Card>
           <CardHeader title="Answer quality" subtitle="Latest fresh test run against the gold question set" />
-          {ev.error !== undefined ? <ErrorBox error={ev.error} /> : ev.data ? (
+          {ws ? <Empty title="No test runs in this workspace" hint="Every coach answer shows the documents it used, on the Coach screen." /> : ev.error !== undefined ? <ErrorBox error={ev.error} /> : ev.data ? (
             <ul className="grid gap-3">{quality(ev.data).map((q) => {
               const pass = q.value !== undefined && q.value >= q.target;
               return (

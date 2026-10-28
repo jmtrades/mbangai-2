@@ -15,7 +15,8 @@ interface Result {
   guardrail_mode: string; line_fixes: Fix[]; rules: Rule[]; rewrite: { status: string; reason: string }; excluded?: { title?: string; note: string }[];
 }
 
-export default function Coaching(_: { me: Me; go: (k: string) => void }) {
+export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
+  const ws = !!me.tenant;   // a client workspace has no owner examples: start blank
   const pitch = useIsDemo();   // pitch demo: fictional examples; real owner: your own sent openers (names removed)
   const [demo, setDemo] = React.useState<DemoSet | null>(null);
   const [kind, setKind] = React.useState("auto");
@@ -31,11 +32,12 @@ export default function Coaching(_: { me: Me; go: (k: string) => void }) {
   }, []);
   // Rules only, same input -> same fixes: open on the first DEMO example so the page shows what it does.
   React.useEffect(() => {
+    if (ws) return;
     api<DemoSet>("/api/coaching/demo").then((d) => {
       setDemo(d); const e = d.examples[0];
       if (e) { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); }
     }, setErr);
-  }, [check, pitch]);
+  }, [check, pitch, ws]);
   const load = (e: Example) => { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); };
 
   return (
