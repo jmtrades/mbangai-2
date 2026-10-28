@@ -12,7 +12,7 @@ No third-party author's material was mined. The reference corpora (`ref_*`) were
 - Code: `operator_ai/voice_style.py`.
 - Eval: `scripts/voice_eval.py`.
 
-> Private document: it contains short quotes from course transcripts. The public export keeps a quote-free version (see `scripts/export_clean.sh`).
+> Private document: it contains short quotes from course transcripts. The public export carries the quote-free, metrics-only `docs/VOICE_PUBLIC.md` instead (see `scripts/export_clean.sh`).
 
 ## 1. What the data says (per 1,000 words)
 
