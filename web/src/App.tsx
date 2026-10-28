@@ -45,9 +45,17 @@ const Inbox = React.lazy(() => import("@/views/Inbox"));
 const Workspace = React.lazy(() => import("@/views/Workspace"));
 const KbImport = React.lazy(() => import("@/views/KbImport"));
 const Crm = React.lazy(() => import("@/views/Crm"));
+const Setup = React.lazy(() => import("@/views/Setup"));
+const Knowledge = React.lazy(() => import("@/views/Knowledge"));
+const Team = React.lazy(() => import("@/views/Team"));
+const Billing = React.lazy(() => import("@/views/Billing"));
+const Help = React.lazy(() => import("@/views/Help"));
+import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
+import { AI_DISCLOSURE } from "@/lib/docs";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
+  { key: "setup", label: "Get started", feature: "setup", group: "Workspace", el: Setup },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
@@ -88,6 +96,10 @@ export const SCREENS: Screen[] = [
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
   { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
+  { key: "knowledge", label: "Your knowledge", feature: "knowledge", group: "Workspace", el: Knowledge },
+  { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
+  { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
+  { key: "help", label: "Help", feature: "help", group: "Workspace", el: Help },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
@@ -98,7 +110,7 @@ function useHash() {
 }
 
 const VALUE = [
-  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and says so when the course doesn't cover it."],
+  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and says so when the material doesn't cover it."],
   ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
   ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;
@@ -110,6 +122,11 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const [door, setDoor] = React.useState<"public" | "local" | undefined>(undefined);
   React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setDoor(j && j.public ? "public" : "local"), () => setDoor("local")); }, []);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
+  const hash = useHash();
+  const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample"];
+  const tab: DoorTab = (DOOR_TABS as string[]).includes(hash) ? (hash as DoorTab) : "signin";
+  const setTab = (t: DoorTab) => { location.hash = t === "signin" ? "/" : `/${t}`; };
+  if (hash === "help" || hash === "terms" || hash === "privacy") return <PublicDoc page={hash} />;
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(480px,1fr)]">
       <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
@@ -122,9 +139,10 @@ function SignIn({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col justify-center px-8 py-12 sm:px-14 lg:px-20">
         <div className="w-full max-w-[400px]">
           <p className="flex items-center gap-2.5 text-[14px] font-semibold tracking-[-0.02em]"><CoachMark size={26} />Operator</p>
-          <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">Sign in</h1>
-          <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
-          <OwnerSignIn onDone={onDone} />
+          <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : "Sign in"}</h1>
+          <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">{door === "local" ? "Owner account: opens your workspace on your real data." : "Sign in to your workspace. Owners, coaches, setters and students all sign in here."}</p>
+          {door === "public" ? <BuyerDoor onDone={onDone} tab={tab} setTab={setTab} /> : null}
+          {(door !== "public" || tab === "signin") && <OwnerSignIn onDone={onDone} />}
           <ul className="mt-10 grid gap-4 border-t border-border pt-8">
             {VALUE.map(([t, b]) => (
               <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
@@ -140,7 +158,8 @@ function SignIn({ onDone }: { onDone: () => void }) {
             </>}
             {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
           </div>}
-          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span />}<ThemeSwitch /></div>
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/privacy">Privacy</a></span>}<ThemeSwitch /></div>
+          {door === "public" && <p className="mt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE}</p>}
         </div>
       </div>
     </main>
@@ -170,7 +189,8 @@ export default function App() {
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignIn onDone={load} />;
   const allowed = SCREENS.filter((s) => me.features.includes(s.feature));
-  const cur = allowed.find((s) => s.key === hash) ?? allowed[0];
+  const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
+  const cur = allowed.find((s) => s.key === hash) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   return (
@@ -188,12 +208,14 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
       <Sidebar items={allowed} cur={cur?.key}
-        brand={<div className="flex items-center gap-3"><CoachMark size={28} /><div><p className="text-[15px] font-semibold tracking-[-0.02em]">Operator</p><p className="text-[12px] text-muted-foreground">Coaching operations</p></div></div>}
+        brand={<div className="flex items-center gap-3"><CoachMark size={28} /><div><p className="text-[15px] font-semibold tracking-[-0.02em]">Operator</p><p className="text-[12px] text-muted-foreground">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
         <main className="mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-10 lg:py-12">
+          {me.tenant?.sample && <div role="note" className="mb-6 rounded-[14px] px-4 py-3 text-[13px] ring-1 ring-border"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
           {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {me.tenant && <p className="mt-10 border-t border-border pt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
       </div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />

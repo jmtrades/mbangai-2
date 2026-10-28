@@ -4,7 +4,7 @@ import {
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
   Handshake, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, Network,
   PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch, ScrollText, Search, Settings, SlidersHorizontal,
-  Sun, Sunrise, House, Target, Trophy, UserPlus, Users, Workflow, Zap, type LucideIcon,
+  Sun, Sunrise, House, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Demo } from "@/components/ui";
@@ -15,6 +15,7 @@ export const ICONS: Record<string, LucideIcon> = {
   accountability: ListChecks, onboarding: UserPlus, checkin: CalendarCheck, leads: Contact, sales: Handshake, critique: ScanSearch, calls: PhoneCall,
   deck: Mic, chain: Presentation, webinar: MonitorPlay, ads: Megaphone, fulfilment: PackageCheck, diagnostic: Activity, console: SlidersHorizontal,
   channels: RadioTower, queue: Inbox, actions: Zap, evals: Gauge, audit: ScrollText, settings: Settings,
+  setup: Rocket, knowledge: BookOpen, team: UsersRound, billing: CreditCard, help: LifeBuoy,
 };
 
 type Theme = "system" | "light" | "dark";
