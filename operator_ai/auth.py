@@ -41,13 +41,13 @@ def create_user(username, role, display, pw=DEMO_PASSWORD, student_id=None, demo
     assert role in ROLES
     return db.x("INSERT OR IGNORE INTO users(username,role,display,pw,student_id,demo) VALUES(?,?,?,?,?,?)", (username, role, display, hashpw(pw), student_id, int(demo)))
 
-def login(username, pw):
+def login(username, pw, prefix=""):
     u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
     if not u or not checkpw(pw, u["pw"]): return None
-    return _session(u)
+    return _session(u, prefix)
 
-def _session(u):
-    t = secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (t, u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
+def _session(u, prefix=""):
+    t = prefix + secrets.token_urlsafe(24); db.x("INSERT INTO sessions VALUES(?,?,?)", (t, u["id"], time.time())); db.audit(u["username"], "login", f"user:{u['id']}", u["role"]); return t
 
 def demo_login(role):
     if not DEMO_MODE: return None
@@ -84,10 +84,23 @@ def current(request: Request):
     if r: r.pop("pw", None)
     return r
 
+ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES)})
+
 # Pitch-only features (one-button demo run, demo reset, burst/load test): demo accounts only, never on the real owner's paths.
 DEMO_ONLY = {"demo", "burst"}
+# Client (buyer) workspaces: features that are the course owner's own (his live data, his course KB import, his scorecard, pitch tools)
+# never exist there. TENANT_ONLY features exist only in a client workspace (its own setup wizard, knowledge, team and plan pages).
+TENANT_HIDE = {"live", "beyond", "console", "kb_import", "scorecard", "drive", "handover", "evals", "demo", "burst", "minis", "voice_clone",
+               "chain", "mcp", "connectors", "brief"}
+TENANT_ONLY = {"setup", "knowledge", "team", "billing", "help"}
+def _client():
+    from . import tenancy
+    return tenancy.is_client()
 def allowed(u, feature):
     if not u or u["role"] not in ACCESS.get(feature, {"owner"}): return False
+    c = _client()
+    if c and feature in TENANT_HIDE: return False
+    if not c and feature in TENANT_ONLY: return False
     if feature in DEMO_ONLY and not u.get("demo", 1): return False
     if feature in ("live", "beyond") and u.get("demo", 1): return False
     return True
@@ -98,5 +111,7 @@ def require(feature):
         if not u: raise HTTPException(401, "Sign in first")
         if feature in DEMO_ONLY and not u.get("demo", 1): raise HTTPException(403, "Pitch demo only")
         if u["role"] not in ACCESS.get(feature, {"owner"}): raise HTTPException(403, f"Role '{u['role']}' can't use {feature}")
+        c = _client()
+        if (c and feature in TENANT_HIDE) or (not c and feature in TENANT_ONLY): raise HTTPException(403, "Not available in this workspace")
         return u
     return dep

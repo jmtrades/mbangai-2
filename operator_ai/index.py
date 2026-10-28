@@ -117,7 +117,21 @@ def _signature():
     return h.hexdigest()[:12]
 
 from . import content_policy
+_TENANT_IX = {}
+def _tenant_index(tid):
+    import os
+    docs = corpus.tenant_documents(tid)
+    sig = tuple((d["path"], os.stat(d["path"]).st_mtime, os.stat(d["path"]).st_size) for d in docs)
+    hit = _TENANT_IX.get(tid)
+    if hit and hit[0] == sig: return hit[1]
+    chunks = [c for d in docs for c in corpus.chunk_document(d)]
+    ix = Index(chunks); ix.sig = ("tenant", tid, hash(sig)); _TENANT_IX[tid] = (sig, ix); return ix
+
 def get_index(rebuild=False):
+    """The bound tenant's index. Owner (and the pitch demo): the course + KB index. A CLIENT tenant: only its own material
+    (an empty index until it adds some) -- the course-derived KB is never loaded for a client (tenancy.py, 'not for resale')."""
+    from . import tenancy
+    if tenancy.is_client(): return _tenant_index(tenancy.current()["id"])
     global _INDEX
     sig = signature()
     p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")

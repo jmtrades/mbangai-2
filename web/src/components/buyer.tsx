@@ -1,0 +1,153 @@
+/* Buyer workspace building blocks shared by the sign-in door, the setup wizard and the Knowledge/Team screens.
+   Built only from the existing ui/form components (UI frozen at ca9faca; no new visual language). */
+import * as React from "react";
+import { api, send, fileToB64 } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox } from "@/components/ui";
+import { Field, Input, Select, Tabs, TextArea } from "@/components/form";
+import { AI_DISCLOSURE, PRIVACY_DRAFT, TERMS_DRAFT, HELP } from "@/lib/docs";
+import { when } from "@/lib/format";
+
+/* ------------------------------------------------------------ knowledge */
+export interface KbDoc { name: string; title: string; words: number; added: number; preview: string }
+export interface KbList { docs: KbDoc[]; links: { url: string; title: string; added: number; status: string }[]; limit: number; note: string }
+
+export function KnowledgeAdd({ onDone, readOnly }: { onDone: () => void; readOnly?: boolean }) {
+  const [tab, setTab] = React.useState<"text" | "file" | "link">("text");
+  const [title, setTitle] = React.useState(""); const [text, setText] = React.useState(""); const [url, setUrl] = React.useState("");
+  const [file, setFile] = React.useState<File | null>(null);
+  const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [ok, setOk] = React.useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setErr(undefined); setOk(""); setBusy(true);
+    try {
+      if (tab === "text") { const r = await api<{ words: number }>("/api/tenant/kb/text", { title, text }); setOk(`Added (${r.words} words). It's searchable now.`); setTitle(""); setText(""); }
+      else if (tab === "file") { if (!file) throw new Error("Choose a file first"); const r = await api<{ words: number }>("/api/tenant/kb/upload", { name: file.name, b64: await fileToB64(file) }); setOk(`Added ${file.name} (${r.words} words).`); setFile(null); }
+      else { const r = await api<{ saved_link_only?: boolean }>("/api/tenant/kb/link", { url, title, text }); setOk(r.saved_link_only ? "Link saved as a reminder. Paste the page text to use it in answers." : "Added the link and its text."); setUrl(""); setTitle(""); setText(""); }
+      onDone();
+    } catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="grid gap-3" aria-label="Add knowledge">
+      <Tabs value={tab} onChange={setTab} items={[["text", "Paste text"], ["file", "Upload a file"], ["link", "Save a link"]]} />
+      {tab !== "file" && <Field label="Title"><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Our offer and pricing" maxLength={80} /></Field>}
+      {tab === "link" && <Field label="Link" hint="Web reading is switched off: paste the page text or transcript below to use it in answers."><Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" /></Field>}
+      {tab !== "file" && <Field label={tab === "link" ? "Page text or transcript (optional)" : "Text"} hint="SOPs, FAQs, scripts, call transcripts, module notes."><TextArea rows={6} value={text} onChange={(e) => setText(e.target.value)} /></Field>}
+      {tab === "file" && <Field label="File" hint=".txt .md .pdf .docx .srt .vtt .csv .html, up to 10 MB"><Input type="file" accept=".txt,.md,.pdf,.docx,.srt,.vtt,.csv,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>}
+      <div className="flex items-center gap-3"><Button type="submit" variant="primary" disabled={busy || readOnly}>{busy ? "Adding…" : "Add to knowledge"}</Button>{readOnly && <span className="text-[12.5px] text-muted-foreground">The sample workspace is read-only here.</span>}</div>
+      {ok && <p role="status" className="text-[13px] text-ok">{ok}</p>}
+      {err !== undefined && <ErrorBox error={err} />}
+    </form>
+  );
+}
+
+export function DocList({ kb, canDelete, onChange }: { kb: KbList; canDelete: boolean; onChange: (k: KbList) => void }) {
+  const [err, setErr] = React.useState<unknown>();
+  const del = async (d: KbDoc) => { if (!confirm(`Remove "${d.title}" from your knowledge?`)) return; try { onChange(await send<KbList>("DELETE", `/api/tenant/kb/${encodeURIComponent(d.name)}`)); } catch (e) { setErr(e); } };
+  if (!kb.docs.length && !kb.links.length) return <Empty title="No knowledge yet" hint="Add your offer, FAQs, SOPs or call transcripts. Until then the assistant answers from general guidance and says so." art />;
+  return (
+    <div className="grid gap-2">
+      {err !== undefined && <ErrorBox error={err} />}
+      <ul className="grid gap-2">{kb.docs.map((d) => (
+        <li key={d.name} className="rounded-[12px] px-3 py-2.5 ring-1 ring-border">
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] font-medium">{d.title}</span>
+            <span className="flex items-center gap-2"><Badge>{d.words.toLocaleString("en-GB")} words</Badge><span className="text-[12px] text-muted-foreground">{when(d.added)}</span>{canDelete && <Button size="sm" variant="ghost" onClick={() => del(d)}>Remove</Button>}</span></div>
+          <p className="mt-1 line-clamp-2 text-[12.5px] text-muted-foreground">{d.preview.replace(/^#.*\n+/, "")}</p>
+        </li>))}</ul>
+      {kb.links.length > 0 && <ul className="grid gap-2">{kb.links.map((l) => <li key={l.url + l.added} className="rounded-[12px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><span className="font-medium">{l.title}</span> <Badge tone="warn">link only</Badge><span className="block text-muted-foreground">{l.status}</span></li>)}</ul>}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ team */
+const TEAM_ROLES = [["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
+export function InviteForm({ onDone, readOnly }: { onDone: () => void; readOnly?: boolean }) {
+  const [role, setRole] = React.useState("student"); const [display, setDisplay] = React.useState(""); const [email, setEmail] = React.useState("");
+  const [code, setCode] = React.useState<{ code: string; how: string; role: string } | null>(null); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
+  const go = async (e: React.FormEvent) => { e.preventDefault(); setErr(undefined); setBusy(true);
+    try { const r = await api<{ code: string; how: string; role: string }>("/api/tenant/team/invite", { role, display, email }); setCode(r); setDisplay(""); setEmail(""); onDone(); } catch (x) { setErr(x); } finally { setBusy(false); } };
+  return (
+    <form onSubmit={go} className="grid gap-3" aria-label="Invite someone">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Role"><Select value={role} onChange={(e) => setRole(e.target.value)}>{TEAM_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+        <Field label="Their name"><Input value={display} onChange={(e) => setDisplay(e.target.value)} placeholder="e.g. Sam Lee" /></Field>
+        <Field label="Email (for your records)" hint="Nothing is emailed."><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="optional" /></Field>
+      </div>
+      <div><Button type="submit" variant="primary" disabled={busy || readOnly}>{busy ? "Creating…" : "Create join code"}</Button>{readOnly && <span className="ml-3 text-[12.5px] text-muted-foreground">The sample workspace is read-only here.</span>}</div>
+      {code && <div role="status" className="rounded-[12px] px-3 py-3 ring-1 ring-border">
+        <p className="text-[12.5px] text-muted-foreground">One-time join code for a {code.role}, shown only now:</p>
+        <p className="mt-1 flex flex-wrap items-center gap-2"><code data-testid="join-code" className="rounded-[8px] bg-muted px-2 py-1 text-[13px]">{code.code}</code><Button size="sm" type="button" onClick={() => navigator.clipboard?.writeText(code.code)}>Copy</Button></p>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">{code.how}</p></div>}
+      {err !== undefined && <ErrorBox error={err} />}
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------ public door (signed-out) */
+type DoorTab = "signin" | "signup" | "join" | "request" | "sample";
+const ctl = "h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring";
+
+function Account({ v, set }: { v: Record<string, string>; set: (k: string, x: string) => void }) {
+  return <>
+    <input aria-label="Your name" className={ctl} value={v.display ?? ""} onChange={(e) => set("display", e.target.value)} placeholder="Your name" autoComplete="name" />
+    <input aria-label="Choose a username" className={ctl} value={v.username ?? ""} onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="Choose a username" autoComplete="username" />
+    <input aria-label="Choose a password" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="Choose a password (12+ characters)" autoComplete="new-password" />
+  </>;
+}
+
+export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: DoorTab; setTab: (t: DoorTab) => void }) {
+  const [v, setV] = React.useState<Record<string, string>>({}); const set = (k: string, x: string) => setV((o) => ({ ...o, [k]: x }));
+  const [terms, setTerms] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { setErr(undefined); setMsg(""); }, [tab]);
+  const run = async (e: React.FormEvent, fn: () => Promise<void>) => { e.preventDefault(); setErr(undefined); setBusy(true); try { await fn(); } catch (x) { setErr(x); } finally { setBusy(false); } };
+  const signup = (e: React.FormEvent) => run(e, async () => { await api("/api/signup", { invite: v.invite, business: v.business, display: v.display, username: v.username, password: v.password, accept_terms: terms }); location.hash = "/setup"; onDone(); });
+  const join = (e: React.FormEvent) => run(e, async () => { await api("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password }); location.hash = ""; onDone(); });
+  const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
+  const sample = async (role: string) => { setErr(undefined); try { await api("/api/auth/sample", { role }); location.hash = ""; onDone(); } catch (x) { setErr(x); } };
+  const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I've read the <a className="underline" href="#/terms">draft terms</a> and <a className="underline" href="#/privacy">draft privacy notice</a>.</span></label>;
+  return (
+    <div className="mt-6">
+      <Tabs value={tab} onChange={setTab} items={[["signin", "Sign in"], ["signup", "Create workspace"], ["join", "Join with a code"], ["sample", "Explore sample"]]} />
+      {tab === "signup" && <form onSubmit={signup} className="mt-4 grid gap-2.5" aria-label="Create your workspace">
+        <p className="text-[13px] text-muted-foreground">Early access is by invite. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
+        <input aria-label="Invite code" className={ctl} value={v.invite ?? ""} onChange={(e) => set("invite", e.target.value)} placeholder="Invite code" autoComplete="off" />
+        <input aria-label="Business name" className={ctl} value={v.business ?? ""} onChange={(e) => set("business", e.target.value)} placeholder="Business name" autoComplete="organization" />
+        <Account v={v} set={set} />{terms_}
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Creating…" : "Create my workspace"}</Button>
+        <button type="button" className="text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("request")}>No invite code? Request access</button>
+      </form>}
+      {tab === "join" && <form onSubmit={join} className="mt-4 grid gap-2.5" aria-label="Join a workspace">
+        <p className="text-[13px] text-muted-foreground">Your coach or programme owner gives you a one-time code. Use it to set up your own login.</p>
+        <input aria-label="Join code" className={ctl} value={v.code ?? ""} onChange={(e) => set("code", e.target.value.trim())} placeholder="Join code" autoComplete="off" />
+        <Account v={v} set={set} />
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Joining…" : "Join workspace"}</Button>
+      </form>}
+      {tab === "request" && <form onSubmit={request} className="mt-4 grid gap-2.5" aria-label="Request access">
+        <p className="text-[13px] text-muted-foreground">Tell us about your business. If approved you'll receive an invite code. Nothing is charged.</p>
+        <input aria-label="Your name" className={ctl} value={v.rname ?? ""} onChange={(e) => set("rname", e.target.value)} placeholder="Your name" />
+        <input aria-label="Email" type="email" className={ctl} value={v.email ?? ""} onChange={(e) => set("email", e.target.value)} placeholder="Email" />
+        <input aria-label="Business" className={ctl} value={v.rbusiness ?? ""} onChange={(e) => set("rbusiness", e.target.value)} placeholder="Business (optional)" />
+        <TextArea aria-label="What do you want to use it for?" rows={3} value={v.message ?? ""} onChange={(e) => set("message", e.target.value)} placeholder="What do you want to use it for? (optional)" />
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || !!msg}>{msg ? "Request sent" : busy ? "Sending…" : "Request access"}</Button>
+        {msg && <p role="status" className="text-[13px] text-ok">{msg}</p>}
+      </form>}
+      {tab === "sample" && <div className="mt-4 grid gap-3" aria-label="Explore the sample workspace">
+        <p className="text-[13px] text-muted-foreground">A shared sample workspace for a made-up coaching business. Every student, lead and number in it is example data: no real people, testimonials or results. Pick a role to see what they see.</p>
+        <div className="grid grid-cols-2 gap-2">{[["owner", "Owner"], ["setter", "Setter"], ["coach", "Coach"], ["student", "Student"]].map(([k, l]) => <Button key={k} onClick={() => sample(k)} className="justify-start">{l} view</Button>)}</div>
+      </div>}
+      {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
+    </div>
+  );
+}
+
+export function PublicDoc({ page }: { page: "help" | "terms" | "privacy" }) {
+  const title = page === "help" ? "Help" : page === "terms" ? "Terms of use (draft)" : "Privacy notice (draft)";
+  return (
+    <main className="mx-auto w-full max-w-[760px] px-6 py-12">
+      <a href="#/" className="text-[13px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">← Back to sign in</a>
+      <h1 className="mt-6 font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.03em]">{title}</h1>
+      <Card className="mt-6"><CardHeader title="About the assistant" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{AI_DISCLOSURE}</p></Card>
+      {page === "help" ? <div className="mt-4 grid gap-4">{HELP.map((a) => <Card key={a.id}><CardHeader title={a.title} />{a.body.map((p, i) => <p key={i} className="mt-2 text-[13.5px] leading-[1.55] text-muted-foreground">{p}</p>)}</Card>)}</div>
+        : <Card className="mt-4">{(page === "terms" ? TERMS_DRAFT : PRIVACY_DRAFT).map((p, i) => <p key={i} className={i === 0 ? "text-[13px] font-medium text-warn" : "mt-3 text-[13.5px] leading-[1.55] text-muted-foreground"}>{p}</p>)}</Card>}
+    </main>
+  );
+}
+export type { DoorTab };

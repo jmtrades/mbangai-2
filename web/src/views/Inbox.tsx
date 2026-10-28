@@ -41,7 +41,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
         <div className="grid gap-4">
           <WhatsAppSim onSent={box.reload} />
           <ChannelSim onSent={box.reload} />
-          <WidgetCard onSent={box.reload} />
+          {!me.tenant && <WidgetCard onSent={box.reload} />}
           <Card>
             <CardHeader title="Going live" subtitle="Each channel sends for real only when all three are true." />
             <ul className="grid gap-2 text-[12.5px]">{Object.entries(chans).map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">

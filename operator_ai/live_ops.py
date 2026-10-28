@@ -7,7 +7,10 @@ import datetime as dt, re
 from pathlib import Path
 from . import db, live_data as L, settings
 
-STRATEGY = lambda: Path(__import__("os").environ.get("OPERATOR_LIVE_STRATEGY", "/workspace/strategy/offer_and_bio_2026-10-18.md"))
+def STRATEGY():
+    from . import tenancy
+    if tenancy.is_client(): return Path("/nonexistent/owner-only")   # the owner's strategy doc is never read for a client tenant
+    return Path(__import__("os").environ.get("OPERATOR_LIVE_STRATEGY", "/workspace/strategy/offer_and_bio_2026-10-18.md"))
 
 def real():
     """True on the real owner's database (split mode). The demo database and legacy single-file tests keep the demo behaviour."""

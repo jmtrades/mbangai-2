@@ -28,6 +28,8 @@ REUSE = {}    # {(chunk_id, len(text)): vector}, filled by scripts/kb_build.py f
 _for = None   # the Index object the cached matrix belongs to (the KB snapshot can be promoted while the app runs)
 def vectors(build=True):
     global _mat, _ids, _for
+    from . import tenancy
+    if tenancy.is_client(): return None, None   # client tenants: lexical search over their own material only (no shared matrix)
     ix = index.get_index()
     if _mat is not None and _for is ix: return _mat, _ids
     _mat = _ids = None; _for = ix
@@ -54,6 +56,8 @@ def ready(): return vectors(build=False)[0] is not None
 
 from . import content_policy
 def search(query, k=24, doc_filter=None):
+    from . import tenancy
+    if tenancy.is_client(): return []
     mat, ids = vectors(build=False)
     if mat is None: return []
     q = np.array(list(model().embed([QPREFIX + query]))[0], dtype=np.float32); q /= np.linalg.norm(q) + 1e-9

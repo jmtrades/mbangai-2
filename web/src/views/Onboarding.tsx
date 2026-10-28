@@ -23,7 +23,7 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
     <>
       <PageHeader title="Onboarding" subtitle="Turns a new student's intake into a 30/60/90-day plan built from your lessons, with the lesson for each step, a coach assignment and a welcome message for approval." />
       <OnboardingSteps />
-      {!me.user.demo && me.user.role === "owner" && <SkoolOnboarding canQueue={me.features.includes("queue")} />}
+      {!me.user.demo && !me.tenant && me.user.role === "owner" && <SkoolOnboarding canQueue={me.features.includes("queue")} />}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="New student intake" actions={me.user.demo ? <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => setForm(DEMO_INTAKE)}>Fill a demo student</button> : undefined} />

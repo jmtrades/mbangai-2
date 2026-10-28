@@ -48,6 +48,9 @@ def db_path(t) -> Path:
     return Path(db.DB) if t.get("legacy") else tenant_dir(t["id"]) / "tenant.db"
 
 def current(): return _CUR.get()
+def is_client():
+    """True while a client (buyer) tenant is bound: owner-only files, the course KB and the owner's live data are out of reach."""
+    t = _CUR.get(); return bool(t) and t.get("kind") != "owner"
 def require():
     t = current()
     if not t: raise TenantError("no tenant bound to this request")
@@ -96,6 +99,7 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
     with use(t):
         _init_schema()
         for k, v in DEFAULT_SETTINGS.items():
+            if k == "calendar_blocked_attendees" and kind != "owner": v = []   # the owner's own addresses never go into a client tenant
             if legacy and settings.db.q("SELECT 1 FROM settings WHERE k=?", (k,), one=True): continue   # never reset the owner's settings
             if legacy and k == "ai_token_budget": continue                                                # owner's 500000 stays as is
             settings.put(k, v, by=by)
@@ -123,3 +127,26 @@ def set_kb_scope(tid, scope, by="owner"):
 def suspend(tid, by="owner"):
     with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET status='suspended' WHERE id=?", (tid,)); c.commit()
     return get(tid)
+
+
+# ---------------------------------------------------------------- buyer accounts (registry side)
+# logins: every username that signs in on the main door to a CLIENT tenant, so the door knows which workspace to open.
+# Usernames are unique across the owner's database and all client tenants (checked at sign-up and on team joins).
+def _reg_buyers(c):
+    c.execute("CREATE TABLE IF NOT EXISTS logins(username TEXT PRIMARY KEY, tid TEXT, created REAL)")
+    c.execute("CREATE TABLE IF NOT EXISTS invites(code_hash TEXT PRIMARY KEY, note TEXT, created REAL, expires REAL, used_at REAL, used_tid TEXT, by TEXT)")
+    c.execute("CREATE TABLE IF NOT EXISTS access_requests(id INTEGER PRIMARY KEY, name TEXT, email TEXT, business TEXT, message TEXT, created REAL, status TEXT DEFAULT 'new', ip_hash TEXT)")
+
+def reg_exec(sql, args=(), one=False, write=False):
+    with _lock, contextlib.closing(_reg()) as c:
+        _reg_buyers(c); cur = c.execute(sql, args)
+        if write: c.commit(); return cur.lastrowid
+        rows = [dict(r) for r in cur.fetchall()]
+    return (rows[0] if rows else None) if one else rows
+
+def login_tenant(username):
+    r = reg_exec("SELECT tid FROM logins WHERE username=?", ((username or "").strip().lower(),), one=True)
+    return get(r["tid"]) if r else None
+
+def add_login(username, tid):
+    reg_exec("INSERT INTO logins VALUES(?,?,?)", (username.strip().lower(), tid, time.time()), write=True)

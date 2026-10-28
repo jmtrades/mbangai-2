@@ -154,20 +154,9 @@ def _process(ch):
 # ------------------------------------------------------------------ 3. qualification with citations from the tenant's KB scope
 _OWN_IDX: dict = {}
 def _own_index(tid):
-    from . import corpus, index
-    d = tenancy.tenant_dir(tid) / "kb"
-    files = sorted(p for p in d.glob("**/*") if p.suffix.lower() in (".txt", ".md") and p.is_file())
-    sig = tuple((str(p), p.stat().st_mtime, p.stat().st_size) for p in files)
-    hit = _OWN_IDX.get(tid)
-    if hit and hit[0] == sig: return hit[1]
-    chunks = []
-    for p in files:
-        doc = {"doc_id": f"{tid}:{p.relative_to(d)}", "kind": "own", "title": p.stem.replace("_", " "), "path": str(p), "quality": "clean",
-               "corpus": "tenant", "source": "tenant", "author": tid, "licence_status": "tenant_owned", "method_label": "Your material",
-               "method_internal": f"tenant {tid} material", "provenance": "tenant"}
-        chunks += corpus.chunk_document(doc)
-    idx = index.Index(chunks) if chunks else None
-    _OWN_IDX[tid] = (sig, idx); return idx
+    from . import index
+    idx = index._tenant_index(tid)
+    return idx if idx.N else None
 
 def kb_search(query, k=3):
     """Search ONLY the bound tenant's KB scope. course -> the course-derived index (owner tenant only, re-checked here);

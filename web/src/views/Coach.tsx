@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { neutral, scrub } from "@/lib/scrub";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
@@ -51,6 +51,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
   const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";
+  const m = useMaterial();
   const related = (a.related ?? []).slice(0, 4).map(toSource);
   return (
     <Card>
@@ -58,7 +59,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       {covered && (
         <div className="mb-4 rounded-[12px] border border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] px-3.5 py-2.5 text-[13px]">
-          <b className="font-semibold">{covered === "not" ? "The course doesn't cover this." : "The course only partly covers this."}</b>{" "}
+          <b className="font-semibold">{covered === "not" ? `${m.Src} doesn't cover this.` : `${m.Src} only partly covers this.`}</b>{" "}
           <span className="text-muted-foreground">{covered === "not" ? "Rather than guess, here are the closest passages. Ask your coach if you need more." : "Parts without a source are left out."}</span>
         </div>
       )}
@@ -93,6 +94,7 @@ function listed(rows: RunRow[], open: RunDetail<Answer> | null) {
 }
 
 export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
+  const ws = !!me.tenant; const m = useMaterial();
   const staff = ["owner", "coach"].includes(me.user.role);
   const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&students=1&limit=40"));
   const [sel, setSel] = React.useState<number | null>(null);
@@ -122,7 +124,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Ask the course" subtitle="Answers come only from the programme's lessons and SOPs, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing." />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come only from the material in this workspace, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing." : "Answers come only from the programme's lessons and SOPs, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing."} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
@@ -142,7 +144,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
                 placeholder="e.g. My booked calls keep flaking. What should I do before the call?"
                 className="w-full resize-y rounded-[12px] bg-card px-3 py-2 text-[14px] ring-1 ring-border outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" variant="primary" disabled={busy || !q.trim()}>{busy ? "Reading the course…" : "Ask"}</Button>
+                <Button type="submit" variant="primary" disabled={busy || !q.trim()}>{busy ? `Reading ${m.src}…` : "Ask"}</Button>
                 <span className="text-[12px] text-muted-foreground">Ctrl + Enter to send</span>
                 <span className="ml-auto flex flex-wrap gap-1.5">{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => setQ(x)} className="rounded-full px-2.5 py-1 text-[12px] text-muted-foreground ring-1 ring-border hover:text-foreground">{x}</button>)}</span>
               </div>
@@ -150,10 +152,10 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
-          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? "Covered by the course" : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
+          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? `Covered by ${m.src}` : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
         </div>
       </div>
     </>

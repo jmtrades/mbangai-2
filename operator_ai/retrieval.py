@@ -14,11 +14,12 @@ _DOCIX = None
 
 def _doc_texts():
     out = {}
-    sumdir = config.COURSE_DIR / "summaries"
+    from . import tenancy
+    sumdir = config.COURSE_DIR / "summaries" if not tenancy.is_client() else None
     for d in corpus.list_documents():
         txt = d["title"] + " " + d["title"]
         try:
-            if d["kind"] == "transcript" and (sumdir / f"{d['doc_id']}.md").exists():
+            if sumdir and d["kind"] == "transcript" and (sumdir / f"{d['doc_id']}.md").exists():
                 txt += " " + (sumdir / f"{d['doc_id']}.md").read_text(errors="ignore")[:4000]
             else:
                 txt += " " + open(d["path"], errors="ignore").read()[:3000]
@@ -32,6 +33,8 @@ class _C:  # minimal chunk-like object for the doc-level index
 
 def doc_index():
     global _DOCIX
+    from . import tenancy
+    if tenancy.is_client(): return index.Index([_C(k, v) for k, v in _doc_texts().items()])   # own material only, small: built per call
     if _DOCIX is None:
         _DOCIX = index.Index([_C(k, v) for k, v in _doc_texts().items()])
     return _DOCIX

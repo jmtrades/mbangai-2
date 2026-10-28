@@ -4,7 +4,8 @@ import asyncio, json
 import httpx
 from operator_ai import public_proxy as pp
 
-TOK = {"good": {"username": "owner-live", "demo": 0}, "demo": {"username": "owner-live", "demo": 1}}
+TOK = {"good": {"username": "owner-live", "demo": 0}, "demo": {"username": "owner-live", "demo": 1},
+       "T.acme-1a2b.r1": {"username": "acme-boss", "demo": 0}, "T.acme-1a2b.r2": {"username": "owner-live", "demo": 0}}
 
 async def fake(scope, receive, send):
     h = {k.decode(): v.decode() for k, v in scope["headers"]}
@@ -15,9 +16,11 @@ async def fake(scope, receive, send):
     tok = h.get("x-session") or (h.get("cookie", "").split("opai_session=")[1].split(";")[0] if "opai_session=" in h.get("cookie", "") else None)
     status, hdrs, out = 200, [(b"content-type", b"application/json")], {}
     p = scope["path"]
-    if p == "/api/me": out = {"user": TOK.get(tok)}
+    if p == "/api/me":
+        out = {"user": TOK.get(tok)}
+        if tok and tok.startswith("T.") and TOK.get(tok): out["tenant"] = {"id": tok.split(".")[1]}
     elif p == "/api/auth/login":
-        d = json.loads(body); t = {"right": "good", "demo-only": "demo"}.get(d.get("password"))
+        d = json.loads(body); t = {"right": "good", "demo-only": "demo", "buyer-pw": "T.acme-1a2b.r1", "fake-owner": "T.acme-1a2b.r2"}.get(d.get("password"))
         if t: hdrs.append((b"set-cookie", f"opai_session={t}; HttpOnly; Path=/; SameSite=lax".encode())); out = {"ok": True}
         else: status, out = 401, {"detail": "bad"}
     else: out = {"path": p, "seen_session": tok}
@@ -62,4 +65,31 @@ def test_failed_login_throttle():
         c = await _client()
         codes = [(await c.post("/api/auth/login", json={"username": "owner-live", "password": "x"}, headers={"x-forwarded-for": "9.9.9.9"})).status_code for _ in range(7)]
         assert codes[:5] == [401] * 5 and codes[-1] == 429
+    run(go())
+
+def test_buyer_workspace_sessions_and_public_buyer_doors():
+    async def go():
+        c = await _client(); pp._buyer.clear()
+        r = await c.post("/api/auth/login", json={"username": "acme-boss", "password": "buyer-pw"})
+        assert r.status_code == 200
+        assert (await c.get("/api/students", headers={"x-session": "T.acme-1a2b.r1"})).json()["seen_session"] == "T.acme-1a2b.r1"
+        assert (await c.get("/api/students", headers={"x-session": "T.other-9z9z.r1"})).status_code == 401      # tenant id must match
+        assert (await c.post("/api/auth/login", json={"username": "owner-live", "password": "fake-owner"})).status_code == 401  # owner name -> never a tenant
+        assert (await c.post("/api/auth/login", json={"username": "sample-owner", "password": "buyer-pw"})).status_code == 401
+        for p in ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample"):
+            assert (await c.post(p, json={})).status_code == 200, p                                           # reaches the app (which validates)
+        for p in ("/t/acme-1a2b/api/me", "/docs", "/mcp"):
+            assert (await c.get(p, headers={"x-session": "T.acme-1a2b.r1"})).status_code == 404
+        pp.BUYER_PER_HOUR = 3; pp._buyer.clear()
+        codes = [(await c.post("/api/join", json={}, headers={"x-forwarded-for": "8.8.4.4"})).status_code for _ in range(4)]
+        assert codes == [200, 200, 200, 429]
+        pp.BUYER_PER_HOUR = 60
+    run(go())
+
+def test_buyer_failures_dont_lock_the_owner_out():
+    async def go():
+        c = await _client()
+        for i in range(8):
+            await c.post("/api/auth/login", json={"username": f"buyer{i}", "password": "x"}, headers={"x-forwarded-for": f"7.7.7.{i}"})
+        assert (await c.post("/api/auth/login", json={"username": "owner-live", "password": "right"}, headers={"x-forwarded-for": "6.6.6.6"})).status_code == 200
     run(go())
