@@ -47,7 +47,8 @@ def box():
     wd = ROOT / "data/watchdog.pid"
     alive = wd.exists() and subprocess.run(["kill", "-0", wd.read_text().strip()], capture_output=True).returncode == 0
     add(A, "watchdog running", alive, "scripts/ensure_running.sh starts it; cron re-runs it every minute")
-    cron = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+    try: cron = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout
+    except FileNotFoundError: cron = ""   # no cron on this machine: the entries below just report missing
     add(A, "cron: watchdog entry", "# operator-ai watchdog" in cron)
     add(A, "cron: KB snapshot entry", "kb_snapshot.sh" in cron, "", "info")
     bk = sorted((ROOT / "backups").glob("data_*.tgz"), key=lambda p: p.stat().st_mtime)
