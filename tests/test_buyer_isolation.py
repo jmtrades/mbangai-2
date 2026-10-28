@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 PW = "buyer-test-password-1"
-LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|juniorcontentai|/workspace/course|transcripts/|OWNERONLY-MARK", re.I)
+LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|/workspace/course|transcripts/|OWNERONLY-MARK", re.I)
 
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):

@@ -7,7 +7,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 BASE, OUT = sys.argv[1].rstrip("/"), Path(sys.argv[2]); INV1, INV2 = (Path(x).read_text().strip() for x in sys.argv[3:5])
 OUT.mkdir(parents=True, exist_ok=True)
-LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|juniorcontentai|/workspace/course|transcripts/|OWNERONLY", re.I)
+LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|/workspace/course|transcripts/|OWNERONLY", re.I)
 WATCH = re.compile(r"\b(pitch|demo student|fictional|lesson \d|module \d|the course)\b", re.I)
 HDR = {"ngrok-skip-browser-warning": "1"}
 R = {"steps": [], "issues": [], "screens": {}, "shots": []}
