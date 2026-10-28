@@ -1,0 +1,1714 @@
+{
+ "base": "https://charging-snowy-corny.ngrok-free.dev",
+ "screens": {
+  "home": {
+   "title": "Live (owner) \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Overview",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Prospects",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead rescue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Logins needed",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Diagnostic",
+    "Send audit"
+   ]
+  },
+  "live": {
+   "title": "Live (owner) \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Overview",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Prospects",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead rescue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Logins needed",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Diagnostic",
+    "Send audit"
+   ]
+  },
+  "lab": {
+   "title": "Growth lab \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "Nothing roasted yet /  / Every issue names the rule it breaks; the score only moves when you fix the text."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Hide images",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "2 DM opener lab",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "3 Weekly funnel",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "5 Skool engine",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "6 Webinar rehearsal",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "7 Revenue-goal calculator",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "8 Objection drills",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "9 Setter league",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "10 Retention Star",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "11 Weekly digest",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "12 Provenance and licences",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "13 Caption deep links",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "1 Review-doc roast",
+    "4 Booking-to-show ladder"
+   ]
+  },
+  "dayone": {
+   "title": "Day one \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Approval queue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Actions",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Audit log",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "command": {
+   "title": "Command centre \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No students at risk"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open approval queue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Refresh",
+    "Copy as text",
+    "1 3 drafts waiting for a decision, 3 held by the copy rules "
+   ]
+  },
+  "builder": {
+   "title": "AI departments \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "Approval queue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Your own business Seven short fields; the departments are bu",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": []
+  },
+  "workspace": {
+   "title": "Agent workspace \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [
+    "Pick a starter task or write your own /  / Every step, its inputs and its result show here."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Leads \u2192 sheet \u2192 follow-up",
+     "changed": false,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Web page vs the course",
+     "changed": false,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Doc \u2192 checklist \u2192 Slack"
+   ]
+  },
+  "chat": {
+   "title": "Chat \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [
+    "Start a chat /  / Pick a chat on the left, or start a new one. You can attach a PDF, DOCX, CSV, text file or a screenshot."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": [
+    "Voice call",
+    "New chat",
+    "New project",
+    "New chat",
+    "Add"
+   ]
+  },
+  "coach": {
+   "title": "Coach \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No questions yet /  / Ask your first one on the right.",
+    "Ask a question to see a cited answer /  / Try one of the examples above."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "What are the parts of a VSL script?",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "How do I cut no-shows on booked calls?",
+    "Should I run webinars weekly or monthly?"
+   ]
+  },
+  "profile": {
+   "title": "Business profile \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [],
+   "skipped": [
+    "Fill from my files",
+    "Save"
+   ]
+  },
+  "workers": {
+   "title": "Skills and workers \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [
+    "Pick a worker /  / Shared workers (locked) follow the programme's material. Make your own with New worker."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Lead rescue",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Setter audit",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Objection library",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Line-by-line coaching",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Cohort report",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "New worker",
+    "Bottleneck diagnosis",
+    "Webinar funnel diagnosis",
+    "Ad creative diagnosis",
+    "VSL conversion diagnosis",
+    "Sales call review",
+    "Offer check"
+   ]
+  },
+  "reviewer": {
+   "title": "Work reviewer \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No reviews yet /  / Paste a piece of work and press Review."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": [
+    "Review this example",
+    "Review this example",
+    "Review this example"
+   ]
+  },
+  "coaching": {
+   "title": "Coaching \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "Nothing to fix /  / Every line passes the rules for this kind of draft."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Get fixes",
+     "changed": false,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "DM / first message",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "students": {
+   "title": "Students \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No students match",
+    "Pick a student"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "All",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "High risk 0",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Watch 0",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "On track 0",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": []
+  },
+  "accountability": {
+   "title": "Accountability \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": []
+  },
+  "onboarding": {
+   "title": "Onboarding \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [],
+   "skipped": []
+  },
+  "checkin": {
+   "title": "Weekly check-in \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": []
+  },
+  "voice": {
+   "title": "AI voice agent \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [
+    {
+     "url": "/api/checkin?student_id=1",
+     "status": 404,
+     "s": 0.0,
+     "m": "GET"
+    }
+   ],
+   "slow_api": [],
+   "console": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+   ],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Talk to it (browser)",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Phone line (Twilio)",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Student coach",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Owner voice (consent)",
+    "Start the call"
+   ]
+  },
+  "crm": {
+   "title": "CRM (GoHighLevel) \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Leo Marsh (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Sam Rivera (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Ava Brooks (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Zara Hughes (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Maya Okafor (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Noah Patel (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Owen Clarke (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Isla Grant (DEMO)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "studio": {
+   "title": "Studio \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Outreach Sales",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Ads Sales",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Funnels Delivery",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Creatives Delivery",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Webinars Delivery",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Student training Students",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Client delivery Delivery",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Build the launch kit",
+    "Draft and review"
+   ]
+  },
+  "leads": {
+   "title": "Leads \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [
+    "No leads match"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "All",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Hot",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Warm",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Cold",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "New"
+   ]
+  },
+  "sales": {
+   "title": "Sales \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No leads match"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [],
+   "skipped": []
+  },
+  "critique": {
+   "title": "Self-critique \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "Opener: Their words back / reaction to 20 Oct re",
+     "changed": false,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Opener: Reaction to 19 Oct dualism carousel",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Opener: Reaction to 20 Oct reel (to-do list is d",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Check",
+    "Opener: Playful reaction to 20 Oct Naiman breakf"
+   ]
+  },
+  "calls": {
+   "title": "Call review \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No calls reviewed yet /  / Add everyone on the call, tick their consent and record it. Then upload the recording (transcribed on this server) or paste the trans"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Rep trends",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Drills",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Review a call",
+    "Add person"
+   ]
+  },
+  "deck": {
+   "title": "Voice note to deck \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No outline yet /  / Upload a voice note (transcribed on this server) or paste what you said, then build the outline."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": [
+    "Build the outline"
+   ]
+  },
+  "chain": {
+   "title": "Webinar chain \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No chain has run yet /  / Builds your own workshop from your offer doc and Live data. Every step is a draft in the approval queue; nothing is published."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [],
+   "skipped": [
+    "Build it for my offer"
+   ]
+  },
+  "webinar": {
+   "title": "Webinar ops \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No webinar planned yet /  / Fill in the numbers and plan the webinar."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": [
+    "Plan this webinar"
+   ]
+  },
+  "ads": {
+   "title": "Ads ops \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "Not run yet /  / Diagnose is read-only; start there."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "See every change and roll back in Actions",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "fulfilment": {
+   "title": "Client fulfilment \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No client pack yet /  / Pick a client and build the pack."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": []
+  },
+  "diagnostic": {
+   "title": "Diagnostic \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Enter your numbers",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "scorecard": {
+   "title": "Go-live scorecard \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "All",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Working",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Key",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "AI budget",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Open settings",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "console": {
+   "title": "Owner console \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Knowledge base",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Personality",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Members",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Recent queries",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Engagement alerts",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead magnets",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [
+      {
+       "url": "/api/minis",
+       "status": 404,
+       "s": 0.09,
+       "m": "GET"
+      }
+     ],
+     "console": [
+      "Failed to load resource: the server responded with a status of 404 ()"
+     ],
+     "pageerr": []
+    },
+    {
+     "label": "Integrations",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Programme method (public videos)  youtube \u00b7 53 docs \u00b7 53 liv",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Programme method (members' library)  kajabi \u00b7 189 docs \u00b7 189",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Programme method (notes and 1-1s)  notes \u00b7 5 docs \u00b7 5 live \u00b7",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Programme method (transcript site)  youtube_transcript_site ",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (public videos)  youtube \u00b7 266 docs \u00b7",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "High-ticket funnel method (public articles)  blog \u00b7 927 docs",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (short clips)  youtube \u00b7 273 docs \u00b7 2",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Webinar method (public videos)  youtube \u00b7 1407 docs \u00b7 1370 l",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Webinar method (podcast)  podcast \u00b7 420 docs \u00b7 389 live \u00b7 49",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (guest_podcast)  guest_podcast \u00b7 4 do",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Webinar method (guest_podcast)  guest_podcast \u00b7 5 docs \u00b7 5 l",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Programme method (guest_podcast)  guest_podcast \u00b7 1 docs \u00b7 1",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Webinar method (free public texts)  web \u00b7 9 docs \u00b7 9 live \u00b7 ",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Agency client-acquisition method (podcast)  podcast \u00b7 27 doc",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Scale & content method (podcast)  podcast \u00b7 22 docs \u00b7 6 live",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Offer & lead method (podcast_transcript)  podcast_transcript",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Funnel & story method (podcast)  podcast \u00b7 22 docs \u00b7 7 live ",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Direct-response method (podcast+blog)  podcast+blog \u00b7 275 do",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Connectors and MCP",
+    "Webinar method (newsletter)  newsletter \u00b7 100 docs \u00b7 100 liv",
+    "Direct-response copy method (free public texts)  web \u00b7 26 do",
+    "Sales-call method (podcast)  podcast \u00b7 27 docs \u00b7 27 live \u00b7 5",
+    "Add"
+   ]
+  },
+  "kbimport": {
+   "title": "Knowledge import \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "Nothing imported yet /  / Load the DEMO pages and run a batch."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n"
+   ],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Load the 3 DEMO pages",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "inbox": {
+   "title": "Inbox \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No conversations yet /  / Send a message from the WhatsApp or website simulators, or from Channels."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "All",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Telegram",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Slack",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Email",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "SMS",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Phone",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "WhatsApp",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Website chat",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Link this number",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "signature"
+     ],
+     "api_errors": [
+      {
+       "url": "/api/channels/whatsapp/simulate",
+       "status": 500,
+       "s": 0.1,
+       "m": "POST"
+      }
+     ],
+     "console": [
+      "Failed to load resource: the server responded with a status of 500 ()"
+     ],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "Send as the member",
+    "Send as a DEMO member",
+    "Send"
+   ]
+  },
+  "channels": {
+   "title": "Channels \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Telegram",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Slack",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Email",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "SMS",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Make a code",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "/help",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "/profile",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Phone call",
+    "Send",
+    "/ask how do I raise my show rate?",
+    "/checkin outreach=60 booked=5 shown=3 clients=1 revenue=3000",
+    "Try a web voice call"
+   ]
+  },
+  "queue": {
+   "title": "Approval queue \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [
+    "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead with '$50k-$100k a month' in its first cla"
+   ],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Needs a decision 6",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "All 6",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Follow-up 1 Waiting for you Follow-up with value (day 3) 5 d",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Refresh",
+    "Held by copy rules 3",
+    "Approved 0",
+    "Rejected 0",
+    "Outreach Held by copy rules First message 5 d ago",
+    "Outreach Held by copy rules First message 5 d ago",
+    "Outreach Held by copy rules First message 5 d ago",
+    "Reject"
+   ]
+  },
+  "actions": {
+   "title": "Actions \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [
+    "No changes yet",
+    "needs Meta Business Manager admin login /  / Add the key under Settings > Connections. Reads are insights-only; any change still waits for your approval."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Ad account 0",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "CRM 0",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "evals": {
+   "title": "Quality checks \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [
+    "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"text/html\". Strict MIME type checking is enforced for module scripts per HTML spec.",
+    "TypeError: Failed to fetch dynamically imported module: https://charging-snowy-corny.ngrok-free.dev/preview/assets/Evals-zu96D3cR.js"
+   ],
+   "pageerr": [
+    "Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self'\".\n",
+    "Failed to fetch dynamically imported module: https://charging-snowy-corny.ngrok-free.dev/preview/assets/Evals-zu96D3cR.js"
+   ],
+   "clicks": [],
+   "skipped": []
+  },
+  "audit": {
+   "title": "Quality checks \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": []
+  },
+  "settings": {
+   "title": "Quality checks \u00b7 Operator",
+   "load_s": 0.0,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": []
+  }
+ },
+ "started": "2026-10-28 20:08:45 GMT",
+ "signin": {
+  "pitch_demo_visible": false,
+  "classic_link_visible": false,
+  "signed_in": true
+ },
+ "finished": "2026-10-28 20:15:40 GMT"
+}

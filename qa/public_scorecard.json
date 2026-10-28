@@ -1,0 +1,484 @@
+{
+ "status": 200,
+ "seconds": 0.11,
+ "counts": {
+  "REAL_OK": 38
+ },
+ "rows": [
+  {
+   "row": 1,
+   "feature": "Chat in the creator's voice",
+   "status": "REAL_OK",
+   "how": "Live model E2E (23 Oct): coach answers with citations when AI budget > 0."
+  },
+  {
+   "row": 2,
+   "feature": "Files, screenshots, links",
+   "status": "REAL_OK",
+   "how": "PDF/DOCX/CSV/text/screenshot uploads with local OCR"
+  },
+  {
+   "row": 3,
+   "feature": "Threads and history",
+   "status": "REAL_OK",
+   "how": "Chat threads per project"
+  },
+  {
+   "row": 4,
+   "feature": "Projects and memory",
+   "status": "REAL_OK",
+   "how": "Per-project memory, user-deletable"
+  },
+  {
+   "row": 5,
+   "feature": "Business profile",
+   "status": "REAL_OK",
+   "how": "Filled from the offer/bio file and Skool log; editable"
+  },
+  {
+   "row": 6,
+   "feature": "Skills library",
+   "status": "REAL_OK",
+   "how": "Skill forms pre-filled from Live"
+  },
+  {
+   "row": 7,
+   "feature": "Workers",
+   "status": "REAL_OK",
+   "how": "Run on real input or name the missing login"
+  },
+  {
+   "row": 8,
+   "feature": "Triggers",
+   "status": "REAL_OK",
+   "how": "Schedule + on-live-change trigger"
+  },
+  {
+   "row": 9,
+   "feature": "Bottleneck diagnosis",
+   "status": "REAL_OK",
+   "how": "Real outreach funnel against cited benchmarks"
+  },
+  {
+   "row": 10,
+   "feature": "Ad, VSL and webinar diagnosis",
+   "status": "REAL_OK",
+   "how": "VSL/webinar on real data; ad numbers read once Meta is connected (row 20)"
+  },
+  {
+   "row": 11,
+   "feature": "Sales-call analysis",
+   "status": "REAL_OK",
+   "how": "Consent > transcript > score > drills end to end"
+  },
+  {
+   "row": 12,
+   "feature": "Lead Rescue Desk",
+   "status": "REAL_OK",
+   "how": "Real tracker, anonymous ids"
+  },
+  {
+   "row": 13,
+   "feature": "Execution chain",
+   "status": "REAL_OK",
+   "how": "Chain from the owner's own offer; no price"
+  },
+  {
+   "row": 14,
+   "feature": "Web voice",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: consent > quota > mock transcript > thread > recap. Live speech key still optional for a real mic."
+  },
+  {
+   "row": 15,
+   "feature": "Phone and SMS",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: opt-in first, fictional numbers, replies queued (never auto-sent). Live Twilio key still optional."
+  },
+  {
+   "row": 16,
+   "feature": "Telegram",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: link code, ask, check-in, group mention on the mock transport after approval. Live bot token still optional."
+  },
+  {
+   "row": 17,
+   "feature": "Slack",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: signature check, link, DM and mention on the mock transport. Live Slack app still optional."
+  },
+  {
+   "row": 18,
+   "feature": "Email channel",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: inbound parse, quote strip, commands, drafted replies. Sending stays under the full stop. Live mailbox key optional; Gmail MCP available for owner read-only if connected."
+  },
+  {
+   "row": 19,
+   "feature": "MCP server",
+   "status": "REAL_OK",
+   "how": "Read-only tools with auth; no Live data"
+  },
+  {
+   "row": 20,
+   "feature": "Meta Ads",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: diagnose (read-only) and propose (paused) on the mock ad account. Spend/activation always need the owner's tap. Live Meta key still optional."
+  },
+  {
+   "row": 21,
+   "feature": "GoHighLevel",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: mock CRM contacts, stages, notes, tasks; terminal moves need approval. Live GHL key still optional."
+  },
+  {
+   "row": 22,
+   "feature": "App marketplace",
+   "status": "REAL_OK",
+   "how": "Integrations list mapped to the Connections vault"
+  },
+  {
+   "row": 23,
+   "feature": "General sandbox",
+   "status": "REAL_OK",
+   "how": "Live model E2E (23 Oct): Studio free-form rewrite when AI budget > 0; rules drafts always available. Nothing sends."
+  },
+  {
+   "row": 24,
+   "feature": "KB admin",
+   "status": "REAL_OK",
+   "how": "Owner console > Knowledge base"
+  },
+  {
+   "row": 25,
+   "feature": "Source sync",
+   "status": "REAL_OK",
+   "how": "Local/practice REAL_OK: Drive sync uses data/drive_inbox/ (LocalFolder) with list > diff > fetch > screen > stage. YouTube via Mac caption lane. Live Google Drive key still optional."
+  },
+  {
+   "row": 26,
+   "feature": "Personality",
+   "status": "REAL_OK",
+   "how": "Live model E2E (23 Oct): speaking_style / instructions / examples fold into the persona when AI budget > 0. Limits and banned words always enforced."
+  },
+  {
+   "row": 27,
+   "feature": "Branding and embed",
+   "status": "REAL_OK",
+   "how": "Local hosting REAL_OK: white-label name, embed widget and local preview on this box. Public URL still needs hosting + DNS later."
+  },
+  {
+   "row": 28,
+   "feature": "Access and roles",
+   "status": "REAL_OK",
+   "how": "Five roles, per-feature access"
+  },
+  {
+   "row": 29,
+   "feature": "Members and payments",
+   "status": "REAL_OK",
+   "how": "Practice path REAL_OK: signed webhook > member access on mock signatures; simulated payments blocked in real mode. Stripe MCP available for owner read-only balance if connected; live webhook key still optional."
+  },
+  {
+   "row": 30,
+   "feature": "Recent queries",
+   "status": "REAL_OK",
+   "how": "Real users only"
+  },
+  {
+   "row": 31,
+   "feature": "Engagement alerts",
+   "status": "REAL_OK",
+   "how": "Skool log + tracker"
+  },
+  {
+   "row": 32,
+   "feature": "Onboarding",
+   "status": "REAL_OK",
+   "how": "New Skool members"
+  },
+  {
+   "row": 33,
+   "feature": "Lead-magnet minis",
+   "status": "REAL_OK",
+   "how": "Local hosting REAL_OK: scoped mini, question limit, consent, embed, local preview. Public URL still needs hosting + DNS later."
+  },
+  {
+   "row": 34,
+   "feature": "Auto-translation",
+   "status": "REAL_OK",
+   "how": "Live model E2E (23 Oct): rules detect FR/ES/PT + glossary; with AI budget the cited answer is translated back (citation markers kept)."
+  },
+  {
+   "row": 35,
+   "feature": "Brief builder",
+   "status": "REAL_OK",
+   "how": "Briefs pre-filled from Live files"
+  },
+  {
+   "row": 36,
+   "feature": "Approvals",
+   "status": "REAL_OK",
+   "how": "Real queue only; guardrail holds"
+  },
+  {
+   "row": 37,
+   "feature": "Accountability",
+   "status": "REAL_OK",
+   "how": "Skool log + weekly outreach numbers against targets"
+  },
+  {
+   "row": 38,
+   "feature": "Mobile (PWA)",
+   "status": "REAL_OK",
+   "how": "Installable, offline shell"
+  }
+ ],
+ "other": {
+  "totals": {
+   "REAL_OK": 38,
+   "NEEDS_LOGIN": 0,
+   "NEEDS_AI_BUDGET": 0
+  },
+  "beyond": [
+   {
+    "feature": "Studio: 7 end-to-end lines of work",
+    "what": "Outreach, ads, funnels, creatives, webinars, student training and client delivery: draft > rubric + guardrail review > approval queue. Nothing sends.",
+    "test": "tests/studio.py"
+   },
+   {
+    "feature": "Next best action",
+    "what": "Reads the funnel diagnosis and opens the one Studio line that fixes the current bottleneck",
+    "test": "tests/studio.py::test_next_best_action_follows_the_bottleneck"
+   },
+   {
+    "feature": "Launch kit",
+    "what": "One brief > outreach, ads, funnel pages, creatives, webinar and client report, all reviewed and queued in one go",
+    "test": "tests/studio.py::test_launch_kit_queues_every_line_and_sends_nothing"
+   },
+   {
+    "feature": "Go-live scorecard",
+    "what": "This screen: every row's honest status, its test, and the exact key it waits for",
+    "test": "tests/readiness.py"
+   },
+   {
+    "feature": "Morning brief",
+    "what": "Command centre: today's few decisions ranked by rules (queue, student risk, funnel bottleneck, missing logins); read-only, copy as text",
+    "test": "tests/brief.py"
+   },
+   {
+    "feature": "Roast loop",
+    "what": "Versioned scoring of strategy docs and copy",
+    "test": "tests/beyond.py::test_1_roast_loop"
+   },
+   {
+    "feature": "DM opener lab",
+    "what": "Reply rate by opening move with a 95% interval",
+    "test": "tests/beyond.py::test_2_opener_lab_reply_rate_by_opener"
+   },
+   {
+    "feature": "Weekly funnel",
+    "what": "DM > reply > conversation > link > booked > showed, per week",
+    "test": "tests/beyond.py::test_3_weekly_funnel_tracker"
+   },
+   {
+    "feature": "Booking-to-show ladder",
+    "what": "24 h / 2 h / 10 min reminder drafts per booked call",
+    "test": "tests/beyond.py::test_4_booking_ladder_drafts_only_no_price"
+   },
+   {
+    "feature": "Skool engine",
+    "what": "Post plan from engagement data, queued as drafts",
+    "test": "tests/beyond.py::test_5_skool_engine_drafts_for_junior_to_post"
+   },
+   {
+    "feature": "Webinar rehearsal scorer",
+    "what": "Structure checks and pace from a local transcript",
+    "test": "tests/beyond.py::test_6_rehearsal_scorer_structure_pace_and_local_audio"
+   },
+   {
+    "feature": "Revenue-goal calculator",
+    "what": "Goal > DMs a day, capped at 5 per sender",
+    "test": "tests/beyond.py::test_7_goal_calculator_uses_real_rates_and_the_cap"
+   },
+   {
+    "feature": "Objection drill bank",
+    "what": "Spaced-repetition cards from cited objection rules",
+    "test": "tests/beyond.py::test_8_drill_bank_spaced_repetition_and_guardrails"
+   },
+   {
+    "feature": "Setter league",
+    "what": "Top senders, cap-aware",
+    "test": "tests/beyond.py::test_9_setter_league_counts_only_five_a_day"
+   },
+   {
+    "feature": "Retention Star",
+    "what": "5-point community health",
+    "test": "tests/beyond.py::test_10_retention_star"
+   },
+   {
+    "feature": "Weekly digest",
+    "what": "Owner digest to the internal queue",
+    "test": "tests/beyond.py::test_11_weekly_digest_goes_to_the_queue_only"
+   },
+   {
+    "feature": "Provenance panel",
+    "what": "Licence and provenance label per corpus",
+    "test": "tests/beyond.py::test_12_provenance_panel"
+   },
+   {
+    "feature": "Caption deep links",
+    "what": "Timestamped links for caption citations (owner only)",
+    "test": "tests/beyond.py::test_13_caption_deep_links_owner_only"
+   }
+  ],
+  "logins": [
+   {
+    "connection": "voice",
+    "label": "Web voice (speech-to-text / text-to-speech)",
+    "login": "Speech provider console login (Deepgram or ElevenLabs)",
+    "how": "Create an API key in the provider console (paid per minute: needs a voice budget). A cloned voice is only ever the workspace owner's own, with their typed consent.",
+    "fields": [
+     "Provider (deepgram or elevenlabs)",
+     "API key"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     14
+    ]
+   },
+   {
+    "connection": "twilio",
+    "label": "SMS and phone (Twilio)",
+    "login": "Twilio console login",
+    "how": "Console > Account info: SID and auth token. A phone number is a paid item and needs Junior's OK.",
+    "fields": [
+     "Account SID",
+     "Auth token"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     15
+    ]
+   },
+   {
+    "connection": "telegram",
+    "label": "Telegram bot",
+    "login": "Any Telegram account (to talk to @BotFather)",
+    "how": "Message @BotFather, /newbot, copy the token. The webhook also needs the hosting connection.",
+    "fields": [
+     "Bot token from @BotFather"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     16
+    ]
+   },
+   {
+    "connection": "slack",
+    "label": "Slack app",
+    "login": "Slack workspace admin login (api.slack.com/apps)",
+    "how": "Create an app, scopes app_mentions:read, chat:write, im:history; install it; copy the bot token and signing secret.",
+    "fields": [
+     "Bot token (xoxb-...)",
+     "Signing secret"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     17
+    ]
+   },
+   {
+    "connection": "mailbox",
+    "label": "Mailbox (email channel, inbound only)",
+    "login": "Mail provider admin login (IMAP read access)",
+    "how": "An app password with IMAP read access. SENDING IS UNDER A FULL STOP: inbound read only until Junior lifts it.",
+    "fields": [
+     "IMAP host",
+     "Mailbox username",
+     "App password"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     18
+    ]
+   },
+   {
+    "connection": "meta_ads",
+    "label": "Meta Ads (read-only insights)",
+    "login": "Meta Business Manager admin login",
+    "how": "Business Settings > System users > add a system user, assign the ad account, generate a token with ads_read.",
+    "fields": [
+     "System-user access token (ads_read; ads_management for paused proposals; leads_retrieval for lead ads)",
+     "Ad account id (act_...)"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     20
+    ]
+   },
+   {
+    "connection": "ghl",
+    "label": "GoHighLevel (pipeline, contacts, calendar)",
+    "login": "GHL agency or sub-account admin login",
+    "how": "Sub-account Settings > Private Integrations > new token with contacts, opportunities, calendars and calendars/events scopes (read-only scopes are enough until you want approved writes). Writes only ever run after an owner approval tap.",
+    "fields": [
+     "Private Integration token",
+     "Location id"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     21
+    ]
+   },
+   {
+    "connection": "drive",
+    "label": "Google Drive source sync",
+    "login": "Google account that owns the Drive folder",
+    "how": "Create an OAuth client with drive.readonly and paste an access token, plus the folder id from the folder's URL.",
+    "fields": [
+     "OAuth access token (drive.readonly)",
+     "Folder id"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     25
+    ]
+   },
+   {
+    "connection": "hosting",
+    "label": "Hosting (public minis, embed, webhooks)",
+    "login": "Hosting account login + DNS (registrar) login",
+    "how": "Deploy the app to an HTTPS host and point a subdomain at it; paste the public URL. Publishing needs Junior's approval.",
+    "fields": [
+     "Public https:// URL"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     27,
+     33
+    ]
+   },
+   {
+    "connection": "stripe",
+    "label": "Payments and member webhooks (Stripe)",
+    "login": "Stripe account owner or admin login",
+    "how": "Developers > API keys > restricted key (read customers, subscriptions, charges); Webhooks > signing secret.",
+    "fields": [
+     "Restricted key (rk_...)",
+     "Webhook signing secret (whsec_...)"
+    ],
+    "state": "practice path OK; live key optional",
+    "rows": [
+     29
+    ]
+   }
+  ],
+  "ai_budget": {
+   "budget": 500000,
+   "live": true,
+   "rows": [],
+   "note": "AI budget is 500000 tokens. Rows 1/23/26/34 promoted after live model E2E."
+  }
+ }
+}

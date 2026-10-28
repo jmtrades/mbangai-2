@@ -1,0 +1,175 @@
+{
+ "base": "https://charging-snowy-corny.ngrok-free.dev",
+ "screens": {
+  "console": {
+   "title": "Owner console \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Knowledge base",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Personality",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Members",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Recent queries",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Engagement alerts",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead magnets",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [
+      {
+       "url": "/api/minis",
+       "status": 404,
+       "s": 0.14,
+       "m": "GET"
+      }
+     ],
+     "console": [
+      "Failed to load resource: the server responded with a status of 404 ()"
+     ],
+     "pageerr": []
+    },
+    {
+     "label": "Integrations",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Programme method (public videos)  youtube \u00b7 53 docs \u00b7 53 liv",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (members' library)  kajabi \u00b7 189 docs \u00b7 189",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (notes and 1-1s)  notes \u00b7 5 docs \u00b7 5 live \u00b7",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (transcript site)  youtube_transcript_site ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (public videos)  youtube \u00b7 266 docs \u00b7",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket funnel method (public articles)  blog \u00b7 927 docs",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (short clips)  youtube \u00b7 273 docs \u00b7 2",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (public videos)  youtube \u00b7 1407 docs \u00b7 1370 l",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (podcast)  podcast \u00b7 420 docs \u00b7 389 live \u00b7 49",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (guest_podcast)  guest_podcast \u00b7 4 do",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (guest_podcast)  guest_podcast \u00b7 5 docs \u00b7 5 l",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (guest_podcast)  guest_podcast \u00b7 1 docs \u00b7 1",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (free public texts)  web \u00b7 9 docs \u00b7 9 live \u00b7 ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Agency client-acquisition method (podcast)  podcast \u00b7 27 doc",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Scale & content method (podcast)  podcast \u00b7 22 docs \u00b7 6 live",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Offer & lead method (podcast_transcript)  podcast_transcript",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Funnel & story method (podcast)  podcast \u00b7 22 docs \u00b7 7 live ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Direct-response method (podcast+blog)  podcast+blog \u00b7 275 do",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Connectors and MCP",
+    "Webinar method (newsletter)  newsletter \u00b7 100 docs \u00b7 100 liv",
+    "Direct-response copy method (free public texts)  web \u00b7 26 do",
+    "Sales-call method (podcast)  podcast \u00b7 27 docs \u00b7 27 live \u00b7 5",
+    "Add"
+   ]
+  }
+ },
+ "started": "2026-10-28 20:36:12 GMT",
+ "signin": {
+  "pitch_demo_visible": false,
+  "classic_link_visible": false,
+  "signed_in": true
+ },
+ "finished": "2026-10-28 20:42:29 GMT"
+}

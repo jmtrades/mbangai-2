@@ -1,0 +1,698 @@
+{
+ "base": "https://charging-snowy-corny.ngrok-free.dev",
+ "screens": {
+  "inbox": {
+   "title": "Inbox \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "All",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Telegram",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Slack",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Email",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "SMS \u00b7 1",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Phone",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "WhatsApp",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Website chat",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Link this number",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "SMS SMS 0123 3 pending 28 Oct, 20:44 Draft: I don't know you",
+    "Send as the member",
+    "Send as a DEMO member",
+    "Send"
+   ]
+  },
+  "evals": {
+   "title": "Quality checks \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Show all 27",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "audit": {
+   "title": "Audit log \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Everything",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Changes and approvals",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Sign-ins and settings",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Show 40 more",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Agent runs",
+    "Copy rules"
+   ]
+  },
+  "settings": {
+   "title": "Settings \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [],
+   "skipped": [
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key",
+    "Add key"
+   ]
+  },
+  "workers": {
+   "title": "Skills and workers \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [
+    "Pick a worker /  / Shared workers (locked) follow the programme's material. Make your own with New worker."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Hide images",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead rescue",
+     "changed": true,
+     "s": 1.0,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Setter audit",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Objection library",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Line-by-line coaching",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Cohort report",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "New worker",
+    "Bottleneck diagnosis",
+    "Webinar funnel diagnosis",
+    "Ad creative diagnosis",
+    "VSL conversion diagnosis",
+    "Sales call review",
+    "Offer check"
+   ]
+  },
+  "students": {
+   "title": "Students \u00b7 Operator",
+   "load_s": 0.3,
+   "alerts": [],
+   "empties": [
+    "No students match",
+    "Pick a student"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "All",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "High risk 0",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Watch 0",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "On track 0",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "leads": {
+   "title": "Leads \u00b7 Operator",
+   "load_s": 0.1,
+   "alerts": [],
+   "empties": [
+    "No leads match"
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "All",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Hot",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Warm",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Cold",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": [
+    "New"
+   ]
+  },
+  "voice": {
+   "title": "AI voice agent \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Open the approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Talk to it (browser)",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Phone line (Twilio)",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Student coach",
+     "error": "Locator.click: Timeout 5000ms exceeded."
+    },
+    {
+     "label": "Appointment setter",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Owner voice (consent)",
+    "Start the call"
+   ]
+  },
+  "builder": {
+   "title": "AI departments \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Approval queue",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [
+      "Held by the copy rules\n\nThis draft can't be approved as written. Edit the wording below; the rules check it again when you approve.\n\nopener: line 1 must lead wi"
+     ],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Your own business Seven short fields; the departments are bu",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "checkin": {
+   "title": "Weekly check-in \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [
+    "No students yet /  / Check-ins show here once students are added on the Students screen."
+   ],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "1",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "2",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "3",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "4",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "5",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    }
+   ],
+   "skipped": []
+  },
+  "console": {
+   "title": "Owner console \u00b7 Operator",
+   "load_s": 0.2,
+   "alerts": [],
+   "empties": [],
+   "api_errors": [],
+   "slow_api": [],
+   "console": [],
+   "pageerr": [],
+   "clicks": [
+    {
+     "label": "Knowledge base",
+     "changed": false,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Personality",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Members",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Recent queries",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Engagement alerts",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Lead magnets",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Integrations",
+     "changed": true,
+     "s": 0.9,
+     "alerts": [],
+     "api_errors": [],
+     "console": [],
+     "pageerr": []
+    },
+    {
+     "label": "Programme method (public videos)  youtube \u00b7 53 docs \u00b7 53 liv",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (members' library)  kajabi \u00b7 189 docs \u00b7 189",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (notes and 1-1s)  notes \u00b7 5 docs \u00b7 5 live \u00b7",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (transcript site)  youtube_transcript_site ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (public videos)  youtube \u00b7 266 docs \u00b7",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket funnel method (public articles)  blog \u00b7 927 docs",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (short clips)  youtube \u00b7 273 docs \u00b7 2",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (public videos)  youtube \u00b7 1407 docs \u00b7 1370 l",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (podcast)  podcast \u00b7 420 docs \u00b7 389 live \u00b7 49",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "High-ticket ads method (guest_podcast)  guest_podcast \u00b7 4 do",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (guest_podcast)  guest_podcast \u00b7 5 docs \u00b7 5 l",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Programme method (guest_podcast)  guest_podcast \u00b7 1 docs \u00b7 1",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Webinar method (free public texts)  web \u00b7 9 docs \u00b7 9 live \u00b7 ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Agency client-acquisition method (podcast)  podcast \u00b7 27 doc",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Scale & content method (podcast)  podcast \u00b7 22 docs \u00b7 6 live",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Offer & lead method (podcast_transcript)  podcast_transcript",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Funnel & story method (podcast)  podcast \u00b7 22 docs \u00b7 7 live ",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    },
+    {
+     "label": "Direct-response method (podcast+blog)  podcast+blog \u00b7 275 do",
+     "error": "Locator.inner_text: Timeout 20000ms exceeded."
+    }
+   ],
+   "skipped": [
+    "Connectors and MCP",
+    "Webinar method (newsletter)  newsletter \u00b7 100 docs \u00b7 100 liv",
+    "Direct-response copy method (free public texts)  web \u00b7 26 do",
+    "Sales-call method (podcast)  podcast \u00b7 27 docs \u00b7 27 live \u00b7 5",
+    "Add"
+   ]
+  }
+ },
+ "started": "2026-10-28 20:47:22 GMT",
+ "signin": {
+  "pitch_demo_visible": false,
+  "classic_link_visible": false,
+  "signed_in": true
+ },
+ "finished": "2026-10-28 20:55:35 GMT"
+}
