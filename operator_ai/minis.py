@@ -58,22 +58,31 @@ def on_topic(m, q):
     words = set(re.findall(r"[a-z0-9]+", q.lower()))
     return any((set(t.split()) <= words) if " " in t else (t in words or any(w.startswith(t) for w in words)) for t in m["topics"])
 
-def ask(slug, visitor, question):
+NET_FACTOR = 3   # one network (hashed IP) gets at most max_questions x 3 per mini per day, so fresh visitor ids don't reset the cap
+_NET = {}
+def _net_key(m, net):
+    import hashlib
+    return (m["id"], hashlib.sha256(("mini:" + (net or "?")).encode()).hexdigest()[:16], time.strftime("%Y-%m-%d"))
+
+def ask(slug, visitor, question, net=None):
     m = get(slug)
     if not m or m["status"] != "preview": raise LookupError("this mini isn't available")
     q = scrub((question or "").strip())[:500]
     if not q: raise ValueError("ask a question")
     s = _session(m, visitor)
     left = m["max_questions"] - s["questions"]
+    nk = _net_key(m, net)
+    if net is not None and _NET.get(nk, 0) >= m["max_questions"] * NET_FACTOR: left = 0   # same network, fresh visitor id: still capped
     if left <= 0: return {"visitor": s["visitor"], "limit_reached": True, "answer": "That's the free questions used. Leave your details and the team will follow up.", "cta": m["cta"], "left": 0}
     if not on_topic(m, q):
         return {"visitor": s["visitor"], "off_topic": True, "answer": f"I can only help with: {', '.join(m['topics'])}.", "left": left}
     from .agents import coach
     from .channels import _budget_off
-    out = coach.run(q, no_budget=_budget_off())
+    out = coach.run(q, no_budget=_budget_off(), demo_ok=False)   # public mini never spends the owner budget
     ans = out.get("answer", "")
     if guardrails.check(ans).get("blocked"): ans = "I can't answer that one here. Leave your details and the team will follow up."
     db.x("UPDATE mini_sessions SET questions=questions+1 WHERE id=?", (s["id"],))
+    if net is not None: _NET[nk] = _NET.get(nk, 0) + 1
     label = (out.get("replayed") or {}).get("label") or out.get("budget_note") or ""
     return {"visitor": s["visitor"], "answer": scrub(ans), "citations": [{k: c.get(k) for k in ("ref", "title", "lines", "at")} for c in (out.get("citations") or [])[:4]],
             "label": label, "left": left - 1, "cta": m["cta"] if left - 1 <= 0 else ""}

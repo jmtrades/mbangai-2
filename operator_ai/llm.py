@@ -88,8 +88,21 @@ def budget_zero():
         return True   # fail closed
 def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero()
 
+_DEMO = threading.local()
+class demo_proxy:
+    """DEMO tenant only (see demo_ai.py): model calls on this thread run on the owner's EXISTING budget via demo_ai.call
+    (daily cap, deadline, OPERATOR_VOICE_DEMO_AI=0 off). offline() still wins. The budget setting is never changed."""
+    def __init__(self, deadline=25.0): self.deadline = deadline
+    def __enter__(self): self.prev = getattr(_DEMO, "on", None); _DEMO.on = self.deadline; return self
+    def __exit__(self, *a): _DEMO.on = self.prev
+def _proxied(): return bool(getattr(_DEMO, "on", None)) and not config.DISABLE_LLM and not getattr(_OFF, "on", False)
+
 def available():
-    return (not _off()) and bool(_load_key())
+    if _proxied():
+        from . import demo_ai
+        return demo_ai.on()
+    return real_available()
+def real_available(): return (not _off()) and bool(_load_key())
 
 def friendly(e):
     f = _friendly(e)
@@ -137,6 +150,10 @@ def _add_usage(u):
                     if isinstance(v2, (int, float)): USAGE[f"{k}.{k2}"] = USAGE.get(f"{k}.{k2}", 0) + v2
 
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
+    if _proxied():
+        from . import demo_ai
+        if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
+        return demo_ai.call(lambda: chat(system, user, json_mode, temperature, max_tokens, _probe), True, deadline=_DEMO.on)
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")

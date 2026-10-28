@@ -15,13 +15,13 @@ def on():
     if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("OPERATOR_VOICE_DEMO_AI") != "force": return False   # tests never spend
     try:
         with db.use(db.DB):
-            if int(settings.get("ai_token_budget", 0) or 0) <= 0 or not llm.available(): return False
+            if int(settings.get("ai_token_budget", 0) or 0) <= 0 or not llm.real_available(): return False
     except Exception:
         return False
     day = time.strftime("%Y-%m-%d")
     return (_vcalls["n"] if _vcalls["day"] == day else 0) < VOICE_DEMO_DAILY_CALLS
 
-def call(fn, demo):
+def call(fn, demo, deadline=None):
     """Run fn() (a model call) directly on the real tenant, or on the demo under the owner's budget with a deadline. Raises on failure."""
     if not demo: return fn()
     with _vl:
@@ -33,7 +33,7 @@ def call(fn, demo):
         try:
             with db.use(db.DB): box["r"] = fn()
         except Exception as e: box["e"] = e
-    th = threading.Thread(target=run, daemon=True); th.start(); th.join(VOICE_AI_DEADLINE)
+    th = threading.Thread(target=run, daemon=True); th.start(); th.join(deadline or VOICE_AI_DEADLINE)
     if th.is_alive(): raise TimeoutError("AI deadline")
     if "e" in box: raise box["e"]
     return box["r"]

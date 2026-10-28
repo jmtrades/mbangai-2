@@ -1,24 +1,31 @@
 """Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
 import re, time
-from .. import llm, tools, guardrails
+from .. import llm, tools, guardrails, db
 from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
 
 BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answer to the same question, shown again, or, if there is none, "
                "the most relevant course passages picked by rules.")
-def run(question, history=None, student=None, _started=None, no_budget=False):
+DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing AI budget (capped per day, can be switched off). "
+                "Same retrieval, citation checks and guardrails as the live workspace.")
+def run(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     lang, q_en, terms = translate.to_english_query(question)
     li = None if lang == "en" else {"language": {**translate.wrap(lang, {})["language"], "original_question": question, "searched_as": q_en, "terms": terms}}
     q = question if lang == "en" else q_en
+    if no_budget and demo_ok and db.is_demo_db():
+        from .. import demo_ai
+        if demo_ai.on():   # DEMO tenant: same full cited pipeline on the owner's existing budget (capped, deadline, switch off)
+            with llm.demo_proxy(25.0):
+                return _run(q, history, student, _started, note=DEMO_AI_NOTE, lang=li, src_lang=lang, demo_ai=True)
     if no_budget:
         with llm.offline():   # thread-local: llm.chat raises and available() is False for this whole run
             return _run(q, history, student, _started, note=BUDGET_NOTE, lang=li, src_lang=lang)
     return _run(q, history, student, _started, lang=li, src_lang=lang)
 
-def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en"):
-    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
+def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
+    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
     if _started: _started(r.id)
@@ -84,7 +91,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
                 when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
                 return r.finish({**(lang or {}), **{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
-                                 **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
+                                 **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
             lines = tools.extractive(question, ev)
@@ -110,7 +117,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if covered == "yes" and not used:
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
-    if src_lang != "en" and answer and not note:   # AI budget on: translate the cited answer into the student's language (row 34)
+    if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
         translated, ok = _tr.translate_answer(src_lang, answer)
         if ok:

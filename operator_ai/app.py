@@ -215,7 +215,7 @@ def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
     if not question: raise HTTPException(400, "Type a question first")
     history = V.l(p, "history")
     no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
-    return {"run_id": launch(coach.run, question, history, u["username"], no_budget=no_budget), "ai": "off (budget 0)" if no_budget else "on"}
+    return {"run_id": launch(coach.run, question, history, u["username"], no_budget=no_budget), "ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)") if no_budget else "on"}
 @app.post("/api/review")
 def api_review(p: dict = Body(...), u=Depends(R("review"))):
     text = V.s(p, "text", maxlen=60000)

@@ -89,7 +89,7 @@ def post_message(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
     hist = [{"role": m["role"], "content": m["text"]} for m in threads.messages(tid)[-8:-1] if m["text"]]
     rid = launch(_coach_in_thread, q, hist, u["username"], tid)
     mid = threads.add_message(tid, "assistant", "", run_id=rid, meta={"project": t["project"]})
-    return {"run_id": rid, "message_id": mid, "ai": "off (budget 0): replay or rules-only answer, needs AI budget" if _budget_off() else "on"}
+    return {"run_id": rid, "message_id": mid, "ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0): replay or rules-only answer, needs AI budget") if _budget_off() else "on"}
 def _coach_in_thread(q, hist, username, tid, _started=None):
     from .agents import coach
     out = coach.run(q, hist, username, _started, no_budget=_budget_off())
@@ -363,7 +363,7 @@ def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e
 @router.post("/api/mini/{slug}/ask")
 def mini_ask(slug: str, request: Request, p: dict = Body(...)):
     _mini_rate(request)
-    try: return minis.ask(slug, p.get("visitor"), p.get("question"))
+    try: return minis.ask(slug, p.get("visitor"), p.get("question"), net=(request.client.host if request.client else "?"))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mini/{slug}/lead")

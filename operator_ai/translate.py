@@ -137,7 +137,7 @@ def translate_answer(lang, answer):
     Falls back to the English answer (ok=False) when budget is 0 or the model is unavailable."""
     if lang == "en" or not (answer or "").strip(): return answer or "", False
     from . import llm
-    if llm.budget_zero() or not llm.available(): return answer, False
+    if (llm.budget_zero() and not llm._proxied()) or not llm.available(): return answer, False
     sysmsg = (
         f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
         "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "

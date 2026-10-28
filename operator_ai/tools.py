@@ -11,7 +11,7 @@ def persona():
             "benchmarks: label them that way. Plain British English, direct, no hype, no swearing.")
     try:
         from . import llm, console
-        if llm.budget_zero(): return base
+        if llm.budget_zero() and not llm._proxied(): return base
         pers = console.personality()
         bits = []
         if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:500]}")

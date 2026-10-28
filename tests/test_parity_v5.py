@@ -235,3 +235,33 @@ def test_sms_simulator_runs_the_webhook_handler_and_queues_no_send(client_owner=
     assert r.status_code == 200, r.text
     assert r.json()["reply"]["status"] == "pending_approval"
     assert c.post("/api/channels/sms/simulate", json={"from": "not a number", "text": "hi"}).status_code == 400
+
+
+def test_demo_proxy_routes_model_calls_through_the_capped_gate_and_offline_wins(monkeypatch):
+    from operator_ai import llm, demo_ai, config
+    monkeypatch.setattr(config, "DISABLE_LLM", True)
+    with llm.demo_proxy(25.0): assert not llm._proxied()   # kill switch beats the proxy
+    monkeypatch.setattr(config, "DISABLE_LLM", False)
+    seen = {}
+    def fake_call(fn, demo, deadline=None): seen.update(demo=demo, deadline=deadline); return ("ok", 0.1)
+    monkeypatch.setattr(demo_ai, "on", lambda: True); monkeypatch.setattr(demo_ai, "call", fake_call)
+    with llm.demo_proxy(25.0):
+        assert llm.available() and llm.chat("s", "u") == ("ok", 0.1) and seen == {"demo": True, "deadline": 25.0}
+        with llm.offline(): assert not llm._proxied()
+    assert not llm._proxied()   # scoped to the with-block
+    monkeypatch.setattr(demo_ai, "on", lambda: False)
+    with llm.demo_proxy(25.0), pytest.raises(llm.LLMError): llm.chat("s", "u")
+    assert "demo_ok=False" in open("operator_ai/minis.py").read()   # public mini never spends
+
+
+def test_mini_network_cap_stops_fresh_visitor_ids_resetting_the_free_questions(monkeypatch):
+    from operator_ai import minis
+    m = {"id": 991, "max_questions": 2}
+    k = minis._net_key(m, "203.0.113.9")
+    assert "203.0.113.9" not in str(k)   # only a hash of the address is kept, in memory, per day
+    minis._NET[k] = 2 * minis.NET_FACTOR
+    monkeypatch.setattr(minis, "get", lambda slug: {**m, "status": "preview", "topics": ["webinar"], "cta": "Book a call"})
+    monkeypatch.setattr(minis, "_session", lambda mm, v: {"id": 1, "visitor": v or "fresh", "questions": 0})
+    r = minis.ask("x", "brand-new-visitor", "How do I raise my webinar show rate?", net="203.0.113.9")
+    assert r.get("limit_reached") and r["left"] == 0
+    minis._NET.pop(k, None)
