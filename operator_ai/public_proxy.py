@@ -1,0 +1,171 @@
+"""Locked public front door for the REAL owner instance (:8850). Run on 127.0.0.1:8860 behind a tunnel (scripts/public_prod.sh).
+It forwards to the existing owner app, so there is ONE app process and ONE writer on the owner DB (no duplicate scheduler/workers).
+
+What it enforces (the owner app is unchanged):
+- Nothing but the sign-in page, its static assets, /api/me, login/logout, /health, /ready and /robots.txt works without a valid
+  REAL (non-demo) owner session. Every other path (course KB, sources, corpus, live data, settings, AI) needs that session,
+  checked against the owner app's /api/me and cached briefly.
+- Sign-in only for the allow-listed real owner username(s) (OPERATOR_PUBLIC_LOGIN_USERS, default owner-live); the demo
+  role-switcher, API docs, MCP, tenant portals, the classic UI, payments, lead-magnet minis and inbound webhooks are 404.
+  Webhooks can be opened later with OPERATOR_PUBLIC_ALLOW_WEBHOOKS=1 once the Meta/Twilio/Telegram keys exist.
+- Rate limits: per client IP requests/minute, failed sign-ins per IP and globally (kept under the app's own 8/15 min lockout),
+  transcript-window reads per IP per hour, request body size.
+- Session cookies are forced Secure; HSTS, nosniff, frame-deny, no-referrer and noindex headers; no Server header.
+"""
+import hashlib, json, os, re, time, threading
+from http.cookiejar import CookieJar, DefaultCookiePolicy
+from collections import defaultdict, deque
+import httpx
+
+UP = os.environ.get("OPERATOR_PUBLIC_UPSTREAM", "http://127.0.0.1:8850").rstrip("/")
+LOGIN_USERS = {u.strip().lower() for u in os.environ.get("OPERATOR_PUBLIC_LOGIN_USERS", "owner-live").split(",") if u.strip()}
+RPM = int(os.environ.get("OPERATOR_PUBLIC_RPM", "240"))
+LOGIN_FAILS_IP, LOGIN_FAILS_GLOBAL, LOGIN_WINDOW = 5, 6, 900
+SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
+MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
+ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
+SESSION_CACHE_S = 30
+
+BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini")
+WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
+OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
+HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
+       "host", "content-length", "server", "date"}
+SEC = [(b"strict-transport-security", b"max-age=31536000"), (b"x-content-type-options", b"nosniff"),
+       (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-robots-tag", b"noindex, nofollow")]
+
+_lock = threading.Lock()
+_hits, _src, _fails_ip, _fails_all = defaultdict(deque), defaultdict(deque), defaultdict(deque), deque()
+_sess = {}   # sha256(token) -> (expires, ok)
+# NO cookie jar: a shared client must never remember a Set-Cookie (it would sign every visitor in as the owner).
+_NOJAR = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+client = httpx.AsyncClient(base_url=UP, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5), follow_redirects=False)
+
+def _prune(q, window, now):
+    while q and now - q[0] > window: q.popleft()
+    return q
+
+def _ip(scope, h):
+    peer = (scope.get("client") or ("?",))[0]
+    if peer in ("127.0.0.1", "::1"):
+        if h.get("cf-connecting-ip"): return h["cf-connecting-ip"].strip()[:64]
+        if h.get("x-forwarded-for"): return h["x-forwarded-for"].split(",")[-1].strip()[:64]   # rightmost = added by the tunnel edge
+    return peer
+
+def _cookie(h, name):
+    for part in h.get("cookie", "").split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == name: return v
+    return None
+
+async def _real_session(token):
+    if not token or len(token) > 200: return False
+    k, now = hashlib.sha256(token.encode()).hexdigest(), time.time()
+    hit = _sess.get(k)
+    if hit and hit[0] > now: return hit[1]
+    try:
+        r = await client.get("/api/me", headers={"x-session": token}, timeout=10)
+        u = (r.json() or {}).get("user") if r.status_code == 200 else None
+        ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS
+    except Exception: ok = False
+    if len(_sess) > 5000: _sess.clear()
+    _sess[k] = (now + SESSION_CACHE_S, ok); return ok
+
+async def _send(send, status, body, ctype=b"application/json", extra=()):
+    if isinstance(body, (dict, list)): body = json.dumps(body).encode()
+    elif isinstance(body, str): body = body.encode()
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", ctype), (b"cache-control", b"no-store"), *SEC, *extra]})
+    await send({"type": "http.response.body", "body": body})
+
+async def _read_body(receive):
+    chunks, n = [], 0
+    while True:
+        m = await receive()
+        if m["type"] == "http.disconnect": return None
+        b = m.get("body", b""); n += len(b)
+        if n > MAX_BODY: return False
+        chunks.append(b)
+        if not m.get("more_body"): return b"".join(chunks)
+
+async def app(scope, receive, send):
+    if scope["type"] == "lifespan":
+        while True:
+            m = await receive()
+            if m["type"] == "lifespan.startup": await send({"type": "lifespan.startup.complete"})
+            elif m["type"] == "lifespan.shutdown": await client.aclose(); await send({"type": "lifespan.shutdown.complete"}); return
+    if scope["type"] != "http": return
+    h = {k.decode().lower(): v.decode("latin-1") for k, v in scope["headers"]}
+    path, method, now = scope["path"], scope["method"], time.time()
+    ip = _ip(scope, h)
+    with _lock:
+        q = _prune(_hits[ip], 60, now)
+        if len(q) >= RPM: return await _send(send, 429, {"detail": "Too many requests"}, extra=[(b"retry-after", b"60")])
+        q.append(now)
+        if len(_hits) > 20000: _hits.clear()
+    if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
+    if path in ("/health", "/ready"):
+        try: ok = (await client.get("/api/me", timeout=5)).status_code == 200
+        except Exception: ok = False
+        return await _send(send, 200 if ok else 503, {"ok": ok, "ready": ok})
+    if ".." in path or "\x00" in path: return await _send(send, 404, {"detail": "Not Found"})
+    is_hook = bool(WEBHOOK_RE.match(path))
+    if path.startswith(BLOCK) or (is_hook and not ALLOW_WEBHOOKS) or (path.startswith("/t/") and not is_hook):
+        return await _send(send, 404, {"detail": "Not Found"})
+    body = await _read_body(receive)
+    if body is None: return
+    if body is False: return await _send(send, 413, {"detail": "Request too large"})
+
+    login = path == "/api/auth/login" and method == "POST"
+    if login:
+        with _lock:
+            if len(_prune(_fails_ip[ip], LOGIN_WINDOW, now)) >= LOGIN_FAILS_IP or len(_prune(_fails_all, LOGIN_WINDOW, now)) >= LOGIN_FAILS_GLOBAL:
+                return await _send(send, 429, {"detail": "Too many failed sign-ins. Try again in 15 minutes."}, extra=[(b"retry-after", b"900")])
+        try: user = str(json.loads(body or b"{}").get("username", "")).strip().lower()
+        except Exception: user = ""
+        if user not in LOGIN_USERS:
+            with _lock: _fails_ip[ip].append(now); _fails_all.append(now)
+            return await _send(send, 401, {"detail": "Wrong username or password"})
+    elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and OPEN_GET.match(path)):
+        pass
+    else:
+        token = _cookie(h, "opai_session") or h.get("x-session")
+        if not await _real_session(token):
+            if method == "GET" and not path.startswith("/api/") and "text/html" in h.get("accept", ""):
+                return await _send(send, 302, b"", b"text/plain", extra=[(b"location", b"/")])
+            return await _send(send, 401, {"detail": "Sign in required"})
+        if path.startswith("/api/source"):
+            with _lock:
+                q = _prune(_src[ip], 3600, now)
+                if len(q) >= SOURCE_PER_HOUR: return await _send(send, 429, {"detail": "Too many source reads"})
+                q.append(now)
+
+    fwd = [(k, v) for k, v in h.items() if k not in HOP and not k.startswith(("cf-", "x-forwarded", "x-real-ip"))]
+    qs = scope.get("query_string", b"").decode("latin-1")
+    try:
+        req = client.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
+        r = await client.send(req, stream=True)
+    except Exception:
+        return await _send(send, 502, {"detail": "Upstream unavailable"})
+    if login:
+        ok = r.status_code == 200
+        if ok:
+            m = re.search(r"opai_session=([^;]+)", r.headers.get("set-cookie", ""))
+            ok = bool(m) and await _real_session(m.group(1))
+        if not ok:
+            await r.aclose()
+            with _lock: _fails_ip[ip].append(now); _fails_all.append(now)
+            return await _send(send, 401, {"detail": "Wrong username or password"})
+    out = []
+    for k, v in r.headers.multi_items():
+        kl = k.lower()
+        if kl in HOP or kl in {s[0].decode() for s in SEC}: continue
+        if kl == "set-cookie" and "secure" not in v.lower(): v += "; Secure"
+        out.append((kl.encode(), v.encode("latin-1")))
+    await send({"type": "http.response.start", "status": r.status_code, "headers": out + SEC})
+    try:
+        async for chunk in r.aiter_raw():
+            await send({"type": "http.response.body", "body": chunk, "more_body": True})
+    finally:
+        await r.aclose()
+    await send({"type": "http.response.body", "body": b""})
