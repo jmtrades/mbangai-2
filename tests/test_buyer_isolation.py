@@ -180,3 +180,12 @@ def test_signed_in_buyer_can_load_ui_chunks(two):
         r = a.get(f"/preview/assets/{f.name}")
         assert r.status_code == 200, (f.name, r.status_code)
     assert a.get("/api/owner/sources").status_code in (403, 404)
+
+def test_dashboard_is_per_workspace_and_not_labelled_demo(env, two):
+    """Risk scores are cached per workspace (never another workspace's cohort) and a buyer's real numbers are not called fictional."""
+    for c in (env["owner"], two["a"], two["b"], env["owner"]):
+        c.get("/api/dashboard")
+    da, db_ = two["a"].get("/api/dashboard").json(), two["b"].get("/api/dashboard").json()
+    assert da["kpis"]["demo_data"] is False and db_["kpis"]["demo_data"] is False
+    assert not LEAK.search(json.dumps(da)) and not LEAK.search(json.dumps(db_))
+    assert da["kpis"]["students"] == 0 and db_["kpis"]["students"] == 0

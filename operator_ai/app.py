@@ -427,7 +427,7 @@ def demo_reset(u=Depends(R("demo"))):
     """Owner-only: reset the fictional DEMO workspace to a clean, believable story (no AI calls; old DEMO drafts archived, history kept)."""
     from . import demo_story
     out = demo_story.clean_story(u["username"], backup=demo_story.backup_db())
-    _DASH["t"] = 0   # the cohort changed: re-score on the next dashboard read
+    _DASH.pop(str(db.path()), None)   # the cohort changed: re-score on the next dashboard read
     return out
 @app.post("/api/ads/practice/reset")
 def ads_practice_reset(u=Depends(R("ads"))):
@@ -598,8 +598,7 @@ def handover(u=Depends(R("handover"))):
     one = lambda sql, a=(): (db.q(sql, a, one=True) or {}).get("n") or 0
     qn = lambda agent, st=None: one("SELECT COUNT(*) n FROM queue WHERE agent=?" + (" AND status=?" if st else " AND status!='archived_demo'"), (agent, st) if st else (agent,))
     leads = {r["s"]: r["n"] for r in db.q("SELECT CASE WHEN status LIKE 'routed:closer%' THEN 'closer' WHEN status LIKE 'routed:setter%' THEN 'setter' WHEN status LIKE 'routed:nurture%' THEN 'nurture' ELSE 'new' END s, COUNT(*) n FROM leads WHERE COALESCE(status,'')!='archived_demo' GROUP BY s")}
-    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
-    sc = _DASH["sc"] or []
+    sc = _scores()
     # Coach count = questions asked in the app (eval/test runs carry no student and are excluded).
     # Practice-account activity since the last practice reset only (reset = clean demo story); CRM bookkeeping and other accounts excluded.
     reset_at = (db.q("SELECT MAX(ts) t FROM audit WHERE action='ads_practice_reset'", one=True) or {}).get("t") or 0
@@ -611,7 +610,7 @@ def handover(u=Depends(R("handover"))):
         if r["suite"] == "answers" and not evaluation.valid(m): continue
         for k, v in m.items():
             if isinstance(v, (int, float)): ev[k] = {"v": v, "provisional": r["mode"].startswith("rescored")}
-    return {"brand": settings.get("brand"), "demo_data": True,
+    return {"brand": settings.get("brand"), "demo_data": _demo_numbers(),
             "library": {"lessons": len(docs.get("transcript", ())), "sops": len(docs.get("sop", ())), "passages": ix.N},
             "coach": {"answered": one("SELECT COUNT(*) n FROM runs WHERE agent='coach' AND status='done' AND json_extract(input,'$.student') IS NOT NULL"), "hit5": ev.get("hit@5"), "nc": ev.get("not_covered_honesty") or ev.get("nc_honesty")},
             "sales": {"leads": sum(leads.values()), "closer": leads.get("closer", 0), "setter": leads.get("setter", 0), "nurture": leads.get("nurture", 0),
@@ -623,20 +622,26 @@ def handover(u=Depends(R("handover"))):
             "ads": {"adapter": ads_mod.MODE, "executed": acts.get("executed", 0), "awaiting": acts.get("awaiting_approval", 0), "rolled_back": acts.get("rolled_back", 0)},
             "approvals": {"pending": one("SELECT COUNT(*) n FROM queue WHERE status='pending'"), "approved": one("SELECT COUNT(*) n FROM queue WHERE status IN ('approved','approved_edited')"),
                           "blocked": one("SELECT COUNT(*) n FROM queue WHERE status='blocked_guardrail'")}}
-_DASH = {"t": 0, "sc": None}
+_DASH: dict = {}   # risk-score cache, keyed by the bound database so one workspace never reads another's cohort
+def _demo_numbers():
+    """The 'fictional demo cohort' banner: the owner app's demo cohort and the shared sample workspace, never a buyer's real workspace."""
+    from . import tenancy
+    t = tenancy.current()
+    return not tenancy.is_client() or (t or {}).get("id") == "sample-studio"
+def _scores():
+    c = _DASH.setdefault(str(db.path()), {"t": 0, "sc": None})
+    if time.time() - c["t"] > 5: c["sc"], c["t"] = accountability.score_all(), time.time()
+    return c["sc"] or []
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
     """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""
     from . import live_ops
     if live_ops.real(): return live_ops.accountability()
-    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
-    sc = _DASH["sc"] or []
+    sc = _scores()
     return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}
 @app.get("/api/dashboard")
 def dashboard(u=Depends(R("dashboard"))):
-    if time.time() - _DASH["t"] > 5:   # risk scoring over 2,000 students is cached for 5 s; counts below are always live
-        _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
-    sc = _DASH["sc"]
+    sc = _scores()   # risk scoring over 2,000 students is cached for 5 s per workspace; counts below are always live
     # test_runs: load-test bursts and answer-eval probes, so screens can show real usage without them
     agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last,"
                   " SUM(input LIKE '%burst DEMO%' OR (agent='coach' AND subject='')) test_runs FROM runs GROUP BY agent")
@@ -648,7 +653,7 @@ def dashboard(u=Depends(R("dashboard"))):
             "students_top_risk": sorted(sc, key=lambda x: -x["risk"])[:25], "leads_by_tier": {(r["tier"] or "unscored"): r["n"] for r in leads},
             "actions": {r["status"]: r["n"] for r in acts},
             "kpis": {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc),
-                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": True},
+                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": _demo_numbers()},
             "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")},
             "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
 @app.get("/api/students")
