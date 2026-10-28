@@ -26,7 +26,7 @@ if [ -s "$PAT" ] && git grep -qIiE -f "$PAT" -- .; then echo "private identifier
 for f in "$SRC/data/live_owner_password.txt" "$SRC/data/demo_password"; do
   [ -s "$f" ] && git grep -qIF -f "$f" -- . && { echo "a password value from $(basename "$f") is in the export"; exit 1; }; done
 if git grep -nIE "\b[a-z0-9]{10}\.txt:[0-9]+" -- docs operator_ai >/dev/null; then echo "transcript line reference found"; git grep -lIE "\b[a-z0-9]{10}\.txt:[0-9]+" -- docs operator_ai; exit 1; fi
-git -c user.name="Operator AI export" -c user.email="export@localhost" commit -q -m "Export: voice v3 (quote-free defaults), public door fixes, check-in and WhatsApp simulator fixes, QA scripts" -m "Source-Commit: $HEAD"
+git -c user.name="Operator AI export" -c user.email="export@localhost" commit -q -m "Export: buyer experience (sign-up, onboarding wizard, isolated client workspaces, role views, sample workspace, help and draft legal pages, isolation tests)" -m "Source-Commit: $HEAD"
 echo "committed $(git rev-parse --short HEAD) on $(git branch --show-current)"
 "$TOOLS/gitleaks" git --no-banner --redact -v . > /tmp/gitleaks.txt 2>&1 && GL=0 || GL=$?
 "$TOOLS/trufflehog" git "file://$DST" --no-update --fail --json > /tmp/trufflehog.json 2>/tmp/trufflehog.err && TH=0 || TH=$?
