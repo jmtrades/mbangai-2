@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
-import { Button, Demo, DemoContext, ErrorBox } from "@/components/ui";
+import { Button, Demo, DemoContext, ErrorBox, WorkspaceContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
@@ -194,9 +194,9 @@ export default function App() {
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   return (
-    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}>
+    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
     <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />
-    </DemoContext.Provider>
+    </WorkspaceContext.Provider></DemoContext.Provider>
   );
 }
 

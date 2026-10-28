@@ -4,7 +4,6 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Demo, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { InviteForm, KnowledgeAdd } from "@/components/buyer";
-import { AI_DISCLOSURE } from "@/lib/docs";
 
 interface CField { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Integ { id: string; label: string; mode: string; ready: boolean; how: string; fields: CField[]; tested: boolean; note: string }
@@ -51,7 +50,6 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
         <ul className="grid gap-3">{d.integrations.map((x) => <IntegRow key={x.id} x={x} ro={ro} onDone={s.reload} />)}</ul><StepFoot onNext={() => save("integrations")} ro={ro} /></Card>}
       {cur === "team" && <Card><CardHeader title="Team and students" subtitle={`${d.team_members} member${d.team_members === 1 ? "" : "s"} so far. Create a one-time code for each coach, setter, closer or student and share it yourself.`} actions={<Button size="sm" onClick={() => go("team")}>Open Team</Button>} />
         <InviteForm onDone={s.reload} readOnly={ro} /><StepFoot onNext={() => save("team")} ro={ro} last /></Card>}
-      <p className="text-[12px] text-muted-foreground">{AI_DISCLOSURE}</p>
       {idx > 0 && <span className="sr-only">Step {idx + 1}</span>}
     </div>
   );

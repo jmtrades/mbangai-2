@@ -148,7 +148,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
             </>) : <Skeleton className="h-56" />}
         </Card>
         <Card>
-          <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" actions={<a className="text-[12px] text-muted-foreground underline underline-offset-2" href="/">Open traces in the current interface</a>} />
+          <CardHeader title="Recent runs" subtitle="Each run keeps its plan, tool calls and sources" actions={ws ? undefined : <a className="text-[12px] text-muted-foreground underline underline-offset-2" href="/">Open traces in the current interface</a>} />
           {runs.error !== undefined ? <ErrorBox error={runs.error} /> : runs.data ? runs.data.length ? (
             <ul className="divide-y divide-border">{runs.data.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-[13px]">

@@ -68,6 +68,9 @@ export function PageHeader({
 /** True in the pitch demo workspace; false for the real owner. Set once in App from /api/me. */
 export const DemoContext = React.createContext(true);
 export const useIsDemo = () => React.useContext(DemoContext);
+/** True in a buyer (client) workspace: copy says "your material", never "the course". */
+export const WorkspaceContext = React.createContext(false);
+export const useMaterial = () => (React.useContext(WorkspaceContext) ? { src: "your material", Src: "Your material" } : { src: "the course", Src: "The course" });
 
 /** DEMO label. Renders nothing outside the pitch demo. */
 export function Demo({

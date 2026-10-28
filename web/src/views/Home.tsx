@@ -25,7 +25,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   const first = (neutral(me.user.display) || "").replace(/\s*\(DEMO\)/, "").split(" ")[0];
   const last = mine.data?.checkins[0]; const f = focus(last);
   const actions = [
-    { k: "coach", I: GraduationCap, t: "Ask the course", b: "A cited answer from the lessons, or an honest 'not covered'." },
+    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A cited answer from your programme's material, or an honest 'not covered'." : "A cited answer from the lessons, or an honest 'not covered'." },
     { k: "reviewer", I: FileCheck2, t: "Get work reviewed", b: "Paste an ad, page or script; get the fixes that matter most." },
     { k: "checkin", I: CalendarCheck, t: "Weekly check-in", b: "Four numbers and one blocker. Two minutes." },
   ];
@@ -34,12 +34,12 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
       <div className="mb-10">
         <p className="mb-2 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">Your week <Demo /></p>
         <h1 className="font-display text-[36px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[42px]">{first ? `Good to see you, ${first}.` : "Your week"}</h1>
-        {mine.data && <p className="mt-3 max-w-[48ch] text-[15px] text-muted-foreground">{mine.data.student.niche} · goal: {mine.data.student.goal}</p>}
+        {mine.data && (mine.data.student.niche || mine.data.student.goal) && <p className="mt-3 max-w-[48ch] text-[15px] text-muted-foreground">{[mine.data.student.niche, mine.data.student.goal && `goal: ${mine.data.student.goal}`].filter(Boolean).join(" · ")}</p>}
       </div>
       {mine.error ? <ErrorBox error={mine.error} /> : !mine.data ? <Skeleton className="h-40" /> : <>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Card>
-            <CardHeader title="Work on this next" subtitle="One stage at a time, from your last check-in." actions={<Badge tone={mine.data.risk.level === "high" ? "bad" : mine.data.risk.level === "medium" ? "warn" : "ok"}>{mine.data.risk.level === "low" ? "On track" : `${mine.data.risk.level} risk`}</Badge>} />
+            <CardHeader title="Work on this next" subtitle="One stage at a time, from your last check-in." actions={mine.data.checkins.length === 0 ? <Badge>No check-ins yet</Badge> : <Badge tone={mine.data.risk.level === "high" ? "bad" : mine.data.risk.level === "medium" ? "warn" : "ok"}>{mine.data.risk.level === "low" ? "On track" : `${mine.data.risk.level} risk`}</Badge>} />
             <p className="font-display text-[26px] font-semibold tracking-[-0.025em]">{f.stage}</p>
             <p className="mt-2 max-w-[52ch] text-[15px] leading-[1.5] text-muted-foreground">{f.tip}</p>
             <Button variant="primary" size="sm" className="mt-4" onClick={() => go(f.go)}>Start<ArrowRight size={13} /></Button>
