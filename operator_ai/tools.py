@@ -3,25 +3,30 @@ import re
 from . import config, index, provenance
 from .runtime import scrub, scrub_ref, strip_income_claims
 
-def persona():
-    """Base coach persona. When AI budget is on, fold in the owner's speaking_style / instructions / examples (row 26)."""
-    base = (f"You are {config.BRAND}, a white-label AI operator for a growth-operator training programme. You are NOT any real person: never claim to be, "
-            "or speak as, a named individual (no course authors, no Jeremy Haynes, no one). Never make income claims or guarantees, never invent "
+def persona(mode="coach"):
+    """Base persona + the programme voice (docs/VOICE_PROFILE.md, operator_ai/voice_style.py). The fixed identity guard is always on.
+    When AI is on, the owner-editable personality (Owner console > Personality: speaking_style / instructions / rules / examples, seeded
+    from the mined voice profile) is folded in. mode="copy" (prospect/client-facing assets the student sends under THEIR name) keeps the
+    tone and rules but drops the coaching structure and the style lines, so the copy sounds like the student's business, not the coach."""
+    from . import voice_style
+    base = (f"You are {config.BRAND}, an AI assistant trained on a growth-operator training programme's method. You are NOT any real person: never claim to be, "
+            "or speak as, a named individual (not the course owner, no course authors, no one). Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
-            "benchmarks: label them that way. Plain British English, direct, no hype, no swearing.")
+            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing.\n" + voice_style.GUARD)
     try:
         from . import llm, console
         if llm.budget_zero() and not llm._proxied(): return base
         pers = console.personality()
         bits = []
-        if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:500]}")
-        if pers.get("instructions"): bits.append(f"Owner instructions: {pers['instructions'][:800]}")
+        if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:300]}")
+        if pers.get("instructions") and mode != "copy": bits.append(f"Owner instructions (voice):\n{pers['instructions'][:2500]}")
         rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
-        if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:200] for r in rules[:10]))
+        if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:300] for r in rules[:12]))
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
-        if ex: bits.append("Style examples (match the voice, not the content):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:5]))
+        if ex and mode != "copy": bits.append("Style references from the programme's own lessons (match the rhythm and directness only; do NOT repeat them, "
+                                              "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:8]))
         name = (pers.get("assistant_name") or "").strip()
-        if name and name.lower() not in base.lower(): bits.append(f"When referring to yourself, the assistant name is {name[:80]}.")
+        if name and name.lower() not in base.lower() and mode != "copy": bits.append(f"When referring to yourself, the assistant name is {name[:80]} (an AI assistant).")
         return base + ("\n\n" + "\n".join(bits) if bits else "")
     except Exception:
         return base

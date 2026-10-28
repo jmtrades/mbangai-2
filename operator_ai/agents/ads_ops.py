@@ -48,7 +48,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
     ext = external.snippets("ads,meta,creative")[:4]
     replayed = None
     try:
-        out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona() + (
+        out, _ = r.tool("llm.diagnose_and_create", {}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Ads Ops agent. Using the COURSE EVIDENCE [E#] as the rules (and EXTERNAL [X#] only as clearly labelled external best practice), "
             "write a short diagnosis and 3 new test ad creatives for a Thunder Dome test. Creatives: no invented proof, results, guarantees, prices or fees; no dollar amounts at all; DEMO brand. "
             "JSON: {\"diagnosis\":\"markdown bullets with [E#]/[X#]\",\"creatives\":[{\"name\":..,\"headline\":..,\"primary_text\":..}]}"),

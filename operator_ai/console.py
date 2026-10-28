@@ -8,8 +8,10 @@ from pathlib import Path
 from . import db, settings, config, kb_sources, index, auth
 from .runtime import scrub
 
-PERSONALITY_DEFAULTS = {"owner_display_name": "MBang", "assistant_name": "MBang AI", "instructions": "", "speaking_style": "",
-                        "rules": [], "examples": [], "no_answer_message": "The course material doesn't cover this. I've flagged it for the team so it can be added."}
+from . import voice_style as _vs
+# Defaults = the programme voice mined from the owner's own lessons (docs/VOICE_PROFILE.md). Every field stays editable per tenant.
+PERSONALITY_DEFAULTS = {"owner_display_name": "MBang", "assistant_name": "MBang AI", "instructions": _vs.INSTRUCTIONS, "speaking_style": _vs.SPEAKING_STYLE,
+                        "rules": list(_vs.RULES), "examples": list(_vs.EXAMPLES), "no_answer_message": _vs.NO_ANSWER}
 LIMITS = {"rules": 20, "examples": 30}
 def _style_note():
     try:

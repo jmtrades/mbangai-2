@@ -141,7 +141,9 @@ def translate_answer(lang, answer):
     sysmsg = (
         f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
         "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "
-        "Do not invent names of people. Return only the translated markdown."
+        "Do not invent names of people. Keep the same voice: direct, short punchy sentences, second person, informal "
+        "(use the informal 'you' form), the same energy; keep programme terms like ICP, show rate, setter, closer, webinar in English. "
+        "Return only the translated markdown."
     )
     try:
         out, _ = llm.chat(sysmsg, answer[:6000], max_tokens=1200, temperature=0.1)

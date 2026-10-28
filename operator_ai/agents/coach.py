@@ -25,6 +25,13 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
     return _run(q, history, student, _started, lang=li, src_lang=lang)
 
 def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
+    from .. import voice_style, console
+    if voice_style.is_identity_question(question):   # disclosure (VOICE_PROFILE.md): fixed answer, no retrieval, no model call
+        r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+        if _started: _started(r.id)
+        r.note("Identity question: answered with the fixed AI-assistant disclosure.")
+        return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
+                         "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
@@ -98,6 +105,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
         answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
+        answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it

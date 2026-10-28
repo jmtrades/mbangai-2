@@ -64,7 +64,7 @@ def run(w, _started=None):
     ev = r.tool("search_course_playbook", {}, ev_fn, plan_idx=1, summarize=lambda e: [f"{x['ref']} {x['file']} L{x['lines']}" for x in e])
     ext = external.snippets("webinar")[:3]
     try:
-        out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: llm.chat(tools.persona() + (
+        out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Webinar Ops agent. Use COURSE EVIDENCE [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
             "No fake scarcity, no invented testimonials/results, no prices or fees, no guarantees. MONEY RULE: no dollar amounts at all in any message, chat prompt or offer-moment line (no offer prices, no revenue examples). Messages: short, specific, no refs inside message bodies. "
             "VOICE: write like a senior webinar operator. Every reminder gives ONE concrete reason to show up live (a specific thing they will see, get or be able to do), in plain words, under 30 words; never open with 'Reminder:', never 'don't miss out', no hype. Run-of-show items read 'mm:ss - Segment: what happens and why [E#]'. Chat and offer prompts are exact lines the host or moderator can say. "
