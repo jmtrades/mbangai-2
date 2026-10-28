@@ -21,7 +21,8 @@ echo "patch: $(git diff --stat "$BASE" HEAD -- "${SPEC[@]}" | tail -1)"
 cd "$DST"; git apply --3way --index /tmp/export.patch
 # content checks: excluded paths, the owner's real addresses / ad account, the owner password, course transcript ids
 for e in "${EXCLUDE[@]}"; do if git ls-files -- ":(glob)$e" ":(glob)$e/**" | grep -q .; then echo "excluded path present: $e"; exit 1; fi; done
-if git grep -nIiE "jmtrades1990|juniorcontentai|act_494548479654484" -- . >/dev/null; then echo "private identifier found"; git grep -lIiE "jmtrades1990|juniorcontentai|act_494548479654484"; exit 1; fi
+PAT="$SRC/data/export_private_patterns.txt"   # private identifiers (owner's real addresses, ad account), one regex per line; never exported
+if [ -s "$PAT" ] && git grep -qIiE -f "$PAT" -- .; then echo "private identifier found in:"; git grep -lIiE -f "$PAT" -- .; exit 1; fi
 for f in "$SRC/data/live_owner_password.txt" "$SRC/data/demo_password"; do
   [ -s "$f" ] && git grep -qIF -f "$f" -- . && { echo "a password value from $(basename "$f") is in the export"; exit 1; }; done
 if git grep -nIE "\b[a-z0-9]{10}\.txt:[0-9]+" -- docs operator_ai >/dev/null; then echo "transcript line reference found"; git grep -lIE "\b[a-z0-9]{10}\.txt:[0-9]+" -- docs operator_ai; exit 1; fi

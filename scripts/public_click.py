@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(4000); signin["signed_in"] = pg.get_by_label("Password").count() == 0; res["signin"] = signin; print("signin", signin, flush=True)
     for key in (ONLY or SCREENS):
         cur["api"].clear(); cur["console"].clear(); cur["pageerr"].clear(); t = time.time()
-        pg.goto(f"{BASE}/#/{key}"); 
+        pg.goto(f"{BASE}/#/{key}")
         try: pg.wait_for_load_state("networkidle", timeout=45000)
         except Exception: pass
         try: pg.locator("main [aria-busy=true]").first.wait_for(state="detached", timeout=30000)  # no eval: the app's CSP blocks it
