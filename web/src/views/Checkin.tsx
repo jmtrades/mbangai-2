@@ -13,8 +13,10 @@ const FIELDS: [keyof Ck, string, string][] = [["outreach", "Outreach messages se
 export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
   const student = me.user.role === "student";
   const list = useAsync(() => (student ? Promise.resolve(null) : api<{ id: number; name: string }[]>("/api/students?limit=200")), []);
-  const [sid, setSid] = React.useState(1);
-  const mine = useAsync(() => api<Mine>(`/api/checkin${student ? "" : `?student_id=${sid}`}`), [sid]);
+  const [sid, setSid] = React.useState(0);
+  React.useEffect(() => { if (!sid && list.data?.length) setSid(list.data[0].id); }, [list.data]); // eslint-disable-line
+  const none = !student && !!list.data && !list.data.length; // real workspace with no students yet: nothing to fetch
+  const mine = useAsync(() => (student || sid ? api<Mine>(`/api/checkin${student ? "" : `?student_id=${sid}`}`) : Promise.resolve(undefined as unknown as Mine)), [sid]);
   const [f, setF] = React.useState<Record<string, string>>({ mood: "3" });
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
@@ -51,13 +53,13 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
             <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">What's in the way?
               <textarea value={f.blockers ?? ""} onChange={(e) => setF({ ...f, blockers: e.target.value })} className="min-h-[72px] rounded-[12px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
-            <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
+            <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy || (!student && !sid)}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
           </form>
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
           {done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
         </Card>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 self-start">
-          {mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : (
+          {none ? <Card><Empty title="No students yet" hint="Check-ins show here once students are added on the Students screen." /></Card> : mine.error !== undefined ? <ErrorBox error={mine.error} /> : !m ? <Card><Skeleton className="h-40" /></Card> : (
             <>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">
