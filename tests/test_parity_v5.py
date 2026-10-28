@@ -213,3 +213,14 @@ def test_kb_bulk_import_stages_holds_refuses_and_needs_owner_approval():
     assert again["items"][0]["status"] == "skipped" and again["queue_id"] is None   # duplicate
     assert client("student").get("/api/owner/kb-import").status_code == 403
     assert o.post("/api/owner/kb-import", json={"urls": []}).status_code == 400
+
+
+def test_voice_rules_quotes_are_sayable_and_demo_ai_gate_respects_switch(monkeypatch):
+    from operator_ai import voice_agent
+    assert not voice_agent._sayable("If they start bitching, you fire them, bro.")
+    assert not voice_agent._sayable("The the the breakthrough advertising is different.")
+    assert not voice_agent._sayable("Like, are you trying to sign your first client?")
+    assert not voice_agent._sayable("The price itself is Junior's decision (offer docs).")
+    assert voice_agent._sayable("You have to reframe the objection and handle it on the call itself.")
+    monkeypatch.setenv("OPERATOR_VOICE_DEMO_AI", "0")
+    assert voice_agent._demo_ai_on() is False

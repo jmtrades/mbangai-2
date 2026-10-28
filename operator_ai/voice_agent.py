@@ -112,6 +112,47 @@ def speakable(md):
     t = re.sub(r"\*\*|__|`|^#+\s*|^\s*[-*]\s+", "", t, flags=re.M)
     return re.sub(r"\s+", " ", t).strip()
 
+SPOKEN_GROUPS = ("claims", "identity", "pricing")
+_UNSAYABLE = re.compile(r"\b(fuck\w*|shit\w*|damn|bro|junior|internal|offer docs?)\b|\b(\w+) \2\b|\[\d|\?\s*(\[[SEX]\d+\])?\s*$|^\W*(so |like,? |yeah|um|uh|and )", re.I)
+def _sayable(x):
+    """Rules-only voice quotes must read as a clean spoken sentence: no swearing, filler-led or stuttered transcript bits,
+    questions, internal notes or names, and 7-45 words."""
+    t = speakable(x); n = len(t.split())
+    return 7 <= n <= 45 and not _UNSAYABLE.search(t)
+
+
+# ------------------------------------------------------------------ demo AI pass (same rule as the builder: the owner's existing approved budget
+# on the real DB, never changed here; capped per day; hard wall-clock deadline; OPERATOR_VOICE_DEMO_AI=0 switches it off)
+VOICE_DEMO_DAILY_CALLS = int(os.environ.get("OPERATOR_VOICE_DEMO_CALLS", "150")); VOICE_AI_DEADLINE = 9.0
+_vcalls = {"day": "", "n": 0}; _vl = threading.Lock()
+def _demo_ai_on():
+    from . import llm, settings
+    if not db.is_demo_db() or os.environ.get("OPERATOR_VOICE_DEMO_AI", "1") == "0": return False
+    try:
+        with db.use(db.DB):
+            if int(settings.get("ai_token_budget", 0) or 0) <= 0 or not llm.available(): return False
+    except Exception:
+        return False
+    day = time.strftime("%Y-%m-%d")
+    return (_vcalls["n"] if _vcalls["day"] == day else 0) < VOICE_DEMO_DAILY_CALLS
+
+def _ai_call(fn, demo):
+    """Run fn() (a model call) directly on the real tenant, or on the demo under the owner's budget with a deadline. Raises on failure."""
+    if not demo: return fn()
+    with _vl:
+        day = time.strftime("%Y-%m-%d")
+        if _vcalls["day"] != day: _vcalls.update(day=day, n=0)
+        _vcalls["n"] += 1
+    box = {}
+    def run():
+        try:
+            with db.use(db.DB): box["r"] = fn()
+        except Exception as e: box["e"] = e
+    th = threading.Thread(target=run, daemon=True); th.start(); th.join(VOICE_AI_DEADLINE)
+    if th.is_alive(): raise TimeoutError("AI deadline")
+    if "e" in box: raise box["e"]
+    return box["r"]
+
 # ------------------------------------------------------------------ one turn
 def turn(sid, user, text=None, audio=None, suffix=".webm"):
     from . import channels
@@ -136,7 +177,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     else: out = coach_brain(text, lang)
     db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(out.pop("_state", state)), lang, sid))
     t2 = time.time()
-    flags = [f for f in guardrails.scan(out["answer"]) if f["group"] in ("claims", "identity", "pricing")]
+    flags = [f for f in guardrails.scan(out["answer"]) if f["group"] in SPOKEN_GROUPS]
     if flags:   # the guardrails screen every spoken line too; a flagged line is replaced, never said
         out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = speakable(out["answer"])
@@ -158,34 +199,42 @@ def end(sid, user):
 def coach_brain(text, lang="en"):
     from . import tools, index, llm, console
     q = text
-    if lang != "en": _, q, _ = translate.to_english_query(text)
+    demo_ai = (not llm.available()) and _demo_ai_on(); ai = llm.available() or demo_ai
+    if lang != "en":
+        try: _, q, _ = _ai_call(lambda: translate.to_english_query(text), demo_ai)
+        except Exception: _, q, _ = translate.to_english_query(text)
     res = tools.search([q], k=6)
     res, _ex = guardrails.screen_results(res)
     bm = index.get_index().search(q, k=3)
     top, cov = max([x["score"] for x in bm] or [0]), max([x.get("coverage", 1) for x in bm] or [0])
     ev = tools.evidence_from(res[:5], query=[q])
     # spoken answers are stricter than the text coach: without the AI judge, every key term of the question must be in the passage
-    if not res or top < 4.2 or cov < (0.34 if llm.available() else 0.75):
+    if not res or top < 4.2 or cov < (0.34 if ai else 0.75):
         msg = console.personality().get("no_answer_message") or "The course material doesn't cover that. I'll flag it for your coach."
         return {"answer": msg, "covered": "no", "citations": [], "label": "not covered"}
     answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
-    if llm.available():
+    if ai:
         try:
-            out, _ = llm.chat(tools.persona() + "\nYou are the coaching assistant ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken "
+            persona = tools.persona()
+            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken "
                               "sentences (under 60 words), no lists, no markdown. Put the source ref in square brackets after each claim, e.g. [S2]. "
                               "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
-                              f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260, temperature=0.1)
-            j = json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "AI answer from the course (voice-length)"
+                              f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260, temperature=0.1), demo_ai)
+            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "AI answer from the course (voice-length)" + (" · DEMO on the owner's AI budget" if demo_ai else "")
         except Exception:
             answer = None
     if not answer:
-        picks = tools.extractive(q, ev, n=2)
+        # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
+        picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
         if not picks: return {"answer": "The course material doesn't cover that.", "covered": "no", "citations": [], "label": "not covered"}
         answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
+    if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
+        return {"answer": "The course material doesn't cover that. I'll flag it for your coach.", "covered": "no", "citations": [], "label": "not covered"}
     clean, used, _bad = tools.verify_citations(answer, ev)
     if lang != "en":
-        tr, ok = translate.translate_answer(lang, clean)
+        try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
+        except Exception: tr, ok = clean, False
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
     cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
