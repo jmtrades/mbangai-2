@@ -11,7 +11,7 @@ from . import validate as V
 router = APIRouter()
 R = auth.require
 auth.ACCESS.update({"voice_agent": {"owner", "coach", "setter", "closer", "student"}, "voice_clone": {"owner"}, "crm_ghl": {"owner", "setter", "closer"},
-                    "workspace": {"owner", "coach", "setter", "closer"}})
+                    "workspace": {"owner", "coach", "setter", "closer"}, "kb_import": {"owner"}})
 
 def init():
     for p in db.each():
@@ -208,11 +208,11 @@ def ws_get(rid: int, u=Depends(R("workspace"))): return _e(workspace.get_run, u,
 
 # ---------------------------------------------------------------- KB bulk import (owner; staged > owner approval > next build)
 @router.get("/api/owner/kb-import")
-def kbi_list(u=Depends(R("console"))):
+def kbi_list(u=Depends(R("kb_import"))):
     from . import settings
     return {"items": kb_bulk.recent(), "demo_urls": [f"https://{workspace.DEMO_HOST}{p}" for p in kb_bulk.DEMO_PAGES],
             "live": settings.get("live_web_read_enabled", False) is True, "max": kb_bulk.MAX_BATCH}
 @router.post("/api/owner/kb-import")
-def kbi_run(p: dict = Body(...), u=Depends(R("console"))):
+def kbi_run(p: dict = Body(...), u=Depends(R("kb_import"))):
     urls = p.get("urls") if isinstance(p.get("urls"), list) else [x for x in re.split(r"\s+", p.get("urls") or "") if x] if isinstance(p.get("urls"), str) else []
     return _e(kb_bulk.import_batch, u["username"], urls, p.get("docs") if isinstance(p.get("docs"), list) else [])
