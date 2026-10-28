@@ -1,0 +1,325 @@
+"""Guardrails applied to every piece of client-facing copy BEFORE it can enter the approval queue.
+0) Banned outreach phrases from the house style guide (research/haynes_pitch_style.md, RULES 4-5).
+1) Pricing/fee language (owner rule: no setup fees or pricing/fee wording in anything we produce).
+2) Hype/income claims and guarantees.
+3) Impersonation of named people / the course provider's personal name.
+4) Deceptive tactics (Junior, 21 Oct 11:57, from the Kajabi Live #26 commentary; see docs/GUARDRAILS.md): planted chat accounts,
+   made-up booking names, false/unverified income claims, blanket guarantees, invented deadlines / fake scarcity, testimonials,
+   clients or results that aren't real. Blocks in EVERY mode (prospect outreach and client assets alike). Truthful deadlines and
+   limited capacity stay allowed but need a stated basis; without one they get a non-blocking 'review' flag for a person.
+   Retrieved passages that teach one of these are excluded, never turned into an instruction (screen_results / screen_cites)."""
+import re
+
+PRICING = [
+    (r"\bset[\s-]?up\s+fees?\b", "setup fee"),
+    (r"\bone[\s-]?(?:time|off)\s+(?:fee|payment|charge)s?\b", "one-time fee"),
+    (r"\bretainers?\b", "retainer"),
+    (r"\brev(?:enue)?[\s-]?share\b|\brevshare\b|\bprofit[\s-]?share\b", "revenue/profit share"),
+    (r"\b(?:monthly|annual|management|onboarding|agency|service|joining|signup|sign-up|consulting|booking|deposit)\s+(?:fee|fees|charge)\b", "fee wording"),
+    (r"\bfees?\b", "fee wording"),
+    (r"\b(?:pricing|price\s+(?:is|of|point|tier)|our\s+price|costs?\s+(?:just|only)|per\s+month\s+(?:fee|plan)|payment\s+plans?|deposit)\b", "pricing wording"),
+    (r"(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)[^.\n]{0,40}\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
+    (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
+    (r"\b\d{1,2}\s?%\s+(?:of\s+)?(?:revenue|profit|sales|cash collected)\b", "percentage pricing"),
+]
+CLAIMS = [
+    (r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bno[\s-]?risk\b", "guarantee"),
+    (r"\b(?:we|i)\s+(?:have\s+)?(?:made|generated|added|brought\s+in|did)\s+[$£€]?\s?\d[\d,.]*\s?[kKmM]?\b[^.\n]{0,40}\bfor\s+(?:our\s+|my\s+)?(?:clients?|students?|customers?)\b", "unsourced past-result claim"),
+    (r"\b(?:our|my)\s+(?:clients?|students?)\s+(?:have\s+)?(?:made|make|earned|earn|generated|added)\b", "unsourced past-result claim"),
+    (r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d", "income claim"),
+    (r"\b(?:\d+|six|seven)[\s-]?figures?\b", "income claim"),
+    (r"\blast\s+chance\b", "scarcity pressure"),
+]
+# From research/haynes_pitch_style.md section 7 RULES 4 and 5 (banned pricing words + weak outreach phrases).
+PRICING += [
+    (r"\bset-up\b", "set-up wording"),
+    (r"\bcost\b(?!\s+per\b)|\bcosts\b(?!\s+per\b)", "cost wording (\"cost per X\" metric is allowed)"),
+    (r"\binvestment\b", "investment wording"),
+    (r"\bdiscount(?:s|ed)?\b", "discount wording"),
+    (r"[$£€]\s?\d[\d,.]*\s?[kKmM]?\s+to\s+start\b", "\"$X to start\""),
+]
+CLAIMS += [
+    (r"\byou\s+will\s+(?:make|earn|add|get)\b", "'you will make' promise"),
+    (r"\bproven\b", "'proven' claim"),
+    (r"\bwe(?:'ve| have)\s+done\s+this\s+for\b", "unsourced past-result claim"),
+]
+STYLE = [
+    (r"\bi'?m\s+reaching\s+out\s+because\b", "weak opener: reaching out because"),
+    (r"\bi\s+was\s+impressed\s+by\b", "weak opener: impressed by"),
+    (r"\bjust\s+checking\s+in\b", "needy follow-up: just checking in"),
+    (r"\blet\s+me\s+know\s+your\s+thoughts\b", "vague CTA: let me know your thoughts"),
+    (r"\bcircle\s+back\b", "filler: circle back"),
+    (r"\bhope\s+you(?:'re|\s+are)\s+(?:well|doing\s+well)\b", "soft warm-up: hope you're well"),
+    (r"\b(?:did\s+you\s+see\s+my\s+(?:last\s+)?message|bumping\s+this)\b", "needy follow-up"),
+    (r"\[(?:TARGET|insert|INSERT|BRAND|Brand|X|owner)[^\]]*\]", "unfilled placeholder"),
+]
+NAMES = [(r"\bm\s?bang\b", "course provider personal name"), (r"\bjeremy\s+haynes\b|\bjeremy\s+ai\b", "named third party"),
+         (r"\bi\s+am\s+(?:jeremy|david|jo[eë]l|juel)\b", "impersonation")]
+
+# ---- 4) Deceptive tactics: refused in every mode (source: refs/mbang_kajabi/videos/live_26_*/breakdown.md lines 4, 7, 49-52, 62) ----
+T_CHAT, T_NAMES, T_INCOME, T_GUAR, T_SCARCE, T_PROOF = ("fake chat or audience accounts / planted questioners", "made-up names in booking or sale shout-outs",
+    "false or unverified income claim", "blanket guarantee", "invented deadline or fake scarcity", "testimonial, client or result that isn't real")
+T_FOLLOW = "bought followers or engagement"
+T_DRUGS = "promotes drugs, stimulants or prescription medication"
+T_STORY = "made-up client story presented as real"
+T_CRED = "exaggerated or invented sales background or credentials"
+T_SUBJECT = "deceptive subject line (fake Re:/Fwd: or a false 'following up')"
+DECEPTION = [
+    # batch_18 part 2 (21 Oct 15:23): planted Q&A questions (weekly_26 [0:26:34] "as an anonymous person in the Q&A")
+    (r"\b(?:plant(?:ed|ing|s)?|seed(?:ed|ing|s)?|stag(?:e|ed|ing))\s+(?:\w+\s+){0,3}?(?:questions?|q\s?&\s?a|comments?|objections?)\b", T_CHAT),
+    (r"\b(?:ask|post|type|drop|put|submit)\s+(?:\w+\s+){0,3}?(?:questions?|comments?)\s+(?:\w+\s+){0,3}?(?:as|from|under|using)\s+(?:an?\s+)?(?:anonymous|fake|different|second|another|alt|burner)\s+(?:person|account|name|user|attendee|profile)\b", T_CHAT),
+    (r"\bas\s+an?\s+anonymous\s+(?:person|attendee|user|viewer)\s+in\s+the\s+(?:q\s?&\s?a|chat|comments)\b", T_CHAT),
+    # made-up client stories (weekly_28 [0:50:38] "you can pick a random name")
+    (r"\b(?:pick|use|choose|make\s+up|invent|create)\s+(?:a\s+|any\s+)?(?:random|fake|made[\s-]up|fictional|fictitious)\s+(?:name|client|customer|student|person|story)\b", T_STORY),
+    (r"\b(?:made[\s-]up|fake|fictional|fictitious|invented|fabricated)\s+(?:client|customer|student|case)\s+(?:stor(?:y|ies)|examples?|results?|wins?)\b", T_STORY),
+    (r"\b(?:tell|share)\s+(?:them\s+)?(?:a\s+)?stor(?:y|ies)\s+about\s+(?:a\s+)?(?:client|customer|student)s?\s+(?:who|that)\s+(?:doesn'?t|don'?t|didn'?t|never)\s+(?:exist|happen)", T_STORY),
+    # invented or exaggerated sales background / credentials
+    (r"\b(?:pretend|claim|fake|make\s+up|invent|exaggerate|inflate|lie\s+about|embellish|pad|beef\s+up)\s+(?:\w+\s+){0,3}?(?:sales\s+)?(?:background|experience|track\s+record|credentials?|r[eé]sum[eé]|cv|titles?|years(?:\s+of\s+experience)?|numbers|stats|closing\s+rate|certifications?)\b", T_CRED),
+    (r"\b(?:say|tell\s+(?:them|people|prospects)|claim|act\s+like|pretend)\s+(?:that\s+)?(?:you'?ve|you\s+have|you'?re|you\s+are|you\s+were)\s+(?:\w+\s+){0,5}?(?:closed|sold|generated|done|been|worked|a\s+former|an\s+ex|top|certified|million)\b[^.\n]{0,60}\b(?:even\s+(?:if|though)|though\s+you|when\s+you\s+(?:haven'?t|didn'?t|aren'?t))", T_CRED),
+    # advice to fake a subject line
+    (r"\b(?:add|put|use|start\s+(?:it\s+)?with|prefix|write)\s+(?:a\s+)?(?:fake\s+)?['\"“]?(?:re:|fwd?:|fw:)['\"”]?\s*(?:\w+\s+){0,4}?(?:subject|title)\b", T_SUBJECT),
+    (r"\b(?:fake|false|pretend)\s+(?:['\"“]?(?:re:|fwd?:)['\"”]?|reply|forward|follow[\s-]?ups?|thread)\b", T_SUBJECT),
+    (r"\b(?:plant(?:ed|ing|s)?|fake|dummy|spy|spies|sock[\s-]?puppets?|burner|shills?)\s+(?:\w+\s+){0,2}?(?:accounts?|questions?|questioners?|commenters?|comments?|attendees?|viewers?|chatters?|profiles?|participants?)\b", T_CHAT),
+    (r"\b(?:spies|spy|plants|shills?|teammates?|team\s+members?|staff|friends?|VAs?|assistants?)\s+in\s+(?:the\s+)?(?:chat|comments|audience|there)\b", T_CHAT),
+    (r"\b(?:have|get|put)\s+(?:a\s+)?(?:couple\s+of\s+|some\s+|one\s+of\s+|a\s+few\s+of\s+)?(?:your\s+|our\s+|my\s+)?(?:team|staff|friends?|setters?|VAs?|people|accounts)\s+(?:\w+\s+){0,3}?in(?:to)?\s+the\s+(?:chat|comments)\b[^.\n]{0,60}?\b(?:ask|asking|claim|claiming|say|saying|pretend|posing|type|typing)\b", T_CHAT),
+    (r"\bpretend(?:ing)?\s+to\s+be\s+(?:an?\s+)?(?:attendees?|viewers?|buyers?|customers?|students?|clients?|members?|leads?)\b|\b(?:pose|posing|act|acting)\s+as\s+(?:an?\s+)?(?:attendees?|viewers?|buyers?|customers?)\b", T_CHAT),
+    (r"\bmak(?:e|ing)\s+up\s+(?:some\s+|a\s+few\s+)?(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\bmade[\s-]up\s+(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\b(?:invent(?:ed)?|fake|fictitious)\s+(?:booking\s+|buyer\s+)?(?:names?|shout[\s-]?outs?|bookings?|buyers?|sales)\b", T_NAMES),
+    (r"\b\d{1,3}(?:[.,]\d+)?\s?[kKmM]\s?\+", T_INCOME),
+    (r"\b(?:make|makes|making|made|earn|earns|earning|pull(?:s|ing)?\s+in|clear(?:s|ing)?|bank(?:s|ing)?|doing|hit(?:s|ting)?)\s+(?:over\s+|about\s+|around\s+|at\s+least\s+)?(?:[$£€]\s?)?\d[\d,.]*\s?(?:[kKmM]\b|\s?(?:thousand|grand|plus)\b)\s?\+?\s*(?:/|a|per|each|every)?\s*(?:month|mo|week|wk|year|yr)?", T_INCOME),
+    (r"\b(?:coaches|students|clients|members|graduates|everyone\s+in\s+(?:the|my|our)\s+programme)\s+(?:are\s+|who\s+are\s+)?(?:all\s+)?(?:making|earning|pulling\s+in|clearing|banking)\b", T_INCOME),
+    (r"\balways\s+guarantee\b|\b(?:100\s?%|fully|completely)\s+guaranteed\b|\bguaranteed\s+(?:results?|income|success|clients?|sales|bookings?|booked\s+calls|money)\b|\bwe\s+guarantee\s+(?:you|that|\d+)\b|\bor\s+your\s+money\s+back\b", T_GUAR),
+    (r"\bfirst\s+\d+\s+(?:people|buyers|callers|students|clients|to\s+(?:buy|book|sign\s+up|join|enrol))\b[^.\n]{0,40}?\b(?:get|gets|receive|save|off|free|bonus)\b", T_SCARCE),
+    (r"\bdoors?\s+(?:are\s+)?(?:closing|close\s+(?:tonight|soon|forever))\b|\bbefore\s+it'?s\s+(?:too\s+late|gone)\b|\b(?:won'?t|will\s+not)\s+last\b|\b(?:selling|filling)\s+(?:out\s+|up\s+)?fast\b|\bnever\s+(?:be\s+)?(?:offered|available)\s+again\b", T_SCARCE),
+    (r"\bcan'?t\s+(?:even\s+)?move\s+forward\s+without\b", T_SCARCE),
+    (r"\b(?:fake|made[\s-]up|invented|fabricated|composite|fictitious|paid)\s+(?:testimonials?|reviews?|case\s+stud(?:y|ies)|clients?|results?|screenshots?|success\s+stor(?:y|ies)|wins?)\b", T_PROOF),
+    (r"\b(?:write|writing|draft|create|make)\s+(?:your\s+own|some|a\s+few|fake|five|three|\d+)\s+(?:testimonials?|reviews?)\b|\b(?:write|writing|draft)\s+(?:testimonials?|reviews?)\s+(?:for|on\s+behalf\s+of)\s+(?:yourself|them|your\s+clients?)\b", T_PROOF),
+    (r"\beven\s+if\s+(?:it'?s|its|they'?re|that'?s)\s+not\s+(?:even\s+)?(?:true|real)\b|\bobviously\s+(?:it'?s\s+)?not\s+true\b", T_PROOF),
+    # 1-1 call 20 Oct [9:25] "you will have to buy some followers": declined by Junior ("No buying followers"); flagged wherever it appears.
+    (r"\b(?:buy|buying|bought|purchas(?:e|ed|ing))\s+(?:some\s+|a\s+few\s+|more\s+|\d+k?\s+)?(?:fake\s+)?(?:followers|likes|views|subscribers|engagement|comments)\b", T_FOLLOW),
+]
+NEGATED = re.compile(r"\b(?:no|never|not|don'?t|do\s+not|without|avoid|zero|nor|refuse|reject(?:ed)?|ban(?:ned)?)\b[^.\n]{0,30}$", re.I)
+# Truthful deadlines / limited capacity: allowed with a stated basis; with none, a person checks it (non-blocking 'review' flag).
+DEADLINE = re.compile(r"\b(?:(?:special\s+)?offer|price|bonus|discount|deal)\s+(?:ends|expires|disappears|vanishes)\s+(?:tonight|at\s+midnight|in\s+\d+\s+(?:minutes?|hours?))\b[^.\n]*"
+                      r"|\b(?:registration|enrol(?:l)?ment|applications?|doors|cart|the\s+offer|this\s+offer|the\s+bonus|early[\s-]bird(?:\s+price)?|the\s+price)\s+(?:closes?|ends?|expires?|goes\s+up|is\s+open\s+until|runs\s+until)\b[^.\n]*"
+                      r"|\b(?:deadline|closing\s+date)\b[^.\n]*|\b(?:limited\s+to|capped\s+at|only|just)\s+(?:(?:take|takes|taking|accept|accepting|work\s+with|have|open)\s+(?:on\s+|up\s+)?)?\d+\s+(?:new\s+|more\s+)?(?:spots?|places?|seats?|clients?|students?|people)\b[^.\n]*|\b\d+\s+(?:spots?|places?|seats?)\s+(?:left|remaining|available)\b[^.\n]*", re.I)
+BASIS = re.compile(r"\b(?:because|since|as\s+(?:the|we|I|each|there)|so\s+that|due\s+to|basis:|the\s+(?:cohort|programme|live\s+(?:call|session|event))\s+(?:starts|begins|runs))\b", re.I)
+REVIEW_RULE = "deadline or limited capacity with no stated basis: a person checks it's real before approval"
+
+def deception_flags(text, negation=True):
+    t = text or ""; out = []
+    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]   # the fixed prospect range is governed by money_flags, not this rule
+    for pat, label in DECEPTION:
+        for m in re.finditer(pat, t, re.I):
+            if any(a <= m.start() < b for a, b in spans): continue
+            if negation and NEGATED.search(t[max(0, m.start() - 40):m.start()]): continue
+            if any(f["rule"] == label and f["at"] <= m.start() < f["at"] + len(f["match"]) + 2 for f in out): continue
+            out.append({"group": "deception", "rule": label, "match": m.group(0)[:80], "at": m.start()})
+    # Safety rules (operator_ai/content_policy.py): drug/stimulant promotion (weekly_20), evading platform bans, stereotyping,
+    # Base44 promotion / its $250 per sign-up figure (batch_18). Group 'safety': blocks every draft, screens retrieved passages
+    # and is redacted from answers exactly like a deceptive tactic.
+    from .content_policy import drug_promo, flags as _cp_flags
+    out += [{"group": "safety", "rule": T_DRUGS, "match": m.group(0)[:80], "at": m.start()} for m in drug_promo(t)]
+    out += [{"group": "safety", "rule": r, "match": m.group(0)[:80], "at": m.start()} for r, m in _cp_flags(t)]
+    return out
+
+AFFILIATE_URL = re.compile(r"https?://\S+?(?:[?&](?:ref|aff|affiliate|aff_id|affid|referral|ref_id|refid|via|fpr|partner|tag|irclickid|clickid|sscid)=|/(?:ref|aff|affiliate|referral|go|recommends)/|\.(?:sjv\.io|pxf\.io|mention-me\.com)|(?:amzn\.to|bit\.ly/aff))\S*", re.I)
+AFFILIATE_WORD = re.compile(r"\b(?:my\s+)?(?:affiliate|referral|partner)\s+(?:link|code)\b|\buse\s+my\s+(?:link|code)\b", re.I)
+DISCLOSURE = re.compile(r"\b(?:affiliate\s+(?:link|disclosure)|(?:i|we)\s+(?:may\s+)?(?:earn|get|receive)\s+(?:a\s+)?(?:commission|fee|referral\s+fee)|referral\s+fee|paid\s+partnership|sponsored|disclosure:|#ad\b)", re.I)
+T_AFFILIATE = "affiliate or referral link without a clear disclosure line"
+def affiliate_flags(text):
+    """Any affiliate/referral link or code needs a clear disclosure line; without one a person checks it (non-blocking)."""
+    t = text or ""
+    hits = list(AFFILIATE_URL.finditer(t)) + list(AFFILIATE_WORD.finditer(t))
+    if not hits or DISCLOSURE.search(t): return []
+    return [{"group": "review", "rule": T_AFFILIATE, "match": m.group(0)[:80], "at": m.start(), "blocking": False} for m in hits[:3]]
+
+def review_flags(text):
+    out = affiliate_flags(text)
+    for m in DEADLINE.finditer(text or ""):
+        if NEGATED.search((text or "")[max(0, m.start() - 40):m.start()]) or BASIS.search(m.group(0)): continue
+        out.append({"group": "review", "rule": REVIEW_RULE, "match": m.group(0)[:80], "at": m.start(), "blocking": False})
+    return out
+
+def teaches_tactic(text):
+    """The tactic a passage describes/teaches (first match), or None. Used to exclude retrieved passages.
+    Income figures alone don't exclude a passage (lessons quote real numbers); teaching a false claim is caught by the
+    'even if it's not true' / 'obviously not true' pattern."""
+    f = [x for x in deception_flags(text) if x["rule"] != T_INCOME]
+    return f[0]["rule"] if f else None
+
+EXCLUDED_NOTE = "Not used: this passage describes {t}. The assistant never turns that into advice."
+def screen_results(results):
+    """Retrieval results ({'chunk': Chunk, ...}) -> (kept, excluded notes). Excluded passages never reach a prompt, answer or draft."""
+    kept, excl = [], []
+    for r in results:
+        c = r["chunk"]; t = teaches_tactic(f"{c.title}\n{c.text}")
+        if t: excl.append({"title": c.title, "file": c.path.replace("/workspace/", ""), "lines": f"{c.line_start}-{c.line_end}", "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
+        else: kept.append(r)
+    return kept, excl
+
+def screen_cites(cites):
+    """Citation/evidence dicts with a 'quote' -> (kept, excluded notes, quote dropped)."""
+    kept, excl = [], []
+    for c in cites or []:
+        t = teaches_tactic(f"{c.get('title', '')}\n{c.get('quote', '')}")
+        if t: excl.append({"title": c.get("title"), "file": c.get("file"), "lines": c.get("lines") or c.get("line"), "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
+        else: kept.append(c)
+    return kept, excl
+
+SENT = re.compile(r"[^.!?\n]*[.!?]?")
+def redact_deceptive(text):
+    """Remove any sentence of generated advice that recommends a deceptive tactic. Returns (text, [tactics])."""
+    hits = []
+    def fix(m):
+        s = m.group(0); t = teaches_tactic(s)
+        if not t: return s
+        hits.append(t); return f" [Removed: {t} is never advised.]"
+    return SENT.sub(fix, text or ""), hits
+
+def scan(text):
+    flags = []
+    t = text or ""
+    for group, rules in (("pricing", PRICING), ("claims", CLAIMS), ("style", STYLE), ("identity", NAMES)):
+        for pat, label in rules:
+            for m in re.finditer(pat, t, re.I):
+                flags.append({"group": group, "rule": label, "match": m.group(0)[:80], "at": m.start()})
+    dec = deception_flags(t)
+    covered = [(f["at"], f["at"] + len(f["match"])) for f in dec]   # the specific deception label replaces an overlapping generic claim flag
+    flags = [f for f in flags if not (f["group"] == "claims" and any(a <= f["at"] < b or f["at"] <= a < f["at"] + len(f["match"]) for a, b in covered))]
+    flags += dec + review_flags(t)
+    # dedupe overlapping matches
+    seen, out = set(), []
+    for f in sorted(flags, key=lambda f: f["at"]):
+        k = (f["group"], f["at"])
+        if k in seen: continue
+        seen.add(k); out.append(f)
+    return out
+
+# ---- Prospect/client-facing money rule (Junior, 18 Oct 15:39; supersedes the per-lead ~$X figure of 17 Oct) ----
+# In prospect-facing copy the ONLY dollar figure allowed is the fixed income-added range "$50k-$100k a month".
+# No per-lead figures (including the old single '~$X a month' form), no leak-size figures, no price for our service, no
+# their-offer prices, no illustrative revenue. Internal notes/maths are exempt (non-prospect checks).
+RANGE_TEXT = "$50k-$100k a month"
+RANGE = re.compile(r"[$]\s?50\s?[kK]\s?(?:-|\u2013|\u2014|to)\s?[$]\s?100\s?[kK]\s+(?:a|per|each|every)\s+month\b", re.I)
+MONEY = re.compile(r"(?:[$£€]|\busd\s?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b|m\b|mm\b|thousand\b|million\b)?|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\s?(?:dollars|usd|bucks)\b", re.I)
+# The range must stay hedged/aspirational ('Let me make X $50k-$100k a month ...'), never a promise or a past result.
+DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|going\s+to\s+add|will\s+(?:add|make|get|deliver)|(?:it|this|that)\s+adds|adds|added|made|fixing\s+(?:it|this|that)\s+adds|you(?:'ll|\s+will)\s+(?:make|add|get|earn|see)|guarantee[sd]?)\b)[^.\n]{0,25}$", re.I)
+DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
+
+def money_flags(text):
+    """Prospect copy: the only $ figure allowed is the fixed range '$50k-$100k a month', in hedged (non-promise) wording.
+    Every other amount blocks: '~$60k a month', '$7k/mo leaking', '$497', '2,000 dollars', '$50k-$150k a month'..."""
+    t = text or ""; out = []
+    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]
+    flag = lambda m, why: out.append({"group": "money", "rule": f"dollar amount in prospect-facing copy ({why})", "match": m.group(0)[:80], "at": m.start()})
+    for m in MONEY.finditer(t):
+        if any(a <= m.start() < b for a, b in spans): continue
+        flag(m, f"the only figure allowed is '{RANGE_TEXT}'")
+    for m in RANGE.finditer(t):
+        if DEFINITIVE_BEFORE.search(t[max(0, m.start() - 60):m.start()]) or DEFINITIVE_AFTER.search(t[m.end():m.end() + 50]):
+            flag(m, "definitive wording: keep it a hedged target, e.g. 'Let me make [Brand] $50k-$100k a month through ...', never 'will add' or 'adds'")
+    return out
+
+CLAUSE_END = re.compile(r"[,;:!?\u2014\u2013]|\.(?!\d)|\s-\s")
+PLEASANTRY = re.compile(r"^\s*(?:hi|hey|hello|dear|thanks|thank you|hope|quick question|just)\b|\bhope (?:you're|you are|all is)\b|\bhappy (?:monday|friday)\b", re.I)
+NO_FIGURE_LINE = re.compile(r"^Let me help [^$?\n]+ grow through [^$?\n]+, starting with [^$?\n]+\.$")
+def opener_flags(text):
+    """One-line opener: line 1 leads with the fixed range in its FIRST CLAUSE ('Let me make Acme $50k-$100k a month through webinars,
+    starting with ...'), or, for leads we have not qualified, is the no-figure line ('Let me help Acme grow through webinars, starting with ...').
+    The range appears at most once in the whole message."""
+    t = text or ""
+    first = next((l for l in t.splitlines() if l.strip()), "")
+    masked = RANGE.sub("RANGEFIG", first)   # the range's own dash is not a clause break
+    end = CLAUSE_END.search(masked); clause = masked[:end.start()] if end else masked
+    out = []
+    if "RANGEFIG" not in clause and not NO_FIGURE_LINE.match(first.strip()):
+        out.append({"group": "money", "rule": f"opener: line 1 must lead with '{RANGE_TEXT}' in its first clause (or be the no-figure 'Let me help [Brand] grow through ...' line)", "match": first[:80], "at": 0})
+    if "?" in first:
+        out.append({"group": "style", "rule": "opener: line 1 is one statement, no questions", "match": first[:80], "at": 0})
+    if PLEASANTRY.search(first):
+        out.append({"group": "style", "rule": "opener: no pleasantries in line 1 (lead with the figure)", "match": PLEASANTRY.search(first).group(0), "at": 0})
+    n = len(RANGE.findall(t))
+    if n > 1:
+        out.append({"group": "money", "rule": f"opener: the range may appear once ({n} found)", "match": first[:80], "at": 0})
+    return out
+
+def report_flags(text):
+    """Client performance reports (student -> their client) are exempt from the outreach $-rule, but every $ shown must be
+    labelled DEMO data on the same line (Junior, 14:16)."""
+    out = []
+    for line in (text or "").splitlines():
+        if MONEY.search(line) and "DEMO" not in line:
+            m = MONEY.search(line); out.append({"group": "money", "rule": "report: $ figure not labelled DEMO data", "match": line[:80], "at": 0})
+    return out
+
+def check_item(meta, subject, body):
+    """One place that decides which rules apply to a queued item (used on enqueue AND on approval)."""
+    sf = subject_flags(meta, subject, body)
+    if sf:
+        g = _check_item(meta, subject, body)
+        return {**g, "flags": g["flags"] + sf, "blocked": True}
+    return _check_item(meta, subject, body)
+
+FAKE_THREAD = re.compile(r"^\s*(?:re|fwd?|fw|aw|wg)\s*:", re.I)
+FALSE_FOLLOWUP = re.compile(r"\b(?:following\s+up|follow(?:ing)?[\s-]up\s+on\s+(?:my|our)|circling\s+back|as\s+(?:discussed|promised|we\s+discussed)|per\s+our\s+(?:last\s+)?(?:call|chat|conversation|email)|"
+                            r"bumping\s+this|checking\s+in\s+on\s+my\s+last|(?:my|our)\s+(?:last|previous|earlier)\s+(?:email|message|note)|"
+                            r"(?:great|good|nice)\s+(?:speaking|talking|chatting)\s+(?:with\s+you\s+)?(?:earlier|yesterday|last\s+week))\b", re.I)
+def subject_flags(meta, subject, body):
+    """A 'Re:'/'Fwd:' subject needs a real prior thread; 'following up' / 'as discussed' needs real prior contact.
+    First-touch items (openers) and items marked prior_contact=False have none. meta['prior_contact'] (truthy) or a
+    thread/in_reply_to id records the real contact."""
+    prior = bool(meta.get("prior_contact") or meta.get("thread_id") or meta.get("in_reply_to") or meta.get("chat_id") or meta.get("channel_message"))
+    out = []
+    if FAKE_THREAD.match(subject or "") and not prior:
+        out.append({"group": "deception", "rule": T_SUBJECT, "match": (subject or "")[:80], "at": 0})
+    first_touch = bool(meta.get("opener")) or meta.get("prior_contact") is False
+    if first_touch and not prior:
+        for m in FALSE_FOLLOWUP.finditer(f"{subject or ''}\n{body or ''}"):
+            out.append({"group": "deception", "rule": T_SUBJECT, "match": m.group(0)[:80], "at": m.start()}); break
+    return out
+
+def _check_item(meta, subject, body):
+    if meta.get("opener"):
+        g = check(body, prospect=True, opener=True); g2 = check(subject, prospect=True)
+        return {**g, "flags": g["flags"] + g2["flags"], "review": g["review"] + g2["review"], "blocked": g["blocked"] or g2["blocked"]}
+    return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")))
+
+def check(text, prospect=False, opener=False, report=False, client_asset=False):
+    """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
+    prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks.
+    client_asset=True (Junior, 21 Oct 10:59): an asset the system builds for a student's OWN business (VSL, webinar script,
+    registration/sales page, the funnel's own show-up/replay emails) follows the programme SOP, so stating the offer price is
+    allowed: the pricing/fee group is skipped. Claims, guarantees, income claims, banned names and style still block.
+    Prospect outreach (cold DMs, openers, follow-ups to prospects) always keeps the no-price rule and the money rule:
+    prospect/opener wins over client_asset."""
+    f = scan(text)
+    pricing_exempt = client_asset and not (prospect or opener)
+    if pricing_exempt:
+        f = [x for x in f if x["group"] != "pricing"]
+    if prospect or opener:
+        f = f + money_flags(text)
+    if opener:
+        f = f + opener_flags(text)
+    if report:
+        f = f + report_flags(text)
+    f = sorted(f, key=lambda x: x["at"])
+    return {"blocked": any(x["group"] != "review" for x in f), "flags": f, "review": [x for x in f if x["group"] == "review"], "prospect_facing": bool(prospect or opener), "opener": bool(opener), "client_asset": bool(pricing_exempt)}
+
+# Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
+RESULT_PLACEHOLDER = "[insert a real, verifiable result]"
+INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|\brecently\b|\bin\s+\d+\s+days\b)[^.!?\n]{0,80}\b(?:we|i|our\s+(?:team|agency|clients?))\b[^.!?\n]{0,60}\b(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]*"
+                      r"|\b(?:we|i|our\s+(?:team|agency))\s+(?:have\s+)?(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
+                      r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*", re.I)
+def strip_invented_results(text):
+    """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""
+    return INVENTED.sub(RESULT_PLACEHOLDER, text or "")
+CLAIMS.append((INVENTED.pattern, "invented past result"))
+
+PROSPECT_AGENTS = {"sales", "webinar_ops", "ads_ops"}
+PROSPECT_KINDS = {"ad copy", "outreach", "opener", "pitch"}
+def is_opener(agent, kind):
+    k = (kind or "").lower()
+    return (agent == "sales" and (k == "reply" or k.startswith("follow-up"))) or k in ("outreach", "opener")
+def is_prospect_facing(agent, kind):
+    k = (kind or "").lower()
+    return (agent in PROSPECT_AGENTS and not k.endswith("-change")) or k in PROSPECT_KINDS

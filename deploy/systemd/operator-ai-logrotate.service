@@ -1,0 +1,9 @@
+[Unit]
+Description=Operator AI log rotation (size-based, keeps 5 gzipped)
+
+[Service]
+Type=oneshot
+User=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+ExecStart=/srv/operator-ai/app/scripts/rotate_logs.sh

@@ -1,0 +1,515 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{BRAND}}</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236b95ff%27/%3E%3Cpath d=%27M9 22V10h5a5 5 0 010 10h-2%27 stroke=%27white%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
+<style>/* ===== Operator AI design system =====
+   Tokens: type scale, spacing (4px base), radii, colour roles, elevation. Every component below uses tokens only. */
+:root{
+  --fs-xs:12px;--fs-sm:13px;--fs-base:14.5px;--fs-md:16px;--fs-lg:20px;--fs-xl:26px;--fs-2xl:32px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-pill:999px;
+  --bg:#0b0d12;--p:#12151c;--p2:#191d26;--p3:#212633;--b:#272c38;--b2:#343b4a;
+  --t:#eef1f6;--m:#a9b3c4;--m2:#7d8799;
+  --a:#7c9cff;--a2:#5b7cf0;--a-soft:#1c2440;
+  --g:#5fd3a0;--g-soft:#12291f;--y:#e8c472;--y-soft:#2a2312;--r:#ef8a8a;--r-soft:#2b1616;
+  --rh:#e09a9a;--rm:#dfc07a;--rl:#86cfa9;
+  --sh-1:0 1px 0 #ffffff08 inset,0 1px 2px #0006;--sh-2:0 8px 30px #0008;
+  --focus:0 0 0 3px #7c9cff55;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:var(--fs-base)/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3,h4{letter-spacing:-.01em}
+a{color:var(--a)}
+:focus-visible{outline:none;box-shadow:var(--focus)}
+/* ads go-live stepper (practice account) */
+.practice{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid #4a3c14;background:var(--y-soft);color:var(--y);border-radius:var(--r-md);font-size:var(--fs-sm);margin-bottom:var(--s3)}
+.practice b{color:#f3d68e}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2);margin:var(--s3) 0}
+.step{background:var(--p2);border:1px solid var(--b);border-radius:var(--r-md);padding:var(--s3);min-width:0}
+.step .n{font-size:var(--fs-xs);color:var(--m2);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.step .t{font-weight:600;margin:2px 0 4px}
+.step .d{font-size:var(--fs-xs);color:var(--m)}
+.step.done{border-color:#24543f;background:var(--g-soft)}.step.done .n{color:var(--g)}
+.step.wait{border-color:#4a3c14;background:var(--y-soft)}.step.wait .n{color:var(--y)}
+.step.live{border-color:#2c3a66;background:var(--a-soft)}.step.live .n{color:var(--a)}
+@media (max-width:760px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prov{color:var(--y);font-weight:600;font-size:var(--fs-sm)}
+.provnote{margin:6px 0 2px;padding:6px 8px;border:1px solid #4a3c14;background:var(--y-soft);color:var(--y);border-radius:var(--r-sm);font-size:var(--fs-xs);line-height:1.35}
+/* header + nav */
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);border-bottom:1px solid var(--b);background:#12151cf2;backdrop-filter:blur(8px)}
+.mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--a),#9b7cff 60%,var(--g));box-shadow:var(--sh-1);flex:0 0 auto}
+header h1{font-size:var(--fs-md);font-weight:650;margin:0;white-space:nowrap}
+.pill{font-size:var(--fs-xs);padding:3px 10px;border-radius:var(--r-pill);background:var(--p2);color:var(--m);border:1px solid var(--b);white-space:nowrap}.pills .pill{white-space:normal}
+.demo{background:var(--y-soft);color:var(--y);border-color:#4a3c14;font-weight:600}
+nav{display:flex;gap:2px;padding:var(--s2) var(--s5);border-bottom:1px solid var(--b);background:var(--p);overflow-x:auto;scrollbar-width:thin}
+nav button{background:none;border:0;color:var(--m);padding:7px 10px;border-radius:var(--r-sm);cursor:pointer;font:500 var(--fs-sm)/1.4 inherit;white-space:nowrap;transition:background .15s,color .15s}
+nav button:hover{color:var(--t);background:var(--p2)}
+nav button.on{background:var(--a-soft);color:#dfe6ff;box-shadow:inset 0 0 0 1px #2c3a66}
+#ph{max-width:1320px;margin:auto;padding:var(--s5) var(--s5) 0}
+#ph h2{font-size:var(--fs-xl);font-weight:650;margin:0}
+#ph p{margin:var(--s1) 0 0;color:var(--m);font-size:var(--fs-sm)}
+main{padding:var(--s4) var(--s5) var(--s6);max-width:1320px;margin:auto}
+/* layout */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s4)}
+.grid.wide-l{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.row{display:flex;gap:var(--s2);align-items:center}
+.row>*{flex:1}
+.card{background:var(--p);border:1px solid var(--b);border-radius:var(--r-lg);padding:var(--s4) var(--s5) var(--s5);box-shadow:var(--sh-1);min-width:0}
+.card+.card{margin-top:var(--s4)}
+.grid>.card+.card{margin-top:0}
+.card h3{margin:0 0 var(--s3);font-size:var(--fs-md);font-weight:600;display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap}
+.card h3 .muted{font-size:var(--fs-xs);font-weight:400}
+/* forms */
+label{font-size:var(--fs-xs);color:var(--m);font-weight:500;display:block;margin:var(--s2) 0 var(--s1)}
+textarea,input,select{width:100%;background:var(--p2);color:var(--t);border:1px solid var(--b2);border-radius:var(--r-md);padding:9px 11px;font:inherit;transition:border-color .15s,box-shadow .15s}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--a2);box-shadow:var(--focus)}
+textarea{min-height:120px;resize:vertical}
+button.go{background:var(--a2);color:#fff;border:0;padding:9px 16px;border-radius:var(--r-md);cursor:pointer;font-weight:600;font-size:var(--fs-sm);box-shadow:0 1px 0 #fff2 inset,0 4px 14px #5b7cf033;transition:filter .15s,transform .05s}
+button.go:hover{filter:brightness(1.08)}
+button.go:active{transform:translateY(1px)}
+button.go.alt{background:#2d6a53;box-shadow:0 1px 0 #fff2 inset}
+button.sm{background:var(--p2);color:var(--t);border:1px solid var(--b2);padding:5px 11px;border-radius:var(--r-sm);cursor:pointer;font-size:var(--fs-xs);font-weight:500;transition:background .15s,border-color .15s}
+button.sm:hover{background:var(--p3);border-color:#46506a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.btns button{margin:0}
+/* KPIs + metric cards + charts */
+.lanes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:var(--s3);margin:var(--s3) 0}
+.lane{background:var(--p);border:1px solid var(--b);border-radius:var(--r-lg);padding:var(--s4);box-shadow:var(--sh-1);display:flex;flex-direction:column;gap:8px}
+.lane h3{margin:0;font-size:15px}.lane .who{color:var(--m);font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.06em}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin:2px 0 8px}.stats div{flex:1 1 0;min-width:72px}.stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stats span{color:var(--m);font-size:var(--fs-xs)}
+.lane .ctl{border-top:1px solid var(--b);padding-top:8px;font-size:13px;color:var(--m);margin-top:auto}.lane .ctl b{color:var(--g);font-weight:600}
+.hohero{display:flex;gap:var(--s4);align-items:flex-start;flex-wrap:wrap}.hohero h3{font-size:20px;margin:0 0 4px}.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pill.g{color:var(--g);border-color:#1f4a37}
+.steps3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--s3)}.steps3 div{border-left:2px solid var(--a);padding:2px 0 2px 12px;font-size:13px}.steps3 b{display:block;font-size:14px;margin-bottom:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:var(--s3);margin-bottom:var(--s4)}
+.kpi{background:var(--p);border:1px solid var(--b);border-radius:var(--r-lg);padding:var(--s3) var(--s4);box-shadow:var(--sh-1)}
+.kpi b{font-size:var(--fs-lg);font-weight:650;display:block;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi span{color:var(--m);font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--s3)}
+.mcard{background:var(--p2);border:1px solid var(--b);border-radius:var(--r-md);padding:var(--s3) var(--s4)}
+.mcard b{font-size:var(--fs-xl);font-weight:650;font-variant-numeric:tabular-nums}
+.mcard .t{color:var(--m);font-size:var(--fs-xs)}
+.mcard svg{display:block;margin-top:var(--s2)}
+.pass{color:var(--g)}.fail{color:var(--r)}
+.bar,.prog{height:8px;background:var(--p3);border-radius:var(--r-pill);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a2),var(--a));border-radius:inherit}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#3fb985,var(--g));transition:width .4s;border-radius:inherit}
+.stepbar{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) 0 var(--s3);font-size:var(--fs-xs);color:var(--m)}
+.stepbar .prog{flex:1}
+.score{font-size:var(--fs-2xl);font-weight:700;letter-spacing:-.02em}
+/* tables */
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+td,th{padding:9px 10px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top;font-size:var(--fs-sm)}
+th{color:var(--m2);font-weight:600;font-size:var(--fs-xs);text-transform:uppercase;letter-spacing:.04em;background:var(--p);position:sticky;top:0}
+tbody tr:hover td{background:#ffffff05}
+tr:last-child td{border-bottom:0}
+table.nowrap td,table.nowrap th{white-space:nowrap}
+td.ell{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.wrap{white-space:normal;overflow-wrap:anywhere;max-width:440px}
+table.fc td{padding:6px 10px}
+/* status colours */
+.warn{color:var(--y)}.bad{color:var(--r)}.ok{color:var(--g)}.muted{color:var(--m)}
+.risk-high{color:var(--rh)}.risk-medium{color:var(--rm)}.risk-low{color:var(--rl)}
+.tag{display:inline-block;font-size:11px;font-weight:500;padding:1px 8px;border-radius:var(--r-pill);border:1px solid var(--b2);color:var(--m);white-space:nowrap}
+.tag.live,.tag.okt{color:var(--g);border-color:#2a5442;background:var(--g-soft)}
+.tag.badt{color:var(--r);border-color:#5a2e2e;background:var(--r-soft)}
+.ext{background:#16261b;color:#9fe0a5;border-color:#2c4a31}
+#ai.connected{color:var(--g);border-color:#2a5442;background:var(--g-soft)}
+#ai.checking{color:var(--m)}
+.try{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:12px}.chipq{border-radius:999px!important;font-weight:400}
+.bar3{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;margin-top:4px}.bar3 i{display:block;min-width:2px}
+.plan{list-style:none;padding-left:0}.plan li{display:flex;gap:8px;padding:3px 0}.pi{width:14px;flex:0 0 14px;text-align:center}.tech{margin-top:10px}.tech summary{cursor:pointer;color:var(--m);font-size:12px}
+.held{color:var(--y);font-size:13px;margin:6px 0}
+.rp{border:1px solid #1d3a5c;background:#0f2236;color:#cfe3ff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+#ai{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+#ai.degraded,#ai.out_of_credits{color:var(--y);border-color:#4a3c14;background:var(--y-soft)}
+#ai.disabled{color:var(--m2)}
+/* agent traces + citations */
+.trace{font-size:var(--fs-sm)}
+.plan{padding-left:20px}.plan li{margin:3px 0}
+.st-done{color:var(--g)}.st-doing{color:var(--y)}.st-fallback,.st-skipped{color:var(--m)}.st-replayed{color:#9cc3ff}.st-error{color:var(--r)}
+.step{border-left:2px solid var(--b2);padding:4px 12px;margin:8px 0}
+.step code{color:var(--a)}
+.step pre{white-space:pre-wrap;color:var(--m);margin:4px 0;max-height:150px;overflow:auto;font-size:var(--fs-xs);background:var(--p2);padding:var(--s2);border-radius:var(--r-sm)}
+.ans{white-space:normal;line-height:1.65}.ans ul{padding-left:20px}
+.cite{display:inline-block;background:var(--a-soft);color:#b5c7ff;border:1px solid #2c3a66;border-radius:var(--r-sm);padding:0 6px;font-size:11px;font-weight:600;cursor:pointer;margin:0 2px 0 4px;line-height:1.6;vertical-align:1px}
+.cite:hover{background:#25305a}
+.cite.ext{background:#16261b;color:#9fe0a5;border-color:#2c4a31}
+.src{background:var(--p2);border:1px solid var(--b);border-radius:var(--r-md);padding:var(--s2) var(--s3);margin:var(--s2) 0;font-size:var(--fs-sm)}
+.src .f{color:var(--a);cursor:pointer}
+.src .q{color:var(--m);max-height:72px;overflow:hidden}
+.hl{background:#24361a;border-radius:4px}
+.qi{border:1px solid var(--b);border-radius:var(--r-md);padding:var(--s3) var(--s4);margin:var(--s2) 0;background:var(--p)}
+.qi pre{white-space:pre-wrap;font:inherit;margin:var(--s2) 0;line-height:1.6}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3);margin-top:var(--s3)}
+.help{color:var(--m);font-size:var(--fs-xs);margin-top:2px}
+/* states: loading / empty / error / fallback / network */
+.skel{height:14px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--p2),var(--p3),var(--p2));background-size:200% 100%;animation:sk 1.2s infinite;margin:10px 0}
+.skel:nth-child(3n){width:72%}.skel:nth-child(3n+2){width:88%}
+@keyframes sk{to{background-position:-200% 0}}
+.empty{padding:var(--s6) var(--s5);text-align:center;color:var(--m);border:1px dashed var(--b2);border-radius:var(--r-lg);background:#ffffff03}
+.empty .ic{font-size:22px;display:block;margin-bottom:var(--s2);opacity:.8}
+.empty b{display:block;color:var(--t);font-weight:600;margin-bottom:2px}
+.err{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid #5a2e2e;background:var(--r-soft);color:#ffc2c2;border-radius:var(--r-md)}
+.err span{flex:1}
+.fb{border:1px solid #4a3c14;background:var(--y-soft);color:#f3d98b;border-radius:var(--r-md);padding:var(--s2) var(--s3);margin:var(--s3) 0;font-size:var(--fs-sm)}
+#netbar{position:fixed;top:0;left:0;right:0;background:#5a4500;color:#fff;text-align:center;padding:4px;font-size:var(--fs-sm);display:none;z-index:30}
+/* overlays */
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:40;padding:var(--s4)}
+#modal .card{width:min(920px,100%);max-height:86vh;overflow:auto;box-shadow:var(--sh-2)}
+#login{position:fixed;inset:0;background:radial-gradient(1200px 600px at 50% -10%,#1c2440,var(--bg));display:none;align-items:center;justify-content:center;z-index:20;padding:var(--s4)}
+#login .card{width:min(440px,100%);box-shadow:var(--sh-2)}
+.roles{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s2);margin:var(--s3) 0}
+.roles button{padding:10px 4px;text-transform:capitalize}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 var(--s3)}
+.fgrid .span{grid-column:1/-1}
+.mcards>.empty{grid-column:1/-1}
+.card{overflow-x:auto}
+button.sm,button.go{white-space:nowrap}
+.kpi span{white-space:normal;line-height:1.3;min-height:2.6em}
+.tiers{display:flex;gap:var(--s2);flex-wrap:wrap}
+.row>.card+.card{margin-top:0}
+.row>.card{align-self:stretch}
+/* desktop: sidebar navigation (fits all tabs in a 1280px Loom frame; no hidden tabs) */
+.nsec{display:none}
+@media(min-width:1100px){
+  header{height:56px}
+  nav{position:fixed;top:56px;left:0;bottom:0;width:216px;flex-direction:column;gap:1px;padding:var(--s3) var(--s3) var(--s5);border-bottom:0;border-right:1px solid var(--b);overflow-y:auto;z-index:5}
+  nav button{text-align:left;width:100%;padding:7px 12px;font-size:var(--fs-sm)}
+  .nsec{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--m2);padding:var(--s3) 12px var(--s1)}
+  .nsec:first-child{padding-top:var(--s1)}
+  #ph{margin:0 0 0 216px;max-width:1320px}
+  main{margin:0 0 0 216px;max-width:1320px}
+  .kpis{grid-template-columns:repeat(9,minmax(0,1fr))}
+}
+@media(min-width:721px) and (max-width:1099px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* responsive */
+@media(max-width:1000px){.grid,.sgrid{grid-template-columns:1fr}header .pill.tagline{display:none}}
+@media(max-width:720px){
+  header{flex-wrap:wrap;padding:var(--s2) var(--s3);gap:var(--s2)}
+  header .demo{order:9;width:100%;text-align:center;white-space:normal}
+  nav{padding:var(--s2) var(--s3)}
+  #ph{padding:var(--s4) var(--s3) 0}#ph h2{font-size:var(--fs-lg)}
+  main{padding:var(--s3) var(--s3) var(--s5)}
+  .card{padding:var(--s3) var(--s3) var(--s4);border-radius:var(--r-md)}
+  .card table,.qi table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .row{flex-wrap:wrap}
+  .roles{grid-template-columns:repeat(3,1fr)}
+  td.wrap{max-width:none;min-width:240px}
+}
+</style></head><body>
+<div id="netbar">Reconnecting to the server…</div><header><span class="mark" aria-hidden="true"></span><h1 id="brand">{{BRAND}}</h1><span class="pill demo">DEMO DATA · all people & businesses are fictional</span><span class="pill" id="ai" title="Live AI status">AI: checking…</span><span style="flex:1"></span><span class="pill" id="who">not signed in</span><select id="roleSw" style="width:auto;padding:4px" title="DEMO role switcher"></select><button class="sm" onclick="logout()">Sign out</button></header>
+<nav id="nav"></nav><div id="ph"></div><main id="main"></main>
+<div id="login"><div class="card"><h3>Sign in to <span class="brandname">{{BRAND}}</span></h3><label>Username</label><input id="lu" autocomplete="username"><label>Password</label><input id="lp" type="password" autocomplete="current-password">
+<div style="margin-top:10px"><button class="go" onclick="doLogin()">Sign in</button> <span id="lerr" class="bad"></span></div>
+<p class="muted" style="margin-top:16px">DEMO: one tap to sign in as a fictional role</p><div class="roles"></div></div></div>
+<div id="modal" onclick="if(event.target.id=='modal')this.style.display='none'"><div class="card" id="modalc"></div></div>
+<script>
+const ALL_TABS=[["ho","Day One","handover"],["cc","Command Centre","dashboard"],["coach","Student Coach","coach"],["review","Work Reviewer","review"],["sales","Sales Agent","sales"],["web","Webinar Ops","webinar"],["ads","Ads Ops","ads"],["onb","Onboarding","onboarding"],["acc","Accountability","accountability"],["chk","Weekly Check-in","checkin"],["ful","Client Fulfilment","fulfilment"],["chain","Webinar Chain","chain"],["diag","Diagnostic","diagnostic"],["crit","Self-Critique","critique"],["coaching","Coaching","coaching"],["queue","Approval Queue","queue"],["actions","Actions","actions"],["evals","Evals","evals"],["settings","Settings","settings"],["audit","Audit Log","audit"]];
+let TABS=[];
+let CFG={},cur="cc",chat=[];
+const NUL=document.createElement("div"), $$=s=>document.querySelector(s), $=s=>document.querySelector(s)||NUL /* stale async writes after a tab switch land on a detached node */, esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let NAVTOK=0;   // bumped on every tab switch: a view's data load that finishes after you've moved on is dropped, so it can't overwrite the new page
+const api=async(u,b,tries=6)=>{const t0=NAVTOK;let r;for(let i=0;;i++){try{r=await fetch(u,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{});$("#netbar").style.display="none";break}catch(e){if(i>=tries-1){$("#netbar").style.display="none";throw new Error("Can't reach the server. It may be restarting; try again in a few seconds.")}$("#netbar").style.display="block";await new Promise(z=>setTimeout(z,1500))}}if(r.status==401){showLogin();throw new Error("Sign in first")}
+ if(!b&&t0!==NAVTOK)return new Promise(()=>{});
+ if(!r.ok){let m=await r.text();try{m=JSON.parse(m).detail||m}catch(e){}throw new Error(m)}const j=await r.json();if(!b&&t0!==NAVTOK)return new Promise(()=>{});return j};
+const loading=(n=4)=>Array.from({length:n},()=>'<div class="skel"></div>').join(""), empty=(t,hint="")=>`<div class="empty"><b>${t}</b>${hint?`<span>${hint}</span>`:""}</div>`, errBox=e=>`<div class="err">⚠ <span>${esc(e.message||e)}</span><button class="sm" onclick="go(cur)">Retry</button></div>`;
+let ME=null;
+const who=s=>String(s||"").replace(/^(closer|setter|coach)_demo_(\d+)$/,(m,a,n)=>`${title(a)} ${n} (DEMO)`).replace(/^nurture-list$/,"nurture list");
+const QST={pending:"Waiting for you",blocked_guardrail:"Held by copy rules",approved:"Approved",approved_edited:"Approved with edits",rejected:"Rejected",archived_demo:"Archived"};
+const humRule=r=>({"unfilled placeholder":"it still has a placeholder for you to fill in"}[r]||String(r).replace(/\s*\(e\.g\..*\)$/,"").replace(/^opener: /,"first line: ").replace(/^report: /,"report: "));
+const AUDL={login:"Signed in",demo_reset_clean_story:"Demo reset to clean story",ads_practice_reset:"Practice ad account reset",run_started:"Agent run started",run_finished:"Agent run finished",crm_action_executed:"CRM change made (practice)",crm_action_proposed:"CRM change proposed",guardrail_blocked:"Held by copy rules",queue_decision:"Approval decision",setting_changed:"Setting changed",burst_started:"Lead burst started",ads_action_executed:"Ad change made (practice)",ads_action_proposed:"Ad change proposed",action_rolled_back:"Change rolled back"};
+const actorL=a=>/^owner_demo$/.test(a)?"Owner (DEMO)":/^auto \(/.test(a)?"Auto (no spend)":who(a);
+const detailL=d=>{d=String(d||"");if(d.startsWith("{")){try{return Object.entries(JSON.parse(d)).map(([k,v])=>`${title(k)}: ${v}`).join(" · ")}catch(e){}}return d.replace(/flags=\[.*$/,"(copy-rule flags)")};
+const PI={done:"✓",doing:"◔",todo:"○",fallback:"↷",replayed:"↺",skipped:"–",error:"✕"},PL={fallback:"rules-only",replayed:"replayed",skipped:"skipped"};
+const title=s=>String(s??"").replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+function spark(vals,w=120,h=28){if(vals.length<2)return"";const mn=Math.min(...vals),mx=Math.max(...vals),r=(mx-mn)||1;const pts=vals.map((v,i)=>`${(i/(vals.length-1)*w).toFixed(1)},${(h-3-(v-mn)/r*(h-6)).toFixed(1)}`).join(" ");return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="var(--a)" stroke-width="2"/></svg>`}
+const EVAL_T={"hit@5":[0.9,"Finds the right lesson (top 5)","retrieval hit@5"],"hit@10":[0.95,"Finds the right lesson (top 10)","retrieval hit@10"],"passage@5":[0.7,"Finds the exact passage (top 5)","passage@5"],"citation_accuracy":[0.7,"Citations point to the right lesson","citation precision"],"expected_source_cited":[0.9,"Cites the key lesson","expected source cited"],"groundedness":[0.85,"Claims backed by the cited text","groundedness (AI judge)"],"not_covered_honesty":[0.9,"Says \'not covered\' when it isn\'t","not-covered honesty"],"false_not_covered":[0.05,"Wrongly says \'not covered\'","lower is better",1],"flaw_detection":[0.85,"Work Reviewer catches planted flaws","audit flaw detection"],"fixes_cited":[0.9,"Fixes cite the course","fixes cited"]};
+function evalMetrics(ev){const out=[];const by={};ev.filter(e=>!e.excluded).forEach(e=>{const base=e.mode.split(":")[0];const pref=e.suite=="retrieval"?(base=="hybrid_llm"?2:base=="hybrid_local"?1:0):2;if(pref<1)return;Object.entries(e.metrics).forEach(([k,v])=>{if(!(k in EVAL_T)||typeof v!="number")return;const key=k;(by[key]=by[key]||{pref:-1,vals:[]});if(pref>by[key].pref){by[key]={pref,vals:[]}}if(pref==by[key].pref){by[key].vals.push(v);by[key].rescored=!!e.rescored}})});
+ Object.keys(EVAL_T).forEach(k=>{if(by[k])out.push({k,vals:by[k].vals,rescored:by[k].rescored})});return out}
+function mcard(m){const [th,label,help,lower]=EVAL_T[m.k];const v=m.vals[m.vals.length-1];const pass=lower?v<=th:v>=th;const prev=m.vals.length>1?m.vals[m.vals.length-2]:null;
+ return `<div class="mcard"><div class="t">${label}</div><b>${v}</b> ${pass&&m.rescored?'<span class="prov">◐ provisional</span>':`<span class="${pass?'pass':'fail'}">${pass?'✔ pass':'✖ below target'}</span>`}${pass&&m.rescored?'<div class="provnote">Re-score of recorded answers with the current citation logic (offline, no new AI calls), not a fresh run. Stays provisional until a fresh run with &lt;5% AI fallback confirms it.</div>':''}<div class="t">target ${lower?'≤':'≥'} ${th}${prev!=null?` · prev ${prev}`:''} · ${m.vals.length} run${m.vals.length>1?'s':''}</div>${spark(m.vals)}<div class="t">${help}</div></div>`}
+async function aiPoll(){try{const h=await (await fetch("/api/health")).json();const a=h.ai||{};$("#ai").className="pill "+(a.state||"");$("#ai").textContent=a.label||"AI: unknown";$("#ai").title=a.label||"";AIST=a}catch(e){}}
+let AIST={};setInterval(aiPoll,10000);
+function fbBanner(r){if(!r||!r.output)return"";if(r.output.replayed)return `<div class="rp">↺ <b>Replayed AI output</b>: ${esc(r.output.replayed.label||"")}.${r.agent=="ads_ops"?" The practice-account objects and approvals below are new.":" Nothing here is newly generated."}</div>`;const used=(r.llm||[]).length;const notes=((r.trace||{}).notes||[]).concat(((r.trace||{}).steps||[]).filter(s=>s.status=="fallback").map(s=>String(s.output)));if(used&&!notes.some(n=>/AI unavailable|rules-only/i.test(n)))return"";
+ const why=notes.find(n=>/offline/i.test(n))?"the AI is offline right now":notes.find(n=>/credits/i.test(n))?"xAI credits are used up":notes.find(n=>/rate/i.test(n))?"the AI is rate-limited":"the AI was unavailable";return `<div class="fb">⚠ <b>Rules-only output</b> for ${used?'part of ':''}this run because ${why}. Drafts come from the course rules and templates. Review before approving.</div>`}
+function qedit(id){const t=$("#b"+id);const ch=t.value!=t.dataset.orig;const ap=$("#ap"+id),ae=$("#ae"+id);if(ap)ap.style.display=ch?"none":"";if(ae)ae.style.display=ch?"":"none"}
+function showLogin(){$("#login").style.display="flex";$("#login .roles").innerHTML=["owner","coach","setter","closer","student"].map(r=>`<button class="sm" onclick="demoAs('${r}')">${r}</button>`).join("")}
+async function doLogin(){try{await api("/api/auth/login",{username:$("#lu").value,password:$("#lp").value});$("#login").style.display="none";boot()}catch(e){$("#lerr").textContent=e.message}}
+async function demoAs(r){await api("/api/auth/demo",{role:r});$("#login").style.display="none";chat=[];boot()}
+async function logout(){await api("/api/auth/logout",{});ME=null;showLogin()}
+let MDCTX={};   // per-render context (e.g. the stored lead score) used to fill leftover prompt tags in saved AI text
+function tidyAI(t){   // display-only clean-up of saved AI text: prompt-section tags the model echoed as if they were citations; substance unchanged
+ return String(t||"").replace(/\s*\[SCORE\]/g,()=>MDCTX.score!=null?` (lead score ${MDCTX.score}/100${MDCTX.tier?", "+MDCTX.tier:""})`:"").replace(/\s*\[(?:LEAD|TARGET|SOURCE|PROPOSED SLOTS)\]/g,"")
+  .replace(/""(?=[A-Z])/g,'", "').replace(/ +([.,;:])/g,"$1").replace(/[ \t]{2,}/g," ")}
+function md(t,ev){let h=esc(tidyAI(t));h=h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/_(.+?)_/g,"<i>$1</i>");
+ h=h.replace(/\[((?:[SEX]\d+)(?:,\s*[SEX]\d+)*)\]/g,(m,g)=>g.split(/,\s*/).map(r=>`<span class="cite${r[0]=='X'?' ext':''}" onclick="openRef('${r}')">${r}</span>`).join(""));
+ const L=h.split("\n");let o="",inl=false;for(const l of L){if(/^\s*[-*•]\s+/.test(l)||/^\s*\d+[.)]\s+/.test(l)){if(!inl){o+="<ul>";inl=true}o+="<li>"+l.replace(/^\s*([-*•]|\d+[.)])\s+/,"")+"</li>"}else{if(inl){o+="</ul>";inl=false}o+=l?("<p style='margin:6px 0'>"+l+"</p>"):""}}if(inl)o+="</ul>";return o}
+let EV={};function regEv(ev){(ev||[]).forEach(e=>EV[e.ref]=e)}
+function openRef(r){const e=EV[r];if(!e)return;if(e.url){window.open(e.url,"_blank","noopener");return}openSrc(e.path,e.lines)}
+function extList(x){if(!x||!x.length)return"";regEv(x);return `<h4 style="margin:12px 0 4px">External best practice <span class="tag ext">not course material</span></h4>`+x.map(e=>`<div class="src"><span class="cite ext">${e.ref}</span> <a class="f" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.url.replace(/^https?:\/\//,"").slice(0,70))}</a><div class="q">${esc(e.text.slice(0,240))}…</div></div>`).join("")}
+async function openSrc(path,lines){const [a,b]=String(lines).split("-").map(Number);const d=await api(`/api/source?path=${encodeURIComponent(path)}&start=${a}&end=${b||a}`);
+ $("#modalc").innerHTML=`<h3>${esc(d.path)} <span class="muted">lines ${d.highlight[0]}–${d.highlight[1]}</span> <button class="sm" onclick="$('#modal').style.display='none'">close</button></h3><div style="font-family:ui-monospace,monospace;font-size:12px">${d.lines.map((l,i)=>{const n=d.from+i;return `<div class="${n>=d.highlight[0]&&n<=d.highlight[1]?'hl':''}"><span class="muted">${n}</span> ${esc(l)}</div>`}).join("")}</div>`;$("#modal").style.display="flex"}
+function srcList(ev,title="Sources"){if(!ev||!ev.length)return"";regEv(ev);return `<h4 style="margin:12px 0 4px">${title}</h4>`+ev.map(e=>`<div class="src"><span class="cite">${e.ref}</span> <span class="f" onclick="openSrc('${e.path}','${e.lines}')">${esc(e.file)} · lines ${e.lines}</span> <span class="muted">— ${esc(e.title)} (${e.kind}${e.quality!='ok'?', <span class=warn>'+e.quality+' transcript</span>':''})</span><div class="q">${esc(e.quote.slice(0,300))}…</div></div>`).join("")}
+function traceHtml(r){const t=r.trace||{plan:[],steps:[]};return `<div class="trace"><b>What it did</b> <span class="muted">run #${r.id}${r.status=="running"?" · working…":""}</span><ol class="plan">${t.plan.map(p=>`<li class="st-${p.status}"><span class="pi">${PI[p.status]||"·"}</span>${esc(p.step)}${["fallback","replayed","skipped"].includes(p.status)?` <span class="muted">(${PL[p.status]})</span>`:""}</li>`).join("")}</ol>
+ <details class="tech"><summary>Technical detail · ${t.steps.length} tool calls</summary>${t.steps.map(s=>`<div class="step"><code>${esc(s.tool)}</code> <span class="st-${s.status=='ok'?'done':s.status}">${s.status}</span> <span class="muted">${s.ms??''}ms</span><pre>in: ${esc(J(s.input))}\nout: ${esc(J(s.output)).slice(0,700)}</pre></div>`).join("")}</details>
+ ${(t.notes||[]).filter((n,_,A)=>!(/^AI offline right now/.test(n)&&A.some(m=>/replay/i.test(m)))).map(n=>/replay/i.test(n)?`<div class="muted" style="font-size:12px">↺ ${esc(n)}</div>`:`<div class="warn">⚠ ${esc(n)}</div>`).join("")}</div>`}
+async function runAgent(url,body,traceEl,onDone){let run_id;try{({run_id}=await api(url,body))}catch(e){traceEl.innerHTML=errBox(e);onDone({output:null,error:e});return}let r;
+ do{await new Promise(z=>setTimeout(z,600));try{r=await api("/api/runs/"+run_id)}catch(e){continue}const pl=(r.trace||{}).plan||[];const dn=pl.filter(p=>["done","skipped","fallback","replayed"].includes(p.status)).length;const cur_=pl.find(p=>p.status=="doing");
+  traceEl.innerHTML=(r.status=="running"?`<div class="stepbar"><span class="muted">Step ${Math.min(dn+1,pl.length)} of ${pl.length||"?"}${cur_?": "+esc(cur_.step):""}</span><div class="prog"><i style="width:${pl.length?100*dn/pl.length:5}%"></i></div></div>`:"")+traceHtml(r)}while(!r||r.status=="running");
+ onDone(r);const fb=fbBanner(r);const res=$$("#res")||$$("#demoOut");if(fb&&res&&!res.querySelector(".fb,.rp"))res.insertAdjacentHTML("afterbegin",fb);aiPoll()}
+const NAV_SEC={ho:"Overview",coach:"Agents",queue:"Control"};
+function nav(){$("#nav").innerHTML=TABS.map(([k,l])=>`${NAV_SEC[k]?`<div class="nsec">${NAV_SEC[k]}</div>`:""}<button class="${k==cur?'on':''}" onclick="go('${k}')">${l}</button>`).join("")}
+const PAGE_SUB={ho:"What the operator runs for your programme from the first day, and what stays in your hands.",cc:"Everything the operator is doing, live: students, leads, ads, webinars and quality.",coach:"Answers from your course and SOPs only, every claim cited to the line.",review:"Scores student work against your SOPs and suggests cited fixes.",sales:"Scores and routes inbound leads, drafts replies for approval.",web:"Plans the webinar, forecasts show-up and hands hot attendees to sales.",ads:"Reads the ad account and proposes changes. Builds start paused, at zero budget; going live takes your one tap.",onb:"Builds each student's 30/60/90 plan from your lessons.",acc:"Weekly sweep of every student: who's slipping, why, and the nudge to send.",chk:"Students' weekly check-in, scored against their milestones.",ful:"Client delivery: bottleneck, next actions and the weekly client report.",chain:"Offer to replay for one student: six drafts built from your material, each checked and queued. Nothing is published or sent.",diag:"Funnel numbers in, one bottleneck out, with the fix from your own material.",crit:"Checks drafts against your standards before they reach the queue.",coaching:"Paste a DM, script, profile bio or caption. Get line-by-line fixes, each tied to the lesson or SOP behind it.",queue:"Nothing goes out without you. Edit, approve or reject.",actions:"Every action the agents took or proposed, with one-tap rollback.",evals:"How good the answers are, measured against a gold question set.",settings:"Thresholds and weights the agents use. Changes apply immediately.",audit:"Who did what, when."};
+async function go(k){NAVTOK++;cur=k;nav();const T=ALL_TABS.find(t=>t[0]==k);$("#ph").innerHTML=T?`<h2>${T[1]}</h2><p>${PAGE_SUB[k]||""}</p>`:"";$("#main").innerHTML=`<div class="card">${loading(6)}</div>`;try{await VIEWS[k]()}catch(e){$("#main").innerHTML=errBox(e)}}
+const VIEWS={
+async ho(){const d=await api("/api/handover");const n=x=>(+x||0).toLocaleString("en-GB"),pc=m=>m?Math.round(m.v*100)+"%"+(m.provisional?" (provisional)":""):"–",B=esc(d.brand);
+ const st=a=>`<div class="stats">${a.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>`;
+ const lane=(who,h,what,stats,ctl,tab)=>`<div class="lane"><span class="who">${who}</span><h3>${h}</h3><p class="muted" style="margin:0">${what}</p>${st(stats)}<div class="ctl">${ctl} <button class="sm" style="float:right" onclick="go('${tab}')">Open →</button></div></div>`;
+ $("#main").innerHTML=`<div class="card"><div class="hohero"><div style="flex:1;min-width:min(320px,100%)"><h3>Day one with ${B}</h3><p class="muted" style="margin:0">From the first day, the operator works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own course and SOPs. Everything it writes waits for your approval.</p>
+ <div class="pills"><span class="pill g">✔ Your library: ${n(d.library.lessons)} lessons + ${n(d.library.sops)} SOPs (${n(d.library.passages)} passages) searchable with line citations</span><span class="pill g">✔ Nothing is sent without your approval</span><span class="pill">Ads: practice account only, no real ad account connected</span></div></div></div>
+ <p class="demo-note muted" style="margin:8px 0 0;font-size:12px">Counts on this page are live from the fictional DEMO workspace (made-up students and leads) so you can see the system working. They are not results. On handover, your counts start from zero.</p></div>
+ <div class="lanes">
+ ${lane("Student Coach + Work Reviewer","Students get unstuck without waiting for a call","Answers from your lessons and SOPs with the exact line cited, says plainly when your material doesn't cover it, and scores student work against your rules.",[[n(d.coach.answered),"questions asked (DEMO)"],[pc(d.coach.hit5),"right lesson in top 5 (tested)"],[pc(d.coach.nc),"off-course Qs flagged, not guessed"]],"<b>You control:</b> every answer shows its source; coaches can check it in one click.","coach")}
+ ${lane("Sales Agent","Every enquiry answered, scored and routed","Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture.",[[n(d.sales.leads),"DEMO leads scored"],[n(d.sales.closer),"to closers"],[n(d.sales.setter),"to setters"],[n(d.sales.nurture),"to nurture"]],`<b>You control:</b> ${n(d.sales.replies_waiting)} replies waiting for approval; ${n(d.sales.held_by_rules)} held back by your copy rules.`,"sales")}
+ ${lane("Onboarding","New students start with a plan on day one","Builds each new student's 30/60/90-day plan from your lessons, with the lesson for each step, plus a welcome message.",[[n(d.onboarding.plans),"DEMO plans built"],[n(d.onboarding.waiting),"welcome messages waiting"]],"<b>You control:</b> coaches review the plan before the student sees it.","onb")}
+ ${lane("Accountability + Weekly Check-in","Slipping students spotted before they cancel","Checks every student's weekly numbers, flags who's falling behind, drafts the nudge and gives each coach their list.",[[n(d.accountability.students),"DEMO students"],[n(d.accountability.high),"high risk"],[n(d.accountability.medium),"medium risk"],[n(d.accountability.nudges_waiting),"nudges drafted"]],"<b>You control:</b> nudges are drafts in the Approval Queue, never auto-sent.","acc")}
+ ${lane("Webinar Ops","More of your registrants turn up and follow through","Forecasts show-up, drafts reminders and no-show follow-ups, and hands hot attendees straight to sales.",[[n(d.webinar.followups_waiting),"DEMO follow-ups waiting"]],"<b>You control:</b> every reminder and follow-up waits for approval.","web")}
+ ${lane("Ads Ops (practice account)","Ad tests built to your rules, behind your approval","Reads the account against your course's ad rules, builds test campaigns that start PAUSED at zero budget, and queues budget changes for you.",[[n(d.ads.executed),"changes since reset"],[n(d.ads.awaiting),"waiting for you"],[n(d.ads.rolled_back),"rolled back"]],"<b>You control:</b> going live is one tap from you; one tap puts it back.","ads")}
+ </div>
+ <div class="row" style="flex-wrap:wrap;align-items:stretch"><div class="card" style="flex:3;min-width:min(420px,100%)"><h3>The handover</h3><div class="steps3">
+ <div><b>Day one</b>Your course and SOPs loaded and searchable. Logins for your team: setters, closers, coaches, students. Your brand name on it (${B}).</div>
+ <div><b>First weeks</b>The agents draft, you decide. Messages wait in the Approval Queue; ad changes wait in Actions with a one-tap roll back.</div>
+ <div><b>Every week</b>A weekly report, the risk list for each coach, and quality re-tested on 113 questions from your material (Evals).</div></div></div>
+ <div class="card" style="flex:2;min-width:min(300px,100%)"><h3>Waiting for you now</h3>${st([[n(d.approvals.pending),"drafts to approve"],[n(d.approvals.blocked),"held by copy rules"],[n(d.ads.awaiting),"ad changes"]])}<div class="btns"><button class="sm" onclick="go('queue')">Approval Queue</button> <button class="sm" onclick="go('actions')">Actions</button> <button class="sm" onclick="go('audit')">Audit Log</button></div></div></div>`},
+async cc(){const d=await api("/api/dashboard");const k=d.kpis;
+ $("#main").innerHTML=`<div class="row" style="margin-bottom:14px;flex-wrap:wrap"><div class="card" style="flex:2"><h3>Watch it work: one new lead, end to end</h3><p class="muted">A DEMO lead arrives → Sales scores and drafts → Onboarding plans → Ads Ops builds a paused test (practice account) → Webinar Ops forecasts → weekly report. Every step shows how it worked.</p><button class="go" id="demoBtn">▶ Demo run</button><div id="demoOut"></div></div>
+ <div class="card" style="flex:2"><h3>Scale test: a rush of new leads</h3><p class="muted">Creates fictional DEMO leads and has the Sales Agent score, route and draft for every one${d.jobs.running?` (${d.jobs.running} in progress)`:""}. Drafts wait for approval, never sent.</p><div class="row"><input id="bn" type="number" value="500" style="flex:0 0 90px"><label style="flex:0 0 auto" title="Off: drafts come from your templates (no AI credits)"><input type="checkbox" id="bai" style="width:auto"> AI-written drafts</label><button class="go" id="burstBtn" style="flex:0 0 auto">Run burst</button></div><div id="burstOut"></div></div></div>
+ <div class="kpis">${[["Students (DEMO)",k.students],["High risk",k.high_risk],["Medium risk",k.medium_risk],["Calls booked",k.calls_booked],["Show rate",Math.round(k.show_rate*100)+"%"],["Clients won",k.clients_won],["Pending approval",d.queue.pending||0],["Held by copy rules",d.queue.blocked_guardrail||0],["Changes awaiting you",d.actions.awaiting_approval||0]].map(([a,b])=>`<div class="kpi"><b>${typeof b=="number"?b.toLocaleString("en-GB"):b}</b><span>${a}</span></div>`).join("")}</div>
+ <div class="grid"><div class="card"><h3>Highest-risk students <span class="tag">DEMO</span></h3>${d.students_top_risk.length?`<table><tr><th>Student</th><th>Coach</th><th>Risk</th><th>Flags</th></tr>${d.students_top_risk.slice(0,12).map(s=>`<tr><td>${esc(s.name)}</td><td class="muted">${esc(s.coach?who(s.coach):'–')}</td><td class="risk-${s.level}">${s.risk}</td><td class="muted">${esc(s.flags.join("; "))}</td></tr>`).join("")}</table>`:empty("No students yet")}</div>
+ <div class="card"><h3>Quality (eval runs) <span class="muted">latest score, target and trend</span></h3><div id="evmini" class="mcards">${loading(3)}</div><h3 style="margin-top:14px">Leads by tier</h3><p>${Object.entries(d.leads_by_tier).map(([t,n])=>`<span class="tag">${t}: ${n}</span>`).join(" ")||"<span class=muted>none</span>"}</p>
+ <h3 style="margin-top:14px">Agent activity</h3>${d.agents.length?`<table><tr><th>Agent</th><th>Runs</th><th>Errors</th></tr>${d.agents.map(a=>`<tr><td>${a.agent}</td><td>${a.runs}</td><td class="${a.errors?'bad':''}">${a.errors||0}</td></tr>`).join("")}</table>`:empty("No runs yet: try the Demo run")}</div></div>
+ <div class="card" style="margin-top:16px"><h3>Recent agent runs</h3><div id="rr">${loading(3)}</div></div>`;
+ $("#demoBtn").onclick=async()=>{$("#demoBtn").disabled=true;$("#demoOut").innerHTML=loading(2);try{await runAgent("/api/demo/run",{},$("#demoOut"),r=>{const o=r.output;$("#demoBtn").disabled=false;if(!o){$("#demoOut").innerHTML=errBox("Demo run failed: open the trace");return}const sm=o.summary;
+  $("#demoOut").innerHTML=`${o.cached_ai_run?`<div class="rp">↺ <b>The AI is offline right now</b>, so this run's drafts (${Object.entries(o.ai_steps).filter(([k,v])=>!v).map(([k])=>k).join(", ")}) are rules-only and labelled as such. <b>Open the last full-AI demo run</b> (saved ${new Date(o.cached_ai_run.ts*1000).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}):<div class="btns" style="margin-top:6px">${Object.entries(o.cached_ai_run.children).map(([k,v])=>`<button class="sm go" onclick="showRun(${v})">${title(k)} (AI)</button>`).join(" ")}</div></div>`:""}<p class="ok">Done in ${Math.round(r.finished-r.started)}s</p><ul><li>Lead scored <b>${sm.lead.score}</b> (${sm.lead.tier}) → routed to ${esc(who(sm.routing.assigned_to))}</li><li>Ads (mock account): ${sm.ads_actions.filter(a=>a[1]=="executed").length} objects created PAUSED, ${sm.ads_actions.filter(a=>a[1]=="awaiting_approval").length} changes waiting for your approval</li><li>Webinar: ${sm.webinar_forecast.registrants} registrants → ~${sm.webinar_forecast.attendees} live → ${sm.webinar_forecast.applications} applications forecast; ${sm.hot_handoffs} hot attendees handed to sales</li></ul><div class="btns">${Object.entries(o.children).map(([k,v])=>`<button class="sm" onclick="showRun(${v})">${title(k)} ${o.cached_ai_run?'(this run, rules-only)':'trace'}</button>`).join(" ")}</div>`})}catch(e){$("#demoBtn").disabled=false;$("#demoOut").innerHTML=errBox(e)}};
+ $("#burstBtn").onclick=async()=>{try{const b=await api("/api/burst",{n:+$("#bn").value,use_ai:$("#bai").checked});$("#burstBtn").disabled=true;
+  const tick=async()=>{const r=await api("/api/burst/"+b.batch);$("#burstOut").innerHTML=`<div class="prog" style="margin-top:10px"><i style="width:${100*r.done/r.total}%"></i></div><p>${r.done}/${r.total} · ${r.elapsed_s}s · ${r.per_min}/min ${r.counts.failed?`<span class=bad>${r.counts.failed} failed</span>`:''}</p><p>${Object.entries(r.tiers).map(([t,n])=>`<span class="tag">${t} ${n}</span>`).join(" ")}</p><p class="muted">${Object.entries(r.routed_to).map(([t,n])=>`${esc(t)}: ${n}`).join(" · ")}</p>`;
+   if(r.done<r.total&&cur=="cc")setTimeout(tick,1000);else $("#burstBtn").disabled=false};tick()}catch(e){$("#burstOut").innerHTML=errBox(e)}};
+ api("/api/evals").then(ev=>{const M=evalMetrics(ev).filter(m=>["hit@10","citation_accuracy","groundedness","not_covered_honesty"].includes(m.k));$("#evmini").innerHTML=M.map(mcard).join("")||empty("No eval runs yet")}).catch(e=>$("#evmini").innerHTML=errBox(e));
+ const rr=await api("/api/runs?limit=15");$("#rr").innerHTML=rr.length?`<table>${rr.map(r=>`<tr><td>#${r.id}</td><td>${r.agent}</td><td>${esc(r.title)}</td><td class="${r.status=='done'?'ok':r.status=='error'?'bad':'warn'}">${r.status}</td><td><button class="sm" onclick="showRun(${r.id})">trace</button></td></tr>`).join("")}</table>`:empty("No runs yet")},
+coach(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Ask your course</h3><p class="muted" style="margin:-4px 0 10px">Answers come only from your lessons and SOPs, with the exact line cited.</p><div id="chat"></div>
+ <textarea id="q" placeholder="e.g. How many impressions per lead should Hammer Them hit, and how fast?" style="min-height:70px"></textarea><div class="row" style="margin-top:8px"><button class="go" id="ask" style="flex:0">Ask</button><span class="muted" style="font-size:12px">Says "not covered" instead of guessing.</span></div><div class="try"><span class="muted">Try:</span>${["What are the rules for a Thunder Dome test?","How do I cut no-shows on booked calls?","How do I set up TikTok Shop?"].map(x=>`<button class="sm chipq" onclick="$('#q').value=this.textContent;$('#q').focus()">${x}</button>`).join("")}</div></div>
+ <div class="card"><h3>How it worked (live)</h3><div id="tr" class="muted">Ask a question to see the plan, tool calls and verification.</div></div></div>`;renderChat();
+ $("#ask").onclick=async()=>{const q=$("#q").value.trim();if(!q)return;chat.push({role:"user",content:q});renderChat();$("#q").value="";
+  await runAgent("/api/coach",{question:q,history:chat.slice(0,-1).map(c=>({role:c.role,content:c.content}))},$("#tr"),r=>{const o=r.output||{};chat.push({role:"assistant",content:o.answer||"(error)",o});renderChat()})}},
+async review(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Work Reviewer <span class="muted">scored audit against the course's own rules</span></h3>
+ <div class="row"><div><label>Asset Type</label><select id="kind"><option value="auto">Auto-detect</option>${Object.entries(CFG.rubrics).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
+ <label>Paste ad copy, VSL script, funnel page, DM script, or a Loom / sales-call transcript</label><textarea id="txt" style="min-height:200px" placeholder="Paste the asset here, or use Review Sample"></textarea>
+ <div style="margin-top:8px" class="btns"><button class="go" id="rv">Review</button> <button class="sm" id="ex">Review Sample (DEMO ad)</button></div><div id="res"></div></div>
+ <div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Run a review to see the plan, tool calls and verification")}</div></div></div>`;
+ const go_=()=>{if($("#txt").value.trim().length<20){$("#res").innerHTML=errBox("Paste at least 20 characters, or use Review Sample");return}$("#rv").disabled=$("#ex").disabled=true;$("#res").innerHTML=`<div class="muted" style="margin-top:12px">Reviewing…</div>${loading(3)}`;
+  runAgent("/api/review",{text:$("#txt").value,kind:$("#kind").value},$("#tr"),r=>{$("#rv").disabled=$("#ex").disabled=false;const o=r.output;if(!o){$("#res").innerHTML=errBox("The review failed. Open the trace for details");return}regEv(o.evidence);
+  $("#res").innerHTML=`<div style="margin-top:14px"><span class="score">${o.score}</span><span class="muted">/100 · ${esc(o.type_label)} · ${o.mode=='ai'?'AI-scored':'<span class=warn>rules-only scoring (AI unavailable)</span>'}</span></div><p>${md(o.summary)}</p>
+  ${o.top_fixes?.length?`<h4>Top Fixes</h4>${md(o.top_fixes.map(f=>"- "+f).join("\n"))}`:""}${o.rewrite?`<h4>Suggested Hook Rewrite</h4><div class="src">${esc(o.rewrite)}</div>`:""}
+  <h4>Criteria</h4>${o.criteria.map(c=>`<div class="src"><div class="row"><b style="flex:3">${esc(c.label)}</b><span style="flex:0;white-space:nowrap">${c.score}/10</span></div><div class="bar"><i style="width:${c.score*10}%"></i></div>
+   ${c.quote?`<div class="muted">“${esc(c.quote)}”</div>`:""}<div>${md(c.issue)}</div><div><b>Fix:</b> ${md(c.fix)}</div><div>${c.refs.map(x=>`<span class="cite" onclick="openRef('${x}')">${x}</span>`).join(" ")}</div></div>`).join("")}
+  ${o.checks.guardrail_flags.length?`<p class="warn">Copy-rule flags in the asset: ${esc(o.checks.guardrail_flags.join("; "))}</p>`:""}${srcList(o.evidence,"Course Rules Cited")}`})};
+ $("#rv").onclick=go_;$("#ex").onclick=()=>{$("#txt").value="(DEMO sample) Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today!";$("#kind").value="ad";go_()}},
+async sales(){$("#main").innerHTML=`<div class="grid wide-l"><div class="card"><h3>Sales Agent <span class="muted">qualify · score · draft · propose booking (approval required)</span></h3>
+ <div class="row"><input id="lq" placeholder="Search leads by name, business or message"><span id="lcount" class="muted" style="flex:0 0 auto"></span></div><div id="ltable">${loading(5)}</div>
+ <details style="margin-top:12px"><summary class="muted">New inbound lead</summary><div class="row"><input id="ln" placeholder="Name"><input id="le" placeholder="Email"></div>
+ ${CFG.lead_questions.map(q=>`<label>${esc(q.q)}</label>${q.options?`<select id="a_${q.key}"><option value=""></option>${q.options.map(o=>`<option>${o}</option>`).join("")}</select>`:`<input id="a_${q.key}" ${q.type=='number'?'type=number':''}>`}`).join("")}
+ <div style="margin-top:8px"><button class="go" onclick="qualNew()">Qualify Lead</button></div></details><div id="res"></div></div><div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Pick a lead and run the agent")}</div></div></div>`;
+ let off=0,tm=null;const load=async()=>{try{const d=await api(`/api/leads?limit=12&offset=${off}&q=${encodeURIComponent($("#lq").value)}`);$("#lcount").textContent=`${d.total} leads`;
+  $("#ltable").innerHTML=d.rows.length?`<table class="nowrap"><tr><th>Lead</th><th>Business</th><th>Score</th><th>Routed</th><th></th></tr>${d.rows.map(l=>{const a=JSON.parse(l.answers||"{}");return `<tr><td>${esc(l.name)}</td><td class="ell" style="max-width:170px" title="${esc(a.business||'')}">${esc(a.brand||'')}${a.brand?'<br>':''}<span class="muted">${esc(a.business||l.message||'')}</span></td><td>${l.tier?`<b>${l.score}</b> <span class="tag ${l.tier=='hot'?'badt':l.tier=='warm'?'':'okt'}">${l.tier}</span>`:'<span class="muted">not scored</span>'}</td><td class="muted ell">${l.status&&l.status.startsWith('routed:')?esc(who(l.status.slice(7))):'—'}</td><td><button class="sm" onclick="qual(${l.id})" aria-label="Run the Sales Agent on ${esc(l.name)}">Run</button></td></tr>`}).join("")}</table>
+  <div class="row" style="margin-top:8px"><button class="sm" style="flex:0" ${off==0?'disabled':''} id="pgPrev">‹ Prev</button><span class="muted" style="text-align:center">${off+1}–${Math.min(off+12,d.total)} of ${d.total}</span><button class="sm" style="flex:0" ${off+12>=d.total?'disabled':''} id="pgNext">Next ›</button></div>`:empty("No leads match")
+  ;if($$("#pgPrev")){$("#pgPrev").onclick=()=>{off=Math.max(0,off-12);load()};$("#pgNext").onclick=()=>{off+=12;load()}}}catch(e){$("#ltable").innerHTML=errBox(e)}};
+ $("#lq").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{off=0;load()},250)};load()},
+onb(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Onboarding Agent <span class="muted">intake → 30/60/90 plan → welcome + kickoff (queued)</span></h3>
+ ${["name","email","niche","offer","goal","experience","hours_per_week"].map(k=>`<label>${k.replace(/_/g," ")}</label><input id="o_${k}">`).join("")}
+ <div style="margin-top:8px"><button class="go" id="ob">Onboard</button> <button class="sm" id="ox">Fill DEMO student</button></div><div id="res"></div></div><div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Fill in the intake and build the plan","The plan, tool calls and citations appear here")}</div></div></div>`;
+ $("#ox").onclick=()=>{Object.entries({name:"Noah Grant (DEMO)",email:"noah.demo@example.invalid",niche:"online fitness coaches",offer:"webinar-to-call funnel",goal:"first client in 45 days",experience:"ran ads for own side project",hours_per_week:"20"}).forEach(([k,v])=>$("#o_"+k).value=v)};
+ $("#ob").onclick=()=>{const b={};["name","email","niche","offer","goal","experience","hours_per_week"].forEach(k=>b[k]=$("#o_"+k).value);b.demo=/DEMO/.test(b.name);
+  runAgent("/api/onboarding",b,$("#tr"),r=>{const p=r.output?.plan||{};regEv(r.output?.evidence);$("#res").innerHTML=`<p>${md(p.summary)}</p>${["days_30","days_60","days_90","weekly_kpis"].map(k=>`<h4>${k.replace("_"," ")}</h4>${md((p[k]||[]).map(x=>"- "+x).join("\n"))}`).join("")}<p class="ok">Queued for approval: ${r.output?.queued?.length} items</p>${srcList(r.output?.evidence)}`})}},
+async acc(){const k=await api("/api/accountability/summary"),low=Math.max(0,k.students-k.high_risk-k.medium_risk),n=x=>(+x||0).toLocaleString("en-GB");$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Weekly accountability sweep</h3><p class="muted" style="margin:-4px 0 12px">Checks every student's numbers, flags who's slipping and why, drafts the nudge and gives each coach their list. Nudges wait for approval.</p>
+ <div class="stats riskrow"><div><b>${n(k.students)}</b><span>DEMO students</span></div><div><b class="risk-high">${n(k.high_risk)}</b><span>high risk</span></div><div><b class="risk-medium">${n(k.medium_risk)}</b><span>medium risk</span></div><div><b class="risk-low">${n(low)}</b><span>on track</span></div></div>
+ <div class="bar3"><i style="flex:${k.high_risk};background:var(--r)"></i><i style="flex:${k.medium_risk};background:var(--y)"></i><i style="flex:${low};background:var(--g)"></i></div>
+ <button class="go" id="ab" style="margin-top:14px">Run weekly sweep</button><div id="res"></div></div><div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Run the weekly sweep","Risk scoring, interventions and the owner digest appear here")}</div></div></div>`;
+ $("#ab").onclick=()=>runAgent("/api/accountability",{},$("#tr"),r=>{const o=r.output;regEv(o.evidence);$("#res").innerHTML=`<table><tr><th>Student</th><th>Risk</th><th>Flags</th></tr>${o.students.map(s=>`<tr><td>${esc(s.name)}</td><td class="risk-${s.level}">${s.risk}</td><td class="muted">${esc(s.flags.join('; '))}</td></tr>`).join("")}</table><h4>Owner digest</h4>${md(o.digest)}<p class="ok">${o.queued.length} nudges queued for approval</p>${srcList(o.evidence)}`})},
+async ful(){const cl=await api("/api/clients");$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Client Fulfilment Agent <span class="muted">money model · launch plan · assets · report (drafts only)</span></h3>
+ <label>DEMO client</label><select id="fc">${cl.map(c=>`<option value='${esc(JSON.stringify({name:c.name,niche:c.niche,offer:c.offer,student:c.student,demo:1}))}'>${esc(c.name)} — ${esc(c.student)}</option>`).join("")}</select>
+ <p class="help" style="margin-top:12px">Model assumptions for this client (DEMO numbers, internal; rates are 0–1)</p><div class="fgrid">${[["monthly_goal","Monthly goal ($, DEMO)",20000],["offer_value","Offer value ($, DEMO)",3000],["close_rate","Close rate",.2],["show_rate","Show rate",.6],["book_rate","Booking rate",.1],["cost_per_lead","Cost per lead ($, DEMO)",15]].map(([k,l,v])=>`<div><label>${l}</label><input id="m_${k}" type="number" step="any" value="${v}"></div>`).join("")}</div>
+ <div style="margin-top:8px"><button class="go" id="fb">Run fulfilment</button></div><div id="res"></div></div><div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Pick a client and run fulfilment","The plan, tool calls and citations appear here")}</div></div></div>`;
+ $("#fb").onclick=()=>{const c=JSON.parse($("#fc").value);c.model={};["monthly_goal","offer_value","close_rate","show_rate","book_rate","cost_per_lead"].forEach(k=>c.model[k]=$("#m_"+k).value);
+  runAgent("/api/fulfilment",c,$("#tr"),r=>{const o=r.output;regEv(o.evidence);$("#res").innerHTML=`<h4>Money model <span class="tag">DEMO assumptions, not results</span></h4><table class="nowrap"><tr><th>Scenario</th>${Object.keys(o.model.expected).map(k=>`<th>${title(k)}</th>`).join("")}</tr>${Object.entries(o.model).map(([n,m])=>`<tr><td>${title(n)}</td>${Object.values(m).map(v=>`<td>${typeof v=="number"?v.toLocaleString(undefined,{maximumFractionDigits:2}):esc(v)}</td>`).join("")}</tr>`).join("")}</table>
+  <h4>Launch plan</h4>${md(o.pack.launch_plan.map(x=>"- "+x).join("\n"))}<h4>Ad hook drafts</h4>${md(o.pack.ad_hooks.map(x=>"- "+x).join("\n"))}<h4>VSL outline</h4>${md((o.pack.vsl_outline||[]).map(x=>"- "+x).join("\n"))}<h4>Client report draft</h4><div class="src">${esc(o.pack.client_report)}</div><p class="ok">Queued: ${o.queued.length}</p>${srcList(o.evidence)}`})}},
+async queue(){const q=await api("/api/queue?limit=200");const types=[...new Set(q.map(i=>i.agent+" · "+i.kind))];window._qf=window._qf||"all";window._qs=window._qs||"open";
+ const isChange=i=>i.kind.endsWith("-change"),open=i=>['pending','blocked_guardrail'].includes(i.status);
+ const vis=q.filter(i=>(_qf=="all"||i.agent+" · "+i.kind==_qf)&&(_qs=="all"||(_qs=="open"?open(i):i.status==_qs)));
+ const QORD=["sales","onboarding","webinar_ops","accountability","fulfilment","actions"],qo=a=>{const k=QORD.indexOf(a);return k<0?99:k};vis.sort((x,y)=>qo(x.agent)-qo(y.agent)||(y.status=="blocked_guardrail")-(x.status=="blocked_guardrail")||y.id-x.id);const groups={};vis.forEach(i=>{(groups[i.agent+" · "+i.kind]=groups[i.agent+" · "+i.kind]||[]).push(i)});
+ $("#main").innerHTML=`<div class="card"><h3>Waiting for your decision</h3><p class="muted" style="margin:-4px 0 12px">Nothing is sent automatically. Approving marks a message ready to send; ad and CRM changes (practice systems) run only after you approve.</p>
+ <div class="row" style="flex-wrap:wrap;margin-bottom:8px"><select id="qf" style="flex:2"><option value="all">All types (${q.length})</option>${types.map(t=>`<option ${t==_qf?'selected':''} value="${esc(t)}">${esc(t)} (${q.filter(i=>i.agent+" · "+i.kind==t).length})</option>`).join("")}</select>
+ <select id="qs" style="flex:1">${[["open","Needs a decision"],["blocked_guardrail","Held by copy rules"],["approved","Approved"],["rejected","Rejected"],["all","All statuses"]].map(([v,l])=>`<option value="${v}" ${v==_qs?'selected':''}>${l}</option>`).join("")}</select></div>
+ ${Object.entries(groups).map(([g,items])=>`<h4 style="margin:14px 0 4px">${esc(title(g))} <span class="muted">(${items.length})</span></h4>${items.slice(0,40).map(i=>`<div class="qi"><div class="row"><b style="flex:3">${esc(recipL(i.recipient))} <span class="muted" style="font-weight:400">· ${esc(i.channel)}</span> ${i.demo?'<span class="pill demo">DEMO</span>':''}</b>
+ <span style="flex:1;text-align:right" class="${i.status=='approved'?'ok':i.status=='pending'?'warn':i.status=='blocked_guardrail'?'held':'bad'}">${esc(QST[i.status]||title(i.status))}</span></div>${i.subject?`<div class="muted">${esc(i.subject)}</div>`:""}
+ ${isChange(i)?`<pre class="src">${esc(i.body)}</pre>`:`<textarea id="b${i.id}" data-orig="${esc(i.body)}" style="min-height:80px" oninput="qedit(${i.id})">${esc(i.body)}</textarea>`}
+ ${i.meta.guardrail?.flags?.length?`<div class="held">Held by your copy rules: ${esc([...new Set(i.meta.guardrail.flags.map(f=>humRule(f.rule)))].join("; "))}. Edit the draft, then approve.</div>`:""}
+ ${open(i)?(isChange(i)?`<button class="sm go" onclick="dec(${i.id},'approved')">Approve Change</button> <button class="sm" onclick="dec(${i.id},'rejected')">Reject</button>`:`<button class="sm go" id="ap${i.id}" onclick="dec(${i.id},'approved')" ${i.status=='blocked_guardrail'?'disabled title="Edit the flagged wording first"':''}>Approve</button> <button class="sm" id="ae${i.id}" style="display:none" onclick="dec(${i.id},'approved')">Approve With Edits</button> <button class="sm" onclick="dec(${i.id},'rejected')">Reject</button>`):""}</div>`).join("")}${items.length>40?`<p class="muted">+${items.length-40} more. Filter to see them.</p>`:""}`).join("")||empty(_qs=="open"?"Nothing needs a decision. Run an agent or the Demo run":"No items")}</div>`;
+ $("#qf").onchange=e=>{_qf=e.target.value;VIEWS.queue()};$("#qs").onchange=e=>{_qs=e.target.value;VIEWS.queue()}},
+async web(){$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Webinar Ops <span class="muted">forecast · run-of-show · show-up + replay sequences · live-chat prompts · hand-off to sales</span></h3>
+ <div class="fgrid">${[["title","Webinar title","DEMO: How coaches fill their calendar without discounting","span"],["registrants","Registered so far",140],["days_left","Days to go",6],["daily_registrations","New sign-ups / day",30],["show_rate","Show rate (0–1)",.3],["length_min","Length (minutes)",75]].map(([k,l,v,c])=>`<div class="${c||''}"><label>${l}</label><input id="w_${k}" value="${v}"></div>`).join("")}</div>
+ <div style="margin-top:8px"><button class="go" id="wb">Run Webinar Ops</button></div><div id="res"></div></div><div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Run the agent to see its plan and tool calls")}</div></div></div>`;
+ $("#wb").onclick=()=>{const b={};["title","registrants","days_left","daily_registrations","show_rate","length_min"].forEach(k=>{const v=$("#w_"+k).value;b[k]=isNaN(+v)?v:+v});$("#wb").disabled=true;$("#res").innerHTML=loading(3);
+  runAgent("/api/webinar",b,$("#tr"),r=>{$("#wb").disabled=false;const o=r.output;if(!o){$("#res").innerHTML=errBox("Run failed. Open the trace");return}regEv(o.evidence);const p=o.pack||{},f=o.forecast||{};
+  const FL={registrants:"Registrants (forecast)",show_rate:"Show rate",attendees:"Live attendees",at_offer:"Still there at the offer",applications:"Applications"};
+  $("#res").innerHTML=`<h4>Forecast</h4><table class="fc">${Object.entries(f).map(([k,v])=>`<tr><td class="muted">${FL[k]||title(k)}</td><td><b>${k.includes('rate')?Math.round(v*100)+'%':typeof v=='number'?v.toLocaleString("en-GB"):esc(JSON.stringify(v))}</b></td></tr>`).join("")}</table>
+  ${["run_of_show","chat_prompts","offer_moments"].filter(k=>p[k]).map(k=>`<h4>${title(k)}</h4>${md(p[k].map(x=>"- "+(typeof x=="string"?x:(x.when?x.when+": ":"")+(x.body||x.text||JSON.stringify(x)))).join("\n"))}`).join("")}
+  <h4>Hand-off to Sales (heat)</h4><table class="nowrap"><tr><th>Attendee</th><th>Heat</th><th>Routed To</th></tr>${(o.handoff||[]).slice(0,12).map(h=>`<tr><td>${esc(h.name)}</td><td>${h.heat}</td><td class="muted">${esc(h.owner||h.routed||'')}</td></tr>`).join("")}</table><p class="ok">${(o.queued||[]).length} messages queued for approval</p>${srcList(o.evidence)}${extList(o.external)}`})}},
+async ads(){const a=await api("/api/ads/account");$("#main").innerHTML=`<div class="practice">🧪 <span><b>Practice account</b> · fictional data, no real money. ${a.allowlist.length?"":"No real ad account is connected."}</span></div><div class="grid wide-l"><div class="card"><h3>Ads Ops <span class="tag">${a.mode=="mock"?"Practice account":esc(a.mode)}</span> <span class="tag">${esc(a.account.id)}</span></h3>
+ <p class="muted">Existing DEMO campaigns run (ACTIVE) for realism. Anything the agent builds is created <b>PAUSED at zero budget</b>; going live needs your one tap, and every step can be rolled back.</p>
+ ${adsObjTable(a)}
+ <label style="margin-top:10px;display:block">Brief</label><input id="abrief" value="DEMO coaching programme: webinar registrations + booked strategy calls">
+ <div style="margin-top:8px" class="btns"><button class="go" onclick="adsRun('diagnose')">Diagnose (read-only)</button> <button class="go alt" onclick="adsRun('propose')">Propose Changes</button> <button class="sm" onclick="adsRun('build')">Build New Test (PAUSED, zero budget)</button> <button class="sm" onclick="adsReset()" title="Practice account only">Reset practice account</button></div><div id="res"></div></div>
+ <div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Diagnose is read-only: nothing is written. Propose Changes queues pauses/scales for your approval")}</div></div></div>`},
+async chk(){const isS=ME.user.role=="student";$("#main").innerHTML=`<div class="card" style="max-width:640px"><h3>Weekly check-in <span class="tag">DEMO</span></h3>${isS?"":`<label>Student id (DEMO)</label><input id="c_student_id" type="number" value="1">`}
+ ${[["outreach","Outreach messages sent this week"],["calls_booked","Calls booked"],["calls_shown","Calls that showed"],["clients","New clients"]].map(([k,l])=>`<label>${l}</label><input id="c_${k}" type="number" min="0" value="0">`).join("")}
+ <label>Confidence this week (1-5)</label><input id="c_mood" type="number" min="1" max="5" value="3"><label>What's in the way?</label><textarea id="c_blockers" style="min-height:70px"></textarea>
+ <div style="margin-top:8px"><button class="go" id="cb">Submit check-in</button></div><div id="res"></div></div>`;
+ $("#cb").onclick=async()=>{const b={};["student_id","outreach","calls_booked","calls_shown","clients","mood","blockers"].forEach(k=>{const e=$("#c_"+k);if(e)b[k]=e.value});
+  try{const r=await api("/api/checkin",b);$("#res").innerHTML=`<p class="ok">Saved.</p><p>Risk now: <b class="${r.risk.level=='high'?'bad':r.risk.level=='medium'?'warn':'ok'}">${r.risk.risk} (${r.risk.level})</b></p>${md(r.risk.flags.map(f=>"- "+f).join("\n"))}`}catch(e){$("#res").innerHTML=errBox(e)}}},
+async actions(){const a=await api("/api/actions?limit=400");const OPS={create_campaign:"Create campaign",create_adset:"Create ad set",create_ad:"Create ad",upload_creative:"Upload creative",set_status:"Change status",set_budget:"Change daily budget",set_targeting:"Change targeting",launch_test:"Go live (owner tap)",upsert_contact:"Add / update CRM contact",add_note:"Add CRM note",add_task:"Create CRM task",move_stage:"Move CRM stage"};
+ const ST={executed:"Done",superseded:"Replaced",awaiting_approval:"Waiting for you",rolled_back:"Rolled back",blocked:"Blocked",rejected:"Rejected",failed:"Failed"};
+ $("#main").innerHTML=`<div class="card"><h3>Changes to your systems</h3><p class="muted" style="margin:-4px 0 12px">Every ad and CRM change the agents made or proposed (practice systems). Each one stores what was there before, so one tap puts it back.</p>
+ ${a.length?(()=>{const row=x=>`<tr class="${x._more?'more':''}" ${x._more?'hidden':''}><td style="white-space:nowrap">${esc(OPS[x.op]||title(x.op))}</td><td class="muted wrap">${esc(x.target||'new')}</td><td style="white-space:nowrap" class="${x.status=='executed'?'ok':x.status=='rolled_back'||x.status=='superseded'?'muted':'warn'}">${ST[x.status]||title(x.status)}</td><td class="muted wrap">${esc(x.reason||'')}</td><td style="white-space:nowrap">${x.status=='executed'?`<button class="sm" onclick="rb(${x.id})">Roll back</button>`:x.status=='awaiting_approval'&&x.queue_id?`<button class="sm go" onclick="apAct(${x.queue_id})">Approve change</button>`:''}</td></tr>`;
+  const pri=x=>x.status=='awaiting_approval'?0:x.status=='executed'?1:2,srt=L=>L.slice().sort((p,q)=>pri(p)-pri(q)||q.id-p.id);
+  const sec=(t,sub,L,cap)=>{const R=srt(L).map((x,k)=>({...x,_more:k>=cap}));return L.length?`<h4 style="margin:16px 0 6px">${t} <span class="muted" style="font-weight:400">· ${sub}</span></h4><table><tr><th>Change</th><th>Target</th><th>Status</th><th>Why</th><th></th></tr>${R.map(row).join("")}</table>${L.length>cap?`<button class="sm" style="margin-top:8px" onclick="this.previousElementSibling.querySelectorAll('tr.more').forEach(r=>r.hidden=false);this.remove()">Show all ${L.length}</button>`:''}`:''};
+  return sec("Ad changes","practice ad account",a.filter(x=>x.system=='ads'),10)+sec("CRM updates","practice CRM",a.filter(x=>x.system!='ads'),6)})():empty("No changes yet","Run Ads Ops or the Demo run")}</div>`},
+async evals(){const [ev,es]=await Promise.all([api("/api/evals"),api("/api/evalset")]);const M=evalMetrics(ev);
+ $("#main").innerHTML=`<div class="card"><h3>Quality Evals <span class="muted">${es.total} questions: ${es.gold} answerable (${es.multi} multi-part, ${es.tricky} tricky) + ${es.not_covered} out-of-scope · ${es.audits} audit tasks · every run stored; trend = last runs</span></h3><div class="mcards">${M.map(mcard).join("")||empty("No eval runs yet. Run scripts/eval_retrieval.py")}</div></div>
+ <div class="card" style="margin-top:16px"><h3>All Runs</h3>${ev.length?`<table><tr><th>When</th><th>Suite</th><th>Mode</th><th>Scores</th></tr>${ev.slice().reverse().map(e=>`<tr><td class="muted" style="white-space:nowrap">${new Date(e.ts*1000).toLocaleString("en-GB")}</td><td>${e.suite}</td><td>${esc(e.mode)}${e.excluded?` <span class="tag warn" title="${esc(e.excluded)}">excluded: AI outage</span>`:''}</td><td class="muted">${esc(Object.entries(e.metrics).filter(([k,v])=>typeof v=="number"&&!["n","seconds"].includes(k)).map(([k,v])=>k+" "+v).join(" · "))}</td></tr>`).join("")}</table>`:empty("No runs")}</div>`},
+async settings(){const st=await api("/api/settings");const H={hot_threshold:["Hot lead score","score 0-100; at or above = hot"],warm_threshold:["Warm lead score","score 0-100; at or above = warm"],risk_checkin_days:["Check-in gap","days without a check-in before a student is flagged"],risk_min_outreach:["Minimum weekly outreach","messages / week; below = flagged"],llm_concurrency:["Parallel work","how many leads or students are processed at once"]};
+ $("#main").innerHTML=`<div class="card" style="max-width:760px"><h3>Your brand and rules</h3>
+ <label>Brand name (shown on every page)</label><input id="s_brand" value="${esc(st.brand)}"><h4>Lead scoring weights <span id="wsum" class="tag"></span></h4><div class="row">${Object.entries(st.lead_weights).map(([k,v])=>`<div><label>${title(k)}</label><input class="lw" id="lw_${k}" type="number" min="0" max="100" value="${v}"></div>`).join("")}</div>
+ <div class="sgrid">${Object.entries(H).map(([k,[l,h]])=>`<div><label>${l}</label><input id="s_${k}" type="number" value="${st[k]}"><div class="help">${h}</div></div>`).join("")}</div>
+ <div style="margin-top:12px"><button class="go" id="sb">Save</button> <span id="res"></span></div></div>
+ <div class="card" style="max-width:760px;margin-top:16px"><h3>Demo workspace</h3><p class="muted" style="margin:-4px 0 12px">Puts the fictional DEMO data back to a clean story before a walkthrough: 24 students with six weeks of check-ins, a month of inbound (37 leads), a handful of drafts waiting, realistic student questions (saved answers replayed), the practice ad account restored. The database is backed up first, old DEMO drafts are archived, the audit log keeps the history, and no AI is used.</p><button class="sm" id="demoReset">Reset demo to clean story</button> <span id="drres" class="muted"></span></div>`;
+ $("#demoReset").onclick=async()=>{if(!confirm("Reset the fictional DEMO workspace to a clean story? Old DEMO drafts are archived; history stays in the Audit Log."))return;$("#drres").textContent="Resetting…";try{const o=await api("/api/demo/reset",{});$("#drres").innerHTML=`<span class="ok">Done: ${o.leads_now} DEMO leads, ${o.waiting_now} drafts waiting.</span>`}catch(e){$("#drres").innerHTML=errBox(e)}};
+ const sum=()=>{const t=[...document.querySelectorAll(".lw")].reduce((a,e)=>a+(+e.value||0),0);$("#wsum").textContent=`total ${t} / 100`;$("#wsum").className="tag "+(t==100?"okt":"badt")};document.querySelectorAll(".lw").forEach(e=>e.oninput=sum);sum();
+ $("#sb").onclick=async()=>{const b={brand:$("#s_brand").value,lead_weights:{}};Object.keys(st.lead_weights).forEach(k=>b.lead_weights[k]=+$("#lw_"+k).value);Object.keys(H).forEach(k=>b[k]=+$("#s_"+k).value);
+  try{await api("/api/settings",b);$("#res").innerHTML="<span class=ok>Saved.</span>";boot()}catch(e){$("#res").innerHTML=errBox(e)}}},
+async audit(){const a=await api("/api/audit?limit=200");$("#main").innerHTML=`<div class="card"><h3>Audit log</h3><table><tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr>${a.map(x=>`<tr><td class="muted">${new Date(x.ts*1000).toLocaleString("en-GB")}</td><td>${esc(actorL(x.actor))}</td><td>${esc(AUDL[x.action]||title(x.action))}</td><td class="muted">${esc(x.target)}</td><td class="muted wrap">${esc(detailL(x.detail))}</td></tr>`).join("")}</table></div>`}};
+function renderChat(){const el=$("#chat");if(!el)return;el.innerHTML=chat.map(c=>c.role=="user"?`<div class="src"><b>You:</b> ${esc(c.content)}</div>`:`<div class="card ans" style="margin:8px 0">${c.o&&c.o.replayed?`<div class="rp">↺ <b>${c.o.budget_note?"Saved answer":"Replayed AI answer"}</b> (saved ${esc(c.o.replayed.at)}): ${c.o.budget_note?"the AI budget is 0, so no new AI call was made; this is the answer given to the same question earlier, unchanged.":"the AI is offline right now, so this is the answer it gave to the same question earlier, unchanged."}</div>`:(c.o&&c.o.budget_note?`<div class="rp">${esc(c.o.budget_note)}</div>`:"")}${c.o&&c.o.covered!='yes'?`<span class="pill demo">${c.o.covered=='no'?'Not in the course material':'Partly covered'}</span>`:""}${md(c.content)}${srcList(c.o?.citations,"Citations")}${c.o?.related?.length?`<details><summary class=muted>Related passages searched</summary>${srcList(c.o.related,"")}</details>`:""}</div>`).join("");const L_=el.querySelector(".ans:last-of-type");if(L_&&chat.length>1)L_.scrollIntoView({block:"start",behavior:"smooth"})}
+const recipL=r=>{const m=/^burst_[0-9a-f]+\.(\d+)\.demo@example\.invalid$/.exec(r||"");return m?`Scale-test lead ${m[1]} (DEMO)`:(r||"")};
+const HIDE_KEYS=new Set(["internal_math","target_internal"]),J=x=>JSON.stringify(x,(k,v)=>HIDE_KEYS.has(k)?undefined:v);
+function gen(o,depth=0){if(!o||typeof o!="object")return"";return Object.entries(o).filter(([k,v])=>!HIDE_KEYS.has(k)&&v!=null&&v!=="").map(([k,v])=>{const h=`<h4>${esc(title(k))}</h4>`;if(typeof v=="string")return h+md(v);if(Array.isArray(v)){if(v.every(x=>typeof x=="string"))return h+md(v.map(x=>"- "+x).join("\n"));if(depth<1&&v.every(x=>x&&typeof x=="object"))return h+v.slice(0,6).map(x=>`<div class="src">${md(Object.entries(x).filter(([a,b])=>typeof b=="string"||typeof b=="number").map(([a,b])=>`**${title(a)}:** ${b}`).join("\n"))}</div>`).join("");return""}if(typeof v=="object"&&depth<1)return h+gen(v,depth+1);return h+`<p>${esc(v)}</p>`}).join("")}
+function runResult(r){const o=r.output||{},a=r.agent;MDCTX=o.score&&typeof o.score=="object"?{score:o.score.score,tier:o.score.tier}:{};regEv(o.evidence||o.citations);regEv(o.external);let h="";
+ if(a=="sales"&&o.drafts)h=`<h4>Score ${o.score.score}/100 · ${esc(o.score.tier)} → ${esc(who((o.routing||{}).assigned_to||""))}</h4><h4>Reply draft <span class="muted">(waits for your approval)</span></h4><div class="src">${esc(tidyAI(o.drafts.reply))}</div><h4>Setter script</h4>${md(o.drafts.setter_script)}<h4>Pre-call brief</h4>${md(o.drafts.pre_call_brief)}`;
+ else if(a=="coach")h=md(o.answer)+srcList(o.citations,"Citations");
+ else if(a=="ads_ops")h=`<h4>Diagnosis</h4>${md(o.diagnosis||"")}${(o.creatives||[]).map(c=>`<div class="src"><b>${esc(c.headline)}</b><div>${esc(c.primary_text)}</div></div>`).join("")}`;
+ else if(a=="accountability")h=`<h4>Owner digest</h4>${md(o.digest||"")}<p class="ok">${(o.queued||[]).length} nudges drafted for approval</p>`;
+ else if(o.plan)h=gen(o.plan);else if(o.pack)h=gen(o.pack);
+ return h+(a!="coach"?srcList(o.evidence)+extList(o.external):"")}
+async function showRun(id){const r=await api("/api/runs/"+id);const ai=(r.llm||[]).length;$("#modalc").innerHTML=`<button class="sm" onclick="$('#modal').style.display='none'">close</button> <b>${esc(r.title)}</b> <span class="pill ${ai?'g':''}" style="font-size:11px">${ai?'AI run':'rules-only run'} · #${r.id} · ${new Date((r.finished||r.started)*1000).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>${fbBanner(r)}<div class="ans">${runResult(r)}</div><details style="margin-top:12px"><summary class="muted">Agent plan and every tool call (trace)</summary>${traceHtml(r)}</details><details><summary class="muted">Raw output (JSON)</summary><pre style="white-space:pre-wrap;font-size:11.5px" class="muted">${esc(JSON.stringify(JSON.parse(J(r.output||{})),null,1)).slice(0,6000)}</pre></details>`;$("#modal").style.display="flex";$("#modalc").scrollTop=0}
+async function apAct(qid){try{await api(`/api/queue/${qid}/decide`,{decision:"approved"})}catch(e){alert(e.message);return}VIEWS.actions()}
+async function dec(id,d){let r;const t=$("#b"+id);try{r=await api(`/api/queue/${id}/decide`,t?{decision:d,body:t.value}:{decision:d})}catch(e){alert(e.message);return}if(r.status=="blocked_guardrail")alert("Still blocked by guardrail: edit the flagged wording.");else if(d=="approved")alert(r.delivery);VIEWS.queue()}
+function salesDone(r){const o=r.output;if(!o){$("#res").innerHTML="<p class=bad>failed</p>";return}MDCTX={score:o.score.score,tier:o.score.tier};regEv(o.evidence);$("#res").innerHTML=`<h4>Score ${o.score.score}/100 · ${o.score.tier}</h4>${md(o.score.breakdown.map(x=>"- "+x).join("\n"))}
+ <h4>Reply draft</h4><div class="src">${esc(o.drafts.reply)}</div><h4>Setter script</h4>${md(o.drafts.setter_script)}<h4>Pre-call brief</h4>${md(o.drafts.pre_call_brief)}<h4>Proposed slots (calendar placeholder)</h4><p>${o.slots.join(" · ")||"none (cold lead: nurture)"}</p><p class="ok">${o.queued.length} items queued for approval</p>${srcList(o.evidence)}${extList(o.external)}`}
+function adsFlow(o){const A=o.actions||[];if(o.read_only)return "";const cr=A.filter(a=>a.op.startsWith("create")&&a.status=="executed");const L=A.find(a=>a.op=="launch_test");const ch=A.filter(a=>a.needs_approval&&a.op!="launch_test");
+ if(!cr.length&&!L)return "";const st=L?L.status:"";const done=st=="executed",rb_=st=="rolled_back";
+ return `<h4>Go-live flow <span class="tag">practice account</span></h4><div class="steps" id="flow">
+ <div class="step done"><div class="n">1 · Proposed</div><div class="t">${(o.creatives||[]).filter(c=>c.allowed).length} test creatives</div><div class="d">Diagnosed against your course rules, copy guardrail-checked</div></div>
+ <div class="step done"><div class="n">2 · Built</div><div class="t">${cr.length} objects PAUSED</div><div class="d">Every ad set at zero budget: nothing can spend</div></div>
+ <div class="step ${done?'done':rb_?'':'wait'}" id="st3"><div class="n">3 · Your approval</div><div class="t">${done?'Approved':rb_?'Rolled back':'Waiting for one tap'}</div><div class="d">${L?'Test budget applies only after you approve':'No go-live needed'}</div>${L&&st=="awaiting_approval"&&ME.user.role=="owner"?`<button class="go" style="margin-top:8px;max-width:100%;white-space:normal;padding:6px 10px" onclick="goLive(${L.queue_id},${L.id})">Approve go-live</button>`:''}</div>
+ <div class="step ${done?'live':''}" id="st4"><div class="n">4 · Audit + rollback</div><div class="t">${done?'Live (practice)':rb_?'Back to PAUSED, zero budget':'Logged'}</div><div class="d">Prior state stored; one tap reverts</div>${L&&done?`<button class="sm" style="margin-top:8px" onclick="undoLive(${L.id})">Roll back</button>`:''}</div></div>
+ ${ch.length?`<p class="muted">${ch.length} other change${ch.length>1?'s':''} (pause losers / scale winners) wait in the Approval Queue.</p>`:''}`}
+let LAST_ADS=null;
+async function goLive(qid,aid){try{await api(`/api/queue/${qid}/decide`,{decision:"approved"});LAST_ADS.actions.find(a=>a.id==aid).status="executed";$("#flowWrap").innerHTML=adsFlow(LAST_ADS);adsTable()}catch(e){alert(e.message)}}
+async function undoLive(aid){try{await api(`/api/actions/${aid}/rollback`,{});LAST_ADS.actions.find(a=>a.id==aid).status="rolled_back";$("#flowWrap").innerHTML=adsFlow(LAST_ADS);adsTable()}catch(e){alert(e.message)}}
+async function adsTable(){try{const a=await api("/api/ads/account");const t=$("#adsObjs");if(t)t.outerHTML=adsObjTable(a)}catch(e){}}
+function adsObjTable(a){const O=a.objects,byP={},ids=new Set(O.map(o=>o.id));O.forEach(o=>{const p=o.parent&&ids.has(o.parent)?o.parent:"";(byP[p]=byP[p]||[]).push(o)});const rows=[];
+ const walk=(p,d)=>{(byP[p]||[]).sort((x,y)=>(x.origin.startsWith("created")-y.origin.startsWith("created"))||(x.created||0)-(y.created||0)).forEach(o=>{rows.push([o,d]);walk(o.id,d+1)})};walk("",0);
+ const agent=O.filter(o=>o.origin.startsWith("created")).length,live=O.filter(o=>o.status=="ACTIVE").length;
+ const tr=([o,d],i)=>`<tr class="${i>=14?'more':''}" ${i>=14?'hidden':''}><td class="ell" title="${esc(o.name)}" style="padding-left:${12+d*16}px">${d?'<span class=muted>└ </span>':''}${esc(o.name.replace(/^DEMO (ad )?\| /,'').replace(/^DEMO \| /,''))}${o.origin.startsWith("created")?' <span class="tag">agent</span>':''}</td><td class="muted">${o.level}</td><td><span class="tag ${o.status=='ACTIVE'?'live':''}">${o.status}</span></td><td>${o.daily_budget!=null?o.daily_budget+'/day':'<span class=muted>–</span>'}</td></tr>`;
+ return `<div id="adsObjs"><p class="muted" style="margin:0 0 6px">${O.length} objects · ${live} active · ${agent} built by the agent · budgets are practice money</p><table class="nowrap"><tr><th>Object</th><th>Level</th><th>Status</th><th>Budget / day</th></tr>${rows.map(tr).join("")}</table>${rows.length>14?`<button class="sm" style="margin-top:8px" onclick="document.querySelectorAll('#adsObjs tr.more').forEach(r=>r.hidden=false);this.remove()">Show all ${rows.length}</button>`:''}</div>`}
+async function adsReset(){if(!confirm("Reset the practice account to its seeded DEMO campaigns? Agent-built practice objects are removed; history stays in Actions and the Audit Log."))return;try{await api("/api/ads/practice/reset",{});VIEWS.ads()}catch(e){alert(e.message)}}
+const OPN={create_campaign:"Create campaign",create_adset:"Create ad set",create_ad:"Create ad",set_status:"Change status",set_budget:"Change daily budget",launch_test:"Go live (owner tap)"};
+const STN={executed:"done",awaiting_approval:"waiting for your approval",rolled_back:"rolled back",rejected:"rejected",failed:"failed"};
+function adsRun(mode){runAgent("/api/ads/run",{mode,brief:$("#abrief").value},$("#tr"),r=>{const o=r.output;if(!o){$("#res").innerHTML=errBox("Run failed");return}regEv(o.evidence);LAST_ADS=o;
+ $("#res").innerHTML=`<div id="flowWrap">${adsFlow(o)}</div><h4>Diagnosis</h4>${md(o.diagnosis||"")}${(o.creatives||[]).length?`<h4>Creatives</h4>${o.creatives.map(c=>`<div class="src"><b>${esc(c.headline)}</b><div>${esc(c.primary_text)}</div></div>`).join("")}`:""}<h4>Actions</h4>${md((o.actions||[]).map(a=>`- ${OPN[a.op]||a.op}${a.name&&a.op.startsWith('create')?': '+String(a.name).replace(/[*_]/g,''):''} (${STN[a.status]||a.status})`).join("\n"))}<p class="muted">${o.read_only?'Read-only: nothing was written.':'Pending changes are also in the Approval Queue (owner only). Full history in Actions and the Audit Log.'}</p>${srcList(o.evidence)}${extList(o.external)}`;adsTable()})}
+async function rb(id){try{await api(`/api/actions/${id}/rollback`,{});VIEWS.actions()}catch(e){alert(e.message)}}
+function qual(id){runAgent("/api/sales/qualify",{lead_id:id},$("#tr"),salesDone)}
+function qualNew(){const a={};CFG.lead_questions.forEach(q=>a[q.key]=$("#a_"+q.key).value);runAgent("/api/sales/qualify",{name:$("#ln").value,email:$("#le").value,source:"manual",answers:a},$("#tr"),salesDone)}
+async function boot(){CFG=await api("/api/config");document.title=CFG.brand;$("#brand").textContent=CFG.brand;aiPoll();
+ const m=await api("/api/me");if(!m.user){showLogin();return}ME=m;$("#who").textContent=m.user.display;
+ $("#roleSw").style.display=m.demo_mode?"":"none";$("#roleSw").innerHTML=m.roles.map(r=>`<option value="${r}" ${r==m.user.role?'selected':''}>View as ${title(r)}</option>`).join("");$("#roleSw").onchange=e=>demoAs(e.target.value);
+ TABS=ALL_TABS.filter(t=>m.features.includes(t[2]));cur=TABS.find(t=>t[0]==cur)?cur:TABS[0][0];nav();go(cur)}
+boot();
+/* ---- Diagnostic engine + Self-critique (deterministic, zero AI) ---- */
+function citeL(c){if(!c)return"";return (Array.isArray(c)?c:[c]).map(x=>x.file?`<div class="muted" style="font-size:12px">${x.path?`<span class="f" onclick="openSrc('${x.path}','${x.line}')">${esc(x.title)} · ${x.at?"at "+esc(x.at):"line "+x.line}</span>`:`${esc(x.title)} · ${x.at?"at "+esc(x.at):"line "+x.line}`}: “${esc(x.quote)}”</div>`:`<div class="muted" style="font-size:12px">${esc(x.title)}</div>`).join("")}
+const DIAG_FIELDS={outbound:["sent","opened","quality_conversation","link_sent","booked","showed","closed"],webinar:["page_visitors","registrations","attendees","sales"],ads:["impressions","clicks","spend","leads","booked_calls","purchases","cash_collected","target_cpl","target_cpa"]};
+VIEWS.diag=async()=>{const f=(g,k)=>`<div><label>${esc(title(k))}</label><input id="d_${g}_${k}" inputmode="decimal"></div>`;
+ $("#main").innerHTML=`<div class="grid"><div class="card"><h3>Funnel numbers</h3><p class="muted" style="margin:-4px 0 10px">Fill in any of the three funnels. Plain maths against benchmarks from your own SOPs and lessons; no AI.</p>
+ <h4>Outbound</h4><div class="row"><div><label>Channel</label><select id="d_outbound_channel"><option value="cold">cold</option><option value="warm">warm intro</option></select></div></div><div class="row" style="flex-wrap:wrap">${DIAG_FIELDS.outbound.map(k=>f("outbound",k)).join("")}</div>
+ <h4>Webinar</h4><div class="row" style="flex-wrap:wrap">${DIAG_FIELDS.webinar.map(k=>f("webinar",k)).join("")}</div>
+ <h4>Ads</h4><div class="row" style="flex-wrap:wrap">${DIAG_FIELDS.ads.map(k=>f("ads",k)).join("")}</div>
+ <div class="btns" style="margin-top:10px"><button class="go" id="dg">Diagnose</button> <button class="sm" id="dx">Load DEMO numbers</button> <span id="dlab"></span></div></div>
+ <div class="card"><h3>Diagnosis</h3><div id="res">${empty("Enter numbers or load the DEMO set","One bottleneck, the fix from your material, and every benchmark cited to the line.")}</div></div></div>`;
+ let demo=false;
+ $("#dx").onclick=async()=>{const d=await api("/api/diagnostic/demo");demo=true;for(const g in DIAG_FIELDS){for(const k of DIAG_FIELDS[g])$("#d_"+g+"_"+k).value=d[g]?.[k]??""}$("#d_outbound_channel").value=d.outbound.channel;$("#dlab").innerHTML=`<span class="tag">DEMO numbers (fictional)</span>`};
+ document.querySelectorAll("#main input").forEach(i=>i.oninput=()=>{demo=false;$("#dlab").innerHTML=""});
+ $("#dg").onclick=async()=>{const b={demo};for(const g in DIAG_FIELDS){const o={};for(const k of DIAG_FIELDS[g]){const v=$("#d_"+g+"_"+k).value.trim();if(v!=="")o[k]=+v}if(Object.keys(o).length)b[g]=o}b.outbound&&(b.outbound.channel=$("#d_outbound_channel").value);
+  $("#res").innerHTML=loading(4);let o;try{o=await api("/api/diagnostic",b)}catch(e){$("#res").innerHTML=errBox(e);return}const bn=o.bottleneck,p=o.prescription;regEv(p?.evidence);
+  const st={below:'<span class="bad">below</span>',ok:'<span class="ok">ok</span>',good:'<span class="ok">good</span>',no_benchmark:'<span class="muted">no benchmark</span>',too_few_to_judge:'<span class="warn">too few to judge</span>',below_but_profitable:'<span class="warn">below, but profitable</span>',no_data:'<span class="muted">no data</span>'};
+  $("#res").innerHTML=`${o.demo?'<p><span class="tag">DEMO numbers (fictional), not a real student or client</span></p>':""}
+  ${bn?`<div class="src"><b>Bottleneck: ${esc(bn.label)}</b> at ${bn.rate_pct}% vs a ${bn.benchmark.min_pct}% minimum (${esc(bn.benchmark.context)}).${bn.if_fixed?`<div class="muted">At the minimum, about ${bn.if_fixed.extra_closes_at_benchmark_min} more closes (${esc(bn.if_fixed.assumes)}).</div>`:""}${citeL(bn.benchmark.cite)}</div>
+   <h4>The fix</h4><p>${esc(p.rules_only_fix)}</p>${citeL(p.fix_cite)}<p class="muted" style="font-size:12px">AI-written prescription: ${esc(p.ai_prescription.status)} (${esc(p.ai_prescription.reason)})</p>${srcList(p.evidence,"From your material")}`
+   :`<p>${o.stages.length?"No benchmarked stage is below its minimum.":"No stages could be computed from these numbers."}</p>`}
+  <h4>Every stage</h4><table><tr><th>Stage</th><th>Rate</th><th>Benchmark</th><th>Status</th></tr>${o.stages.map(s=>`<tr><td>${esc(s.label)}<div class="muted" style="font-size:12px">${s.numerator} / ${s.denominator}</div></td><td>${s.rate_pct??"–"}%</td><td>${typeof s.benchmark=="string"?`<span class="muted">none in your material</span>${s.note?`<div class="muted" style="font-size:12px">${esc(s.note)}</div>`:""}`:`≥ ${s.benchmark.min_pct}%${s.benchmark.good_pct?` (good ${s.benchmark.good_pct}%)`:""}`}</td><td>${st[s.status]||esc(s.status)}</td></tr>`).join("")}</table>
+  ${Object.keys(o.ads).length?`<h4>Ad costs</h4><table>${Object.values(o.ads).map(a=>`<tr><td>${esc(a.label)}</td><td>${a.value}</td><td class="muted">${esc(a.reading||(a.benchmark?"no fixed benchmark in your material: compare with your own history":""))}${a.your_target?` · your target ${a.your_target}: ${esc(a.vs_target)}`:""}</td></tr>`).join("")}</table>`:""}
+  <p class="muted" style="font-size:12px">${esc(o.method.rule)}</p>`}};
+VIEWS.crit=async()=>{$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Check a draft against your standards</h3><p class="muted" style="margin:-4px 0 10px">Rules from your signed SOPs plus the copy guardrails. Fails go to a human; rewrites are switched off until an AI budget is approved.</p>
+ <div class="row"><div><label>Draft type</label><select id="ck"><option value="auto">Auto-detect</option><option value="dm_opener">Outbound DM / first message</option><option value="follow_up">Follow-up message</option><option value="cold_video_pitch">Cold video pitch script</option><option value="vsl_script">VSL script</option><option value="show_up_sequence">Show-up / reminder sequence</option><option value="generic">Other client-facing copy</option></select></div></div>
+ <label>Draft</label><textarea id="ct" style="min-height:180px" placeholder="Paste a DM, follow-up, pitch script, VSL or reminder sequence"></textarea>
+ <div class="btns" style="margin-top:8px"><button class="go" id="cg">Check</button> <button class="sm" id="cx">Load DEMO draft</button></div></div>
+ <div class="card"><h3>Result</h3><div id="res">${empty("Paste a draft to check it","Rules-based: same input, same score.")}</div></div></div>`;
+ $("#cx").onclick=()=>{$("#ck").value="follow_up";$("#ct").value="Hi Sam (DEMO), just following up on my last message. Are you still interested? I have 15 min free tomorrow if you want to jump on a quick call."};
+ $("#cg").onclick=async()=>{$("#res").innerHTML=loading(3);let o;try{o=await api("/api/critique",{text:$("#ct").value,kind:$("#ck").value})}catch(e){$("#res").innerHTML=errBox(e);return}
+  $("#res").innerHTML=`<div><span class="score">${o.score}</span><span class="muted">/100 · ${esc(o.label)} · pass mark ${o.pass_bar}</span></div>
+  <p>${o.status=="pass"?'<span class="ok">Passes your standards.</span>':'<span class="bad">Flagged for a human.</span> '+(o.blocking.length?"A guardrail blocks it. ":"")+esc(o.rewrites.stopped||"")}</p>
+  ${o.blocking.length?`<h4>Blocking</h4>${o.blocking.map(b=>`<div class="src"><b class="bad">${esc(b.label)}</b> <span class="muted">“${esc(b.match)}”</span></div>`).join("")}`:""}
+  ${o.line_fixes&&o.line_fixes.length?`<h4>Line by line</h4>${lfL(o.line_fixes)}`:""}
+  <h4>Rules</h4>${o.rules.map(r=>`<div class="src"><div class="row"><b style="flex:3">${r.weight==0?"ⓘ":r.pass?"✓":"✗"} ${esc(r.label)}</b><span style="flex:0;white-space:nowrap" class="muted">${r.weight} pts</span></div>${r.fix?`<div><b>Fix:</b> ${esc(r.fix)}</div>`:""}${citeL(r.source)}</div>`).join("")}
+  <p class="muted" style="font-size:12px">Rewrite slots: ${o.rewrites.used}/${o.rewrites.cap} used · ${o.rewrites.active?"active":"inactive (no AI budget)"} · token budget ${o.rewrites.token_budget}</p>`}};
+
+VIEWS.chain=async()=>{$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Webinar chain <span class="tag">DEMO student (fictional)</span></h3>
+ <p class="muted" style="margin:-4px 0 10px">Offer + hook → slide script → registration page → thank-you page → show-up sequence → replay + follow-up. Built from your SOPs, rulebook and lessons; each step is self-checked and lands in the Approval Queue as a draft. Pages are previews only.</p>
+ <div class="btns"><button class="go" id="cr">Run chain for DEMO student</button></div><div id="res"></div></div>
+ <div class="card"><h3>How it worked (live)</h3><div id="tr">${empty("Run the chain to see each step, its check and its queue item")}</div></div></div>`;
+ $("#cr").onclick=()=>{$("#cr").disabled=true;$("#res").innerHTML=loading(4);
+  runAgent("/api/chain/webinar",{},$("#tr"),r=>{$("#cr").disabled=false;const o=r.output;if(!o){$("#res").innerHTML=errBox("Run failed. Open the trace");return}
+   o.steps.forEach(s=>regEv(s.evidence));
+   $("#res").innerHTML=`<p><span class="tag">${esc(o.label||"DEMO")}</span></p><p>${o.passed}/6 steps pass your standards · ${o.queued.length} drafts in the Approval Queue · sent 0 · published 0</p>`+o.steps.map((s,i)=>`<div class="src"><div class="row"><b style="flex:3">${i+1}. ${esc(s.label)}</b><span style="flex:0;white-space:nowrap">${s.critique.score}/100 · <span class="${s.critique.status=="pass"?"ok":"bad"}">${s.critique.status=="pass"?"passes":"needs human"}</span></span></div>
+   <div class="muted" style="font-size:12px">${esc(s.method=="Programme method"?"Method taught in the course":s.method)} · queue #${s.queue_id} (${esc(s.queue_status)})${s.preview?` · <a href="/api/chain/preview/${s.preview}" target="_blank" rel="noopener">open page preview</a>`:""}</div>
+   <details><summary class="muted" style="cursor:pointer">Draft</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(s.body)}</pre></details>
+   <details><summary class="muted" style="cursor:pointer">Rules and sources (${s.citations.length})</summary>${citeL(s.citations)}${srcList(s.evidence,"From your material")}</details>
+   <div class="muted" style="font-size:12px">AI slot inactive (budget 0). With AI: ${esc(s.ai_slot.would_add)}</div></div>`).join("")})}};
+
+function lfL(fx){const g=[];for(const f of fx){const k=(f.gap?"gap":"line")+f.line;let x=g.find(y=>y.k==k);if(!x){x={k,line:f.line,gap:f.gap,quote:f.quote,items:[]};g.push(x)}x.items.push(f)}
+ return g.map(x=>`<div class="src"><div><span class="tag">Line ${x.line}</span>${x.gap?' <span class="muted">(missing)</span>':''} <span class="muted">${x.items.length} issue${x.items.length==1?"":"s"}</span>${x.items.some(f=>f.blocking)?' <span class="bad"><b>Blocked</b></span>':''}</div>
+ ${x.quote?`<div style="margin:4px 0;padding:4px 8px;border-left:3px solid #ccc">“${esc(x.quote)}”</div>`:""}${x.items.map((f,i)=>`<div style="${i?'border-top:1px solid #eee;margin-top:6px;padding-top:6px':''}"><div><b>What's wrong:</b> ${esc(f.issue)}${f.blocking?' <span class="bad">(blocks)</span>':''}</div><div><b>Fix:</b> ${esc(f.fix)}</div>${citeL(f.cites)}</div>`).join("")}</div>`).join("")}
+VIEWS.coaching=async()=>{$("#main").innerHTML=`<div class="grid"><div class="card"><h3>Coaching: line-by-line fixes</h3><p class="muted" style="margin:-4px 0 10px">Paste one DM, follow-up, video pitch script, profile bio, caption/short script or reminder. Each fix quotes your line and links the lesson or SOP behind it. Rules-based: no AI rewrites. Nothing is sent or posted.</p>
+ <div class="row"><div><label>What is it?</label><select id="gk"><option value="auto">Auto-detect</option><option value="dm">DM / first message</option><option value="follow_up">Follow-up message</option><option value="cold_video_pitch">Cold video pitch script</option><option value="profile_bio">Profile bio</option><option value="content">Content caption / short-form script</option><option value="show_up">Reminder / show-up messages</option></select></div></div>
+ <label>Your draft</label><textarea id="gt" style="min-height:180px" placeholder="Paste it here"></textarea>
+ <div class="btns" style="margin-top:8px"><button class="go" id="gg">Get fixes</button></div>
+ <h4>DEMO examples <span class="tag">DEMO</span></h4><p class="muted" style="font-size:12px;margin-top:-4px" id="gdl"></p><div class="btns" id="gd"></div></div>
+ <div class="card"><h3>Fixes</h3><div id="gres">${empty("Paste a draft or load a DEMO example","Same input, same fixes.")}</div></div></div>`;
+ let demo=false;try{const d=await api("/api/coaching/demo");$("#gdl").textContent=d.label;$("#gd").innerHTML=d.examples.map((e,i)=>`<button class="sm" data-i="${i}">${esc(e.label)}</button>`).join(" ");
+  $("#gd").querySelectorAll("button").forEach(b=>b.onclick=()=>{const e=d.examples[+b.dataset.i];$("#gk").value=e.kind;$("#gt").value=e.text;demo=true})}catch(e){$("#gd").innerHTML=errBox(e)}
+ $("#gt").oninput=()=>{demo=false};
+ $("#gg").onclick=async()=>{$("#gres").innerHTML=loading(3);let o;try{o=await api("/api/coaching",{text:$("#gt").value,kind:$("#gk").value,demo})}catch(e){$("#gres").innerHTML=errBox(e);return}
+  $("#gres").innerHTML=`${demo?'<p><span class="tag">DEMO example</span></p>':''}<div><span class="score">${o.score}</span><span class="muted">/100 · ${esc(o.label)} · pass mark ${o.pass_bar}</span></div>
+  <p>${o.passed?'<span class="ok">Good to go.</span>':`<span class="bad">${o.line_fixes.length} fix${o.line_fixes.length==1?"":"es"} on ${o.lines_flagged} line${o.lines_flagged==1?"":"s"}.</span>`} <span class="muted" style="font-size:12px">Copy rules: ${esc(o.guardrail_mode)}</span></p>
+  ${o.line_fixes.length?lfL(o.line_fixes):""}
+  <details style="margin-top:8px"><summary class="muted">Whole-draft checklist</summary>${o.rules.map(r=>`<div class="src"><b>${r.pass?"✓":"✗"} ${esc(r.label)}</b> <span class="muted">${r.weight} pts</span>${r.fix?`<div><b>Fix:</b> ${esc(r.fix)}</div>`:""}${citeL(r.source)}</div>`).join("")}</details>
+  <p class="muted" style="font-size:12px">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>`}};
+</script></body></html>

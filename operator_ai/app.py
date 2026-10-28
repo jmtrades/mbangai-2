@@ -1,0 +1,618 @@
+"""Operator AI web app (FastAPI). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
+the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
+import json, threading, time
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
+from . import config, db, index, corpus, llm, guardrails, seed, auth, jobs, pipeline, actions, settings, evaluation
+from . import validate as V
+from .runtime import launch as _launch, scrub, scrub_ref
+
+def ai_budget():
+    """Approved AI token budget (settings.ai_token_budget, default 0 = no AI spend approved). Not editable via /api/settings."""
+    try: return int(settings.get("ai_token_budget", 0) or 0)
+    except (TypeError, ValueError): return 0
+launch = _launch   # the AI budget gate itself lives in llm._off(): with budget 0 no thread can reach xAI
+from .agents import coach, reviewer, sales, onboarding, accountability, fulfilment, ads_ops, webinar_ops
+from .adapters import ads as ads_mod
+from .rubrics import RUBRICS
+
+app = FastAPI(title=config.BRAND)
+STATIC = Path(__file__).parent / "static"
+STATE = {"started": time.time(), "embeddings": "loading"}
+
+@app.on_event("startup")
+def _start():
+    # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
+    # database gets the schema and the shared, locked workers, never demo rows (db.py, 21 Oct 21:07 order).
+    with db.use(db.DEMO_DB):
+        db.init(); seed.seed()
+        if settings.get("demo_story"):
+            from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
+        if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
+    from . import api_v3
+    for p in db.each():
+        with db.use(p):
+            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init(); _v4.departments.init(); __import__("operator_ai.chain", fromlist=["init"]).init()
+    __import__("operator_ai.api_v5", fromlist=["init"]).init()
+    index.get_index()
+    with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+    api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+    def warm():
+        try:
+            from . import embeddings
+            embeddings.vectors(build=True); embeddings.search("warm up", k=1); STATE["embeddings"] = "ready"
+        except Exception as e:
+            STATE["embeddings"] = f"unavailable ({type(e).__name__}); BM25-only"
+    threading.Thread(target=warm, daemon=True).start()
+
+def _db_for(request):
+    """Which database this request belongs to: the session (cookie / x-session) or MCP bearer token decides. Demo sign-in always
+    uses the demo database; everything else (owner login, webhooks, public pages) defaults to the real one."""
+    if not db.split(): return db.DB
+    path = request.url.path
+    if path == "/api/auth/demo": return db.DEMO_DB
+    if path == "/api/auth/login": return db.DB
+    t = request.cookies.get("opai_session") or request.headers.get("x-session")
+    if t:
+        for p in (db.DB, db.DEMO_DB):
+            with db.use(p):
+                try:
+                    if db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True): return p
+                except Exception: pass
+    ah = request.headers.get("authorization") or ""
+    if path == "/mcp" and ah.lower().startswith("bearer "):
+        from . import mcp_server
+        h = mcp_server._h(ah.split(None, 1)[1].strip())
+        for p in (db.DB, db.DEMO_DB):
+            with db.use(p):
+                try:
+                    if db.q("SELECT 1 FROM mcp_tokens WHERE token_hash=?", (h,), one=True): return p
+                except Exception: pass
+    return db.DB
+
+from .connectors import NeedsLogin as _NeedsLogin
+@app.exception_handler(_NeedsLogin)
+async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "needs_login": True}, status_code=409)
+
+@app.middleware("http")
+async def _bind_db(request: Request, call_next):
+    tok = db.bind(_db_for(request))
+    try: return await call_next(request)
+    finally: db.unbind(tok)
+
+from . import api_v3 as _v3
+app.include_router(_v3.router)
+from . import tenant_app as _tenant_app
+_tenant_app.mount(app)   # /t/<tenant>/...: isolated per-tenant workspaces (operator_ai/tenancy.py)
+from . import api_v4 as _v4
+app.include_router(_v4.router)
+from . import api_v5 as _v5
+app.include_router(_v5.router)
+R = auth.require
+RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
+def _run(rid):
+    r = db.q("SELECT * FROM runs WHERE id=?", (rid,), one=True)
+    if not r: raise HTTPException(404, "run not found")
+    for k in ("trace", "output", "input", "llm"): r[k] = json.loads(r[k]) if r.get(k) else None
+    return r
+
+def _classic(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
+@app.get("/", include_in_schema=False)
+def home():
+    """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
+    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page."""
+    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
+    return preview("")
+@app.get("/classic", include_in_schema=False)
+def classic_redirect():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/classic/")
+@app.get("/classic/", response_class=HTMLResponse, include_in_schema=False)
+def classic(): return _classic()
+
+# ---- health ----
+@app.get("/health")
+async def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}   # async: answers even when the threadpool is busy (watchdog liveness)
+def _live_status():
+    """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
+    from .live import meta as _meta, gcal as _gcal
+    from . import tenancy as _ten
+    try: mg, cg = _meta.gates(), _gcal.gates()
+    except Exception: mg, cg = {"ok": False, "allowlist_size": len(ads_mod.ALLOWLIST)}, {"ok": False}
+    try: nt = len(_ten.all_tenants())
+    except Exception: nt = None
+    return {"ads_adapter": "meta" if mg["ok"] else "mock", "meta_allowlist_size": mg.get("allowlist_size", 0),
+            "live_meta_enabled": settings.get("live_meta_enabled", False) is True, "live_calendar_enabled": settings.get("live_calendar_enabled", False) is True,
+            "calendar": "google" if cg["ok"] else "local", "tenants": nt}
+@app.get("/ready")
+def ready():
+    checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
+              "llm": llm.status(probe=False)["state"], **_live_status()}
+    ok = checks["db"] and checks["index"] and checks["workers"] > 0
+    return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
+@app.get("/api/health")
+def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
+
+# ---- auth ----
+def _set_session_cookie(resp, t):
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
+@app.post("/api/auth/login")
+def login(request: Request, resp: Response, p: dict = Body(...)):
+    username, password = p.get("username", ""), p.get("password", "")
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
+        raise HTTPException(400, "Enter a username and password")
+    ip = request.client.host if request.client else "?"
+    wait = auth.throttled(ip, username)
+    if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
+    t = auth.login(username, password)
+    if not t:
+        auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
+    auth.clear_failures(ip, username); _set_session_cookie(resp, t); return {"ok": True}
+@app.post("/api/auth/demo")
+def demo_login(resp: Response, p: dict = Body(...)):
+    role = p.get("role", "owner")
+    if not isinstance(role, str) or role not in auth.ROLES: raise HTTPException(400, "role must be one of " + ", ".join(auth.ROLES))
+    t = auth.demo_login(role)
+    if not t: raise HTTPException(403, "Demo mode off or no demo user for that role")
+    _set_session_cookie(resp, t); return {"ok": True}
+@app.post("/api/auth/logout")
+def logout(request: Request, resp: Response):
+    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session"); return {"ok": True}
+@app.get("/api/me")
+def me(request: Request):
+    u = auth.current(request)
+    feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
+    return {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
+
+@app.get("/api/config")
+def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}
+@app.get("/api/corpus")
+def corpus_stats(): return corpus.stats()
+@app.get("/api/kb")
+def kb_status(u=Depends(R("settings"))):
+    """Owner-only: extended KB per corpus, the third-party switch, and the real method sources (never shown to students)."""
+    from . import kb_sources
+    st = corpus.kb_stats()
+    for cid, meta in kb_sources.CORPORA.items():
+        st[cid].update(method_internal=meta["method_internal"], author=meta["author"], source=meta["source"])
+    from . import provenance
+    from collections import Counter
+    prov = Counter(d.get("provenance") or provenance.UNCONFIRMED for d in corpus.list_documents())
+    return {"third_party_public_enabled": config.KB_THIRD_PARTY_PUBLIC, "corpora": st,
+            # provenance (owner-only): which material MBang has confirmed as his own; basis per named method (open question, SPEC §10)
+            "provenance": {"documents": dict(prov), "methods": [{"key": k, "label": v[1], "provenance": v[2], "basis": v[3]} for k, v in provenance.METHODS.items()]},
+            "note": "licence_pending = third-party public material, live since Junior switched it on (21 Oct 13:10); paid or student-facing use is pending clearance by MBang or Junior. Students only ever see neutral method labels."}
+@app.get("/api/owner/notes")
+def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
+    """Owner-only: search the visibility=owner_only docs (the private 1-1 call notes). They are never in the shared index, so
+    students, coaches, setters and closers can't retrieve, cite or open them; only this owner endpoint reads them."""
+    from . import kb_sources
+    docs = [d for d in kb_sources.list_documents(include_owner_only=True) if d.get("visibility") == kb_sources.OWNER_ONLY]
+    qt = set(index.tokens(q)) if q else set()
+    hits = []
+    for d in docs:
+        for c in corpus.chunk_document(d):
+            sc = len(qt & set(index.tokens(c.text))) if qt else 0
+            hits.append((sc, c))
+    hits.sort(key=lambda x: -x[0])
+    db.audit(u["username"], "owner_notes_read", "owner_only", q[:100])
+    return {"visibility": "owner_only", "docs": [d["title"] for d in docs],
+            "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]}
+@app.get("/api/source")
+def source(path: str, start: int = 1, end: int = 0):
+    allowed = {d["path"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
+    if path not in allowed: raise HTTPException(403, "not a corpus file")
+    lic = allowed[path].get("licence_status", "owner")
+    lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
+    lo, hi = max(1, start - 3), min(len(lines), end + 3)
+    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
+
+# ---- agents ----
+@app.post("/api/coach")
+def api_coach(p: dict = Body(...), u=Depends(R("coach"))):
+    question = V.s(p, "question", maxlen=4000).strip()
+    if not question: raise HTTPException(400, "Type a question first")
+    history = V.l(p, "history")
+    no_budget = int(settings.get("ai_token_budget", 0) or 0) <= 0   # no AI spend approved: saved/replayed answer or rules-only, never a new AI call
+    return {"run_id": launch(coach.run, question, history, u["username"], no_budget=no_budget), "ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0)") if no_budget else "on"}
+@app.post("/api/review")
+def api_review(p: dict = Body(...), u=Depends(R("review"))):
+    text = V.s(p, "text", maxlen=60000)
+    if len(text.strip()) < 20: raise HTTPException(400, "Paste the asset text (20+ characters)")
+    return {"run_id": launch(reviewer.run, text, V.s(p, "kind", "auto", maxlen=40) or "auto", u["username"])}
+@app.post("/api/sales/qualify")
+def api_sales(p: dict = Body(...), u=Depends(R("sales"))):
+    if p.get("lead_id"):
+        l = db.q("SELECT * FROM leads WHERE id=?", (V.i(p, "lead_id", lo=1),), one=True)
+        if not l: raise HTTPException(404, "lead not found")
+        p = {"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "message": l["message"], "answers": json.loads(l["answers"] or "{}"), "demo": l["demo"]}
+    elif not V.s(p, "name", maxlen=200).strip(): raise HTTPException(400, "Lead name required")
+    else: V.scalars(p, ("name", "email", "source", "message"), maxlen=5000)
+    return {"run_id": launch(sales.run, p)}
+@app.post("/api/onboarding")
+def api_onb(p: dict = Body(...), u=Depends(R("onboarding"))):
+    V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "start", "coach"), maxlen=2000)
+    if not V.s(p, "name").strip(): raise HTTPException(400, "Student name required")
+    return {"run_id": launch(onboarding.run, p)}
+@app.post("/api/accountability")
+def api_acc(p: dict = Body(default={}), u=Depends(R("accountability"))): return {"run_id": launch(accountability.run, V.i(p, "limit", lo=1, hi=10000))}
+@app.post("/api/fulfilment")
+def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))):
+    V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "price", "start"), maxlen=4000)
+    return {"run_id": launch(fulfilment.run, p)}
+# ---- diagnostic engine + self-critique (SPEC_MBANG_v2 M2/M3): deterministic, zero AI calls ----
+def _with_paths(o):
+    """Add a servable path to every benchmark/rule citation whose file is a live corpus document (so the UI can open the line)."""
+    from . import diagnostic
+    allowed = {d["path"] for d in corpus.list_documents()}
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("file") and x.get("line") and "quote" in x:
+                p = str(diagnostic._src(x["file"]))
+                if p in allowed: x["path"] = p
+            for v in x.values(): walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+        return x
+    return walk(o)
+@app.get("/api/diagnostic/demo")
+def diag_demo(u=Depends(R("diagnostic"))):
+    from . import diagnostic, live_ops
+    if live_ops.real(): return live_ops.prefill("diagnostic")      # real owner: their own funnel, never the DEMO set
+    return diagnostic.DEMO_INPUT
+@app.post("/api/diagnostic")
+def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
+    from . import diagnostic
+    if not any(isinstance(p.get(k), dict) and p.get(k) for k in ("outbound", "webinar", "ads")):
+        raise HTTPException(400, "Send at least one of outbound / webinar / ads with numbers")
+    out = diagnostic.diagnose(p)
+    db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
+    return _with_paths(out)
+@app.post("/api/critique")
+def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
+    from . import critique
+    text = V.s(p, "text", maxlen=60000).strip()
+    if len(text) < 10: raise HTTPException(400, "Paste the draft (10+ characters)")
+    cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
+    budget = int(settings.get("critique_token_budget", 0))   # 0 = no AI budget approved: rewrite slots stay inactive
+    out = critique.run(text, V.s(p, "kind", "auto", maxlen=40) or "auto", rewriter=None, max_rewrites=cap, token_budget=budget)
+    if out["status"] == "needs_human":
+        db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
+    return _with_paths(out)
+# ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
+@app.get("/api/coaching/demo")
+def api_coaching_demo(u=Depends(R("coaching"))):
+    from . import coaching, live_ops
+    if live_ops.real(): return {**live_ops.prefill("coaching"), "kinds": coaching.KINDS}
+    return {"label": coaching.DEMO_LABEL, "kinds": coaching.KINDS, "examples": [{"kind": k, "label": f"DEMO · {coaching.KINDS[k]}", "text": t} for k, t in coaching.DEMOS.items()]}
+@app.post("/api/coaching")
+def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
+    from . import coaching, critique
+    text = V.s(p, "text", maxlen=100000).strip()
+    if len(text) < 10: raise HTTPException(400, "Paste your draft (10+ characters)")
+    if len(text) > 20000: raise HTTPException(400, "Too long: paste one asset at a time (20,000 characters max)")
+    cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
+    out = coaching.review(text, V.s(p, "kind", "auto", maxlen=40) or "auto", max_rewrites=cap, token_budget=int(settings.get("critique_token_budget", 0)))
+    db.audit(u["username"], "coaching_review", out["kind"], f"score={out['score']} fixes={len(out['line_fixes'])} demo={bool(p.get('demo'))}")
+    out = _with_paths(out)
+    def neutral(x):   # internal folder names never reach the student UI; the cite keeps title, timestamp, line and quote
+        if isinstance(x, dict): return {k: (v.replace("refs/mbang_kajabi/", "kajabi/") if k == "file" and isinstance(v, str) else neutral(v)) for k, v in x.items()}
+        if isinstance(x, list): return [neutral(v) for v in x]
+        return x
+    return neutral(out)
+# ---- M4 webinar chain: DEMO student, templates from the owner's material, drafts to the queue, static previews only ----
+@app.post("/api/chain/webinar")
+def api_chain(p: dict = Body(default={}), u=Depends(R("chain"))):
+    from . import webinar_chain
+    st = {k: v for k, v in V.d(p, "student").items() if k in webinar_chain.DEMO_STUDENT and k not in ("demo", "label")}
+    from . import live_ops
+    if live_ops.real():   # real owner: the chain runs on the owner's own offer (offer doc + Live), drafts to the real queue
+        return {"run_id": launch(webinar_chain.run, {**live_ops.chain_student(), **st, "demo": False}, by=u["username"])}
+    return {"run_id": launch(webinar_chain.run, {**st, "demo": True}, by=u["username"])}
+@app.get("/api/chain/preview/{name}")
+def chain_preview(name: str, u=Depends(R("chain"))):
+    import re as _re
+    from . import webinar_chain
+    if not _re.fullmatch(r"\d+_(registration_page|thank_you_page)\.html", name): raise HTTPException(404, "no such preview")
+    f = webinar_chain.preview_dir() / name
+    if not f.exists(): raise HTTPException(404, "no such preview")
+    return HTMLResponse(f.read_text(), headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:", "X-Robots-Tag": "noindex"})
+@app.post("/api/ads/run")
+def api_ads(p: dict = Body(default={}), u=Depends(R("ads"))): return {"run_id": launch(ads_ops.run, None, V.s(p, "brief", maxlen=8000) or None, _ads_mode(p))}
+def _ads_mode(p):
+    m = V.s(p, "mode", "diagnose", maxlen=20) or "diagnose"
+    if m not in ("diagnose", "propose", "build"): raise HTTPException(422, "mode must be diagnose, propose or build")
+    return m
+@app.get("/api/ads/account")
+def ads_account(u=Depends(R("ads"))):
+    from . import live_ops, connections
+    if live_ops.real():   # real owner: no practice account in the real data; the live account needs the Meta login
+        st = connections.status("meta_ads")[0]
+        return {"account": None, "objects": [], "mode": "needs_login", "needs": st["needs"], "connection": st,
+                "note": "The practice ad account lives in the pitch demo only. Add the Meta key under Settings > Connections; reads are insights-only."}
+    a = ads_mod.get_adapter()
+    created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
+    objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]
+    return {"account": a.account(), "objects": objs, "mode": ads_mod.MODE, "allowlist": sorted(ads_mod.ALLOWLIST)}
+@app.post("/api/demo/reset")
+def demo_reset(u=Depends(R("demo"))):
+    """Owner-only: reset the fictional DEMO workspace to a clean, believable story (no AI calls; old DEMO drafts archived, history kept)."""
+    from . import demo_story
+    out = demo_story.clean_story(u["username"], backup=demo_story.backup_db())
+    _DASH["t"] = 0   # the cohort changed: re-score on the next dashboard read
+    return out
+@app.post("/api/ads/practice/reset")
+def ads_practice_reset(u=Depends(R("ads"))):
+    """Owner-only reset of the PRACTICE (mock) account. Refuses on anything but the mock adapter. Pending go-live items are archived, history kept."""
+    from . import live_ops
+    if live_ops.real(): raise HTTPException(403, "Pitch demo only: the practice ad account is not in your real workspace")
+    a = ads_mod.get_adapter()
+    if a.name != "mock": raise HTTPException(400, "Reset is only available on the practice (mock) account")
+    out = a.reset_practice()
+    db.x("UPDATE actions SET status='superseded' WHERE system='ads' AND adapter='mock' AND status IN ('awaiting_approval','approved')")
+    db.x("UPDATE queue SET status='archived_demo' WHERE kind='ads-change' AND status IN ('pending','blocked_guardrail')")
+    db.audit(u["username"], "ads_practice_reset", a.account_id, f"practice account restored to {out['objects']} seeded DEMO objects; pending go-live items archived")
+    return out
+@app.post("/api/webinar")
+def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))):
+    from . import live_ops
+    return {"run_id": launch(webinar_ops.run, p or ({} if live_ops.real() else {"title": "DEMO webinar"}))}
+@app.post("/api/demo/run")
+def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
+
+@app.get("/api/runs")
+def runs(agent: str = "", limit: int = 50, students: bool = False, subject: str = "", u=Depends(R("coach"))):
+    """students=1: only questions asked by students (live asks and the replayed DEMO story), not answer-eval probes or owner tests."""
+    extra = sorted(RUN_ROLE_AGENTS.get(u["role"], set()))   # same rule as can_see_run (detail)
+    mine = "" if u["role"] in ("owner", "coach") else " AND (subject=?" + (f" OR agent IN ({','.join('?' * len(extra))})" if extra else "") + ")"
+    args = ([agent] if agent else []) + ([u["username"], *extra] if mine else []) + [limit]
+    who = " AND subject LIKE 'student%'" if students else ""
+    if subject: who += " AND subject=?"; args.insert(-1, subject)
+    return db.q("SELECT id,agent,title,subject,status,started,finished,llm,CASE WHEN json_valid(input) THEN json_extract(input,'$.student') END asked_by,"
+                " CASE WHEN json_valid(input) THEN json_extract(input,'$.replayed_from') END replayed_from FROM runs WHERE 1=1"
+                + (" AND agent=?" if agent else "") + mine + who + " ORDER BY id DESC LIMIT ?", args)
+def can_see_run(u, r):
+    """Owner and coaches see every run. Everyone else sees runs they asked (subject = their username) plus, for setters and
+    closers, the sales/webinar runs their tabs launch. Students see only their own."""
+    if u["role"] in ("owner", "coach"): return True
+    return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
+@app.get("/api/runs/{rid}")
+def run_detail(rid: int, u=Depends(R("coach"))):
+    r = _run(rid)
+    if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
+    return r
+
+# ---- burst + jobs ----
+@app.post("/api/burst")
+def api_burst(p: dict = Body(default={}), u=Depends(R("burst"))):
+    n = max(1, min(1000, int(p.get("n", 500)))); return pipeline.burst(n, bool(p.get("use_ai", True)) and ai_budget() > 0)
+@app.get("/api/burst/{batch}")
+def api_burst_status(batch: str, u=Depends(R("burst"))): return pipeline.burst_report(batch)
+@app.get("/api/jobs")
+def api_jobs(u=Depends(R("dashboard"))):
+    return {"counts": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}, "workers": jobs.alive(),
+            "batches": db.q("SELECT batch, COUNT(*) n, MIN(created) started FROM jobs GROUP BY batch ORDER BY started DESC LIMIT 10")}
+
+# ---- approval queue + actions ----
+@app.get("/api/queue")
+def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
+    kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
+    where, args = [], []
+    if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
+    if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
+    from . import live_ops
+    if live_ops.real(): where.append("COALESCE(demo,0)=0")                                      # row 36: the real queue only
+    if status: where.append("status=?"); args.append(status)
+    else: where.append("status!='archived_demo'")
+    if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
+    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
+    for r in rows: r["meta"] = json.loads(r["meta"] or "{}")
+    return rows
+@app.post("/api/queue/{qid}/decide")
+def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+    if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
+    item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
+    if item and (item["kind"].endswith("-change") or item["kind"] == "calendar-invite") and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes and calendar invites")
+    r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
+    if not r: raise HTTPException(404)
+    r["meta"] = json.loads(r["meta"] or "{}")
+    if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat") and r["status"] == "approved":
+        from . import channels_ext   # live only when that channel's box switch is ON and its keys are in the vault; else the mock transport
+        try: r["delivery"] = channels_ext.deliver(r)
+        except Exception as e: r["delivery"] = f"NOT SENT: {type(e).__name__}: {str(e)[:160]}"
+        return r
+    if r["agent"] == "kb_import" and r["status"] == "approved":
+        from . import kb_bulk   # staged bulk-import items enter owner notes only here, after the owner's approval tap (demo: recorded only)
+        try: r["delivery"] = kb_bulk.apply(r)
+        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
+        return r
+    if r["agent"] in ("ghl", "voice_setter") and r["status"] == "approved":
+        from .adapters import ghl   # GoHighLevel writes run only here, after the owner's approval tap
+        try: r["delivery"] = ghl.apply(r)
+        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
+        return r
+    # Outreach loop / Instagram DM / booking ladder / lead rescue: MOCK Instagram delivery only (never email, never live Meta).
+    meta = r.get("meta") or {}
+    is_ig = (r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (
+             meta.get("outreach_loop") or meta.get("channel") == "instagram" or meta.get("ladder") or meta.get("rescue")
+             or (r.get("channel") or "").startswith("instagram")))
+    if is_ig and r["status"] == "approved":
+        from . import outreach_loop
+        r["delivery"] = outreach_loop.deliver_instagram_mock(r); return r
+    r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
+    return r
+@app.get("/api/actions")
+def list_actions(limit: int = 100, u=Depends(R("actions"))):
+    rows = db.q("SELECT * FROM actions ORDER BY id DESC LIMIT ?", (limit,))
+    for r in rows:
+        for k in ("params", "prior", "result"): r[k] = json.loads(r[k]) if r.get(k) else None
+    return rows
+@app.post("/api/actions/{aid}/rollback")
+def rollback(aid: int, u=Depends(R("actions"))): return actions.rollback(aid, u["username"])
+
+@app.post("/api/guardrail/check")
+def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=100000))
+
+# ---- students, check-ins, settings, evals, dashboard ----
+@app.post("/api/checkin")
+def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
+    sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
+    if not sid: raise HTTPException(400, "student_id required")
+    import datetime as dt
+    vals = [V.i(p, k, 0, lo=0, hi=1_000_000) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
+    if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")
+    db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
+         (sid, dt.date.today().isoformat(), *vals, 0, V.s(p, "blockers")[:500], max(1, min(5, V.i(p, "mood", 3) or 3))))
+    db.x("UPDATE students SET last_checkin=? WHERE id=?", (dt.date.today().isoformat(), sid)); db.audit(u["username"], "checkin_submitted", f"student:{sid}")
+    s = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
+    return {"ok": True, "risk": accountability.score_one(s, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
+@app.get("/api/checkin")
+def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
+    """Recent check-ins + current risk. Students: their own only (student_id ignored). Owner/coach: any DEMO student."""
+    sid = u.get("student_id") if u["role"] == "student" else student_id
+    s = db.q("SELECT id,name,niche,goal,joined,coach,demo FROM students WHERE id=?", (sid,), one=True) if sid else None
+    if not s: raise HTTPException(404, "student not found")
+    cks = db.q("SELECT week,outreach,calls_booked,calls_shown,clients,mood,blockers FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC LIMIT 8", (sid,))
+    full = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
+    return {"student": s, "checkins": cks, "risk": accountability.score_one(full, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
+@app.get("/api/settings")
+def get_settings(u=Depends(R("settings"))): return settings.all_settings()
+@app.post("/api/settings")
+def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
+    allowed = set(settings.DEFAULTS) - settings.BOX_ONLY
+    for k, v in p.items():
+        if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
+        if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
+        if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
+        settings.put(k, v, u["username"])
+    return settings.all_settings()
+@app.get("/api/evalset")
+def evalset(u=Depends(R("evals"))):
+    g = evaluation.load_gold()
+    return {"gold": len(g), "multi": sum(1 for x in g if x.get("multi")), "tricky": sum(1 for x in g if "tricky" in x.get("tags", [])),
+            "not_covered": len(evaluation.load_nc()), "audits": len(evaluation.load_audits()), "total": len(g) + len(evaluation.load_nc())}
+@app.get("/api/evals")
+def evals(u=Depends(R("evals"))):
+    evaluation.init()
+    out = []
+    for r in db.q("SELECT id,ts,suite,mode,metrics FROM eval_runs ORDER BY id"):
+        m = json.loads(r["metrics"]); ex = None
+        if r["suite"] == "answers" and not evaluation.valid(m):
+            ex = f"AI unavailable during part of this run (outage or credit limit): {round(m['ai_fallback_share'] * 100)}% of answers were rules-only, so it is excluded from scores and trend"
+        out.append({**r, "metrics": m, "excluded": ex, "rescored": r["mode"].startswith("rescored")})
+    return out
+
+@app.get("/api/handover")
+def handover(u=Depends(R("handover"))):
+    """Owner-facing 'day one' view: what each agent does for the programme, with live counts from the DEMO workspace. Counts only, no outcomes claimed."""
+    ix = index.get_index(); docs = {}
+    for c in ix.chunks: docs.setdefault(c.kind, set()).add(c.doc_id)
+    one = lambda sql, a=(): (db.q(sql, a, one=True) or {}).get("n") or 0
+    qn = lambda agent, st=None: one("SELECT COUNT(*) n FROM queue WHERE agent=?" + (" AND status=?" if st else " AND status!='archived_demo'"), (agent, st) if st else (agent,))
+    leads = {r["s"]: r["n"] for r in db.q("SELECT CASE WHEN status LIKE 'routed:closer%' THEN 'closer' WHEN status LIKE 'routed:setter%' THEN 'setter' WHEN status LIKE 'routed:nurture%' THEN 'nurture' ELSE 'new' END s, COUNT(*) n FROM leads WHERE COALESCE(status,'')!='archived_demo' GROUP BY s")}
+    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"] or []
+    # Coach count = questions asked in the app (eval/test runs carry no student and are excluded).
+    # Practice-account activity since the last practice reset only (reset = clean demo story); CRM bookkeeping and other accounts excluded.
+    reset_at = (db.q("SELECT MAX(ts) t FROM audit WHERE action='ads_practice_reset'", one=True) or {}).get("t") or 0
+    acts = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM actions WHERE system='ads' AND adapter='mock' AND account LIKE 'act_DEMO%' AND created>? GROUP BY status", (reset_at,))} if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else {}
+    tot = db.q("SELECT SUM(calls_booked) b, SUM(calls_shown) s FROM checkins", one=True) or {}
+    ev = {}
+    for r in db.q("SELECT suite, mode, metrics FROM eval_runs ORDER BY id"):
+        m = json.loads(r["metrics"])
+        if r["suite"] == "answers" and not evaluation.valid(m): continue
+        for k, v in m.items():
+            if isinstance(v, (int, float)): ev[k] = {"v": v, "provisional": r["mode"].startswith("rescored")}
+    return {"brand": settings.get("brand"), "demo_data": True,
+            "library": {"lessons": len(docs.get("transcript", ())), "sops": len(docs.get("sop", ())), "passages": ix.N},
+            "coach": {"answered": one("SELECT COUNT(*) n FROM runs WHERE agent='coach' AND status='done' AND json_extract(input,'$.student') IS NOT NULL"), "hit5": ev.get("hit@5"), "nc": ev.get("not_covered_honesty") or ev.get("nc_honesty")},
+            "sales": {"leads": sum(leads.values()), "closer": leads.get("closer", 0), "setter": leads.get("setter", 0), "nurture": leads.get("nurture", 0),
+                      "replies_waiting": qn("sales", "pending"), "held_by_rules": qn("sales", "blocked_guardrail")},
+            "onboarding": {"plans": one("SELECT COUNT(*) n FROM runs WHERE agent='onboarding' AND status='done'"), "waiting": qn("onboarding", "pending")},
+            "accountability": {"students": len(sc), "high": sum(x["level"] == "high" for x in sc), "medium": sum(x["level"] == "medium" for x in sc),
+                               "nudges_waiting": qn("accountability", "pending"), "calls_booked": tot.get("b") or 0, "show_rate": round((tot.get("s") or 0) / (tot.get("b") or 1), 2)},
+            "webinar": {"followups_waiting": qn("webinar_ops", "pending")},
+            "ads": {"adapter": ads_mod.MODE, "executed": acts.get("executed", 0), "awaiting": acts.get("awaiting_approval", 0), "rolled_back": acts.get("rolled_back", 0)},
+            "approvals": {"pending": one("SELECT COUNT(*) n FROM queue WHERE status='pending'"), "approved": one("SELECT COUNT(*) n FROM queue WHERE status IN ('approved','approved_edited')"),
+                          "blocked": one("SELECT COUNT(*) n FROM queue WHERE status='blocked_guardrail'")}}
+_DASH = {"t": 0, "sc": None}
+@app.get("/api/accountability/summary")
+def acc_summary(u=Depends(R("accountability"))):
+    """Cohort risk counts for the Accountability page (owner + coach). Real owner: their own weekly numbers (live_ops.accountability)."""
+    from . import live_ops
+    if live_ops.real(): return live_ops.accountability()
+    if time.time() - _DASH["t"] > 5: _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"] or []
+    return {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc)}
+@app.get("/api/dashboard")
+def dashboard(u=Depends(R("dashboard"))):
+    if time.time() - _DASH["t"] > 5:   # risk scoring over 2,000 students is cached for 5 s; counts below are always live
+        _DASH["sc"], _DASH["t"] = accountability.score_all(), time.time()
+    sc = _DASH["sc"]
+    # test_runs: load-test bursts and answer-eval probes, so screens can show real usage without them
+    agents = db.q("SELECT agent, COUNT(*) runs, SUM(status='done') done, SUM(status='error') errors, MAX(started) last,"
+                  " SUM(input LIKE '%burst DEMO%' OR (agent='coach' AND subject='')) test_runs FROM runs GROUP BY agent")
+    qs = db.q("SELECT status, COUNT(*) n FROM queue GROUP BY status")
+    tot = db.q("SELECT SUM(outreach) o, SUM(calls_booked) b, SUM(calls_shown) s, SUM(clients) c FROM checkins", one=True)
+    leads = db.q("SELECT tier, COUNT(*) n FROM leads GROUP BY tier")
+    acts = db.q("SELECT status, COUNT(*) n FROM actions GROUP BY status") if db.q("SELECT name FROM sqlite_master WHERE name='actions'") else []
+    return {"brand": settings.get("brand"), "agents": agents, "queue": {r["status"]: r["n"] for r in qs},
+            "students_top_risk": sorted(sc, key=lambda x: -x["risk"])[:25], "leads_by_tier": {(r["tier"] or "unscored"): r["n"] for r in leads},
+            "actions": {r["status"]: r["n"] for r in acts},
+            "kpis": {"students": len(sc), "high_risk": sum(x["level"] == "high" for x in sc), "medium_risk": sum(x["level"] == "medium" for x in sc),
+                     "outreach_total": tot["o"] or 0, "calls_booked": tot["b"] or 0, "show_rate": round((tot["s"] or 0) / (tot["b"] or 1), 2), "clients_won": tot["c"] or 0, "demo_data": True},
+            "llm": llm.available(), "jobs": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")},
+            "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
+@app.get("/api/students")
+def students(limit: int = 50, offset: int = 0, q: str = "", detail: bool = False, u=Depends(R("students"))):
+    rows = db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
+    if not detail: return rows
+    # detail=1 (new UI): each student with risk, flags and their last 6 weekly check-ins, newest first (one query, no AI)
+    from collections import defaultdict
+    ch = defaultdict(list)
+    ids = [r["id"] for r in rows]
+    if ids:
+        for c in db.q(f"SELECT student_id, week, outreach, calls_booked, calls_shown, clients, mood FROM checkins WHERE student_id IN ({','.join('?' * len(ids))}) ORDER BY week DESC, id DESC", ids):
+            ch[c["student_id"]].append(c)
+    T = settings.all_settings()
+    return {"total": db.q("SELECT COUNT(*) n FROM students WHERE name LIKE ?", (f"%{q}%",), one=True)["n"],
+            "rows": [{**r, **{k: v for k, v in accountability.score_one(r, ch[r["id"]], T).items() if k != "codes"}, "checkins": ch[r["id"]][:6]} for r in rows]}
+@app.get("/api/leads")
+def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
+    """Setters see new + setter-routed leads, closers see closer-routed leads, owner sees all. Search + pagination."""
+    where, args = ["(name LIKE ? OR message LIKE ? OR answers LIKE ?)", "COALESCE(status,'') != 'archived_demo'"], [f"%{q}%"] * 3
+    if u["role"] == "setter": where.append("(status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')")
+    if u["role"] == "closer": where.append("status LIKE 'routed:closer%'")
+    w = " WHERE " + " AND ".join(where)
+    return {"total": db.q("SELECT COUNT(*) n FROM leads" + w, args, one=True)["n"], "offset": offset, "limit": limit,
+            "rows": db.q("SELECT * FROM leads" + w + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])}
+@app.get("/api/clients")
+def clients(u=Depends(R("fulfilment"))): return db.q("SELECT c.*, s.name student FROM clients c JOIN students s ON s.id=c.student_id LIMIT 50")
+@app.get("/api/audit")
+def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
+@app.get("/api/search")
+def search(q: str, u=Depends(R("coach"))):
+    from . import retrieval
+    res, info = retrieval.retrieve(q, k=8, use_llm=False)
+    return {"info": info, "results": [{"chunk": r["chunk"].id, "title": scrub(r["chunk"].title), "via": r.get("via")} for r in res]}
+
+# ---- M6: new React interface (web/): the default at / since 21 Oct 12:53 BST, also at /preview/ (its assets live under /preview/assets).
+# The classic UI is the fallback at /classic/. ----
+WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+_PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
+                    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}
+@app.get("/preview", include_in_schema=False)
+def preview_redirect():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/preview/")
+@app.get("/preview/{path:path}", include_in_schema=False)
+def preview(path: str = ""):
+    from fastapi.responses import FileResponse
+    if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
+    f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
+    if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
+    h = dict(_PREVIEW_HEADERS)
+    if "/assets/" in str(f): h["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif "/media/" in str(f): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    return FileResponse(f, headers=h)

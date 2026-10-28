@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# LOCAL test of the deploy bundle (nothing public, nothing bought, the live app and data are not touched):
+#  1. app started exactly as operator-ai.service starts it (proxy headers, secure cookies) on a free port with a TEMP data dir
+#  2. Caddy (deploy/Caddyfile, site address overridden to plain http on localhost) reverse-proxies to it
+#  3. through Caddy: /health, /ready, security headers, Secure session cookie, demo sign-in round trip
+#  4. healthcheck.sh: healthy / ready / counts failures on a dead port without restarting anything
+#  5. backup.sh + restore.sh --check on the temp data dir
+#  6. systemd units parse (systemd-analyze verify, syntax errors only), compose file parses, Caddyfile validates for a real domain
+# Usage: deploy/smoke_local.sh   (needs caddy on PATH or ~/.local/bin/caddy; exit 0 = all passed)
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+CADDY="$(command -v caddy || echo "$HOME/.local/bin/caddy")"; [ -x "$CADDY" ] || { echo "SKIP: caddy not installed"; exit 3; }
+TMP=$(mktemp -d /tmp/opai_deploy_smoke.XXXX); PIDS=()
+cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done; sleep 1; for p in "${PIDS[@]}"; do kill -9 "$p" 2>/dev/null; done; rm -rf "$TMP"; }
+trap cleanup EXIT
+free_port() { python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
+APORT=$(free_port); CPORT=$(free_port); fails=0
+ok()   { echo "  PASS  $*"; }
+bad()  { echo "  FAIL  $*"; fails=$((fails+1)); }
+check(){ local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
+
+echo "1. app as the systemd unit runs it (port $APORT, temp data dir)"
+mkdir -p "$TMP/data" "$TMP/backups"
+( export OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_PORT="$APORT" OPERATOR_COOKIE_SECURE=1 \
+         OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
+  exec .venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port "$APORT" --proxy-headers --forwarded-allow-ips 127.0.0.1 ) \
+  > "$TMP/app.log" 2>&1 & PIDS+=($!)
+for i in $(seq 1 120); do curl -fsS -m 5 "http://127.0.0.1:$APORT/ready" 2>/dev/null | grep -q '"ready":true' && break; sleep 2; done
+check "app reaches /ready" bash -c "curl -fsS -m 5 http://127.0.0.1:$APORT/ready | grep -q '\"ready\":true'"
+
+echo "2. Caddy in front (http://127.0.0.1:$CPORT)"
+( export OPERATOR_DOMAIN="http://127.0.0.1:$CPORT" ACME_EMAIL=smoke@localhost OPERATOR_UPSTREAM="127.0.0.1:$APORT" \
+         OPERATOR_CADDY_LOG="$TMP/caddy_access.log" XDG_DATA_HOME="$TMP/caddy" XDG_CONFIG_HOME="$TMP/caddy"
+  exec "$CADDY" run --config deploy/Caddyfile --adapter caddyfile ) > "$TMP/caddy.log" 2>&1 & PIDS+=($!)
+for i in $(seq 1 30); do curl -fsS -m 3 "http://127.0.0.1:$CPORT/health" >/dev/null 2>&1 && break; sleep 1; done
+C="http://127.0.0.1:$CPORT"
+check "/health through Caddy" curl -fsS -m 10 "$C/health"
+check "/ready through Caddy" bash -c "curl -fsS -m 10 $C/ready | grep -q '\"ready\":true'"
+H=$(curl -sS -m 10 -D - -o /dev/null "$C/")
+check "security headers (nosniff, HSTS, referrer, frame)" bash -c "grep -qi 'x-content-type-options: nosniff' <<<'$H' && grep -qi 'strict-transport-security' <<<'$H' && grep -qi 'referrer-policy' <<<'$H' && grep -qi 'x-frame-options' <<<'$H'"
+check "Server header removed" bash -c "! grep -qi '^server:' <<<'$H'"
+check "gzip/zstd encoding" bash -c "curl -sS -m 10 -H 'Accept-Encoding: gzip' -D - -o /dev/null $C/ | grep -qi 'content-encoding: gzip'"
+CK=$(curl -sS -m 20 -D - -o /dev/null -H 'Content-Type: application/json' -d '{"role":"owner"}' "$C/api/auth/demo")
+check "session cookie is Secure + HttpOnly + has Max-Age" bash -c "grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi secure && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi httponly && grep -i 'set-cookie: opai_session' <<<'$CK' | grep -qi max-age"
+TOK=$(grep -i 'set-cookie: opai_session=' <<<"$CK" | sed 's/.*opai_session=\([^;]*\).*/\1/I' | tr -d '\r')
+check "signed-in request works through the proxy" bash -c "curl -fsS -m 20 -H 'Cookie: opai_session=$TOK' $C/api/me | grep -q role"
+check "access log written" test -s "$TMP/caddy_access.log"
+
+echo "3. healthcheck.sh"
+check "liveness healthy" env OPERATOR_PORT="$APORT" OPERATOR_HEALTH_STATE="$TMP/hc" deploy/healthcheck.sh
+check "readiness ready" env OPERATOR_PORT="$APORT" deploy/healthcheck.sh --ready
+DEAD=$(free_port)
+env OPERATOR_PORT="$DEAD" OPERATOR_WD_TIMEOUT=1 OPERATOR_HEALTH_STATE="$TMP/hc2" deploy/healthcheck.sh >/dev/null 2>&1
+env OPERATOR_PORT="$DEAD" OPERATOR_WD_TIMEOUT=1 OPERATOR_HEALTH_STATE="$TMP/hc2" deploy/healthcheck.sh >/dev/null 2>&1; rc=$?
+check "dead port fails and counts consecutive misses (2/4, no restart)" bash -c "[ $rc = 1 ] && [ \"\$(cat $TMP/hc2)\" = 2 ]"
+
+echo "4. backup + restore check on the temp data dir"
+check "backup.sh" env OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" scripts/backup.sh
+ARC=$(ls -1t "$TMP"/backups/data_*.tgz 2>/dev/null | head -1)
+check "restore.sh --check (integrity ok, nothing changed)" env OPERATOR_DATA_DIR="$TMP/data" scripts/restore.sh "$ARC" --check
+
+echo "5. config files"
+check "Caddyfile valid for a real domain" env OPERATOR_DOMAIN=ops.example.com ACME_EMAIL=a@example.com XDG_DATA_HOME="$TMP/caddy" XDG_CONFIG_HOME="$TMP/caddy" "$CADDY" validate --config deploy/Caddyfile --adapter caddyfile
+if command -v systemd-analyze >/dev/null; then
+  # --user mode needs no root; only "binary not installed here" lines (paths under /srv) are expected and filtered
+  mkdir -p "$TMP/rt" && chmod 700 "$TMP/rt"
+  out=$(XDG_RUNTIME_DIR="$TMP/rt" systemd-analyze --user verify deploy/systemd/*.service deploy/systemd/*.timer 2>&1 | grep -vE "Command /srv/operator-ai/.* is not executable" || true)
+  check "systemd units: no syntax errors" test -z "$out"; [ -n "$out" ] && echo "$out" | head -5
+fi
+check "docker-compose.yml parses with app + caddy + backup" .venv/bin/python -c "import yaml,sys; d=yaml.safe_load(open('deploy/docker-compose.yml')); assert {'app','caddy','backup'} <= set(d['services'])"
+check ".env.template has every key preflight needs" bash -c "for k in OPERATOR_DOMAIN ACME_EMAIL OPERATOR_COOKIE_SECURE XAI_API_KEY OPERATOR_SECRETS_FILE OPERATOR_OFFSITE_BACKUP; do grep -q \"^\$k=\" deploy/.env.template || exit 1; done"
+check "deploy/.env is gitignored" git check-ignore -q deploy/.env
+
+echo; [ $fails = 0 ] && echo "deploy smoke: ALL PASSED" || { echo "deploy smoke: $fails FAILED"; tail -20 "$TMP/app.log"; tail -5 "$TMP/caddy.log"; }
+exit $(( fails > 0 ))

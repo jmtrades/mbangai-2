@@ -1,0 +1,114 @@
+import * as React from "react";
+import { api, type Me } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { Connections } from "@/components/connections";
+import { n } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+interface S {
+  brand: string; lead_weights: Record<string, number>; hot_threshold: number; warm_threshold: number; risk_checkin_days: number; risk_min_outreach: number;
+  ads_target_cost_per_call: number; llm_concurrency: number;
+  demo_story?: { cohort: string; students: number; at: string } | null; scale_test?: { students: number; checkins: number; tested?: string } | null;
+}
+const NUM: [keyof S, string, string][] = [
+  ["hot_threshold", "Hot lead score", "Score 0-100. At or above goes to a closer."],
+  ["warm_threshold", "Warm lead score", "Score 0-100. At or above goes to a setter."],
+  ["risk_checkin_days", "Check-in gap", "Days without a check-in before a student is flagged."],
+  ["risk_min_outreach", "Minimum weekly outreach", "Messages a week; below this a student is flagged."],
+  ["ads_target_cost_per_call", "Target cost per booked call", "Ads Ops compares each ad set against this."],
+  ["llm_concurrency", "Parallel work", "How many leads or students are processed at once."],
+];
+const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "Capital to invest", timeline: "Timeline", decision: "Decision-maker", bottleneck: "Clear bottleneck" };
+
+export default function Settings(_: { me: Me; go: (k: string) => void }) {
+  const pitch = useIsDemo();
+  const st = useAsync(() => api<S>("/api/settings"));
+  const [form, setForm] = React.useState<S | null>(null);
+  const [saved, setSaved] = React.useState<string | null>(null);
+  const [err, setErr] = React.useState<unknown>();
+  const [busy, setBusy] = React.useState(false);
+  React.useEffect(() => { if (st.data) setForm(st.data); }, [st.data]);
+  if (st.error) return <><PageHeader title="Settings" /><ErrorBox error={st.error} /></>;
+  if (!form || !st.data) return <><PageHeader title="Settings" /><Skeleton className="h-96" /></>;
+
+  const orig = st.data;
+  const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);
+  const changed = (Object.keys(form) as (keyof S)[]).filter((k) => !["demo_story", "scale_test"].includes(k) && k in orig && JSON.stringify(form[k]) !== JSON.stringify(orig[k]));
+  const valid = wsum === 100 && form.brand.trim().length > 0 && form.brand.length <= 40 && form.warm_threshold < form.hot_threshold;
+  const save = async () => {
+    setBusy(true); setErr(undefined); setSaved(null);
+    try { await api("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]]))); setSaved(`Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. The agents use them from the next run.`); st.reload(); }
+    catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  const set = <K extends keyof S>(k: K, v: S[K]) => { setForm({ ...form, [k]: v }); setSaved(null); };
+
+  return (
+    <>
+      <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log." />
+      <div className="grid max-w-[880px] gap-4">
+        <Card>
+          <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
+          <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"
+            className="h-9 w-full max-w-sm rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+        </Card>
+        <Card>
+          <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={wsum === 100 ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {Object.entries(form.lead_weights).map(([k, v]) => (
+              <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
+                <input type="number" min={0} max={100} value={v} onChange={(e) => set("lead_weights", { ...form.lead_weights, [k]: Number(e.target.value) })}
+                  className="h-9 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+              </label>))}
+          </div>
+        </Card>
+        <Card>
+          <CardHeader title="Thresholds" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {NUM.map(([k, l, h]) => (
+              <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
+                <input type="number" value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
+                  className="h-9 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
+              </label>))}
+          </div>
+          {form.warm_threshold >= form.hot_threshold && <p className="mt-3 text-[12.5px] text-bad">The warm score must be lower than the hot score.</p>}
+        </Card>
+        <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
+          <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
+          {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(orig)}>Discard</Button>}
+          {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
+          {err !== undefined && <ErrorBox error={err} />}
+        </div>
+        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <div className="lg:col-span-2"><Connections /></div>}
+      </div>
+    </>
+  );
+}
+
+function DemoCard({ s, onDone }: { s: S; onDone: () => void }) {
+  const [state, setState] = React.useState<{ busy?: boolean; text?: string; err?: unknown }>({});
+  const reset = async () => {
+    if (!confirm("Reset the fictional DEMO workspace to a clean story? The database is backed up first. Old DEMO drafts are archived and the history stays in the audit log. No AI is used.")) return;
+    setState({ busy: true });
+    try {
+      const o = await api<{ students_now: number; leads_now: number; waiting_now: number; story_questions: number }>("/api/demo/reset", {});
+      setState({ text: `Done: ${o.students_now} students, ${o.leads_now} leads, ${o.waiting_now} drafts waiting, ${o.story_questions} student questions.` }); onDone();
+    } catch (e) { setState({ err: e }); }
+  };
+  return (
+    <Card className={cn("border border-dashed border-border ring-0")}>
+      <CardHeader title="Demo workspace" subtitle="Before a walkthrough, put the fictional data back to a clean, believable story" actions={<Demo />} />
+      <ul className="mb-4 grid gap-1 text-[13px] text-muted-foreground">
+        <li>{s.demo_story ? `${n(s.demo_story.students)} fictional students with six weeks of check-ins (reset ${s.demo_story.at})` : "A small fictional cohort with six weeks of check-ins"}; 37 leads from the last month.</li>
+        <li>A handful of drafts waiting, the latest webinar chain, and realistic student questions answered from saved answers.</li>
+        <li>The practice ad account restored. The database is backed up first; no AI is used.</li>
+        {s.scale_test && <li>The {n(s.scale_test.students)}-student load test{s.scale_test.tested ? ` from ${s.scale_test.tested}` : ""} is kept only as a labelled scale-test note.</li>}
+      </ul>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button onClick={reset} disabled={state.busy}>{state.busy ? "Resetting…" : "Reset demo to clean story"}</Button>
+        {state.text && <span role="status" className="text-[13px] text-ok">{state.text}</span>}
+      </div>
+      {state.err !== undefined && <div className="mt-3"><ErrorBox error={state.err} /></div>}
+    </Card>
+  );
+}

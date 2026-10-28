@@ -1,0 +1,28 @@
+{
+ "ts": 1792584314.2249107,
+ "base": "http://127.0.0.1:8850",
+ "health": {
+  "n": 2000,
+  "concurrency": 100,
+  "rps": 440.2,
+  "p50_ms": 152,
+  "p95_ms": 647,
+  "errors": 0
+ },
+ "dashboard": {
+  "n": 100,
+  "concurrency": 10,
+  "rps": 26.7,
+  "p50_ms": 362,
+  "p95_ms": 485,
+  "errors": 0
+ },
+ "search": {
+  "n": 300,
+  "concurrency": 20,
+  "rps": 46.5,
+  "p50_ms": 380,
+  "p95_ms": 852,
+  "errors": 0
+ }
+}

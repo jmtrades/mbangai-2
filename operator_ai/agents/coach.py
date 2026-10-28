@@ -1,0 +1,132 @@
+"""Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
+import re, time
+from .. import llm, tools, guardrails, db
+from ..runtime import Run, scrub
+
+WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
+
+BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answer to the same question, shown again, or, if there is none, "
+               "the most relevant course passages picked by rules.")
+DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing AI budget (capped per day, can be switched off). "
+                "Same retrieval, citation checks and guardrails as the live workspace.")
+def run(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
+    from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
+    lang, q_en, terms = translate.to_english_query(question)
+    li = None if lang == "en" else {"language": {**translate.wrap(lang, {})["language"], "original_question": question, "searched_as": q_en, "terms": terms}}
+    q = question if lang == "en" else q_en
+    if no_budget and demo_ok and db.is_demo_db():
+        from .. import demo_ai
+        if demo_ai.on():   # DEMO tenant: same full cited pipeline on the owner's existing budget (capped, deadline, switch off)
+            with llm.demo_proxy(25.0):
+                return _run(q, history, student, _started, note=DEMO_AI_NOTE, lang=li, src_lang=lang, demo_ai=True)
+    if no_budget:
+        with llm.offline():   # thread-local: llm.chat raises and available() is False for this whole run
+            return _run(q, history, student, _started, note=BUDGET_NOTE, lang=li, src_lang=lang)
+    return _run(q, history, student, _started, lang=li, src_lang=lang)
+
+def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
+    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
+    if note: r.note(note)
+    if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
+    if _started: _started(r.id)
+    r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
+            "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
+    from .. import retrieval
+    parts, dmode = r.tool("decompose_question", {"question": question}, lambda: retrieval.decompose(question), plan_idx=0,
+                          summarize=lambda o: {"mode": o[1], "parts": o[0]})
+    if dmode == "llm": r.llm_used.append("decompose")
+    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([question] if len(parts) == 1 and p["sub"] != question else [])) for p in parts], plan_idx=1,
+                   summarize=lambda ps: [[f"{x['chunk'].id} via {'+'.join(x['via'])}" for x in pl[:6]] for pl in ps])
+    keep = max(4, 12 // len(parts) + 2)
+    ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)], plan_idx=2,
+                    summarize=lambda o: [{"mode": m, "top": [x["chunk"].id for x in lst[:4]]} for lst, m in o])
+    res, seen = [], set()
+    for i in range(max(len(l) for l, _ in ranked)):
+        for lst, _ in ranked:
+            if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
+    from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
+    res, linfo = layers.blend(question, res, limit=12)
+    if linfo["enrichment"]: r.note(f"Enrichment layer: {len(linfo['enrichment'])} reference passage(s) added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
+    res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
+    if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
+    queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
+    ev = tools.evidence_from(res, query=[question] + queries)   # query-focused 900-char window per passage
+    from .. import index as _ix
+    bm = [x for q in queries for x in _ix.get_index().search(q, k=3)]   # lexical signal for the coverage judge (dense scores aren't comparable)
+    top = max([x["score"] for x in bm] or [0])
+    usable = [e for e in ev if e["quality"] != "garbled"]
+    cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
+    coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
+        "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
+    answer, covered, used = None, None, []
+    if coverage == "none":
+        covered = "no"
+        answer = ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
+                  "Ask your coach on the next call, or rephrase using course terms.")
+        r.mark(4, "skipped"); r.mark(5, "skipped")
+    else:
+        try:
+            sysmsg = tools.persona() + (
+                "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES. After every claim put the source ref in square brackets, e.g. [S2]. "
+                "If the sources don't answer the question, say exactly 'The course material doesn't cover this.' and then (optionally) name the closest related sources. "
+                "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
+                "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
+                "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
+                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
+            out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
+                sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
+            r.llm_used.append("answer")
+            covered = out.get("covered", "partial"); answer = out.get("answer", "")
+            answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
+        except llm.LLMError:
+            from ..runtime import replay, _norm
+            rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
+            if rep:   # AI offline: show the last real AI answer to this exact question, clearly labelled as a replay
+                rid, ts, prev = rep
+                prev = dict(prev); prev["citations"], ex2 = guardrails.screen_cites(prev.get("citations")); prev["related"], ex3 = guardrails.screen_cites(prev.get("related"))
+                prev["answer"], red = guardrails.redact_deceptive(prev.get("answer") or "")
+                excluded = excluded + ex2 + ex3
+                r.note(f"AI offline: replaying the AI answer from run #{rid} (same question).")
+                for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
+                when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
+                return r.finish({**(lang or {}), **{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
+                                 **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
+            covered = "partial" if coverage == "ok" else "weak"
+            if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
+            lines = tools.extractive(question, ev)
+            answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
+                     "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
+        answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
+        if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
+        answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
+        answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
+        answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
+        clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
+                                  summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
+        answer = clean
+        if covered == "no":
+            used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
+            titles = {e["ref"]: e["title"] for e in ev}
+            answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
+            answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
+            if "doesn't cover" not in answer.lower():
+                answer = "**The course material doesn't cover this.** " + answer
+        if covered == "partial" and "cover" not in answer.lower()[:300]:
+            answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
+        if covered == "yes" and not used:
+            covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
+    cites = [e for e in ev if e["ref"] in used] if used else []
+    if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
+        from .. import translate as _tr
+        translated, ok = _tr.translate_answer(src_lang, answer)
+        if ok:
+            answer = translated
+            if lang: lang = {"language": {**lang["language"], "answer_translated": True, "note": _tr.NOTE_DONE[src_lang]}}
+            r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
+        elif lang:
+            lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
+    return r.finish({**(lang or {}), "answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
+                     "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
+
+def tools_threshold(): return WEAK_SCORE

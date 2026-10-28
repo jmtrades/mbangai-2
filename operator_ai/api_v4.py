@@ -1,0 +1,139 @@
+"""Routes for the 22 Oct overnight build: Studio (7 end-to-end lines of work, draft > review > approval queue), the go-live
+scorecard (38 rows + beyond), Drive source sync (row 25, mock in the pitch demo, read-only real adapter behind the vault key).
+Included by app.py. Nothing here sends, posts or touches an ad or client account."""
+from fastapi import APIRouter, Body, Depends, HTTPException
+from . import auth, db, studio, readiness, drive_sync, brief, outreach_loop, departments
+from .runtime import launch
+from . import validate as V
+from .connectors import NeedsLogin
+
+router = APIRouter()
+R = auth.require
+auth.ACCESS.update({"home": {"student"}, "studio": {"owner", "coach"}, "scorecard": {"owner"}, "drive": {"owner"}, "brief": {"owner"}, "outreach": {"owner", "coach", "closer", "setter"}, "builder": {"owner", "coach"}})
+
+def init():
+    for p in db.each():
+        with db.use(p): studio.init(); drive_sync.init(); outreach_loop.init(); departments.init()
+
+# ---- Department builder (25 Oct pitch build): pick a business > generate its AI departments > run one agent on DEMO data ----
+@router.get("/api/builder")
+def builder_home(u=Depends(R("builder"))):
+    departments.init(); return departments.catalogue()
+@router.post("/api/builder/build")
+def builder_build(p: dict = Body(default={}), u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.build(V.s(p, "preset", "", maxlen=20) or None, p.get("business") if isinstance(p.get("business"), dict) else None, u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/builder/build/{bid}")
+def builder_get(bid: int, u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.get(bid)
+    except KeyError: raise HTTPException(404, "build not found")
+@router.post("/api/builder/build/{bid}/agents/{agent}/run")
+def builder_run(bid: int, agent: str, u=Depends(R("builder"))):
+    departments.init()
+    try: departments._find(departments.get(bid), agent)
+    except KeyError: raise HTTPException(404, "agent not found")
+    return {"run_id": launch(departments.run_agent, bid, agent, u["username"])}
+@router.post("/api/builder/reset")
+def builder_reset(u=Depends(R("builder"))):
+    departments.init()
+    try: return departments.reset(u["username"])
+    except PermissionError as e: raise HTTPException(403, str(e))
+
+@router.get("/api/studio")
+def studio_list(u=Depends(R("studio"))): return studio.catalogue()
+@router.get("/api/studio/next")
+def studio_next(u=Depends(R("studio"))): return studio.next_action()
+@router.post("/api/studio/kit")
+def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studio.launch_kit(V.d(p, "brief"), u["username"])
+@router.post("/api/studio/{domain}")
+def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
+    if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    if (p.get("instruction") or p.get("freeform")):
+        return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or p.get("freeform") or "", u["username"])
+    return studio.run(domain, p.get("brief") or {}, u["username"])
+@router.post("/api/studio/{domain}/freeform")
+def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
+    if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
+    return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or "", u["username"])
+@router.get("/api/studio/runs/{rid}")
+def studio_get(rid: int, u=Depends(R("studio"))):
+    try: return studio.get(rid)
+    except KeyError: raise HTTPException(404, "run not found")
+
+@router.get("/api/owner/scorecard")
+def scorecard(u=Depends(R("scorecard"))): return readiness.scorecard()
+
+@router.get("/api/owner/drive")
+def drive_status(u=Depends(R("drive"))):
+    from . import connections, config
+    from pathlib import Path
+    has = connections.has("drive")
+    inbox = str(Path(config.DATA_DIR) / "drive_inbox")
+    return {"staged": drive_sync.staged(), "connected": has,
+            "adapter": "google-drive" if has else "local_folder",
+            "local_inbox": inbox,
+            "needs": None if has else None,  # local folder is the working path; Google key optional
+            "note": ("Google Drive connected." if has else
+                     f"Practice/local path: drop .txt/.md/.csv into {inbox} and Sync. Live Google Drive still needs the vault key later.")}
+@router.post("/api/owner/drive/sync")
+def drive_run(u=Depends(R("drive"))):
+    try: return drive_sync.sync(u["username"])
+    except NeedsLogin as e: raise HTTPException(409, str(e))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.get("/api/owner/brief")
+def owner_brief(u=Depends(R("brief"))): return brief.build()
+
+# ---------- Outreach loop (Junior voice stack item 3, 23 Oct 2026) ----------
+# Approval-gated DMs → follow-ups → call booking → show-up ladder on the PRACTICE / MOCK path.
+# Instagram MOCK transport only; email never used; live Meta key optional later. No UI chrome.
+@router.get("/api/outreach")
+def outreach_status(u=Depends(R("outreach"))): return outreach_loop.status()
+@router.get("/api/outreach/prospects")
+def outreach_prospects(u=Depends(R("outreach"))): return outreach_loop.practice_prospects()
+@router.get("/api/outreach/loops")
+def outreach_list(u=Depends(R("outreach"))): return outreach_loop.list_loops()
+@router.get("/api/outreach/loops/{lid}")
+def outreach_get(lid: int, u=Depends(R("outreach"))):
+    row = outreach_loop.get(lid)
+    if not row: raise HTTPException(404, "loop not found")
+    return row
+@router.post("/api/outreach/start")
+def outreach_start(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    brief = V.d(p, "brief") or p; V.scalars(brief, ("prospect_id", "prospect", "brand", "name", "observation", "channel", "lever", "niche", "offer"), maxlen=4000)
+    try: return outreach_loop.start(brief, by=u["username"], queue_followups=bool(p.get("queue_followups", True)))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/loops/{lid}/booking")
+def outreach_booking(lid: int, p: dict = Body(default={}), u=Depends(R("outreach"))):
+    try: return outreach_loop.queue_booking(lid, by=u["username"], slots=p.get("slots"))
+    except KeyError: raise HTTPException(404, "loop not found")
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/loops/{lid}/ladder")
+def outreach_ladder(lid: int, u=Depends(R("outreach"))):
+    try: return outreach_loop.queue_ladder(lid, by=u["username"])
+    except KeyError: raise HTTPException(404, "loop not found")
+@router.post("/api/outreach/loops/{lid}/practice")
+def outreach_practice(lid: int, p: dict = Body(...), u=Depends(R("outreach"))):
+    try: return outreach_loop.practice_advance(lid, p.get("event"), by=u["username"])
+    except KeyError: raise HTTPException(404, "loop not found")
+    except (ValueError, PermissionError) as e: raise HTTPException(400, str(e))
+@router.post("/api/outreach/practice/run")
+def outreach_practice_run(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    """One-shot practice path. approve=true auto-approves the opener via the queue (still MOCK delivery only)."""
+    return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=V.s(p, "prospect_id", maxlen=120) or None)
+@router.post("/api/outreach/draft/opener")
+def outreach_draft_opener(p: dict = Body(...), u=Depends(R("outreach"))):
+    return outreach_loop.draft_opener(V.s(p, "brand", maxlen=200), V.s(p, "observation", maxlen=2000), channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None, qualified=bool(p.get("qualified", True)))
+@router.post("/api/outreach/draft/followup")
+def outreach_draft_followup(p: dict = Body(...), u=Depends(R("outreach"))):
+    return outreach_loop.draft_followup(V.s(p, "brand", maxlen=200), day=V.i(p, "day", 3, lo=0, hi=365) or 3, channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None)
+@router.post("/api/outreach/rescue")
+def outreach_rescue(p: dict = Body(default={}), u=Depends(R("outreach"))):
+    """Queue DM-only lead-rescue drafts (never email)."""
+    leads = V.l(p, "leads")
+    for l in leads:
+        if not isinstance(l, dict): raise HTTPException(422, "each lead must be an object")
+        V.scalars(l, ("id", "_id", "brand", "name", "status", "notes"), maxlen=4000)
+    return outreach_loop.queue_rescue_dms(leads, by=u["username"])

@@ -1,0 +1,102 @@
+/* Form kit aligned to Apple primitives (v3). */
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+const ctl =
+  "w-full min-w-0 rounded-[12px] bg-card px-3 text-[14px] font-normal tracking-[-0.01em] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
+
+export function Field({
+  label,
+  hint,
+  children,
+  className,
+}: {
+  label: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={cn("grid gap-1.5 text-[12px] font-medium text-muted-foreground", className)}>
+      {label}
+      {children}
+      {hint && <span className="font-normal">{hint}</span>}
+    </label>
+  );
+}
+
+export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
+  ({ className, ...p }, ref) => <input ref={ref} className={cn(ctl, "h-10", className)} {...p} />,
+);
+Input.displayName = "Input";
+
+export function TextArea({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cn(ctl, "resize-y py-2.5 text-[14px] leading-[1.5]", className)} {...p} />;
+}
+
+export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={cn(ctl, "h-10", className)} {...p}>
+      {children}
+    </select>
+  );
+}
+
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  items,
+  className,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: [T, string][];
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      className={cn("inline-flex flex-wrap gap-0.5 rounded-full bg-[var(--color-bg-secondary)] p-1 ring-1 ring-border", className)}
+    >
+      {items.map(([k, l]) => (
+        <button
+          key={k}
+          role="tab"
+          aria-selected={value === k}
+          onClick={() => onChange(k)}
+          className={cn(
+            "h-7 rounded-full px-3 text-[12.5px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            value === k ? "bg-card text-foreground shadow-[var(--shadow-sm)] ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "Needs X to go live" marker. */
+export function GoLive({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex min-h-5 items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-[10.5px] leading-snug font-medium text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+/** Small score bar 0-10. */
+export function ScoreBar({ value, max = 10 }: { value: number; max?: number }) {
+  const pct = Math.max(0, Math.min(100, (100 * value) / max));
+  return (
+    <span className="inline-flex h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-label={`${value} of ${max}`}>
+      <span
+        className={cn(
+          "h-full rounded-full",
+          pct >= 60 ? "bg-[var(--ok)]" : pct >= 35 ? "bg-[var(--warn)]" : "bg-[var(--bad)]",
+        )}
+        style={{ width: `${pct}%` }}
+      />
+    </span>
+  );
+}

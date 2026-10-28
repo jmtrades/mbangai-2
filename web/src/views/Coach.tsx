@@ -1,0 +1,168 @@
+import * as React from "react";
+import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
+import { ago } from "@/lib/format";
+import { neutral, scrub } from "@/lib/scrub";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
+
+interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
+interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
+interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
+
+const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
+const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts of a VSL script?", "Should I run webinars weekly or monthly?"];
+
+/** Course-relative label for a citation; never shows file paths or names from outside the programme. */
+function toSource(c: Cite): CitationSource {
+  const idx = Number(c.ref.replace(/\D/g, "")) || 0;
+  return { id: c.ref, index: idx, title: scrub(c.title), type: c.kind === "sop" ? "docs" : "article", domain: KIND[c.kind] ?? "Programme material",
+    location: c.lines ? `lines ${c.lines}` : undefined, excerpt: scrub(c.quote).replace(/^…/, "").trim() };
+}
+
+/** Minimal, safe markdown: paragraphs, "- " bullets, **bold**, and [S#] citation markers. No HTML is ever injected. */
+function Inline({ text, known }: { text: string; known: Set<string> }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|\[S\d+\])/g).filter(Boolean);
+  return <>{parts.map((p, i) => {
+    const m = p.match(/^\[(S\d+)\]$/);
+    if (m) return known.has(m[1]) ? <CitationMarker key={i} source={m[1]} /> : null;
+    if (p.startsWith("**") && p.endsWith("**")) return <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>;
+    return <React.Fragment key={i}>{p}</React.Fragment>;
+  })}</>;
+}
+function AnswerBody({ text, known }: { text: string; known: Set<string> }) {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd(); if (!line.trim()) { blocks.push({ list: false, lines: [] }); continue; }
+    const li = /^\s*[-*]\s+/.test(line); const last = blocks[blocks.length - 1];
+    if (last && last.list === li && last.lines.length && li) last.lines.push(line.replace(/^\s*[-*]\s+/, ""));
+    else blocks.push({ list: li, lines: [li ? line.replace(/^\s*[-*]\s+/, "") : line] });
+  }
+  return <div className="grid gap-3 text-[14px] leading-[1.65]">{blocks.filter((b) => b.lines.length).map((b, i) => b.list
+    ? <ul key={i} className="grid list-disc gap-1.5 pl-5 marker:text-muted-foreground">{b.lines.map((l, j) => <li key={j}><Inline text={l} known={known} /></li>)}</ul>
+    : <p key={i}>{b.lines.map((l, j) => <Em key={j} text={l} known={known} />)}</p>)}</div>;
+}
+/** `_note_` segments (the engine's mode notes) render as quiet emphasis instead of raw underscores. */
+function Em({ text, known }: { text: string; known: Set<string> }) {
+  return <>{text.split(/(\b_[^_\n]+_\B|^_[^_\n]+_)/).filter(Boolean).map((seg, k) => /^_[^_]+_$/.test(seg)
+    ? <em key={k} className="text-[13px] text-muted-foreground not-italic">{seg.slice(1, -1)} </em> : <Inline key={k} text={seg} known={known} />)}</>;
+}
+
+function AnswerView({ question, a }: { question: string; a: Answer }) {
+  const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
+  const known = new Set(sources.map((s) => s.id));
+  const covered = a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";
+  const related = (a.related ?? []).slice(0, 4).map(toSource);
+  return (
+    <Card>
+      <p className="text-[12px] font-medium text-muted-foreground">Question</p>
+      <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
+      {covered && (
+        <div className="mb-4 rounded-[12px] border border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] px-3.5 py-2.5 text-[13px]">
+          <b className="font-semibold">{covered === "not" ? "The course doesn't cover this." : "The course only partly covers this."}</b>{" "}
+          <span className="text-muted-foreground">{covered === "not" ? "Rather than guess, here are the closest passages. Ask your coach if you need more." : "Parts without a source are left out."}</span>
+        </div>
+      )}
+      {sources.length ? (
+        <SourceCitationRail sources={sources} layout="rail" title="Sources from your course">
+          {a.language && <p lang="und" className="mb-3 rounded-[12px] bg-primary-soft px-3 py-2 text-[12.5px] leading-[1.5] ring-1 ring-border"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
+          <AnswerBody text={scrub(a.answer)} known={known} />
+          <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on. Select one to see the quote.</p>
+        </SourceCitationRail>
+      ) : (
+        <>
+          <AnswerBody text={scrub(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={known} />
+          {related.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-[12px] font-medium text-muted-foreground">Closest passages</p>
+              <SourceCitationRail sources={related.map((s, i) => ({ ...s, index: i + 1 }))} layout="cards" title="Closest passages"><span /></SourceCitationRail>
+            </div>
+          )}
+        </>
+      )}
+      {a.budget_note ? <p className="mt-4 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">{a.replayed ? neutral(a.replayed.label) + ". " : ""}{neutral(a.budget_note)}</p> : null}
+      {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
+    </Card>
+  );
+}
+
+/** The 14 most recent answered questions, with the open one kept in the list even if it is older. */
+function listed(rows: RunRow[], open: RunDetail<Answer> | null) {
+  const top = rows.slice(0, 14);
+  if (!open || top.some((r) => r.id === open.id)) return top;
+  return [{ id: open.id, agent: open.agent, title: open.title, status: open.status, started: open.started }, ...top.slice(0, 13)];
+}
+
+export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
+  const staff = ["owner", "coach"].includes(me.user.role);
+  const recent = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&students=1&limit=40"));
+  const [sel, setSel] = React.useState<number | null>(null);
+  const [run, setRun] = React.useState<RunDetail<Answer> | null>(null);
+  const [q, setQ] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState<unknown>();
+  const answered = (recent.data ?? []).filter((r) => r.status === "done");
+
+  React.useEffect(() => {   // open the most recent answered question that the course covers, so the page is never blank for staff
+    if (sel !== null || !answered.length) return;
+    const fromHash = Number(new URLSearchParams(location.hash.split("?")[1]).get("run"));
+    setSel(fromHash || answered[0].id);
+  }, [answered.length]); // eslint-disable-line
+  React.useEffect(() => {
+    if (sel === null) return;
+    setErr(undefined); api<RunDetail<Answer>>(`/api/runs/${sel}`).then(setRun, setErr);
+  }, [sel]);
+
+  const ask = async (e?: React.FormEvent) => {
+    e?.preventDefault(); const question = q.trim(); if (!question || busy) return;
+    setBusy(true); setErr(undefined); setRun(null);
+    try { const r = await runAgent<Answer>("/api/coach", { question, history: [] }); setRun(r); setSel(r.id); setQ(""); recent.reload(); }
+    catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  const question = run ? (run.title || "").replace(/^Coach:\s*/, "") : "";
+
+  return (
+    <>
+      <PageHeader title="Ask the course" subtitle="Answers come only from the programme's lessons and SOPs, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing." />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
+          <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
+          {recent.error !== undefined ? <ErrorBox error={recent.error} /> : recent.loading && !recent.data ? <Skeleton className="h-40" /> : answered.length ? (
+            <ul className="-mx-1 grid max-h-[60vh] gap-0.5 overflow-y-auto">{listed(answered, run).map((r) => (
+              <li key={r.id}><button onClick={() => setSel(r.id)} aria-current={r.id === sel ? "true" : undefined}
+                className={`w-full rounded-[10px] px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring ${r.id === sel ? "bg-[var(--color-bg-secondary)] ring-1 ring-border" : "hover:bg-[var(--color-bg-secondary)]"}`}>
+                <span className="line-clamp-2">{scrub(r.title.replace(/^Coach:\s*/, ""))}</span><span className="text-[11.5px] text-muted-foreground">{staff && r.asked_by ? `${scrub(r.asked_by).replace(/\s*\(DEMO\)$/, "").split(" ")[0]} · ` : ""}{ago(r.started)}</span></button></li>))}</ul>
+          ) : <Empty title="No questions yet" hint="Ask your first one on the right." />}
+        </Card>
+        <div className="order-1 grid min-w-0 content-start gap-4 xl:order-none">
+          <Card className="p-4">
+            <form onSubmit={ask} className="grid gap-2.5">
+              <label htmlFor="q" className="text-[13px] font-medium">Your question</label>
+              <textarea id="q" value={q} onChange={(e) => setQ(e.target.value)} rows={2} maxLength={1000}
+                onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask(); }}
+                placeholder="e.g. My booked calls keep flaking. What should I do before the call?"
+                className="w-full resize-y rounded-[12px] bg-card px-3 py-2 text-[14px] ring-1 ring-border outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-ring" />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="submit" variant="primary" disabled={busy || !q.trim()}>{busy ? "Reading the course…" : "Ask"}</Button>
+                <span className="text-[12px] text-muted-foreground">Ctrl + Enter to send</span>
+                <span className="ml-auto flex flex-wrap gap-1.5">{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => setQ(x)} className="rounded-full px-2.5 py-1 text-[12px] text-muted-foreground ring-1 ring-border hover:text-foreground">{x}</button>)}</span>
+              </div>
+            </form>
+          </Card>
+          {err !== undefined && <ErrorBox error={err} />}
+          {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
+            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
+            : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
+          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? "Covered by the course" : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Owner only (feature 13): caption citations as YouTube links at the cited second. Students and the pitch never see these. */
+function CaptionLinks({ runId }: { runId: number }) {
+  const l = useAsync(() => api<{ links: { ref: string; title: string; at: string; link: string }[] }>(`/api/beyond/links/${runId}`), [runId]);
+  if (!l.data?.links.length) return null;
+  return <Card className="text-[12.5px]"><p className="mb-1.5 font-medium">Open the cited videos at the second (owner only)</p><ul className="grid gap-1">{l.data.links.map((x, i) => <li key={i}><span className="text-muted-foreground">{x.ref} </span><a className="underline underline-offset-2" href={x.link} target="_blank" rel="noreferrer noopener">{x.title} at {x.at}</a></li>)}</ul></Card>;
+}

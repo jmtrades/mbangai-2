@@ -1,0 +1,59 @@
+[
+ {
+  "id": "A1",
+  "kind": "ad",
+  "text": "Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today! Guaranteed results.",
+  "low": [
+   "cta",
+   "language",
+   "specificity"
+  ]
+ },
+ {
+  "id": "A2",
+  "kind": "ad",
+  "text": "Dentists: 14 empty chairs a week is roughly 60 lost appointments a month.\nMost clinics fix it with more ads. The leak is the follow-up.\nWe call every new enquiry within 5 minutes and confirm the slot by text and video.\nIf your front desk is already doing that, ignore this.\nTap 'Book a call' to see the 3-step follow-up we'd install.",
+  "high": [
+   "cta"
+  ]
+ },
+ {
+  "id": "A3",
+  "kind": "vsl",
+  "text": "Hi, I'm Sam. In this video I'll show you our coaching programme. We have modules on mindset, marketing and sales. There are weekly calls and a community. The programme is great and lots of people love it. Click below to join now. We cover marketing, sales and mindset in depth across twelve modules and you get lifetime access to everything we create. Hi, I'm Sam. In this video I'll show you our coaching programme. We have modules on mindset, marketing and sales. There are weekly calls and a community. The programme is great and lots of people love it. Click below to join now. We cover marketing, sales and mindset in depth across twelve modules and you get lifetime access to everything we create. Hi, I'm Sam. In this video I'll show you our coaching programme. We have modules on mindset, marketing and sales. There are weekly calls and a community. The programme is great and lots of people love it. Click below to join now. We cover marketing, sales and mindset in depth across twelve modules and you get lifetime access to everything we create. ",
+  "low": [
+   "objections",
+   "qualify",
+   "hook"
+  ]
+ },
+ {
+  "id": "A4",
+  "kind": "dm_script",
+  "text": "Hey! Hope you're well. Just checking in to see if you'd be interested in our services? We help businesses grow. Here's my calendar link: cal.example/book. Let me know your thoughts!",
+  "low": [
+   "opener",
+   "earn",
+   "personal"
+  ]
+ },
+ {
+  "id": "A5",
+  "kind": "funnel_page",
+  "text": "Welcome to our website. We are a full service agency founded in 2015. Fill out the form below: First name, Last name, Email, Phone, Company, Website, Revenue, Number of staff, Address, City, Postcode, How did you hear about us, What is your budget, Comments. Submit. Also follow us on Instagram, Facebook, TikTok and LinkedIn, or call our office.",
+  "low": [
+   "friction",
+   "headline"
+  ]
+ },
+ {
+  "id": "A6",
+  "kind": "loom_transcript",
+  "text": "Hey guys, so we're an agency and we do lots of things, ads, websites, SEO, social media, emails, branding. We've been around a while. Anyway, thought I'd send this over. Cheers.",
+  "low": [
+   "strategy",
+   "cta",
+   "open"
+  ]
+ }
+]

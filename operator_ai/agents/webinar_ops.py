@@ -1,0 +1,113 @@
+"""Webinar Ops Agent: forecast registrations/show-up, run-of-show, show-up sequence, live-chat moderation + offer-moment prompts,
+replay + close sequences, and post-webinar handoff to sales with lead heat scores (mock CRM writes + setter tasks).
+Pitch demo: attendee data is fictional DEMO. Real owner: attendees come only from an export the owner uploads (attendees_csv:
+name/email optional, minutes, chat_msgs, clicked_offer, applied); CRM hand-off needs the GHL login. Messages are drafts in the approval queue."""
+import json, math, random
+from .. import llm, tools, db, actions, retrieval, external
+from ..runtime import Run
+
+def forecast(w):
+    reg, days, rate = int(w.get("registrants", 120)), int(w.get("days_left", 7)), float(w.get("daily_registrations", 25))
+    out = {}
+    for name, f in (("conservative", .8), ("expected", 1.0), ("strong", 1.2)):
+        total = reg + int(days * rate * f); show = min(.6, float(w.get("show_rate", .25)) * f)
+        att = int(total * show); stay = int(att * float(w.get("stay_to_pitch", .6)))
+        out[name] = {"registrants": total, "show_rate": round(show, 3), "attendees": att, "at_offer": stay, "applications": int(stay * float(w.get("apply_rate", .15)) )}
+    return out
+
+def demo_attendees(n=40, seed=3):
+    rnd = random.Random(seed); first = ["Alex", "Bea", "Cal", "Dee", "Eli", "Fay", "Gus", "Hal", "Ivy", "Jo", "Kai", "Lou", "Max", "Nia", "Oli", "Pam", "Quin", "Ray", "Sol", "Tia"]
+    out = []
+    for i in range(n):
+        out.append({"name": f"{rnd.choice(first)} {chr(65 + i % 26)}. (DEMO)", "email": f"att{i}.demo@example.invalid", "minutes": rnd.randint(3, 110),
+                    "chat_msgs": rnd.choice([0, 0, 1, 2, 3, 6]), "clicked_offer": rnd.random() < .3, "applied": rnd.random() < .12, "replay": rnd.random() < .25})
+    return out
+
+def heat(a, length=90):
+    s = min(40, a["minutes"] / length * 40) + min(15, a["chat_msgs"] * 5) + (20 if a["clicked_offer"] else 0) + (25 if a["applied"] else 0) + (5 if a["replay"] else 0)
+    return int(round(s))
+
+def _real():
+    from .. import live_ops
+    return live_ops.real()
+
+def parse_attendees(csv_text):
+    """Owner's own webinar-platform export -> attendee rows. Names are replaced by anonymous ids before anything is stored."""
+    import csv, io, hashlib
+    out = []
+    for i, row in enumerate(csv.DictReader(io.StringIO(csv_text or ""))):
+        g = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
+        key = g.get("email") or g.get("name") or str(i)
+        aid = "att-" + hashlib.sha1(("webinar|" + key.lower()).encode()).hexdigest()[:8]
+        yes = lambda v: str(v).strip().lower() in ("1", "y", "yes", "true")
+        try: mins = int(float(g.get("minutes") or g.get("minutes_watched") or 0))
+        except ValueError: mins = 0
+        try: chats = int(float(g.get("chat_msgs") or g.get("chat") or 0))
+        except ValueError: chats = 0
+        out.append({"name": aid, "email": "", "minutes": mins, "chat_msgs": chats, "clicked_offer": yes(g.get("clicked_offer")), "applied": yes(g.get("applied")), "replay": yes(g.get("replay"))})
+    return out
+
+def run(w, _started=None):
+    real = _real()
+    r = Run("webinar_ops", f"Webinar Ops: {w.get('title') or ('Your webinar' if real else 'DEMO webinar')}", w)
+    if _started: _started(r.id)
+    r.plan(["Forecast registrations and show-up (3 scenarios)", "Retrieve course webinar playbook (run-of-show, reminders, chat, offer, replay)",
+            "Draft run-of-show, show-up sequence, chat + offer prompts, replay + close sequences", "Queue sequences for approval (guardrailed)",
+            "Post-webinar: score attendee heat (" + ("your attendee export" if real else "DEMO data") + ")", "Hand off to sales: CRM upserts + setter tasks for hot leads"])
+    fc = r.tool("forecast_show_up", {k: w.get(k) for k in ("registrants", "days_left", "daily_registrations", "show_rate")}, lambda: forecast(w), plan_idx=0)
+    def ev_fn():
+        res = []
+        for q in ("webinar run of show length agenda pitch", "webinar reminder emails texts show up rate", "live chat engagement webinar", "permission based pitch offer webinar",
+                  "webinar replay follow up close", "confirmation page video show rate"):
+            res += retrieval.recall(q, [], pool=2)[:1]
+        return tools.evidence_from(res, prefix="E")
+    ev = r.tool("search_course_playbook", {}, ev_fn, plan_idx=1, summarize=lambda e: [f"{x['ref']} {x['file']} L{x['lines']}" for x in e])
+    ext = external.snippets("webinar")[:3]
+    try:
+        out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: llm.chat(tools.persona() + (
+            "\nYou are the Webinar Ops agent. Use COURSE EVIDENCE [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
+            "No fake scarcity, no invented testimonials/results, no prices or fees, no guarantees. MONEY RULE: no dollar amounts at all in any message, chat prompt or offer-moment line (no offer prices, no revenue examples). Messages: short, specific, no refs inside message bodies. "
+            "VOICE: write like a senior webinar operator. Every reminder gives ONE concrete reason to show up live (a specific thing they will see, get or be able to do), in plain words, under 30 words; never open with 'Reminder:', never 'don't miss out', no hype. Run-of-show items read 'mm:ss - Segment: what happens and why [E#]'. Chat and offer prompts are exact lines the host or moderator can say. "
+            "JSON: {\"run_of_show\":[\"mm:ss - Segment: what happens and why [E#]\"],\"show_up_sequence\":[{\"when\":..,\"channel\":\"email|sms\",\"body\":..}],"
+            "\"chat_moderation\":[\"prompts for the moderator\"],\"offer_moment\":[\"prompts at the offer\"],\"replay_sequence\":[{\"when\":..,\"body\":..}],\"close_sequence\":[{\"when\":..,\"body\":..}],\"notes\":\"[E#]/[X#] cited rationale\"}"),
+            f"WEBINAR: {json.dumps(w)}\nFORECAST: {json.dumps(fc)}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}", json_mode=True, max_tokens=2200), plan_idx=2,
+            summarize=lambda o: {k: len(v) if isinstance(v, list) else 1 for k, v in o[0].items()})
+        r.llm_used.append("pack"); pack = out
+    except llm.LLMError:
+        pack = {"run_of_show": ["00:00 Welcome + promise", "05:00 Who this is for", "10:00 Teaching block 1", "35:00 Teaching block 2", "60:00 Permission to share the offer", "65:00 Offer", "75:00 Q&A"],
+                "show_up_sequence": [{"when": "on registration", "channel": "email", "body": "You're in. Here's what you'll leave with, and the link."}, {"when": "24h before", "channel": "email", "body": "Tomorrow: the one question to bring."}, {"when": "1h before", "channel": "sms", "body": "Starting in 1 hour. Link inside."}, {"when": "live", "channel": "sms", "body": "We're live now."}],
+                "chat_moderation": ["Ask attendees where they're joining from", "Pin the one question to answer"], "offer_moment": ["Ask permission before sharing the offer"],
+                "replay_sequence": [{"when": "+2h", "body": "Replay is up for 48 hours."}], "close_sequence": [{"when": "+24h", "body": "Questions about whether this fits? Reply here."}], "notes": "Template (AI unavailable)."}
+    for k in ("run_of_show",): pack[k] = [tools.verify_citations(str(x), ev + [{"ref": e["ref"]} for e in ext])[0] for x in pack.get(k, [])]
+    pack["notes"] = tools.verify_citations(pack.get("notes", ""), ev + [{"ref": e["ref"]} for e in ext])[0]
+    def queue():
+        ids = []
+        for seq in ("show_up_sequence", "replay_sequence", "close_sequence"):
+            for m in pack.get(seq, [])[:6]:
+                body = tools.REF.sub("", m.get("body", "")) if isinstance(m, dict) else str(m)
+                ids.append(db.enqueue(r.id, "webinar_ops", seq.replace("_", " "), (m.get("channel") if isinstance(m, dict) else None) or "email", "registrants" if real else "DEMO registrants", f"{seq.split('_')[0]}: {m.get('when','') if isinstance(m, dict) else ''}", body, {"when": m.get("when") if isinstance(m, dict) else None}, not real))
+        return ids
+    qids = r.tool("queue_sequences", {}, queue, plan_idx=3)
+    src = parse_attendees(w.get("attendees_csv")) if real else demo_attendees()
+    att = r.tool("score_attendee_heat", {"attendees": f"{len(src)} from your export" if real else "DEMO x40"}, lambda: sorted([{**a, "heat": heat(a, int(w.get("length_min", 90)))} for a in src], key=lambda a: -a["heat"]), plan_idx=4,
+                 summarize=lambda x: {"hot(>=60)": sum(a["heat"] >= 60 for a in x), "warm(35-59)": sum(35 <= a["heat"] < 60 for a in x), "top3": [(a["name"], a["heat"]) for a in x[:3]]})
+    def handoff():
+        done = []; setters = [u["username"] for u in db.q("SELECT username FROM users WHERE role='setter' LIMIT 5")] if db.q("SELECT name FROM sqlite_master WHERE name='users'") else []
+        setters = setters or ["setter_demo_1"]
+        for i, a in enumerate([a for a in att if a["heat"] >= 35][:15]):
+            c = actions.propose("crm", "upsert_contact", {"name": a["name"], "email": a["email"], "stage": "qualified" if a["heat"] >= 60 else "nurture", "heat": a["heat"]}, f"Webinar attendee heat {a['heat']}", account="crm", run_id=r.id)
+            cid = (c.get("result") or {}).get("id")
+            if cid and a["heat"] >= 60:
+                actions.propose("crm", "create_task", {"title": f"Call within 1h: heat {a['heat']} ({a['minutes']} min watched{', clicked offer' if a['clicked_offer'] else ''})", "assignee": setters[i % len(setters)], "due": "today"}, "hot lead handoff", account="crm", target=cid, run_id=r.id)
+            done.append({"contact": cid, "name": a["name"], "heat": a["heat"]})
+        return done
+    if real:
+        from .. import connections
+        hot = [{"contact": None, "name": a["name"], "heat": a["heat"]} for a in att if a["heat"] >= 35][:15]
+        hand = r.tool("handoff_to_sales", {"min_heat": 35}, lambda: hot, plan_idx=5,
+                      summarize=lambda x: f"{len(x)} warm/hot attendees listed; CRM write-back {connections.needs('ghl')}")
+        return r.finish({"forecast": fc, "pack": pack, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
+                         "attendee_note": None if att else "No attendee export yet: upload one after the webinar to score heat.",
+                         "crm_note": f"CRM hand-off {connections.needs('ghl')}", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
+    hand = r.tool("handoff_to_sales (mock CRM)", {"min_heat": 35}, handoff, plan_idx=5, summarize=lambda x: f"{len(x)} contacts upserted, {sum(h['heat'] >= 60 for h in x)} setter tasks")
+    return r.finish({"forecast": fc, "pack": pack, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext})

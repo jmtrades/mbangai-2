@@ -1,0 +1,10 @@
+# Direct dependencies. requirements.lock is the exact, pinned set the watchdog rebuilds .venv from.
+fastapi
+uvicorn
+httpx
+cryptography
+fastembed
+numpy
+pytest
+playwright
+python-pptx

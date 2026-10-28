@@ -1,0 +1,185 @@
+"""28 Oct parity build: WhatsApp (Cloud API) + website chat widget + one unified inbox across every channel + live delivery.
+
+* WhatsApp: Meta's webhook shapes (GET hub.verify_token handshake, POST entry/changes/value/messages signed with
+  X-Hub-Signature-256). Members link with "start CODE" exactly like SMS/Telegram; questions go to the cited coach.
+* Web widget: a per-workspace public key + one <script> tag. Visitors are anonymous prospects, so the widget NEVER answers from the
+  course knowledge base (that stays inside the owner's workspace): it runs the setter brain (qualify, offer two free slots).
+* Every bot reply on every channel is a DRAFT in the approval queue. Approving delivers it:
+    - on the MOCK transport (pitch demo, and any channel whose live switch is OFF), or
+    - live, only when the tenant's live_<channel>_enabled switch is ON (box-only) AND the vault has that channel's keys.
+* Replies come back in the language the person wrote in (translate.localize; citations [S#] untouched)."""
+import hashlib, hmac, json, re, secrets, time
+from . import db, settings, channels, translate, guardrails
+from .runtime import scrub
+
+channels.LABEL.update({"whatsapp": "WhatsApp", "webchat": "Website chat"})
+channels.GO_LIVE.update({"whatsapp": "needs a WhatsApp Cloud API number + token, the live_whatsapp_enabled switch and approval",
+                         "webchat": "needs the hosting connection (public URL) so the widget script can load on the website"})
+SWITCH = {"telegram": "live_telegram_enabled", "slack": "live_slack_enabled", "sms": "live_sms_enabled", "whatsapp": "live_whatsapp_enabled"}
+VAULT = {"telegram": "telegram", "slack": "slack", "sms": "twilio", "whatsapp": "whatsapp"}
+WIDGET = "CREATE TABLE IF NOT EXISTS widget_sessions(vid TEXT PRIMARY KEY, state TEXT, lang TEXT, created REAL, updated REAL)"
+
+def init():
+    channels.init(); db.x(WIDGET)
+
+# ---------------------------------------------------------------- WhatsApp
+def wa_verify_token():
+    from . import live_ops, connections
+    if live_ops.real():
+        try: return connections.get("whatsapp", "verify_token")
+        except Exception: return None
+    return settings.get("whatsapp_verify_token") or "demo-wa-verify-token"
+def wa_app_secret():
+    from . import live_ops, connections
+    if live_ops.real():
+        try: return connections.get("whatsapp", "app_secret")
+        except Exception: return None
+    return settings.get("whatsapp_app_secret") or "demo-wa-app-secret-not-a-secret"
+def wa_handshake(mode, token, challenge):
+    t = wa_verify_token()
+    return challenge if (mode == "subscribe" and t and token and hmac.compare_digest(str(token), str(t))) else None
+def wa_sig(raw: bytes, secret=None):
+    return "sha256=" + hmac.new((secret or wa_app_secret() or "").encode(), raw, hashlib.sha256).hexdigest()
+def wa_check(raw: bytes, header):
+    s = wa_app_secret()
+    return bool(s and header) and hmac.compare_digest(wa_sig(raw, s), str(header))
+
+def _wa_number(n):
+    from . import live_ops
+    n = "+" + re.sub(r"\D", "", str(n or ""))
+    if not live_ops.real() and not channels.FICTIONAL.match(n): raise ValueError("The demo accepts fictional numbers only (+44 7700 900xxx, +1 xxx 555-01xx).")
+    return n
+
+def wa_inbound(payload):
+    """Meta webhook payload -> one handled message per text message. Statuses / non-text messages are acknowledged and ignored."""
+    out = []
+    for e in (payload.get("entry") or [])[:10]:
+        for ch in (e.get("changes") or [])[:10]:
+            v = ch.get("value") or {}
+            for m in (v.get("messages") or [])[:20]:
+                if m.get("type") != "text": out.append({"ignored": f"{m.get('type')} message"}); continue
+                n = _wa_number(m.get("from")); text = str((m.get("text") or {}).get("body") or "").strip()[:4000]
+                if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
+                text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
+                out.append(channels._as("whatsapp", channels.handle_update, {"message": {"text": text, "chat": {"id": n, "type": "private"}, "from": {"id": n}}}))
+    return {"handled": out}
+
+def wa_payload(frm, text):
+    """Builds a Cloud-API-shaped webhook body (used by the in-app simulator)."""
+    return {"object": "whatsapp_business_account", "entry": [{"id": "DEMO_WABA", "changes": [{"field": "messages", "value": {
+        "messaging_product": "whatsapp", "metadata": {"display_phone_number": "DEMO", "phone_number_id": "DEMO"},
+        "contacts": [{"wa_id": re.sub(r"\D", "", frm), "profile": {"name": "DEMO member"}}],
+        "messages": [{"from": re.sub(r"\D", "", frm), "id": "wamid.DEMO" + secrets.token_hex(6), "timestamp": str(int(time.time())), "type": "text", "text": {"body": text}}]}}]}]}
+
+# ---------------------------------------------------------------- website chat widget (prospects: setter brain, no KB)
+def widget_key():
+    k = settings.get("widget_key")
+    if not k:
+        k = "wk_" + secrets.token_urlsafe(12); settings.put("widget_key", k, by="system")
+    return k
+def widget_snippet(base=""):
+    return f'<script src="{base}/api/widget/{widget_key()}/embed.js" async></script>'
+
+def widget_message(key, vid, text):
+    from . import voice_agent
+    init()
+    if not key or not hmac.compare_digest(str(key), str(widget_key())): raise PermissionError("unknown widget")
+    vid = re.sub(r"[^\w-]", "", str(vid or ""))[:40] or ("v_" + secrets.token_hex(6))
+    text = scrub(str(text or "").strip())[:1500]
+    if not text: raise ValueError("empty message")
+    row = db.q("SELECT * FROM widget_sessions WHERE vid=?", (vid,), one=True)
+    st = json.loads(row["state"]) if row else {"stage": 0, "fields": {}, "slots": [], "booked": None, "done": False}
+    if not row: db.x("INSERT INTO widget_sessions VALUES(?,?,?,?,?)", (vid, json.dumps(st), "en", time.time(), time.time()))
+    lang = translate.detect(text)
+    chat, frm = {"id": vid, "type": "widget"}, {"id": vid}
+    tok = channels.CH.set("webchat")
+    try:
+        channels._log("in", chat, frm, None, text, "received")
+        out = voice_agent.setter_brain(st, text, lang, {"username": "website-widget", "role": "setter"})
+        db.x("UPDATE widget_sessions SET state=?, lang=?, updated=? WHERE vid=?", (json.dumps(out.pop("_state")), lang, time.time(), vid))
+        reply = channels._reply(chat, frm, None, out["answer"], kind="reply")
+    finally: channels.CH.reset(tok)
+    return {"visitor_id": vid, "status": "pending_approval", "message_id": reply["message_id"], "queue_id": reply["queue_id"], "lang": lang,
+            "note": "A team member checks every reply before it shows here."}
+
+def widget_poll(key, vid):
+    if not key or not hmac.compare_digest(str(key), str(widget_key())): raise PermissionError("unknown widget")
+    rows = db.q("SELECT direction, text, status, created FROM channel_messages WHERE channel='webchat' AND chat_id=? ORDER BY id", (str(vid)[:40],))
+    return [{"from": "you" if r["direction"] == "in" else "team", "text": r["text"], "created": r["created"]}
+            for r in rows if r["direction"] == "in" or r["status"] in ("delivered_mock", "delivered_live")]
+
+EMBED = r"""(function(){var K=%KEY%,B=%BASE%,V=localStorage.getItem('oa_vid')||('v_'+Math.random().toString(36).slice(2,12));localStorage.setItem('oa_vid',V);
+var b=document.createElement('button');b.textContent='Chat with us';b.style.cssText='position:fixed;right:20px;bottom:20px;z-index:99999;padding:10px 16px;border-radius:999px;border:0;background:#111;color:#fff;font:14px system-ui;cursor:pointer';
+var p=document.createElement('div');p.style.cssText='display:none;position:fixed;right:20px;bottom:70px;width:320px;height:420px;z-index:99999;background:#fff;border:1px solid #ddd;border-radius:12px;font:14px system-ui;flex-direction:column;overflow:hidden';
+p.innerHTML='<div style="padding:10px 12px;border-bottom:1px solid #eee;font-weight:600">Chat (AI assistant, replies checked by the team)</div><div id="oa_log" style="flex:1;overflow:auto;padding:10px"></div><form id="oa_f" style="display:flex;border-top:1px solid #eee"><input id="oa_i" style="flex:1;border:0;padding:10px" placeholder="Type a message"><button style="border:0;padding:0 12px">Send</button></form>';
+document.body.appendChild(b);document.body.appendChild(p);b.onclick=function(){p.style.display=p.style.display==='none'?'flex':'none';load()};
+function load(){fetch(B+'/api/widget/'+K+'/messages?vid='+V).then(function(r){return r.json()}).then(function(m){var l=document.getElementById('oa_log');l.innerHTML='';m.forEach(function(x){var d=document.createElement('div');d.style.margin='6px 0';d.style.textAlign=x.from==='you'?'right':'left';d.textContent=x.text;l.appendChild(d)})})}
+document.addEventListener('submit',function(e){if(e.target.id!=='oa_f')return;e.preventDefault();var i=document.getElementById('oa_i'),t=i.value.trim();if(!t)return;i.value='';
+fetch(B+'/api/widget/'+K+'/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:V,text:t})}).then(load)});setInterval(function(){if(p.style.display!=='none')load()},5000)})();"""
+def widget_js(key, base):
+    if not key or not hmac.compare_digest(str(key), str(widget_key())): raise PermissionError("unknown widget")
+    return EMBED.replace("%KEY%", json.dumps(key)).replace("%BASE%", json.dumps(base))
+
+# ---------------------------------------------------------------- unified inbox
+def inbox(channel=None, limit=200):
+    init()
+    w, a = ["1=1"], []
+    if channel: w.append("channel=?"); a.append(channel)
+    rows = db.q(f"SELECT channel, chat_id, MAX(id) last_id, COUNT(*) n, SUM(CASE WHEN status='pending_approval' THEN 1 ELSE 0 END) pending, "
+                f"MAX(created) updated FROM channel_messages WHERE {' AND '.join(w)} GROUP BY channel, chat_id ORDER BY updated DESC LIMIT ?", (*a, limit))
+    out = []
+    for r in rows:
+        last = db.q("SELECT * FROM channel_messages WHERE id=?", (r["last_id"],), one=True) or {}
+        first_in = db.q("SELECT text, username FROM channel_messages WHERE channel=? AND chat_id=? AND direction='in' ORDER BY id DESC LIMIT 1", (r["channel"], r["chat_id"]), one=True) or {}
+        who = first_in.get("username") or (("Website visitor " + str(r["chat_id"])[-4:]) if r["channel"] == "webchat" else f"{channels.LABEL.get(r['channel'], r['channel'])} {str(r['chat_id'])[-4:]}")
+        lang = translate.detect(first_in.get("text") or "")
+        out.append({"channel": r["channel"], "label": channels.LABEL.get(r["channel"], r["channel"]), "chat_id": r["chat_id"], "who": who, "messages": r["n"],
+                    "pending": r["pending"] or 0, "updated": r["updated"], "last": (last.get("text") or "")[:160], "last_direction": last.get("direction"),
+                    "lang": lang, "language": translate.NAMES.get(lang, lang), "live": live_state(r["channel"])["live"]})
+    voice = db.q("SELECT id, username, started, ended, status, recap_queue_id FROM voice_sessions ORDER BY id DESC LIMIT 20")
+    counts = {}
+    for c in out: counts[c["channel"]] = counts.get(c["channel"], 0) + 1
+    return {"conversations": out, "voice_calls": voice, "counts": counts, "channels": {k: {"label": v, **live_state(k)} for k, v in channels.LABEL.items() if k not in ("instagram",)}}
+
+def thread(channel, chat_id):
+    rows = db.q("SELECT m.*, q.status AS queue_status FROM channel_messages m LEFT JOIN queue q ON q.id=m.queue_id WHERE m.channel=? AND m.chat_id=? ORDER BY m.id", (channel, str(chat_id)))
+    return [{"id": r["id"], "direction": r["direction"], "text": r["text"], "status": r["status"], "queue_id": r["queue_id"], "queue_status": r.get("queue_status"),
+             "created": r["created"], "username": r["username"]} for r in rows]
+
+# ---------------------------------------------------------------- delivery (approval hook)
+def live_state(ch):
+    from . import live_ops, connections
+    if ch not in SWITCH: return {"live": False, "reasons": [channels.GO_LIVE.get(ch, "mock transport")]}
+    r = []
+    if not live_ops.real(): r.append("pitch demo: mock transport only")
+    if settings.get(SWITCH[ch], False) is not True: r.append(f"owner switch {SWITCH[ch]} is OFF")
+    try:
+        if not connections.has(VAULT[ch]): r.append(f"no {VAULT[ch]} keys in this tenant's vault")
+    except Exception: r.append("tenant vault unavailable")
+    return {"live": not r, "reasons": r}
+
+def deliver(queue_row):
+    """Approved channel reply. Live only when every gate is open; otherwise the mock transport (no network)."""
+    ch = queue_row.get("agent")
+    meta = queue_row.get("meta") or {}
+    if ch not in SWITCH or not live_state(ch)["live"]:
+        return channels.deliver_mock({**queue_row, "agent": ch if ch in channels.LABEL else "telegram"})
+    from .live import net
+    from . import connections, tenancy
+    body = scrub(queue_row.get("body") or "")[:4000]
+    if guardrails.check(body).get("blocked"): raise ValueError("guardrails blocked the edited reply: not sent")
+    to = str(meta.get("chat_id") or "")
+    tenant = (tenancy.current() or {"id": "owner"})["id"]
+    if ch == "telegram":
+        net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})
+    elif ch == "slack":
+        net.request("POST", "https://slack.com/api/chat.postMessage", tenant=tenant, headers={"Authorization": f"Bearer {connections.get('slack', 'bot_token')}"}, json={"channel": to, "text": body})
+    elif ch == "sms":
+        from .live import twilio; twilio.send_sms(to, body)
+    elif ch == "whatsapp":
+        c = connections.get("whatsapp")
+        net.request("POST", f"https://graph.facebook.com/v20.0/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
+                    json={"messaging_product": "whatsapp", "to": re.sub(r"\D", "", to), "type": "text", "text": {"body": body}})
+    if meta.get("channel_message"): db.x("UPDATE channel_messages SET status='delivered_live', text=? WHERE id=?", (body, meta["channel_message"]))
+    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval")
+    return f"Sent LIVE on {channels.LABEL[ch]} after approval."

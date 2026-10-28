@@ -1,0 +1,204 @@
+"""Diagnostic engine (SPEC_MBANG_v2.md milestone M2). Funnel numbers in -> one bottleneck out -> the programme's fix, cited.
+
+Deterministic first, no AI anywhere in this module:
+  1. stage conversion rates from the raw counts (outbound DM/email, webinar, ads);
+  2. compare each rate with a benchmark taken from the programme owner's own material, each carrying a file + line + verbatim quote
+     (tests/test_diagnostic.py checks every quote is really on that line). Where his material has no number for a stage we say
+     "no MBang benchmark" and never invent one;
+  3. pick ONE bottleneck: the benchmarked stage furthest below its minimum (largest uplift factor), among stages with enough volume;
+  4. the fix: a rules-only text written from the cited SOP lines (always available, zero AI) plus passages retrieved live from the
+     owner corpus (Kajabi first by source weight). An AI-written prescription is a slot that stays inactive without an AI budget.
+Benchmark sources are owner material (licence_status=owner): his signed SOPs, his SOP library, his course transcripts."""
+from pathlib import Path
+from . import config
+
+MIN_SAMPLE = 20   # house rule (not MBang's): a rate on fewer than 20 events is "too few to judge" and can't be the bottleneck
+NO_BENCH = "no MBang benchmark"
+
+def _src(rel):
+    root, _, rest = rel.partition("/")
+    base = {"sops": config.SOPS_DIR, "course": config.COURSE_DIR}.get(root)
+    return (base / rest) if base else Path("/workspace") / rel
+
+def cite(file, line, quote, title, authorship):
+    return {"file": file, "line": line, "quote": quote, "title": title, "authorship": authorship}
+
+C = {  # citations, verbatim substrings of the cited line
+ "noshow": cite("sops/if_this_then_that.txt", 102, "20% or less no show rate is good, 30% is ok, anything above 35% is unacceptable", "If This Then That SOP", "library"),
+ "noshow_course": cite("course/transcripts/37109ll7so.txt", 136, "16% you should have almost 60%", "Bottleneck Analysis (course lesson)", "course"),
+ "close": cite("course/transcripts/tffweetudt.txt", 423, "Up to 35% right that's a healthy range", "Messaging Mastery (course lesson; lines 421-423: 'anywhere between 20 up to 35%')", "course"),
+ "warm_reply": cite("sops/cuban_link.txt", 94, "Intro request → reply: 40–70% when a real mutual is used.", "Cuban Link SOP", "library"),
+ "warm_book": cite("sops/cuban_link.txt", 95, "Loom → call booked: 20–40%", "Cuban Link SOP", "library"),
+ "warm_close": cite("sops/cuban_link.txt", 96, "Call → close: 20–40% warm; 10–20% second‑degree warm.", "Cuban Link SOP", "library"),
+ "optin": cite("sops/mastering_webinars.txt", 66, "you should strive for 30-50% opt in rates for your average", "Mastering Webinars SOP", "library"),
+ "webinar_show_case": cite("sops/mastering_webinars.txt", 27, "The show rate was about the same ~12%", "Mastering Webinars SOP (a case, not a target)", "library"),
+ "webinar_close": cite("course/transcripts/jkdlko33hn.txt", 331, "That's how you get a conversion rate of at least five to seven percent on the webinar", "Webinar Breakdown (course lesson; line 333: 'a thousand people on there')", "course"),
+ "ctr": cite("sops/if_this_then_that.txt", 31, "Good CTR is above 2%", "If This Then That SOP", "library"),
+ "cpr_hist": cite("sops/thunderdome.txt", 75, "Let an ad set spend at least your historical average cost per result before you make any decisions", "Thunderdome SOP", "library"),
+ "no_static": cite("sops/ad_scaling.txt", 109, "There is no static answer for what constitutes a \"good\" CPM, CTR, or any other metric", "Ad Scaling SOP", "library"),
+ "cash_per_call": cite("sops/ad_scaling.txt", 342, "If collected dollars per call ÷ cost per call > 10x: Scale aggressively", "Ad Scaling SOP", "library"),
+ "under3x": cite("sops/ad_scaling.txt", 345, "If the ratio is under 3x but still profitable enough: Optimize while scaling aggressively", "Ad Scaling SOP", "library"),
+ "email_open": cite("sops/hammer_them.txt", 341, "Aim for at least a 40-50% open rate on these emails", "Hammer Them SOP (pre-call nurture emails, not cold outreach)", "library"),
+ "choke": cite("sops/if_this_then_that.txt", 40, "put attention on wherever the choke point is", "If This Then That SOP", "library"),
+}
+
+# key: (label, numerator, denominator, funnel, benchmark-or-None, note)
+#   benchmark = dict(min=, ok=, good=, cite=[...], context=) ; channel-specific benchmarks via "warm" sub-dict
+STAGES = [
+ ("open_rate", "Sent → opened", "opened", "sent", "outbound", None,
+  {"note": "His only open-rate figure is for pre-call nurture emails (40-50%), a different context, so it is not used as a cold-outreach benchmark.", "see": [C["email_open"]]}),
+ ("reply_rate", "Opened → quality conversation", "quality_conversation", "opened", "outbound",
+  {"warm": dict(min=.40, good=.70, cite=[C["warm_reply"]], context="warm intro with a real mutual")}, None),
+ ("link_rate", "Quality conversation → link sent", "link_sent", "quality_conversation", "outbound", None, None),
+ ("book_rate", "Link sent → booked", "booked", "link_sent", "outbound",
+  {"warm": dict(min=.20, good=.40, cite=[C["warm_book"]], context="warm intro; the source measures Loom sent → call booked")}, None),
+ ("show_rate", "Booked → showed", "showed", "booked", "outbound",
+  dict(min=.65, ok=.70, good=.80, cite=[C["noshow"], C["noshow_course"]], context="no-show above 35% is unacceptable, 30% ok, 20% or less good"), None),
+ ("close_rate", "Showed → closed", "closed", "showed", "outbound",
+  dict(min=.20, good=.35, cite=[C["close"]], context="healthy high-ticket close rate 20-35%",
+       warm=dict(min=.20, good=.40, cite=[C["warm_close"]], context="warm intro close 20-40%")), None),
+ ("optin_rate", "Registration page visitors → registered", "registrations", "page_visitors", "webinar",
+  dict(min=.30, good=.50, cite=[C["optin"]], context="30-50% opt-in"), None),
+ ("webinar_show_rate", "Registered → attended", "attendees", "registrations", "webinar", None,
+  {"note": "Reference case only (not a target): ~12% show rate on a large monthly paid-traffic webinar.", "see": [C["webinar_show_case"]]}),
+ ("webinar_close_rate", "Attended → sale", "sales", "attendees", "webinar",
+  dict(min=.05, good=.07, cite=[C["webinar_close"]], context="at least 5-7% of attendees"), None),
+ ("ctr", "Impressions → link clicks (CTR)", "clicks", "impressions", "ads",
+  dict(min=.02, cite=[C["ctr"]], context="good CTR is above 2%; if the ads are profitable below 2%, don't change them (same SOP, line 49)"), None),
+]
+
+def _pct(x): return None if x is None else round(100 * x, 1)
+
+def _bench(spec, channel):
+    if not spec: return None
+    if "min" not in spec:   # channel-only benchmark
+        return spec.get(channel)
+    if channel in spec: return spec[channel]
+    return {k: v for k, v in spec.items() if k not in ("warm",)}
+
+def _num(d, k):
+    v = d.get(k)
+    try: return None if v in (None, "") else float(v)
+    except (TypeError, ValueError): return None
+
+def analyse(inp):
+    """inp: {outbound:{sent,opened,quality_conversation,link_sent,booked,showed,closed, channel: cold|warm},
+             webinar:{page_visitors,registrations,attendees,sales}, ads:{impressions,clicks,spend,leads,purchases,booked_calls,cash_collected,
+             target_cpl,target_cpa}}. Any part may be missing. Returns the full deterministic analysis."""
+    stages, eligible = [], []
+    for key, label, num, den, funnel, spec, info in STAGES:
+        f = inp.get(funnel) or {}
+        n, d = _num(f, num), _num(f, den)
+        if n is None or d is None: continue
+        channel = (f.get("channel") or "cold").lower()
+        rate = (n / d) if d > 0 else None
+        b = _bench(spec, channel)
+        row = {"key": key, "funnel": funnel, "label": label, "numerator": n, "denominator": d, "rate_pct": _pct(rate), "channel": channel if funnel == "outbound" else None}
+        if not b:
+            row.update(benchmark=NO_BENCH, status="no_benchmark")
+            if info: row.update(note=info["note"], see=info["see"])
+            elif spec and channel == "cold": row["note"] = "His material only gives a figure for warm intros; cold outreach has no MBang benchmark."
+        else:
+            row.update(benchmark={"min_pct": _pct(b["min"]), "good_pct": _pct(b.get("good")), "context": b["context"], "cite": b["cite"]})
+            if rate is None: row["status"] = "no_data"
+            elif d < MIN_SAMPLE: row["status"] = "too_few_to_judge"
+            elif rate < b["min"] and key == "ctr" and _profitable(f):
+                row.update(status="below_but_profitable", note="CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead)",
+                           see=[cite("sops/if_this_then_that.txt", 49, "if you’re ads are profitable and still below sub 2% CTR, there is no need to change the creatives", "If This Then That SOP", "library")])
+            elif rate < b["min"]:
+                row["status"] = "below"; row["uplift_factor"] = round(b["min"] / rate, 2) if rate > 0 else float("inf")
+                eligible.append(row)
+            elif b.get("good") and rate >= b["good"]: row["status"] = "good"
+            else: row["status"] = "ok"
+        stages.append(row)
+    ads = _ads(inp.get("ads") or {})
+    order = {r["key"]: i for i, r in enumerate(stages)}
+    # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
+    bn = max(eligible, key=lambda r: (r["uplift_factor"], order[r["key"]])) if eligible else None
+    if bn:
+        o = inp.get(bn["funnel"]) or {}
+        closed = _num(o, "closed" if bn["funnel"] == "outbound" else "sales")
+        if closed is not None and closed > 0 and bn["uplift_factor"] != float("inf"):
+            bn["if_fixed"] = {"extra_closes_at_benchmark_min": round(closed * (bn["uplift_factor"] - 1), 1),
+                              "assumes": "every other stage keeps its current rate (straight-line maths, not a forecast)"}
+    return {"stages": stages, "ads": ads, "bottleneck": bn, "others_below": [r["key"] for r in eligible if r is not bn],
+            "method": {"rule": "one bottleneck at a time: the benchmarked stage furthest below its minimum, with at least "
+                       f"{MIN_SAMPLE} events (house minimum)", "cite": [C["choke"]]}}
+
+def _profitable(a):
+    cash, spend = _num(a, "cash_collected"), _num(a, "spend")
+    return bool(cash and spend and cash > spend)
+
+def _ads(a):
+    out = {}
+    spend = _num(a, "spend")
+    for key, num, tgt, label in (("cpl", "leads", "target_cpl", "Cost per lead"), ("cpa", "purchases", "target_cpa", "Cost per acquisition"),
+                                 ("cost_per_call", "booked_calls", None, "Cost per booked call")):
+        n = _num(a, num)
+        if spend is None or not n: continue
+        v = round(spend / n, 2); row = {"label": label, "value": v, "benchmark": NO_BENCH,
+              "note": "His material sets no fixed number; judge against your own historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
+        t = _num(a, tgt) if tgt else None
+        if t: row.update(your_target=t, vs_target="above target" if v > t else "at or below target", target_note="your own target, not an MBang benchmark")
+        out[key] = row
+    cash, calls = _num(a, "cash_collected"), _num(a, "booked_calls")
+    if cash and calls and spend:
+        ratio = round((cash / calls) / (spend / calls), 2)
+        out["cash_per_call_ratio"] = {"label": "Collected $ per booked call ÷ cost per booked call", "value": ratio,
+                                      "reading": "scale" if ratio >= 3 else "optimise while scaling (if still profitable)",
+                                      "cite": [C["cash_per_call"]] if ratio >= 3 else [C["under3x"]]}
+    return out
+
+# Rules-only fixes (zero AI): short paraphrases of the cited SOP lines. Queries feed live retrieval from the owner corpus.
+FIXES = {
+ "show_rate": {"text": "Audit the pre-call automation: turn generic reminders into emails that resell why to show up (with testimonials), add text reminders "
+               "(collect phone numbers in the scheduler), send a personal video text from the closer right after the booking, run a small "
+               "retargeting campaign to booked callers, and add a confirmation page with a video on what to expect. Combined, this generally keeps no-shows below 20%. "
+               "For leads who go quiet: a meme, a personal selfie video and a PDF of proof, and look the lead up on Instagram.",
+               "cite": [cite("sops/if_this_then_that.txt", 103, "The best actions for decreasing no show rates start by auditing the marketing automation", "If This Then That SOP", "library"),
+                        cite("sops/if_this_then_that.txt", 118, "All of this in combination generally keeps the no shows below 20%", "If This Then That SOP", "library"),
+                        cite("sops/show_rate_sales_guide.txt", 114, "the response rate on initial new inbound leads went from 37% to 53%", "Show Rate & Connection Rate guide (signed)", "signed")],
+               "q": ["increase show rate no shows booked calls reminders", "show up sequence selfie video text reminder confirmation page", "hammer them before the sales call"]},
+ "close_rate": {"text": "Check the call itself before the traffic: discovery on current situation, goal and gap, money maths with the prospect, objections handled "
+                "without pressure, and a committed next step. Frame leads before the call (confirmation page, pre-call content) so the call isn't spent answering basic questions.",
+                "cite": [C["close"]], "q": ["close rate sales call objections discovery", "how to conduct a closing call", "frame leads before the sales call content"]},
+ "reply_rate": {"text": "Lead with value, not a pitch: something specific to their business (their page, their ads), then permission, then a micro-yes before any link. "
+                "Use a real mutual for warm intros.", "cite": [C["warm_reply"], cite("sops/show_rate_sales_guide.txt", 436, "I’ll send the link to my calendar then, ok?", "Show Rate & Connection Rate guide (signed)", "signed")],
+                "q": ["DM opener value first reply rate", "warm outreach mutual intro reply", "messaging mastery conversation starters"]},
+ "book_rate": {"text": "Earn the call with value before the ask: one specific idea for their business (a short personal video works), then confirm with a micro-yes "
+               "before sending the calendar link.", "cite": [C["warm_book"], cite("sops/show_rate_sales_guide.txt", 436, "I’ll send the link to my calendar then, ok?", "Show Rate & Connection Rate guide (signed)", "signed")],
+               "q": ["book the call after value micro yes calendar link", "cold video pitch book a call", "loom video pitch call booked"]},
+ "optin_rate": {"text": "Fix the registration page message first: say who it is for and the outcome they want, put authority and real social proof high on the page, "
+                "and keep the form simple and mobile-friendly.", "cite": [C["optin"]],
+                "q": ["registration page opt in rate headline", "webinar registration page social proof simple form"]},
+ "webinar_close_rate": {"text": "Work on the pitch and the offer: a belief-shifting presentation, the right offer with a reason to act now, and high-ticket buyers sent to a booked call.",
+                        "cite": [C["webinar_close"]], "q": ["webinar pitch conversion offer", "webinar breakdown close rate", "webinar sales call booked high ticket"]},
+ "ctr": {"text": "Rotate in new creatives every 72 hours until CTR is above 2% (new headlines, body copy, images or video). If the ads are profitable below 2%, "
+         "don't touch them; duplicate and test instead. Never turn off something profitable.",
+         "cite": [C["ctr"], cite("sops/if_this_then_that.txt", 47, "rotate in new creatives on an every 72 hour basis until the CTR is higher than 2%", "If This Then That SOP", "library")],
+         "q": ["CTR below 2% new creatives", "ad fatigue creative rotation 72 hours"]},
+}
+
+def prescribe(bn, k=5):
+    """Rules-only fix + live owner-corpus passages. No AI call: the AI prescription slot is reported inactive."""
+    if not bn: return None
+    fx = FIXES.get(bn["key"], {"text": "No rules-only fix written for this stage yet; see the retrieved passages.", "cite": [], "q": [bn["label"]]})
+    from . import tools
+    try:
+        res = [r for r in tools.search(fx["q"], k=k * 3) if getattr(r["chunk"], "licence_status", "owner") == "owner"][:k]
+        ev = tools.evidence_from(res, prefix="E", query=fx["q"])
+    except Exception as e:   # index not ready: the rules-only text still stands
+        ev = []; fx = {**fx, "retrieval_error": type(e).__name__}
+    return {"rules_only_fix": fx["text"], "fix_cite": fx["cite"], "evidence": ev,
+            "ai_prescription": {"status": "inactive", "reason": "no AI budget approved (zero xAI spend); the rules-only fix above is the answer"}}
+
+def diagnose(inp, retrieve=True):
+    a = analyse(inp)
+    a["prescription"] = prescribe(a["bottleneck"]) if retrieve else None
+    a["demo"] = bool(inp.get("demo"))
+    return a
+
+DEMO_INPUT = {"demo": True, "label": "DEMO numbers (fictional), not a real student or client",
+              "outbound": {"channel": "cold", "sent": 400, "opened": 260, "quality_conversation": 52, "link_sent": 30, "booked": 24, "showed": 12, "closed": 3},
+              "webinar": {"page_visitors": 1200, "registrations": 420, "attendees": 95, "sales": 4},
+              "ads": {"impressions": 180000, "clicks": 3100, "spend": 6000, "leads": 420, "booked_calls": 24, "purchases": 3, "cash_collected": 18000}}

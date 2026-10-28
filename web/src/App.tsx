@@ -1,0 +1,198 @@
+import * as React from "react";
+import { api, ApiError, type Me } from "@/lib/api";
+import { Button, Demo, DemoContext, ErrorBox } from "@/components/ui";
+import { cn } from "@/lib/utils";
+import { CheckCircle2, ChevronDown } from "lucide-react";
+import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
+import { CoachMark, Loop, ScreenBanner } from "@/components/media";
+const CommandCentre = React.lazy(() => import("@/views/CommandCentre"));
+const Coach = React.lazy(() => import("@/views/Coach"));
+const Queue = React.lazy(() => import("@/views/Queue"));
+const Diagnostic = React.lazy(() => import("@/views/Diagnostic"));
+const ChainView = React.lazy(() => import("@/views/Chain"));
+const Coaching = React.lazy(() => import("@/views/Coaching"));
+const Students = React.lazy(() => import("@/views/Students"));
+const Leads = React.lazy(() => import("@/views/Leads"));
+const Actions = React.lazy(() => import("@/views/Actions"));
+const Settings = React.lazy(() => import("@/views/Settings"));
+const DayOne = React.lazy(() => import("@/views/DayOne"));
+const Reviewer = React.lazy(() => import("@/views/Reviewer"));
+const Critique = React.lazy(() => import("@/views/Critique"));
+const Sales = React.lazy(() => import("@/views/Sales"));
+const Accountability = React.lazy(() => import("@/views/Accountability"));
+const Onboarding = React.lazy(() => import("@/views/Onboarding"));
+const Checkin = React.lazy(() => import("@/views/Checkin"));
+const WebinarOps = React.lazy(() => import("@/views/WebinarOps"));
+const AdsOps = React.lazy(() => import("@/views/AdsOps"));
+const Fulfilment = React.lazy(() => import("@/views/Fulfilment"));
+const Evals = React.lazy(() => import("@/views/Evals"));
+const Audit = React.lazy(() => import("@/views/Audit"));
+const Chat = React.lazy(() => import("@/views/Chat"));
+const ProfileView = React.lazy(() => import("@/views/Profile"));
+const Workers = React.lazy(() => import("@/views/Workers"));
+const Calls = React.lazy(() => import("@/views/Calls"));
+const Deck = React.lazy(() => import("@/views/Deck"));
+const Channels = React.lazy(() => import("@/views/Channels"));
+const Console = React.lazy(() => import("@/views/Console"));
+const Live = React.lazy(() => import("@/views/Live"));
+const Beyond = React.lazy(() => import("@/views/Beyond"));
+const Home = React.lazy(() => import("@/views/Home"));
+const Builder = React.lazy(() => import("@/views/Builder"));
+const Studio = React.lazy(() => import("@/views/Studio"));
+const Scorecard = React.lazy(() => import("@/views/Scorecard"));
+const VoiceAgent = React.lazy(() => import("@/views/VoiceAgent"));
+const Inbox = React.lazy(() => import("@/views/Inbox"));
+const Workspace = React.lazy(() => import("@/views/Workspace"));
+const KbImport = React.lazy(() => import("@/views/KbImport"));
+const Crm = React.lazy(() => import("@/views/Crm"));
+
+export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
+export const SCREENS: Screen[] = [
+  { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
+  { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
+  { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
+  { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
+  { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
+  { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
+  { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
+  { key: "chat", label: "Chat", feature: "chat", group: "Students", el: Chat },
+  { key: "coach", label: "Coach", feature: "coach", group: "Students", el: Coach },
+  { key: "profile", label: "Business profile", feature: "profile", group: "Students", el: ProfileView },
+  { key: "workers", label: "Skills and workers", feature: "workers", group: "Students", el: Workers },
+  { key: "reviewer", label: "Work reviewer", feature: "review", group: "Students", el: Reviewer },
+  { key: "coaching", label: "Coaching", feature: "coaching", group: "Students", el: Coaching },
+  { key: "students", label: "Students", feature: "students", group: "Students", el: Students },
+  { key: "accountability", label: "Accountability", feature: "accountability", group: "Students", el: Accountability },
+  { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Students", el: Onboarding },
+  { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Students", el: Checkin },
+  { key: "voice", label: "AI voice agent", feature: "voice_agent", group: "Sales and delivery", el: VoiceAgent },
+  { key: "crm", label: "CRM (GoHighLevel)", feature: "crm_ghl", group: "Sales and delivery", el: Crm },
+  { key: "studio", label: "Studio", feature: "studio", group: "Sales and delivery", el: Studio },
+  { key: "leads", label: "Leads", feature: "leads", group: "Sales and delivery", el: Leads },
+  { key: "sales", label: "Sales", feature: "sales", group: "Sales and delivery", el: Sales },
+  { key: "critique", label: "Self-critique", feature: "critique", group: "Sales and delivery", el: Critique },
+  { key: "calls", label: "Call review", feature: "calls", group: "Sales and delivery", el: Calls },
+  { key: "deck", label: "Voice note to deck", feature: "deck", group: "Sales and delivery", el: Deck },
+  { key: "chain", label: "Webinar chain", feature: "chain", group: "Sales and delivery", el: ChainView },
+  { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Sales and delivery", el: WebinarOps },
+  { key: "ads", label: "Ads ops", feature: "ads", group: "Sales and delivery", el: AdsOps },
+  { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Sales and delivery", el: Fulfilment },
+  { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Sales and delivery", el: Diagnostic },
+  { key: "scorecard", label: "Go-live scorecard", feature: "scorecard", group: "Control", el: Scorecard },
+  { key: "console", label: "Owner console", feature: "console", group: "Control", el: Console },
+  { key: "kbimport", label: "Knowledge import", feature: "kb_import", group: "Control", el: KbImport },
+  { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
+  { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
+  { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
+  { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
+  { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
+  { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
+  { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
+];
+const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
+
+function useHash() {
+  const [h, set] = React.useState(() => location.hash.replace(/^#\/?/, "").split("?")[0]);
+  React.useEffect(() => { const on = () => set(location.hash.replace(/^#\/?/, "").split("?")[0]); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  return h;
+}
+
+const VALUE = [
+  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and says so when the course doesn't cover it."],
+  ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
+  ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
+] as const;
+
+function SignIn({ onDone }: { onDone: () => void }) {
+  const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
+  const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
+  return (
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(480px,1fr)]">
+      <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
+        <Loop name="hero-light" poster="hero-light" className="absolute inset-0 [&_img]:object-[85%_center] object-[85%_center]" />
+        <div className="absolute bottom-12 left-12 max-w-[28ch] rounded-[18px] bg-[color-mix(in_oklab,var(--background)_94%,transparent)] px-7 py-6 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
+          <p className="font-display text-[32px] leading-[1.12] font-semibold tracking-[-0.03em] text-foreground text-balance">Run the whole programme from one quiet screen.</p>
+        </div>
+      </div>
+      <div className="relative h-[30vh] overflow-hidden bg-[var(--color-bg-secondary)] lg:hidden" aria-hidden><Loop name="hero-tall" poster="hero-tall" className="absolute inset-0" /></div>
+      <div className="flex flex-col justify-center px-8 py-12 sm:px-14 lg:px-20">
+        <div className="w-full max-w-[400px]">
+          <p className="flex items-center gap-2.5 text-[14px] font-semibold tracking-[-0.02em]"><CoachMark size={26} />Operator</p>
+          <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">Sign in</h1>
+          <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">Owner account: opens your workspace on your real data.</p>
+          <OwnerSignIn onDone={onDone} />
+          <ul className="mt-10 grid gap-4 border-t border-border pt-8">
+            {VALUE.map(([t, b]) => (
+              <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
+            ))}
+          </ul>
+          <div className="mt-8 rounded-[16px] bg-card p-5 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
+            <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
+              <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
+            </button>
+            {pitch && <>
+              <p className="mt-2 text-[12.5px] text-muted-foreground">A separate workspace with fictional students, leads and numbers, used for the pitch and screenshots. Nothing in it touches your real data.</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{ROLES.map(([k, l]) => <Button key={k} size="sm" onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
+            </>}
+            {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
+          </div>
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground"><a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a><ThemeSwitch /></div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function OwnerSignIn({ onDone }: { onDone: () => void }) {
+  const [u, setU] = React.useState(""); const [p, setP] = React.useState(""); const [err, setErr] = React.useState<unknown>();
+  const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
+  return (
+    <form onSubmit={go} className="mt-6 grid gap-2.5">
+      <input aria-label="Username" autoComplete="username" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
+      <input aria-label="Password" type="password" autoComplete="current-password" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      <Button type="submit" variant="primary" className="h-11 text-[15px]">Sign in</Button>
+      {err !== undefined && <ErrorBox error={err} />}
+    </form>
+  );
+}
+
+export default function App() {
+  const [me, setMe] = React.useState<Me | null | undefined>(undefined);
+  const [err, setErr] = React.useState<unknown>();
+  const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? m : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
+  React.useEffect(() => { load(); }, [load]);
+  const hash = useHash();
+  if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
+  if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
+  if (me === null) return <SignIn onDone={load} />;
+  const allowed = SCREENS.filter((s) => me.features.includes(s.feature));
+  const cur = allowed.find((s) => s.key === hash) ?? allowed[0];
+  const go = (k: string) => { location.hash = `/${k}`; };
+  const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
+  return (
+    <DemoContext.Provider value={!!me.user.demo}>
+    <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />
+    </DemoContext.Provider>
+  );
+}
+
+function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cur?: Screen; go: (k: string) => void; logout: () => void }) {
+  const [find, setFind] = React.useState(false);
+  useFinderHotkey(setFind);
+  useTheme();
+  React.useEffect(() => { document.title = cur ? `${cur.label} · Operator` : "Operator"; window.scrollTo({ top: 0 }); }, [cur]);
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <Sidebar items={allowed} cur={cur?.key}
+        brand={<div className="flex items-center gap-3"><CoachMark size={28} /><div><p className="text-[15px] font-semibold tracking-[-0.02em]">Operator</p><p className="text-[12px] text-muted-foreground">Coaching operations</p></div></div>}
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
+      <div className="min-w-0">
+        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
+        <main className="mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-10 lg:py-12">
+          {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+        </main>
+      </div>
+      <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />
+    </div>
+  );
+}

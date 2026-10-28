@@ -1,0 +1,137 @@
+"""Work Reviewer: scored audit of a student asset against the course's own rules, with exact fixes and citations."""
+import re
+from .. import llm, tools, guardrails
+from ..rubrics import RUBRICS, AI_WORDS, detect
+from ..runtime import Run, scrub
+
+CTA_VERB = r"(?:book|click|tap|apply|register|sign up|call (?:us|me|now|our)|dm|message|reply|watch|grab|join|schedule|comment|visit|download|get (?:started|your|the)|claim|reserve|text|fill (?:out|in)|follow us|submit|contact us|let me know)"
+CTA_START = re.compile(r"^\s*(?:(?:so|just|now|then|also|go ahead and|simply)[, ]+)?" + CTA_VERB + r"\b", re.I)
+CTA_INLINE = re.compile(r"\b(?:link (?:below|in (?:the )?bio)|book a (?:call|slot|time)|dm me|reply (?:with|yes|y)\b|comment ['\"]?\w+['\"]? below)", re.I)
+
+def cta_asks(text):
+    """Deterministic CTA check: find the sentences that actually ASK the reader to do something (imperative directives, or
+    'link below' / 'book a call' / 'dm me' style asks) and count the distinct asks inside them ('Click X, or DM me, or book Y' = 3).
+    A verb used descriptively ('We call every new enquiry') is not an ask."""
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
+    found = []
+    for i, snt in enumerate(sents):
+        if not (CTA_START.search(snt) or CTA_INLINE.search(snt)): continue
+        segs = [g for g in re.split(r",?\s+\bor\b\s+|;\s*|,\s+(?=" + CTA_VERB + r"\b)", snt, flags=re.I) if g.strip()]
+        asks = [g for g in segs if CTA_START.search(g) or CTA_INLINE.search(g)] or [snt]
+        found.append({"sentence": snt[:160], "position": i, "asks": [re.sub(r"\W+", " ", a.lower()).strip() for a in asks]})
+    total = len({a for f in found for a in f["asks"]})   # the same ask repeated (e.g. a VSL's closing line said 3 times) counts once
+    last = bool(found) and found[-1]["position"] >= len(sents) - 2
+    return {"cta_sentences": [f["sentence"] for f in found], "cta_asks": total, "cta_in_close": last}
+
+FLOOR_KINDS = {"ad", "funnel_page"}   # where the rubric's CTA rule is exactly "one clear CTA" (VSL/Loom CTAs must also be "book a call": left to the model)
+def calibrate(crit, h, kind="ad"):
+    """Mechanically checkable rules override the model's score where the check is unambiguous (labelled in the issue text)."""
+    for c in crit:
+        if c["key"] != "cta": continue
+        n, close = h.get("cta_asks", 0), h.get("cta_in_close")
+        if n == 0 and c["score"] > 3:
+            c["score"] = 3; c["issue"] = ("Rule check: no call to action found. " + c["issue"]).strip()
+        elif n >= 2 and c["score"] > 4:
+            c["score"] = 4; c["issue"] = (f"Rule check: {n} different asks; the rule is one clear call to action. " + c["issue"]).strip()
+        elif n == 1 and close and c["score"] < 7 and kind in FLOOR_KINDS:
+            c["score"] = 7; c["issue"] = (f"Rule check: exactly one call to action, in the close (\"{h['cta_sentences'][0][:80]}\"). "
+                                          "Keep it; sharpen the wording if the fix below helps.")
+    return crit
+
+def heuristics(text, kind):
+    t = text.strip(); low = t.lower(); words = t.split()
+    first = re.split(r"[.!?\n]", t, maxsplit=1)[0]
+    ctas = re.findall(r"\b(book|click|apply|register|sign up|call|dm me|reply|watch|grab|join|schedule)\b", low)
+    return {"words": len(words), "first_line_words": len(first.split()), "first_line": first[:160],
+            "cta_verbs": sorted(set(ctas)), "cta_count": len(ctas), "questions": t.count("?"),
+            "you_vs_we": f"{len(re.findall(r'\\byou(r)?\\b', low))}:{len(re.findall(r'\\b(we|our|i|my)\\b', low))}",
+            "ai_words": [w for w in AI_WORDS if w in low], "has_numbers": bool(re.search(r"\d", t)),
+            "est_minutes_spoken": round(len(words) / 150, 1), "guardrail_flags": [f["rule"] + ": " + f["match"] for f in guardrails.scan(t)], **cta_asks(t)}
+
+def fallback_score(c, h, kind):
+    """Rough rule checks used only when the AI is unavailable. Clearly labelled as heuristic."""
+    k = c["key"]; s, why = 5, "Heuristic only (AI unavailable): check manually against the cited rule."
+    if k == "hook": s, why = (7, "First line is short and punchy.") if h["first_line_words"] <= 14 else (4, f"First line is {h['first_line_words']} words; the rule is to hook the in-market buyer immediately.")
+    if k == "cta": s, why = (8, "One clear call to action.") if h["cta_asks"] == 1 else (3, "No call to action found.") if not h["cta_asks"] else (4, f"{h['cta_asks']} different asks; pick one.")
+    if k == "language": s, why = (8, "No AI-sounding words found.") if not h["ai_words"] else (4, f"AI-sounding words: {h['ai_words']}")
+    if k in ("honesty", "proof", "specificity") and h["guardrail_flags"]: s, why = 3, f"Guardrail flags: {h['guardrail_flags']}"
+    if k == "length" and kind == "loom_transcript": s, why = (8, "Length in range.") if 5 <= h["est_minutes_spoken"] <= 15 else (4, f"~{h['est_minutes_spoken']} min spoken; SOP range is 5-15.")
+    return s, why
+
+COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
+
+def run(text, kind="auto", student=None, _started=None):
+    r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
+    if _started: _started(r.id)
+    r.plan(["Identify asset type", "Load the course rubric for that type", "Run rule checks (length, hook, CTA, AI words, compliance)",
+            "Retrieve the course passage behind each rule", "Score each criterion with exact fixes + citations", "Verify citations and compute the score"])
+    if kind == "auto" or kind not in RUBRICS:
+        kind = r.tool("detect_asset_type", {"chars": len(text)}, lambda: detect(text), plan_idx=0)
+    else:
+        r.tool("detect_asset_type", {"given": kind}, lambda: kind, plan_idx=0)
+    rub = RUBRICS[kind]
+    r.tool("load_rubric", {"type": kind}, lambda: [f"{c['label']} (weight {c['w']})" for c in rub["criteria"]], plan_idx=1)
+    h = r.tool("rule_checks", {"words": len(text.split())}, lambda: heuristics(text, kind), plan_idx=2)
+    ev_all, crit_ev = [], {}
+    def gather():
+        n = 1
+        for c in rub["criteria"]:
+            res = tools.search([c["q"]], k=2, doc_ids=set(c["docs"]) or None) if c["docs"] else []
+            if len(res) < 2: res += [x for x in tools.search([c["q"] + " " + rub["label"]], k=3) if x["chunk"].id not in {y["chunk"].id for y in res}][: 2 - len(res)]
+            ev = tools.evidence_from(res, prefix="E", start=n); n += len(ev)
+            crit_ev[c["key"]] = [e["ref"] for e in ev]; ev_all.extend(ev)
+        return {k: v for k, v in crit_ev.items()}
+    r.tool("search_corpus_per_rule", {"rules": len(rub["criteria"])}, gather, plan_idx=3)
+    crit_out, summary, top_fixes, rewrite = [], "", [], ""
+    try:
+        sysmsg = tools.persona() + (
+            "\nYou are the Work Reviewer. Audit the student's asset ONLY against the rubric criteria, using the course EVIDENCE passages as the rules. "
+            "For each criterion: score 0-10, quote the weak part of the asset, give an EXACT fix (rewritten line(s) the student can paste), and cite evidence refs like [E3]. "
+            "If the evidence doesn't actually support a criterion, say 'course material thin here' and score conservatively. Never invent results, testimonials or prices; a fix must never imply proof the student didn't supply: use a placeholder like [insert a real, verifiable result] instead. Be strict: generic hooks ('business owner who wants growth') score 4 or below. "
+            "no pricing or fee wording in fixes. Return JSON: {\"criteria\":[{\"key\":..,\"score\":0-10,\"issue\":..,\"quote\":..,\"fix\":..,\"refs\":[\"E1\"]}],"
+            "\"summary\":\"2-3 sentences\",\"top_fixes\":[\"3 most important fixes, each with [E#]\"],\"rewrite\":\"improved version of the first 1-3 lines/hook\"}")
+        rubtxt = "\n".join(f"- {c['key']}: {c['label']} (evidence: {', '.join(crit_ev[c['key']])})" for c in rub["criteria"])
+        out, secs = r.tool("llm.score_asset", {"criteria": len(rub["criteria"]), "evidence": len(ev_all)}, lambda: llm.chat(
+            sysmsg, f"ASSET TYPE: {rub['label']}\nRULE CHECKS: {h}\n\nRUBRIC:\n{rubtxt}\n\nEVIDENCE:\n{tools.fmt_evidence(ev_all, 700)}\n\nASSET:\n\"\"\"\n{text[:12000]}\n\"\"\"",
+            json_mode=True, max_tokens=2500), plan_idx=4, summarize=lambda o: {"criteria_scored": len(o[0].get("criteria", [])), "seconds": o[1]})
+        r.llm_used.append("score")
+        by = {c.get("key"): c for c in out.get("criteria", []) if isinstance(c, dict)}
+        for c in rub["criteria"]:
+            o = by.get(c["key"], {})
+            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": max(0, min(10, int(o.get("score", 5) or 0))),
+                             "issue": o.get("issue", ""), "quote": o.get("quote", ""), "fix": o.get("fix", ""), "refs": [x for x in o.get("refs", []) if isinstance(x, str)]})
+        summary, top_fixes, rewrite = out.get("summary", ""), out.get("top_fixes", []), out.get("rewrite", "")
+        mode = "ai"
+    except llm.LLMError:
+        mode = "heuristic"
+        for c in rub["criteria"]:
+            s, why = fallback_score(c, h, kind)
+            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": "", "fix": "See the cited course rule.", "refs": crit_ev[c["key"]][:1]})
+        summary = "Heuristic review only (AI unavailable). Scores are rough rule checks; read the cited course passages for each rule."
+    crit_out = r.tool("rule_calibration", {"cta_asks": h["cta_asks"]}, lambda: calibrate(crit_out, h, kind), summarize=lambda o: [(c["key"], c["score"]) for c in o if c["key"] == "cta"]) if mode == "ai" else crit_out
+    def verify():
+        bad = []
+        valid = {e["ref"] for e in ev_all}
+        for c in crit_out:
+            bad += [x for x in c["refs"] if x not in valid]; c["refs"] = [x for x in c["refs"] if x in valid]
+            c["fix"], _, b = tools.verify_citations(c["fix"], ev_all); bad += b
+            c["issue"], _, b = tools.verify_citations(c["issue"], ev_all); bad += b
+        tf = []
+        for f in top_fixes:
+            ff, _, b = tools.verify_citations(str(f), ev_all); tf.append(ff); bad += b
+        total = round(sum(c["score"] * c["weight"] for c in crit_out) / max(1, sum(c["weight"] for c in crit_out)) * 10)
+        return total, tf, bad
+    total, top_fixes, bad = r.tool("verify_and_score", {}, verify, plan_idx=5, summarize=lambda o: {"score": o[0], "invalid_refs_removed": o[2]})
+    used = {x for c in crit_out for x in c["refs"]}
+    import re as _re
+    for f in top_fixes: used |= set(_re.findall(r"E\d+", f))
+    from ..guardrails import strip_invented_results as _sir
+    for c in crit_out: c["fix"] = _sir(c["fix"])
+    top_fixes = [_sir(f) for f in top_fixes]; rewrite = _sir(rewrite)
+    # M5 part 1: deterministic line-level coaching fixes (quoted line, issue, fix, programme citation) for asset types the coaching layer knows
+    from .. import coaching
+    ck = COACH_KIND.get(kind)
+    lf = r.tool("line_fixes", {"type": ck}, lambda: coaching.line_fixes(text, ck), summarize=lambda o: {"fixes": len(o)}) if ck else []
+    return r.finish({"type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
+                     "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
+                     "line_fixes": lf, "coaching_kind": ck})

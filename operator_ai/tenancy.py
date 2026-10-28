@@ -1,0 +1,125 @@
+"""Tenants: one isolated workspace per client, each in its own SQLite file and directory.
+
+Isolation model (chosen over a tenant_id column on every row): a tenant's rows, settings, AI budget, branding, users and
+sessions, approval queue, audit log, chain state, KB scope and encrypted vault all live under data/tenants/<id>/, and a
+request is bound to exactly one tenant database for its lifetime (contextvar, see db.bind). A query cannot reach another
+tenant's rows because no other tenant's file is open in that context; a forgotten WHERE clause can't leak across tenants.
+
+Registry: data/tenants/registry.db (id, name, kind, kb_scope, status). Kinds:
+  owner   the course owner (MBang-style). The ONLY tenant allowed kb_scope='course' (the course-derived KB). At most one.
+  client  a client business. kb_scope is 'own' (its own uploaded material under its kb/ dir) or 'empty'. Never 'course':
+          course material is 'not for resale' and is refused in code (provision + set_kb_scope + retrieval).
+The original single-tenant app (data/operator.db) is registered as the legacy owner tenant 'owner' when provisioned with
+--legacy; its vault stays data/secrets."""
+from __future__ import annotations
+import contextlib, contextvars, json, os, re, secrets, sqlite3, threading, time
+from pathlib import Path
+from . import config
+
+ID_RX = re.compile(r"^[a-z][a-z0-9-]{2,31}$")
+RESERVED = {"api", "admin", "static", "preview", "classic", "assets", "health", "ready", "mcp", "www", "root", "system", "tenants"}
+KINDS = ("owner", "client"); KB_SCOPES = ("course", "own", "empty")
+_CUR = contextvars.ContextVar("opai_tenant", default=None)
+_lock = threading.Lock()
+
+class TenantError(Exception): pass
+class LicenceError(TenantError): pass
+
+def root() -> Path:
+    d = Path(config.DATA_DIR) / "tenants"; d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+def _reg():
+    c = sqlite3.connect(root() / "registry.db", timeout=10); c.row_factory = sqlite3.Row
+    c.execute("CREATE TABLE IF NOT EXISTS tenants(id TEXT PRIMARY KEY, name TEXT, kind TEXT, kb_scope TEXT, status TEXT, legacy INTEGER DEFAULT 0, created REAL)")
+    return c
+def tenant_dir(tid) -> Path:
+    if not ID_RX.match(tid or ""): raise TenantError("bad tenant id")
+    d = root() / tid; d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+
+def get(tid):
+    if not ID_RX.match(tid or ""): return None
+    with _lock, contextlib.closing(_reg()) as c:
+        r = c.execute("SELECT * FROM tenants WHERE id=?", (tid,)).fetchone()
+    return dict(r) if r else None
+def all_tenants():
+    with _lock, contextlib.closing(_reg()) as c: return [dict(r) for r in c.execute("SELECT * FROM tenants ORDER BY created")]
+
+def db_path(t) -> Path:
+    from . import db
+    return Path(db.DB) if t.get("legacy") else tenant_dir(t["id"]) / "tenant.db"
+
+def current(): return _CUR.get()
+def require():
+    t = current()
+    if not t: raise TenantError("no tenant bound to this request")
+    return t
+
+@contextlib.contextmanager
+def use(tid):
+    """Bind tenant + its database for the duration of the block (request, job or test)."""
+    from . import db
+    t = tid if isinstance(tid, dict) else get(tid)
+    if not t: raise TenantError(f"unknown tenant {tid!r}")
+    if t.get("status") != "active": raise TenantError(f"tenant {t['id']} is {t.get('status')}")
+    tok = _CUR.set(t); dtok = db.bind(db_path(t))
+    try: yield t
+    finally: db.unbind(dtok); _CUR.reset(tok)
+
+DEFAULT_SETTINGS = {
+    "live_meta_enabled": False, "live_calendar_enabled": False, "meta_allowlist": [],
+    "live_phone_enabled": False, "live_sms_enabled": False, "live_telegram_enabled": False, "live_slack_enabled": False,
+    "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False,
+    "calendar_timezone": "Europe/London", "calendar_hours": [10, 11, 14, 15, 16], "calendar_slot_minutes": 30,
+    "calendar_blocked_attendees": [],   # the owner's own addresses are hard-blocked in live/gcal.py (hashed)
+    "ai_token_budget": 0,
+}
+
+def _init_schema():
+    from . import db, auth, actions, settings, outreach_loop, channels, chain
+    db.init(); auth.init(); actions.init(); settings._init(); outreach_loop.init(); channels.init(); chain.init()
+
+def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owner_password=None, brand=None, legacy=False, by="cli"):
+    """Create a tenant (idempotent on schema; refuses to re-create an existing id). Returns the registry row.
+    Seeds: schema, default owner settings (every live switch OFF, AI budget 0 for new tenants), branding, owner user,
+    and a practice webhook secret so the lead webhook is signature-checked even before Meta is connected."""
+    from . import db, auth, settings, connections
+    if not ID_RX.match(tid or "") or tid in RESERVED: raise TenantError("tenant id: 3-32 chars, a-z 0-9 -, starts with a letter, not reserved")
+    if kind not in KINDS: raise TenantError("kind must be owner or client")
+    kb_scope = kb_scope or ("course" if kind == "owner" else "empty")
+    if kb_scope not in KB_SCOPES: raise TenantError("kb_scope must be course, own or empty")
+    if kb_scope == "course" and kind != "owner":
+        raise LicenceError("course-derived KB is 'not for resale': only the owner tenant may use kb_scope=course")
+    if get(tid): raise TenantError(f"tenant {tid} already exists")
+    if kind == "owner" and any(t["kind"] == "owner" for t in all_tenants()): raise TenantError("there is already an owner tenant")
+    with _lock, contextlib.closing(_reg()) as c:
+        c.execute("INSERT INTO tenants VALUES(?,?,?,?,?,?,?)", (tid, name, kind, kb_scope, "active", int(bool(legacy)), time.time())); c.commit()
+    t = get(tid); tenant_dir(tid); (tenant_dir(tid) / "kb").mkdir(exist_ok=True)
+    with use(t):
+        _init_schema()
+        for k, v in DEFAULT_SETTINGS.items():
+            if legacy and settings.db.q("SELECT 1 FROM settings WHERE k=?", (k,), one=True): continue   # never reset the owner's settings
+            if legacy and k == "ai_token_budget": continue                                                # owner's 500000 stays as is
+            settings.put(k, v, by=by)
+        settings.put("brand", brand or name, by=by)
+        if owner_username:
+            if not owner_password or len(owner_password) < 12: raise TenantError("owner password must be 12+ characters")
+            auth.create_user(owner_username, "owner", name, pw=owner_password, demo=False)
+        if not connections.get("meta_ads", "verify_token"):
+            # practice signing material: random, per tenant, never shown. Replaced by the real app secret when Meta is connected.
+            v = connections._load(); m = v.setdefault("meta_ads", {})
+            m.setdefault("practice_app_secret", secrets.token_hex(32)); m.setdefault("verify_token", secrets.token_urlsafe(24)); connections._save(v)
+        db.audit(by, "tenant_provisioned", f"tenant:{tid}", json.dumps({"kind": kind, "kb_scope": kb_scope}))
+    return t
+
+def set_kb_scope(tid, scope, by="owner"):
+    t = get(tid)
+    if not t: raise TenantError("unknown tenant")
+    if scope not in KB_SCOPES: raise TenantError("bad scope")
+    if scope == "course" and t["kind"] != "owner": raise LicenceError("course-derived KB is 'not for resale': owner tenant only")
+    with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET kb_scope=? WHERE id=?", (scope, tid)); c.commit()
+    with use(tid):
+        from . import db; db.audit(by, "kb_scope_changed", f"tenant:{tid}", scope)
+    return get(tid)
+
+def suspend(tid, by="owner"):
+    with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET status='suspended' WHERE id=?", (tid,)); c.commit()
+    return get(tid)

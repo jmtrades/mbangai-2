@@ -1,0 +1,32 @@
+# /etc/systemd/system/operator-ai.service : the app (uvicorn on 127.0.0.1 only; Caddy terminates HTTPS in front).
+[Unit]
+Description=Operator AI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+ExecStartPre=/srv/operator-ai/app/scripts/ensure_venv.sh
+ExecStart=/srv/operator-ai/app/.venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=always
+RestartSec=5
+# the first start builds the search index and loads embeddings: give it time before systemd calls it failed
+TimeoutStartSec=600
+TimeoutStopSec=30
+LimitNOFILE=65536
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/operator-ai/data /srv/operator-ai/backups /srv/operator-ai/app
+Environment=OPERATOR_LOG_DIR=/srv/operator-ai/data/logs
+ReadOnlyPaths=/srv/operator-ai/course /srv/operator-ai/sops
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

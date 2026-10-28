@@ -1,0 +1,9 @@
+{"label": "DEMO fixture (fictional ad account). Not a real account, campaign or result.",
+ "account": {"id": "act_DEMO_0001", "name": "Desk-to-Fit Coaching (DEMO)", "currency": "USD", "timezone": "Europe/London"},
+ "campaigns": [
+  {"id": "c_demo_1", "name": "Workshop registrations - cold (DEMO)", "status": "ACTIVE", "objective": "LEADS",
+   "ads": [
+    {"id": "a_demo_11", "name": "Pain-led hook v1", "text": "Still living in the gym? There's a plan built around a working week.", "impressions": 48200, "clicks": 690, "spend": 820, "leads": 61, "booked": 4, "purchases": 1, "cash": 3000},
+    {"id": "a_demo_12", "name": "Mechanism-led v1", "text": "The 3-part Desk-to-Fit Method for busy professionals over 35.", "impressions": 39100, "clicks": 1020, "spend": 760, "leads": 88, "booked": 11, "purchases": 2, "cash": 6000}]},
+  {"id": "c_demo_2", "name": "Retargeting registrants - call (DEMO)", "status": "PAUSED", "objective": "LEADS",
+   "ads": [{"id": "a_demo_21", "name": "Replay reminder", "text": "Missed the workshop? The replay is up for 72 hours.", "impressions": 9100, "clicks": 140, "spend": 120, "leads": 9, "booked": 3, "purchases": 0, "cash": 0}]}]}

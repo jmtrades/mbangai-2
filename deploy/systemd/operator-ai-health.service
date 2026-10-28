@@ -1,0 +1,11 @@
+# Liveness check with the same tolerance as the box watchdog: restart only after OPERATOR_WD_FAILS consecutive misses.
+[Unit]
+Description=Operator AI health check
+After=operator-ai.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+Environment=OPERATOR_HEALTH_STATE=/run/operator-ai-health.fails
+ExecStart=/srv/operator-ai/app/deploy/healthcheck.sh --restart
+SuccessExitStatus=1

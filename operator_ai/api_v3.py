@@ -1,0 +1,593 @@
+"""Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
+skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
+import json, re, threading, time
+from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
+from . import validate as V
+from .runtime import launch, scrub
+
+router = APIRouter()
+R = auth.require
+auth.ACCESS.update({"chat": set(auth.ROLES), "voice": set(auth.ROLES), "profile": set(auth.ROLES), "workers": set(auth.ROLES),
+                    "channels": {"owner", "coach"}, "connectors": {"owner"}, "console": {"owner"}, "mcp": {"owner"}})
+
+def init():
+    workers.init(); channels.init(); threads.init(); mcp_server.init(); call_review.init(); workers.seed_shared(); console.load_priority(); minis.init()
+def _budget_off():
+    try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    except (TypeError, ValueError): return True
+def _pitch():
+    """True on the pitch demo database (or the legacy single-file mode the older tests use)."""
+    from . import live_ops
+    return not live_ops.real()
+
+def _e(fn, *a, **k):
+    try: return fn(*a, **k)
+    except connectors.NeedsLogin as e: raise HTTPException(409, str(e))
+    except PermissionError as e: raise HTTPException(403, str(e))
+    except (ValueError, KeyError) as e: raise HTTPException(400, str(e))
+
+_sched = {"started": False}
+def start_scheduler(interval=60):
+    """Trigger loop: runs due scheduled workers (output = runs + queue drafts only)."""
+    if _sched["started"]: return
+    _sched["started"] = True
+    def loop():
+        while True:
+            time.sleep(interval)
+            for p in db.each():            # real owner's database and the demo one, each with its own workers
+                with db.use(p):
+                    try: workers.tick()
+                    except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+    threading.Thread(target=loop, daemon=True).start()
+
+@router.get("/api/v3/status")
+def status(u=Depends(R("chat"))):
+    return {"ai": "off (budget 0): rules + replay, needs AI budget" if _budget_off() else "on", "owner_display_name": console.owner_name(),
+            "assistant_name": console.personality()["assistant_name"],
+            "go_live": {"telegram": channels.GO_LIVE["telegram"], "voice": channels.GO_LIVE["voice"], "connectors": connectors.GO_LIVE, "payments": "needs credentials + approval"}}
+
+# ---------- chat: projects, threads, uploads ----------
+@router.get("/api/projects")
+def projects(u=Depends(R("chat"))): return threads.projects(u["username"])
+@router.post("/api/projects")
+def new_project(p: dict = Body(...), u=Depends(R("chat"))): return {"name": _e(threads.create_project, u["username"], V.s(p, "name", maxlen=200))}
+@router.get("/api/threads")
+def list_threads(project: str = "", q: str = "", u=Depends(R("chat"))): return threads.list_threads(u, project or None, q)
+@router.post("/api/threads")
+def new_thread(p: dict = Body(default={}), u=Depends(R("chat"))):
+    return {"id": threads.create(u, V.s(p, "title", maxlen=500) or "New chat", V.s(p, "project", maxlen=60) or "general")}
+@router.get("/api/threads/{tid}")
+def get_thread(tid: int, u=Depends(R("chat"))):
+    t = _e(threads.get, tid, u); return {**t, "messages": threads.messages(tid),
+            "uploads": db.q("SELECT id,name,method,status,words FROM uploads WHERE thread_id=?", (tid,))}
+@router.patch("/api/threads/{tid}")
+def edit_thread(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
+    if "title" in p: _e(threads.rename, tid, u, p["title"])
+    if "project" in p: _e(threads.move, tid, u, p["project"])
+    if p.get("archived"): _e(threads.archive, tid, u)
+    return threads.get(tid, u)
+@router.post("/api/threads/{tid}/share")
+def share_thread(tid: int, u=Depends(R("chat"))): return {"token": _e(threads.share, tid, u), "note": "Read-only link inside this app (signed-in users only). Nothing is published."}
+@router.get("/api/shared/{tok}")
+def shared(tok: str, u=Depends(R("chat"))):
+    t = threads.shared(tok)
+    if not t: raise HTTPException(404)
+    return t
+@router.post("/api/threads/{tid}/messages")
+def post_message(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
+    t = _e(threads.get, tid, u); text = (p.get("text") or "").strip(); ups = [int(x) for x in (p.get("upload_ids") or [])][:5]
+    if not text and not ups: raise HTTPException(400, "Type a message or attach a file")
+    files = [_e(threads.upload_text, i, u) for i in ups]
+    for f in files: db.x("UPDATE uploads SET thread_id=? WHERE id=?", (tid, f["id"]))
+    threads.add_message(tid, "user", text, meta={"uploads": [{"id": f["id"], "name": f["name"], "method": f["method"], "words": f["words"]} for f in files]})
+    threads.auto_title(tid, text or files[0]["name"])
+    q = text or "Review this"
+    if files:   # rules-only: retrieval keys on the question plus the opening of the file ("what I read" is shown on the message)
+        q = (q + "\n\n" + " ".join(" ".join(f["text"].split()[:120]) for f in files))[:2500]
+    hist = [{"role": m["role"], "content": m["text"]} for m in threads.messages(tid)[-8:-1] if m["text"]]
+    rid = launch(_coach_in_thread, q, hist, u["username"], tid)
+    mid = threads.add_message(tid, "assistant", "", run_id=rid, meta={"project": t["project"]})
+    return {"run_id": rid, "message_id": mid, "ai": ("DEMO pass on the owner's budget" if __import__("operator_ai.demo_ai", fromlist=["on"]).on() else "off (budget 0): replay or rules-only answer, needs AI budget") if _budget_off() else "on"}
+def _coach_in_thread(q, hist, username, tid, _started=None):
+    from .agents import coach
+    out = coach.run(q, hist, username, _started, no_budget=_budget_off())
+    console.no_answer(out)
+    if out.get("no_answer_message") and out.get("_run_id"):
+        db.x("UPDATE runs SET output=? WHERE id=?", (json.dumps({**out, "answer": (out.get("answer") or "") + "\n\n" + out["no_answer_message"]}, default=str), out["_run_id"]))
+    return out
+@router.post("/api/uploads")
+def upload(p: dict = Body(...), u=Depends(R("chat"))):
+    return _e(threads.upload, u, p.get("name"), p.get("data_b64"), p.get("thread_id"))
+@router.get("/api/uploads/{uid}")
+def upload_get(uid: int, u=Depends(R("chat"))):
+    f = _e(threads.upload_text, uid, u); return {**threads.read_receipt(uid), "text": f["text"][:20000]}
+
+# ---------- business profile + memory ----------
+@router.get("/api/profile")
+def profile(subject: str = "", u=Depends(R("profile"))):
+    s = subject if subject and u["role"] in ("owner", "coach") else u["username"]
+    return {**workers.get_profile(s), "sections": [{"id": a, "title": b, "fields": [{"id": k, "label": l} for k, l in fs]} for a, b, fs in workers.PROFILE]}
+@router.put("/api/profile")
+def put_profile(p: dict = Body(...), u=Depends(R("profile"))):
+    subj = V.s(p, "subject", maxlen=120)
+    s = subj if subj and u["role"] in ("owner", "coach") else u["username"]
+    data = V.d(p, "data")
+    for k, v in data.items():
+        if isinstance(v, (dict, list)): raise HTTPException(422, f"profile field '{k}' must be text or a number")
+    return _e(workers.put_profile, s, data, u["username"], bool(p.get("demo")))
+@router.post("/api/profile/demo")
+def demo_profile(u=Depends(R("profile"))):
+    from . import live_ops
+    if live_ops.real(): raise HTTPException(403, "Pitch demo only: use 'Fill from my files' instead")
+    return workers.put_profile(u["username"], workers.DEMO_PROFILE, u["username"], demo=True)
+@router.get("/api/memories")
+def memories(project: str = "", subject: str = "", u=Depends(R("profile"))):
+    s = subject if subject and u["role"] in ("owner", "coach") else u["username"]; return workers.recall(s, project or None)
+@router.post("/api/memories")
+def add_memory(p: dict = Body(...), u=Depends(R("profile"))):
+    project, fact = V.s(p, "project", maxlen=60) or "general", V.s(p, "fact", maxlen=2000)
+    workers.remember(u["username"], project, [fact], "manual"); return workers.recall(u["username"], project)
+@router.delete("/api/memories/{mid}")
+def del_memory(mid: int, u=Depends(R("profile"))): _e(workers.forget, u["username"], mid); return {"ok": True}
+
+# ---------- skills, workers, triggers ----------
+@router.get("/api/skills")
+def skills(u=Depends(R("workers"))): return workers.catalogue(u["role"])
+@router.get("/api/workers")
+def list_workers(u=Depends(R("workers"))): return workers.list_workers(u)
+@router.post("/api/workers")
+def create_worker(p: dict = Body(...), u=Depends(R("workers"))):
+    return {"id": _e(workers.create_worker, u, V.s(p, "name", maxlen=120), V.s(p, "skill", maxlen=60), V.s(p, "instructions", maxlen=8000), [str(c) for c in V.l(p, "corpora")] or None, V.s(p, "trigger", "manual", maxlen=40) or "manual", V.d(p, "input") if isinstance(p.get("input"), dict) else (V.s(p, "input", maxlen=20000) or None), V.s(p, "project", maxlen=60) or None)}
+@router.delete("/api/workers/{wid}")
+def delete_worker(wid: int, u=Depends(R("workers"))): _e(workers.delete_worker, u, wid); return {"ok": True}
+@router.post("/api/workers/{wid}/run")
+def run_worker(wid: int, p: dict = Body(default={}), u=Depends(R("workers"))):
+    inp = dict(p.get("input") or {})
+    if p.get("from_connector"):
+        w = db.q("SELECT skill FROM workers WHERE id=?", (wid,), one=True)
+        if not w: raise HTTPException(404)
+        if u["role"] not in ("owner",): raise HTTPException(403, "Only the owner can read connector data")
+        inp = {**_e(connectors.skill_input, w["skill"]), **inp}
+    return {"run_id": _e(lambda: launch(workers.run_worker, wid, u, inp, p.get("subject")))}
+@router.post("/api/workers/tick")
+def tick(u=Depends(R("console"))): return {"ran": workers.tick()}
+
+# ---------- connectors (read-only fixtures) + MCP tokens ----------
+@router.get("/api/connectors")
+def conn_status(u=Depends(R("connectors"))): return connectors.status()
+@router.get("/api/connectors/{cid}/{what}")
+def conn_read(cid: str, what: str, u=Depends(R("connectors"))):
+    if cid not in connectors.CONNECTORS: raise HTTPException(404)
+    return _e(connectors.read, cid, what)
+@router.get("/api/mcp/tokens")
+def mcp_tokens(u=Depends(R("mcp"))): return {"tokens": mcp_server.tokens(), "endpoint": "/mcp", "tools": [t["name"] for t in mcp_server.TOOLS]}
+@router.post("/api/mcp/tokens")
+def mcp_mint(p: dict = Body(...), u=Depends(R("mcp"))):
+    who = V.s(p, "username", maxlen=120) or u["username"]; V.s(p, "label", maxlen=120)
+    if not db.q("SELECT id FROM users WHERE username=?", (who,), one=True): raise HTTPException(400, "no such user")
+    return {"token": mcp_server.mint(who, p.get("label"), u["username"]), "shown_once": True}
+@router.delete("/api/mcp/tokens/{tid}")
+def mcp_revoke(tid: int, u=Depends(R("mcp"))): mcp_server.revoke(tid, u["username"]); return {"ok": True}
+@router.post("/mcp")
+async def mcp(request: Request):
+    user = mcp_server.user_for(request.headers.get("authorization"))
+    if not user: return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "Unauthorized: Bearer token required"}}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    try: body = await request.json()
+    except Exception: return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}, status_code=400)
+    if isinstance(body, list):
+        out = [r for r in (mcp_server.handle(m, user) for m in body) if r]; return JSONResponse(out) if out else Response(status_code=202)
+    r = mcp_server.handle(body, user)
+    return JSONResponse(r) if r else Response(status_code=202)
+@router.get("/mcp")
+def mcp_get(): return Response(status_code=405, headers={"Allow": "POST"})
+
+# ---------- channels: Telegram (MOCK transport) + voice (MOCK provider) ----------
+HOW = {"telegram": "Send /start CODE to the bot (valid 24 h).", "slack": "DM the coach app: /start CODE (valid 24 h).",
+       "email": "Email the coach address with /start CODE in the body (valid 24 h).", "sms": "Text START CODE to the coach number (valid 24 h). Calls use the same link.",
+       "whatsapp": "Send START CODE to the coach's WhatsApp number (valid 24 h)."}
+@router.post("/api/channels/{channel}/link")
+def ch_link(channel: str, p: dict = Body(default={}), u=Depends(R("chat"))):
+    if channel not in HOW: raise HTTPException(404)
+    who = p.get("username") if p.get("username") and u["role"] in ("owner", "coach") else u["username"]
+    return {"code": channels.link_code(who, u["username"], channel), "how": HOW[channel], "go_live": channels.GO_LIVE[channel]}
+@router.post("/api/channels/telegram/simulate")
+def tg_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    V.scalars(p, ("text", "chat_id", "chat_type", "chat_title", "from_id", "first_name", "username", "handle"), maxlen=8000)
+    """In-app simulator: builds a Telegram Update and runs it through the same handler the webhook uses."""
+    upd = {"update_id": int(time.time() * 1000) % 10**9, "message": {"message_id": 1, "date": int(time.time()), "text": p.get("text", ""),
+           "chat": {"id": p.get("chat_id", 1001), "type": p.get("chat_type", "private"), "title": p.get("chat_title")},
+           "from": {"id": p.get("from_id", 5001), "is_bot": False, "first_name": p.get("first_name", "Member")}}}
+    return channels.handle_update(upd)
+@router.post("/api/channels/telegram/webhook/{secret}")
+async def tg_webhook(secret: str, request: Request):
+    if not channels.verify_secret(secret): raise HTTPException(404)
+    return channels.handle_update(await request.json())
+@router.get("/api/channels/telegram/messages")
+def tg_messages(chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None, channel="telegram")
+@router.get("/api/channels/{channel}/messages")
+def ch_messages(channel: str, chat_id: str = "", u=Depends(R("channels"))): return channels.conversation(chat_id or None, channel=channel)
+# Simulators (owner/coach) run the SAME handler the provider webhooks would; webhooks verify a local mock secret.
+@router.post("/api/channels/slack/simulate")
+def slack_simulate(p: dict = Body(...), u=Depends(R("channels"))):
+    V.scalars(p, ("text", "user", "channel", "channel_type"), maxlen=8000)
+    dm = p.get("channel_type", "im") == "im"
+    return channels.slack_event({"type": "event_callback", "event": {"type": "app_mention" if p.get("mention") else "message", "user": p.get("user", "U0MEMBER1"),
+                                 "text": p.get("text", ""), "channel": p.get("channel", "D0DM1" if dm else "C0GROUP1"), "channel_type": "im" if dm else "channel"}})
+@router.post("/api/channels/slack/events")
+async def slack_events(request: Request):
+    raw = await request.body()
+    if not channels.slack_verify(request.headers.get("x-slack-request-timestamp"), raw, request.headers.get("x-slack-signature")): raise HTTPException(401)
+    return channels.slack_event(json.loads(raw or b"{}"))
+@router.post("/api/channels/email/simulate")
+def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(V.scalars(p, ("from", "subject", "text"), maxlen=50000))
+@router.post("/api/channels/sms/simulate")
+def sms_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.sms_inbound, {"From": V.s(p, "from", maxlen=200) or None, "Body": V.s(p, "text", maxlen=5000)})
+@router.post("/api/channels/phone/simulate")
+def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(channels.phone_call, p)
+@router.get("/api/channels/status")
+def ch_status(u=Depends(R("chat"))):
+    linked = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(*) n FROM channel_links WHERE linked IS NOT NULL GROUP BY channel")}
+    return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms")},
+            "phone": {"transport": "mock", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
+            "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
+@router.post("/api/voice/start")
+def v_start(p: dict = Body(...), u=Depends(R("voice"))): return {"session_id": _e(channels.voice_start, u, bool(p.get("consent"))), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
+@router.post("/api/voice/{sid}/say")
+def v_say(sid: int, p: dict = Body(...), u=Depends(R("voice"))):
+    if not (p.get("text") or "").strip(): raise HTTPException(400, "say something")
+    return _e(channels.voice_say, sid, u, p["text"])
+@router.post("/api/voice/{sid}/end")
+def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u)
+
+# ---------- owner console ----------
+@router.get("/api/owner/personality")
+def get_pers(u=Depends(R("chat"))):
+    p = console.personality()
+    return p if u["role"] == "owner" else {k: p[k] for k in ("owner_display_name", "assistant_name")}
+@router.put("/api/owner/personality")
+def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
+@router.get("/api/owner/kb")
+def kb(u=Depends(R("console"))): return console.kb_overview()
+@router.get("/api/owner/kb/{corpus}")
+def kb_docs(corpus: str, q: str = "", u=Depends(R("console"))): return _e(console.kb_docs, corpus, q)
+@router.post("/api/owner/kb/priority")
+def kb_priority(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_priority, V.s(p, "corpus", maxlen=80), p.get("priority", 1.0) if isinstance(p.get("priority", 1.0), (int, float)) and not isinstance(p.get("priority"), bool) else V.s(p, "priority", "1.0", maxlen=20), u["username"])
+@router.post("/api/owner/kb/docs")
+def kb_add(p: dict = Body(...), u=Depends(R("console"))): return _e(console.add_owner_doc, V.s(p, "title", maxlen=500), V.s(p, "text", maxlen=200000), u["username"])
+@router.get("/api/owner/queries")
+def queries(u=Depends(R("console"))): return console.recent_queries()
+@router.get("/api/owner/members")
+def members(u=Depends(R("console"))): return console.members()
+@router.post("/api/owner/members/invite")
+def invite(p: dict = Body(...), u=Depends(R("console"))): return console.invite(p.get("rows") or [], u["username"])
+@router.post("/api/owner/members/simulate-payment")
+def sim_pay(p: dict = Body(...), u=Depends(R("console"))):
+    return _e(console.simulate_payment, V.s(p, "email", maxlen=200).strip().lower(), V.s(p, "name", maxlen=200) or "New member", V.s(p, "type", "checkout.session.completed", maxlen=80))
+@router.post("/api/payments/mock/webhook")
+async def pay_webhook(request: Request):
+    body = await request.body()
+    try: return console.payment_webhook(body, request.headers.get("x-mock-signature", ""), request.headers.get("stripe-signature", ""))
+    except connectors.NeedsLogin as e: raise HTTPException(409, str(e))
+    except PermissionError: raise HTTPException(401, "bad signature")
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/owner/alerts")
+def alerts(u=Depends(R("console"))):
+    from . import live_ops
+    return live_ops.alerts() if live_ops.real() else console.engagement_alerts()
+@router.post("/api/owner/alerts/digest")
+def digest(u=Depends(R("console"))):
+    from . import live_ops
+    if live_ops.real():   # approval queue only; internal, never sent
+        body, n = live_ops.digest_body()
+        qid = db.enqueue(None, "console", "owner digest", "internal (not sent)", "owner", "Weekly owner digest", body, {"report": True, "prospect_facing": False}, False)
+        db.audit(u["username"], "digest_drafted", f"queue:{qid}"); return {"queue_id": qid, "count": n}
+    return console.draft_digest(u["username"])
+
+# ---------- sales-call review (consent-gated) + voice note -> deck ----------
+from . import call_review, voice_deck
+auth.ACCESS.update({"calls": {"owner", "coach", "closer", "setter"}, "deck": {"owner", "coach", "student"}})
+@router.post("/api/calls/consent")
+def call_consent(p: dict = Body(...), u=Depends(R("calls"))):
+    return {"consent_id": _e(call_review.record_consent, p.get("call_ref"), p.get("parties"), u["username"], p.get("note", ""))}
+@router.get("/api/calls/consent/{cid}")
+def call_consent_get(cid: int, u=Depends(R("calls"))):
+    c = call_review.consent(cid)
+    if not c: raise HTTPException(404)
+    return c
+@router.post("/api/calls/consent/{cid}/withdraw")
+def call_withdraw(cid: int, u=Depends(R("calls"))): return _e(call_review.withdraw, cid, u["username"])
+@router.post("/api/calls/review")
+def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
+    V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name"))
+    try:
+        return call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
+                                  audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=_pitch() and bool(p.get("demo", True)))
+    except call_review.ConsentError as e: raise HTTPException(412, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/calls")
+def calls(u=Depends(R("calls"))):
+    rows = db.q("SELECT id, call_ref, rep, source, overall, leak, created, consent_id, transcript IS NULL AS transcript_deleted FROM calls ORDER BY id DESC LIMIT 200")
+    return {"calls": rows, "trends": call_review.rep_trends(), "drills": call_review.list_drills()}
+@router.get("/api/calls/{cid}")
+def call_get(cid: int, u=Depends(R("calls"))):
+    r = db.q("SELECT * FROM calls WHERE id=?", (cid,), one=True)
+    if not r: raise HTTPException(404)
+    r["result"] = json.loads(r["result"] or "{}"); r["consent"] = call_review.consent(r["consent_id"]); return r
+@router.post("/api/calls/drills/{did}/done")
+def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["username"]); return {"ok": True}
+
+@router.post("/api/deck/from-voice-note")
+def deck(p: dict = Body(...), u=Depends(R("deck"))):
+    V.scalars(p, ("transcript", "audio_b64", "audio_name", "title")); text, times = V.s(p, "transcript", maxlen=200000), None
+    if p.get("audio_b64"):
+        import base64
+        text = _e(call_review.transcribe_audio, base64.b64decode(p["audio_b64"]), p.get("audio_name") or "note.m4a")
+    o = _e(voice_deck.build, text, p.get("title") or "Voice note", times)
+    db.audit(u["username"], "deck_outline_built", "voice_deck", f"{len(o['slides'])} slides")
+    return {**o, "canva_brief": voice_deck.canva_brief(o, console.personality()["assistant_name"] if u["role"] == "owner" else "your brand")}
+@router.post("/api/deck/export.pptx")
+def deck_pptx(p: dict = Body(...), u=Depends(R("deck"))):
+    """Download the cited outline as a .pptx built on this machine (no Canva, no upload)."""
+    if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build an outline first")
+    data = voice_deck.to_pptx(p["outline"]); db.audit(u["username"], "deck_pptx_export", "voice_deck", f"{len(p['outline']['slides'])} slides")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "-", p["outline"].get("title") or "deck")[:40] or "deck"
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.pptx"'})
+@router.post("/api/deck/to-webinar-chain")
+def deck_chain(p: dict = Body(...), u=Depends(R("chain"))):
+    from . import webinar_chain
+    if not isinstance(V.d(p, "outline").get("slides"), list) or not p["outline"]["slides"]: raise HTTPException(400, "build the outline first")
+    return {"run_id": launch(webinar_chain.run, {"voice_outline": p["outline"]}, by=u["username"]), "note": "Webinar chain run (DEMO student) with your voice-note outline in the slide script and the Canva brief. Drafts only."}
+
+# ---------- lead-magnet minis + embed widget (§12 rows 27, 33). Public routes are local preview only; publishing needs approval ----------
+from . import minis
+from fastapi.responses import HTMLResponse
+auth.ACCESS.update({"minis": {"owner", "coach"}})
+_MINI_HITS = {}
+def _mini_rate(request: Request, per_min=20):
+    ip = (request.client.host if request.client else "?"); now = time.time()
+    hits = [t for t in _MINI_HITS.get(ip, []) if now - t < 60]
+    if len(hits) >= per_min: raise HTTPException(429, "too many questions, try again in a minute")
+    hits.append(now); _MINI_HITS[ip] = hits
+_WIDGET_CSP = {"Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors *",
+               "X-Robots-Tag": "noindex", "Cache-Control": "no-cache"}
+@router.get("/api/minis")
+def mini_list(u=Depends(R("minis"))): return {"minis": minis.list_all(), "go_live": minis.GO_LIVE}
+@router.post("/api/minis")
+def mini_create(p: dict = Body(...), u=Depends(R("minis"))):
+    return _e(minis.create, u["username"], V.s(p, "name", maxlen=200), V.s(p, "intro", maxlen=2000), [V.s({"t": t}, "t", label="topics", maxlen=200) for t in V.l(p, "topics")], V.i(p, "max_questions", 3, lo=1, hi=10), V.s(p, "cta", maxlen=500))
+@router.post("/api/minis/{mid}/status")
+def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e(minis.set_status, mid, p.get("status"), u["username"])
+@router.post("/api/mini/{slug}/ask")
+def mini_ask(slug: str, request: Request, p: dict = Body(...)):
+    _mini_rate(request)
+    try: return minis.ask(slug, p.get("visitor"), p.get("question"), net=(request.client.host if request.client else "?"))
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/mini/{slug}/lead")
+def mini_lead(slug: str, request: Request, p: dict = Body(...)):
+    _mini_rate(request)
+    try: return minis.capture(slug, p.get("visitor"), p.get("name"), p.get("email"), bool(p.get("consent")))
+    except LookupError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/mini/{slug}", include_in_schema=False)
+def mini_page(slug: str):
+    h = minis.widget_html(slug)
+    if not h: raise HTTPException(404)
+    return HTMLResponse(h, headers=_WIDGET_CSP)
+@router.get("/mini-widget.js", include_in_schema=False)
+def mini_js(): return Response(minis.WIDGET_JS, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+@router.get("/embed.js", include_in_schema=False)
+def embed_js(): return Response(minis.EMBED_JS, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+# ---------- curated integrations list (§12 row 22: a curated catalogue instead of an open marketplace) ----------
+INTEGRATIONS = [
+    ("telegram", "Telegram bot", "channel", "built (mock transport)", channels.GO_LIVE["telegram"], "channels"),
+    ("slack", "Slack app", "channel", "built (mock transport)", channels.GO_LIVE["slack"], "channels"),
+    ("email", "Email channel", "channel", "built (mock transport)", channels.GO_LIVE["email"], "channels"),
+    ("sms", "SMS", "channel", "built (mock transport)", channels.GO_LIVE["sms"], "channels"),
+    ("phone", "Phone calls", "channel", "built (mock provider)", channels.GO_LIVE["phone"], "channels"),
+    ("voice", "Web voice calls", "channel", "built (mock provider)", channels.GO_LIVE["voice"], "chat"),
+    ("meta_ads", "Meta Ads (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
+    ("ghl", "GoHighLevel (read-only)", "data", "built (fixtures)", connectors.GO_LIVE, "console"),
+    ("payments", "Payments webhook (Stripe-shaped)", "members", "built (mock payments)", "needs credentials + approval", "console"),
+    ("mcp", "MCP server (read-only)", "developer", "built (local)", "local only: hosting it needs approval", "console"),
+    ("canva", "Canva design brief", "creative", "built (text brief)", "making the design in Canva needs approval", "deck"),
+    ("embed", "Website embed / lead-magnet mini", "growth", "built (local preview)", minis.GO_LIVE, "console"),
+    ("drive", "Google Drive source sync", "knowledge", "not built", "needs Google Drive credentials + approval", ""),
+    ("youtube", "YouTube source sync", "knowledge", "blocked", "YouTube bot check (not bypassed)", ""),
+]
+REAL_MAP = {"telegram": "telegram", "slack": "slack", "email": "mailbox", "sms": "twilio", "phone": "twilio", "voice": "voice",
+            "meta_ads": "meta_ads", "ghl": "ghl", "payments": "stripe", "embed": "hosting", "drive": "drive", "mcp": "hosting"}
+@router.get("/api/integrations")
+def integrations(u=Depends(R("console"))):
+    from . import live_ops, connections
+    if live_ops.real():
+        st = {c["id"]: c for c in connections.status()}; out = []
+        for a, b, c, d, e, f in INTEGRATIONS:
+            cid = REAL_MAP.get(a)
+            if a == "youtube": d, e = "live (Mac caption lane)", "captions pulled on the owner's Mac and ingested here; nothing fetched from this box"
+            elif a == "canva": d = "built (text brief)"
+            elif cid: d, e = ("connected (read-only test passed)" if (st[cid]["last_test"] or {}).get("ok") else "key saved: run the connection test") if st[cid]["ready"] else st[cid]["needs"], "Settings > Connections"
+            out.append(dict(id=a, name=b, group=c, status=d, go_live=e, view="settings" if cid else f, connection=cid))
+        return {"integrations": out, "note": "Each integration is read-only or approval-gated. Keys live in the encrypted local vault and are never shown again."}
+    return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],
+            "note": "Curated list: each integration is reviewed and read-only or approval-gated; there is no open app marketplace."}
+
+# ---- 'Live (owner)' workspace: REAL data (operator_ai/live_data.py). Owner role AND a non-demo account; read-only; counts-only audit ----
+auth.ACCESS["live"] = {"owner"}
+def LIVE(request: Request):
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    if u["role"] != "owner" or u.get("demo", 1): raise HTTPException(403, "The Live workspace needs the real owner account (not the demo)")
+    return u
+
+@router.get("/api/live/summary")
+def live_summary(u=Depends(LIVE)):
+    from . import live_data as L
+    s = L.summary(); L.audit(u["username"], "summary", s["prospects"]); return s
+@router.get("/api/live/prospects")
+def live_prospects(u=Depends(LIVE)):
+    from . import live_data as L
+    ps = L.prospects(); L.audit(u["username"], "prospects", len(ps))
+    return {"label": L.LABEL, "paused": L.paused(), "prospects": sorted(ps, key=lambda p: (p["last_touch"] or "", p["score"] or 0), reverse=True)}
+@router.get("/api/live/diagnostic")
+def live_diagnostic(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.diagnostic(); L.audit(u["username"], "diagnostic", out["funnel"]["sent"]); return out
+@router.get("/api/live/lead-rescue")
+def live_lead_rescue(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"]); L.audit(u["username"], "lead_rescue", len(out["leads"])); return out
+@router.post("/api/live/lead-rescue")
+def live_lead_rescue_queue(p: dict = Body(default={}), u=Depends(LIVE)):
+    """queue_dms=true puts Instagram DM drafts in the approval queue (never email, never auto-send)."""
+    from . import live_data as L
+    out = L.lead_rescue(profile=workers.get_profile(u["username"])["data"], queue_dms=bool(p.get("queue_dms")), by=u["username"])
+    L.audit(u["username"], "lead_rescue", len(out.get("queued") or out["leads"])); return out
+@router.get("/api/live/setter-audit")
+def live_setter_audit(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.setter_audit(); L.audit(u["username"], "setter_audit", len(out.get("setters", []))); return out
+@router.get("/api/live/skool")
+def live_skool(u=Depends(LIVE)):
+    from . import live_data as L
+    out = L.skool(); L.audit(u["username"], "skool", len(out["series"])); return out
+@router.get("/api/live/logins")
+def live_logins(u=Depends(R("settings"))):
+    from . import live_data as L
+    return {"logins": L.LOGINS}
+
+
+# ---------- connection vault (real owner only; values are never returned) ----------
+def OWNER_REAL(request: Request):
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    if u["role"] != "owner" or u.get("demo", 1): raise HTTPException(403, "Connections are for the real owner account only")
+    return u
+@router.get("/api/owner/connections")
+def conns(u=Depends(OWNER_REAL)):
+    from . import connections
+    return {"connections": connections.status(), "storage": "Encrypted at rest in a local vault (mode 600). Saved values are never shown again, logged or exported.",
+            "tests": "Each test is a single read (who-am-I or account lookup). Nothing is sent, posted or bought."}
+@router.post("/api/owner/connections/{cid}")
+def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.save(cid, p.get("values") or {}, u["username"])
+@router.post("/api/owner/connections/{cid}/test")
+def conn_test(cid: str, u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.test(cid, u["username"])
+@router.delete("/api/owner/connections/{cid}")
+def conn_clear(cid: str, u=Depends(OWNER_REAL)):
+    from . import connections
+    if cid not in connections.CONN: raise HTTPException(404)
+    return connections.clear(cid, u["username"])
+
+# ---------- real-owner rows: profile from files, prefill, onboarding, accountability, weekly ----------
+@router.get("/api/prefill/{kind}")
+def prefill(kind: str, u=Depends(R("profile"))):
+    from . import live_ops
+    if not live_ops.real() or u["role"] != "owner": return {"label": "Start blank.", "demo": False}
+    return live_ops.prefill(kind)
+@router.get("/api/profile/from-sources")
+def prof_sources(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.profile_from_sources()
+@router.post("/api/profile/from-sources")
+def prof_sources_save(p: dict = Body(default={}), u=Depends(OWNER_REAL)):
+    from . import live_ops
+    f = live_ops.profile_from_sources()["fields"]; keep = set(p.get("fields") or f)
+    return workers.put_profile(u["username"], {k: v for k, v in f.items() if k in keep}, u["username"])
+@router.get("/api/live/onboarding")
+def live_onb(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.onboarding()
+@router.post("/api/live/onboarding/seen")
+def live_onb_seen(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.mark_onboarded(u["username"])
+@router.post("/api/live/onboarding/queue")
+def live_onb_queue(u=Depends(OWNER_REAL)):
+    """Welcome post as a DRAFT in the approval queue. The owner posts it in Skool himself; nothing is posted from here."""
+    from . import live_ops, guardrails
+    o = live_ops.onboarding(); body = o["welcome_draft"]
+    qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,
+                     {"prospect_facing": False, "client_asset": True, "post_yourself": True}, False)
+    db.audit(u["username"], "welcome_drafted", f"queue:{qid}"); return {"queue_id": qid}
+@router.get("/api/live/accountability")
+def live_acc(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return live_ops.accountability()
+@router.get("/api/live/weekly")
+def live_weekly(u=Depends(OWNER_REAL)):
+    from . import live_ops
+    return {"weeks": live_ops.weekly(12), "targets": live_ops.targets()}
+@router.post("/api/live/targets")
+def live_targets(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import live_ops
+    t = live_ops.targets()
+    for k in live_ops.TARGETS:
+        if k in p:
+            try: t[k] = max(0, float(p[k]))
+            except (TypeError, ValueError): raise HTTPException(400, f"{k} must be a number")
+    settings.put("owner_targets", t, u["username"]); return t
+
+
+# ---------- Beyond parity (SPEC §14): 13 owner features on real data (operator_ai/beyond.py). Real owner only. ----------
+from . import beyond
+auth.ACCESS["beyond"] = {"owner"}
+def _b(fn, *a, **k):
+    try: return fn(*a, **k)
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/beyond")
+def beyond_index(u=Depends(OWNER_REAL)): return {"features": [{"rank": r, "key": k, "name": n} for r, k, n in beyond.FEATURES]}
+@router.post("/api/beyond/roast")
+def b_roast(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    try: text = p.get("text") or (beyond.strategy_text(p["doc"]) if p.get("doc") else "")
+    except ValueError as e: raise HTTPException(400, str(e))
+    return _b(beyond.roast, text, p.get("title") or p.get("doc") or "Untitled", p.get("kind", "auto"), u["username"])
+@router.get("/api/beyond/roast/docs")
+def b_roast_docs(u=Depends(OWNER_REAL)):
+    return {"strategy": beyond.strategy_docs(), "history": db.q("SELECT title, MAX(version) v, MAX(created) t FROM roast_docs GROUP BY title ORDER BY t DESC LIMIT 30")}
+@router.get("/api/beyond/openers")
+def b_openers(u=Depends(OWNER_REAL)): return beyond.opener_lab()
+@router.get("/api/beyond/funnel")
+def b_funnel(u=Depends(OWNER_REAL)): return beyond.funnel_weeks()
+@router.get("/api/beyond/ladder")
+def b_ladder(u=Depends(OWNER_REAL)): return beyond.booking_ladder()
+@router.post("/api/beyond/ladder/queue")
+def b_ladder_q(u=Depends(OWNER_REAL)): return beyond.booking_ladder(queue=True, by=u["username"])
+@router.get("/api/beyond/skool")
+def b_skool(u=Depends(OWNER_REAL)): return beyond.skool_engine()
+@router.post("/api/beyond/skool/queue")
+def b_skool_q(u=Depends(OWNER_REAL)): return beyond.skool_engine(by=u["username"], queue=True)
+@router.post("/api/beyond/rehearsal")
+def b_rehearsal(p: dict = Body(...), u=Depends(OWNER_REAL)):
+    return _b(beyond.rehearsal, p.get("transcript"), p.get("audio_b64"), p.get("audio_name") or "rehearsal.m4a", p.get("title") or "Rehearsal", p.get("minutes"), u["username"])
+@router.get("/api/beyond/rehearsal")
+def b_rehearsals(u=Depends(OWNER_REAL)): return {"history": db.q("SELECT id, title, minutes, wpm, score, created FROM rehearsals ORDER BY id DESC LIMIT 20")}
+@router.post("/api/beyond/goal")
+def b_goal(p: dict = Body(...), u=Depends(OWNER_REAL)): return _b(beyond.goal_calc, p.get("monthly_goal"), p.get("deal_value"), int(p.get("working_days") or 20))
+@router.get("/api/beyond/drills")
+def b_drills(u=Depends(OWNER_REAL)): return beyond.drills_due()
+@router.post("/api/beyond/drills/{cid}")
+def b_drill_grade(cid: int, p: dict = Body(...), u=Depends(OWNER_REAL)): return _b(beyond.drill_grade, cid, p.get("grade"), p.get("answer") or "", u["username"])
+@router.get("/api/beyond/league")
+def b_league(u=Depends(OWNER_REAL)): return beyond.setter_league()
+@router.get("/api/beyond/star")
+def b_star(u=Depends(OWNER_REAL)): return beyond.retention_star()
+@router.get("/api/beyond/digest")
+def b_digest_preview(u=Depends(OWNER_REAL)): return beyond.weekly_digest(queue=False)
+@router.post("/api/beyond/digest")
+def b_digest(u=Depends(OWNER_REAL)): return beyond.weekly_digest(by=u["username"], queue=True)
+@router.get("/api/beyond/provenance")
+def b_prov(u=Depends(OWNER_REAL)): return beyond.provenance_panel()
+@router.get("/api/beyond/captions")
+def b_captions(q: str = "", u=Depends(OWNER_REAL)): return _b(beyond.caption_search, q)
+@router.get("/api/beyond/links/{run_id}")
+def b_links(run_id: int, u=Depends(OWNER_REAL)): return beyond.run_links(run_id)

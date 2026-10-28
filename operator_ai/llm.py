@@ -1,0 +1,194 @@
+"""xAI client (OpenAI-compatible). Key loaded at runtime from env or the secrets file; never logged, stored or returned.
+Any failure raises LLMError -> agents fall back to retrieval-only/extractive output."""
+import json, os, re, time
+import httpx
+from . import config
+
+BASE = "https://api.x.ai/v1"
+class LLMError(Exception): pass
+import threading
+_ST = {"last_ok": None, "last_err": None, "last_err_at": None, "kind": None, "fails": 0}
+_stl = threading.Lock()
+CREDIT_COOLDOWN = 60   # after a 402, skip calls for 60 s (fast fallback), then probe again
+
+def _kind(m):
+    low = m.lower()
+    if "402" in m or "credit" in low or "spending" in low: return "credits"
+    if "401" in m or "403" in m: return "auth"
+    if "429" in m: return "rate_limit"
+    if "timeout" in low or "timed out" in low: return "timeout"
+    return "error"
+
+def _record(ok, err=None):
+    with _stl:
+        if ok: _ST.update(last_ok=time.time(), fails=0)
+        else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
+
+PROBE_EVERY = 120   # seconds between background probes while the state is unknown or in error
+_probe = {"at": 0.0, "running": False}
+def _probe_bg():
+    """Tiny 1-token call in a background thread so the header reflects reality (credits, key, network) without waiting for real traffic."""
+    with _stl:
+        if _probe["running"] or time.time() - _probe["at"] < PROBE_EVERY: return
+        _probe.update(running=True, at=time.time())
+    def go():
+        try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
+        except Exception: pass
+        finally: _probe["running"] = False
+    threading.Thread(target=go, daemon=True).start()
+
+def status(probe=True):
+    """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
+    Never says 'connected' until a real call has succeeded more recently than the last failure.
+    probe=False (used by /ready, which the watchdog polls) reports the last known state without making a 1-token check call."""
+    _probe = _probe_bg if probe else (lambda: None)
+    if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI offline · saved AI runs replayed"}
+    if budget_zero(): return {"state": "disabled", "label": "AI off (budget 0) · saved answers replayed, rules-only otherwise"}
+    with _stl: st = dict(_ST)
+    err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
+    if not st["last_ok"] and not st["last_err_at"]:
+        _probe(); return {"state": "checking", "label": "AI: checking connection"}
+    if err_newer:
+        _probe()   # keep re-checking so it recovers on its own once credits are topped up
+        if st["kind"] == "credits": return {"state": "out_of_credits", "label": "AI paused (credits) · saved AI runs replayed", "since": st["last_err_at"]}
+        return {"state": "degraded", "label": f"AI degraded ({st['kind']}): some output is rules-only", "since": st["last_err_at"]}
+    if time.time() - st["last_ok"] > 900: _probe()
+    return {"state": "connected", "label": "AI connected", "last_ok": st["last_ok"]}
+
+def _load_key():
+    k = os.environ.get("XAI_API_KEY", "").strip()
+    if k: return k
+    try:
+        for line in config.SECRETS_FILE.read_text().splitlines():
+            if line.strip().startswith("XAI_API_KEY="):
+                v = line.split("=", 1)[1].strip().strip('"').strip("'")
+                if v: os.environ["XAI_API_KEY"] = v; return v
+    except Exception:
+        pass
+    return ""
+
+def redact(s):
+    k = os.environ.get("XAI_API_KEY", "")
+    s = str(s)
+    if k: s = s.replace(k, "[REDACTED]")
+    return re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", s)[:300]
+
+_OFF = threading.local()
+class offline:
+    """Context manager: no AI calls at all on this thread (chat raises, available() is False). Used by zero-AI maintenance like the demo reset."""
+    def __enter__(self): self.prev = getattr(_OFF, "on", False); _OFF.on = True; return self
+    def __exit__(self, *a): _OFF.on = self.prev
+def budget_zero():
+    """AI budget gate (Junior, 21 Oct 12:08): settings.ai_token_budget defaults to 0 = no AI spend approved. While it is 0,
+    no thread can make an xAI call (agents fall back to saved/replayed output or their rules-only path, labelled)."""
+    try:
+        from . import settings
+        return int(settings.get("ai_token_budget", 0) or 0) <= 0
+    except Exception:
+        return True   # fail closed
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero()
+
+_DEMO = threading.local()
+class demo_proxy:
+    """DEMO tenant only (see demo_ai.py): model calls on this thread run on the owner's EXISTING budget via demo_ai.call
+    (daily cap, deadline, OPERATOR_VOICE_DEMO_AI=0 off). offline() still wins. The budget setting is never changed."""
+    def __init__(self, deadline=25.0): self.deadline = deadline
+    def __enter__(self): self.prev = getattr(_DEMO, "on", None); _DEMO.on = self.deadline; return self
+    def __exit__(self, *a): _DEMO.on = self.prev
+def _proxied(): return bool(getattr(_DEMO, "on", None)) and not config.DISABLE_LLM and not getattr(_OFF, "on", False)
+
+def available():
+    if _proxied():
+        from . import demo_ai
+        return demo_ai.on()
+    return real_available()
+def real_available(): return (not _off()) and bool(_load_key())
+
+def friendly(e):
+    f = _friendly(e)
+    return f if f.startswith("AI offline") else f + f" [detail: {redact(e)[:160]}]"
+
+def _friendly(e):
+    m = redact(e); low = m.lower()
+    if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: xAI credits / spending limit reached. Showing retrieval-only output."
+    if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
+    if "429" in m: return "AI rate-limited. Showing retrieval-only output."
+    if "timeout" in low or "timed out" in low: return "AI timed out. Showing retrieval-only output."
+    if "not set" in low or "disabled" in low: return "AI offline right now (rules-only mode). Saved AI output is replayed where one exists, labelled."
+    return f"AI unavailable ({m}). Showing retrieval-only output."
+
+# Dev/eval-only replay cache (off unless OPERATOR_LLM_CACHE is set): records model replies keyed by the exact request so citation
+# post-processing can be iterated offline at zero AI cost. OPERATOR_LLM_CACHE_ONLY=1 makes a cache miss fail (no new AI calls).
+def _cache_dir():
+    d = os.environ.get("OPERATOR_LLM_CACHE", "").strip()
+    return d or None
+def _cache_key(body):
+    import hashlib
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
+def _cache_get(body):
+    d = _cache_dir()
+    if not d: return None
+    f = os.path.join(d, _cache_key(body) + ".txt")
+    if os.path.exists(f): return open(f, encoding="utf-8").read()
+    if os.environ.get("OPERATOR_LLM_CACHE_ONLY") == "1": raise LLMError("cache miss (cache-only replay mode)")
+    return None
+def _cache_put(body, text):
+    d = _cache_dir()
+    if not d: return
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, _cache_key(body) + ".txt"), "w", encoding="utf-8") as fh: fh.write(text)
+
+USAGE = {"calls": 0}; _ul = threading.Lock()
+def _add_usage(u):
+    """Sum the numeric usage fields the API returns (prompt/completion tokens, and cost if the API reports it) for spend reporting."""
+    with _ul:
+        USAGE["calls"] += 1
+        for k, v in u.items():
+            if isinstance(v, (int, float)): USAGE[k] = USAGE.get(k, 0) + v
+            elif isinstance(v, dict):
+                for k2, v2 in v.items():
+                    if isinstance(v2, (int, float)): USAGE[f"{k}.{k2}"] = USAGE.get(f"{k}.{k2}", 0) + v2
+
+def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
+    if _proxied():
+        from . import demo_ai
+        if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
+        return demo_ai.call(lambda: chat(system, user, json_mode, temperature, max_tokens, _probe), True, deadline=_DEMO.on)
+    if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
+    key = _load_key()
+    if not key: raise LLMError("XAI_API_KEY not set")
+    if not _probe and _cache_dir():
+        _b = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
+              "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], **({"response_format": {"type": "json_object"}} if json_mode else {})}
+        ck = _cache_get(_b)
+        if ck is not None: return (json.loads(ck) if json_mode else ck), 0.0
+    with _stl:
+        if not _probe and _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
+            raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
+    body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    if json_mode: body["response_format"] = {"type": "json_object"}
+    t = time.time()
+    for attempt in range(2):  # one retry on transient errors
+        try:
+            r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)
+        except Exception as e:
+            if attempt == 0: time.sleep(2); continue
+            _record(False, f"{type(e).__name__}: {e}"); raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
+        if r.status_code in (429, 500, 502, 503, 504) and attempt == 0:
+            time.sleep(3); continue
+        break
+    if r.status_code != 200:
+        _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+    _record(True)
+    try: _add_usage(r.json().get("usage") or {})
+    except Exception: pass
+    try: text = r.json()["choices"][0]["message"]["content"].strip()
+    except Exception: raise LLMError("malformed response") from None
+    if not text: raise LLMError("empty response")
+    if not _probe: _cache_put(body, text if not json_mode else (re.search(r"\{.*\}", text, re.S) or [text])[0])
+    if json_mode:
+        m = re.search(r"\{.*\}", text, re.S)
+        try: return json.loads(m.group(0) if m else text), round(time.time() - t, 1)
+        except Exception: raise LLMError("model returned invalid JSON") from None
+    return text, round(time.time() - t, 1)

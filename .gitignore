@@ -1,0 +1,48 @@
+# secrets
+.env
+.env.*
+!.env.example
+!.env.template
+!deploy/.env.template
+deploy/.env
+secrets.env
+*.key
+*.pem
+# data and owner material (never committed)
+data/
+backups/
+prospects/
+screens/
+qa/screens/
+qa/test_logs/
+qa/*.txt
+qa/*.json
+docs/eval_answers_*.json
+docs/jeremy_ai_refs/
+research/sources/
+course/
+sops/
+*.db
+*.db-shm
+*.db-wal
+*.npy
+*.pkl
+# python
+.venv/
+.venv.old/
+.venv.build.lock
+__pycache__/
+*.pyc
+.pytest_cache/
+# web
+node_modules/
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+# caches / misc
+data/llm_cache/
+.cache/
+*.log
+*.bak
+*.bak-*
+.DS_Store

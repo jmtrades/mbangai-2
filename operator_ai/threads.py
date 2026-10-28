@@ -1,0 +1,144 @@
+"""Chat threads, projects, uploads (SPEC_MBANG_v2.md §12 rows 2-4). Zero AI.
+Projects scope a student's threads AND their memory (workers.remember/recall use the project name), so one client's details
+never appear in another project. Uploads are parsed locally: text/markdown/CSV/JSON as is, PDF with pdftotext, DOCX from its XML,
+images (screenshots) with local OCR (rapidocr on CPU, scripts/ocr_image.py in its own venv). No paid AI, no network.
+"What I read" is shown for every upload. Sharing a thread makes a read-only link token (internal; nothing is published)."""
+import base64, csv, io, json, os, re, secrets, subprocess, time, zipfile
+from pathlib import Path
+from . import db, config
+from .runtime import scrub
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, username TEXT, name TEXT, created REAL, UNIQUE(username, name));
+CREATE TABLE IF NOT EXISTS threads(id INTEGER PRIMARY KEY, username TEXT, project TEXT DEFAULT 'general', title TEXT, source TEXT DEFAULT 'web',
+  share_token TEXT, created REAL, updated REAL, archived INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, thread_id INTEGER, role TEXT, text TEXT, run_id INTEGER, meta TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS uploads(id INTEGER PRIMARY KEY, username TEXT, thread_id INTEGER, name TEXT, mime TEXT, bytes INTEGER, path TEXT,
+  text TEXT, method TEXT, words INTEGER, status TEXT, created REAL);
+"""
+MAX_BYTES = 10 * 1024 * 1024
+OCR_PY = os.environ.get("OPERATOR_OCR_PY", "/home/box/.venvs/ocr/bin/python")
+ROOT = Path(__file__).resolve().parent.parent
+
+def init():
+    for s in SCHEMA.strip().split(";"):
+        if s.strip(): db.x(s)
+
+def _dir():
+    d = Path(config.DATA_DIR) / "uploads"; d.mkdir(parents=True, exist_ok=True); return d
+
+# ---------- projects ----------
+def projects(username):
+    rows = db.q("SELECT name FROM projects WHERE username=? ORDER BY id", (username,))
+    names = ["general"] + [r["name"] for r in rows if r["name"] != "general"]
+    return [{"name": n, "threads": (db.q("SELECT COUNT(*) n FROM threads WHERE username=? AND project=? AND archived=0", (username, n), one=True) or {}).get("n", 0),
+             "memories": (db.q("SELECT COUNT(*) n FROM memories WHERE subject=? AND project=?", (username, n), one=True) or {}).get("n", 0)} for n in names]
+
+def create_project(username, name):
+    name = re.sub(r"[^\w \-&.]", "", scrub(name or "")).strip()[:60]
+    if not name: raise ValueError("project needs a name")
+    db.x("INSERT OR IGNORE INTO projects(username,name,created) VALUES(?,?,?)", (username, name, time.time())); return name
+
+# ---------- threads ----------
+def create(user, title="New chat", project="general", source="web"):
+    t = time.time()
+    return db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", scrub(title)[:120], source, t, t))
+
+def get(tid, user):
+    t = db.q("SELECT * FROM threads WHERE id=?", (tid,), one=True)
+    if not t or (t["username"] != user["username"] and user["role"] not in ("owner", "coach")): raise PermissionError("not your thread")
+    return t
+
+def list_threads(user, project=None, q=""):
+    sql, a = "SELECT * FROM threads WHERE username=? AND archived=0", [user["username"]]
+    if project: sql += " AND project=?"; a.append(project)
+    if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
+    return db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
+
+def add_message(tid, role, text, run_id=None, meta=None):
+    mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))
+    db.x("UPDATE threads SET updated=? WHERE id=?", (time.time(), tid)); return mid
+
+def messages(tid):
+    rows = db.q("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (tid,))
+    for r in rows:
+        r["meta"] = json.loads(r["meta"] or "{}")
+        if r["run_id"] and r["role"] == "assistant" and not r["text"]:
+            run = db.q("SELECT status, output FROM runs WHERE id=?", (r["run_id"],), one=True)
+            if run and run["status"] != "running" and run["output"]:
+                o = json.loads(run["output"]); r["text"] = o.get("answer", ""); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
+                    label=(o.get("replayed") or {}).get("label") or o.get("budget_note"))
+                db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (r["text"], json.dumps(r["meta"], default=str), r["id"]))
+            else: r["pending"] = True
+    return rows
+
+def auto_title(tid, first):
+    t = db.q("SELECT title FROM threads WHERE id=?", (tid,), one=True)
+    if t and t["title"] in ("New chat", ""): db.x("UPDATE threads SET title=? WHERE id=?", (scrub(re.sub(r"\s+", " ", first)).strip()[:60] or "New chat", tid))
+
+def rename(tid, user, title): get(tid, user); db.x("UPDATE threads SET title=? WHERE id=?", (scrub(title)[:120], tid))
+def move(tid, user, project): get(tid, user); db.x("UPDATE threads SET project=? WHERE id=?", (project or "general", tid))
+def archive(tid, user): get(tid, user); db.x("UPDATE threads SET archived=1 WHERE id=?", (tid,))
+def share(tid, user):
+    t = get(tid, user); tok = t["share_token"] or secrets.token_urlsafe(12)
+    db.x("UPDATE threads SET share_token=? WHERE id=?", (tok, tid)); db.audit(user["username"], "thread_shared", f"thread:{tid}", "internal read-only link"); return tok
+def shared(tok):
+    t = db.q("SELECT id, title, project, created FROM threads WHERE share_token=? AND archived=0", (tok,), one=True)
+    return {**t, "messages": [{k: m[k] for k in ("role", "text", "created")} for m in messages(t["id"])]} if t else None
+
+# ---------- uploads ----------
+def _docx(b):
+    with zipfile.ZipFile(io.BytesIO(b)) as z: x = z.read("word/document.xml").decode("utf8", "ignore")
+    return "\n".join(re.sub(r"<[^>]+>", "", p) for p in re.findall(r"<w:p[ >].*?</w:p>", x, re.S))
+
+def _ocr(path):
+    if not Path(OCR_PY).exists(): return None, "ocr_unavailable"
+    try:
+        p = subprocess.run(["nice", "-n", "10", OCR_PY, str(ROOT / "scripts" / "ocr_image.py"), str(path)], capture_output=True, text=True, timeout=120)
+        return "\n".join(json.loads(p.stdout.strip().splitlines()[-1])["lines"]), "ocr_local"
+    except Exception as e: return None, f"ocr_failed ({type(e).__name__})"
+
+def parse(name, data):
+    ext = Path(name).suffix.lower()
+    if ext in (".txt", ".md", ".srt", ".vtt", ".html", ".htm"):
+        t = data.decode("utf8", "ignore")
+        if ext in (".html", ".htm"): t = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", "", t))
+        if ext in (".srt", ".vtt"): t = "\n".join(l for l in t.splitlines() if l.strip() and not re.match(r"^(\d+|WEBVTT|[\d:.,]+ --> [\d:.,]+.*)$", l.strip()))
+        return t, "text"
+    if ext == ".json": return json.dumps(json.loads(data.decode("utf8", "ignore")), indent=1)[:200000], "json"
+    if ext == ".csv":
+        rows = list(csv.reader(io.StringIO(data.decode("utf8", "ignore")))); return "\n".join(" | ".join(r) for r in rows[:2000]), "csv"
+    if ext == ".pdf":
+        p = subprocess.run(["pdftotext", "-layout", "-", "-"], input=data, capture_output=True, timeout=60); return p.stdout.decode("utf8", "ignore"), "pdftotext"
+    if ext == ".docx": return _docx(data), "docx"
+    if ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+        f = _dir() / f"ocr_{secrets.token_hex(6)}{ext}"; f.write_bytes(data)
+        try: return _ocr(f)
+        finally: f.unlink(missing_ok=True)
+    return None, "unsupported"
+
+def upload(user, name, b64, thread_id=None):
+    name = re.sub(r"[^\w.\- ]", "_", Path(name or "file").name)[:120]
+    data = base64.b64decode(b64 or "", validate=False)
+    if not data: raise ValueError("empty file")
+    if len(data) > MAX_BYTES: raise ValueError("files are limited to 10 MB")
+    if thread_id: get(thread_id, user)
+    text, method = parse(name, data)
+    text = scrub(re.sub(r"[ \t]+\n", "\n", text or "")).strip()[:100000] if text else ""
+    status = "ok" if text else ("unsupported" if method == "unsupported" else "no_text")
+    uid = db.x("INSERT INTO uploads(username,thread_id,name,mime,bytes,path,text,method,words,status,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               (user["username"], thread_id, name, Path(name).suffix.lower(), len(data), None, text, method, len(text.split()), status, time.time()))
+    db.audit(user["username"], "upload_parsed", f"upload:{uid}", f"{name} {method} {status}")
+    return read_receipt(uid)
+
+def read_receipt(uid):
+    u = db.q("SELECT * FROM uploads WHERE id=?", (uid,), one=True)
+    lines = [l for l in (u["text"] or "").splitlines() if l.strip()]
+    return {"id": uid, "name": u["name"], "bytes": u["bytes"], "method": u["method"], "status": u["status"], "words": u["words"],
+            "what_i_read": {"lines": len(lines), "first_lines": lines[:6], "note": {"ocr_local": "Text read from the image with local OCR (no AI).",
+                            "ocr_unavailable": "Local OCR isn't installed on this server.", "unsupported": "This file type isn't supported yet."}.get(u["method"], "")}}
+
+def upload_text(uid, user):
+    u = db.q("SELECT * FROM uploads WHERE id=?", (uid,), one=True)
+    if not u or (u["username"] != user["username"] and user["role"] not in ("owner", "coach")): raise PermissionError("not your file")
+    return u

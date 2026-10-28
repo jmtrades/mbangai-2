@@ -1,0 +1,245 @@
+"""Shared agent tools: corpus search, evidence formatting, citation verification, extractive fallback."""
+import re
+from . import config, index, provenance
+from .runtime import scrub, scrub_ref, strip_income_claims
+
+def persona():
+    """Base coach persona. When AI budget is on, fold in the owner's speaking_style / instructions / examples (row 26)."""
+    base = (f"You are {config.BRAND}, a white-label AI operator for a growth-operator training programme. You are NOT any real person: never claim to be, "
+            "or speak as, a named individual (no course authors, no Jeremy Haynes, no one). Never make income claims or guarantees, never invent "
+            "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
+            "benchmarks: label them that way. Plain British English, direct, no hype, no swearing.")
+    try:
+        from . import llm, console
+        if llm.budget_zero() and not llm._proxied(): return base
+        pers = console.personality()
+        bits = []
+        if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:500]}")
+        if pers.get("instructions"): bits.append(f"Owner instructions: {pers['instructions'][:800]}")
+        rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
+        if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:200] for r in rules[:10]))
+        ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
+        if ex: bits.append("Style examples (match the voice, not the content):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:5]))
+        name = (pers.get("assistant_name") or "").strip()
+        if name and name.lower() not in base.lower(): bits.append(f"When referring to yourself, the assistant name is {name[:80]}.")
+        return base + ("\n\n" + "\n".join(bits) if bits else "")
+    except Exception:
+        return base
+
+def focus_window(text, query_terms, maxc=900):
+    """Query-focused passage window: when a chunk is longer than what the model/judge sees (maxc), return the maxc-character
+    window (aligned to sentence starts) that contains the most distinct query terms (idf-weighted), instead of always the head.
+    Falls back to the head when there are no query terms or no overlap."""
+    if len(text) <= maxc or not query_terms: return text[:maxc]
+    ix = index.get_index(); qt = set(query_terms)
+    starts = [0] + [m.end() for m in re.finditer(r"(?<=[.!?\n])\s+", text)]
+    best, best_s = 0, 0.0
+    for st in starts:
+        if st >= len(text) - 200: break
+        w = set(index.tokens(text[st:st + maxc]))
+        sc = sum(ix.idf(t) for t in qt & w)
+        if sc > best_s + 1e-9: best, best_s = st, sc
+    return ("…" if best else "") + text[best:best + maxc - (1 if best else 0)]
+
+_TIMES = {}
+def _ts(c):
+    """Timestamp citation ("at": "0:12:34") for KB transcripts that have a times sidecar."""
+    if getattr(c, "corpus", "course") in ("course", "sops"): return {}
+    from . import kb_sources
+    if c.path not in _TIMES: _TIMES[c.path] = kb_sources.times_for(c.path)
+    t = _TIMES[c.path]
+    if not (t and 0 < c.line_start <= len(t)): return {}
+    fmt = kb_sources.fmt_mmss if ":ytm-" in getattr(c, "doc_id", "") else kb_sources.fmt_ts   # Mac YouTube captions: title + mm:ss
+    return {"at": fmt(t[c.line_start - 1])}
+
+def _method(c):
+    """Student-safe method label. Owner material: 'Programme method' only when MBang has confirmed it as his own; otherwise the
+    neutral method name with no ownership claim (provenance.py). Third-party material keeps its neutral corpus label."""
+    if getattr(c, "licence_status", "owner") != "owner":
+        # licence_pending travels with the evidence: the owner view shows it, students see only the neutral method label
+        return {"method": getattr(c, "method_label", "Reference"), "provenance": provenance.UNCONFIRMED, "licence": "licence_pending"}
+    prov, label, _ = provenance.for_chunk(c)
+    return {"method": label, "provenance": prov}
+
+def evidence_from(results, prefix="S", start=1, query=None):
+    ev = []
+    qt = set(index.tokens(" ".join(query), expand=True)) if isinstance(query, (list, tuple)) else set(index.tokens(query, expand=True)) if query else set()
+    for n, r in enumerate(results, start):
+        c = r["chunk"]
+        lic = getattr(c, "licence_status", "owner")
+        from . import layers
+        lay = layers.layer_of(c)
+        quote = scrub_ref(focus_window(c.text, qt), lic)
+        if lay == "enrichment": quote = strip_income_claims(quote)   # no borrowed income/result claims from the enrichment layer
+        ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
+                   "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
+                   "quality": c.quality, "score": r["score"], "quote": quote, **({"layer": "enrichment"} if lay == "enrichment" else {}),
+                   # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
+                   **_method(c), **_ts(c)})
+    return ev
+
+def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):
+    ix = index.get_index(); best = {}
+    for qq in queries:
+        for r in ix.search(qq, k=k, doc_ids=doc_ids, kinds=kinds):
+            cid = r["chunk"].id
+            if cid not in best or r["score"] > best[cid]["score"]: best[cid] = r
+    res = sorted(best.values(), key=lambda r: -r["score"])
+    out, per = [], {}
+    for r in res:
+        d = r["chunk"].doc_id
+        if per.get(d, 0) >= per_doc: continue
+        per[d] = per.get(d, 0) + 1; out.append(r)
+        if len(out) >= k: break
+    return out
+
+def fmt_evidence(ev, maxc=900):
+    lines = []
+    for e in ev:
+        q = " [WARNING: garbled machine transcript]" if e["quality"] == "garbled" else " [partially garbled transcript]" if e["quality"] == "partial" else ""
+        if e.get("layer") == "enrichment": q += f" [ENRICHMENT: {e.get('method', 'reference')}]"
+        lines.append(f"[{e['ref']}] {e['kind'].upper()} '{e['title']}' ({e['file']} lines {e['lines']}){q}\n{e['quote'][:maxc]}")
+    return "\n\n".join(lines)
+
+REF = re.compile(r"\[((?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*)\]")
+XREF = re.compile(r"\[(X\d+)\]")
+def verify_external(text, ext):
+    """Keep [X#] only if it is a real external snippet; external refs are never verified against the course."""
+    valid = {e["ref"] for e in ext or []}
+    return XREF.sub(lambda m: m.group(0) if m.group(1) in valid else "", text or "")
+def verify_citations(text, ev):
+    """Return (clean_text, used_refs, invalid_refs). Unknown refs are stripped from the text."""
+    valid = {e["ref"] for e in ev}; used, bad = [], []
+    def rep(m):
+        refs = [r.strip() for r in re.split(r"[,;]", m.group(1))]
+        keep = [r for r in refs if r in valid]
+        bad.extend(r for r in refs if r not in valid)
+        for r in keep:
+            if r not in used: used.append(r)
+        return f"[{', '.join(keep)}]" if keep else ""
+    return REF.sub(rep, text or ""), used, bad
+
+def sentences(t): return [s.strip() for s in re.split(r"(?<=[.!?])\s+", t) if 30 < len(s.strip()) < 400]
+
+def extractive(question, ev, n=4):
+    """Retrieval-only answer: pick the sentences that overlap most with the question, each cited."""
+    qt = set(index.tokens(question, expand=True)); picks = []
+    for e in ev[:5]:
+        if e["quality"] == "garbled": continue
+        for s in sentences(e["quote"]):
+            ov = len(qt & set(index.tokens(s)))
+            if ov: picks.append((ov, s, e["ref"]))
+    picks.sort(key=lambda p: -p[0]); seen = set(); out = []
+    for ov, s, ref in picks:
+        if s in seen: continue
+        seen.add(s); out.append(f"- \"{s}\" [{ref}]")
+        if len(out) >= n: break
+    return out
+
+GROUP = re.compile(r"(?:\s*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\])+")
+def prune_citations(text, ev, rel=0.5, floor=0.12):
+    """Per-claim citation pruning: for each claim (the text since the previous citation group, within one line), keep only the refs
+    whose passage actually shares the claim's content words: score >= max(floor, rel * best). The best-matching ref is always kept.
+    Raises citation precision without dropping support: the judge and the student see the passage that states the claim."""
+    from .index import tokens
+    toks = {e["ref"]: set(tokens(e.get("quote", ""))) for e in ev}
+    out_lines = []
+    for line in (text or "").split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            claim = set(tokens(line[last:m.start()]))
+            refs = [r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g)]
+            refs = list(dict.fromkeys(r for r in refs if r in toks))
+            if len(refs) > 1 and len(claim) >= 3:
+                sc = {r: len(claim & toks[r]) / len(claim) for r in refs}
+                best = max(sc.values())
+                written = {e["ref"] for e in ev if str(e.get("doc_id", "")).startswith(("sop:", "pdf:"))}   # SOPs are the canonical written source
+                refs = [r for r in refs if sc[r] >= max(floor, rel * best) or (r in written and sc[r] >= floor)] or [max(sc, key=sc.get)]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)
+
+
+def focus_citations(text, ev, question):
+    """Question-focused citation step (deterministic, no AI; runs after consolidate_citations). When ONE claim cites passages from
+    several lessons/SOPs, keep only the refs from the document most about the QUESTION (idf-weighted share of the question's words
+    found in that document's retrieved passages). Single-ref claims are untouched, so every claim keeps at least one ref, and the
+    kept refs already passed the per-claim word-support pruning. Effect: fewer side-source chips; the student sees the lesson that
+    teaches the topic. Measured offline on recorded answers (docs/CITATIONS.md); never uses the eval's expected sources."""
+    if not text or not ev or not question: return text
+    ix = index.get_index()
+    qt = set(index.tokens(question, expand=True)); den = sum(ix.idf(t) for t in qt) or 1.0
+    rel, doc = {}, {}
+    for e in ev:
+        d = e.get("doc_id"); doc[e["ref"]] = d
+        rel[d] = max(rel.get(d, 0.0), sum(ix.idf(t) for t in qt & set(index.tokens(e.get("quote", "")))) / den)
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in doc))
+            if len({doc[r] for r in refs}) > 1:
+                best = max(rel[doc[r]] for r in refs)
+                refs = [r for r in refs if rel[doc[r]] >= best]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)
+
+
+import os as _os
+CONSOLIDATE = {k: float(_os.environ.get(f"OPERATOR_CITE_{k.upper()}", v)) for k, v in {"alpha": 1.0, "beta": 0.7, "tau": 0.0}.items()}
+def consolidate_citations(text, ev, alpha=None, beta=None, tau=None, min_tokens=4):
+    """Lesson-level citation consolidation (deterministic, no AI). Runs after prune_citations.
+    1. Main lesson = the source document the answer itself cites most (ties: the one cited first).
+    2. Per claim (text since the previous citation group), passage support = idf-weighted share of the claim's content words found in the passage.
+    3. (Optional, tau > 0; OFF by default because leaving a claim uncited cost groundedness in a judged A/B) drop refs whose support is below tau.
+    4. If the claim cites the main lesson and that passage supports it at >= beta x the best cited support, keep only main-lesson refs.
+    5. If it cites only side sources but a main-lesson passage supports the claim at least as well (alpha = 1.0), cite the main lesson instead.
+    Defaults chosen by a judged A/B on recorded answers (see docs/CITATIONS.md): every claim keeps a ref; swaps never lower word support.
+    Effect: fewer side-source citations, the student sees the lesson that actually teaches it, and every kept ref still contains the claim's words."""
+    from collections import Counter
+    alpha = CONSOLIDATE["alpha"] if alpha is None else alpha; beta = CONSOLIDATE["beta"] if beta is None else beta; tau = CONSOLIDATE["tau"] if tau is None else tau
+    if not text or not ev: return text
+    ix = index.get_index()
+    toks = {e["ref"]: set(index.tokens(e.get("quote", ""))) for e in ev}
+    doc = {e["ref"]: e.get("doc_id") for e in ev}
+    cnt, first = Counter(), {}
+    for g in REF.findall(text):
+        for r in re.split(r"[,;]", g):
+            r = r.strip()
+            if r in doc: cnt[doc[r]] += 1; first.setdefault(doc[r], len(first))
+    if not cnt: return text
+    top = max(cnt.values()); main = min((d for d in cnt if cnt[d] == top), key=lambda d: first[d])
+    main_refs = [r for r in toks if doc[r] == main]
+    def sup(cl, r):
+        den = sum(ix.idf(t) for t in cl)
+        return sum(ix.idf(t) for t in cl & toks[r]) / den if den else 0.0
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            cl = set(index.tokens(line[last:m.start()]))
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in toks))
+            if refs and len(cl) >= 3:
+                sc = {r: sup(cl, r) for r in set(refs) | set(main_refs)}
+                if len(cl) >= min_tokens and tau:
+                    keep = [r for r in refs if sc[r] >= tau]
+                    if not keep:
+                        mb = max(main_refs, key=lambda r: sc[r]) if main_refs else None
+                        keep = [mb] if mb and sc[mb] >= tau else []
+                    refs = keep
+                if refs:
+                    b = max(sc[r] for r in refs)
+                    P = [r for r in refs if doc[r] == main]
+                    if P:
+                        bp = max(sc[r] for r in P)
+                        if bp >= beta * b: refs = [r for r in P if sc[r] >= 0.5 * bp]
+                    elif main_refs:
+                        mb = max(main_refs, key=lambda r: sc[r])
+                        if sc[mb] >= alpha * b: refs = [mb]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)

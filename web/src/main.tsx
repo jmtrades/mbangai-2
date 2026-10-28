@@ -1,0 +1,9 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./index.css";
+import App from "./App";
+createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+// Installable app (PWA): register the app-shell service worker in production builds served under /preview/.
+if (import.meta.env.PROD && "serviceWorker" in navigator && location.pathname.startsWith("/preview/")) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/preview/sw.js", { scope: "/preview/" }).catch(() => undefined); });
+}

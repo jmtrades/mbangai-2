@@ -1,0 +1,12 @@
+# Database backup (operator.db + tenant DBs, SQLite online backup) + optional off-server copy.
+[Unit]
+Description=Operator AI backup
+
+[Service]
+Type=oneshot
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+ExecStart=/srv/operator-ai/app/deploy/offsite_backup.sh
+UMask=0077
