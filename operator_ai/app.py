@@ -131,6 +131,10 @@ def ready():
               "llm": llm.status(probe=False)["state"], **_live_status()}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
+@app.get("/api/door")
+def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
+    return {"public": False}
+
 @app.get("/api/health")
 def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
 
