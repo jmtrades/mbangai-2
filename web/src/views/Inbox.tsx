@@ -40,6 +40,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
         </div>
         <div className="grid gap-4">
           <WhatsAppSim onSent={box.reload} />
+          <ChannelSim onSent={box.reload} />
           <WidgetCard onSent={box.reload} />
           <Card>
             <CardHeader title="Going live" subtitle="Each channel sends for real only when all three are true." />
@@ -73,6 +74,36 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
       </ol>
       {!owner && <p className="mt-2 text-[11.5px] text-muted-foreground">Your role can approve channel replies; system changes need the owner.</p>}
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
+    </Card>
+  );
+}
+
+const SIMS: Record<string, { label: string; url: string; body: (t: string) => Record<string, unknown>; sample: string }> = {
+  telegram: { label: "Telegram", url: "/api/channels/telegram/simulate", body: (t) => ({ text: t, chat_id: 1001, from_id: 5001, first_name: "DEMO member" }), sample: "/ask How do I handle the price objection?" },
+  sms: { label: "SMS", url: "/api/channels/sms/simulate", body: (t) => ({ from: "+447700900123", text: t }), sample: "How do I follow up with a cold lead?" },
+  slack: { label: "Slack", url: "/api/channels/slack/simulate", body: (t) => ({ text: t, user: "U0MEMBER1", channel_type: "im" }), sample: "Comment gérer l'objection du prix ?" },
+};
+function ChannelSim({ onSent }: { onSent: () => void }) {
+  const [ch, setCh] = React.useState("telegram"); const [text, setText] = React.useState(SIMS.telegram.sample);
+  const [err, setErr] = React.useState<unknown>(); const [ok, setOk] = React.useState<string>();
+  const pick = (c: string) => { setCh(c); setText(SIMS[c].sample); setOk(undefined); setErr(undefined); };
+  const [linked, setLinked] = React.useState<Record<string, boolean>>({});
+  const send = async () => {
+    setErr(undefined); setOk(undefined);
+    try {
+      if (!linked[ch]) { const c = (await api<{ code: string }>(`/api/channels/${ch}/link`, {})).code; await api(SIMS[ch].url, SIMS[ch].body(ch === "sms" ? `START ${c}` : `/start ${c}`)); setLinked({ ...linked, [ch]: true }); }
+      await api(SIMS[ch].url, SIMS[ch].body(text)); setOk(`${SIMS[ch].label} message in (linked to your DEMO account). The reply is a draft in the approval queue.`); onSent();
+    } catch (e) { setErr(e); }
+  };
+  return (
+    <Card>
+      <CardHeader title="Telegram, SMS and Slack simulator" subtitle="Runs the same handler the provider webhook uses (full simulators are on Channels). Mock transport: nothing leaves the server." />
+      <div className="grid gap-2">
+        <Select aria-label="Channel" value={ch} onChange={(e) => pick(e.target.value)} className="h-8 w-auto">{Object.entries(SIMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
+        <Field label="Message"><TextArea rows={2} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        <div><Button size="sm" variant="primary" onClick={send}><Send size={13} />Send as a DEMO member</Button></div>
+        {ok && <p className="text-[12px] text-muted-foreground">{ok}</p>}{err !== undefined && <ErrorBox error={err} />}
+      </div>
     </Card>
   );
 }

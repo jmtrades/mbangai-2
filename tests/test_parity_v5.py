@@ -224,3 +224,14 @@ def test_voice_rules_quotes_are_sayable_and_demo_ai_gate_respects_switch(monkeyp
     assert voice_agent._sayable("You have to reframe the objection and handle it on the call itself.")
     monkeypatch.setenv("OPERATOR_VOICE_DEMO_AI", "0")
     assert voice_agent._demo_ai_on() is False
+
+
+def test_sms_simulator_runs_the_webhook_handler_and_queues_no_send(client_owner=None):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    c = TestClient(app)
+    c.post("/api/auth/demo", json={"role": "owner"})
+    r = c.post("/api/channels/sms/simulate", json={"from": "+447700900123", "text": "How do I follow up with a cold lead?"})
+    assert r.status_code == 200, r.text
+    assert r.json()["reply"]["status"] == "pending_approval"
+    assert c.post("/api/channels/sms/simulate", json={"from": "not a number", "text": "hi"}).status_code == 400

@@ -37,6 +37,17 @@ def _budget_off():
 def ask_coach(question, username=None):
     """Coach answer for a channel (no UI). Budget 0 -> replay/rules-only, labelled."""
     from .agents import coach
+    from . import demo_ai, translate
+    if db.is_demo_db() and _budget_off() and demo_ai.on():
+        # DEMO tenant has no AI budget of its own: same cited, coverage-gated brain as the voice coach, on the owner's existing budget
+        # (capped, deadline, OPERATOR_VOICE_DEMO_AI=0 off). Answers in the language the member wrote in; [S#] citations kept.
+        try:
+            from . import voice_agent
+            o = voice_agent.coach_brain(question, translate.detect(question), form="text")
+            if o.get("label", "").startswith("AI answer"):
+                return {"answer": o["answer"], "covered": o["covered"], "citations": o["citations"]}, o["label"]
+        except Exception:
+            pass
     out = coach.run(question, no_budget=_budget_off())
     label = (out.get("replayed") or {}).get("label") or (out.get("budget_note") or "")
     return out, label

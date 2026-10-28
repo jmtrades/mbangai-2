@@ -167,7 +167,7 @@ def end(sid, user):
     return channels.voice_end(sid, user)
 
 # ------------------------------------------------------------------ coach brain (fast, cited, short enough to say)
-def coach_brain(text, lang="en"):
+def coach_brain(text, lang="en", form="voice"):
     from . import tools, index, llm, console
     q = text
     demo_ai = (not llm.available()) and _demo_ai_on(); ai = llm.available() or demo_ai
@@ -187,12 +187,13 @@ def coach_brain(text, lang="en"):
     if ai:
         try:
             persona = tools.persona()
-            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken "
-                              "sentences (under 60 words), no lists, no markdown. Put the source ref in square brackets after each claim, e.g. [S2]. "
+            shape = ("ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken sentences (under 60 words), no lists, no markdown." if form == "voice" else
+                     "in a chat message. Answer ONLY from the numbered SOURCES in 3-6 short sentences or up to 4 short bullets (under 140 words), plain text.")
+            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant " + shape + " Put the source ref in square brackets after each claim, e.g. [S2]. "
                               "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
-                              f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260, temperature=0.1), demo_ai)
-            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "AI answer from the course (voice-length)" + (" · DEMO on the owner's AI budget" if demo_ai else "")
+                              f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260 if form == "voice" else 520, temperature=0.1), demo_ai)
+            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", ("AI answer from the course (voice-length)" if form == "voice" else "AI answer from the course") + (" · DEMO on the owner's AI budget" if demo_ai else "")
         except Exception:
             answer = None
     if not answer:
