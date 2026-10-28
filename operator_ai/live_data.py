@@ -14,7 +14,10 @@ import csv, datetime as dt, hashlib, json, os, re
 from pathlib import Path
 from . import config, db
 
-def _p(env, default): return Path(os.environ.get(env, default))
+def _p(env, default):
+    from . import tenancy
+    if tenancy.is_client(): return Path("/nonexistent/owner-only")   # a client tenant never reads the owner's files
+    return Path(os.environ.get(env, default))
 TRACKER = lambda: _p("OPERATOR_LIVE_TRACKER", "/workspace/growthops/data/lead_tracker.csv")
 SEND_LOG = lambda: _p("OPERATOR_LIVE_SEND_LOG", "/workspace/outreach_v4/send_log.csv")
 DOSSIERS = lambda: _p("OPERATOR_LIVE_DOSSIERS", "/workspace/outreach_v4/dossiers")

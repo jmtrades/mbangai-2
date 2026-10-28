@@ -26,9 +26,24 @@ def _titles():
     except Exception:
         return {}
 
+TENANT_EXT = (".txt", ".md")
+def tenant_documents(tid):
+    """A client (buyer) tenant's own material: data/tenants/<id>/kb/**/*.txt|md. Nothing else."""
+    from . import tenancy
+    d = tenancy.tenant_dir(tid) / "kb"; out = []
+    for p in sorted(x for x in d.glob("**/*") if x.is_file() and x.suffix.lower() in TENANT_EXT and not x.name.startswith(".")):
+        rel = str(p.relative_to(d))
+        out.append({"doc_id": f"{tid}:{rel}", "kind": "own", "subkind": "your material", "title": p.stem.replace("_", " "), "path": str(p), "quality": "ok",
+                    "corpus": "tenant", "source": "tenant", "author": tid, "url": "", "licence_status": "tenant_owned", "method_label": "Your material",
+                    "method_internal": f"tenant {tid} material", "provenance": "tenant", "short": False})
+    return out
+
 def list_documents(include_kb=True, third_party=None, include_owner_only=False):
     """Course transcripts + SOPs + course PDFs (owner), then the extended KB corpora that are switched on.
-    third_party=None follows config.KB_THIRD_PARTY_PUBLIC (OFF by default)."""
+    third_party=None follows config.KB_THIRD_PARTY_PUBLIC (OFF by default).
+    A bound CLIENT tenant sees only its own uploaded material: the course KB is owner-only ('not for resale')."""
+    from . import tenancy
+    if tenancy.is_client(): return tenant_documents(tenancy.current()["id"])
     docs = []
     titles = _titles()
     kb_docs = kb_sources.list_documents(third_party, include_owner_only=include_owner_only) if include_kb else []
@@ -105,6 +120,11 @@ def build_chunks(third_party=None):
 
 def stats():
     import os
+    from . import tenancy
+    if tenancy.is_client():                      # buyer workspaces: only their own material, never course counts or corpus labels
+        t = tenancy.current(); own = tenant_documents(t["id"])
+        return dict(own_documents=len(own), own_words=sum(len(open(d["path"], errors="ignore").read().split()) for d in own), transcripts=0, sops=0,
+                    transcript_words=0, sop_words=0, garbled=0, partial=0, bytes=sum(os.path.getsize(d["path"]) for d in own), kb={})
     docs = list_documents(include_kb=False)
     tr = [d for d in docs if d["kind"] == "transcript"]; so = [d for d in docs if d["kind"] == "sop"]
     words = lambda ds: sum(len(open(d["path"], errors="ignore").read().split()) for d in ds)

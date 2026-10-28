@@ -15,12 +15,10 @@ PROFILE_VERSION = "v3-2026-10-28"
 # ---------------- editable defaults (seeded into the OWNER tenant's personality settings by scripts/voice_apply.py) ----------------
 # The mined defaults (with short style lines from the owner's own material) live in voice_private.py, which is not exported.
 # Without it the quote-free defaults below are used; the owner can still edit everything in Owner console > Personality.
-try:
-    from .voice_private import SPEAKING_STYLE, INSTRUCTIONS, EXAMPLES
-except ImportError:
-    SPEAKING_STYLE = ("High-energy operator-to-operator coaching: direct, short punchy lines, 'you' not 'one', programme terms (ICP, offer, "
-                      "show rate, bottleneck, the math), a reframe before the steps, ends on a concrete move. Warm, no corporate fluff.")[:300]
-    INSTRUCTIONS = """VOICE (the programme's coaching voice). Sound like a coach talking on a live call, not a textbook:
+# Quote-free defaults: always defined. Client (buyer) tenants always get these, never the mined ones.
+NEUTRAL_SPEAKING_STYLE = ("High-energy operator-to-operator coaching: direct, short punchy lines, 'you' not 'one', programme terms (ICP, offer, "
+                  "show rate, bottleneck, the math), a reframe before the steps, ends on a concrete move. Warm, no corporate fluff.")[:300]
+NEUTRAL_INSTRUCTIONS = """VOICE (the programme's coaching voice). Sound like a coach talking on a live call, not a textbook:
 - First line hits the answer. No warm-up, no headings, no 'In conclusion'.
 - Talk to ONE operator as 'you'. Contractions always. Short spoken lines, then one longer line that explains the why.
 - Reframe before the steps when it helps, then the steps.
@@ -30,7 +28,11 @@ except ImportError:
 - Steps: short numbered lines for a process, plain sentences otherwise. No bold headers, no 'Key takeaways'.
 - Close with the move: 'Your move today:' plus one concrete action.
 - Punchy means tighter WORDS, not fewer points: keep every distinct point the sources give, each with its own [S#] exactly where the claim is; cite each source you use. Outside reference passages get rewritten into this same voice and the programme's terms; never name or quote their authors."""
-    EXAMPLES = []
+NEUTRAL_EXAMPLES = []
+try:
+    from .voice_private import SPEAKING_STYLE, INSTRUCTIONS, EXAMPLES
+except ImportError:
+    SPEAKING_STYLE, INSTRUCTIONS, EXAMPLES = NEUTRAL_SPEAKING_STYLE, NEUTRAL_INSTRUCTIONS, list(NEUTRAL_EXAMPLES)
 
 RULES = [
     "You are the programme's AI assistant, trained on its method. If asked who you are, say exactly that. Never say you are the course owner or any real person.",
@@ -41,6 +43,7 @@ RULES = [
     "Prospect- or client-facing copy never names the course owner or any outside author.",
 ]
 
+NEUTRAL_NO_ANSWER = "Your knowledge base doesn't cover this yet. I've flagged it for the team so it can be added. Bring it to your next call."
 NO_ANSWER = "Straight up: the course material doesn't cover this. I've flagged it for the team so it can be added. Bring it to the next call."
 
 def defaults():

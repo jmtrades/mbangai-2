@@ -1,0 +1,171 @@
+"""Buyer flow + tenant isolation (28 Oct order): invite sign-up makes a NEW client workspace with no course KB; team join codes;
+the labelled sample workspace; and proof that one workspace never sees the owner's (or another buyer's) data. Run on its own."""
+import json, re, pytest
+from pathlib import Path
+from fastapi.testclient import TestClient
+
+PW = "buyer-test-password-1"
+LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|juniorcontentai|/workspace/course|transcripts/|OWNERONLY-MARK", re.I)
+
+@pytest.fixture(scope="module")
+def env(tmp_path_factory):
+    import os
+    from operator_ai import db
+    tmp = tmp_path_factory.mktemp("own")
+    (tmp / "tracker.csv").write_text("Business name,IG handle\nOWNERONLY-MARK Studio,@owneronly\n")
+    os.environ.update(OPERATOR_LIVE_TRACKER=str(tmp / "tracker.csv"), OPERATOR_LIVE_STRATEGY=str(tmp / "strategy.md"))
+    (tmp / "strategy.md").write_text("OWNERONLY-MARK strategy\n")
+    db.DEMO_DB = Path(db.DB).with_name("demo_buyer.db")
+    from operator_ai.app import app
+    from operator_ai import auth, buyer
+    boot = TestClient(app); boot.__enter__()
+    with db.use(db.DB):
+        auth.create_user("owner-real-b", "owner", "Owner", pw="owner-only-pw-1", demo=False)
+        db.x("INSERT INTO students(name,email,demo) VALUES('OWNERONLY-MARK student','x@example.invalid',0)")
+    owner = TestClient(app); owner.__enter__()
+    assert owner.post("/api/auth/login", json={"username": "owner-real-b", "password": "owner-only-pw-1"}).status_code == 200
+    codes = [buyer.new_invite("test", 7, "test") for _ in range(3)]
+    yield {"app": app, "owner": owner, "codes": codes}
+
+def signup(env, code, biz, user):
+    from operator_ai import buyer; buyer._RL.clear()
+    c = TestClient(env["app"]); c.__enter__()
+    r = c.post("/api/signup", json={"invite": code, "business": biz, "display": biz + " Owner", "username": user, "password": PW, "accept_terms": True})
+    assert r.status_code == 200, r.text
+    return c, r.json()["tenant"]["id"]
+
+@pytest.fixture(scope="module")
+def two(env):
+    a, ta = signup(env, env["codes"][0], "Alpha Fitness", "alpha-boss")
+    b, tb = signup(env, env["codes"][1], "Beta Yoga", "beta-boss")
+    return {"a": a, "ta": ta, "b": b, "tb": tb}
+
+def test_signup_needs_valid_unused_invite(env, two):
+    from operator_ai import buyer; buyer._RL.clear()
+    c = TestClient(env["app"]); c.__enter__()
+    base = {"business": "Gamma", "display": "G", "username": "gamma-boss", "password": PW, "accept_terms": True}
+    assert c.post("/api/signup", json={**base, "invite": "nope"}).status_code == 403
+    assert c.post("/api/signup", json={**base, "invite": env["codes"][0]}).status_code == 403          # already used
+    assert c.post("/api/signup", json={**base, "invite": env["codes"][2], "password": "short"}).status_code == 400
+    assert c.post("/api/signup", json={**base, "invite": env["codes"][2], "username": "alpha-boss"}).status_code in (400, 409)
+    assert c.post("/api/signup", json={**base, "invite": env["codes"][2], "username": "owner-real-b"}).status_code in (400, 409)
+
+def test_me_is_a_fresh_client_workspace(two):
+    me = two["a"].get("/api/me").json()
+    assert me["tenant"]["id"] == two["ta"] and me["user"]["role"] == "owner" and not me.get("demo_mode")
+    f = set(me["features"])
+    assert {"setup", "knowledge", "team", "billing", "help"} <= f
+    assert not f & {"live", "console", "kb_import", "drive", "evals", "beyond", "chain", "mcp", "demo", "burst"}
+    assert not LEAK.search(json.dumps(me))
+
+def test_no_course_kb_or_owner_data(two):
+    a = two["a"]
+    assert a.get("/api/corpus").status_code == 200
+    s = a.get("/api/search", params={"q": "objection handling sales call"}).json()
+    assert not LEAK.search(json.dumps(s))
+    for p in ("/api/kb", "/api/owner/notes", "/api/owner/kb", "/api/live/summary", "/api/beyond/status", "/api/buyers", "/api/drive/status",
+              "/api/evals", "/t/x/api/me", "/mcp", "/docs", "/openapi.json", "/api/owner/brief", "/api/owner/scorecard"):
+        r = a.get(p); assert r.status_code in (401, 403, 404), (p, r.status_code)
+    st = a.get("/api/students").json()
+    assert not any("OWNERONLY" in json.dumps(x) for x in st)
+    assert a.get("/api/source", params={"path": "/workspace/course/transcripts/x.txt"}).status_code in (400, 403, 404)
+
+def test_own_kb_is_searchable_only_in_own_workspace(two):
+    a, b = two["a"], two["b"]
+    text = "ALPHAMARKER our refund policy: students can pause the programme for up to four weeks if they are ill, no questions asked."
+    assert a.post("/api/tenant/kb/text", json={"title": "Pause policy", "text": text}).status_code == 200
+    assert any("Pause policy" in d["title"] for d in a.get("/api/tenant/kb").json()["docs"])
+    assert "Pause policy" in json.dumps(a.get("/api/search", params={"q": "pause the programme ill"}).json())
+    assert b.get("/api/tenant/kb").json()["docs"] == []
+    assert "Pause policy" not in json.dumps(b.get("/api/search", params={"q": "pause the programme ill"}).json())
+    r = b.post("/api/coach", json={"question": "Can I pause the programme if I'm ill?"}).json()
+    assert "ALPHAMARKER" not in json.dumps(r) and not LEAK.search(json.dumps(r))
+
+def test_tokens_dont_cross_workspaces(env, two):
+    tok = two["a"].cookies.get("opai_session")
+    assert tok.startswith(f"T.{two['ta']}.")
+    forged = f"T.{two['tb']}." + tok.split(".", 2)[2]
+    c = TestClient(env["app"]); c.cookies.set("opai_session", forged)
+    r = c.get("/api/me"); assert not r.json().get("user") and "tenant" not in r.json() and "Beta" not in r.text, r.text
+    assert c.get("/api/students").status_code == 401 and c.get("/api/tenant/setup").status_code == 401
+    c2 = TestClient(env["app"]); c2.cookies.set("opai_session", tok.split(".", 2)[2])     # bare token against the owner DB
+    r = c2.get("/api/me"); assert r.status_code == 401 or not r.json().get("user"), r.text
+    assert c2.get("/api/students").status_code == 401
+    assert env["owner"].get("/api/tenant/setup").status_code in (403, 404)                # owner has no tenant pages
+
+def test_personality_and_settings_are_neutral(two):
+    p = two["a"].get("/api/owner/personality").json()
+    assert "Alpha Fitness" in json.dumps(p) and not LEAK.search(json.dumps(p))
+    s = two["a"].get("/api/tenant/setup").json()
+    assert s["integrations"] and all(i["mode"] in ("practice mode", "key saved") for i in s["integrations"])
+    assert not LEAK.search(json.dumps(s))
+    assert not LEAK.search(two["a"].get("/api/settings").text)
+
+def test_get_crawl_has_no_leaks(env, two):
+    a = two["a"]
+    paths = sorted({r.path for r in env["app"].routes if getattr(r, "methods", None) and "GET" in r.methods and "{" not in r.path and r.path.startswith("/api/")})
+    bad = []
+    for p in paths:
+        if p.startswith(("/api/auth/", "/api/live/export")): continue
+        r = a.get(p)
+        if r.status_code == 200 and LEAK.search(r.text): bad.append((p, LEAK.search(r.text).group(0)))
+    assert not bad, bad
+
+def test_team_join_and_roles(env, two):
+    a = two["a"]
+    inv = a.post("/api/tenant/team/invite", json={"role": "student", "email": "s@example.invalid"}).json()
+    code = inv["code"]
+    s = TestClient(env["app"]); s.__enter__()
+    r = s.post("/api/join", json={"code": code, "display": "Sky Student", "username": "sky-student", "password": PW})
+    assert r.status_code == 200 and r.json()["role"] == "student"
+    me = s.get("/api/me").json(); assert me["user"]["role"] == "student" and me["tenant"]["id"] == two["ta"]
+    assert s.get("/api/tenant/team").status_code == 403 and s.get("/api/tenant/setup").status_code == 403
+    assert s.post("/api/checkin", json={"outreach": 10, "calls_booked": 1, "calls_shown": 1, "clients": 0, "revenue": 0, "blockers": "", "mood": 4}).status_code == 200
+    s2 = TestClient(env["app"]); s2.__enter__()
+    assert s2.post("/api/join", json={"code": code, "display": "X", "username": "sky-two", "password": PW}).status_code == 403   # one-time
+    s3 = TestClient(env["app"]); s3.__enter__()
+    assert s3.post("/api/auth/login", json={"username": "sky-student", "password": PW}).status_code == 200
+    assert s3.get("/api/me").json()["tenant"]["id"] == two["ta"]
+    assert "Sky Student" not in json.dumps(two["b"].get("/api/students").json())
+
+def test_sample_workspace_is_labelled_and_read_only(env):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sample_tenant", Path(__file__).resolve().parents[1] / "scripts" / "sample_tenant.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); m.build(reset=True)
+    for role in ("owner", "setter", "coach", "student"):
+        c = TestClient(env["app"]); c.__enter__()
+        assert c.post("/api/auth/sample", json={"role": role}).status_code == 200
+        me = c.get("/api/me").json(); assert me["user"]["role"] == role and me["tenant"]["sample"]
+        assert not LEAK.search(json.dumps(me))
+    c = TestClient(env["app"]); c.__enter__(); c.post("/api/auth/sample", json={"role": "owner"})
+    st = c.get("/api/students").json(); assert st and all("(example)" in x["name"] for x in st)
+    assert c.post("/api/tenant/kb/text", json={"title": "x", "text": "word " * 30}).status_code == 403
+    assert c.post("/api/tenant/team/invite", json={"role": "coach"}).status_code == 403
+    assert c.post("/api/owner/personality", json={"assistant_name": "x"}).status_code == 403
+    assert c.post("/api/auth/sample", json={"role": "admin"}).status_code == 400
+
+def test_signup_is_rate_limited_per_connection(env):
+    from operator_ai import buyer; buyer._RL.clear()
+    c = TestClient(env["app"])
+    codes = [c.post("/api/signup", json={"invite": "bad", "business": "Zed", "username": "zed-x", "password": PW, "accept_terms": True}, headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(7)]
+    assert codes[:5] == [403] * 5 and codes[-1] == 429
+    buyer._RL.clear()
+
+def test_tools_answer_without_owner_or_author_names(two):
+    import time
+    a = two["a"]
+    outs = [a.post("/api/diagnostic", json={"outbound": {"sent": 200, "replies": 10, "calls": 2, "shows": 1, "closes": 0}}),
+            a.post("/api/coaching", json={"kind": "dm", "text": "Hey! Loved your reel, want to hop on a call about growing your coaching business?"}),
+            a.post("/api/coach", json={"question": "How should I handle a lead who says it's too expensive?"}),
+            a.get("/api/diagnostic/demo"), a.get("/api/coaching/demo")]
+    r = a.post("/api/review", json={"text": "Headline: Get more clients. Join my programme today and transform your life with my proven system.", "kind": "auto"})
+    outs.append(r)
+    if r.status_code == 200 and "run_id" in r.json():
+        for _ in range(60):
+            rr = a.get(f"/api/runs/{r.json()['run_id']}")
+            if rr.status_code != 200 or rr.json().get("status") not in ("running", "queued"): break
+            time.sleep(0.2)
+        outs.append(rr)
+    for o in outs:
+        assert o.status_code in (200, 400, 403), (o.request.url, o.status_code, o.text[:200])
+        assert not LEAK.search(o.text), (o.request.url, LEAK.search(o.text).group(0), o.text[:300])

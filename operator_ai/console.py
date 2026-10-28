@@ -22,10 +22,26 @@ def _style_note():
     return "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."
 STYLE_NOTE = "Stored and shown to the team. Applying the speaking style and examples to generated answers needs AI budget (rules-only answers are extractive)."  # fallback constant
 
-def personality():
-    p = dict(PERSONALITY_DEFAULTS); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": _style_note()}
+def client_defaults():
+    """Defaults for a CLIENT (buyer) tenant: their own brand name, the quote-free voice, no examples, no owner names."""
+    brand = ""
+    try:
+        b = settings.get("brand", "") or ""
+        brand = (b if isinstance(b, str) else (b.get("name") or b.get("business_name") or "")).strip()
+    except Exception: pass
+    if not brand:
+        from . import tenancy; t = tenancy.current() or {}; brand = (t.get("name") or "Your programme").strip()
+    return {"owner_display_name": brand[:80], "assistant_name": f"{brand[:60]} assistant", "instructions": _vs.NEUTRAL_INSTRUCTIONS,
+            "speaking_style": _vs.NEUTRAL_SPEAKING_STYLE, "rules": list(_vs.RULES), "examples": [], "no_answer_message": _vs.NEUTRAL_NO_ANSWER}
 
-def owner_name(): return personality()["owner_display_name"] or "MBang"
+def _defaults():
+    from . import tenancy
+    return client_defaults() if tenancy.is_client() else dict(PERSONALITY_DEFAULTS)
+
+def personality():
+    p = _defaults(); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": _style_note()}
+
+def owner_name(): return personality()["owner_display_name"] or _defaults()["owner_display_name"]
 
 def set_personality(p, by):
     cur = {k: v for k, v in personality().items() if k in PERSONALITY_DEFAULTS}
@@ -39,7 +55,7 @@ def set_personality(p, by):
             from .runtime import SOURCE_SCRUB; v = SOURCE_SCRUB.sub("[source author]", str(v or "")).strip()[:80]
         else: v = scrub(str(v or "")).strip()[:4000 if k == "instructions" else 300]
         cur[k] = v
-    if not cur["owner_display_name"]: cur["owner_display_name"] = "MBang"
+    if not cur["owner_display_name"]: cur["owner_display_name"] = _defaults()["owner_display_name"]
     settings.put("personality", cur, by); return personality()
 
 def no_answer(out):

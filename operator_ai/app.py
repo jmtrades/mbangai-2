@@ -33,8 +33,11 @@ def _start():
     from . import api_v3
     for p in db.each():
         with db.use(p):
-            db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init(); __import__("operator_ai.beyond", fromlist=["init"]).init(); _v4.studio.init(); _v4.drive_sync.init(); _v4.departments.init(); __import__("operator_ai.chain", fromlist=["init"]).init()
+            from . import schema as _schema; _schema.init_bound(full=False)
     __import__("operator_ai.api_v5", fromlist=["init"]).init()
+    try:
+        from . import schema as _schema; _schema.init_clients()   # buyer workspaces: same tables, each in its own database
+    except Exception as e: print("client workspace init:", type(e).__name__, e)
     index.get_index()
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
@@ -75,8 +78,75 @@ from .connectors import NeedsLogin as _NeedsLogin
 @app.exception_handler(_NeedsLogin)
 async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "needs_login": True}, status_code=409)
 
+# ---- client (buyer) workspaces on the main door ----
+# A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
+# lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
+# pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
+CLIENT_ALLOW = ("/api/me", "/api/auth/logout", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+                "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
+                "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
+                "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
+                "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
+                "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
+                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help")
+CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
+SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
+def client_path_ok(path):
+    if path.startswith("/api/channels/") and path.endswith("/simulate"): return True
+    if any(path == d or path.startswith(d + "/") for d in CLIENT_DENY): return False
+    return any(path == a or path.startswith(a + "/") or path.startswith(a + "?") for a in CLIENT_ALLOW)
+def client_tenant_for(tok):
+    from . import tenancy
+    if not isinstance(tok, str) or not tok.startswith("T.") or len(tok) > 200: return None
+    parts = tok.split(".", 2)
+    if len(parts) != 3: return None
+    t = tenancy.get(parts[1])
+    return t if t and t.get("kind") == "client" and t.get("status") == "active" else None
+
+import re as _re
+_NAME_NET = [(_re.compile(r"\bM[\s-]?Bang(?:'s)?\b", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),
+             (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
+             (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
+def client_scrub_text(s):
+    for rx, rep in _NAME_NET: s = rx.sub(rep, s)
+    return s
+
+_PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
 @app.middleware("http")
 async def _bind_db(request: Request, call_next):
+    t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
+    path = request.url.path
+    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample")):
+        ten = client_tenant_for(t)
+        if ten:                                   # the token must be a live session INSIDE that workspace, else it's anonymous
+            from . import tenancy as _tn
+            with _tn.use(ten):
+                try: live = db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True)
+                except Exception: live = None
+            if not live:
+                ten = None
+                if path in ("/api/me", "/api/config", "/api/health"):
+                    tok = db.bind(db.DB)
+                    try: return await call_next(request)
+                    finally: db.unbind(tok)
+        if path.startswith(_PROTECTED):
+            if not ten: return JSONResponse({"detail": "Your session has ended. Sign in again."}, status_code=401)
+            if not client_path_ok(path): return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+            if ten and ten["id"] == "sample-studio" and request.method not in ("GET", "HEAD") and path.startswith(SAMPLE_READONLY):
+                return JSONResponse({"detail": "This is the shared sample workspace: settings, keys and voice are read-only here. Create your own workspace to change them."}, status_code=403)
+        if not ten:
+            tok = db.bind(db.DB)
+            try: return await call_next(request)
+            finally: db.unbind(tok)
+        from . import tenancy
+        with tenancy.use(ten):
+            resp = await call_next(request)
+            if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
+                body = b"".join([c async for c in resp.body_iterator])
+                txt = client_scrub_text(body.decode("utf-8", "ignore"))
+                hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
+                return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
+            return resp
     tok = db.bind(_db_for(request))
     try: return await call_next(request)
     finally: db.unbind(tok)
@@ -89,6 +159,8 @@ from . import api_v4 as _v4
 app.include_router(_v4.router)
 from . import api_v5 as _v5
 app.include_router(_v5.router)
+from . import buyer as _buyer
+app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
@@ -149,7 +221,12 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     ip = request.client.host if request.client else "?"
     wait = auth.throttled(ip, username)
     if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
-    t = auth.login(username, password)
+    from . import tenancy
+    ten = tenancy.login_tenant(username)   # a buyer (client workspace) account: sign in inside that workspace only
+    if ten and ten.get("kind") == "client" and ten.get("status") == "active":
+        with tenancy.use(ten): t = auth.login(username, password, prefix=f"T.{ten['id']}.")
+    else:
+        t = auth.login(username, password)
     if not t:
         auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
     auth.clear_failures(ip, username); _set_session_cookie(resp, t); return {"ok": True}
@@ -167,7 +244,12 @@ def logout(request: Request, resp: Response):
 def me(request: Request):
     u = auth.current(request)
     feats = sorted(f for f in auth.ACCESS if auth.allowed(u, f))   # Live: real owner only; pitch-demo features: demo accounts only
-    return {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
+    out = {"user": u, "features": feats, "demo_mode": auth.DEMO_MODE, "roles": auth.ROLES}
+    from . import tenancy
+    if tenancy.is_client():
+        ten = tenancy.current(); out["demo_mode"] = False
+        out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False))}
+    return out
 
 @app.get("/api/config")
 def cfg(): return {"brand": settings.get("brand"), "rubrics": {k: v["label"] for k, v in RUBRICS.items()}, "lead_questions": sales.QUESTIONS, "llm": llm.available(), "ads_mode": ads_mod.MODE}

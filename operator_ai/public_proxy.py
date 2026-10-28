@@ -5,7 +5,9 @@ What it enforces (the owner app is unchanged):
 - Nothing but the sign-in page, its static assets, /api/me, login/logout, /health, /ready and /robots.txt works without a valid
   REAL (non-demo) owner session. Every other path (course KB, sources, corpus, live data, settings, AI) needs that session,
   checked against the owner app's /api/me and cached briefly.
-- Sign-in only for the allow-listed real owner username(s) (OPERATOR_PUBLIC_LOGIN_USERS, default owner-live); the demo
+- Sign-in for the allow-listed real owner username(s) (OPERATOR_PUBLIC_LOGIN_USERS, default owner-live) AND for buyers' own
+  isolated workspaces (session token "T.<tenant>.", checked against /api/me; the app binds only that tenant's database and a
+  deny-by-default path allowlist). Invite sign-up, access requests, team join codes and the labelled sample are rate-limited per IP. The demo
   role-switcher, API docs, MCP, tenant portals, the classic UI, payments, lead-magnet minis and inbound webhooks are 404.
   Webhooks can be opened later with OPERATOR_PUBLIC_ALLOW_WEBHOOKS=1 once the Meta/Twilio/Telegram keys exist.
 - Rate limits: per client IP requests/minute, failed sign-ins per IP and globally (kept under the app's own 8/15 min lockout),
@@ -25,6 +27,8 @@ SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
 MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
+BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample")   # buyer front door: invite sign-up, access request, team join, sample
+BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "60"))
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
@@ -35,7 +39,7 @@ SEC = [(b"strict-transport-security", b"max-age=31536000"), (b"x-content-type-op
        (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-robots-tag", b"noindex, nofollow")]
 
 _lock = threading.Lock()
-_hits, _src, _fails_ip, _fails_all = defaultdict(deque), defaultdict(deque), defaultdict(deque), deque()
+_hits, _src, _fails_ip, _fails_all, _buyer = defaultdict(deque), defaultdict(deque), defaultdict(deque), deque(), defaultdict(deque)
 _sess = {}   # sha256(token) -> (expires, ok)
 # NO cookie jar: a shared client must never remember a Set-Cookie (it would sign every visitor in as the owner).
 _NOJAR = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
@@ -66,7 +70,10 @@ async def _real_session(token):
     try:
         r = await client.get("/api/me", headers={"x-session": token}, timeout=10)
         u = (r.json() or {}).get("user") if r.status_code == 200 else None
-        ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS
+        ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS and not token.startswith("T.")
+        if not ok and token.startswith("T.") and r.status_code == 200:      # a buyer's own isolated workspace (the app binds ONLY that tenant)
+            ten = (r.json() or {}).get("tenant") or {}
+            ok = bool(u) and not u.get("demo", 1) and bool(ten.get("id")) and token.startswith(f"T.{ten['id']}.")
     except Exception: ok = False
     if len(_sess) > 5000: _sess.clear()
     _sess[k] = (now + SESSION_CACHE_S, ok); return ok
@@ -119,15 +126,22 @@ async def app(scope, receive, send):
     if body is False: return await _send(send, 413, {"detail": "Request too large"})
 
     login = path == "/api/auth/login" and method == "POST"
+    user = ""
     if login:
-        with _lock:
-            if len(_prune(_fails_ip[ip], LOGIN_WINDOW, now)) >= LOGIN_FAILS_IP or len(_prune(_fails_all, LOGIN_WINDOW, now)) >= LOGIN_FAILS_GLOBAL:
-                return await _send(send, 429, {"detail": "Too many failed sign-ins. Try again in 15 minutes."}, extra=[(b"retry-after", b"900")])
         try: user = str(json.loads(body or b"{}").get("username", "")).strip().lower()
         except Exception: user = ""
-        if user not in LOGIN_USERS:
-            with _lock: _fails_ip[ip].append(now); _fails_all.append(now)
+        is_owner = user in LOGIN_USERS
+        with _lock:   # per-IP limit for everyone; the global limit guards only the owner account(s) so buyers can't lock the owner out
+            if len(_prune(_fails_ip[ip], LOGIN_WINDOW, now)) >= LOGIN_FAILS_IP or (is_owner and len(_prune(_fails_all, LOGIN_WINDOW, now)) >= LOGIN_FAILS_GLOBAL):
+                return await _send(send, 429, {"detail": "Too many failed sign-ins. Try again in 15 minutes."}, extra=[(b"retry-after", b"900")])
+        if not user or user.startswith(("demo", "sample")):
+            with _lock: _fails_ip[ip].append(now)
             return await _send(send, 401, {"detail": "Wrong username or password"})
+    elif method == "POST" and path in BUYER_PUBLIC:
+        with _lock:
+            q = _prune(_buyer[ip], 3600, now)
+            if len(q) >= BUYER_PER_HOUR: return await _send(send, 429, {"detail": "Too many attempts from this connection. Try again later."}, extra=[(b"retry-after", b"3600")])
+            q.append(now)
     elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and OPEN_GET.match(path)):
         pass
     else:
@@ -143,6 +157,7 @@ async def app(scope, receive, send):
                 q.append(now)
 
     fwd = [(k, v) for k, v in h.items() if k not in HOP and not k.startswith(("cf-", "x-forwarded", "x-real-ip"))]
+    fwd.append(("x-forwarded-for", ip))        # the app's own per-connection limits (sign-up, join) key on the real client, not the tunnel
     qs = scope.get("query_string", b"").decode("latin-1")
     try:
         req = client.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
@@ -153,10 +168,12 @@ async def app(scope, receive, send):
         ok = r.status_code == 200
         if ok:
             m = re.search(r"opai_session=([^;]+)", r.headers.get("set-cookie", ""))
-            ok = bool(m) and await _real_session(m.group(1))
+            ok = bool(m) and await _real_session(m.group(1)) and (m.group(1).startswith("T.") != (user in LOGIN_USERS))   # owner names -> owner DB only
         if not ok:
             await r.aclose()
-            with _lock: _fails_ip[ip].append(now); _fails_all.append(now)
+            with _lock:
+                _fails_ip[ip].append(now)
+                if user in LOGIN_USERS: _fails_all.append(now)
             return await _send(send, 401, {"detail": "Wrong username or password"})
     out = []
     for k, v in r.headers.multi_items():
