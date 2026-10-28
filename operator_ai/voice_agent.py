@@ -17,7 +17,8 @@ from . import db, settings, guardrails, translate
 from .runtime import scrub
 
 ROOT = Path(__file__).resolve().parent.parent
-WHISPER_PY = os.environ.get("WHISPER_PY", "/workspace/editor2/.venv/bin/python")
+WHISPER_PY = os.environ.get("WHISPER_PY") or next((c for c in ("/workspace/editor2/.venv/bin/python", "/workspace/.venv_whisper/bin/python",
+              "/workspace/.whisper_venv/bin/python", "/workspace/.venv-whisper/bin/python") if os.path.exists(c)), "/workspace/editor2/.venv/bin/python")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS voice_agent(sid INTEGER PRIMARY KEY, mode TEXT, lang TEXT, state TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mode TEXT, source TEXT, lang TEXT, audio_s REAL,
