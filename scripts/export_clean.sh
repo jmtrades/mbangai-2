@@ -7,7 +7,7 @@
 # Usage: scripts/export_clean.sh [--push]
 set -euo pipefail
 SRC=$(cd "$(dirname "$0")/.." && pwd); DST=${EXPORT_DST:-/workspace/operator-ai-push}; TOOLS=${SCAN_TOOLS:-/home/box/tools/scan}
-EXCLUDE=(data backups prospects screens research qa/screens docs/jeremy_ai_refs pitch/preview
+EXCLUDE=(data backups prospects screens research/sources 'research/haynes*' 'research/jeremy*' qa/screens docs/jeremy_ai_refs pitch/preview
          'docs/eval_answers*' 'pitch/mbang_demo*' docs/VOICE_PROFILE.md docs/VOICE_EVAL.md
          operator_ai/voice_private.py scripts/voice_mine.py scripts/voice_eval.py)
 cd "$SRC"; HEAD=$(git rev-parse --short HEAD)
