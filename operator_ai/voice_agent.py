@@ -169,7 +169,9 @@ def end(sid, user):
 
 # ------------------------------------------------------------------ coach brain (fast, cited, short enough to say)
 def coach_brain(text, lang="en", form="voice"):
-    from . import tools, index, llm, console
+    from . import tools, index, llm, console, voice_style
+    if voice_style.is_identity_question(text):   # disclosure: fixed answer, no retrieval, no model call
+        return {"answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "citations": [], "label": "AI assistant disclosure"}
     q = text
     demo_ai = (not llm.available()) and _demo_ai_on(); ai = llm.available() or demo_ai
     if lang != "en":
@@ -204,7 +206,7 @@ def coach_brain(text, lang="en", form="voice"):
         answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
     if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
         return {"answer": "The course material doesn't cover that. I'll flag it for your coach.", "covered": "no", "citations": [], "label": "not covered"}
-    clean, used, _bad = tools.verify_citations(answer, ev)
+    clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     if lang != "en":
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False

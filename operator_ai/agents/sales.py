@@ -166,7 +166,7 @@ def run(lead, _started=None, burst=None):
     drafts = None
     try:
         if burst and not burst.get("use_ai", True): raise llm.LLMError("AI disabled for this burst (rules-only drafts)")
-        out, _ = r.tool("llm.draft_sales_assets", {"tier": sc["tier"]}, lambda: llm.chat(tools.persona() + (
+        out, _ = r.tool("llm.draft_sales_assets", {"tier": sc["tier"]}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Sales Agent for the programme. Write drafts for the OWNER to approve; nothing is sent automatically. Ground tactics in EVIDENCE with [E#]. "
             "In setter_script and pre_call_brief ONLY you may also cite EXTERNAL [X#] items, always prefixed 'external best practice:'; course [E#] comes first. "
             "HOUSE STYLE for 'reply' and 'followups' (these go to the lead; write the finished message, never instructions or notes to yourself; no [E#] refs in them): "

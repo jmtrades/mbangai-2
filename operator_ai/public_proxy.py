@@ -26,7 +26,7 @@ MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
 
-BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini")
+BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
@@ -104,6 +104,8 @@ async def app(scope, receive, send):
         q.append(now)
         if len(_hits) > 20000: _hits.clear()
     if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
+    if path == "/api/door":   # tells the sign-in page it is on the locked public door (hides the pitch-demo panel and the classic link)
+        return await _send(send, 200, {"public": True})
     if path in ("/health", "/ready"):
         try: ok = (await client.get("/api/me", timeout=5)).status_code == 200
         except Exception: ok = False

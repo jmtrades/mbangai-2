@@ -172,11 +172,13 @@ def t_draft_message(user, run_id, goal, ctx):
         try:
             facts = json.dumps({"lead": lead, "doc": (ctx.get("doc") or {}).get("summary"), "web": (ctx.get("web") or {}).get("summary"),
                                 "course_points": pts[:3]})[:3000]
-            persona = tools.persona()
+            persona = tools.persona("coach" if team else "copy")
             body, _ = demo_ai_mod.call(lambda: llm.chat(persona + "\nDraft a short message (under 120 words) for a person to review before sending. No income claims, "
                                "no guarantees, no invented facts; use only the FACTS. Never mention their budget or internal notes to them. Return ONLY the message body "
                                "(no subject line, no preface, no notes, no word count, no placeholders like [Your Name]); end with 'Best,'.", f"GOAL: {goal}\nCHANNEL: {ch}\nFACTS: {facts}", max_tokens=300, temperature=0.3), demo_ai)
+            from . import voice_style
             body = _clean_draft(body)
+            if body and team: body = voice_style.depersonalise(body)   # team notes are the assistant talking; prospect drafts are the student's own words
             if body and [f for f in guardrails.scan(body) if f["group"] in ("claims", "identity", "pricing")]: body = None
             how = "AI draft from the step results" + (" (DEMO, on the owner's AI budget)" if demo_ai else "")
         except Exception: body = None

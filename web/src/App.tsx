@@ -105,6 +105,10 @@ const VALUE = [
 
 function SignIn({ onDone }: { onDone: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
+  // Public front door (operator_ai/public_proxy.py answers /api/door): the pitch demo and the classic UI are not reachable there, so
+  // their controls are hidden. Hidden until the check returns, so the public page never flashes them.
+  const [door, setDoor] = React.useState<"public" | "local" | undefined>(undefined);
+  React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setDoor(j && j.public ? "public" : "local"), () => setDoor("local")); }, []);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   return (
     <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(480px,1fr)]">
@@ -126,7 +130,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
               <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
             ))}
           </ul>
-          <div className="mt-8 rounded-[16px] bg-card p-5 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
+          {door === "local" && <div className="mt-8 rounded-[16px] bg-card p-5 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
             <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
               <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
             </button>
@@ -135,8 +139,8 @@ function SignIn({ onDone }: { onDone: () => void }) {
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">{ROLES.map(([k, l]) => <Button key={k} size="sm" onClick={() => pick(k)} className="justify-start">{l}</Button>)}</div>
             </>}
             {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
-          </div>
-          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground"><a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a><ThemeSwitch /></div>
+          </div>}
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span />}<ThemeSwitch /></div>
         </div>
       </div>
     </main>

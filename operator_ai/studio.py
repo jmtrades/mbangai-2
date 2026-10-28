@@ -254,7 +254,7 @@ def freeform(domain, brief, instruction, by):
         note = ("Free-form rewrite skipped (AI budget off or unavailable)." if not ai_on
                 else "Pass instruction= to rewrite with the model.")
         return {**base, "ai": "on" if ai_on else "off", "note": base["note"] + " " + note}
-    sysmsg = tools.persona() + (
+    sysmsg = tools.persona("copy") + (
         "\nRewrite the draft below for the owner's brief. Keep the same intent and any cited programme rules. "
         "Do not invent results, testimonials, income claims or named people. Prospect-facing copy: only the fixed $50k-$100k a month range as a dollar figure; openers are one blunt money sentence with no questions. "
         "Return only the rewritten markdown body.")
@@ -263,7 +263,7 @@ def freeform(domain, brief, instruction, by):
         user = f"DOMAIN: {domain}\nINSTRUCTION: {instr}\nTITLE: {a['title']}\nDRAFT:\n{a['body'][:3500]}"
         try:
             body, _ = llm.chat(sysmsg, user, max_tokens=900, temperature=0.3)
-            body = (body or "").strip() or a["body"]
+            body = (body or "").strip() or a["body"]   # copy is written AS the student ("my clients" is theirs), so no depersonalise here
         except llm.LLMError:
             body = a["body"]
         a2 = {**a, "body": body}

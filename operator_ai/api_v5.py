@@ -156,8 +156,8 @@ def wa_simulate(p: dict = Body(default={}), u=Depends(R("channels"))):
     """In-app simulator: builds a Cloud API webhook body, signs it like Meta does and runs the same handler."""
     import json as _j
     body = CX.wa_payload(V.s(p, "from", "+447700900456", maxlen=30), V.s(p, "text", "", maxlen=4000))
-    raw = _j.dumps(body).encode()
-    if not CX.wa_check(raw, CX.wa_sig(raw)): raise HTTPException(500, "signature")
+    # The simulator builds the body itself, so no signature round-trip is needed (it failed with a 500 in real workspaces that
+    # have no WhatsApp app secret yet). The real webhook above still checks Meta's signature.
     return _e(CX.wa_inbound, body)
 @router.get("/api/widget/{key}/embed.js")
 def widget_embed(key: str, request: Request):

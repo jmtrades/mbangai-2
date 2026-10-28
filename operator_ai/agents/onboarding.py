@@ -40,7 +40,7 @@ def run(intake, _started=None):
     except llm.LLMError:
         plan = {"summary": "Template plan (AI unavailable).", "days_30": ["Finish core training modules", "Define niche + offer", "Build lead list of 100", "Start daily outreach"],
                 "days_60": ["Run discovery calls", "Land first client", "Set up reporting"], "days_90": ["Deliver results for client 1", "Systemise fulfilment", "Add client 2"],
-                "weekly_kpis": ["outreach sent", "calls booked", "calls shown", "clients"], "welcome_message": f"Welcome {intake.get('name','')}! Your plan is ready; let's book your kickoff."}
+                "weekly_kpis": ["outreach sent", "calls booked", "calls shown", "clients"], "welcome_message": f"Welcome in, {intake.get('name','')}. Your 30/60/90 plan is ready. First move: book your kickoff call so we lock in week one. Let's go."}
     for k in ("days_30", "days_60", "days_90", "weekly_kpis"):
         plan[k] = [tools.verify_citations(str(x), ev)[0] for x in plan.get(k, [])]
     def assign():

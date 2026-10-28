@@ -31,7 +31,7 @@ def run(client, _started=None):
               "direct response ad hook", "VSL script structure", "client reporting communication retention", bn["bottleneck"]], k=10), plan_idx=2, summarize=lambda rs: [x["chunk"].id for x in rs])
     ev = tools.evidence_from(res, prefix="E")
     try:
-        out, _ = r.tool("llm.draft_fulfilment_pack", {}, lambda: llm.chat(tools.persona() + (
+        out, _ = r.tool("llm.draft_fulfilment_pack", {}, lambda: llm.chat(tools.persona("copy") + (
             "\nYou are the Client Fulfilment Agent working for a student on their client's account. Using the EVIDENCE as method (cite [E#] in plan items), produce drafts. "
             "Ad hooks/VSL must not contain invented proof, results, guarantees, prices or fees. Report must state that figures are model assumptions, not results. "
             "JSON: {\"launch_plan\":[\"week-by-week items with [E#]\"],\"ad_hooks\":[\"5 hooks, no refs, no dollar amounts\"],\"vsl_outline\":[\"9 parts\"],\"client_report\":\"short weekly update to the client, no refs, no fees or pricing words; write every $ amount as e.g. $1,200 (DEMO data)\"}"),
@@ -49,7 +49,7 @@ def run(client, _started=None):
         out = {"score": rv["score"], "top_fixes": rv["top_fixes"][:3], "regenerated": False}
         if rv["score"] < 60:
             try:
-                new, _ = llm.chat(tools.persona() + "\nRewrite these ad hooks applying the reviewer's fixes. No proof claims, prices, fees, guarantees or dollar amounts. JSON {\"ad_hooks\":[5 strings]}",
+                new, _ = llm.chat(tools.persona("copy") + "\nRewrite these ad hooks applying the reviewer's fixes. No proof claims, prices, fees, guarantees or dollar amounts. JSON {\"ad_hooks\":[5 strings]}",
                                   f"HOOKS: {pack.get('ad_hooks')}\nFIXES: {rv['top_fixes']}", json_mode=True, max_tokens=500)
                 if new.get("ad_hooks"): pack["ad_hooks"] = new["ad_hooks"][:5]; out["regenerated"] = True
             except llm.LLMError:

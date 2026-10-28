@@ -134,6 +134,9 @@ export function Sidebar({
 }
 
 export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolean; onLogout: () => void }) {
+  // The public front door (public_proxy answers /api/door) doesn't serve the classic UI, so its link is hidden there.
+  const [local, setLocal] = React.useState(false);
+  React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setLocal(!(j && j.public)), () => setLocal(true)); }, []);
   const initials =
     name
       .replace(/\(.*?\)/g, "")
@@ -170,12 +173,12 @@ export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolea
           {demo ? "Switch role" : "Sign out"}
         </button>
       </div>
-      <a
+      {local && <a
         className="text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
         href="/classic/"
       >
         Classic interface
-      </a>
+      </a>}
     </div>
   );
 }

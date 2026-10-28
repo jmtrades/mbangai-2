@@ -45,7 +45,9 @@ def grade(answer):
     from . import guardrails
     g = guardrails.check(a, prospect=True)
     score = len(hits) - (2 if g["blocked"] else 0)
-    nxt = (missed[0]["principle"] if missed else "Clean line. Now say it out loud with calm certainty in your voice.")
+    # feedback in the programme's coaching voice (docs/VOICE_PROFILE.md): the one fix, then the rep
+    nxt = (f"Next rep, one fix: {missed[0]['principle'][0].lower()}{missed[0]['principle'][1:]}. Make sure that's in the line, then run it again."
+           if missed else "Clean line. Now say it out loud with calm certainty, like it's a real call. That's the rep. Let's go.")
     return {"score": max(0, score), "max": len(PRINCIPLES), "hits": [h["key"] for h in hits], "missed": [m["key"] for m in missed],
             "blocked": g["blocked"], "next": nxt, "method": "Sales-call method principles (rules-based grading, no AI)"}
 
@@ -58,9 +60,9 @@ def score_call(rep_lines, prospect_lines):
     ask = bool(PRINCIPLES[4][2].search(" ".join((rep_lines or [])[-4:])))
     share = round(100 * rw / max(1, rw + pw))
     tips = []
-    if share > 65: tips.append("You talked most of the call: ask more, pitch less.")
-    if qs < 5: tips.append("Fewer than 5 questions: gather the facts before presenting.")
-    if not loops: tips.append("No objection was isolated: ask 'other than that, is there anything else?' before answering.")
-    if not ask: tips.append("No clear next step at the end: ask for one.")
+    if share > 65: tips.append("You talked most of the call. Ask more, pitch less: the prospect should be doing the talking.")
+    if qs < 5: tips.append("Fewer than 5 questions. Make sure you gather the facts before you present anything.")
+    if not loops: tips.append("No objection was isolated. Ask 'other than that, is there anything else?' before you answer it.")
+    if not ask: tips.append("No clear next step at the end. Always ask for one: that's the whole point of the call.")
     return {"rep_talk_share_pct": share, "questions": qs, "isolations": loops, "clear_ask_at_end": ask,
-            "score": 4 - len(tips), "max": 4, "tips": tips or ["On the line: questions first, objections isolated, a clear ask."]}
+            "score": 4 - len(tips), "max": 4, "tips": tips or ["That's how you run it: questions first, objections isolated, a clear ask. Keep doing that."]}
