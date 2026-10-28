@@ -6,7 +6,8 @@ Rules-only (AI off) is a deterministic planner; with AI budget the model may pro
 the same tool list and limits before anything runs."""
 import csv, html, io, ipaddress, json, re, socket, statistics, time, urllib.parse, urllib.request
 from pathlib import Path
-from . import db, settings
+from . import db, settings, guardrails
+from . import demo_ai as demo_ai_mod
 
 FIX = Path(__file__).parent / "fixtures" / "workspace"
 DEMO_HOST = "demo.operator.local"   # resolves to a fixture, never the network
@@ -166,13 +167,18 @@ def t_draft_message(user, run_id, goal, ctx):
     kb = ctx.get("kb") or {}; pts = kb.get("key_points") or []
     refs = [p["ref"] for p in kb.get("passages", [])][:2]
     body, how = None, "rules-only template (AI off)"
-    if llm.available():
+    use_ai, demo_ai = demo_ai_mod.gate()
+    if use_ai:
         try:
             facts = json.dumps({"lead": lead, "doc": (ctx.get("doc") or {}).get("summary"), "web": (ctx.get("web") or {}).get("summary"),
                                 "course_points": pts[:3]})[:3000]
-            body, _ = llm.chat(tools.persona() + "\nDraft a short message (under 120 words) for a person to review before sending. No income claims, "
-                               "no guarantees, no invented facts; use only the FACTS.", f"GOAL: {goal}\nCHANNEL: {ch}\nFACTS: {facts}", max_tokens=300, temperature=0.3)
-            how = "AI draft from the step results"
+            persona = tools.persona()
+            body, _ = demo_ai_mod.call(lambda: llm.chat(persona + "\nDraft a short message (under 120 words) for a person to review before sending. No income claims, "
+                               "no guarantees, no invented facts; use only the FACTS. Never mention their budget or internal notes to them. Return ONLY the message body "
+                               "(no subject line, no preface, no notes, no word count, no placeholders like [Your Name]); end with 'Best,'.", f"GOAL: {goal}\nCHANNEL: {ch}\nFACTS: {facts}", max_tokens=300, temperature=0.3), demo_ai)
+            body = _clean_draft(body)
+            if body and [f for f in guardrails.scan(body) if f["group"] in ("claims", "identity", "pricing")]: body = None
+            how = "AI draft from the step results" + (" (DEMO, on the owner's AI budget)" if demo_ai else "")
         except Exception: body = None
     if not body:
         if team:
@@ -194,6 +200,15 @@ def t_draft_message(user, run_id, goal, ctx):
     st = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
     return {"queue_id": qid, "channel": ch, "to": to, "subject": subj, "body": body, "drafted_by": how, "queue_status": st,
             "summary": f"{ch} draft to {to} is waiting in the approval queue (#{qid}, {st})"}
+
+def _clean_draft(t):
+    t = (t or "").strip()
+    t = re.sub(r"(?is)^.*?\n-{3,}\s*\n", "", t) if re.match(r"(?i)^(here'?s|here is|sure|below)", t) else t
+    t = re.sub(r"(?is)\n-{3,}.*$", "", t)
+    t = re.sub(r"(?im)^\s*subject:.*\n+", "", t)
+    t = re.sub(r"(?i)\(word count[^)]*\)", "", t)
+    t = re.sub(r"\[(your name|name|company)\]", "", t, flags=re.I)
+    return t.strip() or None
 
 # ------------------------------------------------------------------ planner
 URL_RX = re.compile(r"https?://[^\s<>\"')]+")
@@ -219,15 +234,23 @@ def plan_rules(goal, file_rows):
 
 def plan_ai(goal, file_rows):
     from . import llm
-    if not llm.available(): return None
+    use_ai, demo_ai = demo_ai_mod.gate()
+    if not use_ai: return None
     try:
-        out, _ = llm.chat("Plan a multi-step task using ONLY these tools: " + json.dumps(TOOLS) + ". Return JSON {\"steps\":[{\"tool\":...,"
+        out, _ = demo_ai_mod.call(lambda: llm.chat("Plan a multi-step task using ONLY these tools: " + json.dumps(TOOLS) + ". Return JSON {\"steps\":[{\"tool\":...,"
                           "\"file_id\"?:int,\"url\"?:str,\"query\"?:str,\"why\":str}]} with at most 8 steps. Outward messages only via draft_message.",
                           f"GOAL: {goal}\nFILES: {json.dumps([{'id': f['id'], 'name': f['name'], 'kind': f['kind']} for f in file_rows])}",
-                          json_mode=True, max_tokens=400, temperature=0)
-        steps = [s for s in json.loads(out).get("steps", []) if isinstance(s, dict) and s.get("tool") in TOOLS][:MAX_STEPS]
+                          json_mode=True, max_tokens=400, temperature=0), demo_ai)
+        out = out if isinstance(out, dict) else json.loads(out)
+        steps = [s for s in out.get("steps", []) if isinstance(s, dict) and s.get("tool") in TOOLS][:MAX_STEPS]
         ok_ids = {f["id"] for f in file_rows}
         steps = [s for s in steps if s["tool"] not in ("analyse_table", "read_doc") or s.get("file_id") in ok_ids]
+        steps = [s for s in steps if s["tool"] != "write_sheet" or "file_id" not in s or s.get("file_id") in ok_ids]
+        # every attached file and pasted URL is read even if the model skipped it (rules floor under the AI plan)
+        have = {s.get("file_id") for s in steps}; urls = {s.get("url") for s in steps}
+        must = [x for x in plan_rules(goal, file_rows) if x["tool"] in ("analyse_table", "read_doc", "web_read") and x.get("file_id", x.get("url")) not in (have | urls)]
+        steps = (must + steps)[:MAX_STEPS]
+        if DRAFT_RX.search(goal) and not any(s["tool"] == "draft_message" for s in steps): steps = steps[:MAX_STEPS - 1] + [{"tool": "draft_message", "why": "draft the outward message (approval first)"}]
         return steps or None
     except Exception:
         return None
@@ -238,7 +261,7 @@ def run(user, goal, file_ids=()):
     if len(goal) < 8: raise ValueError("describe the task in a sentence")
     frows = [get_file(user, int(i)) for i in list(file_ids)[:4]]
     t0 = time.time()
-    plan = plan_ai(goal, frows); planner = "AI planner (validated)" if plan else "rules planner (AI off)"
+    plan = plan_ai(goal, frows); planner = ("AI planner (validated" + (", DEMO on the owner's AI budget)" if demo_ai_mod.gate()[1] else ")")) if plan else "rules planner (AI off)"
     plan = plan or plan_rules(goal, frows)
     rid = db.x("INSERT INTO ws_runs(owner,goal,planner,plan,steps,status,created) VALUES(?,?,?,?,?,?,?)",
                (user["username"], goal, planner, json.dumps(plan), "[]", "running", time.time()))

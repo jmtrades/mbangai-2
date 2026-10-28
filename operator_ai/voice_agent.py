@@ -121,37 +121,8 @@ def _sayable(x):
     return 7 <= n <= 45 and not _UNSAYABLE.search(t)
 
 
-# ------------------------------------------------------------------ demo AI pass (same rule as the builder: the owner's existing approved budget
-# on the real DB, never changed here; capped per day; hard wall-clock deadline; OPERATOR_VOICE_DEMO_AI=0 switches it off)
-VOICE_DEMO_DAILY_CALLS = int(os.environ.get("OPERATOR_VOICE_DEMO_CALLS", "150")); VOICE_AI_DEADLINE = 9.0
-_vcalls = {"day": "", "n": 0}; _vl = threading.Lock()
-def _demo_ai_on():
-    from . import llm, settings
-    if not db.is_demo_db() or os.environ.get("OPERATOR_VOICE_DEMO_AI", "1") == "0": return False
-    try:
-        with db.use(db.DB):
-            if int(settings.get("ai_token_budget", 0) or 0) <= 0 or not llm.available(): return False
-    except Exception:
-        return False
-    day = time.strftime("%Y-%m-%d")
-    return (_vcalls["n"] if _vcalls["day"] == day else 0) < VOICE_DEMO_DAILY_CALLS
-
-def _ai_call(fn, demo):
-    """Run fn() (a model call) directly on the real tenant, or on the demo under the owner's budget with a deadline. Raises on failure."""
-    if not demo: return fn()
-    with _vl:
-        day = time.strftime("%Y-%m-%d")
-        if _vcalls["day"] != day: _vcalls.update(day=day, n=0)
-        _vcalls["n"] += 1
-    box = {}
-    def run():
-        try:
-            with db.use(db.DB): box["r"] = fn()
-        except Exception as e: box["e"] = e
-    th = threading.Thread(target=run, daemon=True); th.start(); th.join(VOICE_AI_DEADLINE)
-    if th.is_alive(): raise TimeoutError("AI deadline")
-    if "e" in box: raise box["e"]
-    return box["r"]
+# demo AI pass: see demo_ai.py (owner's existing approved budget, daily cap, deadline, OPERATOR_VOICE_DEMO_AI=0 off)
+from .demo_ai import on as _demo_ai_on, call as _ai_call  # noqa: E402
 
 # ------------------------------------------------------------------ one turn
 def turn(sid, user, text=None, audio=None, suffix=".webm"):
