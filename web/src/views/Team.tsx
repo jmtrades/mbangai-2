@@ -1,7 +1,7 @@
 /* Buyer workspace: members and one-time join codes. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Demo, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { InviteForm } from "@/components/buyer";
 import { when } from "@/lib/format";
 
@@ -13,7 +13,7 @@ export default function Team({ me }: { me: Me; go: (k: string) => void }) {
   const ro = !!t.data?.sample;
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Workspace" title="Team" subtitle="Invite coaches, setters, closers and students. Each person sets their own password and sees only their role's screens." />
+      <PageHeader eyebrow="Workspace" title="Team" subtitle="Invite coaches, setters, closers and students. Each person sets their own password and sees only their role's screens." actions={<Demo title="Sample workspace: example data" />} />
       <Card><CardHeader title="Invite someone" /><InviteForm readOnly={ro} onDone={t.reload} /></Card>
       {err !== undefined && <ErrorBox error={err} />}
       <Card><CardHeader title="Members" />{t.error ? <ErrorBox error={t.error} /> : !t.data ? <Skeleton className="h-32" /> :

@@ -55,7 +55,6 @@ import { AI_DISCLOSURE } from "@/lib/docs";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
-  { key: "setup", label: "Get started", feature: "setup", group: "Workspace", el: Setup },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
@@ -96,6 +95,7 @@ export const SCREENS: Screen[] = [
   { key: "evals", label: "Quality checks", feature: "evals", group: "Control", el: Evals },
   { key: "audit", label: "Audit log", feature: "audit", group: "Control", el: Audit },
   { key: "settings", label: "Settings", feature: "settings", group: "Control", el: Settings },
+  { key: "setup", label: "Get started", feature: "setup", group: "Workspace", el: Setup },
   { key: "knowledge", label: "Your knowledge", feature: "knowledge", group: "Workspace", el: Knowledge },
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
@@ -194,7 +194,7 @@ export default function App() {
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   return (
-    <DemoContext.Provider value={!!me.user.demo}>
+    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}>
     <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />
     </DemoContext.Provider>
   );

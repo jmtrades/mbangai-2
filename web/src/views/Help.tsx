@@ -1,6 +1,6 @@
 /* Buyer workspace: help for the signed-in role, the AI disclosure and the draft legal pages. */
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, PageHeader, useAsync } from "@/components/ui";
+import { Button, Demo, Card, CardHeader, PageHeader, useAsync } from "@/components/ui";
 import { AI_DISCLOSURE, HELP, PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
 interface Tips { role: string; sample: boolean; knowledge_docs: number; setup_finished: boolean; workspace: string }
@@ -16,7 +16,7 @@ export default function Help({ me, go }: { me: Me; go: (k: string) => void }) {
   if (role === "coach" && has("students")) tips.push(["See who needs a nudge", "Check-ins and accountability in one list.", "accountability"]);
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Workspace" title="Help" subtitle={t.data ? `${t.data.workspace} · signed in as ${role}` : undefined} actions={t.data?.sample ? <Badge tone="warn">Example data</Badge> : undefined} />
+      <PageHeader eyebrow="Workspace" title="Help" subtitle={t.data ? `${t.data.workspace} · signed in as ${role}` : undefined} actions={<Demo title="Sample workspace: example data" />} />
       <Card><CardHeader title="About the assistant" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{AI_DISCLOSURE}</p></Card>
       {tips.length > 0 && <Card><CardHeader title="Next steps" /><ul className="grid gap-2">{tips.map(([a, b, k]) => <li key={k} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2.5 ring-1 ring-border"><span className="text-[13px]"><span className="font-medium">{a}</span> <span className="text-muted-foreground">{b}</span></span><Button size="sm" onClick={() => go(k)}>Open</Button></li>)}</ul></Card>}
       {[...mine, ...rest].map((a) => <Card key={a.id}><CardHeader title={a.title} />{a.body.map((p, i) => <p key={i} className="mt-2 text-[13.5px] leading-[1.55] text-muted-foreground">{p}</p>)}</Card>)}

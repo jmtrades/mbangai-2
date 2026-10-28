@@ -93,6 +93,7 @@ CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sou
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 def client_path_ok(path):
     if path.startswith("/api/channels/") and path.endswith("/simulate"): return True
+    if path == "/preview" or path.startswith("/preview/"): return True   # the built web UI (static files only; lazy chunks load after sign-in)
     if any(path == d or path.startswith(d + "/") for d in CLIENT_DENY): return False
     return any(path == a or path.startswith(a + "/") or path.startswith(a + "?") for a in CLIENT_ALLOW)
 def client_tenant_for(tok):

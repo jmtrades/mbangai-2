@@ -169,3 +169,14 @@ def test_tools_answer_without_owner_or_author_names(two):
     for o in outs:
         assert o.status_code in (200, 400, 403), (o.request.url, o.status_code, o.text[:200])
         assert not LEAK.search(o.text), (o.request.url, LEAK.search(o.text).group(0), o.text[:300])
+
+def test_signed_in_buyer_can_load_ui_chunks(two):
+    """Lazy screen chunks load AFTER sign-in, so a workspace session must be able to fetch the built UI (static files only)."""
+    from operator_ai.app import WEB_DIST
+    chunks = sorted((WEB_DIST / "assets").glob("*.js")) if (WEB_DIST / "assets").exists() else []
+    if not chunks: pytest.skip("web/dist not built")
+    a = two["a"]
+    for f in chunks[:5]:
+        r = a.get(f"/preview/assets/{f.name}")
+        assert r.status_code == 200, (f.name, r.status_code)
+    assert a.get("/api/owner/sources").status_code in (403, 404)

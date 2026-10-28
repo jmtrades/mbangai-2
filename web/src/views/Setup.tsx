@@ -1,7 +1,7 @@
 /* Buyer workspace: guided setup (business → voice → knowledge → integrations → team). Each step saves on its own; any can be skipped. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Demo, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { InviteForm, KnowledgeAdd } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -34,7 +34,7 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Get started" subtitle={`${doneN} of ${d.steps.length} steps done. Each step saves on its own and you can come back any time.`}
-        actions={d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro}>Finish setup</Button>} />
+        actions={<><Demo title="Sample workspace: example data" />{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro}>Finish setup</Button>}</>} />
       {ro && <p className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Setup steps">{d.steps.map((x, i) => (
         <li key={x.key}><button type="button" onClick={() => setStep(x.key)} aria-current={x.key === cur ? "step" : undefined}
