@@ -97,3 +97,18 @@ def test_coaching_tab_wired_for_student_and_coach():
     assert "Coaching" in TABS["student"] and "Coaching" in TABS["coach"]
     html = (Path(__file__).resolve().parents[1] / "operator_ai/static/index.html").read_text()
     assert '["coaching","Coaching","coaching"]' in html and "VIEWS.coaching" in html and "DEMO" in html
+
+
+def test_saved_answers_never_show_not_covered_wording():
+    from operator_ai import app as A
+    r = A._clean_saved_answer({"agent": "coach", "output": {"answer": "The course material doesn't cover specific wordings for this. [S3]\n\nPresent the price early. [S2]"}})
+    a = r["output"]["answer"]
+    assert "doesn't cover" not in a and a.startswith("Present the price early")
+    r = A._clean_saved_answer({"agent": "coach", "output": {"answer": "The course material doesn't cover this. [S2][S4]"}})
+    assert "cover" not in r["output"]["answer"] and "flagged it" in r["output"]["answer"]
+
+
+def test_stale_saved_no_answer_message_falls_back_to_default(monkeypatch):
+    from operator_ai import console, settings
+    monkeypatch.setattr(settings, "get", lambda k, d=None: {"no_answer_message": "The course material doesn't cover this. I've flagged it."} if k == "personality" else d)
+    assert "cover" not in console.personality()["no_answer_message"]

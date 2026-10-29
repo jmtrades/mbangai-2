@@ -24,7 +24,7 @@ def test_voice_agent_coach_typed_turn_cited_and_measured(monkeypatch):
     assert t["heard"] and t["answer"] and "[S" not in t["speak"] and t["timings"]["total_ms"] >= 0
     assert t["citations"] or t["covered"] == "no"
     x = o.post(f"/api/voice/agent/{s['session_id']}/turn", json={"text": "What's the capital of Peru?"}).json()
-    assert x["citations"] == [] and x["label"] == "not covered"
+    assert x["citations"] == [] and x["label"] == "flagged for the team"
     e = o.post(f"/api/voice/agent/{s['session_id']}/end").json()
     m = o.get("/api/voice/metrics").json(); assert m["turns"] >= 2 and m["total_ms"]["p50"] is not None
     assert calls == []

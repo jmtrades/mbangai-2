@@ -171,6 +171,19 @@ def _run(rid):
     r = db.q("SELECT * FROM runs WHERE id=?", (rid,), one=True)
     if not r: raise HTTPException(404, "run not found")
     for k in ("trace", "output", "input", "llm"): r[k] = json.loads(r[k]) if r.get(k) else None
+    return _clean_saved_answer(r)
+
+def _clean_saved_answer(r):
+    """Answers saved before the 03:11 order could open with "The course material doesn't cover this". Users never see that
+    wording now, so saved coach/chat answers go through the same no-refusal + human-typing pass on read."""
+    import re
+    from . import voice_style, tenancy
+    o = r.get("output")
+    if r.get("agent") in ("coach", "chat", "voice") and isinstance(o, dict) and isinstance(o.get("answer"), str) and o["answer"]:
+        a = voice_style.human(o["answer"])
+        if not re.sub(r"(?:\[S?\d+\]|\s|[.,;:])+", "", a):   # nothing left but citation refs
+            a = voice_style.NEUTRAL_NO_ANSWER if tenancy.is_client() else voice_style.NO_ANSWER
+        o["answer"] = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
     return r
 
 def _classic(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
