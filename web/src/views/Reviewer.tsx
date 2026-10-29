@@ -4,12 +4,13 @@ import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { ExampleCreatives } from "@/components/media";
+import { WorkDeep, type WorkDeepT } from "@/components/DeepReview";
 import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Criterion { key: string; label: string; weight: number; score: number; issue: string; quote?: string; fix: string; refs?: string[] }
 interface Review {
   type: string; type_label: string; score: number; mode: string; criteria: Criterion[]; summary: string; top_fixes: string[]; rewrite?: string;
-  checks: { words: number; guardrail_flags: string[] }; evidence: Evidence[];
+  checks: { words: number; guardrail_flags: string[] }; evidence: Evidence[]; deep?: WorkDeepT | null;
 }
 const SAMPLE = "(DEMO sample) Are you a business owner who wants to unlock more growth? Our agency helps businesses elevate their marketing with cutting-edge strategies. We run Facebook ads, Google ads and email. Click the link to learn more, or DM me, or book a call today!";
 
@@ -36,8 +37,8 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
           <textarea id="rt" value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste ad copy, a VSL script, a funnel page, a DM script or a call transcript"
             className="mt-1 min-h-[180px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <RunButton label="Review" busyLabel="Reviewing…" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
-            {pitch && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad</button>}
+            <RunButton label="Review" busyLabel="Reviewing… (about 30 seconds)" busy={busy} disabled={text.trim().length < 20} onClick={() => start({ text, kind })} />
+            {<button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(SAMPLE); setKind("ad"); }}>Use the sample ad{pitch ? "" : " (DEMO)"}</button>}
             <Demo />
           </div>
           <AiOffNote className="mt-3" what="Reviewing" />
@@ -77,6 +78,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
           {o.rewrite ? <Section title="Suggested opening, rewritten" className="mt-4"><div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6]">{neutral(o.rewrite)}</div></Section> : null}
         </Card>
       ) : null}
+      {o.deep ? <WorkDeep d={o.deep} /> : null}
       <Card>
         <CardHeader title="Criteria" subtitle="Each scored out of 10 against the course rule" />
         <ul className="grid gap-4">

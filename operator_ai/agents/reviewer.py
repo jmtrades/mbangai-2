@@ -83,6 +83,13 @@ def run(text, kind="auto", student=None, _started=None):
         return {k: v for k, v in crit_ev.items()}
     r.tool("search_corpus_per_rule", {"rules": len(rub["criteria"])}, gather, plan_idx=3)
     crit_out, summary, top_fixes, rewrite = [], "", [], ""
+    # the full "what to change" pass (verdict, before/after lines, full rewrite, the move) runs in parallel with the rubric scoring
+    from concurrent.futures import ThreadPoolExecutor
+    from .. import deep_review, mbang
+    from ..full_build import _ctx_runner
+    try: ctx_line = mbang._context(student) if student else ""
+    except Exception: ctx_line = ""
+    _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)
     try:
         sysmsg = tools.persona() + (
             "\nYou are the Work Reviewer. Audit the student's asset ONLY against the rubric criteria, using the course EVIDENCE passages as the rules. "
@@ -132,6 +139,9 @@ def run(text, kind="auto", student=None, _started=None):
     from .. import coaching
     ck = COACH_KIND.get(kind)
     lf = r.tool("line_fixes", {"type": ck}, lambda: coaching.line_fixes(text, ck), summarize=lambda o: {"fixes": len(o)}) if ck else []
-    return r.finish({"type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
+    try: deep = r.tool("full_review", {"type": rub["label"]}, lambda: deep_f.result(timeout=150),
+                       summarize=lambda o: {"fixes": len((o or {}).get("fixes", [])), "rewrite": bool((o or {}).get("rewrite"))})
+    except Exception: deep = None
+    return r.finish({"deep": deep, "type": kind, "type_label": rub["label"], "score": total, "mode": mode, "criteria": crit_out, "summary": summary,
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [e for e in ev_all if e["ref"] in used] or ev_all[:6],
                      "line_fixes": lf, "coaching_kind": ck})
