@@ -55,6 +55,7 @@ def request(method, url, *, tenant="-", params=None, data=None, json=None, heade
     """Make one HTTP call with retries. Non-idempotent POSTs are retried only on connection errors before any response,
     or when the caller marks them idempotent (e.g. Google event insert with a client-chosen id)."""
     if idempotent is None: idempotent = method.upper() in ("GET", "HEAD", "PUT", "DELETE")
+    from ..media_providers import guard_url; guard_url(url)      # Higgsfield-only image/video generation
     host = httpx.URL(url).host
     bucket(f"{tenant}|{host}", rate=rate).take()
     last = None

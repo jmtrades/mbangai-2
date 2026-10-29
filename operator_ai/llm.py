@@ -155,6 +155,7 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
         if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
         return demo_ai.call(lambda: chat(system, user, json_mode, temperature, max_tokens, _probe), True, deadline=_DEMO.on)
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
+    from .media_providers import guard_model; guard_model(config.LLM_MODEL)   # text only; image/video is Higgsfield-only
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
     if not _probe and _cache_dir():
