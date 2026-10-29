@@ -8,7 +8,13 @@ STYLE = ("Write every verdict the way the programme coaches: a direct claim, the
          "('right?'), then the move. Plain words, short lines, no hype. You are MBang AI, an AI assistant built on the method: never speak as MBang "
          "or about his life. Cite the SOURCES as [S#] whenever a point rests on them; never invent a source.")
 RULES = ("Rewritten lines must be natural spoken/written words with no guarantees, no income or result claims, no invented testimonials or "
-         "case studies, no fake scarcity ('limited spots', 'only N left'), and no prices unless the material already states one.")
+         "case studies, no fake scarcity ('limited spots', 'only N left'), and no prices unless the material already states one. Never promise a "
+         "number the client will hit ('we get your show rate to 70%') and never invent social proof ('most of the people we work with...'). Cite only "
+         "[S#] tags, no other bracket labels.")
+# outcome promises and invented social proof the guardrail scanner misses
+PROMISE = re.compile(r"\b(we(?:'ll| will)?|you(?:'ll| will)|this will|it will|that will)\s+(?:get|take|push|grow|double|triple|hit|reach|see)\b[^.?!]{0,60}?\d+\s*(?:%|x\b|percent)", re.I)
+PROOF = re.compile(r"\b(most|many|all|hundreds|thousands|plenty)\s+of\s+(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?)\s+with|clients|students|members)\b", re.I)
+TAG = re.compile(r"\[(?!S\d+\])[A-Z][A-Z \-_]{2,}\]")
 
 def _int(v, hi):
     try: return max(0, min(hi, int(round(float(v)))))
@@ -18,12 +24,14 @@ def _bad(text):
     """Screen the RAW model text (before any scrub): a line that promised a result, claimed income or faked scarcity is dropped, not patched."""
     from .mbang import URGE
     t = str(text or "")
-    return bool([f for f in guardrails.scan(t) if f["group"] in ("claims", "deception")] or URGE.search(t) or re.search(r"\bguarantee", t, re.I))
+    return bool([f for f in guardrails.scan(t) if f["group"] in ("claims", "deception")] or URGE.search(t) or re.search(r"\bguarantee", t, re.I)
+                or PROMISE.search(t) or PROOF.search(t))
 
 def _clean(text, ev, n=600):
     from .mbang import _deurge
-    t = guardrails.strip_invented_results(_deurge(str(text or "")))[:n]
+    t = TAG.sub("", guardrails.strip_invented_results(_deurge(str(text or ""))))[:n]
     t, used, _ = tools.verify_citations(t, ev)
+    t = re.sub(r"[ \t]+([.,;])", r"\1", re.sub(r"[ \t]{2,}", " ", t))
     return t.strip(), used
 
 def _ground(queries, k=8):

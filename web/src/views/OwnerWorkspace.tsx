@@ -28,6 +28,8 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const kb = useAsync(() => api<Corpus[]>("/api/owner/kb"), []);
   const con = useAsync(() => api<Conn[]>("/api/connectors"), []);
   const h = useAsync(() => api<Health>("/api/health"), []);
+  const dl = useAsync(() => api<{ items: { skill: string; practice?: boolean }[] }>("/api/mbang/deliverables"), []);
+  const built = (dl.data?.items ?? []).filter((x) => !x.practice && (x.skill === "webinar" || x.skill === "ads")).length;
   const p = prof.data; const d = (p?.data ?? {}) as Record<string, unknown>;
   const personal = ["business_name", "niche", "offer", "price", "tone"].filter((k) => d[k] != null && d[k] !== "").length;
   const docs = (kb.data ?? []).filter((c) => c.enabled).reduce((a, c) => a + (c.live || 0), 0);
@@ -38,7 +40,7 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
     { done: docs > 0, title: "Load your knowledge", hint: `${n(docs)} documents live across ${(kb.data ?? []).filter((c) => c.enabled).length} sources. Answers cite them.`, action: "Your knowledge", go: () => go("kbimport") },
     { done: conns > 0, title: "Connect your tools (read-only first)", hint: `${conns} of ${(con.data ?? []).length} connected. Meta, CRM and calendar unlock live numbers.`, action: "Connections", go: () => go("channels") },
     { done: h.data?.llm === "available", title: "AI is on", hint: h.data ? `${h.data.ai.label} · ${h.data.model}` : "…", action: "Settings", go: () => go("settings") },
-    { done: false, title: "Build your first full deliverable", hint: "A webinar (script + slides + emails) or an ad package, in about a minute.", action: "Build my webinar", go: () => go("webinar") },
+    { done: built > 0, title: "Build your first full deliverable", hint: built ? `${built} webinar or ad package${built === 1 ? "" : "s"} built. Build another any time.` : "A webinar (script + slides + emails) or an ad package, in about a minute.", action: "Build my webinar", go: () => go("webinar") },
   ];
   const doneN = steps.filter((s) => s.done).length;
   return (
