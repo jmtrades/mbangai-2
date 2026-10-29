@@ -39,7 +39,10 @@ def _defaults():
     return client_defaults() if tenancy.is_client() else dict(PERSONALITY_DEFAULTS)
 
 def personality():
-    p = _defaults(); p.update(settings.get("personality", {}) or {}); return {**p, "limits": LIMITS, "style_note": _style_note()}
+    p = _defaults(); p.update(settings.get("personality", {}) or {})
+    if _vs.no_refusal(p.get("no_answer_message") or "") != (p.get("no_answer_message") or "").strip():   # saved before the 03:11 order
+        p["no_answer_message"] = _defaults()["no_answer_message"]
+    return {**p, "limits": LIMITS, "style_note": _style_note()}
 
 def owner_name(): return personality()["owner_display_name"] or _defaults()["owner_display_name"]
 
