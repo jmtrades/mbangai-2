@@ -126,6 +126,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
+        answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
         answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", clean, flags=re.I), keep_cited=True)
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
@@ -144,7 +145,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1))
                 r.note(f"{len(ex)} example(s) the lessons don't give: shown under the best-practice label, not cited.")
             elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
-                bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely (give the actual examples/options if "
+                bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
                                     f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
                 if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
                     body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
