@@ -64,7 +64,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         </ul>}
       </Card>
       {doc && <Card>
-        <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString()}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
+        <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
           actions={<Badge tone="ok">{m.full_build ? "Full build" : "Draft"}</Badge>} />
         <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
           {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`/api/mbang/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}

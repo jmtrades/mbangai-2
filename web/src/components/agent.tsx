@@ -72,19 +72,44 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 }
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
+type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em"; lines: string[]; level?: number };
 export function Md({ text, className }: { text: string; className?: string }) {
-  const blocks: { list: boolean; lines: string[] }[] = [];
+  const blocks: MdBlock[] = [];
   for (const raw of neutral(text).split("\n")) {
-    const line = raw.trimEnd(); if (!line.trim()) { blocks.push({ list: false, lines: [] }); continue; }
-    const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line); const last = blocks[blocks.length - 1];
+    const line = raw.trimEnd(); const last = blocks[blocks.length - 1];
+    if (!line.trim()) { blocks.push({ kind: "p", lines: [] }); continue; }
+    const h = /^(#{1,4})\s+(.*)$/.exec(line);
+    if (h) { blocks.push({ kind: "h", level: h[1].length, lines: [h[2]] }); continue; }
+    if (/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)) { blocks.push({ kind: "hr", lines: [""] }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(line)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;   // the |---|---| separator row
+      if (last && last.kind === "table") last.lines.push(line); else blocks.push({ kind: "table", lines: [line] }); continue;
+    }
+    const em = /^_([^_].*)_$/.exec(line.trim());
+    if (em) { blocks.push({ kind: "em", lines: [em[1]] }); continue; }
+    const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line);
     const body = li ? line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "") : line;
-    if (last && last.list === li && last.lines.length) last.lines.push(body); else blocks.push({ list: li, lines: [body] });
+    const kind = li ? "list" : "p";
+    if (last && last.kind === kind && last.lines.length) last.lines.push(body); else blocks.push({ kind, lines: [body] });
   }
+  const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   return (
     <div className={cn("grid gap-2.5 text-[13.5px] leading-[1.6]", className)}>
-      {blocks.filter((b) => b.lines.length).map((b, i) => b.list
-        ? <ul key={i} className="grid list-disc gap-1 pl-5 marker:text-muted-foreground">{b.lines.map((l, j) => <li key={j}><Inline text={l} /></li>)}</ul>
-        : <p key={i}>{b.lines.map((l, j) => <React.Fragment key={j}>{j > 0 && <br />}<Inline text={l} /></React.Fragment>)}</p>)}
+      {blocks.filter((b) => b.lines.length).map((b, i) => {
+        if (b.kind === "h") return b.level === 1
+          ? <h3 key={i} className="mt-1 text-[17px] font-semibold tracking-tight"><Inline text={b.lines[0]} /></h3>
+          : <h4 key={i} className={cn("mt-3 font-semibold", b.level === 2 ? "text-[15px]" : "text-[14px]")}><Inline text={b.lines[0]} /></h4>;
+        if (b.kind === "hr") return <hr key={i} className="my-1 border-border" />;
+        if (b.kind === "em") return <p key={i} className="text-[12.5px] text-muted-foreground italic"><Inline text={b.lines[0]} /></p>;
+        if (b.kind === "table") { const [head, ...rows] = b.lines.map(cells); return (
+          <div key={i} className="overflow-x-auto"><table className="w-full text-[12.5px]">
+            <thead><tr className="border-b border-border text-left text-muted-foreground">{head.map((c, j) => <th key={j} className="py-1.5 pr-3 font-medium"><Inline text={c} /></th>)}</tr></thead>
+            <tbody className="divide-y divide-border">{rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} className="py-1.5 pr-3 align-top"><Inline text={c} /></td>)}</tr>)}</tbody>
+          </table></div>); }
+        return b.kind === "list"
+          ? <ul key={i} className="grid list-disc gap-1 pl-5 marker:text-muted-foreground">{b.lines.map((l, j) => <li key={j}><Inline text={l} /></li>)}</ul>
+          : <p key={i}>{b.lines.map((l, j) => <React.Fragment key={j}>{j > 0 && <br />}<Inline text={l} /></React.Fragment>)}</p>;
+      })}
     </div>
   );
 }
