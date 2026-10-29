@@ -74,7 +74,8 @@ def _apply_lines(path):
     out = set()
     try:
         import os
-        p = path if os.path.isabs(path) else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), path)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        p = next((x for x in (path, os.path.join(os.path.dirname(root), path), os.path.join(root, path)) if os.path.isfile(x)), path)
         on = False
         for i, l in enumerate(open(p, encoding="utf-8", errors="ignore"), 1):
             if l.startswith("## "): on = l[3:].lower().startswith("how we apply")
