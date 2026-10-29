@@ -8,13 +8,28 @@ STYLE = ("Write every verdict the way the programme coaches: a direct claim, the
          "('right?'), then the move. Plain words, short lines, no hype. You are MBang AI, an AI assistant built on the method: never speak as MBang "
          "or about his life. Cite the SOURCES as [S#] whenever a point rests on them; never invent a source.")
 RULES = ("Rewritten lines must be natural spoken/written words with no guarantees, no income or result claims, no invented testimonials or "
-         "case studies, no fake scarcity ('limited spots', 'only N left'), and no prices unless the material already states one. Never promise a "
+         "case studies, no fake scarcity ('limited spots', 'only N left'), no swearing even when the tone is blunt, and no prices unless the material already states one. Never promise a "
          "number the client will hit ('we get your show rate to 70%') and never invent social proof ('most of the people we work with...'). Cite only "
          "[S#] tags, no other bracket labels.")
 # outcome promises and invented social proof the guardrail scanner misses
 PROMISE = re.compile(r"\b(we(?:'ll| will)?|you(?:'ll| will)|this will|it will|that will)\s+(?:get|take|push|grow|double|triple|hit|reach|see)\b[^.?!]{0,60}?\d+\s*(?:%|x\b|percent)", re.I)
 PROOF = re.compile(r"\b(?:most|many|all|lots|hundreds|thousands|plenty)\s+(?:of\s+)?(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?|coach(?:ed)?)(?:\s+with)?|our\s+(?:clients|students|members)|clients|students|members)\b", re.I)
 TAG = re.compile(r"\[(?!S\d+\])[A-Z][A-Z \-_]{2,}\]")
+
+OWNER_DISCLOSURE = "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."
+CLIENT_DISCLOSURE = "Written by Operator, an AI assistant. Not a person."
+def _client():
+    try:
+        from . import tenancy
+        return tenancy.is_client()
+    except Exception: return False
+def _style():
+    """Buyer workspaces never name the course owner: the persona line is neutral there."""
+    if not _client(): return STYLE
+    return STYLE.replace("You are MBang AI, an AI assistant built on the method: never speak as MBang or about his life.",
+                         "You are Operator, an AI assistant: never name, quote or speak as any real person, coach or course author.")
+def _disclosure(): return CLIENT_DISCLOSURE if _client() else OWNER_DISCLOSURE
+SWEAR = re.compile(r"\b(?:bullshit|shit\w*|fuck\w*|bastard|crap|damn|arse|asshole|bitch\w*)\b", re.I)
 
 def _int(v, hi):
     try: return max(0, min(hi, int(round(float(v)))))
@@ -31,6 +46,10 @@ def _clean(text, ev, n=600):
     from .mbang import _deurge
     t = TAG.sub("", guardrails.strip_invented_results(_deurge(str(text or ""))))[:n]
     t, used, _ = tools.verify_citations(t, ev)
+    t = re.sub(r"[^.!?\n]*" + SWEAR.pattern + r"[^.!?\n]*[.!?]?", "", t, flags=re.I)   # blunt, never crude: drop the sentence
+    if _client():
+        from .runtime import scrub
+        t = scrub(t)
     t = re.sub(r"[ \t]+([.,;])", r"\1", re.sub(r"[ \t]{2,}", " ", t))
     return t.strip(), used
 
@@ -81,7 +100,7 @@ def call(transcript, res, ctx_line=""):
             f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line, seller=True))
     try:
         out, _ = llm.chat(tools.persona("coach") + "\n\nYou are reviewing a recorded sales call (every party consented) for the rep, against the programme's "
-                          "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + STYLE + " " + RULES +
+                          "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + _style() + " " + RULES +
                           "\n" + CALL_JSON, body, json_mode=True, max_tokens=3800, temperature=0.3)
     except Exception:
         return None
@@ -116,7 +135,7 @@ def call(transcript, res, ctx_line=""):
         "practice": [c(x, 300) for x in (out.get("practice") or [])[:3]],
     }
     review["sources"] = _sources(ev, used)
-    review["disclosure"] = "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."
+    review["disclosure"] = _disclosure()
     return review
 
 # ---------------- work review ----------------
@@ -132,7 +151,7 @@ def work(text, type_label, ev, ctx_line=""):
     ev2 = _ground([f"{type_label} best practice", f"{type_label} hook", f"{type_label} call to action"], k=6)
     try:
         out, _ = llm.chat(tools.persona("coach") + f"\n\nYou are the Work Reviewer. The asset is a {type_label}. Tell the student exactly what to change, "
-                          "line by line, against the programme's rules. " + STYLE + " " + RULES + "\n" + WORK_JSON,
+                          "line by line, against the programme's rules. " + _style() + " " + RULES + "\n" + WORK_JSON,
                           f"SOURCES:\n{tools.fmt_evidence(ev2, 600)}" + _ctx_block(ctx_line) + f"\n\nASSET:\n\"\"\"\n{text[:10000]}\n\"\"\"",
                           json_mode=True, max_tokens=3500, temperature=0.4)
     except Exception:
@@ -150,4 +169,4 @@ def work(text, type_label, ev, ctx_line=""):
     rw = "" if _bad(out.get("rewrite")) else c(out.get("rewrite"), 6000)
     return {"verdict": c(out.get("verdict"), 900), "working": [c(w, 300) for w in (out.get("working") or [])[:3]], "fixes": fixes,
             "rewrite": rw, "next_moves": [c(x, 300) for x in (out.get("next_moves") or [])[:4]],
-            "sources": _sources(ev2, used), "disclosure": "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."}
+            "sources": _sources(ev2, used), "disclosure": _disclosure()}

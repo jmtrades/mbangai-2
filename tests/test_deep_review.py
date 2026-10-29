@@ -59,3 +59,11 @@ def test_outcome_promises_social_proof_and_stray_tags_are_screened():
     assert not d._bad("Most guys say that at first.")
     assert not d._bad("What would make you feel certain before we set the start date?")
     assert d._clean("Biggest leak. [RULES-ONLY CHECKS][S2] and [RULES] ok.", [])[0] == "Biggest leak. and ok."
+
+
+def test_swearing_dropped_and_disclosure_is_brand_aware(monkeypatch):
+    from operator_ai import deep_review as d
+    assert d._clean("Tap the link. No more bullshit. See if you qualify.", [])[0] == "Tap the link. See if you qualify."
+    assert "MBang" in d._disclosure() and "MBang" in d._style()
+    monkeypatch.setattr(d, "_client", lambda: True)
+    assert "MBang" not in d._disclosure() and "MBang" not in d._style()

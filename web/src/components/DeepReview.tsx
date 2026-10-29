@@ -1,11 +1,16 @@
 /* The full AI reviews (call review and work reviewer): verdict, scorecard, rewritten lines, objection handling, next steps, sources. */
 import * as React from "react";
 import { Copy } from "lucide-react";
-import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
 import { ScoreBar } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
 
 type Src = Source & { ref?: string };
+// The AI disclosure is fixed copy, not model text (run outputs are white-label scrubbed, which would mangle the product name).
+function Disclosure() {
+  const ws = React.useContext(WorkspaceContext);
+  return <p className="mt-3 text-[11.5px] text-muted-foreground">{ws ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."}</p>;
+}
 export interface CallDeepT {
   verdict: string; score: number | null; disclosure: string; sources: Src[];
   scorecard: { stage: string; score: number; why: string; best_line: string; missed: string }[];
@@ -34,7 +39,7 @@ export function CallDeep({ d }: { d: CallDeepT }) {
       <Card className="ring-[color-mix(in_oklab,var(--accent)_30%,var(--border))]">
         <CardHeader title="MBang AI review: the verdict" actions={d.score != null ? <Badge tone={tone(d.score, 100)}>{d.score}/100</Badge> : undefined} />
         <Lines t={d.verdict} />
-        <p className="mt-3 text-[11.5px] text-muted-foreground">{d.disclosure}</p>
+        <Disclosure />
       </Card>
       {d.scorecard.length > 0 && <Card>
         <CardHeader title="Scorecard" subtitle="Each stage against the programme's sales SOPs." />
@@ -81,7 +86,7 @@ export function WorkDeep({ d }: { d: WorkDeepT }) {
       <Card className="ring-[color-mix(in_oklab,var(--accent)_30%,var(--border))]">
         <CardHeader title="MBang AI review: the verdict" />
         <Lines t={d.verdict} />
-        <p className="mt-3 text-[11.5px] text-muted-foreground">{d.disclosure}</p>
+        <Disclosure />
       </Card>
       {d.working.length > 0 && <Card><CardHeader title="What already works" /><Bullets items={d.working} /></Card>}
       {d.fixes.length > 0 && <Card>
