@@ -1,0 +1,66 @@
+/* Deliverables library: everything Ask the assistant has made, filterable by cycle stage, each one exportable. */
+import * as React from "react";
+import { ASK_API } from "@/lib/brand";
+import { ArrowLeft, FileText, Megaphone, Send } from "lucide-react";
+import { api, send, type Me } from "@/lib/api";
+import { hashParams, type Deliverable } from "@/lib/ask";
+import { DeliverableDoc } from "@/components/askbar";
+import { Badge, Button, Demo, Empty, ErrorBox, PageHeader, Skeleton, useBrand } from "@/components/ui";
+import { scrub } from "@/lib/scrub";
+import { cn } from "@/lib/utils";
+
+interface Item { id: number; skill: string; title: string; request: string; created: number; stage: string; skill_title: string; ai: boolean; queued: number; practice: boolean; demo: number }
+interface Lib { items: Item[]; stages: { key: string; stage: string; title: string }[] }
+
+export default function Deliverables({ go }: { me: Me; go: (k: string) => void }) {
+  const brand = useBrand();
+  const [hash, setHash] = React.useState(location.hash);
+  React.useEffect(() => { const on = () => setHash(location.hash); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  const id = Number(React.useMemo(() => hashParams().get("id"), [hash]) || 0); // eslint-disable-line react-hooks/exhaustive-deps
+  const [skill, setSkill] = React.useState("");
+  const [lib, setLib] = React.useState<Lib | null>(null);
+  const [err, setErr] = React.useState<unknown>();
+  const load = React.useCallback(() => { setErr(undefined); api<Lib>(`${ASK_API}/deliverables${skill ? `?skill=${skill}` : ""}`).then(setLib, setErr); }, [skill]);
+  React.useEffect(() => { load(); }, [load]);
+  const [doc, setDoc] = React.useState<Deliverable | null>(null);
+  React.useEffect(() => { setDoc(null); if (id) api<Deliverable>(`${ASK_API}/deliverables/${id}`).then(setDoc, setErr); }, [id]);
+  const del = async (d: Deliverable) => { if (!confirm(`Delete “${d.title}”? This can't be undone.`)) return; await send("DELETE", `${ASK_API}/deliverables/${d.id}`).catch(setErr); location.hash = "/deliverables"; load(); };
+
+  if (id) return (
+    <div>
+      <button type="button" onClick={() => { location.hash = "/deliverables"; }} className="mb-8 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden />All deliverables</button>
+      {err !== undefined ? <ErrorBox error={err} /> : !doc ? <div className="grid gap-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} />}
+    </div>
+  );
+  const used = new Set(lib?.items.map((i) => i.skill));
+  return (
+    <div>
+      <PageHeader eyebrow={`Made by ${brand}`} title="Deliverables" subtitle="Every ad, script, funnel, plan and report it has built. Open one to copy it, download the Markdown, or save it as a PDF."
+        actions={<Button variant="primary" onClick={() => go("ask")}>New request</Button>} />
+      {lib && lib.stages.length > 0 && (
+        <div role="tablist" aria-label="Filter by stage" className="mb-6 flex flex-wrap gap-1.5">
+          {[{ key: "", stage: "All" }, ...lib.stages.filter((s) => used.has(s.key) || s.key === skill)].map((s) => (
+            <button key={s.key} role="tab" aria-selected={skill === s.key} onClick={() => setSkill(s.key)}
+              className={cn("rounded-full px-3 py-1.5 text-[12.5px] transition-colors", skill === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] hover:text-foreground")}>{s.stage}</button>))}
+        </div>)}
+      {err !== undefined ? <ErrorBox error={err} /> : !lib ? <div className="grid gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[68px]" />)}</div>
+        : !lib.items.length ? <Empty art title="No deliverables yet" hint={`Ask ${brand} for an ad, a VSL, a funnel or a media-buying plan. Each one lands here.`} />
+        : <ul className="grid border-t border-rule">
+          {lib.items.map((it) => {
+            const I = it.practice ? Megaphone : it.queued ? Send : FileText;
+            return (
+              <li key={it.id} className="border-b border-rule">
+                <a href={`#/deliverables?id=${it.id}`} className="group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 py-4 transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)] sm:px-2">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-signal-soft text-signal"><I size={15} aria-hidden /></span>
+                  <span className="min-w-0"><span className="block truncate text-[14.5px] font-medium tracking-[-0.01em] group-hover:text-signal">{scrub(it.title)}</span>
+                    <span className="block truncate text-[12.5px] text-muted-foreground">{it.stage} · “{scrub(it.request)}”</span></span>
+                  <span className="hidden items-center gap-2 text-[12px] text-muted-foreground sm:flex">
+                    {it.queued > 0 && <Badge tone="warn">{it.queued} to approve</Badge>}{it.practice && <Badge>Practice build</Badge>}{it.demo ? <Demo /> : null}
+                    <span className="w-[86px] text-right tabular-nums">{new Date(it.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>
+                </a>
+              </li>);
+          })}
+        </ul>}
+    </div>
+  );
+}

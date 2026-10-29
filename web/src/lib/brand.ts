@@ -9,3 +9,6 @@ export const OWNER_DOOR = {
   tail: "Get the method, cited.",
   foot: "Answers in his voice, from his lessons, with the lesson named. Drafts, never sends.",
 };
+// Ask-anything orchestrator (operator_ai/api_mbang.py): API root and feature key live here so screens never spell the owner's name.
+export const ASK_API = "/api/mbang";
+export const ASK_FEATURE = "mbang";

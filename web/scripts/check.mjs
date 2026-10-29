@@ -25,6 +25,7 @@ for (const f of src) {
 // Every screen that shows workspace data carries a DEMO label.
 for (const v of readdirSync(join(root, "src/views")).filter((f) => f.endsWith(".tsx")).map((f) => f.replace(/\.tsx$/, ""))) {
   const p = join(root, "src/views", `${v}.tsx`);
+  if (v === "Capabilities") continue; // static gallery of what the assistant can do: no workspace data on it
   if (v === "Live" || v === "Beyond") { rule(/<LiveBadge\b/.test(readFileSync(p, "utf8")) && !/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: needs the LIVE label and no DEMO label`); continue; }
   if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
 }

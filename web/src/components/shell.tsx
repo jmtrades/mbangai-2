@@ -4,13 +4,14 @@ import {
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
   Handshake, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, Network,
   PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch, ScrollText, Search, Settings, SlidersHorizontal,
-  Sun, Sunrise, House, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, type LucideIcon,
+  Sun, Sunrise, House, Sparkles, LayoutGrid, Library, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Demo } from "@/components/ui";
+import { AskBarTop } from "@/components/askbar";
 
 export const ICONS: Record<string, LucideIcon> = {
-  home: House, live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, builder: Network, scorecard: Trophy,
+  ask: Sparkles, capabilities: LayoutGrid, deliverables: Library, home: House, live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, builder: Network, scorecard: Trophy,
   chat: MessagesSquare, coach: GraduationCap, profile: Building2, workers: Workflow, reviewer: FileCheck2, coaching: Target, students: Users,
   accountability: ListChecks, onboarding: UserPlus, checkin: CalendarCheck, leads: Contact, sales: Handshake, critique: ScanSearch, calls: PhoneCall,
   deck: Mic, chain: Presentation, webinar: MonitorPlay, ads: Megaphone, fulfilment: PackageCheck, diagnostic: Activity, console: SlidersHorizontal,
@@ -202,11 +203,11 @@ export function MobileUser({ demo, onLogout }: { demo: boolean; onLogout: () => 
   );
 }
 
-export function TopBar({ group, label, onFind }: { group?: string; label?: string; onFind: () => void }) {
+export function TopBar({ group, label, onFind, ask }: { group?: string; label?: string; onFind: () => void; ask?: boolean }) {
   return (
-    <div className="sticky top-0 z-20 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <div className="sticky top-0 z-20 border-b border-transparent bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-3 px-6 lg:px-14">
-        <p className="min-w-0 truncate text-[12.5px] text-muted-foreground">
+        <p className={cn("min-w-0 truncate text-[12.5px] text-muted-foreground", ask && "hidden xl:block xl:max-w-[260px]")}>
           {group && (
             <>
               <span>{group}</span>
@@ -217,13 +218,14 @@ export function TopBar({ group, label, onFind }: { group?: string; label?: strin
           )}
           <span className="font-medium text-foreground">{label}</span>
         </p>
+        {ask && <AskBarTop />}
         <button
           type="button"
           onClick={onFind}
-          className="inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-colors hover:text-foreground hover:ring-[color-mix(in_oklab,var(--foreground)_24%,transparent)]"
+          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-colors hover:text-foreground hover:ring-[color-mix(in_oklab,var(--foreground)_24%,transparent)]"
         >
           <Search size={13} aria-hidden />
-          <span className="hidden sm:inline">Find a screen</span>
+          <span className="hidden xl:inline">Find a screen</span>
           <kbd className="hidden items-center gap-0.5 rounded-[5px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] px-1.5 font-sans text-[11px] sm:inline-flex">
             <Command size={10} aria-hidden />K
           </kbd>

@@ -1,5 +1,7 @@
+import { ASK_FEATURE } from "@/lib/brand";
 /* Student portal home (22 Oct): this week at a glance. Their own check-ins only (GET /api/checkin ignores ids for students),
    the stage to work on, the three things to do next, and their recent questions. No programme or source names. */
+import { AskHero } from "@/components/askbar";
 import { ArrowRight, CalendarCheck, FileCheck2, GraduationCap, MessagesSquare } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -36,6 +38,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
         <h1 className="font-display text-[36px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[42px]">{first ? `Good to see you, ${first}.` : "Your week"}</h1>
         {mine.data && (mine.data.student.niche || mine.data.student.goal) && <p className="mt-3 max-w-[48ch] text-[15px] text-muted-foreground">{[mine.data.student.niche, mine.data.student.goal && `goal: ${mine.data.student.goal}`].filter(Boolean).join(" · ")}</p>}
       </div>
+      {me.features.includes(ASK_FEATURE) && <div className="mb-12"><AskHero /></div>}
       {mine.error ? <ErrorBox error={mine.error} /> : !mine.data ? <Skeleton className="h-40" /> : <>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Card>
