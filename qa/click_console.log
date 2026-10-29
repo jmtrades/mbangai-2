@@ -1,0 +1,3 @@
+signin {'pitch_demo_visible': False, 'classic_link_visible': False, 'signed_in': True}
+console         load   0.2s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 25 dead 1 bad 19
+rc=0

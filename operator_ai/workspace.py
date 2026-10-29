@@ -293,15 +293,15 @@ def run(user, goal, file_ids=()):
         except Exception as e: rec.update(status="error", summary=str(e)[:300])
         rec["ms"] = int((time.time() - st) * 1000); done.append(rec)
         db.x("UPDATE ws_runs SET steps=? WHERE id=?", (json.dumps(done, default=str), rid))
-    answer = _answer(goal, done, ctx)
     written = _compose(goal, ctx)
+    answer = _answer(goal, done, ctx, composed=bool(written))
     if written: answer = written + "\n\n" + answer
     ms = int((time.time() - t0) * 1000); status = "done" if all(d["status"] == "ok" for d in done) else "done with issues"
     db.x("UPDATE ws_runs SET answer=?, status=?, ms=? WHERE id=?", (answer, status, ms, rid))
     db.audit(user["username"], "workspace_run", f"ws_run:{rid}", f"{len(done)} steps, {status}")
     return get_run(user, rid)
 
-def _answer(goal, done, ctx):
+def _answer(goal, done, ctx, composed=False):
     out = []
     if t := ctx.get("table"):
         out.append(f"Table: {t['summary']}.")
@@ -311,7 +311,7 @@ def _answer(goal, done, ctx):
         out.append(f"Web page '{w['title']}': {w['summary']}" + (f"; prices {', '.join(w['prices'][:3])}" if w["prices"] else "") + ".")
         if w["claims_to_check"]: out.append(f"Claim on that page to treat with care: \"{w['claims_to_check'][0][:160]}\".")
     if k := ctx.get("kb"):
-        out.append(f"Course: {k['summary']}." + (f" Key point: {k['key_points'][0][:260]}" if k["key_points"] else ""))
+        out.append(f"Course: {k['summary']}." + (f" Key point: {k['key_points'][0][:260]}" if k["key_points"] and not composed else ""))
     if s := ctx.get("sheet"): out.append(f"Sheet: {s['summary']}.")
     if m := ctx.get("draft"): out.append(f"Draft: {m['summary']}. Nothing is sent until someone approves it.")
     bad = [d for d in done if d["status"] != "ok"]

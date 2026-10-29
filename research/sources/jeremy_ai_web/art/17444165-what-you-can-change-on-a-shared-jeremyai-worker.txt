@@ -1,0 +1,79 @@
+URL: https://support.utari.ai/en/articles/17444165-what-you-can-change-on-a-shared-jeremyai-worker
+TITLE: What You Can Change on a Shared JeremyAI Worker
+
+Some workers are shared with you by JeremyAI, like the Bottleneck Diagnosis worker.
+Everyone uses the same setup for a shared worker, so most of its settings are locked. You can still open its settings to see how it is set up and to connect your own tools.
+
+## 
+What stays locked
+On a shared worker, you cannot change:
+
+- 
+the worker's name or icon
+
+- 
+the worker's Instructions (these stay private and are not shown)
+
+- 
+the worker's version history
+Because of that, 
+Save Changes
+ and the export button are not available on a shared worker. This is expected. It does not mean anything is broken with your account.
+If you want a worker with your own Instructions, create your own worker instead. See 
+Create a Focused JeremyAI Worker
+.
+
+## 
+Add your own private integrations
+You can connect your own tools to a shared worker. These connections are private to you. They only apply when you use the worker, and they do not change the worker for anyone else.
+
+- 
+Open the shared worker's settings.
+
+- 
+Click the 
+Integrations
+ tab.
+
+- 
+Click 
+Browse Apps
+ to connect an app, or 
+Custom MCP
+ to add your own MCP server.
+
+- 
+Finish connecting, then choose which tools the worker can use.
+If you have not added anything yet, the tab shows 
+No private integrations configured
+.
+
+## 
+If the settings do not load
+If you see 
+Unable to load worker settings
+, the settings window stays open so you do not lose your place.
+
+- 
+Click 
+Retry
+ and wait for the settings to load.
+
+- 
+If it still does not load, refresh the page and open the worker again.
+If the settings still will not load, contact support. Include the worker's name and a screenshot of the message.
+
+## 
+Related guides
+
+- 
+Create a Focused JeremyAI Worker
+
+- 
+Bottleneck Diagnosis Worker
+
+- 
+Connect JeremyAI to GoHighLevel
+
+- 
+How to contact support

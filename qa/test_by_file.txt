@@ -1,0 +1,39 @@
+test_access_and_budget.py            22s  8 passed, 3 warnings in 21.32s
+test_backup_restore.py                1s  2 passed in 0.17s
+test_beyond.py                        6s  14 passed, 3 warnings in 5.42s
+test_brief.py                         6s  3 passed, 3 warnings in 5.42s
+test_calendar_live.py                 0s  8 passed in 0.46s
+test_chain_e2e.py                    11s  5 passed, 3 warnings in 8.78s
+test_coaching.py                      7s  9 passed, 3 warnings in 5.77s
+test_content_policy.py               10s  22 passed, 3 warnings in 9.58s
+test_core.py                         13s  31 passed, 3 warnings in 12.84s
+test_deception.py                     7s  23 passed, 3 warnings in 6.45s
+test_demo_split.py                   10s  10 passed, 3 warnings in 9.84s
+test_deploy_bundle.py                 9s  5 passed in 9.08s
+test_diagnostic_critique.py           8s  12 passed, 3 warnings in 7.70s
+test_drive_sync.py                    6s  3 passed, 3 warnings in 5.38s
+test_identity.py                      1s  2 passed in 0.31s
+test_kb_sources.py                    4s  15 passed in 4.30s
+test_live.py                          6s  3 passed, 3 warnings in 5.64s
+test_live_proof.py                    2s  10 passed, 1 warning in 0.98s
+test_meta_live.py                     1s  12 passed in 0.83s
+test_outreach_loop.py                 6s  8 passed, 3 warnings in 5.63s
+test_parity_v3.py                    28s  9 passed, 3 warnings in 27.45s
+test_parity_v4.py                    10s  6 passed, 3 warnings in 9.08s
+test_provenance.py                    7s  11 passed, 3 warnings in 7.04s
+test_public_lanes.py                  1s  3 passed in 0.02s
+test_readiness.py                     6s  6 passed, 3 warnings in 5.63s
+test_reliability.py                  19s  2 passed in 18.57s
+test_robustness.py                   55s  6 passed, 3 warnings in 54.04s
+test_studio.py                        7s  15 passed, 3 warnings in 6.08s
+test_tenancy.py                       1s  8 passed in 0.73s
+test_translate.py                     7s  5 passed, 1 skipped, 3 warnings in 6.52s
+test_two_accounts.py                  0s  1 passed in 0.01s
+test_ui_headless.py                  55s  3 passed in 54.41s
+test_v1.py                            8s  5 passed, 1 skipped in 7.72s
+test_v2.py                           33s  34 passed, 3 warnings in 32.11s
+test_watchdog_policy.py              37s  2 passed in 37.65s
+test_web_preview.py                  12s  7 passed, 3 warnings in 11.16s
+test_webinar_chain.py                21s  9 passed, 3 warnings in 20.22s
+test_youtube_mac.py                   1s  6 passed in 0.11s
+TOTAL 38 files: 343 passed, 0 failed, 2 skipped

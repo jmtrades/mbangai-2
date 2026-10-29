@@ -1,0 +1,1933 @@
+{
+ "getting-started": {
+  "id": "uIOx59e9NEmJtPx7VFTA",
+  "name": "Getting Started With JeremyAI",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Getting Started With JeremyAI",
+    "subtitle": "",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/500ad73e-6232-4f39-9039-363f3da6f860.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "This is your main JeremyAI screen"
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/91badf05-24c2-4913-9e86-e4bc8f9ab45a.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Start here when you want help with an idea, offer, funnel, ad, or question."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/d8d12334-3943-4301-8681-a7fd15c3d0cf.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "When you are ready, send your message here. "
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/529d7c1c-1694-417f-8645-e611ef4a5f3f.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Attach a file to add more context to JeremyAI."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/8e5896de-0c0a-4e27-8fcd-af6747675a2c.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Use these buttons when you want help with slides, docs, research, images, or other common tasks."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_05.png"
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/d22fddbd-792d-4d9f-8f67-7b2098b74001.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Use this menu to move around JeremyAI."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_06.png"
+   },
+   {
+    "n": 7,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/3f675196-1d2a-4d71-b3af-8c61bf27c006.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Start a fresh chat here."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_07.png"
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/6c5fb632-3fae-4873-8dbc-09854971c9d1.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Start a voice call here."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_08.png"
+   },
+   {
+    "n": 9,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/bc52ad86-3f4b-40f0-a952-6310394389b3.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "See your past chats here."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_09.png"
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/e3db2f23-253e-48c0-8f2c-315cf93d9a42.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Workers are focused helpers for specific jobs."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/4302c9ec-87ce-4585-9d59-9aea69b79f1e.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Triggers help you set up automations."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_11.png"
+   },
+   {
+    "n": 12,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/0c98f235-c2b4-4351-8b39-f98fc6a16648.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Skills help your workers do specific jobs."
+    ],
+    "click": "New Chat \u2318 J",
+    "file": "arcade_getting-started_12.png"
+   },
+   {
+    "n": 13,
+    "type": 3,
+    "title": "You are all set! ",
+    "subtitle": "Start with one real question or task, and JeremyAI will help you from there.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "calling": {
+  "id": "87NWqE6p2inUjH1LwCvf",
+  "name": "Start and End a Voice Call With a Contact",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "**Start and End a Voice Call with Jeremy AI**",
+    "subtitle": "Start a call, end it in one click, and keep the conversation going in chat.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/2256c142-150c-4955-93db-09feec0715f3.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Click New Voice Call to open the call screen."
+    ],
+    "click": "New Voice Call",
+    "file": "arcade_calling_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/4cb0b432-6249-4301-907b-87f251af3786.png",
+    "page": "https://jeremy.utari.ai/instance/voice",
+    "labels": [
+     "Click the call button to dial Jeremy AI in."
+    ],
+    "click": "Jeremy AI  Voice Call",
+    "file": "arcade_calling_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/87NWqE6p2inUjH1LwCvf/image/18cc3434-d19d-4722-954e-3d09bb060366.png",
+    "page": "https://jeremy.utari.ai/instance/voice",
+    "labels": [
+     "Click the red button to hang up."
+    ],
+    "click": "Jeremy AI  0:06  Hey, thanks for calling. What can I help you with?",
+    "file": "arcade_calling_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/87NWqE6p2inUjH1LwCvf/image/12f809b5-8d8f-45c8-a402-125beb1a13ca.png",
+    "page": "https://jeremy.utari.ai/instance/voice",
+    "labels": [
+     "Your call transcript saves here automatically. Click to reopen it anytime."
+    ],
+    "click": "Wholesaler Ad Scripts -1m",
+    "file": "arcade_calling_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/87NWqE6p2inUjH1LwCvf/image/14484f8d-f547-425a-a028-bf7814c3a917.png",
+    "page": "https://jeremy.utari.ai/projects/c8cbb7e1-36bf-4aaa-a800-96738df1439d/thread/95263e6e-efc0-4050-9e9f-84ee9d4f474b",
+    "labels": [
+     "Keep the conversation going by typing here. Jeremy AI remembers the whole call."
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_calling_05.png"
+   },
+   {
+    "n": 6,
+    "type": 3,
+    "title": "You're ready! ",
+    "subtitle": "Open a new voice call and talk to Jeremy AI!",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "skills": {
+  "id": "m5Ul3q9EpoR3N645yMlW",
+  "name": "How To use JeremyAI Skills",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Manage and Use AI Skills in JeremyAI",
+    "subtitle": "Workers can automatically pick the right skill from your question. You can also browse skills, ask for one by name, or add your own skills for workers you own.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/18165e32-a686-43b8-a64f-a2a7d1e25f6b.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Open Skills to browse what JeremyAI has."
+    ],
+    "click": "Skills",
+    "file": "arcade_skills_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/0d309f50-76f2-4226-bff2-ba6c31afcb86.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Inherited skills are ready-to-use skills available in this instance "
+    ],
+    "click": "ad-scaling-framework Instance-wide  REQUIRED when the user asks to create, imple",
+    "file": "arcade_skills_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/bcf34e34-d4ad-4aaa-b2c6-c635e945072d.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Each skill shows what kind of request it supports and an example prompt."
+    ],
+    "click": "ad-scaling-framework Instance-wide  REQUIRED when the user asks to create, imple",
+    "file": "arcade_skills_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/c8de72ac-a5c6-4583-b286-31a406952b77.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "View details to understand when a skill is used and which workers can use it."
+    ],
+    "click": "View details",
+    "file": "arcade_skills_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/ff194b34-6a6b-4cee-9362-0e4da3272890.png",
+    "page": "https://jeremy.utari.ai/skills/152fcb92-bb6a-479e-9c87-a834b5e2fc9f",
+    "labels": [
+     "Skill detail pages show when a skill is used, how to ask for it, and which workers can use it."
+    ],
+    "click": "Back to Skills",
+    "file": "arcade_skills_05.png"
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/380d33f5-3bbd-4c12-b943-88336706df47.png",
+    "page": "https://jeremy.utari.ai/skills/152fcb92-bb6a-479e-9c87-a834b5e2fc9f",
+    "labels": [
+     "Return to the skills list anytime to keep browsing."
+    ],
+    "click": "Back to Skills",
+    "file": "arcade_skills_06.png"
+   },
+   {
+    "n": 7,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/60adaba2-eb4c-442b-a378-45f7d079e624.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "My skills shows skills you create or own."
+    ],
+    "click": "My Skills",
+    "file": "arcade_skills_07.png"
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/61f84711-6c6a-4199-9d0a-06f17d74ebf4.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Create your own skill when you want a reusable playbook for workers you own."
+    ],
+    "click": "Add skill",
+    "file": "arcade_skills_08.png"
+   },
+   {
+    "n": 9,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "A skill is a reusable set of instructions. Use it when you want your worker to do the same kind of task the same way each time."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_09.png"
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Name the skill with short lowercase words and hyphens. Make it easy to recognize later."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Tell JeremyAI when to use this skill. Start with \u201cREQUIRED when the user asks to...\u201d"
+    ],
+    "click": "Close",
+    "file": "arcade_skills_11.png"
+   },
+   {
+    "n": 12,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Write one example question a person might ask. This helps JeremyAI know when the skill should match."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_12.png"
+   },
+   {
+    "n": 13,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "The Body is the skill\u2019s playbook. Write clear steps the worker should follow every time this skill is used."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_13.png"
+   },
+   {
+    "n": 14,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Keep each skill focused. One skill should do one clear job."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_14.png"
+   },
+   {
+    "n": 15,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ba20a4ea-fac4-4b91-97f7-0ebcdd19e877.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Save it when the skill is ready for workers you own."
+    ],
+    "click": "Close",
+    "file": "arcade_skills_15.png"
+   },
+   {
+    "n": 16,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/a28ce924-294b-4e88-9b77-7ab70fa87276.png",
+    "page": "https://jeremy.utari.ai/skills",
+    "labels": [
+     "Start a new chat to quickly interact with Jeremy AI and its skills."
+    ],
+    "click": "Inherited",
+    "file": "arcade_skills_16.png"
+   },
+   {
+    "n": 17,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/08b8de12-5732-4aed-9cf6-ce0a9ecd3233.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "In this example, we choose to help with a VSL"
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_skills_17.png"
+   },
+   {
+    "n": 18,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/8b9440cd-bc8f-49b4-9feb-429f094d03fd.png",
+    "page": "https://jeremy.utari.ai/projects/ba753fa7-dfd5-4949-92e8-c6e61e87b1d5/thread/0d3afcb4-fe58-4ba5-8a7c-d2fa77cb27bf",
+    "labels": [
+     "When a skill matches, JeremyAI may show that it loaded the skill while working on your request."
+    ],
+    "click": "Load Skill",
+    "file": "arcade_skills_18.png"
+   },
+   {
+    "n": 19,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/m5Ul3q9EpoR3N645yMlW/image/ab04403f-e1ce-4b49-b2d7-bbc0408d5692.png",
+    "page": "https://jeremy.utari.ai/projects/ba753fa7-dfd5-4949-92e8-c6e61e87b1d5/thread/0d3afcb4-fe58-4ba5-8a7c-d2fa77cb27bf",
+    "labels": [
+     "The skill helps produce a structured result, like message gaps, a stronger promise, a VSL outline, and next fixes."
+    ],
+    "click": "",
+    "file": "arcade_skills_19.png"
+   },
+   {
+    "n": 20,
+    "type": 3,
+    "title": "You're ready to use JeremyAI Skills!",
+    "subtitle": "",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "create-worker": {
+  "id": "oKO5PqXa2YBHy9Plb8Kb",
+  "name": "Build a Bottleneck Diagnosis Worker in JeremyAI",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Build a Bottleneck Diagnosis Worker in JeremyAI",
+    "subtitle": "",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/d7459e25-bdf7-4a8d-92bc-537a9511d0bb.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Click on the + to create the new worker"
+    ],
+    "click": "My Workforce",
+    "file": "arcade_create-worker_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/f7cababc-099a-4ab7-b40c-e11f2dbbf249.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Choose New Worker to create a focused helper inside JeremyAI."
+    ],
+    "click": "New Worker",
+    "file": "arcade_create-worker_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/a1e6acd2-6ae9-4ed9-8ef3-b60f366f1dd3.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "You can start three ways: build it yourself, build by chat, or start from a template."
+    ],
+    "click": "Configure Manually  Full control over every setting",
+    "file": "arcade_create-worker_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/a1e6acd2-6ae9-4ed9-8ef3-b60f366f1dd3.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "For this walkthrough, we\u2019ll use Manual so you can see how a JeremyAI Worker gets shaped step by step."
+    ],
+    "click": "Configure Manually  Full control over every setting",
+    "file": "arcade_create-worker_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/9c206353-0fe8-4a29-bd48-cfd98aab95dc.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Give the Worker a clear name so you know when to use it again."
+    ],
+    "click": "New Worker",
+    "file": "arcade_create-worker_05.png"
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/ce686543-bae2-45a0-b5ee-cdea0d2349a2.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "For this demo, the Worker is called bottleneck-diagnosis-worker."
+    ],
+    "click": "Save Changes",
+    "file": "arcade_create-worker_06.png"
+   },
+   {
+    "n": 7,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "These tabs shape what your JeremyAI Worker can do. In this walkthrough, we\u2019ll focus on Instructions and Skills."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_07.png"
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Instructions tell the Worker how to think, respond, and follow the right process."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_08.png"
+   },
+   {
+    "n": 9,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Tools let your JeremyAI Worker do more than answer."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_09.png"
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Integrations connect apps the Worker may need to use."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Knowledge gives the Worker source material to reference."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_11.png"
+   },
+   {
+    "n": 12,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Skills give the Worker focused playbooks for specific jobs."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_12.png"
+   },
+   {
+    "n": 13,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Triggers can start actions automatically when certain things happen."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_13.png"
+   },
+   {
+    "n": 14,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/39634fe3-fe56-4add-98b7-ce1fc6e3e815.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "For this bottleneck Worker, Instructions and Skills matter most. That\u2019s where the diagnosis process gets built."
+    ],
+    "click": "Instructions",
+    "file": "arcade_create-worker_14.png"
+   },
+   {
+    "n": 15,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/b057a7d9-d9eb-4085-8c1c-018b806671f4.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "The description tells JeremyAI when this Worker is the right one to use."
+    ],
+    "click": "Description  One-line summary of what this worker specializes in.  System Prompt",
+    "file": "arcade_create-worker_15.png"
+   },
+   {
+    "n": 16,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/81e99ccc-2295-425c-aaa5-0d9af4c453b6.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Click the System Prompt to edit the Worker\u2019s core instructions."
+    ],
+    "click": "LANGUAGE",
+    "file": "arcade_create-worker_16.png"
+   },
+   {
+    "n": 17,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/34741837-fb6c-44da-b787-96813d998e87.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Click Edit to update the Worker\u2019s instructions."
+    ],
+    "click": "Edit",
+    "file": "arcade_create-worker_17.png"
+   },
+   {
+    "n": 18,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/cce58d2e-ee98-4bd7-9616-5351f1ff549e.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "These instructions tell the JeremyAI Worker how to diagnose, what to check, and what to avoid."
+    ],
+    "click": "Save Changes",
+    "file": "arcade_create-worker_18.png"
+   },
+   {
+    "n": 19,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/cce58d2e-ee98-4bd7-9616-5351f1ff549e.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Save the instructions so this Worker follows the same diagnosis process every time."
+    ],
+    "click": "Save Changes",
+    "file": "arcade_create-worker_19.png"
+   },
+   {
+    "n": 20,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/59cb55e2-6d38-40cd-9193-37e95f2134fd.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Skills give this JeremyAI Worker playbooks for any business bottlenecks."
+    ],
+    "click": "Skills",
+    "file": "arcade_create-worker_20.png"
+   },
+   {
+    "n": 21,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7e81b323-ae87-4a27-aecf-fd95f3713119.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Import Skill lets you add JeremyAI-created skills to your own Worker."
+    ],
+    "click": "Import skill",
+    "file": "arcade_create-worker_21.png"
+   },
+   {
+    "n": 22,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/05ac7109-bd5e-4b4c-8cb0-50bf449d109f.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Ad Scaling helps when the problem may be how fast, where, or when to scale ad spend."
+    ],
+    "click": "Add to worker",
+    "file": "arcade_create-worker_22.png"
+   },
+   {
+    "n": 23,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/f05c4310-e402-4463-a273-6e2ae512db4c.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Messaging helps when the offer, promise, or copy is not clear enough to convert."
+    ],
+    "click": "Add to worker",
+    "file": "arcade_create-worker_23.png"
+   },
+   {
+    "n": 24,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/2b21d28f-2526-4400-a413-ce7b5c187dfe.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Ad Fatigue helps when ads used to work, but performance is now dropping."
+    ],
+    "click": "Add to worker",
+    "file": "arcade_create-worker_24.png"
+   },
+   {
+    "n": 25,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/a3f4f6f8-e467-49e3-981a-3c49e05dac0c.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Direct Response Ads helps when the next fix may be stronger hooks, copy, or landing page ideas."
+    ],
+    "click": "Add to worker",
+    "file": "arcade_create-worker_25.png"
+   },
+   {
+    "n": 26,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/653110e9-074b-4c6f-b0d1-dd37886fda4c.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Ghosted Lead Follow-Up helps when leads go quiet after a sales call or stop responding."
+    ],
+    "click": "Add to worker",
+    "file": "arcade_create-worker_26.png"
+   },
+   {
+    "n": 27,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/ff8b0293-7dad-4796-9631-8a6d3c596f1c.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Close the skill library once the Worker has the JeremyAI-created playbooks it needs."
+    ],
+    "click": "Close",
+    "file": "arcade_create-worker_27.png"
+   },
+   {
+    "n": 28,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/435d92cf-94bc-47c1-b072-fdc56f4fcba9.png",
+    "page": "https://jeremy.utari.ai/agents/config/f2c6e8be-263a-4ea0-9fbf-92aed2abd7b5",
+    "labels": [
+     "Start a chat to test the bottleneck Worker on a real business problem."
+    ],
+    "click": "Start Chat",
+    "file": "arcade_create-worker_28.png"
+   },
+   {
+    "n": 29,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/a3a0e45e-87b3-4267-8b1d-7284c884dfaf.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Paste the details you want the Worker to diagnose. Numbers help it find the real bottleneck."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_29.png"
+   },
+   {
+    "n": 30,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/c496a6f7-03db-44ce-9ec3-3fe53fb840c1.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Give JeremyAI the full picture: offer, spend, leads, consults, sales, follow-up, and where you feel stuck."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_30.png"
+   },
+   {
+    "n": 31,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "JeremyAI starts by breaking the whole situation into a simple path."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_31.png"
+   },
+   {
+    "n": 32,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "It turns the numbers into a clear path: leads, bookings, shows, and buyers."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_32.png"
+   },
+   {
+    "n": 33,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "Then it names the real bottleneck: people are showing up, but not enough are buying."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_33.png"
+   },
+   {
+    "n": 34,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "This matters because it stops you from fixing the wrong thing first."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_34.png"
+   },
+   {
+    "n": 35,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "Now JeremyAI explains what the weak point could be inside the sales consult."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_35.png"
+   },
+   {
+    "n": 36,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "It narrows the problem into likely causes: training, lead quality, or offer positioning."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_36.png"
+   },
+   {
+    "n": 37,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "Then it gives the first fix: review real consults before changing ads or the offer."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_37.png"
+   },
+   {
+    "n": 38,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "If more context is needed, JeremyAI asks the next question Jeremy would want answered."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_38.png"
+   },
+   {
+    "n": 39,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/oKO5PqXa2YBHy9Plb8Kb/image/7dfca06e-195d-4f05-9459-efa5f8be81f9.png",
+    "page": "https://jeremy.utari.ai/projects/26b7abe2-f4e4-4874-bb51-db55cf82b36d/thread/d7c79a2c-6470-4e6b-a281-2983499a621d",
+    "labels": [
+     "That is the value of a Worker: JeremyAI turns Jeremy\u2019s thinking into a focused process you can use again."
+    ],
+    "click": "bottleneck-diagnosis-worker",
+    "file": "arcade_create-worker_39.png"
+   },
+   {
+    "n": 40,
+    "type": 3,
+    "title": "Try the Bottleneck Diagnosis Worker Today",
+    "subtitle": "Use it in JeremyAI to find the real leak in your business before you start fixing random things.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "bottleneck-worker": {
+  "id": "IAplHjHrKWdQQHRosECF",
+  "name": "Run a Bottleneck Diagnosis",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Run a Bottleneck Diagnosis in JeremyAI",
+    "subtitle": "Use a focused JeremyAI worker to find the constraint, see the evidence, and decide what to fix first.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/5058e688-318a-4a9e-9eed-9a4f7bc2aad3.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Start from JeremyAI. You can Start in JeremyAI when you need a clear read on what is holding the business back."
+    ],
+    "click": "What do you want to get done?  Jeremy AI Slides Data Docs Canvas Video Research ",
+    "file": "arcade_bottleneck-worker_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a4aeeed8-fb3b-4f6a-9ba7-b26dc3f05788.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Open the worker selector to choose the right JeremyAI workflow."
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_bottleneck-worker_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/df5a72f5-6908-4bc6-8f97-7e88884ab707.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Choose which worker should handle this business diagnosis."
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_bottleneck-worker_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/6582678b-3822-4b4a-9a74-511a9fae4016.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Select Bottleneck Diagnosis for a focused constraint analysis."
+    ],
+    "click": "Bottleneck Diagnosis",
+    "file": "arcade_bottleneck-worker_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/868c9fab-fcf7-44d5-b8f0-8ebebfee7dc4.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Bottleneck Diagnosis is now selected. Next, give JeremyAI the numbers behind the business problem."
+    ],
+    "click": "What do you want to get done?  Bottleneck Diagnosis",
+    "file": "arcade_bottleneck-worker_05.png"
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/0e8b5bd6-8b22-45de-b33a-58fdb35b8af7.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Describe the offer, the funnel numbers, and the decision you need help making."
+    ],
+    "click": "Bottleneck Diagnosis",
+    "file": "arcade_bottleneck-worker_06.png"
+   },
+   {
+    "n": 7,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/ea8a1058-5743-4257-a96b-ed6e654702ea.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "A strong prompt gives JeremyAI the context it needs: offer, spend, leads, booked calls, shows, buyers, revenue, margin, and follow-up notes."
+    ],
+    "click": "Bottleneck Diagnosis",
+    "file": "arcade_bottleneck-worker_07.png"
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/b446b548-f983-4cd3-8f88-b1797b01e6ec.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Send the request. Bottleneck Diagnosis will turn the numbers into one operating call."
+    ],
+    "click": "Bottleneck Diagnosis",
+    "file": "arcade_bottleneck-worker_08.png"
+   },
+   {
+    "n": 9,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/5cec0866-bc3b-48eb-b16b-a10d03b5a7b8.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "JeremyAI starts by reading the funnel and preparing the diagnosis."
+    ],
+    "click": "I need a bottleneck diagnosis for a high-ticket coaching business.  We sell a 12",
+    "file": "arcade_bottleneck-worker_09.png"
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a93fe4cd-636a-4baf-bd97-fb4456ca3e73.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "JeremyAI reads the full business context, then starts with the diagnosis instead of a generic report."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a93fe4cd-636a-4baf-bd97-fb4456ca3e73.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "First, JeremyAI names the constraint: lead volume is not the issue. Show rate is the first bottleneck."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_11.png"
+   },
+   {
+    "n": 12,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a93fe4cd-636a-4baf-bd97-fb4456ca3e73.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "Then it backs up the call with the numbers: booked calls, show rate, and missed revenue."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_12.png"
+   },
+   {
+    "n": 13,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a93fe4cd-636a-4baf-bd97-fb4456ca3e73.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "Next, it explains the cause: slow, thin follow-up is letting urgency decay."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_13.png"
+   },
+   {
+    "n": 14,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/a93fe4cd-636a-4baf-bd97-fb4456ca3e73.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "Then JeremyAI ranks the other constraints so you know what comes next, not just what is wrong."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_14.png"
+   },
+   {
+    "n": 15,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/b0bf72fe-9d98-4c32-b500-c0ddbc7bf944.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "JeremyAI tells you what not to do first: do not scale spend into a leak."
+    ],
+    "click": "I need a bottleneck diagnosis for a high-ticket coaching business.  We sell a 12",
+    "file": "arcade_bottleneck-worker_15.png"
+   },
+   {
+    "n": 16,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/39f47289-38f2-45bb-ba58-b7758a696a13.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "Then it gives one attack point: fix show rate with faster follow-up, reminders, and pre-call urgency."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_16.png"
+   },
+   {
+    "n": 17,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/39f47289-38f2-45bb-ba58-b7758a696a13.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "JeremyAI explains how the diagnosis should change after you fix the first constraint."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_17.png"
+   },
+   {
+    "n": 18,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/39f47289-38f2-45bb-ba58-b7758a696a13.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "Then it asks for the exact data that would make the next diagnosis sharper."
+    ],
+    "click": "Jeremy AI  The bottleneck is not lead volume. You're generating enough booked ca",
+    "file": "arcade_bottleneck-worker_18.png"
+   },
+   {
+    "n": 19,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/IAplHjHrKWdQQHRosECF/image/fda45169-4afe-4a8d-8102-88d925ffac09.png",
+    "page": "https://jeremy.utari.ai/projects/6b5d92cd-c9f0-439f-b908-7d440872ba62/thread/ce7b5ed5-3886-4aa9-bf7c-6a1a6b21dbfc",
+    "labels": [
+     "The full response gives you the diagnosis, the evidence, the first fix, and the next data to check."
+    ],
+    "click": "",
+    "file": "arcade_bottleneck-worker_19.png"
+   },
+   {
+    "n": 20,
+    "type": 3,
+    "title": "Run Your Next Bottleneck Diagnosis",
+    "subtitle": "Bring the numbers. Find the constraint. Fix the first thing first.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "ad-creative-worker": {
+  "id": "OEVuDRTIxHY5sjuQLSc3",
+  "name": "Diagnose and Download Meta Ad Performance Insights Using AI",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Run an Ad Creative Diagnosis in JeremyAI.",
+    "subtitle": "Find the real creative constraint before you write more ads.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/e63664b5-b920-4328-8f97-6b2209ca5a14.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Start from JeremyAI when you need a clear read on why an ad test is not producing quality buyers."
+    ],
+    "click": "What do you want to get done?  Jeremy AI",
+    "file": "arcade_ad-creative-worker_01.png"
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/7522cfd1-e376-4166-9037-40cc56096cd8.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Choose which worker should handle this creative diagnosis."
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_ad-creative-worker_02.png"
+   },
+   {
+    "n": 3,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/d3dfcdfb-c3db-4ae8-84c3-2e4ac58a4a75.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Select your preferred AI assistant to ensure your request gets tailored expertise."
+    ],
+    "click": "Jeremy AI",
+    "file": "arcade_ad-creative-worker_03.png"
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/1c7f7cf6-ead8-4fc5-87dd-0238a91899c5.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Select Ad Creative Diagnosis for a focused read on hooks, lead quality, offer-message fit, and what to test next."
+    ],
+    "click": "Ad Creative Diagnosis",
+    "file": "arcade_ad-creative-worker_04.png"
+   },
+   {
+    "n": 5,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/20b880a4-ee7e-4654-a002-0d454b014da8.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Ad Creative Diagnosis is now selected. Next, give JeremyAI the ad, funnel, metrics, and decision you need to make."
+    ],
+    "click": "What do you want to get done?  Ad Creative Diagnosis",
+    "file": "arcade_ad-creative-worker_05.png"
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/2454feeb-6fd7-4b9e-8017-7f88b3b68a85.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "A strong prompt gives JeremyAI the full creative picture: offer, audience, funnel, ad metrics, sales feedback, and the decision in front of you."
+    ],
+    "click": "Ad Creative Diagnosis",
+    "file": "arcade_ad-creative-worker_06.png"
+   },
+   {
+    "n": 7,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/2454feeb-6fd7-4b9e-8017-7f88b3b68a85.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Send the request. Ad Creative Diagnosis will turn the creative data into one operating call."
+    ],
+    "click": "Ad Creative Diagnosis",
+    "file": "arcade_ad-creative-worker_07.png"
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/642a1e81-9bf2-4665-97fb-6d7eca1faf05.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "This example asks a real operator question: should we scale the cheapest CPL ad, or trust the ad producing actual closes?"
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_08.png"
+   },
+   {
+    "n": 9,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/4c30eb77-a10f-4c02-9e59-606edf61c01f.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "First, JeremyAI reframes the problem: cheap leads are not the same as qualified buyers."
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_09.png"
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/4c30eb77-a10f-4c02-9e59-606edf61c01f.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "Then it identifies the real winner using show rate and close rate, not just CPL."
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/4c30eb77-a10f-4c02-9e59-606edf61c01f.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "Next, JeremyAI explains why the cheap ad is attracting low-intent calls."
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_11.png"
+   },
+   {
+    "n": 12,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/4c30eb77-a10f-4c02-9e59-606edf61c01f.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "JeremyAI separates weak signal from useful signal, so you do not waste budget iterating a dead ad."
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_12.png"
+   },
+   {
+    "n": 13,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/4c30eb77-a10f-4c02-9e59-606edf61c01f.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "Then it gives the next move: preserve the winner and test controlled variants around the same hook family."
+    ],
+    "click": "Jeremy, I\u2019m stuck on a Meta ad test for my agency and I need the creative call. ",
+    "file": "arcade_ad-creative-worker_13.png"
+   },
+   {
+    "n": 14,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/OEVuDRTIxHY5sjuQLSc3/image/d132f625-a372-407e-b980-51f21795ad23.png",
+    "page": "https://jeremy.utari.ai/projects/f691e1bc-0d3b-4905-b1c0-efc096914a70/thread/ad5dd46f-a919-4190-9d2a-85748ee2b55a",
+    "labels": [
+     "Finally, JeremyAI gives the guardrail: do not scale cheap volume unless show rate and close rate improve."
+    ],
+    "click": "The issue is not the lead cost. Ad C is a curiosity bait hook that's pulling che",
+    "file": "arcade_ad-creative-worker_14.png"
+   },
+   {
+    "n": 15,
+    "type": 3,
+    "title": "Run Your Next Ad Creative Diagnosis",
+    "subtitle": "Bring the ad, the numbers, and the decision you need to make.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-first-bottleneck": {
+  "id": "3t03g992cQPwthkhcVvN",
+  "name": "Untitled (Thu Oct 08 2026)",
+  "steps": [
+   {
+    "n": 0,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-creative-variations": {
+  "id": "mpCZOEDqpsaW2AmFM1Lr",
+  "name": "Use Case: Turn an Existing Ad Into Controlled Creative Variations",
+  "steps": [
+   {
+    "n": 0,
+    "type": 3,
+    "title": "Turn an Existing Ad Into Controlled Creative Variations",
+    "subtitle": "See how JeremyAI reviews an ad and builds three controlled variations with a test plan.",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 1,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 2,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/94bc43b1-f5a5-4aaa-a160-3e146352fd64.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Open the Work menu to find Workers."
+    ],
+    "click": "Work",
+    "file": "arcade_uc-creative-variations_02.png"
+   },
+   {
+    "n": 3,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 4,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/e6b512d7-05f4-42ea-8688-ae2b8b1b08d2.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Open Workers to see JeremyAI's specialist workers."
+    ],
+    "click": "Workers",
+    "file": "arcade_uc-creative-variations_04.png"
+   },
+   {
+    "n": 5,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 6,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/2054e98c-0a9c-474c-8717-19da78aab8bb.png",
+    "page": "https://jeremy.utari.ai/agents",
+    "labels": [
+     "Select the Ad Creative Diagnosis worker."
+    ],
+    "click": "Ad Creative Diagnosis",
+    "file": "arcade_uc-creative-variations_06.png"
+   },
+   {
+    "n": 7,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 8,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/d229daed-28fe-4e4d-86c1-2a218db616cb.png",
+    "page": "https://jeremy.utari.ai/agents",
+    "labels": [
+     "Start a chat with Ad Creative Diagnosis."
+    ],
+    "click": "Chat",
+    "file": "arcade_uc-creative-variations_08.png"
+   },
+   {
+    "n": 9,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 10,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/c36e8bd0-6937-4e3d-85f9-91db65b0ac9c.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "Paste a prompt describing your ad, offer, and results."
+    ],
+    "click": "New project Ad Creative Diagnosis",
+    "file": "arcade_uc-creative-variations_10.png"
+   },
+   {
+    "n": 11,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/4a0c4310-5e2c-4de3-8908-6e37cd4f06a8.png",
+    "page": "https://jeremy.utari.ai/dashboard",
+    "labels": [
+     "This prompt uses sample data. Send it to get the review."
+    ],
+    "click": "Ad Creative Diagnosis",
+    "file": "arcade_uc-creative-variations_11.png"
+   },
+   {
+    "n": 12,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 13,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/4c5654fc-1c76-4581-8f5d-b5c96c3940fd.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "No, the data does not support calling this a control yet. You've got 20 purchase",
+    "file": "arcade_uc-creative-variations_13.png"
+   },
+   {
+    "n": 14,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 15,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/6335968e-a0d3-45ea-ae58-df2051971495.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "What to keep, hold these constant in every test: the $97 price, the training del",
+    "file": "arcade_uc-creative-variations_15.png"
+   },
+   {
+    "n": 16,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 17,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/2ad46bb5-2cce-461c-bea9-64f85c3befb1.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "Variation A, hook changed. \"Most advertisers kill good ads by editing the wrong ",
+    "file": "arcade_uc-creative-variations_17.png"
+   },
+   {
+    "n": 18,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 19,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/f78bbb18-797b-4bcd-86e4-21cdab593f6d.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "Variation B, body changed. \"Before writing ten more hooks, work out where your a",
+    "file": "arcade_uc-creative-variations_19.png"
+   },
+   {
+    "n": 20,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/f8994d1d-9ea8-4b0f-afc0-68c892d35e58.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "Variation C, CTA changed. \"Before writing ten more hooks, work out where your ad",
+    "file": "arcade_uc-creative-variations_20.png"
+   },
+   {
+    "n": 21,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 22,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/a62fdefd-b330-4986-a885-6a808883f53c.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "The test plan. One campaign, four ad sets: the control plus these three. One ad ",
+    "file": "arcade_uc-creative-variations_22.png"
+   },
+   {
+    "n": 23,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   },
+   {
+    "n": 24,
+    "type": 1,
+    "title": null,
+    "subtitle": null,
+    "img": "https://cdn.arcade.software/extension-uploads/mpCZOEDqpsaW2AmFM1Lr/image/3c1a4d5f-98d7-4703-abcf-7f2f01c3862f.png",
+    "page": "https://jeremy.utari.ai/projects/20c6baf1-e7d2-49af-b8f6-1a06b46f3311/thread/e2efa2bf-9cb1-44cb-b7bf-6a7012e82a4c",
+    "labels": [],
+    "click": "",
+    "file": "arcade_uc-creative-variations_24.png"
+   },
+   {
+    "n": 25,
+    "type": 3,
+    "title": "Turn an existing ad into controlled creative variations with JeremyAI.",
+    "subtitle": "",
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-vsl-constraint": {
+  "id": "eTqfWdfpQopP8nqb1GAu",
+  "name": "Use Case: Find the Real Constraint Before Rewriting a VSL",
+  "steps": [
+   {
+    "n": 0,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-pricing-profile": {
+  "id": "i0f8MvzIisRtoxzKFce0",
+  "name": "Use Case: Ask a Pricing Question and Get an Answer Built on Your Own Numbers",
+  "steps": [
+   {
+    "n": 0,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-sales-call": {
+  "id": "gTy8L3NqsPhF86e85IPi",
+  "name": "Use Case: Analyze a Sales Call and Get Coaching Feedback with JeremyAI",
+  "steps": [
+   {
+    "n": 0,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ },
+ "uc-lead-rescue": {
+  "id": "hWC4xjQ8zZhvMTzhZofm",
+  "name": "Use Case: Lead Rescue Desk: Turn Quiet Leads Into Ready-to-Send Follow-Ups",
+  "steps": [
+   {
+    "n": 0,
+    "type": 2,
+    "title": null,
+    "subtitle": null,
+    "img": null,
+    "page": null,
+    "labels": [],
+    "click": ""
+   }
+  ]
+ }
+}

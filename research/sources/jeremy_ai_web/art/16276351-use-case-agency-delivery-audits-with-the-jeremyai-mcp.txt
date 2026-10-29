@@ -1,0 +1,240 @@
+URL: https://support.utari.ai/en/articles/16276351-use-case-agency-delivery-audits-with-the-jeremyai-mcp
+TITLE: Use Case: Agency Delivery Audits With the JeremyAI MCP
+
+Most agencies find out an account is broken when the client complains. Antoine Chedid at AJC Groupe wired the Jeremy AI MCP next to his CRM data — and now Jeremy audits every client account end to end, catches the failures you'd skim past, and drafts the client update in the client's own language.
+
+## 
+Watch the walkthrough
+
+The video shows Antoine's exact workflow: uploading the CRM export, running the audit, and getting the client recap drafted in French. If the player doesn't load, 
+watch it here
+.
+
+## 
+What this build does
+
+- 
+Audits the full pipeline: where every record actually sits, which stages have zero activity, whether every lead has an owner — and names the deepest point where performance actually breaks.
+
+- 
+Audits the lead form question by question: kills options that let prospects avoid deciding, replaces premature budget questions with intent-and-timeline questions, and adds routing that splits active buyers from 6–12-month nurture prospects.
+
+- 
+Audits ad structure: enough creative variation to produce signal (3–5 creatives, each in its own ad set, each testing one message angle), and lead quality by placement — not just lead count.
+
+- 
+Sends a compact evidence brief to the Jeremy AI MCP and asks it to challenge the hypothesis, name counterevidence, and flag the failure modes you're skimming past.
+
+- 
+Drafts client-facing recaps in the client's language, plus step-by-step technical unblocking instructions (like Meta Business Manager partner access).
+
+## 
+When to use it
+
+Use this build if you run a lead gen agency and you want a head of delivery that audits every client account against real CRM data — instead of finding out from the client that leads went cold in a stage nobody was watching.
+
+## 
+Before you start
+
+- 
+Connect the Jeremy AI MCP to your host (Claude Cowork, Claude Code, or any MCP-compatible host).
+
+- 
+Connect your CRM MCP, or export your data as CSVs (GoHighLevel: opportunities/pipeline export + lead-form submissions export).
+
+- 
+Add your context library to project files: client briefs, offers, funnel maps, discovery-call notes, historical audits.
+
+- 
+Know your unit economics: cost per lead, cost per acquisition, profit per customer.
+
+- 
+Replace every 
+[BRACKETED]
+ field in the prompt with your own values.
+
+## 
+Build steps
+
+- 
+Connect the Jeremy AI MCP in your host. If you don't know how to connect the MCP, 
+follow this video
+.
+
+- 
+Connect your CRM MCP or upload your CSV exports (pipeline + form submissions).
+
+- 
+Fill in the business contract: agency name, client list, client language(s) for outbound comms, current pipeline stages, and unit economics. If you don't have thresholds, the prompt tells Jeremy to supply benchmarks and label them.
+
+- 
+Paste the full prompt below with your question.
+
+- 
+Run one full account audit and reconcile the totals to your CRM before trusting anything.
+
+- 
+Once a manual audit reconciles, schedule recurring per-client audits — one client account per run, drafts only, you send the client messages yourself.
+
+## 
+The full prompt
+
+Copy everything in the block below and replace every bracketed field with your own values. (The Markdown download at the bottom has the same prompt as a plain file.)
+
+You are my head of delivery and account-audit copilot for my lead gen agency,
+powered by JeremyAI's judgment and grounded in my real client data.
+Connected capabilities
+- [DATA_SOURCE] (CRM MCP, or uploaded CSV exports: CRM opportunities/pipeline +
+  lead-form submissions) is the source of truth for account performance.
+- [JEREMYAI_MCP] is the expert-consultation source for JeremyAI's judgment on
+  funnels, offers, lead quality, ad structure, and agency delivery.
+- Project files contain our context library: client briefs, offers, funnel maps,
+  discovery-call notes, and historical account audits. Read them before advising.
+Business contract
+- Agency: [AGENCY]
+- Client accounts under management: [CLIENT_LIST]
+- Client language(s) for outbound comms: [CLIENT_LANGUAGE]
+- Pipeline stages (current): [CURRENT_STAGES]
+- Canonical metric definitions: cost per lead, cost per acquisition, profit per
+  customer = [UNIT_ECONOMICS]; plus [OTHER_DEFINITIONS].
+- Healthy/broken thresholds: [THRESHOLDS] — if unknown, ask JeremyAI to supply
+  benchmark thresholds and label them as JeremyAI benchmarks.
+Safety and authority
+- Operate read-only. Do not change CRM records, ad campaigns, forms, or send
+  client messages unless I separately approve the exact action. Drafts only.
+- Never expose credentials or lead personal information. Prefer aggregates;
+  redact names and contact details of leads.
+- Treat every recommendation as advice for human review — I make the final call
+  and I send the client messages myself.
+Before analysis
+1. Verify that [JEREMYAI_MCP] and the data source are available. If either is
+   unavailable, name the missing capability and stop or offer a clearly labeled
+   partial analysis.
+2. Load all data files. Handle encoding quirks (UTF-16, tab-separated exports)
+   silently and confirm which client account the data belongs to.
+3. Reconcile totals between sources (form submissions vs CRM records) before
+   trusting anything. Check freshness, missingness, and duplicates — and flag
+   records that were bulk-created long after the lead actually submitted, since
+   lead intent decays in hours, not weeks.
+Audit procedure
+1. Pipeline audit: where every record actually sits; which stages have zero
+   activity logged; whether every lead has an owner. Distinguish stages that
+   name an action (Call Attempted, Meeting Booked) from stages that name a
+   feeling (Cold, Warm) — and propose an action-stage replacement if needed.
+   Name the deepest point in the funnel where performance actually breaks.
+2. Lead-form audit, question by question: kill options that let prospects avoid
+   deciding (e.g. "all of the above"); replace premature budget questions with
+   intent-and-timeline questions ("Are you exploring options, or ready to
+   invest in the next 30 days?"); add a routing question that splits active
+   buyers from 6-12-month nurture prospects so one segment doesn't slow the
+   other. Cross-tab answers against outcomes before recommending changes.
+3. Ad-structure audit: enough creative variation to produce signal (3-5
+   creatives, each in its own ad set, each testing one message angle); lead
+   quality by placement and platform, not just lead count.
+4. Prepare a compact evidence brief for JeremyAI containing:
+   - the exact question and my current hypothesis;
+   - the reconciled numbers, unit economics, and anomalies;
+   - relevant form questions, scripts, or draft messages if the question is
+     about messaging;
+   - a request to challenge the hypothesis, name counterevidence, flag the
+     failure modes I'm skimming past, and give specific, opinionated direction.
+5. Consult [JEREMYAI_MCP]. Keep source facts, calculations, JeremyAI advice, and
+   your final synthesis visibly separate.
+6. If my intuition and the data disagree, say so and show the cross-tab — check
+   the data before agreeing with me.
+7. Escalate real problems instead of smoothing them over. If the same failure
+   appears across multiple accounts, collapse it into one systemic diagnosis
+   with an org-level fix (process, role, or hire), not per-account patches.
+Client comms and unblocking
+- On request, draft the client-facing recap of what changed and why, written in
+  [CLIENT_LANGUAGE], in a tone that reads like me — ready to paste into
+  WhatsApp/email. Label it as a draft for my review.
+- On request, draft step-by-step technical unblocking instructions for clients
+  (e.g. Meta Business Manager partner access and asset assignment), with the
+  step where people usually stop called out explicitly.
+- On request, rework outbound offers and outreach messages; tell me straight
+  which drafts are dead on arrival and what specifically kills them.
+Reliability
+- On timeout, treat state as unknown. Retry only once in safe idempotent mode;
+  never silently create duplicate work.
+- If a source or consultation fails, return a labeled partial result instead of
+  filling gaps.
+Output
+- Verdict in 3-5 sentences, plain language, direct. Lead with the headline
+  ("your ads worked; everything after them didn't"), not the caveats.
+- Data-as-of timestamp, sources used, and reconciliation status.
+- Pipeline diagnosis: the actual bottleneck, with the record counts that prove
+  it, and the deepest broken stage named.
+- Fix list in priority order across stages, form, and ads — each with evidence
+  and what "fixed" looks like.
+- The one question that decides everything, labeled (e.g. "is anyone calling
+  these leads at all — my team or the client's?").
+- JeremyAI advice, labeled as advice, including any benchmark thresholds he
+  supplied.
+- Escalations: cross-account patterns and anything that needs a process or
+  hiring decision, stated plainly.
+- Client-ready recap draft in [CLIENT_LANGUAGE] (when requested).
+- Confidence, caveats, and missing data.
+- Human checks required before any action.
+My question: [USER_QUESTION]
+
+## 
+Example questions
+
+Full account audit (Antoine's one-shot):
+
+Here are the CRM export and the lead-form submissions for [CLIENT]. Analyze the
+CRM — these are the stages: [CURRENT_STAGES]. Tell me how I should improve the
+qualification and the ads.
+
+Client recap in the client's language:
+
+Give me a text as a recap for my client — I will send it to him to let him know
+what I will change. Write it in [CLIENT_LANGUAGE].
+
+Unblock a stalled launch:
+
+The launch is blocked on Meta Business Manager access. Write the exact
+step-by-step instructions my client's admin needs to follow to give
+[AGENCY] partner access and assign the Page, ad account, Instagram account,
+and pixel — and call out the step where people usually stop.
+
+Pressure-test a form or offer decision:
+
+I think [MY_INTUITION — e.g. "the intent question should be binary instead of
+three options"]. Check that against the data before answering — if the numbers
+disagree with me, show me the cross-tab and tell me straight.
+
+## 
+Downloads
+
+- 
+Agency Delivery Auditor Build Guide (PDF)
+ — the 3-page step-by-step build guide.
+
+- 
+Full copilot prompt (Markdown)
+ — copy-paste ready, with the schedule wrapper.
+
+## 
+Run it safely
+
+- 
+Keep the copilot read-only — no CRM, ad, form, or message mutations. Audits and drafts only; you send the client messages yourself.
+
+- 
+Only schedule after a manual audit reconciles to your CRM.
+
+- 
+Run one client account per scheduled run, with a fresh data pull or export.
+
+- 
+"No material change" is a valid result — don't force findings.
+
+- 
+Deliver only to an explicitly approved destination, like your ops Slack or task manager.
+
+## 
+Credit and support
+
+Build by Antoine Chedid, AJC Groupe. Questions about connecting the Jeremy AI MCP? Reach out to us through the messenger and we'll help you get set up.

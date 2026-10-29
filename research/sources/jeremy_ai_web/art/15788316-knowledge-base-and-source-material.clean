@@ -1,0 +1,293 @@
+URL: https://support.utari.ai/en/articles/15788316-knowledge-base-and-source-material
+TITLE: Knowledge Base and Source Material
+This guide shows how to give your Utari instance the material it should learn from. It covers one-off uploads, bulk imports, connected sources, content priority, and when a knowledge file should become a reusable skill.
+Source material is what gives the AI something accurate to answer from. PDFs, Loom transcripts, YouTube content, approved instructions, prompts, training material, operating documents, and Google Docs all need to be organized before the AI can answer well.
+By the end, you should know which source flow to use, how to keep the Knowledge Base clean, how to connect Google Drive or YouTube for ongoing sync, and how to test whether the AI is using the material correctly.
+How to use this guide
+Use this guide to understand the difference between adding knowledge, organizing knowledge, and connecting ongoing sources.
+Do not add files only because they exist. Decide what belongs in the instance, where it should live, and whether it should be treated as ordinary knowledge, a style source, or a reusable skill.
+Choose the right source flow
+Use the source flow that matches the job you are trying to complete:
+Add Knowledge:
+use this for one file, one pasted text note, one Google Doc, or one YouTube video.
+Bulk Import:
+use this for many files or many URLs that need to be added at once.
+Sources:
+use this for an ongoing connected Google Drive folder or YouTube channel. This is also where auto-sync comes from, because the instance can keep pulling from the connected source instead of only using a one-time upload.
+Before you begin
+Decide what material the AI should use before you upload or connect anything. Good source material is clear, current, and approved for the instance to reference.
+Good starting material usually includes:
+FAQs
+Finalized SOPs
+Training documents
+Transcripts
+Approved Google Docs
+Product or service information
+Sales material
+Policies
+YouTube content the AI should be allowed to learn from
+A clean starting folder structure might include:
+Company Info
+Offers / Services
+FAQs
+Training Material
+Voice / Style Examples
+Policies / Operations
+Keep upload structure simple:
+Folder -> File
+.
+Do not rely on nested folders like
+Folder -> Subfolder -> File
+. Nested folder structures will not be read or parsed correctly, so files should live directly inside the selected knowledge folder.
+Avoid uploading draft, outdated, or private material unless you are certain it should be used in answers.
+Setup map
+For this guide, the important areas are
+Knowledge Base
+,
+Bulk Import
+, and the
+Sources
+tab inside
+Instance Config
+.
+Open
+Knowledge Base
+from the
+General
+group in the profile/workspace menu. Open
+Bulk Import
+from the
+Instance
+group. Open
+Sources
+from
+Instance Config
+.
+Use
+Knowledge Base
+for stored materials,
+Bulk Import
+for larger uploads, and
+Sources
+for connected Google Drive or YouTube material that should stay connected through sync.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515813990/a684d428bf25dc0cea74698a4170/01-setup-map-owner-menu.jpg?expires=1792586700&signature=f99170f03bfb4538599e1676535e8d59e8b56a07901b810c3701c0cc4a5d0abe&req=diUmE8F%2FnohWWfMW1HO4zZttABUJ6nv%2B2HWQHj9zVNHwb3iVkndhOx3aKMlO%0A6EXogo5NyOkBgL3YR9Y%3D%0A alt=01 Setup Map Owner Menu]
+Knowledge Base
+Open the profile/workspace menu at the bottom-left of the dashboard, then choose
+Knowledge Base
+from the
+General
+group.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515813994/6a2c04ae6d02770292cb94484125/02-knowledge-base.jpg?expires=1792586700&signature=92c9203f8fbbef9a7531d3cc26c53b91b3237da62f59d8f7d73e82f0aa56f3c2&req=diUmE8F%2FnohWXfMW1HO4zQZtLnyKZK0JzJqxSeeOo%2FRVH3ub3HJGcGphJEdg%0ASsohUXm2z5D%2FtAld7U8%3D%0A alt=02 Knowledge Base]
+The Knowledge Base is where your instance's searchable materials are organized. The page shows folders, an
+Add Knowledge
+button, and a three-dot action menu next to each folder.
+Folders help keep source material grouped by topic, use case, department, content type, or operating area. Expand a folder when you need to review what is already inside it.
+Knowledge Base content is stored inside Utari. Sources are connected external places, like a Google Drive folder or YouTube channel, that Utari can sync from.
+Use
+Add Knowledge
+when you want to add one specific item. Use
+Sources
+when you want the instance connected to an ongoing folder or channel.
+Folder actions and content priority
+Click the three-dot menu next to a folder when you need to manage the folder itself.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814000/62da54700d18ac3411c29047fcba/03-folder-actions-menu.jpg?expires=1792586700&signature=49f72eed6651c193d0f2114d2cd5d20291e788887124ae2a5b2b95eae471972e&req=diUmE8F%2FmYFfWfMW1HO4zYRS7EpfuCam8%2FoF5HOSWUAnFypxfmyJ%2FvoOgW50%0A6xzUul8cC6qTdUKNVvE%3D%0A alt=03 Folder Actions Menu]
+The folder action menu currently includes:
+Rename:
+update the folder name.
+Set Content Priority:
+tell Utari how the files in that folder should be treated.
+Delete:
+remove the folder when it should no longer be used.
+Use
+Set Content Priority
+when the material in the folder has a specific job in how the AI should respond.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814009/c0a09efd86aba6e22c2adeafc9d3/04-content-priority-modal.jpg?expires=1792586700&signature=f8a0049954d1f4d627dc901189d52390956b85340ffe00b464b80fcc170add5d&req=diUmE8F%2FmYFfUPMW1HO4zU%2FaKXnym%2BrBEVXdCjE0Vf7nPvgVkoV2CPTmV7WP%0ALPp4cnOlHAgNXj%2FWT%2BU%3D%0A alt=04 Content Priority Modal]
+The current content priority options are:
+Knowledge:
+use this for general reference material such as FAQs, product information, training docs, SOPs, and policies. This is the default for ordinary knowledge base content.
+Voice / Style Source:
+use this when the folder contains writing samples, tone examples, or style references the AI should mirror.
+Opinions & Beliefs:
+use this when the folder contains strong takes, values, positioning, or judgment calls the AI should understand.
+Do not set every folder to the highest-priority style setting. Use the priority that matches what the material is actually supposed to do.
+SOP 2's
+Personality / Style Guide File
+is the primary place to control how the AI sounds and behaves. SOP 3's
+Voice / Style Source
+priority is for supporting reference materials, such as writing samples or tone examples, that should live in the knowledge layer.
+Review files inside a folder
+Click a folder row to expand it and review the files inside.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814015/f3d2eddc71163e2f26eea0846440/05-folder-expanded-files.jpg?expires=1792586700&signature=07e0a656a3f50e4a6fd4379d858658d7d7f2ca01692fbbeb38c07e6c255a2925&req=diUmE8F%2FmYFeXPMW1HO4zWkjHnl%2BIQ5ztERLAx7QyMbwFJPbuLDygxIkUCMo%0AahPYLe1auyXvJL%2Bx2J8%3D%0A alt=05 Folder Expanded Files]
+Inside a folder, each file row shows the file name, file size, summary-edit hint, and a three-dot action menu.
+Use this view when you need to confirm what material the instance already has before adding more.
+Click the three-dot menu next to a specific file when you need to manage that file.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814019/50969e09652df798f861fb739e65/06-file-actions-menu.jpg?expires=1792586700&signature=a44e50f4992c81f752fb5117c69489acac0e2650a416e9d2f7c6a8daf6071bf3&req=diUmE8F%2FmYFeUPMW1HO4za6DG9xbgMwGEV1Lu7vvFj%2FTgTqD0kncFL9Y7DUi%0AZ8GP2mdeEWlL8oBc824%3D%0A alt=06 File Actions Menu]
+The file action menu currently includes:
+Edit Summary:
+update the summary Utari uses to understand what the file is about.
+Convert to skill:
+turn a specific knowledge file into a reusable Skill when the content should become repeatable worker instructions or operating behavior.
+Delete:
+remove the file from the knowledge base.
+Skills are created from individual files, not entire folders.
+Use
+Convert to skill
+only when that file is procedural enough to become a reusable workflow, instruction set, or operating behavior. Do not convert every knowledge file into a skill.
+Reference material belongs in the Knowledge Base. Repeatable instructions, frameworks, or workflows may belong as a Skill.
+Add Knowledge
+Click
+Add Knowledge
+when you want to add one new item to the Knowledge Base.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814031/1f374a0880479224ba9e723b9aa9/07-add-knowledge-modal.jpg?expires=1792586700&signature=356a467cf1a4ac7b0ca75dfc150867754976e85ce39adf80e0849fbe13750d68&req=diUmE8F%2FmYFcWPMW1HO4zdm3U8DCJBFlrGXzeKVgHXjO9zyW5X7kltA7PBSi%0Agx0BGagMndmYqEHxaZM%3D%0A alt=07 Add Knowledge Modal]
+The current Add to Knowledge Base modal lets you choose the destination folder and then add material through:
+Upload:
+for a file you already have.
+Text:
+for a direct note or written source you want to paste in.
+Google Docs:
+when the source material lives in a Google Doc.
+YouTube:
+when the source is a video the instance should learn from.
+If you add a Google Doc by URL, make sure the Google Doc sharing permission is set to
+Anyone with the link can view
+before adding it. If the document is private or restricted to specific people, Utari may not be able to read it.
+Choose the target folder before adding the material so the Knowledge Base stays organized.
+Add Knowledge is a one-time addition. Use
+Sources
+when you want an ongoing connected folder or channel.
+Bulk Import
+Open the profile/workspace menu at the bottom-left, then choose
+Bulk Import
+from the
+Instance
+group.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814037/e9ec6b27a0b707de96f67cc5aac2/08-bulk-import-top.jpg?expires=1792586700&signature=74bc95971aeb04fd31d593a86aea611f87b013ad3b2f315064f78b5fa79995cb&req=diUmE8F%2FmYFcXvMW1HO4zbTOoG49DAPTZOeLCRudVczdrKrh3A9b9Rx0CB6l%0AoFLW%2Fe0CUexzn3R5oB8%3D%0A alt=08 Bulk Import Top]
+Use Bulk Import when you have multiple files, folders, or URLs to bring into the Knowledge Base at once.
+The current Bulk Import screen includes:
+Storage usage
+Target Folder
+File Upload
+Select Folder
+Select Files
+URL Import
+URLs, one per line
+Import URLs
+Choose the target folder before importing so the material stays organized. A target folder must be selected before the flow will continue.
+Use
+Select Folder
+only when the files are directly inside the folder you choose. If the material is inside subfolders, flatten the folder first so the upload structure is
+Folder -> File
+.
+Use
+Select Files
+when you want to choose specific files. Use
+URL Import
+when you have a list of web pages or links to bring in. Put one URL per line.
+Bulk Import can process
+up to 50 URLs at a time
+. If you have more than 50 URLs, import the first batch, clear the URL list, add the next batch, and import again.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814041/474f6cef9d54084299e5a5fbba76/09-bulk-import-url-docs.jpg?expires=1792586700&signature=8022a6bc64fc9e32296236fc23fb55c287227fe135cdc3fcc32126094b82366a&req=diUmE8F%2FmYFbWPMW1HO4zeoMSFvpc4y3PxzoUZRMJD8Jt4SaU2klqOXAHil7%0AxF11dR%2BQ8bem3bEmyOI%3D%0A alt=09 Bulk Import Url Docs]
+If you are importing Google Doc URLs, the documents need to be shared as
+Anyone with the link can view
+before import.
+If you are importing many YouTube transcripts or long-form source pages, use Bulk Import when you already have the transcript or document URLs ready.
+Sources
+Open
+Instance Config
+, then choose the
+Sources
+tab.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814045/f08e49691f879136ba227fbe478f/10-sources-overview.jpg?expires=1792586700&signature=ddb3841079a80457e8f1195a7835dcfbfb3de3c69f238799e420fa0844ec5ba0&req=diUmE8F%2FmYFbXPMW1HO4zZggCUg1hBIawlfkaUHeuxd%2FgJMbnxN0lZfA71NH%0Ae0w2CH0Uec86PgZ1LtM%3D%0A alt=10 Sources Overview]
+Use Sources for ongoing connected Google Drive folders or YouTube channels.
+Sources are different from one-time uploads because they are meant to stay connected through sync. This is the right place when the owner wants approved source material to keep updating from a connected folder or channel.
+The current Sources screen includes:
+Add Drive Folder
+Connect YouTube
+The connected sources list
+Use Sources when the source should keep syncing. Use Add Knowledge or Bulk Import when the material is a one-time upload.
+Google Drive source
+Click
+Add Drive Folder
+when you want to connect an ongoing Google Drive folder.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814049/986ef1be4a3edee2c6eb18619440/11-drive-add-folder-modal.jpg?expires=1792586700&signature=7a632bb29eb05522e418ee8497407c8b5b1f06d8bd9c7007132fcf1ea32033e2&req=diUmE8F%2FmYFbUPMW1HO4zVxZbdHVWnoT8rSsN9VTqKVecv1QQVKCoLrRfDE7%0AmZN4ZVXNYMsC30jNN88%3D%0A alt=11 Drive Add Folder Modal]
+If the correct Google account is already connected, click
+Pick a folder
+. If the wrong account is connected, choose
+Use a different Google account
+.
+When the Google Drive picker opens, search or browse for the folder, select the correct folder, then click
+Select
+.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814059/5d51fd2b0a7e1da47d2c07d9173a/12-drive-picker.jpg?expires=1792586700&signature=d9ff1ba3f775a0ed83d3f8e1ab54a58ba5419ae7f660be0ee5c5f7eb8d76ddac&req=diUmE8F%2FmYFaUPMW1HO4zTQZZ8cMbgQlcpa7EGf3Vxd2J1ubIfE4p%2F%2FB7w0S%0AQ6PJ95tlXXtKmtRsUDE%3D%0A alt=12 Drive Picker]
+Connect the folder that contains the approved source material. Do not connect a broad Drive folder if it includes drafts, private files, outdated material, or unrelated documents.
+YouTube channel source
+Click
+Connect YouTube
+when you want to connect an ongoing YouTube channel.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814066/53e9a35ece98d3edaaa080fee499/13-youtube-connect-modal.jpg?expires=1792586700&signature=d8fddb8e11ecd2ebce98ce55b7177a47e2f978c1a08b6d35476d20845f562869&req=diUmE8F%2FmYFZX%2FMW1HO4zWAA6Vg4JCkgK7IJmkcZUl%2FQ2ab3u2t56DOasJxv%0AcTjAKdXl%2B0qPfWitfBI%3D%0A alt=13 Youtube Connect Modal]
+Enter the public channel URL or handle, choose the destination Knowledge Base folder, choose the initial backfill amount, then click
+Connect Channel
+.
+Use a smaller backfill when you only need recent videos. Use the larger backfill only up to the current
+100-video source limit
+.
+For anything beyond 100 videos, transcribe the extra videos and bring the transcripts in through Bulk Import or approved knowledge documents.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814074/c7a62b0a008d927a23c887d41fda/14-youtube-backfill-options.jpg?expires=1792586700&signature=df81ab14a7e10a572bb08301e50d119d9d200c11dd540123867d86ad868871d8&req=diUmE8F%2FmYFYXfMW1HO4zVya7z8GxWH7MC7YfkdDJ82K7C1pxte%2B3WLDsFhX%0Ah3p7EmmM43NdMvXsDk0%3D%0A alt=14 Youtube Backfill Options]
+If there are multiple knowledge folders, choose the folder where the videos should live.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814079/26d8d2a3a16e05a6d0334e1fb104/15-youtube-folder-options.jpg?expires=1792586700&signature=4f123f724e51b4437bce45d66368ab7828311d17d06c756e7354d15854a04494&req=diUmE8F%2FmYFYUPMW1HO4zStPMr1CS4VMADTmPyEWIifMTlMrl0lPZc33FrgT%0AR5Af3PD01A6hSE0bFcg%3D%0A alt=15 Youtube Folder Options]
+If the URL is blank or not a channel URL/handle, the modal shows a validation message. Fix the URL before connecting.
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814090/635553c146b1b02aa5db7a8cd5bd/16-youtube-url-validation.jpg?expires=1792586700&signature=b4d577950c171e8d13cb361c2f5f41d30442f37c8a55ccdbda94e6ad660609f5&req=diUmE8F%2FmYFWWfMW1HO4zZLBHP1Y4uIQXyYaBoyQLr8h3ULQJdn0emLyZLJy%0AEvx%2Fqisk3a5%2Fco0%2B5Sg%3D%0A alt=16 Youtube Url Validation]
+Review after upload or sync
+After adding material, review the folder before moving on.
+Expand the folder and confirm the files appear.
+Check that files are directly inside the selected folder, not buried inside nested folders.
+Review summaries when uploaded materials need clearer context.
+Open a normal chat and ask the AI a few real member-style questions to confirm the material is being used correctly.
+Decide how knowledge stays current
+The Knowledge Base is not a one-time upload. Assign ownership for the recurring work so the instance keeps improving after launch.
+Decide who owns:
+Adding new approved materials.
+Removing or replacing outdated materials.
+Reviewing folder organization.
+Setting content priority on folders.
+Editing summaries when uploaded materials need clearer context.
+Deciding when a knowledge file should become a Skill.
+Checking whether member questions reveal gaps in the Knowledge Base.
+Escalating source connection issues back to Utari.
+During setup, the owner or assigned team member should organize source material in Drive, confirm which connected sources are approved, and keep refining the instance based on what members ask.
+What to avoid
+Do not upload a messy folder just because it is available. The AI is only as useful as the material it can reference.
+Do not mix final materials with drafts unless drafts are intentionally part of the answer source.
+Do not upload old pricing, outdated offers, conflicting drafts, private internal notes, or anything the AI should not answer from.
+Do not paste restricted Google Doc URLs. If a Google Doc is added by URL, it should be shared as
+Anyone with the link can view
+.
+Do not use Bulk Import as a substitute for organization. Pick the folder first, then upload.
+Do not rely on nested folder structures. Keep the structure as
+Folder -> File
+.
+When using YouTube or Google Drive sources, make sure the source is the correct account, channel, folder, or document before connecting it.
+When converting knowledge into a Skill, make sure the source is actually a repeatable operating instruction. Keep ordinary reference material as knowledge.
+Quick check
+You are ready to move on when you can answer:
+Did you choose the right source flow: Add Knowledge, Bulk Import, or Sources?
+Where do you add one file, note, Google Doc, or YouTube video?
+If adding a Google Doc by URL, is it shared as
+Anyone with the link can view
+?
+Where do you import multiple files or URLs at once?
+If using Bulk Import, did you choose a target folder first?
+What is the 50-URL Bulk Import limit, and how do you batch more than 50 links?
+Are uploaded files placed directly inside the selected folder instead of nested inside subfolders?
+Where do you connect YouTube or a Drive folder as a source?
+What should you do when a YouTube source has more than 100 videos?
+Where do you test whether the uploaded knowledge is being used correctly?
+Where do you set content priority for a folder?
+When should a knowledge file be converted into a Skill?
+Are Skills only being created from individual files that should become repeatable instructions?
+Who on your team decides what material is approved for the AI to use?
+How will your team keep the Knowledge Base current after launch?
+Next guide
+Continue to
+Voice, Channels, and Integrations
+when you are ready to configure voice, voice calls, connected apps, and member-facing channels.

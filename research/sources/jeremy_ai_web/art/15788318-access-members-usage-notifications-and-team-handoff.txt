@@ -1,0 +1,546 @@
+URL: https://support.utari.ai/en/articles/15788318-access-members-usage-notifications-and-team-handoff
+TITLE: Access, Members, Usage, Notifications, and Team Handoff
+
+This guide covers the operating layer of your Utari instance: who can join, what members are allowed to do, how invites and removals work, how to review usage patterns, and how to configure owner notifications.
+
+By the end, you should know how to control member access, review the member list, use analytics to spot knowledge gaps, and decide who owns the main post-launch checks.
+
+## 
+How to use this guide
+
+Use this guide from top to bottom when preparing an instance for members.
+
+Access controls who can get in. Members shows who is already inside or invited. Analytics shows what members are doing and asking. Notifications tell the owner or approved setup team when something needs attention.
+
+## 
+What this guide covers
+
+- 
+Access mode and member permissions.
+
+- 
+Manual invites, CSV imports, resend actions, and removals.
+
+- 
+Payment webhooks for paid membership access.
+
+- 
+Analytics and recent-query review.
+
+- 
+Notification configuration, trigger rules, delivery health, and delivery review.
+
+- 
+Team handoff and post-launch operating rhythm.
+
+## 
+Before you begin
+
+Decide who is allowed to manage access before changing settings.
+
+For most paid, private, or staged communities, 
+Invite Only
+ is the best starting access mode. Use a more open mode only when the instance is intentionally free or open to the public.
+
+Before launch, make sure the owner and approved setup team know who can:
+
+- 
+Change access settings.
+
+- 
+Invite members.
+
+- 
+Import a CSV member list.
+
+- 
+Remove members.
+
+- 
+Connect Whop or Stripe webhooks.
+
+- 
+Configure notifications.
+
+- 
+Review analytics and recent queries.
+
+Do not share real webhook secrets, signing secrets, or private member details unless the person receiving them is approved to manage that setup.
+
+## 
+Setup map
+
+Open the profile or workspace menu at the bottom-left of the dashboard.
+
+For this guide, the important areas are 
+Instance Config
+, 
+Members
+, 
+Analytics
+, and 
+Notifications
+.
+
+- 
+Use 
+Instance Config
+ for access settings.
+
+- 
+Use 
+Members
+ for invites, CSV imports, resends, removals, and payment webhooks.
+
+- 
+Use 
+Analytics
+ for usage review and recent-query review.
+
+- 
+Use 
+Notifications
+ for owner alerts and delivery review.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814202/e17db667436ae00cd7b7b13cf170/sop5-setup-map.jpg?expires=1792586700&signature=0d527714b10b60e8f899223501717f435c77df5c342cd705b641367f46b67854&req=diUmE8F%2FmYNfW%2FMW1HO4zWkyPQKcA7dQveyzbcdCdKRgcwbyaKsrQVHyUAlp%0A94CcBbXpiwXxNp6pQLM%3D%0A alt=Sop5 Setup Map]
+
+## 
+Access settings
+
+Open 
+Instance Config
+, then choose the 
+Access
+ tab.
+
+Use Access to decide who can join the instance and what members can do after they join.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814216/afd429238066d8c970b6926cf42e/sop5-access-settings.jpg?expires=1792586700&signature=2d63269dc9619134fd0fcac3b412578dbda2b6c495fb9ed83e044f9c487dbd3d&req=diUmE8F%2FmYNeX%2FMW1HO4zaCNmdk8m4x5eQhkPJxv4M6poQqWk1hbA3d6uXYe%0AzCasVxeNvOsrPXqKmyI%3D%0A alt=Sop5 Access Settings]
+
+The Access screen includes three access modes:
+
+- 
+Public:
+ anyone can join.
+
+- 
+Authenticated:
+ anyone with an email can join.
+
+- 
+Invite Only:
+ only pre-invited emails can join.
+
+For paid communities, private communities, staged launches, or any launch where you need to control who gets in, choose 
+Invite Only
+.
+
+Use 
+Public
+ only when the instance is intentionally free and open.
+
+The Access screen also includes member permissions:
+
+- 
+Allow creating workers
+
+- 
+Allow creating triggers
+
+- 
+Hide knowledge base sources
+
+These settings do not turn a member into an owner or administrator. They only control what members can create or see inside the member-facing instance experience.
+
+Leave worker or trigger creation off unless you want members to create their own workers or automations inside the instance.
+
+## 
+Members: payment webhooks and invites
+
+Open the profile or workspace menu, then choose 
+Members
+.
+
+Use Members to manage payment webhooks, one-off invites, CSV imports, member search, invite resends, and member removals.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814223/e43329cbe809334dc6e2d4d6b7b1/sop5-members-webhooks-invite.jpg?expires=1792586700&signature=28064e162df5ee3b161214335c83eaeb9b7b2bb8a8b1f5f645840fc1de406dda&req=diUmE8F%2FmYNdWvMW1HO4zZSjHBwkLPjVZYmxoiMTeIYtPTIzF%2FnLgVcEpifS%0AS66N3KW7zn3CsCmTDbA%3D%0A alt=Sop5 Members Webhooks Invite]
+
+Payment webhooks help keep paid member access in sync with a payment or membership provider.
+
+Use 
+Whop
+ or 
+Stripe
+ when access should follow payment or membership events. This makes it easier to add and remove paying community members when their membership status changes.
+
+Payment webhooks are different from app credentials:
+
+- 
+Payment webhooks
+ manage member access.
+
+- 
+App Credentials
+ give workers or workflows permission to use connected business apps.
+
+When reviewing Whop or Stripe setup, check:
+
+- 
+Whether the provider is enabled.
+
+- 
+The webhook URL.
+
+- 
+The signing secret field.
+
+- 
+The 
+Save secret
+ action.
+
+Use 
+Invite Members
+ when you only need to invite a small number of people manually.
+
+Use 
+Import CSV
+ when you already have a large community or member list. This is the best route for bulk invites.
+
+Download and use the CSV template provided on the Members page. Fill out that template, then import it back into Utari.
+
+At minimum, the CSV needs an email column. Include name only if the provided template includes it and you want member names included.
+
+## 
+Members: search, resend, and remove
+
+Use the lower Members area to search for people and manage existing member rows.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814231/bbcd1f12b8e5c376c695c1a9fb8b/sop5-member-management.jpg?expires=1792586700&signature=2862bc3184a6cd0976224cee1a7172feb3f9585d532be83a20ca69b33fa6850d&req=diUmE8F%2FmYNcWPMW1HO4zRdi5OYNYKxThjMlvRHSlsKruq0fftsynhBEw%2BsA%0ABjeiM%2BwQ0XtYshB7oGo%3D%0A alt=Sop5 Member Management]
+
+Use search when you need to find a member by name or email.
+
+Each member row shows the member record and the actions available for that member.
+
+Use 
+Resend
+ when a person was invited but did not receive or complete the invite.
+
+Use 
+Remove
+ only when the person should no longer have access to the instance.
+
+Removing a member removes their Utari access. Utari does not automatically send a separate removal notice unless your team has connected that notification through a payment provider, webhook, or separate automation.
+
+## 
+Analytics
+
+Open the profile or workspace menu, then choose 
+Analytics
+.
+
+Use Analytics to understand how the instance is being used and what members are asking.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814243/19eeeb31ff00c6778fcb7c79905a/sop5-analytics-overview.jpg?expires=1792586700&signature=6a8d873bf1b5f5ed38f40eea9393fd5755f8d473d2df54243b62ac2c17c65fb6&req=diUmE8F%2FmYNbWvMW1HO4zdUBd%2B123mxmUuZtIdOVjD87l%2B6cCe1Dj99Y%2FkmM%0AS6DVyvMCXlrA5p4cbPg%3D%0A alt=Sop5 Analytics Overview]
+
+Use the usage areas as operational signals. They help the owner understand member activity, spot spikes, and decide when to review the knowledge base or ask Utari for support.
+
+If usage looks unusually high, confusing, or hard to interpret, email 
+[email protected]
+.
+
+Use 
+Recent Queries
+ to find:
+
+- 
+Knowledge gaps.
+
+- 
+Repeated member questions.
+
+- 
+Confusing onboarding topics.
+
+- 
+Worker instructions that may need adjustment.
+
+- 
+High-intent members who may need follow-up.
+
+When a recent query shows a gap, inspect the related thread and decide what needs to be fixed:
+
+- 
+If the AI lacks information, update the knowledge base or connected sources.
+
+- 
+If the AI sounds wrong, update the personality and behavior setup.
+
+- 
+If members are confused about how to use the instance, update onboarding material or examples.
+
+- 
+If the query is about access, invites, or payment membership, review Access, Members, and payment webhooks.
+
+- 
+If the issue looks product-related or unclear, email 
+[email protected]
+.
+
+During launch, review Analytics frequently. After the launch window, set a recurring owner review rhythm for Analytics and Recent Queries.
+
+## 
+Notifications: configuration
+
+Open the profile or workspace menu, then choose 
+Notifications
+.
+
+Start at the top of the Notifications page and work downward.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814250/1f63bb0f7579387ecef8878933dc/sop5-notifications-configuration.jpg?expires=1792586700&signature=b3d68ee2d4e7eb99906a1a724af77da0c2ece327dd373d811003344261b5ced4&req=diUmE8F%2FmYNaWfMW1HO4zTxQibA4Lt3uUM6Tb5RegQJv5rHpcsHjqosqDAc6%0ANQhNP5Tbja0inTP0HoE%3D%0A alt=Sop5 Notifications Configuration]
+
+Configure notifications in this order:
+
+- 
+Turn on the master notifications switch when the owner is ready to receive alerts.
+
+- 
+Add email recipients deliberately.
+
+- 
+Add a webhook URL and secret only if notifications should go into another system.
+
+- 
+Review trigger rules.
+
+- 
+Turn on only the alerts the team will actually monitor.
+
+- 
+Save once the configuration is intentional.
+
+Treat notification webhook secrets like passwords. Only approved setup owners should view, enter, or rotate them.
+
+## 
+Notifications: trigger rules
+
+Use trigger rules to decide what should create an alert.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814255/32c52dced263eb90c730aa9d6071/sop5-notifications-trigger-rules.jpg?expires=1792586700&signature=5bfa9a2ba2cfb3b905499d3a110b2276562235a02f2bbda9c72ee3349615cba7&req=diUmE8F%2FmYNaXPMW1HO4zWV%2FEch9SvOKf7h6lq6FR7pKbIfMauKiytbOPDUt%0Ahl9enJ2YAAKDDgXme%2F8%3D%0A alt=Sop5 Notifications Trigger Rules]
+
+Common trigger types include:
+
+- 
+First login
+
+- 
+Low engagement
+
+For each trigger, review:
+
+- 
+The event being monitored.
+
+- 
+Whether the alert goes to email, webhook, or both.
+
+- 
+Whether delivery is realtime or digest-based.
+
+- 
+The cadence if a digest is used.
+
+Do not turn on every trigger just because it exists. Turn on the alerts someone is responsible for reviewing.
+
+## 
+Notifications: member health and test delivery
+
+The lower notification sections can help the owner review member health alerts and test webhook delivery.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814260/fb9efcc51e770acb77016234be11/sop5-notifications-health.jpg?expires=1792586700&signature=8bdaa046ea50c52494ad0b2b8e5ef0719a505686515a3f4247ef66c38e832c56&req=diUmE8F%2FmYNZWfMW1HO4zcTvXuX%2BobvRE2r4R5cy0uVvpwnXJKNalo1Qfadr%0A553wf1Rb37uQUfzst4s%3D%0A alt=Sop5 Notifications Health]
+
+Review member-health rules such as:
+
+- 
+Has not returned.
+
+- 
+Heavy use.
+
+- 
+Inactive.
+
+For each rule, check the review window, threshold, channel, delivery method, digest cadence, and re-alert settings.
+
+Use 
+Send test webhook
+ only after the webhook URL and secret are configured.
+
+Use 
+Last delivery health
+ to check whether notification delivery appears healthy.
+
+## 
+Notifications: delivery review
+
+Use the Delivery area to audit recent notification activity.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515814264/7261042f0cb2ccab4f09fb312645/sop5-notifications-delivery-review.jpg?expires=1792586700&signature=ed6546e86d9018afd4648620772a10b1de1de4e20015f840f01c68a88b4d39b1&req=diUmE8F%2FmYNZXfMW1HO4zXV%2BR0X2eGjAbFHP%2Bobgo3iyBSLJbW2RswuTN69P%0AubCzrQlWXAV87dgLLdk%3D%0A alt=Sop5 Notifications Delivery Review]
+
+Use 
+Refresh
+ to pull the latest delivery state.
+
+Review:
+
+- 
+Fires in the last 24 hours.
+
+- 
+Recent fires.
+
+- 
+Recent deliveries.
+
+- 
+Recent failures.
+
+Do not use 
+Replay DLQ
+ unless Utari or the approved technical owner asks you to retry failed notifications.
+
+If delivery fails:
+
+- 
+Refresh and confirm the failure.
+
+- 
+Confirm notifications are enabled.
+
+- 
+Confirm the trigger is turned on.
+
+- 
+Confirm email recipients or webhook URL and secret are correct.
+
+- 
+If it is still unclear, email 
+[email protected]
+ with the instance name, trigger, and failure details.
+
+## 
+Decide the launch operating rhythm
+
+Before launch, decide who owns each recurring responsibility.
+
+Assign clear owners for:
+
+- 
+Access mode and member permissions.
+
+- 
+One-off invites.
+
+- 
+CSV imports.
+
+- 
+Invite resends.
+
+- 
+Member removals.
+
+- 
+Payment webhook setup and maintenance.
+
+- 
+Analytics review.
+
+- 
+Recent-query review.
+
+- 
+Knowledge base updates based on analytics.
+
+- 
+Notification recipients.
+
+- 
+Webhook setup and delivery health.
+
+- 
+Escalations to Utari.
+
+Recommended rhythm:
+
+- 
+During the first launch window, check Members, Analytics, and Notifications daily.
+
+- 
+After the launch window, review Analytics and Recent Queries weekly.
+
+- 
+Review access settings and member lists whenever the offer, cohort, or community structure changes.
+
+- 
+Review notification delivery any time the owner expected an alert and did not receive it.
+
+The team does not need to memorize every screen. They need to know which area they own, how often to review it, and when to escalate to Utari.
+
+## 
+What to avoid
+
+Do not leave access more open than intended.
+
+Do not allow members to create workers or triggers unless that matches how you want the instance managed.
+
+Do not share webhook secrets, signing secrets, or private member details with unapproved people.
+
+Do not connect Whop, Stripe, notification recipients, or webhooks unless someone owns the setup after launch.
+
+Do not ignore Recent Queries. They are one of the fastest ways to find missing knowledge, confusing onboarding, or member support patterns.
+
+## 
+Quick check
+
+You are ready to move on when you can answer:
+
+- 
+Which access mode should this instance use?
+
+- 
+Which member permissions should be on or off?
+
+- 
+Who can invite, import, resend, or remove members?
+
+- 
+Which payment webhooks need to be connected?
+
+- 
+Who checks Analytics and Recent Queries?
+
+- 
+What happens when Recent Queries show a knowledge gap?
+
+- 
+Who receives owner notifications?
+
+- 
+Which notification triggers are enabled for launch?
+
+- 
+Who monitors delivery failures?
+
+- 
+What gets escalated to Utari?
+
+## 
+Final launch check
+
+After this guide, the owner and approved setup team should know how to manage access, members, analytics, notifications, and the post-launch operating rhythm.
+
+If anything looks unclear, incomplete, or unusual during launch, email 
+[email protected]
+ with the instance name and the screen where the issue appears.

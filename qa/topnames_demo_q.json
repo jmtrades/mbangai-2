@@ -1,0 +1,206 @@
+[
+ {
+  "q": "What prospecting methods should my agency use to find new clients?",
+  "secs": 74.9,
+  "answer": "Use your history, clients and contacts. [S1]\nEvery happy client should introduce peers. [S1]\nGo to events and talk to people. [S1][S3]\nGive value first: connect people for free, send useful articles. [S1]\nAsk contacts for intros. [S1]\nLook through a target's followers and connections. [S1]\nAsk closers/setters on other offers who's running what. [S1]\nFind middle ground with people you've already spoken to. [S3]\n\nExtra drill: Build a list of qualified prospects in your niche using the four defining methods for outreach. [S11]",
+  "citations": [
+   {
+    "ref": "S1",
+    "chunk_id": "kajabi:bd-impbk3d8kd#2",
+    "doc_id": "kajabi:bd-impbk3d8kd",
+    "kind": "article",
+    "title": "How to Land BIG Clients",
+    "file": "operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+    "path": "/workspace/operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+    "lines": "4-5",
+    "quality": "ok",
+    "score": 0.7472934722900391,
+    "quote": "\u2026People focus on what they lack. Use your history (past operations you really worked in), your clients and your contacts. **Four standing questions** (asked of yourself and of AI): *What did I not check? Who did I not talk to? What questions did I not ask (myself or others)? What are my blind spots?*, plus \"what could go faster?\". **People are the resource:** important people sit among others at their level, so **every happy client should have a reason to introduce their peers**; go to events and talk to people; **give value first** (connect people for free, send a useful article); treat clients as long-term partners and deals as projects. **Warm paths in:** look through a target's followers and connections, ask contacts for intros, and ask **closers/setters who work on other offers** who's running what (they know the businesses and can connect you). **Find the middle ground:** structure",
+    "method": "Method taught in the course",
+    "provenance": "source_unconfirmed"
+   },
+   {
+    "ref": "S3",
+    "chunk_id": "kajabi:bd-impbk3d8kd#6",
+    "doc_id": "kajabi:bd-impbk3d8kd",
+    "kind": "article",
+    "title": "How to Land BIG Clients",
+    "file": "operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+    "path": "/workspace/operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+    "lines": "19-26",
+    "quality": "ok",
+    "score": 0.7282837629318237,
+    "quote": "11. **[23:14-26:19] Struggling with outbound? Find middle grounds with people you've already spoken to; milestone-based deals.** (\"Sell your PlayStation to fund ads\": not adopted.) 12. **[26:19-28:32] Closers who work on other offers know other offers and can connect you.** 13. **[28:32-36:01] Go to as many events as you can; count the opportunities you missed; ask past contacts \"do you know someone?\"; give value first.** 14. **[36:01-43:40] Paying a prospect for an hour to pitch; flying out unasked.** (Spend: not adopted.) 15. **[43:40-48:59] \"Who are they connected with? What motivates them? What are they looking to make?\"; be the sharpest.** 16. **[48:59-57:16] Team structure and upside percentages per department; clients as partners, deals as projects; results over everything.** (Figures, \"third world\" remark: not recorded.) ## SOPs **Warm-path map (per prospect, in the dossier):** 1",
+    "method": "Method taught in the course",
+    "provenance": "source_unconfirmed"
+   },
+   {
+    "ref": "S11",
+    "chunk_id": "ref_agency:never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx#5",
+    "doc_id": "ref_agency:never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx",
+    "kind": "article",
+    "title": "Agency client-acquisition method \u00b7 reference 002",
+    "file": "operator-ai/data/kb/ref_agency/never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx.txt",
+    "path": "/workspace/operator-ai/data/kb/ref_agency/never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx.txt",
+    "lines": "5-7",
+    "quality": "ok",
+    "score": 14.92,
+    "quote": "I'm going to walk you through the four defining qualified prospects to send your outreach messages to. And I'm also going to help you find the best method or combination of methods to use based on what stage that you are at with your agency. And by the end of this video, you will never waste time with a bad lead again. You will book calls with prospects that will actually convert to paying clients. And from that, you're going to be able to scale your agency exponentially. So on that note, let's get into it. If you don't know what prospecting is, prospecting is simply building a list of businesses within your niche businesses that will want to buy from you. Let's say you were targeting kitchen and bathroom remodelers. For example, you would then build a list of all. You-you have an idea of what you are looking for. Let's go ahead and break down the top four best prospecting methods that y",
+    "layer": "enrichment",
+    "method": "Agency client-acquisition method",
+    "provenance": "source_unconfirmed",
+    "licence": "licence_pending",
+    "at": "0:01:45"
+   }
+  ],
+  "name_hits": [],
+  "full": {
+   "answer": "Use your history, clients and contacts. [S1]\nEvery happy client should introduce peers. [S1]\nGo to events and talk to people. [S1][S3]\nGive value first: connect people for free, send useful articles. [S1]\nAsk contacts for intros. [S1]\nLook through a target's followers and connections. [S1]\nAsk closers/setters on other offers who's running what. [S1]\nFind middle ground with people you've already spoken to. [S3]\n\nExtra drill: Build a list of qualified prospects in your niche using the four defining methods for outreach. [S11]",
+   "covered": "yes",
+   "coverage_signal": "ok",
+   "citations": [
+    {
+     "ref": "S1",
+     "chunk_id": "kajabi:bd-impbk3d8kd#2",
+     "doc_id": "kajabi:bd-impbk3d8kd",
+     "kind": "article",
+     "title": "How to Land BIG Clients",
+     "file": "operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "lines": "4-5",
+     "quality": "ok",
+     "score": 0.7472934722900391,
+     "quote": "\u2026People focus on what they lack. Use your history (past operations you really worked in), your clients and your contacts. **Four standing questions** (asked of yourself and of AI): *What did I not check? Who did I not talk to? What questions did I not ask (myself or others)? What are my blind spots?*, plus \"what could go faster?\". **People are the resource:** important people sit among others at their level, so **every happy client should have a reason to introduce their peers**; go to events and talk to people; **give value first** (connect people for free, send a useful article); treat clients as long-term partners and deals as projects. **Warm paths in:** look through a target's followers and connections, ask contacts for intros, and ask **closers/setters who work on other offers** who's running what (they know the businesses and can connect you). **Find the middle ground:** structure",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S3",
+     "chunk_id": "kajabi:bd-impbk3d8kd#6",
+     "doc_id": "kajabi:bd-impbk3d8kd",
+     "kind": "article",
+     "title": "How to Land BIG Clients",
+     "file": "operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "lines": "19-26",
+     "quality": "ok",
+     "score": 0.7282837629318237,
+     "quote": "11. **[23:14-26:19] Struggling with outbound? Find middle grounds with people you've already spoken to; milestone-based deals.** (\"Sell your PlayStation to fund ads\": not adopted.) 12. **[26:19-28:32] Closers who work on other offers know other offers and can connect you.** 13. **[28:32-36:01] Go to as many events as you can; count the opportunities you missed; ask past contacts \"do you know someone?\"; give value first.** 14. **[36:01-43:40] Paying a prospect for an hour to pitch; flying out unasked.** (Spend: not adopted.) 15. **[43:40-48:59] \"Who are they connected with? What motivates them? What are they looking to make?\"; be the sharpest.** 16. **[48:59-57:16] Team structure and upside percentages per department; clients as partners, deals as projects; results over everything.** (Figures, \"third world\" remark: not recorded.) ## SOPs **Warm-path map (per prospect, in the dossier):** 1",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S11",
+     "chunk_id": "ref_agency:never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx#5",
+     "doc_id": "ref_agency:never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx",
+     "kind": "article",
+     "title": "Agency client-acquisition method \u00b7 reference 002",
+     "file": "operator-ai/data/kb/ref_agency/never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx.txt",
+     "path": "/workspace/operator-ai/data/kb/ref_agency/never-run-out-of-smma-clients-using-these-4-prospecting-meth-9e1ce0-tx.txt",
+     "lines": "5-7",
+     "quality": "ok",
+     "score": 14.92,
+     "quote": "I'm going to walk you through the four defining qualified prospects to send your outreach messages to. And I'm also going to help you find the best method or combination of methods to use based on what stage that you are at with your agency. And by the end of this video, you will never waste time with a bad lead again. You will book calls with prospects that will actually convert to paying clients. And from that, you're going to be able to scale your agency exponentially. So on that note, let's get into it. If you don't know what prospecting is, prospecting is simply building a list of businesses within your niche businesses that will want to buy from you. Let's say you were targeting kitchen and bathroom remodelers. For example, you would then build a list of all. You-you have an idea of what you are looking for. Let's go ahead and break down the top four best prospecting methods that y",
+     "layer": "enrichment",
+     "method": "Agency client-acquisition method",
+     "provenance": "source_unconfirmed",
+     "licence": "licence_pending",
+     "at": "0:01:45"
+    }
+   ],
+   "related": [
+    {
+     "ref": "S2",
+     "chunk_id": "kajabi:bd-impbk3d8kd#3",
+     "doc_id": "kajabi:bd-impbk3d8kd",
+     "kind": "article",
+     "title": "How to Land BIG Clients",
+     "file": "operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-impbk3d8kd.f253acba.txt",
+     "lines": "5-6",
+     "quality": "ok",
+     "score": 0.747717022895813,
+     "quote": "\u2026People focus on what they lack. Use your history (past operations you really worked in), your clients and your contacts. **Four standing questions** (asked of yourself and of AI): *What did I not check? Who did I not talk to? What questions did I not ask (myself or others)? What are my blind spots?*, plus \"what could go faster?\". **People are the resource:** important people sit among others at their level, so **every happy client should have a reason to introduce their peers**; go to events and talk to people; **give value first** (connect people for free, send a useful article); treat clients as long-term partners and deals as projects. **Warm paths in:** look through a target's followers and connections, ask contacts for intros, and ask **closers/setters who work on other offers** who's running what (they know the businesses and can connect you). **Find the middle ground:** structure",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S4",
+     "chunk_id": "kajabi:bd-8yntvivmst#9",
+     "doc_id": "kajabi:bd-8yntvivmst",
+     "kind": "article",
+     "title": "Financial Modeling",
+     "file": "operator-ai/data/kb/kajabi/bd-8yntvivmst.adeae66f.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-8yntvivmst.adeae66f.txt",
+     "lines": "39-45",
+     "quality": "ok",
+     "score": 14.724,
+     "quote": "2. **Pricing logic (internal, Junior's decision):** a value-based fee check using formula A plus a profit-first take-home check, added to the sales doc \u00a75 as a tool. No prices go into outreach. 3. **Agency-math worksheet for Junior** (`sales/agency_math_junior.md`, created as a blank template): life costs \u2192 profit \u2192 revenue \u2192 clients at his fee. Junior fills it in; it feeds his 2.0 target (live_01). 4. **Sales calls:** run the prospect's own funnel model live (their close rate, show rate, cost per booked call or registrants) and show which lever moves their goal. That's the \"clear process to revenue\". Into the sales doc \u00a73. 5. **Client webinar product / [course author] AI:** the webinar funnel model (closed \u2190 live \u2190 registrants \u2190 spend or organic reach) with the lever analysis is a core diagnostic. \"Price is the biggest lever\" goes into offer reviews for clients. Not adopted, clashes: - Telling pr",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S5",
+     "chunk_id": "kajabi:bd-ljnzmhsft7#7",
+     "doc_id": "kajabi:bd-ljnzmhsft7",
+     "kind": "article",
+     "title": "Prospecting, pricing flexibility to get deals going & client delivery",
+     "file": "operator-ai/data/kb/kajabi/bd-ljnzmhsft7.9e39e374.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-ljnzmhsft7.9e39e374.txt",
+     "lines": "29-40",
+     "quality": "ok",
+     "score": 13.97,
+     "quote": "2. **agency_math (Real number + offer shape):** input to Junior's price-structure decision: first-client flexibility vs skin in the game; deal shapes. 3. **blueprint \u00a72:** show-up incentive + booking bonus; ad hook first 1-3 s; Hammer Them only on budgets big enough. 4. **client_delivery \u00a711:** slow-client protocol (tie delay to the target; agenda; keep acquisition on). 5. **playbook \u00a715.4 / \u00a715.9.** Not adopted: - **Results guarantees** (\"a minimum 4x return\", \"investment back\u2026 in a week\", \"2 or 3x on the first one\"): unproven promises; any guarantee is Junior's written decision, never in outreach. - **Calling prospects / \"be more aggressive and call these people\"** (clash row 16: IG only; the host says \"I'm not recommending that no more\"). - \"Make sure you're on people's ass\"; \"put your balls on the table\"; caffeine pills; slurs; status talk about being rich. - Giving a price range to ",
+     "method": "Hammer Them ad method",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S6",
+     "chunk_id": "sop:cashvertising#6",
+     "doc_id": "sop:cashvertising",
+     "kind": "sop",
+     "title": "Cashvertising",
+     "file": "sops/cashvertising.txt",
+     "path": "/workspace/sops/cashvertising.txt",
+     "lines": "80-98",
+     "quality": "ok",
+     "score": 14.582,
+     "quote": "\u2026* Enrollment Periods: Open and close courses or memberships. * Exclusive Access: Limit the number of customers or clients you accept. Ad-Agency Secret #17: PVAs\u2014The Easy Way to Boost the Power of Your Copy Use Powerful Visual Adjectives (PVAs) to create vibrant mental pictures in your prospect's mind. Application: * Product Descriptions: Replace generic adjectives with sensory-rich descriptions. * Email Copy: Use visual language that helps readers \"see\" themselves using your product. * VSLs: Script visualization sequences that engage multiple senses. Ad-Agency Secret #18: Directing Mental Movies Use the VAKOG framework (Visual, Auditory, Kinesthetic, Olfactory, Gustatory) to create immersive experiences in your copy. Application: * Landing Pages: Include sections that walk prospects through experiencing your product or service. * Email Sequences: Create \"day in the life\" scenarios showi",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    },
+    {
+     "ref": "S7",
+     "chunk_id": "kajabi:bd-j2ksbuu0nw#8",
+     "doc_id": "kajabi:bd-j2ksbuu0nw",
+     "kind": "article",
+     "title": "Sales tactics (own DFY sales calls reviews)",
+     "file": "operator-ai/data/kb/kajabi/bd-j2ksbuu0nw.97eed1db.txt",
+     "path": "/workspace/operator-ai/data/kb/kajabi/bd-j2ksbuu0nw.97eed1db.txt",
+     "lines": "31-40",
+     "quality": "ok",
+     "score": 15.709,
+     "quote": "2. **blueprint \u00a72:** what/why not how; offer flagged at the start; check-ins every 5-10 min; silent-objection open loops. 3. **client_delivery \u00a78 (relationship):** monthly warm webinar cadence + pipeline-cleaner Q&A for call no's; \"right behind the camera\" role statement (true when Junior is on the call). 4. **outreach playbook \u00a79.2:** follow-ups to a quiet *warm* prospect can carry a new real win; **\u00a712:** speak from knowledge, not borrowed proof. 5. **agency_math:** >30% close rate every time = price review signal (input to the price decision). 6. **playbook \u00a714.8 Q5 (identity), \u00a715.4 / \u00a715.9.** Not adopted: - **\"We have enough social proof, they just don't know it yet\"** and confidence \"so confident\u2026 they feel insecure and they buy\": misleading. - **Using a prospect's funnel/DM flaws \"to put them off balance\"**, \"make him turn around and show his ass\", \"how did you tolerate your life ",
+     "method": "Method taught in the course",
+     "provenance": "source_unconfirmed"
+    }
+   ],
+   "queries": [
+    "What prospecting methods should my agency use to find new clients?",
+    "agency client prospecting methods",
+    "B2B lead generation strategies for marketing agencies",
+    "outbound prospecting techniques for service agencies"
+   ],
+   "excluded": [
+    {
+     "title": "The power of strategic partnerships & warm outreach",
+     "file": "operator-ai/data/kb/kajabi/bd-sd4t8qm8yn.d08d4c8a.txt",
+     "lines": "18-23",
+     "tactic": "bought followers or engagement",
+     "note": "Not used: this passage describes bought followers or engagement. The assistant never turns that into advice."
+    }
+   ],
+   "_run_id": 40
+  }
+ }
+]

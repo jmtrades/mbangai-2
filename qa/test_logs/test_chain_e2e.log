@@ -1,0 +1,108 @@
+.....                                                                    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /workspace/operator-ai/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_chain_e2e.py::test_live_switches_not_writable_over_http
+  /workspace/operator-ai/operator_ai/app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_chain_e2e.py::test_live_switches_not_writable_over_http
+  /workspace/operator-ai/.venv/lib/python3.13/site-packages/fastapi/applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 3 warnings in 8.78s
+Exception in thread Thread-81 (_loop):
+Exception in thread Thread-83 (_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 36, in _loop
+    j = _claim(name)
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 28, in _claim
+    r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
+        ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: jobs
+Exception in thread Thread-82 (_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 36, in _loop
+    j = _claim(name)
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 28, in _claim
+    r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
+        ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: jobs
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 36, in _loop
+    j = _claim(name)
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 28, in _claim
+    r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
+        ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: jobs
+Exception in thread Thread-84 (_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 36, in _loop
+    j = _claim(name)
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 28, in _claim
+    r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
+        ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: no such table: jobs
+Exception in thread Thread-85 (_loop):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 36, in _loop
+    j = _claim(name)
+  File "/workspace/operator-ai/operator_ai/jobs.py", line 28, in _claim
+    r = c.execute("SELECT id FROM jobs WHERE status='queued' AND not_before<=? ORDER BY id LIMIT 1", (time.time(),)).fetchone()
+        ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Exception in thread Thread-86 (_loop):
+sqlite3.OperationalError: no such table: jobs
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+Fatal Python error: _enter_buffered_busy: could not acquire lock for <_io.BufferedWriter name='<stderr>'> at interpreter shutdown, possibly due to daemon threads
+Python runtime state: finalizing (tstate=0x0000000000a84590)
+
+Current thread 0x00007fac47c78780 (most recent call first):
+  <no Python frame>
+
+Extension modules: _cffi_backend, numpy._core._multiarray_umath, numpy.linalg._umath_linalg, PIL._imaging, charset_normalizer.md, charset_normalizer.cd, requests.packages.charset_normalizer.md, requests.packages.chardet.md, requests.packages.charset_normalizer.cd, requests.packages.chardet.cd, yaml._yaml (total: 11)

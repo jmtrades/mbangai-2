@@ -1,0 +1,128 @@
+URL: https://support.utari.ai/en/articles/16910327-why-did-jeremyai-change-its-answer
+TITLE: Why did JeremyAI change its answer?
+
+JeremyAI works like a conversation with a strategist. The first reply only uses what you put in that first message. If you later connect an ad account, paste real numbers, upload an offer or funnel, or add missing context, the next answer should change.
+That is expected. It is not a glitch, and it does not mean the first reply was a lie. JeremyAI updated because it had more to work with.
+​
+
+## 
+Why the first answer can change
+JeremyAI does not already have your ad account, offer, funnel, or numbers unless you connect them or put them in the chat.
+A first message like "look at my ads" or "what should my webinar show-up rate be?" gives JeremyAI almost no business context. It can still answer from general Jeremy Haynes thinking. That first answer is a starting point, not a locked report.
+When you then connect Meta Ads, paste the real metrics, or explain the offer, JeremyAI has new information. It should revise.
+​
+
+## 
+What counts as new information
+Any of these can change the next answer:
+
+- 
+connecting a Meta Ads account or another approved integration
+
+- 
+pasting real spend, CPA, CTR, show-up rate, or funnel numbers
+
+- 
+uploading or linking the actual ad, landing page, VSL, or webinar
+
+- 
+adding the offer, audience, price, or what is not working
+
+- 
+correcting something JeremyAI assumed
+If a direct ad-account connection is not available yet, paste an export, screenshot, or the numbers you do have. JeremyAI can work from that.
+For the Meta Ads connection steps, use 
+Meta CLI Setup
+.
+​
+
+## 
+What to do before you judge the result
+
+- 
+Stay in the same chat.
+
+- 
+Connect the ad account you want JeremyAI to use, or paste the real numbers.
+
+- 
+Give JeremyAI the actual asset: offer, ad, page, VSL, webinar, or funnel.
+
+- 
+Tell it what decision you need.
+
+- 
+Ask it to summarize what it now knows, then give an updated recommendation.
+Example:
+I already asked you about my ads, but that first message did not include the account or the numbers.
+​
+​
+The offer is: [offer]
+​
+The audience is: [who buys it]
+​
+Here are the current numbers or the ad account to use: [paste or confirm the connection]
+​
+​
+Summarize what you now know. Then update your earlier recommendation and tell me what changed and why.
+​
+
+## 
+Stay in the same chat
+Keep the conversation in the same thread when the context should carry forward. That is how JeremyAI revises instead of starting over.
+Start a new chat when you switch to a different offer, project, ad account, or problem.
+​
+
+## 
+If the answer still feels wrong
+Try these first:
+
+- 
+tell JeremyAI which part is wrong and what is true instead
+
+- 
+ask it to use only the numbers or files you just shared
+
+- 
+ask it to show the assumptions behind the first answer
+
+- 
+confirm the ad-account connection is saved and verified before asking for account-specific advice
+JeremyAI is not Meta Ads Manager or Google Analytics. If JeremyAI’s numbers do not match Meta or Google on the same window, that is a different issue than a changed recommendation.
+
+If it still looks broken, email 
+[email protected]
+ and include:
+
+- 
+the account email you use for JeremyAI
+
+- 
+the chat link
+
+- 
+what you asked first
+
+- 
+what you added later (connection, file, or numbers)
+
+- 
+what changed that did not make sense
+
+- 
+a screenshot if possible
+
+## 
+Related guides
+
+- 
+Getting Started With JeremyAI
+
+- 
+How to Use JeremyAI Skills
+
+- 
+Calling JeremyAI
+
+- 
+Meta CLI Setup

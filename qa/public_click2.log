@@ -1,0 +1,15 @@
+signin {'pitch_demo_visible': False, 'classic_link_visible': False, 'signed_in': True}
+console         load   0.2s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 25 dead 1 bad 19
+kbimport        load   0.8s alerts 0 empties 0 apiErr 0 slow 0 console 4 clicks 0 dead 0 bad 5
+inbox           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+channels        load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+queue           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+actions         load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+evals           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+audit           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+settings        load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+workers         load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+students        load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+leads           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+voice           load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0
+builder         load   0.0s alerts 0 empties 0 apiErr 0 slow 0 console 0 clicks 0 dead 0 bad 0

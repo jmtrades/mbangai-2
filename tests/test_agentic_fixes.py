@@ -76,3 +76,15 @@ def test_partial_answer_gets_a_labelled_gap_fill(monkeypatch):
     import inspect
     src = inspect.getsource(coach)
     assert "Answer ONLY this missing part" in src and "best_practice_addendum" in src
+
+def test_followup_detection_and_previous_turn():
+    from operator_ai.agents import coach
+    h = [{"role": "user", "content": "What should my webinar title be?"}, {"role": "assistant", "content": "Lead with the negative anchor. [S1]"}]
+    assert coach._prev_turn(h) == ("What should my webinar title be?", "Lead with the negative anchor. ")
+    assert coach._is_followup("Give me two more options, punchier.")
+    assert not coach._is_followup("How do I structure the pitch section of a webinar for cold traffic when my show rate is low and the offer is new to the market?")
+
+def test_call_review_flags_guarantees_on_the_call():
+    from operator_ai import call_review
+    flags = call_review.compliance("Rep: Our programme is the best, we guarantee results.\nProspect: I need to think about it.")
+    assert flags and flags[0]["line"] == 1

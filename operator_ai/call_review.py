@@ -181,14 +181,63 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
         _t = split_turns(transcript)
         res["sales_line"] = sales_line.score_call([x["text"] for x in _t if x["rep"]], [x["text"] for x in _t if not x["rep"]])
     except Exception: pass
+    res["compliance"] = compliance(transcript)
     cid = db.x("INSERT INTO calls(consent_id,call_ref,rep,source,transcript,result,leak,overall,created,reviewed_by,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                (consent_id, c["call_ref"], rep, source, transcript[:200000], json.dumps(res), (res["biggest_leak"] or {}).get("key"), res["overall"], time.time(), by, int(demo)))
     res["drills"] = drills_for(res["objections"], rep, cid)
     db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
+    ai = ai_coach(transcript, res)
+    if ai: res["ai_coach"] = ai; db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
     return {"call_id": cid, "call_ref": c["call_ref"], "rep": rep, "source": source, "consent": {"id": consent_id, "parties": c["parties"]}, **res,
-            "ai_slot": {"status": "inactive", "reason": "needs AI budget", "would_add": "Judge tone and timing, and write better lines for the exact moments."},
-            "note": "Rules-only: keyword evidence per stage against the programme's own sales rules (cited), not a judgement of tone."}
+            "ai_slot": ({"status": "active", "what": "Better lines for the exact moments, each tied to a cited programme rule"} if res.get("ai_coach") else
+                        {"status": "inactive", "reason": "needs AI budget", "would_add": "Judge tone and timing, and write better lines for the exact moments."}),
+            "note": "Stage scores are rules-only keyword evidence against the programme's own sales rules (cited)" + ("; the better lines are an AI pass on those same rules." if res.get("ai_coach") else ", not a judgement of tone.")}
+
+def compliance(transcript):
+    """Rep lines that make a promise the programme never allows on a call (guarantees, income claims, deceptive urgency). Rules-only."""
+    from . import guardrails
+    out = []
+    for x in split_turns(transcript):
+        if not x["rep"]: continue
+        for f in guardrails.scan(x["text"]):
+            if f["group"] in ("claims", "deception"): out.append({"line": x["n"], "said": x["text"][:200], "rule": f["rule"]})
+        if re.search(r"\bguarantee[ds]?\b", x["text"], re.I) and not any(o["line"] == x["n"] for o in out):
+            out.append({"line": x["n"], "said": x["text"][:200], "rule": "guaranteed result promised on the call"})
+    return out
+
+def ai_coach(transcript, res):
+    """AI pass (when the model is available): up to three exact moments, the line the rep could have said, and the programme rule behind it ([R#]).
+    Better lines are screened by the same guardrails as everything else; any that make a claim are dropped."""
+    from . import llm, tools, guardrails, voice_style
+    if not llm.available(): return None
+    rules, seen = [], set()
+    for st in res.get("stages", []):
+        for ru in st.get("rules", []):
+            if ru["quote"] not in seen: seen.add(ru["quote"]); rules.append(ru)
+    rules = rules[:10]
+    if not rules: return None
+    rtxt = "\n".join(f"[R{i}] {ru['quote']}" for i, ru in enumerate(rules, 1))
+    try:
+        out, _ = llm.chat(tools.persona("coach") + "\nYou are reviewing a recorded sales call (both parties consented) for the rep. Use ONLY the RULES given and cite them as [R#]. "
+                          "Pick the 2-3 moments that cost the most (prefer the biggest leak, unhandled objections and any guarantee or price said too early). For each: the transcript line "
+                          "number, what was said, the line the rep could have said instead (natural spoken words, no guarantees, no income claims, no price), and why with [R#]. "
+                          "Then one sentence on tone and pace. Return JSON {\"moments\":[{\"line\":int,\"said\":str,\"better\":str,\"why\":str}],\"tone\":str}",
+                          f"TRANSCRIPT (numbered turns):\n" + "\n".join(f"{x['n']}. {x['who']}: {x['text']}" for x in split_turns(transcript))[:6000] +
+                          f"\n\nBIGGEST LEAK: {(res.get('biggest_leak') or {}).get('label')}\nCOMPLIANCE FLAGS: {json.dumps(res.get('compliance', []))[:600]}\n\nRULES:\n{rtxt}",
+                          json_mode=True, max_tokens=700, temperature=0.2)
+    except Exception:
+        return None
+    moments = []
+    for m in (out.get("moments") or [])[:3]:
+        if not isinstance(m, dict) or not m.get("better"): continue
+        better = voice_style.depersonalise(str(m["better"]))[:300]
+        if [f for f in guardrails.scan(better) if f["group"] in ("claims", "deception", "pricing")]: continue
+        refs = sorted({int(n) for n in re.findall(r"\[R(\d+)\]", str(m.get("why", ""))) if 0 < int(n) <= len(rules)})
+        moments.append({"line": m.get("line"), "said": str(m.get("said", ""))[:200], "better": better, "why": re.sub(r"\[R\d+\]", "", str(m.get("why", ""))).strip()[:300],
+                        "rules": [rules[n - 1] for n in refs]})
+    if not moments: return None
+    return {"moments": moments, "tone": voice_style.depersonalise(str(out.get("tone") or ""))[:300]}
 
 def rep_trends(rep=None):
     rows = db.q("SELECT id, rep, overall, leak, result, created FROM calls" + (" WHERE rep=?" if rep else "") + " ORDER BY id", (rep,) if rep else ())

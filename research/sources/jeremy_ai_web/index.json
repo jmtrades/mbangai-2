@@ -1,0 +1,182 @@
+{
+ "15788304-getting-started-with-jeremyai": {
+  "title": "Getting Started With JeremyAI",
+  "imgs": [],
+  "chars": 6847
+ },
+ "15788305-calling-jeremyai": {
+  "title": "Calling JeremyAI",
+  "imgs": [],
+  "chars": 4084
+ },
+ "15788306-how-to-use-jeremyai-skills": {
+  "title": "How to Use JeremyAI Skills",
+  "imgs": [],
+  "chars": 4227
+ },
+ "15788307-create-a-focused-jeremyai-worker": {
+  "title": "Create a Focused JeremyAI Worker",
+  "imgs": [],
+  "chars": 6143
+ },
+ "15788308-bottleneck-diagnosis-worker": {
+  "title": "Bottleneck Diagnosis Worker",
+  "imgs": [],
+  "chars": 16263
+ },
+ "15788309-ad-creative-diagnosis-worker": {
+  "title": "Ad Creative Diagnosis Worker",
+  "imgs": [],
+  "chars": 18937
+ },
+ "15788310-vsl-conversion-diagnosis-worker": {
+  "title": "VSL Conversion Diagnosis Worker",
+  "imgs": [],
+  "chars": 17895
+ },
+ "15788311-webinar-funnel-diagnosis-worker": {
+  "title": "Webinar Funnel Diagnosis Worker",
+  "imgs": [],
+  "chars": 18014
+ },
+ "15788312-meta-cli-setup": {
+  "title": "Meta CLI Setup",
+  "imgs": [],
+  "chars": 5433
+ },
+ "15788313-instance-owner-dashboard-setup-map": {
+  "title": "Instance Owner Dashboard Setup Map",
+  "imgs": [],
+  "chars": 9595
+ },
+ "15788315-brand-identity-and-ai-behavior": {
+  "title": "Brand Identity and AI Behavior",
+  "imgs": [],
+  "chars": 9051
+ },
+ "15788316-knowledge-base-and-source-material": {
+  "title": "Knowledge Base and Source Material",
+  "imgs": [],
+  "chars": 19604
+ },
+ "15788317-voice-channels-and-integrations": {
+  "title": "Voice, Channels, and Integrations",
+  "imgs": [],
+  "chars": 11544
+ },
+ "15788318-access-members-usage-notifications-and-team-handoff": {
+  "title": "Access, Members, Usage, Notifications, and Team Handoff",
+  "imgs": [],
+  "chars": 14425
+ },
+ "15850212-connect-claude-code-cursor-or-claude-ai-to-jeremyai-mcp": {
+  "title": "Connect Claude Code, Cursor, or claude.ai to JeremyAI (MCP)",
+  "imgs": [],
+  "chars": 6382
+ },
+ "16276334-use-case-autonomous-ad-performance-reports-with-the-jeremyai-mcp": {
+  "title": "Use Case: Autonomous Ad Performance Reports With the JeremyAI MCP",
+  "imgs": [],
+  "chars": 8219
+ },
+ "16276345-use-case-setter-management-with-the-jeremyai-mcp": {
+  "title": "Use Case: Setter Management With the JeremyAI MCP",
+  "imgs": [],
+  "chars": 9453
+ },
+ "16276351-use-case-agency-delivery-audits-with-the-jeremyai-mcp": {
+  "title": "Use Case: Agency Delivery Audits With the JeremyAI MCP",
+  "imgs": [],
+  "chars": 10882
+ },
+ "16418219-connect-jeremyai-to-slack": {
+  "title": "Connect JeremyAI to Slack",
+  "imgs": [],
+  "chars": 3997
+ },
+ "16607550-connect-jeremyai-to-gohighlevel": {
+  "title": "Connect JeremyAI to GoHighLevel",
+  "imgs": [],
+  "chars": 5236
+ },
+ "16910327-why-did-jeremyai-change-its-answer": {
+  "title": "Why did JeremyAI change its answer?",
+  "imgs": [],
+  "chars": 3395
+ },
+ "16949131-what-to-do-when-your-sign-in-code-does-not-arrive": {
+  "title": "What to do when your sign in code does not arrive",
+  "imgs": [],
+  "chars": 953
+ },
+ "16949553-how-to-choose-a-jeremyai-skill-and-what-to-try-if-it-does-not-run": {
+  "title": "How to choose a JeremyAI skill and what to try if it does not run",
+  "imgs": [],
+  "chars": 1544
+ },
+ "16949650-how-to-contact-support": {
+  "title": "How to contact support",
+  "imgs": [],
+  "chars": 1402
+ },
+ "16949694-why-jeremyai-answers-can-feel-too-generic": {
+  "title": "Why JeremyAI answers can feel too generic",
+  "imgs": [],
+  "chars": 871
+ },
+ "16949723-what-is-jeremyai-and-how-to-use-it": {
+  "title": "What Is JeremyAI and How to Use It",
+  "imgs": [],
+  "chars": 3195
+ },
+ "17237943-how-to-write-a-strong-jeremyai-prompt": {
+  "title": "How to write a strong JeremyAI prompt",
+  "imgs": [],
+  "chars": 8896
+ },
+ "17444165-what-you-can-change-on-a-shared-jeremyai-worker": {
+  "title": "What You Can Change on a Shared JeremyAI Worker",
+  "imgs": [],
+  "chars": 1804
+ },
+ "17444405-how-jeremyai-memories-work-with-projects": {
+  "title": "How JeremyAI memories work with projects",
+  "imgs": [],
+  "chars": 2422
+ },
+ "17456286-use-case-find-the-first-bottleneck-with-jeremyai": {
+  "title": "Use Case: Find the First Bottleneck with JeremyAI",
+  "imgs": [],
+  "chars": 6391
+ },
+ "17458403-use-case-turn-an-existing-ad-into-controlled-creative-variations": {
+  "title": "Use Case: Turn an Existing Ad Into Controlled Creative Variations",
+  "imgs": [],
+  "chars": 9220
+ },
+ "17458838-use-case-find-the-real-constraint-before-rewriting-a-vsl": {
+  "title": "Use Case: Find the Real Constraint Before Rewriting a VSL",
+  "imgs": [],
+  "chars": 13326
+ },
+ "17631385-business-profile-how-it-works-for-members": {
+  "title": "Business Profile: how it works for members",
+  "imgs": [],
+  "chars": 4318
+ },
+ "17631386-use-case-ask-a-pricing-question-and-get-an-answer-built-on-your-own-numbers": {
+  "title": "Use Case: Ask a Pricing Question and Get an Answer Built on Your Own Numbers",
+  "imgs": [],
+  "chars": 1892
+ },
+ "17665105-use-case-analyze-a-sales-call-and-get-actionable-coaching-with-jeremyai": {
+  "title": "Use Case: Analyze a Sales Call and Get Actionable Coaching with JeremyAI",
+  "imgs": [],
+  "chars": 3742
+ },
+ "17666499-use-case-lead-rescue-desk-turn-quiet-leads-into-ready-to-send-follow-ups": {
+  "title": "Use Case: Lead Rescue Desk: Turn Quiet Leads Into Ready-to-Send Follow-Ups",
+  "imgs": [],
+  "chars": 3601
+ }
+}

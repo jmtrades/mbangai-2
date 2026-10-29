@@ -40,10 +40,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
             "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
     from .. import retrieval
-    parts, dmode = r.tool("decompose_question", {"question": question}, lambda: retrieval.decompose(question), plan_idx=0,
+    prev_q, prev_a = _prev_turn(history)
+    follow = bool(prev_q) and _is_followup(question)
+    rq = f"{question} (follow-up to: {prev_q})" if follow else question   # 'two more, punchier' means nothing to retrieval on its own
+    if follow: r.note(f"Follow-up: read with the earlier question ({prev_q[:80]}).")
+    parts, dmode = r.tool("decompose_question", {"question": rq}, lambda: retrieval.decompose(rq), plan_idx=0,
                           summarize=lambda o: {"mode": o[1], "parts": o[0]})
     if dmode == "llm": r.llm_used.append("decompose")
-    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([question] if len(parts) == 1 and p["sub"] != question else [])) for p in parts], plan_idx=1,
+    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([rq] if len(parts) == 1 and p["sub"] != rq else [])) for p in parts], plan_idx=1,
                    summarize=lambda ps: [[f"{x['chunk'].id} via {'+'.join(x['via'])}" for x in pl[:6]] for pl in ps])
     keep = max(4, 12 // len(parts) + 2)
     ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)], plan_idx=2,
@@ -58,7 +62,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
     if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
-    ev = tools.evidence_from(res, query=[question] + queries)   # query-focused 900-char window per passage
+    ev = tools.evidence_from(res, query=[rq] + queries)   # query-focused 900-char window per passage
     from .. import index as _ix
     bm = [x for q in queries for x in _ix.get_index().search(q, k=3)]   # lexical signal for the coverage judge (dense scores aren't comparable)
     top = max([x["score"] for x in bm] or [0])
@@ -87,7 +91,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                sysmsg, (f"CONVERSATION SO FAR (for context only; answer the new QUESTION, don't repeat what was already given):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -133,9 +137,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
             if gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
-                bp = _best_practice(f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely (give the actual examples/options if "
+                bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely (give the actual examples/options if "
                                     f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
-                if bp: answer = answer.rstrip() + "\n\n" + bp
+                if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
+                    body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
+                    body = re.sub(r"(?i)^here'?s how you need to see it:\s*", "", body)
+                    body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
+                    if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
             answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
         if covered == "yes" and not used:
@@ -155,6 +163,17 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
+FOLLOWUP_RX = re.compile(r"^(?:and|but|ok(?:ay)?|so|what about|how about|more|another|again|give me|make (?:it|them|that)|can you|now)\b|\b(?:it|that|this|those|these|them|more|another|punchier|shorter|longer|simpler|again|instead|option|options|version|one)\b", re.I)
+def _prev_turn(history):
+    """Last student question and the assistant's reply to it from the thread history (role/content dicts)."""
+    h = [m for m in (history or []) if isinstance(m, dict) and m.get("content")]
+    for i in range(len(h) - 1, -1, -1):
+        if h[i].get("role") == "user":
+            a = next((m["content"] for m in h[i + 1:] if m.get("role") == "assistant"), "")
+            return str(h[i]["content"])[:400], tools.REF.sub("", str(a))
+    return "", ""
+def _is_followup(q):
+    return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
 def tenancy_client():
     from .. import tenancy
     return tenancy.is_client()

@@ -1,0 +1,333 @@
+URL: https://support.utari.ai/en/articles/15788313-instance-owner-dashboard-setup-map
+TITLE: Instance Owner Dashboard Setup Map
+
+Your Utari instance is the dedicated environment for your community, team, or customer group. It is where members interact with the AI experience built around your content, voice, workers, source material, and member access.
+
+Use this guide first. It shows where the main owner areas live so you know where to go before you change settings, invite members, upload knowledge, connect apps, or review usage.
+
+By the end, you should know where to find branding, AI behavior, knowledge, sources, members, analytics, notifications, channels, integrations, and voice.
+
+## 
+Who this is for
+
+This guide is for the instance owner and any owner-approved team member helping manage setup.
+
+The instance owner is responsible for setup decisions: what the instance looks like, what it should know, who can access it, what members are allowed to do, and which connected systems should be used.
+
+Community members use the normal member-facing instance experience. They do not have access to the owner setup areas covered in this guide.
+
+## 
+Before you change settings
+
+Open your Utari dashboard and confirm you are in the correct instance. Check the workspace or instance name in the bottom-left profile area and in the owner menu.
+
+You can safely open menus, switch tabs, and review pages while learning the dashboard. Slow down before using buttons that apply a change, such as 
+Save
+, 
+Connect
+, 
+Invite
+, 
+Remove
+, 
+Create
+, or 
+Import
+.
+
+If a menu does not match this guide, or if you are unsure whether a change will affect members, contact 
+[email protected]
+ before continuing.
+
+## 
+Dashboard home
+
+The left sidebar is the daily workspace area. Use it when you are working inside the instance day to day.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515813908/94cceda4599f14b2840d9f8b6570/mintlify-sop1-dashboard-home.jpg?expires=1792586700&signature=71993a9e4736bb1c1543259a6195a6164fdb7c3780976bc4329a748cffd53ff8&req=diUmE8F%2FnohfUfMW1HO4zbZPJNz68lWV%2FfZFJBjE%2FiAyIs5dO%2FwUUW3tEpWW%0AedPiIUCUPAAWCdB3IEA%3D%0A alt=Mintlify Sop1 Dashboard Home]
+
+The dashboard home area includes:
+
+- 
+New Chat:
+ start a fresh conversation.
+
+- 
+Chats:
+ reopen conversations inside the instance.
+
+- 
+Workers:
+ use focused AI agents or workflows built for specific jobs.
+
+- 
+Triggers:
+ manage automations when trigger access is enabled.
+
+- 
+Skills:
+ browse reusable capabilities and instructions.
+
+- 
+My Chats:
+ review recent conversations in the workspace.
+
+- 
+Owner menu:
+ open owner setup and administration areas from the bottom-left profile/workspace menu.
+
+You do not need to memorize every area before using the instance. The important habit is knowing whether you are doing daily work in the sidebar or owner setup from the bottom-left menu.
+
+## 
+Open the owner menu
+
+Click the profile/workspace menu at the bottom-left of the sidebar.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515813922/e2293abde9e7664bf8f6137027ec/mintlify-sop1-owner-menu.jpg?expires=1792586700&signature=74bebc85870b6e585e16510ff27beb5af62682c98c07a2a6bfed1b806a5dbddc&req=diUmE8F%2FnohdW%2FMW1HO4zWEBk4fWF3ykPsCb0u3pCovX3EvX1opdrDDhqkbL%0ANLx4ShjTLCV9uQRG%2FmQ%3D%0A alt=Mintlify Sop1 Owner Menu]
+
+The owner menu is grouped into:
+
+- 
+Workspaces:
+ shows the current workspace or instance context.
+
+- 
+Instance:
+ setup and operating controls tied to this specific instance.
+
+- 
+General:
+ shared tools and account-level areas.
+
+- 
+Log out:
+ signs you out of the current account.
+
+## 
+Instance menu
+
+Use the 
+Instance
+ group for setup and operating controls tied to this specific instance.
+
+The Instance menu includes:
+
+- 
+Instance Config:
+ configure branding, personality, messages, access, voice, and sources.
+
+- 
+Bulk Import:
+ bring in many files or URLs at once.
+
+- 
+Members:
+ invite people, import a list, search members, resend invites, or remove access.
+
+- 
+Analytics:
+ review usage, members, messages, token budget, and recent queries.
+
+- 
+Voice Calls:
+ review or use voice calling when voice is available for the instance.
+
+- 
+Notifications:
+ configure owner alerts and review delivery.
+
+## 
+General menu
+
+Use the 
+General
+ group for shared tools and account-level areas.
+
+The General menu includes:
+
+- 
+Knowledge Base:
+ review and organize searchable source material.
+
+- 
+Skills:
+ browse skills that can support workers and workflows.
+
+- 
+Support:
+ find support resources when available.
+
+- 
+Integrations:
+ manage connected systems and account connections.
+
+- 
+Channels:
+ configure external ways people can interact with workers, such as email, Telegram, or Slack.
+
+- 
+Settings:
+ review available personal settings inside the instance context.
+
+- 
+Theme:
+ adjust available appearance settings.
+
+## 
+Settings and memory
+
+Inside 
+Settings
+, the cleaned instance-context settings list keeps account settings focused. 
+Memory
+ remains available when you need to review what the system remembers for your account.
+
+[IMG: https://utari-llc.intercom-attachments-1.com/i/o/c1r2owxd/2515813925/04d7d2bc8a13a1c2e94c0dd86afe/mintlify-sop1-settings-memory.jpg?expires=1792586700&signature=35bf49cabca33f49bcedb63a271e85dc8a9c3d7f03fbb81a27ee8e796011e623&req=diUmE8F%2FnohdXPMW1HO4zdmYowoJ6NFDOVzOyfMGUK6mn0FTvOwIii6GrQvl%0AmOjmDijvxEk%2BxU163xg%3D%0A alt=Mintlify Sop1 Settings Memory]
+
+Use 
+Settings
+ for personal settings. Use 
+Instance Config
+ when you need to change how the instance itself behaves.
+
+## 
+Where setup work lives
+
+Use this map when you are deciding where to go next.
+
+What you need to do
+Where to go
+Change the instance name, description, logo, or colors
+Instance Config > Branding
+Adjust how the AI sounds, behaves, or follows style guidance
+Instance Config > Personality
+Set the fallback message for questions the AI cannot answer
+Instance Config > Messages
+Decide who can join and what members can create or see
+Instance Config > Access
+Configure voice sample, voice agent, and voice messages
+Instance Config > Voice
+Connect ongoing Google Drive or YouTube sources
+Instance Config > Sources
+Upload many files, folders, or URLs at once
+Bulk Import
+Review and organize searchable source material
+Knowledge Base
+Invite, import, resend, or remove members
+Members
+Review usage, token budget, and recent queries
+Analytics
+Configure owner alerts and delivery review
+Notifications
+Set up email, Telegram, Slack, or similar member-facing channels
+Channels
+Connect approved app accounts for workers or workflows
+Integrations
+
+## 
+Assign ownership
+
+The owner does not need to manage every screen personally, but every area should have a clear owner.
+
+Area
+Recommended owner
+Access decisions
+Instance owner
+Brand and personality approval
+Instance owner
+Connected accounts and integrations
+Instance owner with Utari support when needed
+Knowledge uploads and folder organization
+Assistant, VA, or assigned team member
+Member invites and removals
+Owner-approved team member
+Analytics review
+Owner or assigned operator
+Notifications
+Owner or assigned operator
+Integrations and channels
+Owner with Utari support when needed
+Voice setup
+Owner with Utari support when needed
+
+In a real launch, the owner may understand the overall system while a trusted assistant, VA, or operator handles day-to-day setup work after the instance is live.
+
+## 
+Usage at a glance
+
+Use 
+Analytics
+ to monitor how the instance is being used after launch. Review usage regularly, watch for unusual spikes or repeated questions, and contact 
+[email protected]
+ if usage looks higher than expected or if your team needs help understanding the numbers.
+
+The access, members, usage, and notifications guide covers analytics, member management, owner alerts, and the post-launch review rhythm in more detail.
+
+## 
+Safe setup habits
+
+It is fine to look around before making changes. Open menus, read settings, and review pages first.
+
+Before saving, connecting, inviting, importing, removing, or enabling anything, make sure the action is intentional and owned by the right person.
+
+Only hand off owner-level setup work to a trusted team member who understands the area they are managing. If someone is only helping with uploads, member invites, or weekly review, keep their role focused on that area.
+
+If something looks wrong, capture what you see and email 
+[email protected]
+ with the instance name, the page you were on, and what you expected to happen.
+
+## 
+Next guides
+
+Continue through the rest of the instance owner setup guides:
+
+- 
+Brand Identity and AI Behavior:
+ branding, personality, style guidance, and no-answer messaging.
+
+- 
+Knowledge Base and Source Material:
+ Knowledge Base, Sources, Google Drive, YouTube, and Bulk Import.
+
+- 
+Voice, Channels, and Integrations:
+ voice setup, voice calls, external channels, and app credentials.
+
+- 
+Access, Members, Usage, Notifications, and Team Handoff:
+ access mode, member invites, analytics, notifications, and launch operating rhythm.
+
+## 
+Quick check
+
+You are ready for the next guide when you can answer:
+
+- 
+What is your Utari instance?
+
+- 
+What is the difference between an instance owner and a community member?
+
+- 
+How do you confirm you are in the correct instance?
+
+- 
+Where do you click to open owner-level settings?
+
+- 
+Which menu item opens branding, personality, messages, access, voice, and sources?
+
+- 
+Which menu item opens member invites and removals?
+
+- 
+Which menu item shows usage and recent queries?
+
+- 
+Which menu item opens external channels such as Slack or Telegram?
+
+- 
+Who owns knowledge updates, member access, analytics, notifications, integrations, and voice setup?
+
+- 
+Where do you go if the dashboard does not match this guide?
