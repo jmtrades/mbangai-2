@@ -449,6 +449,18 @@ def ask(text, user, skills=None, _started=None):
             ws = _scrub_claims(showwork.section(k, work))
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
+        if k == "outreach" and not tenancy.is_client():
+            from . import prospect_scan
+            ps = r.tool("prospect_scan.match", {"request": text[:120]}, lambda: prospect_scan.section(text), plan_idx=None, summarize=lambda s: {"rows": s.count("\n| ") - 1 if s else 0})
+            if ps:
+                md = md.replace("\n## Sources", "\n" + ps + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ps + "\n---\n_AI-generated", 1)
+                meta["prospects"] = {"label": prospect_scan.LABEL, "rows": ps.count("\n| ") - 1}
+        if k in ("ads", "media_buying"):
+            from . import creatives
+            briefs = [str(x.get("body") if isinstance(x, dict) else x) for s in (d.get("sections") or []) if isinstance(s, dict) and re.search(r"brief", str(s.get("heading") or ""), re.I) for x in [s]]
+            if briefs: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
+            cs = creatives.section()
+            if cs: md = md.replace("\n## Sources", "\n" + cs + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + cs + "\n---\n_AI-generated", 1)
         results.append((sk, d, md, used, meta))
         if sk.get("outbound"):
             meta["queued"] = r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,

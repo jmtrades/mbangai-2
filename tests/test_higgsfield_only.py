@@ -1,0 +1,60 @@
+"""Higgsfield is the only image/video generation provider: no other path is reachable (source scan + runtime guards)."""
+import os, re, tempfile
+from pathlib import Path
+import pytest
+os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
+from operator_ai import media_providers as M, config, llm
+from operator_ai.live import net
+
+ROOT = Path(__file__).resolve().parents[1]
+# Any code that would call a non-Higgsfield generator: endpoints, SDK calls, model ids, local placeholder renderers.
+FORBIDDEN = re.compile(r"grok-imagine|grok-\d[\w.-]*-image|/images/generations|/v1/images|/v1/videos|images\.generate\(|videos\.generate\(|"
+                       r"dall-?e|\bsora\b|api\.stability\.ai|replicate\.run|api\.replicate|fal\.ai|fal_client|runwayml|api\.ideogram|"
+                       r"leonardo\.ai|lumalabs|pika\.art|imagen-|veo-\d|diffusers|StableDiffusion|ImageDraw", re.I)
+ALLOWED = {"operator_ai/media_providers.py"}
+
+def test_no_other_generation_path_in_source():
+    hits = []
+    for base in ("operator_ai", "scripts"):
+        for p in (ROOT / base).rglob("*"):
+            rel = str(p.relative_to(ROOT))
+            if p.suffix not in (".py", ".sh", ".js", ".ts", ".tsx") or rel in ALLOWED or "/static/" in rel or "node_modules" in rel: continue
+            for i, line in enumerate(p.read_text(errors="ignore").splitlines(), 1):
+                if FORBIDDEN.search(line): hits.append(f"{rel}:{i}: {line.strip()[:120]}")
+    assert not hits, "non-Higgsfield generation path found:\n" + "\n".join(hits)
+
+@pytest.mark.parametrize("url", ["https://api.x.ai/v1/images/generations", "https://api.x.ai/v1/videos/generations",
+    "https://api.openai.com/v1/images/generations", "https://api.openai.com/v1/videos", "https://api.stability.ai/v2beta/stable-image/generate/core",
+    "https://api.replicate.com/v1/predictions", "https://fal.run/fal-ai/flux", "https://api.dev.runwayml.com/v1/image_to_video",
+    "https://api.ideogram.ai/generate", "https://generativelanguage.googleapis.com/v1beta/models/veo-3:predict"])
+def test_net_layer_refuses_other_generators(url):
+    with pytest.raises(M.BlockedProvider, match="Higgsfield-only"):
+        net.request("POST", url, json={})
+
+def test_net_layer_allows_normal_apis():
+    M.guard_url("https://graph.facebook.com/v19.0/act_1/campaigns"); M.guard_url("https://www.googleapis.com/youtube/v3/videos?id=x")
+    M.guard_url("https://api.x.ai/v1/chat/completions")
+
+@pytest.mark.parametrize("model", ["grok-imagine-image", "grok-imagine-video", "grok-2-image-1212", "dall-e-3", "gpt-image-1", "sora-2", "imagen-4", "veo-3"])
+def test_llm_refuses_image_video_models(model, monkeypatch):
+    monkeypatch.setattr(config, "LLM_MODEL", model); monkeypatch.setattr(config, "DISABLE_LLM", False)
+    monkeypatch.setattr(llm, "_proxied", lambda: False); monkeypatch.setattr(llm, "_off", lambda: False)
+    with pytest.raises(M.BlockedProvider): llm.chat("s", "u")
+
+def test_text_model_passes_guard():
+    M.guard_model("grok-4.20-0309-non-reasoning")
+
+def test_generate_only_higgsfield():
+    for p in ("xai", "openai", "grok", "stability", "placeholder"):
+        with pytest.raises(M.BlockedProvider): M.generate("image", "x", provider=p)
+    assert M.generate("image", "navy ad, headline text")[0].startswith("cr")
+
+def test_locked_quality_is_max_and_used_by_queue():
+    from operator_ai import creatives as C
+    i, v = C.locked("image", "4:5"), C.locked("video", "9:16")
+    assert i["model"] == "gpt_image_2_5" and i["quality"] == "max" and i["resolution"] == "4k" and i["use_unlim"] is False
+    assert v["model"] == "kling3_0" and v["mode"] == "4k" and v["duration"] >= 5
+    jid = C.queue(["test"], "video", aspect="9:16")[0]
+    j = [x for x in C.pending() if x["id"] == jid][0]
+    assert j["higgsfield"] == v
+    with pytest.raises(ValueError): C.locked("image", "7:3")
