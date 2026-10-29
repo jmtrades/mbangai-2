@@ -68,10 +68,10 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
           <div className="flex items-center gap-1.5"><Demo /></div>
         </div>
         <div className="mt-2"><RunLabel run={run} /></div>
-        <Md text={o.summary} className="mt-3" />
+        {!o.deep && <Md text={o.summary} className="mt-3" />}
         {o.checks?.guardrail_flags?.length ? <p className="mt-3 text-[12.5px] text-bad">Copy-rule flags in the work: {neutral(o.checks.guardrail_flags.join("; "))}</p> : null}
       </Card>
-      {o.top_fixes?.length ? (
+      {!o.deep && o.top_fixes?.length ? (
         <Card>
           <CardHeader title="Top fixes" subtitle="Do these first" />
           <ol className="grid list-decimal gap-1.5 pl-5 text-[13.5px] leading-[1.55] marker:text-muted-foreground">{o.top_fixes.map((f, i) => <li key={i}><Inline text={neutral(f)} /></li>)}</ol>
@@ -79,6 +79,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
         </Card>
       ) : null}
       {o.deep ? <WorkDeep d={o.deep} /> : null}
+      {o.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (scored criteria, cited)</p>}
       <Card>
         <CardHeader title="Criteria" subtitle="Each scored out of 10 against the course rule" />
         <ul className="grid gap-4">
