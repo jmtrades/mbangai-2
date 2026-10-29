@@ -221,3 +221,14 @@ def test_final_summary_is_indexed_source_unconfirmed(tmp_path, monkeypatch):
     assert "Junior" not in text and "Think in bottlenecks" in text and "Open questions" not in text
     assert docs["owner_notes:kajabi-library-open-questions"]["provenance"] == "source_unconfirmed"
     assert "owner_notes:kajabi-library-open-questions" not in {d["doc_id"] for d in kb_sources.list_documents()}
+
+
+def test_private_planning_notes_never_reach_answers():
+    """Breakdown 'How we apply this' sections are the operator's private notes: retrieval drops them, output drops the names."""
+    import glob
+    from operator_ai import content_policy as cp, voice_style as vs
+    f = next(p for p in sorted(glob.glob("data/kb/kajabi/bd-*.txt")) if any(l.startswith("## How we apply") for l in open(p)))
+    lines = open(f).read().splitlines(); i = next(n for n, l in enumerate(lines, 1) if l.startswith("## How we apply"))
+    assert cp.personal_section("kajabi:bd-x", f, i + 1, i + 2) and not cp.personal_section("kajabi:bd-x", f, 1, 2)
+    out = vs.human("Junior's volume is low. Billy drafts and suggests; Junior sends personally.")
+    assert "Junior" not in out and "Billy" not in out and "you send" in out

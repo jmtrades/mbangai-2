@@ -1,0 +1,190 @@
+{
+ "when": "2026-10-29 03:28 GMT",
+ "rows": [
+  {
+   "request": "Should I run TikTok Shop ads for a coaching offer?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.1,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. [S1][S2]\n\nHere's how you need to see it: TikTok has serious buyers who will pay for business advice and go to webinars from short videos. You have to structure high-ticket deals with low or zero upfront to make them feel safe. [S9] Always make sure the offer increases dream outcome and perceived likelihood while cutting time delay and effort. [S10][S11]\n\nSo what you want to do is: 1. Do the math on your ICP, offer, and current bottleneck first. 2. [S1] Test cold traffic to a VSL that sells showing up, then webinar as the big sales call. 3. [S4][S7] Use TikTok ads manager plus simple CRM and fast landing pages. [S8]\n\nMake sure you know your ICP's circumstances, problems and outcomes cold. Boom. [S10]\n\nYour move today: run the math on your current funnel bottleneck then test one TikTok video to webinar registration. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "843 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "How do I price my offer for the German market in euros?",
+   "want": "gap",
+   "status": "done",
+   "secs": 8.8,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "[S4]\n\nHere's how you need to see it: do the math first on your current funnel. [S5][S10]\nYou have to reverse-engineer from the bottleneck that holds back revenue. [S5]\nThen increase the value of the dream outcome while decreasing time delay, effort and sacrifice to support the price. [S11][S12]\nMake sure you test bundles and subscriptions to raise average order value like the €590 example. [S2]\n\nYour move today: run the financial model on your current 10k month and identify the one easiest bottleneck to fix. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "523 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "What should go in a contract for a VA from the Philippines?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.8,
+   "covered": "no",
+   "provenance": "best_knowledge",
+   "answer": "Listen. A VA contract from the Philippines needs to lock in the basics so both sides are clear. Here's how you need to see it: it's protection for your time and their pay, nothing fancy.\n\nSo what you want to do is:\n1. Scope of work, hours per week, and exact deliverables.\n2. Rate, payment schedule, and how you handle overtime or extras.\n3. Confidentiality clause and ownership of any work they create.\n4. Termination notice, usually 2 weeks either side.\n5. Dispute resolution under Philippine law or your choice.\n\nMake sure you add a non-compete if it fits your offer. Keep it extremely simple. Your move today: draft the first version with those five points. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "671 chars, covered=no, provenance=best_knowledge, voice=4.0->4.0"
+  },
+  {
+   "request": "LinkedIn ads or Meta ads for selling to B2B founders?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.3,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Meta is easier right now for running ads and hitting your ICP fast. You have to test both but start with Meta because video crushes, broad cold audiences scale, and retargeting converts. [S3] LinkedIn reaches B2B founders via professional data and account-based targeting but expect higher CPMs. [S9] Here's how you need to see it: LinkedIn needs clearer business-case copy, less casual than Meta, and the offer must create real pipeline not just form volume. [S4] So what you want to do is: 1. [S7] Run Meta first with video and carousel for your challenge funnel. 2. [S1] Adapt the same offer for LinkedIn with stronger professional framing once Meta works. 3. [S8] Measure qualified opportunities, not clicks. Make sure you control offer, audience and handoff every single time. [S9] Extra drill: Define one commercial audience and one useful next step before you test either platform. [S4]\n\nYour move today: Pick one offer, build the Meta video ad, launch today. Let's go.",
+   "voice": {
+    "score": 6.0,
+    "final": 6.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "984 chars, covered=partial, provenance=lessons, voice=6.0->6.0"
+  },
+  {
+   "request": "Is Google Ads worth it for a local personal training studio?",
+   "want": "gap",
+   "status": "done",
+   "secs": 19.7,
+   "covered": "partial",
+   "provenance": "lessons+best_knowledge",
+   "answer": "For local services, Google Search and Local Services Ads capture high-intent traffic from people ready to transact right now. [S9]\n\nPros: high-intent searchers, precision targeting of in-market audiences, can dominate SERP when combined with SEO. [S9]\nCons: requires sophisticated campaign management, higher cost on cold audiences, needs ongoing optimisation. [S1]\n\nKey factors: do the math first on cost per lead and close rate, know your ICP's search intent and outcomes, test volume before scaling, identify the bottleneck in your funnel. [S9]\n\nExtra drill: run Search ads on keywords you already rank for organically to capture more ready-to-buy traffic. [S8]\n\nGoogle Ads can work for a local PT studio but only if you do the math first. It's volume plus tight ICP framing on search intent. You have to target 'personal trainer near me' with risk reversal in the offer. Make sure cost per booked call stays under half your margin. Keep it simple, test small.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "963 chars, covered=partial, provenance=lessons+best_knowledge, voice=4.0->4.0"
+  },
+  {
+   "request": "How do I get booked on podcasts as a guest?",
+   "want": "gap",
+   "status": "done",
+   "secs": 7.2,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Podcast guesting is one of the biggest collaboration plays for exposure to your ICP without ad spend. [S1]\n\nHere's how you need to see it: most podcasters are always looking for good guests. You deliver value for 45-60 mins, tell stories, share strategies, give actionable takeaways. Don't pitch the whole time. At the end the host asks where to learn more and you drop your link. [S4][S5]\n\nSo what you want to do is: 1. Start your own podcast or do a few episodes first for reps and to make it easy for others to reciprocate. 2. [S6] Target people 1-2 levels above you in audience size, not the biggest names. Make a spreadsheet of their details and what collabs they do. 3. [S7] Reach out with a win-win offer: deliver value to their audience and promote to yours. 4. [S5] Prep by listening to their episodes so you speak the listener's language. [S9]\n\nMake sure you collab only with those whose audience matches your ICP. You'll get a lot of no's early. [S1] Start small and trade up. [S6]\n\nYour move today: build that spreadsheet of 10 targets one level above you and send the first 3 win-win pitches. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "1123 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "How should I structure a JV or affiliate deal with another coach?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.8,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: before any split, get crystal clear on roles and work. [S9]\n\nYou have to decide if it's a simple referral, a promotional campaign, or ongoing growth. [S9]\n\nSo what you want to do is: 1. List exactly what each side contributes and influences. 2. Measure the decisions and money upfront. [S9]\n\nFor revenue share, define net revenue, attribution, how long the share runs, responsibilities, and dispute rules. [S11]\n\nMake sure you pick partners on track record and alignment. [S11]\n\nFor affiliates, use tiered commissions, bonuses on close and stick, then gamify with leaderboards for top performers. [S10][S12]\n\nYour move today: Write the exact responsibilities for both sides before talking percentages. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "750 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "What refund policy should a £3k coaching programme have?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.8,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. For a £3k coaching programme the refund policy is a risk reversal tool that eliminates buyer doubt in the VSL or close. [S5]\n\nHere's how you need to see it: frame it as 'we stand behind our program' so prospects feel zero risk. [S5]\n\nSo what you want to do is:\n1. Offer a clear 30-day full refund if not satisfied. [S5]\n2. Use a best-case/worst-case close: best case you hit the outcome and we apply money to long-term; worst case you say it sucks, we refund and you keep some free access. [S11]\n3. Before any refund always do solution-first: empathy, clarify concerns, offer extra coaching, extended access or partial with continued access. [S2]\n\nMake sure you know the math first so refunds don't hurt volume. [S11][S12]\n\nYour move today: write the exact 30-day policy line for your VSL. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "807 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "Skool or Circle for my client community?",
+   "want": "gap",
+   "status": "done",
+   "secs": 7.3,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: you want fast communication where people receive messages instantly so they actually engage. Skool looks ugly and its notifications suck for that. [S1] WhatsApp or Telegram wins for speed every single time. [S1] The idea is still to put clients in one group to create community. [S1] Choose the platform only after you define member behaviour, delivery rhythm and what the membership actually requires. [S1] Make sure you test one big change first if the current setup underperforms. [S3]\n\nYour move today: map your client's weekly value delivery and pick the one platform that matches it without forcing rebuilds. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "663 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "Should I use an AI chatbot to set appointments in my DMs?",
+   "want": "gap",
+   "status": "done",
+   "secs": 10.3,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. [S1]\n\nHere's how you need to see it: Junior's volume (≤50 DMs/day) is firmly \"100 letters\" territory. Every message is hand-written and personal. [S1]\n\nSo what you want to do is:\n1. No automation in prospect conversations (no auto-DMs, no AI-sent follow-ups). [S1]\n2. Billy drafts and suggests; Junior sends personally. [S1]\n3. ManyChat-style auto-replies, if used, only deliver the resource; the conversation is Junior's. [S1]\n\nMake sure you do a fortnightly \"slip check\" every second Sunday: sample 10 recent follow-ups; flag anything templated, selfish or automated-looking. [S1]\n\nSome operators train custom models on historical DM data for qualification once volume gets out of hand. [S9][S8]\n\nYour move today: Review your last 10 DM follow-ups against the personalisation rule. Let's go.",
+   "voice": {
+    "score": 3.0,
+    "final": 3.0,
+    "rewritten": true,
+    "rewrite_sample": "Listen. [S1]\n\nHere's how you need to see it: Junior's volume (≤50 DMs/day) is firmly \"100 letters\" territory. Every message is hand-written and personal. [S1]\n\nSo what you want to do is:\n1. No automation in prospect conversations (no auto-DMs, no AI-sent follow-ups). [S1]\n2. Billy drafts and suggest",
+    "passed": false
+   },
+   "pass": false,
+   "fails": [
+    "voice 3.0 < bar 4"
+   ],
+   "evidence": "801 chars, covered=partial, provenance=lessons, voice=3.0->3.0"
+  }
+ ],
+ "passed": 9,
+ "total": 10
+}

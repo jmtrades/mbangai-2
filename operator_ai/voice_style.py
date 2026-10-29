@@ -219,6 +219,14 @@ def humanise(text):
     t = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]|\d+[.)])?\s*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
     t = re.sub(r"[ \t]{2,}", " ", t)
     return re.sub(r"\n{3,}", "\n\n", t).strip()
+_PERSONAL = [(re.compile(r"\bJunior's\b"), "your"), (re.compile(r"\b(?:Junior|Billy)\b(?!\s+(?:closers?|setters?|reps?|roles?|staff|level|position))"), "you"),
+             (re.compile(r"\byou drafts and suggests; you sends\b", re.I), "the assistant drafts and suggests; you send"),
+             (re.compile(r"\byou (sends|drafts|suggests|runs|does|has|is)\b"), lambda m: "you " + {"sends": "send", "drafts": "draft", "suggests": "suggest", "runs": "run", "does": "do", "has": "have", "is": "are"}[m.group(1)])]
+def depersonal(text):
+    """The operator's private planning notes name him and his assistant. Nobody else should ever read those names."""
+    t = text or ""
+    for rx, rep in _PERSONAL: t = rx.sub(rep, t)
+    return t
 def human(text):
     """Both passes, for anything the system writes to a person."""
-    return humanise(no_refusal(text))
+    return humanise(depersonal(no_refusal(text)))
