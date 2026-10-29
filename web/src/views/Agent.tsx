@@ -1,0 +1,528 @@
+/* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
+   Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
+import * as React from "react";
+import {
+  ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, Clapperboard, Copy, Download, ExternalLink, FileText, Flame, Gauge, LayoutGrid, Library,
+  Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
+  ShieldCheck, Sparkles, Target, Users, X, type LucideIcon,
+} from "lucide-react";
+import { api, ApiError, send, type Me } from "@/lib/api";
+import { BrandMark, WorkspaceContext } from "@/components/ui";
+import { Md, EvidenceList, type Evidence } from "@/components/agent";
+import { AdCards } from "@/components/BuildPanel";
+import { CallDeep, type CallDeepT } from "@/components/DeepReview";
+import { cn } from "@/lib/utils";
+
+const A = "/api/mbang/agent";
+type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number } }
+interface ThreadRow { id: number; title: string; updated: number; status?: string }
+interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
+
+const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
+  { icon: MonitorPlay, title: "Build my webinar", hint: "Full deck, script and follow-ups", text: "Build my webinar" },
+  { icon: Megaphone, title: "Make me ads", hint: "Hooks, scripts and creative briefs", text: "Make me ads for my offer" },
+  { icon: PhoneCall, title: "Review my sales call", hint: "Paste a transcript, get the leak", text: "Review my sales call" },
+  { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
+  { icon: Gauge, title: "Find my bottleneck", hint: "What to fix first in the business", text: "What's the bottleneck in my business right now?" },
+  { icon: Search, title: "Review an ad or funnel", hint: "Paste the copy for a scored review", text: "Review this ad for me" },
+  { icon: Users, title: "Find 20 leads", hint: "Ranked from public sources", text: "Find 20 leads for my offer", owner: true },
+];
+
+const ago = (t: number) => {
+  const s = Date.now() / 1000 - t;
+  if (s < 60) return "now"; if (s < 3600) return `${Math.floor(s / 60)}m`; if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+const secs = (ms?: number) => (ms == null ? "" : ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`);
+const tid = () => Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("t")) || null;
+const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/agent"; if (location.hash !== h) history.replaceState(null, "", h); };
+
+/* ---------- live message state: events + text, fed by SSE (or polling when a proxy buffers) ---------- */
+function apply(m: Msg, e: Ev): Msg {
+  if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
+  if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
+  if (e.t === "done") return { ...m, meta: { ...m.meta, status: "done", ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms } };
+  return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
+}
+
+function useThread(id: number | null, onTurnDone: () => void) {
+  const [msgs, setMsgs] = React.useState<Msg[] | null>(id ? null : []);
+  const [err, setErr] = React.useState<string | null>(null);
+  const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number }>({});
+  const stop = () => { live.current.es?.close(); if (live.current.poll) clearInterval(live.current.poll); live.current = {}; };
+  const patch = (mid: number, f: (m: Msg) => Msg) => setMsgs((ms) => (ms ? ms.map((m) => (m.id === mid ? f(m) : m)) : ms));
+
+  const poll = React.useCallback((t: number, mid: number) => {
+    stop(); live.current.mid = mid;
+    live.current.poll = window.setInterval(async () => {
+      try {
+        const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
+        patch(mid, () => m);
+        if (m.meta.status !== "running") { stop(); onTurnDone(); }
+      } catch { /* keep polling quietly; the turn keeps running server-side */ }
+    }, 900);
+  }, [onTurnDone]);
+
+  const attach = React.useCallback((t: number, mid: number) => {
+    stop(); live.current.mid = mid;
+    patch(mid, (m) => ({ ...m, text: "", meta: { ...m.meta, events: [], status: "running" } }));   // the stream replays from the first event
+    if (typeof EventSource === "undefined") return poll(t, mid);
+    const es = new EventSource(`${A}/threads/${t}/messages/${mid}/stream`);
+    live.current.es = es; let got = 0, ended = false;
+    es.onmessage = (x) => {
+      let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
+      got++; patch(mid, (m) => apply(m, e));
+      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); }
+    };
+    es.onerror = () => { if (ended) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
+    window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);
+  }, [poll, onTurnDone]);
+
+  const load = React.useCallback(async (t: number) => {
+    setErr(null);
+    try {
+      const r = await api<{ id: number; messages: Msg[] }>(`${A}/threads/${t}`);
+      setMsgs(r.messages);
+      const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
+      if (run) attach(t, run.id);
+    } catch (e) { setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : "Couldn't open that chat. Try again in a moment."); }
+  }, [attach]);
+
+  React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else setMsgs([]); return stop; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return { msgs, setMsgs, err, attach, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
+}
+
+/* ---------- the screen ---------- */
+export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) => void; logout?: () => void }) {
+  const ws = React.useContext(WorkspaceContext);
+  const [hello, setHello] = React.useState<Hello | null>(null);
+  const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
+  const [cur, setCur] = React.useState<number | null>(tid);
+  const [drawer, setDrawer] = React.useState(false);
+  const [draft, setDraft] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const [note, setNote] = React.useState<string | null>(null);
+  const brand = hello?.brand ?? (ws ? "Operator" : "MBang AI");
+  const refresh = React.useCallback(() => { api<{ items: ThreadRow[] }>(`${A}/threads`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? [])); }, []);
+  const th = useThread(cur, refresh);
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const pinned = React.useRef(true);
+
+  React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
+  React.useEffect(() => { document.title = brand; }, [brand]);
+  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) setCur(tid()); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  React.useEffect(() => { const el = scroller.current; if (el && pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs]);
+
+  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); pinned.current = true; };
+  const submit = async (text: string) => {
+    const t = text.trim(); if (!t || sending || th.running) return;
+    setSending(true); setNote(null); pinned.current = true;
+    const now = Date.now() / 1000;
+    try {
+      let id = cur, mid: number;
+      if (!id) {
+        const r = await api<{ id: number; message_id: number }>(`${A}/threads`, { text: t }); id = r.id; mid = r.message_id;
+        th.setMsgs([{ id: mid - 1, role: "user", text: t, created: now, meta: {} }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
+        setCur(id); setTid(id);
+      } else {
+        const r = await api<{ message_id: number }>(`${A}/threads/${id}/messages`, { text: t }); mid = r.message_id;
+        th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: t, created: now, meta: {} }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
+      }
+      setDraft(""); refresh();
+      const fid = id; setTimeout(() => th.attach(fid, mid), 0);
+    } catch (e) {
+      setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : "That didn't go through. Your message is still in the box; try again.");
+    } finally { setSending(false); }
+  };
+  const archive = async (id: number) => { await send("DELETE", `${A}/threads/${id}`).catch(() => null); if (id === cur) open(null); refresh(); };
+  const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
+
+  const rail = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 px-5 pt-6 pb-5">
+        <BrandMark size={30} />
+        <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold tracking-[-0.02em]">{brand}</p><p className="text-[11.5px] text-sidebar-muted">AI assistant · drafts only</p></div>
+        <button className="rounded-md p-1.5 text-sidebar-muted hover:bg-sidebar-hover lg:hidden" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={18} /></button>
+      </div>
+      <div className="px-3">
+        <button onClick={() => open(null)} className="group flex w-full items-center gap-2.5 rounded-[10px] border border-sidebar-border bg-white/[0.03] px-3 py-2.5 text-[13.5px] font-medium transition hover:border-white/20 hover:bg-white/[0.06]">
+          <MessageSquarePlus size={16} className="text-signal" /> New chat <span className="ml-auto text-[11px] text-sidebar-muted opacity-0 transition group-hover:opacity-100">Start fresh</span>
+        </button>
+      </div>
+      <p className="px-6 pt-6 pb-2 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">Chats</p>
+      <nav aria-label="Chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
+        {threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
+          threads.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">Your chats show up here. Each one keeps its work, so you can come back and say "make it punchier".</p> :
+          threads.map((t) => (
+            <div key={t.id} className={cn("group relative flex items-center rounded-[8px] transition", t.id === cur ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
+              {t.id === cur && <span className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-signal" />}
+              <button onClick={() => open(t.id)} className="min-w-0 flex-1 px-3 py-2 text-left">
+                <span className={cn("block truncate text-[13px]", t.id === cur ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{t.title || "New chat"}</span>
+              </button>
+              {t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className="mr-3 text-[11px] text-sidebar-muted group-hover:hidden">{ago(t.updated)}</span>}
+              <button onClick={() => archive(t.id)} className="mr-2 hidden rounded p-1 text-sidebar-muted hover:text-sidebar-foreground group-hover:block" aria-label="Archive chat" title="Archive"><X size={13} /></button>
+            </div>
+          ))}
+      </nav>
+      <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
+        <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
+        <a href="#/deliverables" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Library size={15} className="text-sidebar-muted" /> Deliverables</a>
+        <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
+        <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
+          <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-sidebar-foreground/85">{me.user.display || me.user.username}</span>
+          {logout && <button onClick={logout} className="rounded p-1 text-sidebar-muted hover:text-sidebar-foreground" aria-label="Sign out" title="Sign out"><LogOut size={14} /></button>}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="h-dvh overflow-hidden bg-background lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+      <aside className="dark-surface hidden bg-sidebar text-sidebar-foreground lg:block">{rail}</aside>
+      {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal><div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} /><aside className="dark-surface relative h-full w-[86%] max-w-[320px] bg-sidebar text-sidebar-foreground shadow-2xl">{rail}</aside></div>}
+
+      <section className="flex h-dvh min-w-0 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
+          <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
+          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={hello?.disclosure}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
+          <a href="#/start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} /> <span className="hidden sm:inline">All tools</span></a>
+        </header>
+
+        <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
+          {empty ? (
+            <Welcome hello={hello} brand={brand} onPick={submit} composer={<Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={sending} autoFocus big />} note={note} />
+          ) : (
+            <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
+              {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
+              {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
+                th.msgs.map((m) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} />)}
+            </div>
+          )}
+        </div>
+
+        {!empty && (
+          <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 sm:px-6">
+            <div className="mx-auto w-full max-w-[780px]">
+              {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
+              <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={sending || th.running} />
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">{hello?.disclosure ?? ""} Outreach is drafted into your approval queue; nothing is sent.</p>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null }) {
+  const p = hello?.profile ?? {};
+  const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && `£${Number(p.price).toLocaleString("en-GB")}`, p.tone && `${p.tone} tone`].filter(Boolean) as string[];
+  const hour = new Date().getHours();
+  const hi = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  return (
+    <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-10 sm:px-6">
+      <div className="page-enter">
+        <p className="flex items-center gap-2 text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase"><Sparkles size={13} className="text-signal" /> {brand}</p>
+        <h1 className="font-display mt-4 text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[58px]">{hi}.<br /><span className="text-muted-foreground">What are we building?</span></h1>
+        <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.</p>
+        <div className="mt-8">{composer}</div>
+        {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
+        {bits.length > 0 && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><Target size={13} className="text-signal" /> Personalised to</span>
+            <span className="text-foreground/80">{bits.join(" · ")}</span>
+            <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
+          </p>
+        )}
+        <div className="mt-10 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {STARTERS.filter((s) => !s.owner || hello?.owner_tools).map((s) => (
+            <button key={s.title} onClick={() => onPick(s.text)} className="group flex items-start gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-left transition hover:-translate-y-px hover:border-foreground/25 hover:shadow-[0_8px_24px_rgba(23,22,15,0.06)]">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary-soft text-foreground/80 transition group-hover:bg-signal group-hover:text-white"><s.icon size={16} /></span>
+              <span className="min-w-0"><span className="block text-[13.5px] font-medium">{s.title}</span><span className="block text-[12px] leading-[1.45] text-muted-foreground">{s.hint}</span></span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{hello?.disclosure} It never claims results it can't show, and anything outgoing waits in your approval queue.</p>
+      </div>
+    </div>
+  );
+}
+
+function Composer({ value, set, onSend, busy, autoFocus, big }: { value: string; set: (s: string) => void; onSend: () => void; busy: boolean; autoFocus?: boolean; big?: boolean }) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
+  const can = !!value.trim() && !busy;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (can) onSend(); }}
+      className="rounded-[20px] border border-border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-foreground/30 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]">
+      <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} aria-label="Message"
+        onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
+        placeholder={big ? "Build my webinar, make me ads, review this call…" : "Reply, or ask for a change: “make the hook punchier”"}
+        className={cn("block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
+      <div className="flex items-center justify-between gap-3 px-3 pt-1 pb-3 pl-5">
+        <span className="text-[11.5px] text-muted-foreground">{busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Working…</span> : <>Enter to send · Shift+Enter for a new line</>}</span>
+        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>
+      </div>
+    </form>
+  );
+}
+
+function UserMsg({ m }: { m: Msg }) {
+  const [all, setAll] = React.useState(false);
+  const long = m.text.length > 700;
+  return (
+    <div className="mb-7 flex justify-end">
+      <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
+        {long && !all ? m.text.slice(0, 600) + "…" : m.text}
+        {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- assistant message: prose interleaved with steps and cards in the order they happened ---------- */
+function AssistantMsg({ m, brand, onReply, busy }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean }) {
+  const evs = m.meta.events ?? [];
+  const running = m.meta.status === "running";
+  const final = evs.some((e) => e.t === "final_text");
+  const steps = new Map<string, Ev>();
+  for (const e of evs) if (e.t === "step") steps.set(String(e.id), { ...(steps.get(String(e.id)) ?? {}), ...e });
+  const status = [...evs].reverse().find((e) => e.t === "status");
+  // anchors: the steps block (at the first step), then each card / deliverable / edit / question, at its text offset
+  type Anchor = { at: number; key: string; node: React.ReactNode };
+  const anchors: Anchor[] = [];
+  const firstStep = evs.find((e) => e.t === "step");
+  if (firstStep) anchors.push({ at: Number(firstStep.at ?? 0), key: "steps", node: <Steps steps={[...steps.values()]} running={running} ms={m.meta.ms} /> });
+  const creatives = new Map<string, Ev>();
+  for (const e of evs) if (e.t === "card" && e.kind === "creative") creatives.set(String((e.job as { id?: string })?.id ?? "x"), e);
+  const lastQ = [...evs].reverse().find((e) => e.t === "question");
+  evs.forEach((e, i) => {
+    const k = `${e.t}-${i}`;
+    if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
+    else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
+    else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
+    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} /> }); }
+    else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} /> });
+  });
+  const text = m.text;
+  // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
+  const fin = evs.find((e) => e.t === "final_text");
+  const ratio = fin && Number(fin.orig) > 0 ? text.length / Number(fin.orig) : 1;
+  const snap = (at: number) => {
+    const x = Math.round(at * ratio); if (x <= 0) return 0; if (x >= text.length) return text.length;
+    let best = text.length, d = Infinity;
+    for (let i = text.indexOf("\n\n"); i !== -1; i = text.indexOf("\n\n", i + 2)) { const dd = Math.abs(i + 2 - x); if (dd < d) { d = dd; best = i + 2; } }
+    return Math.abs(text.length - x) < d ? text.length : best;
+  };
+  const parts: React.ReactNode[] = [];
+  let pos = 0;
+  for (const a of anchors) {
+    const at = Math.min(Math.max(final ? snap(a.at) : a.at, pos), text.length);
+    if (at > pos) { parts.push(<Prose key={`p${pos}`} text={text.slice(pos, at)} />); pos = at; }
+    parts.push(<div key={a.key} className="my-4">{a.node}</div>);
+  }
+  if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} caret={running} />);
+  const nothing = !text && anchors.length === 0;
+  return (
+    <div className="mb-9 flex gap-3.5">
+      <div className="hidden shrink-0 pt-0.5 sm:block"><BrandMark size={26} /></div>
+      <div className="min-w-0 flex-1">
+        <p className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">{brand}<span className="rounded-full border border-border px-1.5 py-px text-[10px] font-normal tracking-wide uppercase">AI</span>
+          {!running && m.meta.ms ? <span className="font-normal">· {secs(m.meta.ms)}</span> : null}</p>
+        {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Thinking")} /></p>}
+        {parts}
+        {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
+        {!running && text && <CopyBtn text={text} />}
+      </div>
+    </div>
+  );
+}
+
+const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
+const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
+function CopyBtn({ text }: { text: string }) {
+  const [ok, setOk] = React.useState(false);
+  return <button onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1400); }); }} className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] text-muted-foreground hover:bg-muted hover:text-foreground">{ok ? <Check size={12} /> : <Copy size={12} />} {ok ? "Copied" : "Copy"}</button>;
+}
+
+const TOOL_ICON: Record<string, LucideIcon> = { build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
+function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
+  const [open, setOpen] = React.useState<boolean | null>(null);
+  const shown = open ?? running;
+  const done = steps.filter((s) => s.status === "done").length;
+  return (
+    <div className="overflow-hidden rounded-[14px] border border-border bg-card">
+      <button onClick={() => setOpen(!shown)} className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-[13px]">
+        {running ? <Loader2 size={15} className="animate-spin text-signal" /> : <span className="grid size-[18px] place-items-center rounded-full bg-ok/12 text-ok"><Check size={12} strokeWidth={2.6} /></span>}
+        <span className="font-medium">{running ? "Working" : `Used ${steps.length} tool${steps.length === 1 ? "" : "s"}`}</span>
+        <span className="text-muted-foreground">{running ? `${done}/${steps.length} done` : ms ? `in ${secs(ms)}` : ""}</span>
+        <ChevronDown size={15} className={cn("ml-auto text-muted-foreground transition", shown && "rotate-180")} />
+      </button>
+      {shown && (
+        <ol className="grid gap-0 border-t border-border/70 px-4 py-2">
+          {steps.map((s) => {
+            const I = TOOL_ICON[String(s.tool)] ?? Flame;
+            const st = String(s.status);
+            const sub = (s.sub as { label: string; status: string }[] | undefined) ?? [];
+            const notes = ((s.notes as string[] | undefined) ?? []).slice(-2);
+            return (
+              <li key={String(s.id)} className="py-2">
+                <div className="flex items-center gap-2.5 text-[13.5px]">
+                  <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", st === "done" ? "bg-primary-soft text-foreground/80" : st === "running" ? "bg-signal-soft text-signal" : "bg-muted text-warn")}><I size={13} /></span>
+                  <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{String(s.label ?? "")}</span>
+                  {st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
+                </div>
+                {(sub.length > 0 || notes.length > 0 || s.detail) ? (
+                  <div className="mt-1.5 ml-[34px] grid gap-1 border-l border-border pl-3 text-[12.5px] text-muted-foreground">
+                    {sub.slice(0, 8).map((x, i) => <span key={i} className="flex items-center gap-2">{x.status === "done" ? <Check size={11} className="text-ok" /> : x.status === "running" ? <Loader2 size={11} className="animate-spin text-signal" /> : <span className="size-[5px] rounded-full bg-rule" />}{x.label}</span>)}
+                    {notes.map((n, i) => <span key={`n${i}`} className="truncate">{n}</span>)}
+                    {s.detail ? <span>{String(s.detail)}</span> : null}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function DeliverableCard({ d }: { d: Ev }) {
+  const [open, setOpen] = React.useState(false);
+  const [full, setFull] = React.useState<string | null>(null);
+  const id = Number(d.id);
+  const base = `/api/mbang/deliverables/${id}`;
+  const toggle = async () => {
+    if (!open && full === null) { try { const r = await api<{ markdown: string }>(base); setFull(r.markdown ?? ""); } catch { setFull(String(d.preview ?? "")); } }
+    setOpen(!open);
+  };
+  const meta = [d.seconds ? `Built in ${Math.round(Number(d.seconds))}s` : null, d.deck_slides ? `${d.deck_slides} slides` : null, d.chars ? `${Math.max(1, Math.round(Number(d.chars) / 1500))} page${Number(d.chars) > 2250 ? "s" : ""}` : null, Number(d.queued) ? `${d.queued} drafts queued` : null].filter(Boolean);
+  return (
+    <div className="overflow-hidden rounded-[16px] border border-border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03)]">
+      <div className="flex items-start gap-4 px-5 pt-4 pb-3.5">
+        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background">{d.deck ? <Presentation size={18} /> : d.ads ? <Megaphone size={18} /> : <FileText size={18} />}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{String(d.skill_title ?? d.skill ?? "Deliverable")}{d.edited_from ? " · edited version" : ""}{d.practice ? " · practice" : ""}</p>
+          <p className="font-display mt-0.5 text-[22px] leading-[1.15]">{String(d.title ?? "")}</p>
+          {meta.length > 0 && <p className="mt-1 text-[12px] text-muted-foreground">{meta.join(" · ")}</p>}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
+        <Act onClick={toggle} icon={open ? ChevronDown : FileText}>{open ? "Hide document" : "Read it here"}</Act>
+        {d.deck ? <Act href={`${base}/deck.pptx`} icon={Download}>Slides (.pptx)</Act> : null}
+        {d.deck_html ? <Act href={`${base}/deck.html`} icon={Presentation} newTab>View slides</Act> : null}
+        <Act href={`${base}/md`} icon={Download}>Markdown</Act>
+        <Act href={`${base}/print`} icon={Printer} newTab>Print / PDF</Act>
+        <Act href={`#/deliverables?id=${id}`} icon={ExternalLink}>Library</Act>
+      </div>
+      {open && (
+        <div className="max-h-[560px] overflow-y-auto border-t border-border/70 px-6 py-5 text-[14px] leading-[1.7]">
+          {full === null ? <Loader2 size={16} className="animate-spin text-muted-foreground" /> : <Md text={full} />}
+        </div>
+      )}
+      {d.ads ? <div className="border-t border-border/70 px-4 py-4"><AdCards did={id} /></div> : null}
+    </div>
+  );
+}
+function Act({ children, icon: I, href, onClick, newTab }: { children: React.ReactNode; icon: LucideIcon; href?: string; onClick?: () => void; newTab?: boolean }) {
+  const cls = "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 hover:text-foreground";
+  return href ? <a href={href} className={cls} {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}><I size={13} />{children}</a> : <button onClick={onClick} className={cls}><I size={13} />{children}</button>;
+}
+
+function EditCard({ e }: { e: Ev }) {
+  const ch = (e.changes as { before: string; after: string }[] | undefined) ?? [];
+  if (!ch.length) return null;
+  return (
+    <div className="rounded-[14px] border border-border bg-card px-4 py-3.5">
+      <p className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground"><PenLine size={13} className="text-signal" /> What changed{e.summary ? `: ${String(e.summary)}` : ""}</p>
+      <div className="mt-2.5 grid gap-2.5">
+        {ch.slice(0, 4).map((c, i) => (
+          <div key={i} className="grid gap-1 text-[13px] leading-[1.55]">
+            <p className="rounded-[8px] bg-bad/[0.06] px-3 py-1.5 text-muted-foreground line-through decoration-bad/40">{c.before}</p>
+            <p className="rounded-[8px] bg-ok/[0.08] px-3 py-1.5">{c.after}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick: (t: string) => void; disabled: boolean }) {
+  return <div className="flex flex-wrap gap-2">{options.map((o) => <button key={o} disabled={disabled} onClick={() => onPick(o)} className="rounded-full border border-foreground/15 bg-card px-3.5 py-1.5 text-[13px] transition hover:border-signal hover:text-signal disabled:opacity-50">{o}</button>)}</div>;
+}
+
+type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string };
+function CreativeCard({ job }: { job: Job }) {
+  const live = ["queued", "generating", "checking"].includes(String(job?.status));
+  return (
+    <div className="flex items-start gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-[13.5px]">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-primary-soft"><Clapperboard size={16} /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">Ad {job?.kind ?? "creative"} {job?.status === "done" ? "ready" : live ? "generating" : "not generated"}</p>
+        {job?.message && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{job.message}</p>}
+        {live && <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all" style={{ width: `${Math.max(8, Math.min(100, Number(job.progress ?? 20)))}%` }} /></div>}
+        {job?.url && (job.kind === "video" ? <video src={job.url} controls className="mt-3 max-h-[420px] rounded-[10px]" /> : <img src={job.url} alt="Generated ad creative" className="mt-3 max-h-[420px] rounded-[10px] border border-border" />)}
+      </div>
+    </div>
+  );
+}
+
+function ScoreRing({ v, max }: { v: number; max: number }) {
+  const r = 22, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, v / max));
+  return (
+    <div className="relative grid size-[60px] shrink-0 place-items-center">
+      <svg viewBox="0 0 52 52" className="absolute inset-0 -rotate-90"><circle cx="26" cy="26" r={r} fill="none" strokeWidth="4" className="stroke-muted" /><circle cx="26" cy="26" r={r} fill="none" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${c * f} ${c}`} className={f >= 0.7 ? "stroke-ok" : f >= 0.45 ? "stroke-warn" : "stroke-bad"} /></svg>
+      <span className="font-display text-[20px] tabular-nums">{v}</span>
+    </div>
+  );
+}
+const Bar = ({ label, v, max }: { label: string; v: number; max: number }) => (
+  <div className="grid grid-cols-[minmax(0,1fr)_110px_32px] items-center gap-3 text-[12.5px]"><span className="truncate">{label}</span><span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", v / max >= 0.7 ? "bg-ok" : v / max >= 0.45 ? "bg-warn" : "bg-bad")} style={{ width: `${(v / max) * 100}%` }} /></span><span className="text-right tabular-nums text-muted-foreground">{v}</span></div>
+);
+
+function InfoCard({ c }: { c: Ev }) {
+  const [more, setMore] = React.useState(false);
+  const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
+  if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
+  if (c.kind === "sources") return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {(c.items as unknown[]).length} source{(c.items as unknown[]).length === 1 ? "" : "s"} from {String(c.covered ? "the method" : "the knowledge base")}</summary><EvidenceList items={c.items as Evidence[]} className="mt-2" /></details>;
+  if (c.kind === "review") {
+    const crit = (c.criteria as { label: string; score: number; fix: string }[]) ?? [];
+    const max = crit.length && crit.every((x) => x.score <= 10) ? 10 : 100;
+    return (
+      <div className={shell}>
+        <div className="flex items-center gap-4"><ScoreRing v={Number(c.score ?? 0)} max={100} /><div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Review · {String(c.type_label ?? "asset")}</p><p className="mt-0.5 text-[14px] leading-[1.5]">{String(c.verdict || c.summary || "")}</p></div></div>
+        {(c.top_fixes as string[])?.length ? <div className="mt-4"><p className="text-[12px] font-medium text-muted-foreground">Fix these first</p><ol className="mt-1.5 grid gap-1.5">{(c.top_fixes as string[]).map((f, i) => <li key={i} className="flex gap-2.5 text-[13.5px] leading-[1.55]"><span className="font-display text-[16px] text-signal">{i + 1}</span><span>{f}</span></li>)}</ol></div> : null}
+        {crit.length > 0 && <div className="mt-4 grid gap-1.5">{crit.map((x) => <Bar key={x.label} label={x.label} v={x.score} max={max} />)}</div>}
+        {(c.deep_rewrite || c.rewrite) ? <div className="mt-4"><button onClick={() => setMore(!more)} className="text-[12.5px] font-medium underline decoration-rule underline-offset-2">{more ? "Hide the rewrite" : "Show the rewrite"}</button>{more && <div className="mt-2 rounded-[10px] bg-background px-4 py-3 text-[13.5px]"><Md text={String(c.deep_rewrite || c.rewrite)} /></div>}</div> : null}
+      </div>
+    );
+  }
+  if (c.kind === "call") {
+    const st = (c.stages as { label: string; score: number }[]) ?? [];
+    const leak = c.leak as { label: string; why: string } | null;
+    return (
+      <div className={shell}>
+        <div className="flex items-center gap-4"><ScoreRing v={Number(c.overall ?? 0)} max={10} /><div className="min-w-0"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Sales call review · out of 10</p>{leak && <p className="mt-0.5 text-[14px] leading-[1.5]"><span className="font-medium">Biggest leak: {leak.label}.</span> {leak.why}</p>}</div></div>
+        {st.length > 0 && <div className="mt-4 grid gap-1.5">{st.map((x) => <Bar key={x.label} label={x.label} v={x.score} max={10} />)}</div>}
+        <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-muted-foreground"><ShieldCheck size={12} className="text-ok" /> Consent #{String((c.consent as { id?: number })?.id ?? "")} recorded for {((c.consent as { parties?: string[] })?.parties ?? []).join(", ")}</p>
+        {c.deep ? <div className="mt-3"><button onClick={() => setMore(!more)} className="text-[12.5px] font-medium underline decoration-rule underline-offset-2">{more ? "Hide the full breakdown" : "Full breakdown: moments, objections, follow-up"}</button>{more && <div className="mt-3"><CallDeep d={c.deep as CallDeepT} /></div>}</div> : null}
+      </div>
+    );
+  }
+  if (c.kind === "ads_check") return <div className={shell}><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad account check</p><p className="mt-1 text-[11.5px] text-warn">{String(c.label)}</p><div className="mt-2 text-[13.5px]"><Md text={String(c.diagnosis ?? "")} /></div></div>;
+  if (c.kind === "leads") {
+    const items = (c.items as Record<string, string | number>[]) ?? [];
+    return (
+      <div className={cn(shell, "px-0 py-0")}>
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{items.length} prospects</p><span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.label)}</span></div>
+        <div className="max-h-[420px] overflow-auto border-t border-border/70"><table className="w-full text-left text-[12.5px]"><thead className="sticky top-0 bg-card text-muted-foreground"><tr><th className="px-5 py-2 font-medium">Name</th><th className="px-2 py-2 font-medium">Niche</th><th className="px-2 py-2 font-medium">Platform</th><th className="px-5 py-2 text-right font-medium">Fit</th></tr></thead>
+          <tbody>{items.map((r, i) => <tr key={i} className="border-t border-border/60"><td className="px-5 py-2">{r.url ? <a href={String(r.url)} target="_blank" rel="noreferrer" className="underline decoration-rule underline-offset-2">{String(r.name ?? r.handle)}</a> : String(r.name ?? r.handle)}</td><td className="px-2 py-2 text-muted-foreground">{String(r.niche ?? "")}</td><td className="px-2 py-2 text-muted-foreground">{String(r.platform ?? "")}</td><td className="px-5 py-2 text-right tabular-nums">{String(r.fit ?? "")}</td></tr>)}</tbody></table></div>
+      </div>
+    );
+  }
+  return null;
+}

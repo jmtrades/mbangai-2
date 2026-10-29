@@ -1,6 +1,6 @@
 /* App shell (v4 editorial, 29 Oct): ink sidebar with a signal marker, airy top bar, ⌘K finder kept. */
 import * as React from "react";
-import {
+import { MessageSquareText,
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
   Handshake, Inbox, LayoutDashboard, ListChecks, LogOut, Megaphone, MessagesSquare, Mic, Monitor, MonitorPlay, Moon, Network,
   PackageCheck, PhoneCall, Presentation, Radio, RadioTower, ScanSearch, ScrollText, Search, Settings, SlidersHorizontal,
@@ -11,7 +11,7 @@ import { Demo } from "@/components/ui";
 import { AskBarTop } from "@/components/askbar";
 
 export const ICONS: Record<string, LucideIcon> = {
-  start: House, watch: Radio, ask: Sparkles, capabilities: LayoutGrid, deliverables: Library, home: House, live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, builder: Network, scorecard: Trophy,
+  agent: MessageSquareText, start: House, watch: Radio, ask: Sparkles, capabilities: LayoutGrid, deliverables: Library, home: House, live: Radio, lab: FlaskConical, dayone: Sunrise, command: LayoutDashboard, studio: Clapperboard, builder: Network, scorecard: Trophy,
   chat: MessagesSquare, coach: GraduationCap, profile: Building2, workers: Workflow, reviewer: FileCheck2, coaching: Target, students: Users,
   accountability: ListChecks, onboarding: UserPlus, checkin: CalendarCheck, leads: Contact, sales: Handshake, critique: ScanSearch, calls: PhoneCall,
   deck: Mic, chain: Presentation, webinar: MonitorPlay, ads: Megaphone, fulfilment: PackageCheck, diagnostic: Activity, console: SlidersHorizontal,

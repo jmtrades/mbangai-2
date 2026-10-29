@@ -58,11 +58,13 @@ const Capabilities = React.lazy(() => import("@/views/Capabilities"));
 const Deliverables = React.lazy(() => import("@/views/Deliverables"));
 const Start = React.lazy(() => import("@/views/Start"));
 const Watch = React.lazy(() => import("@/views/Watch"));
+const AgentScreen = React.lazy(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
+  { key: "agent", label: "AI chat", feature: ASK_FEATURE, group: "Start", el: AgentScreen },   // the chat-first main screen (full-bleed, outside the Shell)
   { key: "start", label: "Home", feature: ASK_FEATURE, group: "Start", el: Start },
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
@@ -231,7 +233,9 @@ export default function App() {
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
-    <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />
+    {cur?.key === "agent"
+      ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
+      : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
     </WorkspaceContext.Provider></DemoContext.Provider>
   );
 }
