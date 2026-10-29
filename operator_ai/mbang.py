@@ -248,6 +248,8 @@ def _extra(skill, request):
     if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
     return ""
 
+INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b", re.I)   # guardrails "income claim"
+LASTCH = re.compile(r"\blast\s+chance\b", re.I)   # guardrails "scarcity pressure": reworded, never shipped
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
 def _clean(text, ev, allow_refs=True):
@@ -257,7 +259,8 @@ def _clean(text, ev, allow_refs=True):
     if allow_refs: t = tools.support_citations(t, ev)
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
-    t = "\n".join(l for l in t.split("\n") if not PROMISE.search(l) or l.lstrip().startswith(">"))
+    t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
+    t = LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", t)
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -338,7 +341,7 @@ def _queue_outbound(skill, d, run_id, demo):
 def practice_build(d, request):
     """Media buying: build the plan as a PRACTICE campaign on the mock ad account. Every object is created PAUSED; no money, no Meta."""
     from .adapters.ads import MockAdsAdapter
-    ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI")
+    ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI", seed=False)
     c = d.get("campaign") if isinstance(d.get("campaign"), dict) else {}
     m = re.search(r"[£$€]\s?(\d{2,5})\s*(?:/|a|per)\s*day", request or "", re.I)
     day = float(m.group(1)) if m else 50.0

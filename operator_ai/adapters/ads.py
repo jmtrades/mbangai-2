@@ -36,9 +36,9 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS mock_ads(id TEXT PRIMARY KEY, account TEX
 class MockAdsAdapter(AdsAdapter):
     """DEMO ad account. Insights are synthetic and labelled DEMO."""
     name = "mock"
-    def __init__(self, account_id="act_DEMO_0001"):
-        self.account_id = account_id; db.x(SCHEMA)
-        if not db.q("SELECT 1 FROM mock_ads WHERE account=? LIMIT 1", (account_id,)): self._seed()
+    def __init__(self, account_id="act_DEMO_0001", seed=True):
+        self.account_id = account_id; db.x(SCHEMA)   # seed=False: an empty practice account (seed ids are fixed, so only the demo account seeds)
+        if seed and not db.q("SELECT 1 FROM mock_ads WHERE account=? LIMIT 1", (account_id,)): self._seed()
     def _id(self, p): return f"{p}_DEMO_{uuid.uuid4().hex[:8]}"
     def _ins(self, spend, impr, clicks, leads, calls, freq=1.8):
         return {"spend": spend, "impressions": impr, "clicks": clicks, "ctr": round(clicks / impr * 100, 2) if impr else 0, "cpm": round(spend / impr * 1000, 2) if impr else 0,

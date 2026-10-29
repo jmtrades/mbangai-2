@@ -88,3 +88,18 @@ def test_capabilities_cover_the_cycle_in_order():
 def test_every_starter_prompt_routes_to_its_own_skill():
     bad = [(p, mbang.route_rules(p)[0], s["key"]) for s in mbang.SKILLS for p in s["starters"] if mbang.route_rules(p)[0] != [s["key"]]]
     assert not bad, bad
+
+def test_practice_build_works_next_to_the_seeded_demo_ad_account():
+    """Regression (29 Oct): the practice account must not re-seed the DEMO account's fixed ids (UNIQUE constraint failed: mock_ads.id)."""
+    from operator_ai.adapters.ads import MockAdsAdapter
+    client()
+    MockAdsAdapter()   # seeds act_DEMO_0001 with its fixed ids
+    b = mbang.practice_build({"campaign": {"name": "Thunder Dome test", "adsets": [{"name": "A"}, {"name": "B"}]}}, "media buying on £40/day")
+    assert b["campaign"]["status"] == "PAUSED" and len(b["adsets"]) == 2 and all(a["status"] == "PAUSED" for a in b["adsets"])
+    assert sum(a["daily_budget"] for a in b["adsets"]) <= 40 and "PRACTICE" in b["note"]
+    assert not db.q("SELECT 1 FROM mock_ads WHERE account='act_PRACTICE_MBANGAI' AND id LIKE '%_td01'")
+
+def test_income_claims_and_last_chance_never_ship():
+    ev = []
+    t = mbang._clean("Hook: one house could give you 5-figure profit every month\nSubject: Last chance to watch the replay\nKeep it simple.", ev)
+    assert "5-figure" not in t and "Last chance" not in t and "Final reminder" in t and "Keep it simple." in t
