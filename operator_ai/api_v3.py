@@ -308,12 +308,15 @@ def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
     except ValueError as e: raise HTTPException(400, str(e))
 @router.get("/api/calls")
 def calls(u=Depends(R("calls"))):
-    rows = db.q("SELECT id, call_ref, rep, source, overall, leak, created, consent_id, transcript IS NULL AS transcript_deleted FROM calls ORDER BY id DESC LIMIT 200")
-    return {"calls": rows, "trends": call_review.rep_trends(), "drills": call_review.list_drills()}
+    mine = u.get("role") not in ("owner", "coach")   # reps see only the calls they reviewed or were reviewed on
+    rows = db.q("SELECT id, call_ref, rep, source, overall, leak, created, consent_id, transcript IS NULL AS transcript_deleted FROM calls"
+                + (" WHERE reviewed_by=? OR rep=?" if mine else "") + " ORDER BY id DESC LIMIT 200", (u["username"], u["username"]) if mine else ())
+    who = u["username"] if mine else None
+    return {"calls": rows, "trends": call_review.rep_trends(who), "drills": call_review.list_drills(who)}
 @router.get("/api/calls/{cid}")
 def call_get(cid: int, u=Depends(R("calls"))):
     r = db.q("SELECT * FROM calls WHERE id=?", (cid,), one=True)
-    if not r: raise HTTPException(404)
+    if not r or (u.get("role") not in ("owner", "coach") and u["username"] not in (r.get("reviewed_by"), r.get("rep"))): raise HTTPException(404)
     r["result"] = json.loads(r["result"] or "{}"); r["consent"] = call_review.consent(r["consent_id"]); return r
 @router.post("/api/calls/drills/{did}/done")
 def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["username"]); return {"ok": True}

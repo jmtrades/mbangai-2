@@ -4,13 +4,14 @@ import { api, fileToB64, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Stat, useAsync, useIsDemo } from "@/components/ui";
 import { Field, Input, Select, TextArea, ScoreBar, Tabs } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
+import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 
 interface Party { name: string; role: string; consented: boolean; method: string; at: string }
 interface Stage { key: string; label: string; score: number; lines: { line: number; text: string }[]; rules: Source[] }
 interface Objection { type: string; line: number; said: string; isolated: boolean }
 interface Drill { id: number; objection: string; drill: string; practice: string; target: string; rules: Source[] }
 interface Review { call_id: number; call_ref: string; rep: string; source: string; overall: number; talk_share_pct: number; stages: Stage[]; objections: Objection[];
-  biggest_leak: { key: string; label: string; why: string; lines: { line: number; text: string }[]; rules: Source[] } | null; drills: Drill[]; ai_slot: { reason: string; would_add: string }; consent: { parties: Party[] } }
+  biggest_leak: { key: string; label: string; why: string; lines: { line: number; text: string }[]; rules: Source[] } | null; drills: Drill[]; deep?: CallDeepT; ai_slot: { reason: string; would_add: string }; consent: { parties: Party[] } }
 interface Trend { rep: string; calls: number; avg_overall: number; trend: number; most_common_leak: string | null; open_drills: number; stage_avg: Record<string, number> }
 interface CallsList { calls: { id: number; call_ref: string; rep: string; overall: number; leak: string; created: number; transcript_deleted: number; consent_id: number }[]; trends: Trend[]; drills: { id: number; rep: string; objection: string; drill: Drill }[] }
 
@@ -43,6 +44,9 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
   const allYes = parties.length >= 2 && parties.every((p) => p.name.trim() && p.consented && p.at);
   const upd = (i: number, p: Partial<Party>) => { setParties(parties.map((x, k) => (k === i ? { ...x, ...p } : x))); setConsentId(null); };
   const record = async () => { setErr(undefined); try { setConsentId((await api<{ consent_id: number }>("/api/calls/consent", { call_ref: ref, parties })).consent_id); } catch (e) { setErr(e); } };
+  const sample = () => { setRef("Discovery call, Priya (DEMO)"); setRep("Ana (DEMO)"); setTranscript(SAMPLE); setAudio(null); setConsentId(null);
+    setParties([{ name: "Ana (DEMO)", role: "rep", consented: true, method: "verbal_on_recording", at: now() }, { name: "Priya Shah (DEMO)", role: "prospect", consented: true, method: "verbal_on_recording", at: now() }]); };
+  const readText = async (f?: File | null) => { if (f) { setTranscript(await f.text()); setAudio(null); } };
   const review = async () => { setErr(undefined); setBusy(true);
     try { setRes(await api<Review>("/api/calls/review", { consent_id: consentId, rep, ...(audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name } : { transcript }), demo: isDemo })); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
@@ -66,7 +70,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
                 <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={p.consented} onChange={(e) => upd(i, { consented: e.target.checked })} />{p.name || "This person"} agreed to the call being recorded and reviewed</label>
               </div>
             ))}
-            <div className="flex gap-2"><Button size="sm" onClick={() => setParties([...parties, { name: "", role: "other", consented: false, method: "verbal_on_recording", at: now() }])}><Plus size={14} />Add person</Button><Button size="sm" variant="primary" disabled={!allYes || !!consentId} onClick={record}>Record consent</Button></div>
+            <div className="flex flex-wrap gap-2">{!isDemo && <Button size="sm" variant="ghost" onClick={sample}>Try a sample call (DEMO)</Button>}<Button size="sm" onClick={() => setParties([...parties, { name: "", role: "other", consented: false, method: "verbal_on_recording", at: now() }])}><Plus size={14} />Add person</Button><Button size="sm" variant="primary" disabled={!allYes || !!consentId} onClick={record}>Record consent</Button></div>
           </div>
         </Card>
         <Card>
@@ -74,8 +78,9 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
           <div className="grid gap-3">
             <Field label="Rep"><Input value={rep} onChange={(e) => setRep(e.target.value)} /></Field>
             <Field label="Transcript" hint="One line per turn, e.g. 'Closer: ...' / 'Prospect: ...'"><TextArea rows={8} value={transcript} onChange={(e) => setTranscript(e.target.value)} disabled={!!audio} /></Field>
+            <Field label="Or a transcript file" hint=".txt, .vtt or .srt from Zoom, Meet or Fathom"><input type="file" accept=".txt,.vtt,.srt,text/plain" onChange={(e) => void readText(e.target.files?.[0])} className="text-[12.5px]" /></Field>
             <Field label="Or a recording"><input type="file" accept="audio/*,.mp3,.m4a,.wav" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} className="text-[12.5px]" /></Field>
-            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (audio ? "Transcribing and scoring…" : "Scoring…") : "Review the call"}</Button>{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
+            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (audio ? "Transcribing and reviewing… (about a minute)" : "Reviewing the call… (about 30 seconds)") : "Review the call"}</Button>{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
             {err !== undefined && <ErrorBox error={err} />}
           </div>
         </Card>
@@ -92,6 +97,8 @@ function Result({ r }: { r: Review }) {
         <CardHeader title={`${r.call_ref}`} subtitle={`${r.rep} · ${r.source} · consent from ${r.consent.parties.map((p) => p.name).join(", ")}`} actions={<Demo />} />
         <div className="grid grid-cols-3 gap-4"><Stat label="Overall (rules)" value={`${r.overall}/10`} tone={r.overall >= 6 ? "ok" : r.overall >= 4 ? "warn" : "bad"} /><Stat label="Rep talk share" value={`${r.talk_share_pct}%`} tone={r.talk_share_pct > 65 ? "warn" : undefined} /><Stat label="Objections raised" value={r.objections.length} /></div>
       </Card>
+      {r.deep ? <CallDeep d={r.deep} /> : <p className="text-[12.5px] text-muted-foreground">The full AI review is unavailable right now{r.ai_slot.reason ? ` (${r.ai_slot.reason})` : ""}; the rules check below still applies.</p>}
+      {r.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (keyword evidence, cited)</p>}
       {r.biggest_leak && <Card className="ring-[color-mix(in_oklab,var(--bad)_35%,var(--border))]">
         <CardHeader title={`Biggest leak: ${r.biggest_leak.label}`} subtitle={r.biggest_leak.why} />
         {r.biggest_leak.lines.length > 0 && <ul className="mb-3 grid gap-1 text-[12.5px]">{r.biggest_leak.lines.map((l) => <li key={l.line}><span className="text-muted-foreground">Line {l.line}:</span> {l.text}</li>)}</ul>}
@@ -108,7 +115,7 @@ function Result({ r }: { r: Review }) {
         <CardHeader title="Drills from this call" subtitle="Every objection the prospect raised becomes a practice drill for the rep." />
         <ul className="grid gap-3">{r.drills.map((d) => <li key={d.id} className="border-t border-rule py-3 text-[13px]"><p className="font-medium capitalize">{d.objection}</p><p className="mt-1">{d.drill}</p><p className="mt-1 text-muted-foreground">{d.practice}</p><p className="mt-1 text-[12px]">Target: {d.target}</p></li>)}</ul>
       </Card>}
-      <p className="text-[12px] text-muted-foreground">Rules only: keyword evidence per stage, not a judgement of tone. AI pass: {r.ai_slot.reason}. Would add: {r.ai_slot.would_add}</p>
+      {!r.deep && <p className="text-[12px] text-muted-foreground">Rules only: keyword evidence per stage, not a judgement of tone. AI pass: {r.ai_slot.reason}. Would add: {r.ai_slot.would_add}</p>}
     </div>
   );
 }

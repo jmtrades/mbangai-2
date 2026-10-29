@@ -186,13 +186,20 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
                (consent_id, c["call_ref"], rep, source, transcript[:200000], json.dumps(res), (res["biggest_leak"] or {}).get("key"), res["overall"], time.time(), by, int(demo)))
     res["drills"] = drills_for(res["objections"], rep, cid)
     db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
-    ai = ai_coach(transcript, res)
-    if ai: res["ai_coach"] = ai; db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
+    try:   # the full review (scorecard, rewritten lines, objection handling, next steps, follow-up draft), personalised to the reviewer's business
+        from . import deep_review, mbang
+        deep = deep_review.call(transcript, res, mbang._context(by))
+    except Exception: deep = None
+    if deep: res["deep"] = deep
+    ai = None if deep else ai_coach(transcript, res)
+    if ai: res["ai_coach"] = ai
+    if deep or ai: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
     return {"call_id": cid, "call_ref": c["call_ref"], "rep": rep, "source": source, "consent": {"id": consent_id, "parties": c["parties"]}, **res,
-            "ai_slot": ({"status": "active", "what": "Better lines for the exact moments, each tied to a cited programme rule"} if res.get("ai_coach") else
+            "ai_slot": ({"status": "active", "what": "Full review: scorecard, rewritten lines, objection handling, next steps"} if res.get("deep") else
+                        {"status": "active", "what": "Better lines for the exact moments, each tied to a cited programme rule"} if res.get("ai_coach") else
                         {"status": "inactive", "reason": "needs AI budget", "would_add": "Judge tone and timing, and write better lines for the exact moments."}),
-            "note": "Stage scores are rules-only keyword evidence against the programme's own sales rules (cited)" + ("; the better lines are an AI pass on those same rules." if res.get("ai_coach") else ", not a judgement of tone.")}
+            "note": "Stage scores are rules-only keyword evidence against the programme's own sales rules (cited)" + ("; the full review is an AI pass on those same rules and the sales SOPs (cited)." if res.get("deep") else "; the better lines are an AI pass on those same rules." if res.get("ai_coach") else ", not a judgement of tone.")}
 
 def compliance(transcript):
     """Rep lines that make a promise the programme never allows on a call (guarantees, income claims, deceptive urgency). Rules-only."""

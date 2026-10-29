@@ -1,0 +1,141 @@
+"""Deep reviews in the MBang AI voice: a full scored call review (sales SOPs, objection handling, rewritten lines, next steps)
+and a 'what to change' pass for a piece of work (ad, VSL, funnel page, DM). Grounded on the knowledge base ([S#] refs, verified),
+every rewritten line screened by the guardrails (no guarantees, income claims, fake scarcity or invented proof)."""
+import json, re
+from . import llm, tools, guardrails
+
+STYLE = ("Write every verdict the way the programme coaches: a direct claim, the reason, a concrete example from THIS material, a short check-in "
+         "('right?'), then the move. Plain words, short lines, no hype. You are MBang AI, an AI assistant built on the method: never speak as MBang "
+         "or about his life. Cite the SOURCES as [S#] whenever a point rests on them; never invent a source.")
+RULES = ("Rewritten lines must be natural spoken/written words with no guarantees, no income or result claims, no invented testimonials or "
+         "case studies, no fake scarcity ('limited spots', 'only N left'), and no prices unless the material already states one.")
+
+def _int(v, hi):
+    try: return max(0, min(hi, int(round(float(v)))))
+    except Exception: return None
+
+def _bad(text):
+    """Screen the RAW model text (before any scrub): a line that promised a result, claimed income or faked scarcity is dropped, not patched."""
+    from .mbang import URGE
+    t = str(text or "")
+    return bool([f for f in guardrails.scan(t) if f["group"] in ("claims", "deception")] or URGE.search(t) or re.search(r"\bguarantee", t, re.I))
+
+def _clean(text, ev, n=600):
+    from .mbang import _deurge
+    t = guardrails.strip_invented_results(_deurge(str(text or "")))[:n]
+    t, used, _ = tools.verify_citations(t, ev)
+    return t.strip(), used
+
+def _ground(queries, k=8):
+    try: return tools.evidence_from(tools.search(queries, k=k, per_doc=2), prefix="S", query=queries)
+    except Exception: return []
+
+def _sources(ev, used):
+    return [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "kind", "method")} | {"quote": (e.get("quote") or "")[:400]}
+            for e in ev if e["ref"] in used]
+
+def _ctx_block(ctx_line):
+    return f"\nTHEIR BUSINESS (write for exactly this business, in this tone): {ctx_line}\n" if ctx_line else ""
+
+# ---------------- call review ----------------
+CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example from the call, right?, the move", '
+             '"score": 0-100 overall, "scorecard": [{"stage": "Discovery|Qualification|Value|Objections|Close|Tone and control", "score": 0-10, '
+             '"why": "1-2 lines with [S#]", "best_line": "the rep\'s best line here (quote) or empty", "missed": "what was missing"}], '
+             '"working": ["2-3 things the rep did well, each quoting the line"], '
+             '"moments": [{"line": int turn number, "said": "exact rep words", "better": "what to say instead", "why": "with [S#]"}] (4-6, biggest cost first), '
+             '"objections": [{"objection": "what the prospect said", "line": int, "type": "price|think|partner|time|trust|other", '
+             '"handled": "how the rep handled it, honestly", "better_reply": "the reply to use", "move": "the principle, with [S#]"}], '
+             '"next_steps": ["3-5 concrete things for the rep before the next call"], '
+             '"follow_up": {"subject": "..", "body": "a short, honest follow-up message to this prospect (a DRAFT the rep reviews; no claims)"}, '
+             '"practice": ["2-3 role-play prompts to drill"]}')
+
+def call(transcript, res, ctx_line=""):
+    """res = call_review.score() output (rules-only evidence). Returns the deep review dict, or None when the AI is off."""
+    if not llm.available(): return None
+    from .call_review import split_turns
+    turns = split_turns(transcript)
+    objs = sorted({o["type"] for o in res.get("objections", [])})
+    q = ["sales call discovery questions", "qualify the prospect decision timeline", "handle objections on a sales call", "close the sale next steps",
+         "show rate sales call"] + [f"{o} objection sales call" for o in objs]
+    ev = _ground(q, k=10)
+    rules = []
+    for st in res.get("stages", []):
+        for ru in st.get("rules", []):
+            if ru.get("quote") and ru["quote"] not in rules: rules.append(ru["quote"])
+    body = ("TRANSCRIPT (numbered turns):\n" + "\n".join(f"{x['n']}. {x['who']}: {x['text']}" for x in turns)[:14000] +
+            f"\n\nRULES-ONLY CHECKS: overall {res.get('overall')}/10, rep talk share {res.get('talk_share_pct')}%, biggest leak: "
+            f"{(res.get('biggest_leak') or {}).get('label')}; objections raised: {json.dumps([{k: o[k] for k in ('type', 'line', 'isolated')} for o in res.get('objections', [])])}; "
+            f"compliance flags: {json.dumps(res.get('compliance', []))[:600]}\n\nPROGRAMME SALES RULES:\n- " + "\n- ".join(rules[:12]) +
+            f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line))
+    try:
+        out, _ = llm.chat(tools.persona("coach") + "\n\nYou are reviewing a recorded sales call (every party consented) for the rep, against the programme's "
+                          "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + STYLE + " " + RULES +
+                          "\n" + CALL_JSON, body, json_mode=True, max_tokens=3800, temperature=0.3)
+    except Exception:
+        return None
+    if not isinstance(out, dict) or not out.get("scorecard"): return None
+    used = set()
+    def c(t, n=600):
+        s, u = _clean(t, ev, n); used.update(u); return s
+    moments = []
+    for m in (out.get("moments") or [])[:6]:
+        if not isinstance(m, dict) or not m.get("better"): continue
+        if _bad(m["better"]): continue
+        better = c(m["better"], 400)
+        moments.append({"line": m.get("line"), "said": str(m.get("said", ""))[:300], "better": better, "why": c(m.get("why"), 400)})
+    objections = []
+    for o in (out.get("objections") or [])[:6]:
+        if not isinstance(o, dict): continue
+        br = "" if _bad(o.get("better_reply")) else c(o.get("better_reply"), 400)
+        objections.append({"objection": str(o.get("objection", ""))[:240], "line": o.get("line"), "type": str(o.get("type") or "other")[:20],
+                           "handled": c(o.get("handled"), 300), "better_reply": br, "move": c(o.get("move"), 300)})
+    fu = out.get("follow_up") if isinstance(out.get("follow_up"), dict) else {}
+    fbody = "" if _bad(fu.get("body")) else c(fu.get("body"), 1200)
+    review = {
+        "verdict": c(out.get("verdict"), 900),
+        "score": _int(out.get("score"), 100),
+        "scorecard": [{"stage": str(s.get("stage", ""))[:40], "score": _int(s.get("score"), 10) or 0,
+                       "why": c(s.get("why"), 400), "best_line": str(s.get("best_line") or "")[:240], "missed": c(s.get("missed"), 300)}
+                      for s in (out.get("scorecard") or [])[:7] if isinstance(s, dict)],
+        "working": [c(w, 300) for w in (out.get("working") or [])[:3]],
+        "moments": moments, "objections": objections,
+        "next_steps": [c(x, 300) for x in (out.get("next_steps") or [])[:5]],
+        "follow_up": {"subject": str(fu.get("subject") or "")[:120], "body": fbody, "note": "Draft only. Nothing is sent."},
+        "practice": [c(x, 300) for x in (out.get("practice") or [])[:3]],
+    }
+    review["sources"] = _sources(ev, used)
+    review["disclosure"] = "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."
+    return review
+
+# ---------------- work review ----------------
+WORK_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example quoting the asset, right?, the move", '
+             '"working": ["2-3 things that already work, quoting the line"], '
+             '"fixes": [{"title": "short name", "before": "exact line(s) from the asset", "after": "the rewritten line(s) to paste", "why": "with [S#]"}] (4-6, biggest impact first), '
+             '"rewrite": "the full improved version of the asset (same format and roughly the same length; keep what works)", '
+             '"next_moves": ["2-4 concrete next steps (test, measure, ship)"]}')
+
+def work(text, type_label, ev, ctx_line=""):
+    """A second pass next to the rubric scoring: verdict, before/after fixes and a full rewrite. ev = the reviewer's evidence (refs E#)."""
+    if not llm.available(): return None
+    ev2 = _ground([f"{type_label} best practice", f"{type_label} hook", f"{type_label} call to action"], k=6)
+    try:
+        out, _ = llm.chat(tools.persona("coach") + f"\n\nYou are the Work Reviewer. The asset is a {type_label}. Tell the student exactly what to change, "
+                          "line by line, against the programme's rules. " + STYLE + " " + RULES + "\n" + WORK_JSON,
+                          f"SOURCES:\n{tools.fmt_evidence(ev2, 600)}" + _ctx_block(ctx_line) + f"\n\nASSET:\n\"\"\"\n{text[:10000]}\n\"\"\"",
+                          json_mode=True, max_tokens=3500, temperature=0.4)
+    except Exception:
+        return None
+    if not isinstance(out, dict): return None
+    used = set()
+    def c(t, n=600):
+        s, u = _clean(t, ev2, n); used.update(u); return s
+    fixes = []
+    for f in (out.get("fixes") or [])[:6]:
+        if not isinstance(f, dict) or not f.get("after"): continue
+        if _bad(f["after"]): continue
+        after = c(f["after"], 700)
+        fixes.append({"title": str(f.get("title", ""))[:80], "before": str(f.get("before", ""))[:500], "after": after, "why": c(f.get("why"), 400)})
+    rw = "" if _bad(out.get("rewrite")) else c(out.get("rewrite"), 6000)
+    return {"verdict": c(out.get("verdict"), 900), "working": [c(w, 300) for w in (out.get("working") or [])[:3]], "fixes": fixes,
+            "rewrite": rw, "next_moves": [c(x, 300) for x in (out.get("next_moves") or [])[:4]],
+            "sources": _sources(ev2, used), "disclosure": "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."}

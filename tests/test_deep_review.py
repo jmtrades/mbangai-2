@@ -1,0 +1,50 @@
+"""Deep reviews: shape, guardrail screening of rewritten lines, citation verification, personalisation context."""
+from operator_ai import deep_review, llm, call_review
+
+T = "\n".join(["Closer: Thanks for jumping on. What made you book the call today?", "Prospect: My show rate is bad, about a third turn up.",
+               "Closer: What have you tried so far?", "Prospect: Reminders, but it is too expensive to keep paying a VA.",
+               "Closer: Totally fair. What part of the investment is the concern?", "Prospect: I need to think about it."] * 4)
+EV = [{"ref": "S1", "title": "Sales SOP", "file": "sops/sales.md", "lines": "1-3", "quote": "Isolate the real objection.", "kind": "sop", "quality": "ok", "score": 1.0}]
+
+def fake(out):
+    def chat(system, user, **kw):
+        fake.last = (system, user); return out, 1.0
+    return chat
+
+def test_call_deep(monkeypatch):
+    res = call_review.score(T)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(deep_review, "_ground", lambda q, k=8: EV)
+    monkeypatch.setattr(llm, "chat", fake({
+        "verdict": "You found the pain. Then you let price end it [S1] [S9]. Right? Isolate first.", "score": "62",
+        "scorecard": [{"stage": "Discovery", "score": 7.6, "why": "Good opener [S1]", "best_line": "What made you book", "missed": ""}],
+        "working": ["Asked what they tried"],
+        "moments": [{"line": 5, "said": "Totally fair", "better": "I guarantee you'll double your income", "why": "x"},
+                    {"line": 6, "said": "ok", "better": "Before you go: is it the money, or whether it works for you?", "why": "Isolate [S1]"}],
+        "objections": [{"objection": "too expensive", "line": 4, "type": "price", "handled": "Asked what part", "better_reply": "What would it cost you if the show rate stays at a third?", "move": "Cost of inaction [S1]"}],
+        "next_steps": ["Drill the price isolate"], "follow_up": {"subject": "Your show rate", "body": "Hi Priya, thanks for the call."}, "practice": ["Price role-play"]}))
+    d = deep_review.call(T, res, "business name: Acme Coaching; tone: warm")
+    assert d["score"] == 62 and d["scorecard"][0]["score"] == 8
+    assert len(d["moments"]) == 1 and "guarantee" not in d["moments"][0]["better"]          # guarantee line screened out
+    assert "[S9]" not in d["verdict"] and "[S1]" in d["verdict"]                             # unknown refs stripped
+    assert [s["ref"] for s in d["sources"]] == ["S1"] and d["follow_up"]["note"].startswith("Draft only")
+    assert "Not MBang" in d["disclosure"] and "Acme Coaching" in fake.last[1]
+
+def test_work_deep(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(deep_review, "_ground", lambda q, k=8: EV)
+    monkeypatch.setattr(llm, "chat", fake({"verdict": "Hook is buried [S1].", "working": ["Clear CTA"],
+        "fixes": [{"title": "Hook", "before": "Are you a business owner", "after": "Coaches: a third of your calls never show. Here's the fix.", "why": "[S1]"},
+                  {"title": "Scarcity", "before": "", "after": "Only 3 spots left, earn $10k guaranteed", "why": ""}],
+        "rewrite": "Coaches: a third of your calls never show.", "next_moves": ["Test 2 hooks"]}))
+    d = deep_review.work("Are you a business owner who wants growth? Click the link.", "Ad", [], "")
+    assert [f["title"] for f in d["fixes"]] == ["Hook"] and d["rewrite"] and d["sources"][0]["ref"] == "S1"
+
+def test_off_returns_none(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: False)
+    assert deep_review.call(T, call_review.score(T)) is None and deep_review.work("x", "Ad", []) is None
+
+def test_context_has_tone(monkeypatch):
+    from operator_ai import mbang, workers
+    monkeypatch.setattr(workers, "get_profile", lambda s: {"data": {"business_name": "Acme" if s == "a" else "Zed", "tone": "warm"}})
+    assert "tone: warm" in mbang._context("a") and "Acme" in mbang._context("a") and "Acme" not in mbang._context("b")
