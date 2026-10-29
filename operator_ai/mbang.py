@@ -10,7 +10,7 @@ import json
 import os
 import re
 import time
-from . import db, llm, tools, index, guardrails, tenancy, voice_style
+from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork
 from .runtime import Run, scrub
 
 BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
@@ -385,6 +385,7 @@ def ask(text, user, skills=None, _started=None):
     plan = ["Understand the request and pick the right skills"]
     for k in ks:
         sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
+        if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
         if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, mock account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
     plan += ["Check citations, claims and voice", "Save to Deliverables"]
@@ -396,7 +397,13 @@ def ask(text, user, skills=None, _started=None):
         sk = BY[k]
         ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda: ground(sk, text, ctx_line), plan_idx=i,
                     summarize=lambda e: [f"{x['ref']} {x.get('method') or x['title']}" for x in e]); i += 1
-        d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, ctx_line, r), plan_idx=i,
+        work = None
+        if k in showwork.SKILLS:
+            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda: showwork.research(k, text, ctx_line), plan_idx=i,
+                                summarize=lambda o: {"client": (o[0].get("client") or "")[:80], "page": (o[0].get("page") or {}).get("url"), "pains": len(o[0].get("pains") or []), "ai": o[1]}); i += 1
+            r.mark(i, "doing"); r.note(f"Angle picked: {showwork.angle(work)}. {work.get('why_chosen') or ''}".strip()); r.mark(i, "done"); i += 1
+        wctx = (ctx_line + " " if ctx_line else "") + (showwork.context_line(work) if work else "")
+        d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r), plan_idx=i,
                        summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]}); i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
         if ai and not tenancy.is_client() and os.environ.get("OPERATOR_VOICE_GATE", "1") != "0":
@@ -412,6 +419,10 @@ def ask(text, user, skills=None, _started=None):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
                 f"- Ad set **{a['name']}** · {a['daily_budget']:g}/day · PAUSED · 1 ad" for a in b["adsets"]) + f"\n\n_{b['note']}_\n\n## Sources", 1) if "\n## Sources" in md else md
+        if work:
+            ws = showwork.section(k, work)
+            md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
+            meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
         results.append((sk, d, md, used, meta))
         if sk.get("outbound"):
             meta["queued"] = r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,

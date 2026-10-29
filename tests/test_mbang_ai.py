@@ -133,3 +133,21 @@ def test_voice_gate_rewrites_below_bar_and_keeps_citations(monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda system, user, **k: ({"voice": 2}, {}) if system == voice_gate.RUBRIC else ({"text": "Run ads."}, {}))
     d2, m2 = voice_gate.gate_doc({"summary": "Run 3 ads [S1].", "sections": []})
     assert d2["summary"] == "Run 3 ads [S1]." and not m2["rewritten"]   # a rewrite that drops a citation is thrown away
+
+
+def test_agentic_asks_show_the_work(monkeypatch):
+    calls = _no_ai(monkeypatch); o = client("owner")
+    run = wait(o, o.post("/api/mbang/ask", json={"text": "Write ads for my coaching offer", "skills": ["ads"]}).json()["run_id"])
+    assert run["status"] == "done", run
+    steps = [p["step"] for p in run["trace"]["plan"]]
+    assert any("research the client" in s for s in steps) and any("pick the angle" in s for s in steps)
+    assert all(p["status"] == "done" for p in run["trace"]["plan"]), run["trace"]["plan"]
+    assert any(t["tool"] == "research_client_market" for t in run["trace"]["steps"])
+    md = o.get(f"/api/mbang/deliverables/{run['output']['deliverables'][0]['id']}").json()["markdown"]
+    assert "## The work behind this" in md and "Angles tested on paper" in md and calls == []
+
+
+def test_research_never_fetches_internal_addresses():
+    from operator_ai import showwork
+    assert showwork.fetch_page("http://127.0.0.1:8850/") is None and showwork.fetch_page("http://localhost/") is None
+    assert showwork.fetch_page("http://169.254.169.254/latest/meta-data/") is None and showwork.fetch_page("file:///etc/passwd") is None

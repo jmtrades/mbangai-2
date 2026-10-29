@@ -18,6 +18,7 @@ export default function Ask({ me, go }: { me: Me; go: (k: string) => void }) {
   const p = React.useMemo(() => hashParams(), [hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const q = p.get("q") ?? ""; const t = p.get("t") ?? "";
   const [steps, setSteps] = React.useState<Step[]>([]);
+  const [notes, setNotes] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState<unknown>();
   const [run, setRun] = React.useState<RunDetail<AskOut> | null>(null);
@@ -27,11 +28,11 @@ export default function Ask({ me, go }: { me: Me; go: (k: string) => void }) {
     if (!q || started.current === q + t) return;
     started.current = q + t;
     let live = true;
-    setBusy(true); setErr(undefined); setRun(null); setDocs([]); setSteps([{ step: "Understand the request and pick the right skills", status: "doing" }]);
-    runAgent<AskOut>(`${ASK_API}/ask`, { text: q }, (r) => { const pl = (r.trace as { plan?: Step[] } | null)?.plan; if (live && pl?.length) setSteps(pl); })
+    setBusy(true); setErr(undefined); setRun(null); setDocs([]); setNotes([]); setSteps([{ step: "Understand the request and pick the right skills", status: "doing" }]);
+    runAgent<AskOut>(`${ASK_API}/ask`, { text: q }, (r) => { const tr = r.trace as { plan?: Step[]; notes?: string[] } | null; if (live && tr?.plan?.length) setSteps(tr.plan); if (live && tr?.notes) setNotes(tr.notes); })
       .then(async (r) => {
         if (!live) return;
-        setRun(r); const pl = (r.trace as { plan?: Step[] } | null)?.plan; if (pl?.length) setSteps(pl);
+        setRun(r); const tr = r.trace as { plan?: Step[]; notes?: string[] } | null; if (tr?.plan?.length) setSteps(tr.plan); if (tr?.notes) setNotes(tr.notes);
         if (r.status !== "done") throw new Error((r.output as unknown as { error?: string })?.error || "That request didn't finish. Try rephrasing it.");
         const ds = await Promise.all((r.output?.deliverables ?? []).map((x) => api<Deliverable>(`${ASK_API}/deliverables/${x.id}`)));
         if (live) setDocs(ds);
@@ -64,6 +65,10 @@ export default function Ask({ me, go }: { me: Me; go: (k: string) => void }) {
                 <span>{s.step}</span>
               </li>))}
           </ol>
+          {notes.length > 0 && <div className="mt-5 border-t border-rule pt-4">
+            <p className="eyebrow mb-2">Working notes</p>
+            <ul className="grid gap-1.5 text-[12.5px] leading-[1.45] text-muted-foreground" aria-live="polite">{notes.slice(-6).map((n, i) => <li key={i}>{n}</li>)}</ul>
+          </div>}
           {!busy && <Button size="sm" className="mt-5" onClick={() => { location.hash = "/ask"; }}>New request</Button>}
         </aside>
         <div className="min-w-0">
