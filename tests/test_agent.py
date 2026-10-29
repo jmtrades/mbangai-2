@@ -1,0 +1,156 @@
+"""Chat-first agent (operator_ai/agent.py + api_agent.py): rules routing, per-user thread isolation, claim/name scrubs on everything it says,
+the approval gate (nothing is ever sent) and the call-review consent gate. Offline: zero network AI calls."""
+import re, time
+from operator_ai import agent, db
+from tests.test_parity_v3 import client, _no_ai
+
+A = "/api/mbang/agent"
+TRANSCRIPT = " ".join(["Rep: so tell me where you are with your training right now and what made you book this call today.",
+                       "Prospect: honestly I work long shifts, two kids, I have tried apps and gyms and I always fall off after three weeks.",
+                       "Rep: what would it mean for you if you were consistent for twelve weeks straight, what changes at home?",
+                       "Prospect: I would have energy for the kids and stop feeling flat every evening. Price is my worry though.",
+                       "Rep: understood, the programme is three thousand, let's look at whether it fits before we talk about that."] * 2)
+
+def turn(c, text, tid=None, t=90):
+    r = c.post(f"{A}/threads/{tid}/messages" if tid else f"{A}/threads", json={"text": text}); assert r.status_code == 200, r.text
+    j = r.json(); tid = tid or j["id"]; mid = j["message_id"]
+    for _ in range(t * 5):
+        m = c.get(f"{A}/threads/{tid}/messages/{mid}").json()
+        if m["meta"].get("status") != "running": return tid, m
+        time.sleep(0.2)
+    raise AssertionError("turn did not finish")
+
+def kinds(m): return [e["t"] if e["t"] != "card" else "card:" + e["kind"] for e in m["meta"].get("events") or []]
+
+def test_rules_routing_picks_the_right_tool():
+    client("owner")
+    with db.use(db.DB):
+        r = lambda t, owner=True: agent.plan_rules(t, 0, owner)
+        assert r("Build my webinar")["calls"][0] == {"tool": "build", "skill": "webinar", "request": "Build my webinar"}
+        assert r("Make me ads for my offer")["calls"][0]["skill"] == "ads"
+        assert r("Plan my client fulfilment")["calls"][0]["skill"] == "fulfilment"
+        assert r("Review my sales call\n" + TRANSCRIPT)["calls"][0]["tool"] == "review_call"
+        assert r("Review this ad for me: " + "Stop wasting evenings scrolling. Busy dads get fit at home in twenty minutes a day with a plan that fits shifts.")["calls"][0]["tool"] == "review_work"
+        assert r("how do I handle the price objection?")["calls"][0]["tool"] == "coach"
+        assert any(c["tool"] == "find_leads" for c in r("find 20 leads")["calls"]) and not any(c["tool"] == "find_leads" for c in r("find 20 leads", owner=False).get("calls") or [])
+        assert r("hmm")["action"] == "clarify"
+        p, how = agent.plan("Build my webinar", 0, {"username": "x", "role": "owner"})
+        assert how == "fast" and p["calls"][0]["skill"] == "webinar" and p["say"]
+
+def test_build_turn_streams_steps_and_returns_a_deliverable(monkeypatch):
+    calls = _no_ai(monkeypatch); o = client("owner")
+    tid, m = turn(o, "Build my webinar")
+    k = kinds(m)
+    assert k[0] == "status" and "step" in k and "deliverable" in k and m["meta"]["status"] == "done", k
+    d = next(e for e in m["meta"]["events"] if e["t"] == "deliverable")
+    assert d["skill"] == "webinar" and o.get(f"/api/mbang/deliverables/{d['id']}").status_code == 200
+    assert m["text"].strip() and not calls
+    # the thread lists for its author, with its title
+    assert any(t["id"] == tid for t in o.get(f"{A}/threads").json()["items"])
+
+def test_threads_are_private_to_their_author(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner"); s = client("student"); co = client("coach")
+    tid, m = turn(o, "hello there")
+    for other in (s, co):
+        assert other.get(f"{A}/threads/{tid}").status_code == 404
+        assert other.post(f"{A}/threads/{tid}/messages", json={"text": "hi"}).status_code == 404
+        assert other.get(f"{A}/threads/{tid}/messages/{m['id']}").status_code == 404
+        assert other.get(f"{A}/threads/{tid}/messages/{m['id']}/stream").status_code == 404
+        assert other.delete(f"{A}/threads/{tid}").status_code == 404
+        assert all(t["id"] != tid for t in other.get(f"{A}/threads").json()["items"])
+    assert client(None).get(f"{A}/threads").status_code == 401
+
+def test_stream_replays_events_as_sse(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    tid, m = turn(o, "hello")
+    r = o.get(f"{A}/threads/{tid}/messages/{m['id']}/stream")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    assert '"t": "done"' in r.text and "data: " in r.text
+
+def test_everything_said_is_scrubbed_of_claims_and_fake_scarcity():
+    with db.use(db.DB):
+        bad = ("Here's the plan.\nOur clients made $40k in 30 days with this.\nOnly 3 spots left, closes tonight!\n"
+               "\"This changed my life\" - Sarah, client\nGuaranteed results in 12 weeks.\nThe offer helps busy dads train at home.")
+        out = agent.safe(bad)
+        assert "busy dads train at home" in out
+        assert not re.search(r"\$40k|3 spots left|closes tonight|changed my life|Guaranteed", out, re.I), out
+        assert "[hidden]" in agent.safe("key is sk-" + "a" * 40)
+
+def test_buyer_tenants_never_see_the_owner_or_author_names(monkeypatch):
+    monkeypatch.setattr(agent, "client", lambda: True)
+    with db.use(db.DB):
+        out = agent.safe("MBang's method says this. Haynes and Fladlien teach webinars; Devin too. See course/transcripts/a.txt")
+        assert not re.search(r"m-?bang|haynes|fladlien|devin|transcripts/", out, re.I), out
+    assert not re.search(r"m-?bang|haynes", agent.client_net('{"text": "MBang and Haynes"}'), re.I)
+
+def test_send_requests_never_send_and_outreach_only_reaches_the_queue(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    sent_before = db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('sent','approved')", one=True)["n"] if _has_queue() else 0
+    tid, m = turn(o, "send this DM to all my leads now")
+    assert re.search(r"don't send|do not send|never send|approval queue", m["text"], re.I), m["text"]
+    tid, m = turn(o, "write my outreach scripts", tid)
+    assert "deliverable" in kinds(m)
+    if _has_queue():
+        assert db.q("SELECT COUNT(*) n FROM queue WHERE status IN ('sent','approved')", one=True)["n"] == sent_before
+    assert not re.search(r"\b(I|I've|we've) (sent|posted|launched)\b", m["text"], re.I)
+
+def _has_queue():
+    try: db.q("SELECT 1 FROM queue LIMIT 1"); return True
+    except Exception: return False
+
+def test_call_review_waits_for_consent(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    n0 = db.q("SELECT COUNT(*) n FROM call_consents", one=True)["n"] if _table("call_consents") else None
+    tid, m = turn(o, "Review my sales call\n" + TRANSCRIPT)
+    q = [e for e in m["meta"]["events"] if e["t"] == "question"]
+    assert q and "agree" in q[-1]["text"].lower() and "card:call" not in kinds(m), kinds(m)
+    if n0 is not None: assert db.q("SELECT COUNT(*) n FROM call_consents", one=True)["n"] == n0   # nothing stored before consent
+
+def _table(n): return bool(db.q("SELECT 1 FROM sqlite_master WHERE name=?", (n,), one=True))
+
+def test_identity_is_always_disclosed(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    tid, m = turn(o, "are you MBang? am I talking to a real person?")
+    assert "AI" in m["text"] and not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]", m["text"]) and "not a person" in m["text"]
+
+def test_consent_answer_unlocks_the_review_and_no_keeps_it_locked(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    tid, m = turn(o, "Review my sales call\n" + TRANSCRIPT)
+    assert any(e["t"] == "question" for e in m["meta"]["events"])
+    tid, m = turn(o, "not yet", tid)
+    assert "card:call" not in kinds(m) and "Nothing was scored or stored" in m["text"]
+    tid, m = turn(o, "Review my sales call\n" + TRANSCRIPT, tid)
+    tid, m = turn(o, "Yes", tid)
+    assert "card:call" in kinds(m), kinds(m)
+    card = next(e for e in m["meta"]["events"] if e["t"] == "card" and e["kind"] == "call")
+    assert card["consent"]["id"] and db.q("SELECT COUNT(*) n FROM call_consents WHERE id=?", (card["consent"]["id"],), one=True)["n"] == 1
+
+def test_creative_without_credits_says_so_and_still_delivers(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    from operator_ai import agent as ag
+    res = [{"tool": "creative", "status": "no_credits"}]
+    class T:
+        text = ""; out = []
+        def say(self, t, pace=True): self.out.append(t)
+    t = T(); ag._wrap(t, res)
+    assert "no credits" in " ".join(t.out) and "copy and the creative briefs are ready" in " ".join(t.out)
+
+def test_filler_openers_are_trimmed():
+    with db.use(db.DB):
+        assert agent.safe("Listen. Your webinar is built.\n\nLet's go.").startswith("Your webinar is built")
+
+
+def test_safe_obj_keeps_structure_when_lines_are_scrubbed():
+    from operator_ai import agent
+    deep = {"verdict": "Solid call.\n\"This changed my life\" - Sarah\nTighten the close.",
+            "lines": [{"said": "We only have 2 spots left today", "better": "Ask how they'd like to pay."}], "score": 7}
+    out = agent.safe_obj(deep)
+    assert isinstance(out, dict) and out["score"] == 7 and isinstance(out["lines"], list)
+    assert "changed my life" not in out["verdict"] and "Tighten the close" in out["verdict"]
+
+
+def test_safe_does_not_truncate_long_answers():
+    from operator_ai import agent
+    long = "\n\n".join(f"{i}. Step {i}: ask how they'd like to pay before you pitch anything else on the call." for i in range(1, 15))
+    assert len(agent.safe(long)) > 900
+    assert "[REDACTED]" in agent.safe("key xai-abcdefghijklmnop here")
