@@ -20,7 +20,7 @@ PRICING = [
     (r"\b(?:pricing|price\s+(?:is|of|point|tier)|our\s+price|costs?\s+(?:just|only)|per\s+month\s+(?:fee|plan)|payment\s+plans?|deposit)\b", "pricing wording"),
     (r"(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)[^.\n]{0,40}\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b", "money amount tied to fee/price"),
     (r"\b(?:fee|price|cost(?!\s+per\b)|invest(?:ment)?|pay|upfront|charge)\b[^.\n]{0,40}(?:[$£€]\s?\d[\d,.]*\s?[kKmM]?)", "money amount tied to fee/price"),
-    (r"\b\d{1,2}\s?%\s+(?:of\s+)?(?:revenue|profit|sales|cash collected)\b", "percentage pricing"),
+    (r"\b\d{1,2}\s?%\s+(?:of\s+(?:your\s+|the\s+|their\s+)?(?:revenue|profit|sales|cash collected)|revenue|profit|cash collected)\b", "percentage pricing"),   # '2% sales' (a conversion rate) is not a price
 ]
 CLAIMS = [
     (r"\bguarantee[ds]?\b|\bguaranteeing\b|\brisk[\s-]?free\b|\bno[\s-]?risk\b", "guarantee"),
@@ -201,7 +201,8 @@ def scan(text):
 # their-offer prices, no illustrative revenue. Internal notes/maths are exempt (non-prospect checks).
 RANGE_TEXT = "$50k-$100k a month"
 RANGE = re.compile(r"[$]\s?50\s?[kK]\s?(?:-|\u2013|\u2014|to)\s?[$]\s?100\s?[kK]\s+(?:a|per|each|every)\s+month\b", re.I)
-MONEY = re.compile(r"(?:[$£€]|\busd\s?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b|m\b|mm\b|thousand\b|million\b)?|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\s?(?:dollars|usd|bucks)\b", re.I)
+MONEY = re.compile(r"(?:[$£€]|\busd\s?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k\b|m\b|mm\b|thousand\b|million\b)?|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\s?(?:dollars|usd|bucks)\b"
+                   r"|\b\d[\d,]*(?:\.\d+)?\s?k\s?(?:/\s?(?:mo|month|yr|year)\b|(?:a|per)\s+(?:month|year)\b|pm\b|mrr\b|arr\b)", re.I)   # bare '50k/mo', '20k a month' 
 # The range must stay hedged/aspirational ('Let me make X $50k-$100k a month ...'), never a promise or a past result.
 DEFINITIVE_BEFORE = re.compile(r"(?:\b(?:we(?:'re|\s+are)\s+going\s+to\s+add|going\s+to\s+add|will\s+(?:add|make|get|deliver)|(?:it|this|that)\s+adds|adds|added|made|fixing\s+(?:it|this|that)\s+adds|you(?:'ll|\s+will)\s+(?:make|add|get|earn|see)|guarantee[sd]?)\b)[^.\n]{0,25}$", re.I)
 DEFINITIVE_AFTER = re.compile(r"^[^.\n]{0,40}?\b(?:guaranteed|for\s+sure|will\s+be\s+added|you(?:'ll|\s+will)\s+(?:make|add|get|earn))\b", re.I)
@@ -311,7 +312,8 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False, 
 # Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
 RESULT_PLACEHOLDER = "[insert a real, verifiable result]"
 INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|\brecently\b|\bin\s+\d+\s+days\b)[^.!?\n]{0,80}\b(?:we|i|our\s+(?:team|agency|clients?))\b[^.!?\n]{0,60}\b(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]*"
-                      r"|\b(?:we|i|our\s+(?:team|agency))(?:'ve|’ve|\s+have)?\s+(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
+                      r"|\b(?:we|i|our\s+(?:team|agency))(?:\s+have)?\s+(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
+                      r"|\bi(?:'ve|’ve)\s+(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"   # the assistant's own 'I've helped 40…' (a member's 'we've' proof is theirs to stand behind)
                       r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*", re.I)
 def strip_invented_results(text):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""

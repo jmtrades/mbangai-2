@@ -47,3 +47,17 @@ def test_fulfilment_model_uses_the_posted_goal_and_price(monkeypatch):
       try: fulfilment.run({"name": "DEMO X", "monthly_goal": "30000", "price": "£3,000", "offer": "o", "niche": "n"})
       except Exception: pass   # later steps need the model; only the money model inputs matter here
     assert seen == {"goal": 30000.0, "price": 3000.0}
+
+def test_prospect_copy_rules_from_the_e2e_run():
+    import re
+    from operator_ai import critique
+    assert guardrails.check("I help coaches scale to 50k/mo.", prospect=True)["blocked"]                  # bare k-per-month figure
+    assert not guardrails.check("Let me make Acme $50k-$100k a month through ads, starting with the leads.", prospect=True)["blocked"]
+    assert not guardrails.check("Stuck at 8-12% opt-in and 2% sales.")["blocked"]                         # a conversion rate, not a price
+    assert guardrails.check("We take 20% of revenue.")["blocked"]
+    assert any(re.search(p, "Want to hop on a call?", re.I) for p in critique.SELFISH)
+
+def test_ad_kind_uses_a_real_rubric():
+    from operator_ai import critique
+    r = critique.score("Coaches: stuck at 2% sales? Click to see the fix.", "ad")
+    assert r.get("kind", "offer_hook") == "offer_hook" and len(critique.RUBRICS["offer_hook"]["rules"]) > 2

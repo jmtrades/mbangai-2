@@ -223,7 +223,9 @@ def run(lead, _started=None, burst=None):
         else: lines.insert(1, l2)
         return "\n".join(lines)
     _ai_lines = [x for x in tools.XREF.sub("", tools.REF.sub("", drafts.get("reply", ""))).splitlines() if x.strip()]
-    _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from"))]
+    from .. import guardrails as _g
+    _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from")
+                                             or _g.money_flags(x) or _g.scan(x))]   # '£15k' from the lead's own form is still a figure in prospect copy: drop the line
     drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None)
     drafts["followups"] = followups(a, target_line(tg))   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     def queue():
@@ -234,7 +236,7 @@ def run(lead, _started=None, burst=None):
             ids.append(db.enqueue(r.id, "sales", "booking", "calendar (placeholder)", lead.get("email") or lead.get("name"), f"Strategy call: {lead.get('name')}",
                                   f"Proposed slots: {', '.join(slots)}\n(Calendar not connected in v0; on approval, book manually.)", {"lead_id": lid, "slots": slots}, demo))
         for i, f in enumerate([] if burst else drafts.get("followups", [])[:3]):
-            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": [4, 11, 18][i]}, demo))
+            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": [4, 11, 18][i], "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
         return ids
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups (guardrail-checked)"}, queue, plan_idx=5)
     for k in ("reply",):

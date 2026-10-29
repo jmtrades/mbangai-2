@@ -18,7 +18,7 @@ def cite(file, line, quote, title):
     return {"file": file, "line": line, "quote": quote, "title": title}
 HOUSE = {"file": None, "line": None, "quote": None, "title": "house rule (ours, not from his SOPs)"}
 SR = "Show Rate & Connection Rate guide (signed)"; CVP = "Perfect Cold Video Pitch (signed)"; VSL = "Mastering VSLs (signed)"
-SELFISH = [r"following up on my last message", r"\bfollowing up\b", r"jump on a (?:quick )?call", r"\b\d+\s?min(?:ute)?s? free\b",
+SELFISH = [r"following up on my last message", r"\bfollowing up\b", r"\b(?:jump|hop|get)\s+on\s+a\s+(?:quick\s+)?(?:call|chat|zoom)\b", r"\bquick\s+(?:call|chat|zoom)\b", r"\b\d+\s?min(?:ute)?s? free\b",
            r"haven'?t heard (?:back )?from you", r"are you still interested", r"just checking in", r"\bbumping (?:this|my)\b"]
 SELFISH_CITE = cite("sops/show_rate_sales_guide.txt", 351, "Following up", SR)
 VALUE = re.compile(r"\b(idea|ideas|video|breakdown|example|case study|noticed|made (?:this|you)|resource|pdf|checklist|insight|teardown|tip|found|spotted|audit)\b", re.I)
@@ -110,6 +110,11 @@ RUBRICS = {
  "generic": {"label": "Other client-facing copy", "prospect": False, "rules": list(COMMON)},
 }
 
+# Everyday names members type map to a real rubric (an 'ad' scored on the 2-rule generic rubric always passed).
+ALIASES = {"ad": "offer_hook", "ads": "offer_hook", "ad_copy": "offer_hook", "hook": "offer_hook", "funnel": "registration_page", "landing_page": "registration_page",
+           "opt_in": "registration_page", "vsl": "vsl_script", "dm": "dm_opener", "opener": "dm_opener", "followup": "follow_up", "loom": "cold_video_pitch",
+           "webinar": "webinar_script", "bio": "profile_bio", "post": "content_post"}
+
 def detect(text):
     t = text.lower()
     if re.search(r"who it'?s (?:for|not for)|\bvsl\b", t) or len(t) > 2500: return "vsl_script"
@@ -129,7 +134,7 @@ def guard_failures(text, prospect, client_asset=False):
     return out
 
 def score(text, kind="auto", pass_bar=PASS_BAR):
-    kind = detect(text) if kind in (None, "", "auto") else kind
+    kind = detect(text) if kind in (None, "", "auto") else ALIASES.get(str(kind).lower(), kind)
     rb = RUBRICS.get(kind) or RUBRICS["generic"]
     results, got, total = [], 0, 0
     for key, label, w, test, src, fix in rb["rules"]:
