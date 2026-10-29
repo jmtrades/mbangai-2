@@ -9,7 +9,7 @@ The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MA
 import json
 import re
 import time
-from . import db, llm, tools, index, guardrails, tenancy
+from . import db, llm, tools, index, guardrails, tenancy, voice_style
 from .runtime import Run, scrub
 
 BP = "Not from the lessons — best practice"
@@ -300,6 +300,10 @@ def fallback(skill, request, ev):
     return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}. AI writing is off, so this is the material itself, organised and cited; switch AI on for a finished draft.",
             "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Fill in the {h.lower()} for your business" for h in skill["sections"][:3]]}
 
+def _unbranded(md):
+    """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
+    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
+
 def render(skill, d, ev, ai):
     md = [f"# {scrub(d.get('title') or skill['title'])}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     if d.get("summary"): md += [_clean(d["summary"], ev), ""]
@@ -402,14 +406,15 @@ def ask(text, user, skills=None, _started=None):
     r.mark(i, "doing")
     flags = []
     for sk, d, md, used, meta in results:
-        f = [x for x in guardrails.scan(md) if x["group"] in ("claims", "identity")]
+        f = [x for x in guardrails.scan(_unbranded(md)) if x["group"] in ("claims", "identity")]
         meta["flags"] = [x["rule"] for x in f][:6]; flags += f
     r.mark(i, "done"); i += 1
     ids = []
     for sk, d, md, used, meta in results:
         ids.append(save(user.get("username", ""), sk["key"], scrub(str(d.get("title") or sk["title"])), text, md, used, meta, r.id, demo))
     r.mark(i, "done")
-    out = {"request": text, "skills": ks, "route": how, "deliverables": [deliverable(x) for x in ids], "queued": sum(len(m.get("queued") or []) for *_, m in results),
+    out = {"request": text, "skills": ks, "route": how, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
+                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or [])} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
 

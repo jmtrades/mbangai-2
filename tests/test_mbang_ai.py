@@ -32,8 +32,9 @@ def test_rules_only_deliverable_is_cited_saved_and_exportable(monkeypatch):
     run = wait(o, rid)
     assert run["status"] == "done", run
     out = run["output"]; assert out["skills"] == ["media_buying"] and out["deliverables"]
-    d = out["deliverables"][0]
+    d = o.get(f"/api/mbang/deliverables/{out['deliverables'][0]['id']}").json()
     md = d["markdown"]
+    assert "MBang AI, an AI assistant built on MBang's method" in md and "[course author]" not in md and not d["meta"]["flags"]
     assert "[S" in md and "## Sources" in md and mbang.BP in md and "Practice build (mock account)" in md
     pb = d["meta"]["practice_build"]
     assert pb["account"]["adapter"] == "mock" and pb["campaign"]["status"] == "PAUSED" and all(a["status"] == "PAUSED" and a["daily_budget"] <= 40 for a in pb["adsets"])
@@ -54,7 +55,7 @@ def test_outward_items_only_reach_the_approval_queue(monkeypatch):
     before = db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] if False else None
     run = wait(o, o.post("/api/mbang/ask", json={"text": "find me clients", "skills": ["outreach"]}).json()["run_id"])
     assert run["status"] == "done", run
-    d = run["output"]["deliverables"][0]
+    d = o.get(f"/api/mbang/deliverables/{run['output']['deliverables'][0]['id']}").json()
     assert d["meta"]["queued"] and run["output"]["queued"] == 1
     q = o.get("/api/queue").json()
     items = q["items"] if isinstance(q, dict) else q
@@ -83,3 +84,7 @@ def test_capabilities_cover_the_cycle_in_order():
     o = client("owner")
     c = o.get("/api/mbang/capabilities").json()
     assert c["brand"] == "MBang AI" and [x["key"] for x in c["capabilities"]] == mbang.CYCLE
+
+def test_every_starter_prompt_routes_to_its_own_skill():
+    bad = [(p, mbang.route_rules(p)[0], s["key"]) for s in mbang.SKILLS for p in s["starters"] if mbang.route_rules(p)[0] != [s["key"]]]
+    assert not bad, bad
