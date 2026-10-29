@@ -53,14 +53,20 @@ const Help = React.lazy(() => import("@/views/Help"));
 const Ask = React.lazy(() => import("@/views/Ask"));
 const Capabilities = React.lazy(() => import("@/views/Capabilities"));
 const Deliverables = React.lazy(() => import("@/views/Deliverables"));
+const Start = React.lazy(() => import("@/views/Start"));
+const Watch = React.lazy(() => import("@/views/Watch"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
+  { key: "start", label: "Home", feature: ASK_FEATURE, group: "Start", el: Start },
+  { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
+  { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
   { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: Ask },
   { key: "capabilities", label: "What it can do", feature: ASK_FEATURE, group: "Ask", el: Capabilities },
   { key: "deliverables", label: "Deliverables", feature: ASK_FEATURE, group: "Ask", el: Deliverables },
+  { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
@@ -69,7 +75,6 @@ export const SCREENS: Screen[] = [
   { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
   { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
-  { key: "diagnostic", label: "Diagnostic", feature: "diagnostic", group: "Strategy", el: Diagnostic },
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
   { key: "leads", label: "Leads", feature: "leads", group: "Get clients", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Get clients", el: Sales },
@@ -83,7 +88,6 @@ export const SCREENS: Screen[] = [
   { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Marketing", el: WebinarOps },
   { key: "chain", label: "Webinar chain", feature: "chain", group: "Marketing", el: ChainView },
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Marketing", el: Reviewer },
-  { key: "coach", label: "Coach", feature: "coach", group: "Deliver", el: Coach },
   { key: "chat", label: "Chat", feature: "chat", group: "Deliver", el: Chat },
   { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Deliver", el: Onboarding },
   { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Deliver", el: Fulfilment },
