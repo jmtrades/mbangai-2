@@ -73,15 +73,17 @@ def _log(direction, chat, frm, username, text, status, **kw):
                 "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (CH.get(), direction, str(chat.get("id")), chat.get("type", "private"), str(frm.get("id")), username,
                 scrub(text or "")[:4000], status, kw.get("run_id"), kw.get("queue_id"), kw.get("thread_id"), time.time()))
 
-def _reply(chat, frm, user, text, run_id=None, kind="reply"):
-    """Every bot reply is a draft behind approval; the mock transport delivers it only after approval."""
-    g = guardrails.check(text)
+def _reply(chat, frm, user, text, run_id=None, kind="reply", coaching=False):
+    """Every bot reply is a draft behind approval; the mock transport delivers it only after approval.
+    coaching=True only for a cited coach answer to a linked member: pricing their own offer is coaching, not outreach."""
+    coaching = bool(coaching and user)
+    g = guardrails.check(text, coaching=coaching)
     if g.get("blocked"): text = "I can't send that answer as written. A coach will follow up."
     mid = _log("out", chat, frm, user and user["username"], text, "pending_approval", run_id=run_id)
     ch = CH.get()
     qid = db.enqueue(run_id, ch, f"{ch} {kind}", f"{ch} (MOCK transport)", (user or {}).get("display") or f"{ch}:{frm.get('id')}",
                      f"{LABEL[ch]} reply to {(user or {}).get('display') or 'unlinked user'}", text,
-                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False}, True)
+                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False, "coaching": coaching}, True)
     db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
     return {"message_id": mid, "queue_id": qid, "text": text, "status": "pending_approval"}
 
@@ -134,7 +136,7 @@ def handle_update(update, bot_username=None):
     out, label = ask_coach(q, user["username"])
     cites = [f"[{c.get('ref')}] {c.get('title')}" + (f" at {c['at']}" if c.get("at") else f", lines {c['lines']}" if c.get("lines") else "") for c in (out.get("citations") or []) if c.get("title")][:4]
     body = _plain(out.get("answer", "")) + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
-    return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"))}
+    return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"), coaching=True)}
 
 def deliver_mock(queue_row):
     """Called when a channel queue item (telegram/slack/email/sms) is approved: MOCK delivery only (no network)."""

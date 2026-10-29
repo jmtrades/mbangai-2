@@ -1,0 +1,49 @@
+"""Regressions found by the real-AI agentic end-to-end run (29 Oct): each was a live failure before the fix."""
+from operator_ai import guardrails, voice_style, llm
+from operator_ai.agents import sales, coach
+
+def test_lead_scoring_reads_typed_revenue_and_free_text_answers():
+    assert sales.money("£15k a month") == 15000 and sales.money("$20,000/mo") == 20000
+    assert sales.money("10-20k") == 10000 and sales.money("1.5m a year") == 125000 and sales.money(None) == 0
+    s = sales.score_lead({"revenue": "about £15k a month", "capital": "yes, ready", "timeline": "now", "decision": "yes, just me",
+                          "bottleneck": "referrals only, no outbound"})
+    assert s["score"] == 100 and s["tier"] == "hot"
+
+def test_invented_results_catch_contractions():
+    assert guardrails.strip_invented_results("I've helped 12 coaches hit 20k.") .startswith(guardrails.RESULT_PLACEHOLDER)
+    assert "insert a real" in guardrails.strip_invented_results("We have generated 300 leads for gyms.")
+
+def test_member_coaching_answer_may_discuss_pricing_but_outreach_may_not():
+    t = "Test a 20% price bump; challenge pricing at $50-99 keeps commitment."
+    assert guardrails.check(t)["blocked"]
+    assert not guardrails.check(t, coaching=True)["blocked"]
+    assert guardrails.check(t, coaching=True, prospect=True)["blocked"]          # prospect wins
+    assert guardrails.check("I guarantee you'll make $10k", coaching=True)["blocked"]   # claims still block
+    assert not guardrails.check_item({"coaching": True, "prospect_facing": False}, "Email reply", t)["blocked"]
+    assert guardrails.check_item({"coaching": True, "prospect_facing": True}, "Email reply", t)["blocked"]
+
+def test_citation_never_the_subject_of_a_sentence():
+    out = voice_style.lead_cites("Listen. [S2] says webinars suit $500-2000 offers. [S2] calls price the lever. [S3] increase value.\n1. [S4] Do it.")
+    assert out == "Listen. Webinars suit $500-2000 offers. [S2] The lesson calls price the lever. [S2] Increase value. [S3]\n1. Do it. [S4]"
+    assert voice_style.lead_cites("Fine as is. [S1]") == "Fine as is. [S1]"
+
+def test_best_practice_answer_not_blocked_by_cost_or_fee_words(monkeypatch):
+    ans = {"answer": "Listen. Register at Companies House: the fee is small and the costs are clear. Check tax with an accountant. Your move today: pick the name."}
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (ans, 0.01))
+    out = coach._best_practice("How do I set up a UK limited company?")
+    assert out and out.startswith(coach.BP_LABEL) and "Companies House" in out
+
+def test_fulfilment_model_uses_the_posted_goal_and_price(monkeypatch):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    from operator_ai.agents import fulfilment
+    seen = {}
+    real = fulfilment.money_model
+    def spy(goal, price, *a): seen.update(goal=goal, price=price); return real(goal, price, *a)
+    monkeypatch.setattr(fulfilment, "money_model", spy)
+    monkeypatch.setattr(llm, "available", lambda: False)
+    with TestClient(app):   # app startup creates the schema; shutdown stops the workers
+      try: fulfilment.run({"name": "DEMO X", "monthly_goal": "30000", "price": "£3,000", "offer": "o", "niche": "n"})
+      except Exception: pass   # later steps need the model; only the money model inputs matter here
+    assert seen == {"goal": 30000.0, "price": 3000.0}

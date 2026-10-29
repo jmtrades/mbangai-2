@@ -112,6 +112,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                      "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
         answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
+        answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
         if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it

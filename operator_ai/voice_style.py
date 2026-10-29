@@ -164,3 +164,20 @@ def identity_answer(name=None):
             "I'm not the course owner and I'm not a person. Every answer comes from the course material with the lesson cited, "
             "so you can check it yourself. So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. "
             "Bring it. Let's go.")
+
+# ---------------- citation as sentence subject ----------------
+_DROP_VERB = r"(?:says?|notes?|shows?|explains?|teaches|recommends?|states?|adds?)(?:\s+that)?"
+_KEEP_VERB = {"calls": "calls", "call": "calls", "set": "sets", "sets": "sets", "puts": "puts", "put": "puts", "frames": "frames", "treats": "treats", "ranks": "ranks"}
+_LEAD_CITE = re.compile(r"(?P<lead>^|(?<=[.!?])[ \t]+|(?<=\n)(?:[ \t]*(?:[-*]|\d+[.)])[ \t]+)?)(?P<refs>(?:\[S\d+\])+)[ \t]+"
+                        r"(?:(?P<drop>" + _DROP_VERB + r")[ \t]+|(?P<keep>" + "|".join(_KEEP_VERB) + r")[ \t]+)?"
+                        r"(?P<body>[^\n]*?)(?P<end>[.!?])(?=\s|$)", re.M)
+def lead_cites(text):
+    """'[S2] says webinars suit X.' reads like a database, not a coach. Move the marker to the end of its sentence:
+    '[S2] says X.' -> 'X. [S2]'; '[S2] calls price the lever.' -> 'The lesson calls price the lever. [S2]'; '[S2] increase X.' -> 'Increase X. [S2]'"""
+    def fix(m):
+        body = m.group("body").strip()
+        if not body: return m.group(0)
+        if m.group("keep"): body = f"The lesson {_KEEP_VERB[m.group('keep').lower()]} {body}"
+        else: body = body[0].upper() + body[1:]
+        return f"{m.group('lead')}{body}{m.group('end')} {m.group('refs')}"
+    return _LEAD_CITE.sub(fix, text or "")
