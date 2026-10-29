@@ -10,7 +10,7 @@ import json
 import os
 import re
 import time
-from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork
+from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork, full_build
 from .runtime import Run, scrub
 
 BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
@@ -253,8 +253,8 @@ def _extra(skill, request):
 
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b", re.I)   # guardrails "income claim"
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
-URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
-def _deurge(t): return LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or ""))   # guardrails "scarcity pressure": reworded, never shipped
+URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
+def _deurge(t): return re.sub(r"\[\s*(?:\]|$)", "", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or "")), flags=re.M)   # guardrails "scarcity pressure": reworded, never shipped
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
            (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
@@ -429,10 +429,26 @@ def ask(text, user, skills=None, _started=None):
                                 summarize=lambda o: {"client": (o[0].get("client") or "")[:80], "page": (o[0].get("page") or {}).get("url"), "pains": len(o[0].get("pains") or []), "ai": o[1]}); i += 1
             r.mark(i, "doing"); r.note(f"Angle picked: {showwork.angle(work)}. {work.get('why_chosen') or ''}".strip()); r.mark(i, "done"); i += 1
         wctx = (ctx_line + " " if ctx_line else "") + (showwork.context_line(work) if work else "")
-        d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r), plan_idx=i,
-                       summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]}); i += 1
+        fb = None
+        if k in full_build.FULL and (llm.available() or llm._proxied()) and os.environ.get("OPERATOR_FULL_BUILD", "1") != "0":
+            try:
+                (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda: full_build.build(sk, text, ev, wctx.strip(), r), plan_idx=i,
+                                 summarize=lambda o: {"sections": len(o[0].get("sections") or []), "seconds": o[1].get("seconds"), "failed": o[1].get("failed_parts")})
+                ai = True
+                if len(d.get("sections") or []) < 3: fb = None   # nothing useful came back: fall through to the single-call writer
+            except Exception as e:
+                r.note(f"Full build hit a snag ({type(e).__name__}); writing the single-pass version instead."); fb = None
+        if fb is None:
+            d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r), plan_idx=i,
+                           summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
+        i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
-        if ai and not tenancy.is_client() and os.environ.get("OPERATOR_VOICE_GATE", "1") != "0":
+        if fb: meta.update({x: fb[x] for x in ("full_build", "seconds", "failed_parts", "key", "deck", "ad_package") if x in fb})
+        if fb and ai and not tenancy.is_client():   # long build: score the voice only (a rewrite pass would cut long scripts)
+            from . import voice_gate
+            v = voice_gate.score("\n\n".join(str(s.get("body") or "") for s in d["sections"][:3]), seed=len(text))
+            meta["voice"] = {"score": v, "final": v, "rewritten": False, "passed": (v or 0) >= voice_gate.BAR if v is not None else None}
+        elif ai and not tenancy.is_client() and os.environ.get("OPERATOR_VOICE_GATE", "1") != "0":
             from . import voice_gate
             d, meta["voice"] = voice_gate.gate_doc(d, seed=len(text) + i)
             v = meta["voice"]
@@ -458,8 +474,8 @@ def ask(text, user, skills=None, _started=None):
         if k in ("ads", "media_buying"):
             from . import creatives
             briefs = [str(x.get("body") if isinstance(x, dict) else x) for s in (d.get("sections") or []) if isinstance(s, dict) and re.search(r"brief", str(s.get("heading") or ""), re.I) for x in [s]]
-            if briefs: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
-            cs = creatives.section()
+            if briefs and not fb: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
+            cs = None if fb else creatives.section()   # full builds carry their own creatives (ad package cards)
             if cs: md = md.replace("\n## Sources", "\n" + cs + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + cs + "\n---\n_AI-generated", 1)
         results.append((sk, d, md, used, meta))
         if sk.get("outbound"):

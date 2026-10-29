@@ -1,0 +1,284 @@
+"""Full builds for the two 'build it for me' skills (Junior, 29 Oct 13:50): Webinar and Make ads produce the FINISHED assets, not a plan.
+
+Flow (aim < 60s): one small 'spine' call fixes the shared decisions (title, promise, 3 secrets / the angles), then the parts are written
+IN PARALLEL (ThreadPoolExecutor, the caller's tenant/db context and AI gates carried into every worker) and each part is noted on the run
+trace as it lands, so Watch it work ticks through section by section.
+- webinar: word-for-word presenter script (hook, story, 3 secrets, transition, offer stack, close, Q&A), a slide deck (one slide per beat:
+  headline, body, speaker notes) saved as .pptx + .html, registration page copy, confirmation + reminder sequence, replay + follow-up.
+- ads: angles, 3 complete ads per angle with hook / primary text / headline / description / CTA per placement, a video script with a
+  shot list per angle, a creative brief per ad (image prompt that the Higgsfield generator can take), hooks bank and a test plan.
+Same rules as every deliverable: [S#] only from the sources, no invented results / testimonials / income claims / fake scarcity,
+placeholders for proof, AI-disclosed, never speaks as a real person. If any part fails, the rest still ships and the gap is labelled."""
+import contextvars
+import json
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from . import llm, tools, tenancy
+from .config import DATA_DIR
+from .runtime import scrub
+
+FULL = {"webinar", "ads"}
+FILES = DATA_DIR / "deliverable_files"
+STYLE = ("STYLE (match the programme's coaching structure): direct and plain-spoken; make a claim, give the reason, give a concrete example, "
+         "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the programme's own frameworks only when they "
+         "appear in the SOURCES, with [S#]. ")
+RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
+         "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). Do not speak as MBang or any real person; the presenter is "
+         "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
+
+def _ctx_runner():
+    """Carry the caller's contextvars (tenant, db) and llm thread gates (offline / demo proxy) into a worker thread."""
+    ctx = contextvars.copy_context()
+    off, demo = getattr(llm._OFF, "on", False), getattr(llm._DEMO, "on", None)
+    def run(fn, *a):
+        def inner():
+            llm._OFF.on, llm._DEMO.on = off, demo
+            try: return fn(*a)
+            finally: llm._OFF.on, llm._DEMO.on = False, None
+        return ctx.copy().run(inner)
+    return run
+
+def _call(system, user, max_tokens, temperature=0.5):
+    out, _ = llm.chat(system, user, json_mode=True, max_tokens=max_tokens, temperature=temperature)
+    return out
+
+def _secs(out):
+    return [s for s in (out.get("sections") or []) if isinstance(s, dict) and str(s.get("body") or "").strip()]
+
+# ---------------- webinar ----------------
+W_SPINE = ("Return JSON: {\"title\": webinar title, \"promise\": one-line promise (no income figures), \"audience\": who it's for, "
+           "\"big_belief\": the one belief the webinar installs, \"secrets\": [3 short names of the 3 teaching points, each a belief shift], "
+           "\"offer_name\": .., \"offer_core\": one line on what they get, \"length_min\": 60-90}")
+W_PARTS = [
+    ("script_open", "Presenter script, part 1", 3200,
+     "Write the WORD-FOR-WORD presenter script for: (1) 'Hook and promise (0:00-0:05)' - pattern interrupt, who it's for, the promise, why stay "
+     "to the end, rules of the room; (2) 'Origin story and the big belief (0:05-0:15)' - an epiphany-bridge story in [your story] placeholders "
+     "the presenter fills in, the old way vs the new way, the big belief. Every spoken line in full, stage directions in [brackets], "
+     "timings in each heading. Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (2 sections)."),
+    ("script_teach", "Presenter script, part 2", 3800,
+     "Write the WORD-FOR-WORD presenter script for the three teaching sections, one section each: 'Secret 1: <name> (0:15-0:27)', "
+     "'Secret 2: <name> (0:27-0:39)', 'Secret 3: <name> (0:39-0:50)'. Each one breaks a false belief (the vehicle, internal, external), "
+     "teaches the what not the full how, has a concrete example, a 'right?' check-in, a chat prompt, and a mini-close into the next. "
+     "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (3 sections)."),
+    ("script_close", "Presenter script, part 3", 3800,
+     "Write the WORD-FOR-WORD presenter script for: 'Transition to the offer (0:50-0:53)', 'The offer stack (0:53-1:03)' (each component, what "
+     "it does for them, value logic with [price] placeholders, bonuses only as [bonus] placeholders, risk reversal without guarantees of outcome), "
+     "'The close (1:03-1:08)' (clear single call to action, [real deadline] only), and 'Q&A: the 6 objections answered' (time, money, "
+     "'will it work for me', 'I've tried before', partner/spouse, 'I need to think' - each answered in the presenter's words). "
+     "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (4 sections)."),
+    ("promo", "Registration, reminders and replay", 3600,
+     "Write the promotion assets: 'Registration page copy' (headline, sub-headline, 3 bullets, who it's for/not for, form CTA, "
+     "date/time placeholders), 'Confirmation page and email' (thank-you page copy that drives calendar add and show-up, plus the confirmation "
+     "email: subject + body), 'Reminder sequence' (emails + SMS: day before, morning of, 1 hour, 15 minutes, 'we're live' - subject + body each), "
+     "'Replay and follow-up sequence' (replay email, 2 follow-ups for attendees, 2 for no-shows, the last-call note with [real deadline]). "
+     "Return JSON {\"sections\": [{\"heading\": .., \"body\": markdown}]} (4 sections)."),
+    ("deck", "Slide deck", 4000,
+     "Write the slide deck: 20-26 slides, ONE slide per beat of the webinar in order (title, promise, who it's for, story beats, big belief, "
+     "each secret's 2-3 slides, transition, each offer component, the stack, the CTA, Q&A). Return JSON {\"slides\": [{\"beat\": short section "
+     "name, \"headline\": max 9 words, \"body\": [1-4 short bullets], \"notes\": speaker notes, 1-3 sentences}]}. No [S#] on slides."),
+]
+
+def _w_spine(request, ctx_line, ev):
+    sys = tools.persona("coach") + "\n\n" + STYLE + RULES + "\nTASK: decide the spine of a webinar for this business. " + W_SPINE
+    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.4)
+
+def _w_part(spec, spine, request, ctx_line, ev):
+    key, _label, mt, task = spec
+    sys = tools.persona("coach") + "\n\n" + STYLE + RULES + "\nTASK: " + task
+    user = (f"WEBINAR SPINE (keep to it exactly): {json.dumps(spine)[:1500]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}"
+            f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}")
+    return _call(sys, user, mt)
+
+# ---------------- ads ----------------
+A_SPINE = ("Return JSON: {\"title\": short package title, \"offer\": one line, \"audience\": who, \"angles\": [3 objects {\"name\": .., "
+           "\"core_idea\": the belief or pain it hits, \"why\": one line, \"format\": \"static|video|carousel\"}]}")
+PLACEMENTS = "Facebook/Instagram Feed (1:1 or 4:5), Instagram Stories/Reels (9:16), Facebook right column/desktop (1.91:1 headline-led)"
+
+def _a_spine(request, ctx_line, ev):
+    sys = tools.persona("copy") + "\n\n" + RULES + "\nTASK: pick 3 distinct ad angles to test for this offer (angles, not wording tweaks). " + A_SPINE
+    return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.5)
+
+def _a_angle(i, angle, spine, request, ctx_line, ev):
+    sys = (tools.persona("copy") + "\n\n" + RULES +
+           f"\nTASK: write the finished ads for ONE angle. 3 complete ads, each for a different placement ({PLACEMENTS}). For each ad give: "
+           "name, placement, aspect (1:1|4:5|9:16|1.91:1), hook (first line that stops the scroll), primary_text (full ad body, line breaks, 60-150 words, "
+           "placeholders for proof), headline (max 40 chars), description (max 30 chars), cta (Meta button e.g. Learn More / Apply Now / Sign Up / Book Now), "
+           "and creative_brief {format, first_3_seconds, visual, on_screen_text, image_prompt: a self-contained prompt for an image model: scene, "
+           "style, lighting, composition, on-image headline text in quotes; no people's faces, no logos, no real people}. Then ONE short video ad "
+           "script for this angle: 20-40 seconds, a shot list with timings (shot, on-screen text, voiceover line) and a caption. "
+           "Return JSON {\"ads\": [..3..], \"video\": {\"title\": .., \"length_s\": n, \"shots\": [{\"t\": \"0-3s\", \"shot\": .., \"on_screen\": .., \"vo\": ..}], \"caption\": ..}}")
+    user = (f"PACKAGE SPINE: {json.dumps(spine)[:1200]}\nTHIS ANGLE ({i}): {json.dumps(angle)[:500]}\nREQUEST: {request}\n"
+            f"THEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
+    return _call(sys, user, 3400, 0.6)
+
+def _a_extras(spine, request, ctx_line, ev):
+    sys = (tools.persona("coach") + "\n\n" + STYLE + RULES +
+           "\nTASK: for this ad package write: 'Hooks bank' (12 scroll-stopping first lines across the angles), and 'Test plan' (how to launch "
+           "and judge these ads: structure, one ad per ad set or similar from the sources, what to read after 3 and 7 days, IF/THEN kill and scale "
+           "rules, no invented benchmarks - use [your target CPL] placeholders unless the SOURCES give a figure, labelled as the speaker's). "
+           "Also a summary (2-3 sentences, coaching voice), best_practice (markdown bullets, no [S#]) and next_steps (3 imperative steps). "
+           "Return JSON {\"summary\": .., \"sections\": [{\"heading\": .., \"body\": markdown}], \"best_practice\": .., \"next_steps\": [..]}")
+    return _call(sys, f"PACKAGE SPINE: {json.dumps(spine)[:1200]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}", 2400)
+
+def _ad_md(a):
+    cb = a.get("creative_brief") if isinstance(a.get("creative_brief"), dict) else {}
+    return "\n".join(x for x in [
+        f"### {a.get('name') or 'Ad'} · {a.get('placement') or ''} · {a.get('aspect') or ''}", "",
+        f"**Hook:** {a.get('hook') or ''}", "", "**Primary text:**", "", str(a.get("primary_text") or "").strip(), "",
+        f"**Headline:** {a.get('headline') or ''}  ", f"**Description:** {a.get('description') or ''}  ", f"**CTA button:** {a.get('cta') or ''}", "",
+        "**Creative brief:** " + "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in cb.items() if k != "image_prompt" and v),
+        (f"\n**Image prompt:** {cb.get('image_prompt')}" if cb.get("image_prompt") else ""), ""] if x is not None)
+
+def _video_md(v):
+    if not isinstance(v, dict): return ""
+    rows = ["| Time | Shot | On screen | Voiceover |", "|---|---|---|---|"] + [
+        f"| {s.get('t', '')} | {s.get('shot', '')} | {s.get('on_screen', '')} | {s.get('vo', '')} |".replace("\n", " ") for s in (v.get("shots") or []) if isinstance(s, dict)]
+    return f"### Video ad: {v.get('title') or 'Script'} ({v.get('length_s') or '30'}s)\n\n" + "\n".join(rows) + f"\n\n**Caption:** {v.get('caption') or ''}\n"
+
+# ---------------- deck files ----------------
+def deck_files(slides, title, key):
+    """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names."""
+    d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
+    out = {}
+    try:
+        from pptx import Presentation
+        from pptx.util import Inches, Pt
+        from pptx.dml.color import RGBColor
+        p = Presentation(); p.slide_width, p.slide_height = Inches(13.333), Inches(7.5)
+        blank = p.slide_layouts[6]
+        for i, s in enumerate(slides):
+            sl = p.slides.add_slide(blank)
+            bg = sl.background.fill; bg.solid(); bg.fore_color.rgb = RGBColor(0x12, 0x14, 0x18) if i == 0 else RGBColor(0xFA, 0xF8, 0xF4)
+            ink = RGBColor(0xFA, 0xF8, 0xF4) if i == 0 else RGBColor(0x16, 0x18, 0x1D)
+            tb = sl.shapes.add_textbox(Inches(0.8), Inches(0.5), Inches(11.7), Inches(0.5)); r = tb.text_frame.paragraphs[0].add_run()
+            r.text = str(s.get("beat") or "").upper()[:60]; r.font.size = Pt(13); r.font.bold = True; r.font.color.rgb = RGBColor(0xC2, 0x6A, 0x1B)
+            hb = sl.shapes.add_textbox(Inches(0.8), Inches(1.1), Inches(11.7), Inches(1.9)); tf = hb.text_frame; tf.word_wrap = True
+            r = tf.paragraphs[0].add_run(); r.text = str(s.get("headline") or ""); r.font.size = Pt(44 if i == 0 else 38); r.font.bold = True; r.font.color.rgb = ink
+            body = [str(b) for b in (s.get("body") or []) if str(b).strip()][:5]
+            if body:
+                bb = sl.shapes.add_textbox(Inches(0.8), Inches(3.3), Inches(11.7), Inches(3.6)); tf = bb.text_frame; tf.word_wrap = True
+                for j, b in enumerate(body):
+                    para = tf.paragraphs[0] if j == 0 else tf.add_paragraph(); r = para.add_run(); r.text = "•  " + b; r.font.size = Pt(22); r.font.color.rgb = ink
+                    para.space_after = Pt(10)
+            ft = sl.shapes.add_textbox(Inches(0.8), Inches(6.9), Inches(11.7), Inches(0.4)); r = ft.text_frame.paragraphs[0].add_run()
+            r.text = f"{title[:70]}  ·  {i + 1}/{len(slides)}  ·  AI-drafted"; r.font.size = Pt(10); r.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
+            if s.get("notes"): sl.notes_slide.notes_text_frame.text = str(s["notes"])
+        p.save(d / "deck.pptx"); out["pptx"] = "deck.pptx"
+    except Exception as e:   # deck file is a bonus; the script + slide list still ship
+        out["pptx_error"] = f"{type(e).__name__}"
+    import html as H
+    cards = "".join(
+        f"<section class=s{' t' if i == 0 else ''}><p class=b>{H.escape(str(s.get('beat') or ''))}</p><h2>{H.escape(str(s.get('headline') or ''))}</h2>"
+        + "<ul>" + "".join(f"<li>{H.escape(str(b))}</li>" for b in (s.get("body") or [])[:5]) + "</ul>"
+        + f"<aside><b>Speaker notes</b> {H.escape(str(s.get('notes') or ''))}</aside><p class=n>{i + 1}/{len(slides)}</p></section>" for i, s in enumerate(slides))
+    css = ("body{margin:0;background:#e9e6df;font:18px/1.5 -apple-system,Segoe UI,Helvetica,sans-serif;color:#16181d}"
+           ".s{position:relative;width:min(1100px,92vw);aspect-ratio:16/9;margin:28px auto;background:#faf8f4;border-radius:14px;box-shadow:0 8px 30px #0002;padding:5% 6%;box-sizing:border-box;overflow:hidden}"
+           ".t{background:#121418;color:#faf8f4}.b{font:700 13px sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c26a1b;margin:0}"
+           "h2{font:700 clamp(26px,3.6vw,46px)/1.1 Georgia,serif;margin:.4em 0 .5em}li{margin:.3em 0}aside{position:absolute;left:6%;right:6%;bottom:4%;font-size:13px;color:#888}"
+           ".n{position:absolute;right:3%;top:2%;font-size:12px;color:#999}@media print{.s{break-after:page;box-shadow:none}aside{display:none}}")
+    (d / "deck.html").write_text(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
+                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · AI-drafted, check before you present · Print to save as PDF</p>{cards}</body></html>")
+    out["html"] = "deck.html"; out["dir"] = d.name
+    return out
+
+def ad_package(key):
+    try: return json.loads(file_path(key, "ads.json").read_text())
+    except (KeyError, OSError, ValueError): return []
+
+def file_path(key, name):
+    if name not in ("deck.pptx", "deck.html", "ads.json"): raise KeyError(name)
+    p = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)) / name
+    if not p.is_file(): raise KeyError(name)
+    return p
+
+# ---------------- orchestrator ----------------
+def _key(r, t0):
+    """Files dir per tenant + run (run ids repeat across tenant DBs). The serving route checks the deliverable owner first."""
+    t = tenancy.current() or {}
+    return re.sub(r"[^A-Za-z0-9_-]", "", f"{t.get('id') or 'main'}_run{r.id if r is not None else int(t0 * 1000)}")
+
+def build(skill, request, ev, ctx_line, r=None):
+    """(d, ai, extra_meta). d has the same shape as mbang.write() output, so render/guardrails/save all apply unchanged."""
+    t0 = time.time(); runner = _ctx_runner()
+    note = (lambda m: r.note(m)) if r is not None else (lambda m: None)
+    k = skill["key"]
+    spine = runner(_w_spine if k == "webinar" else _a_spine, request, ctx_line, ev)
+    note(f"Spine set in {time.time() - t0:.0f}s: " + (f"“{spine.get('title', '')}”, secrets: {', '.join(map(str, spine.get('secrets') or []))[:160]}" if k == "webinar"
+         else "angles: " + ", ".join(str(a.get('name')) for a in (spine.get('angles') or []) if isinstance(a, dict))[:200]))
+    results, failed = {}, []
+    with ThreadPoolExecutor(6) as ex:
+        if k == "webinar":
+            futs = {ex.submit(runner, _w_part, spec, spine, request, ctx_line, ev): (spec[0], spec[1]) for spec in W_PARTS}
+        else:
+            angles = [a for a in (spine.get("angles") or []) if isinstance(a, dict)][:3] or [{"name": "Main angle"}]
+            futs = {ex.submit(runner, _a_angle, i + 1, a, spine, request, ctx_line, ev): (f"angle{i}", f"Angle {i + 1}: {a.get('name')}") for i, a in enumerate(angles)}
+            futs[ex.submit(runner, _a_extras, spine, request, ctx_line, ev)] = ("extras", "Hooks bank and test plan")
+        for f in as_completed(futs):
+            key, label = futs[f]
+            try: results[key] = f.result(); note(f"Written: {label} ({time.time() - t0:.0f}s).")
+            except Exception as e:
+                failed.append(label); note(f"{label} didn't come back ({llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__}); the rest still ships.")
+    if r is not None: r.llm_used += [f"full_build:{k}"] * (1 + len(results))
+    meta = {"full_build": True, "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
+    if k == "webinar": d = _w_assemble(spine, results, skill, meta)
+    else: d = _a_assemble(spine, results, meta)
+    return d, meta
+
+def _w_assemble(spine, res, skill, meta):
+    secs = [{"heading": "Title, promise and run of show", "body": "\n".join([
+        f"**Title:** {spine.get('title') or '[title]'}", f"**Promise:** {spine.get('promise') or ''}", f"**Who it's for:** {spine.get('audience') or ''}",
+        f"**The big belief:** {spine.get('big_belief') or ''}", f"**Offer:** {spine.get('offer_name') or ''} - {spine.get('offer_core') or ''}", "",
+        "| Time | Beat |", "|---|---|", "| 0:00 | Hook and promise |", "| 0:05 | Origin story and the big belief |",
+        *[f"| {t} | Secret {i + 1}: {n} |" for i, (t, n) in enumerate(zip(("0:15", "0:27", "0:39"), (spine.get("secrets") or ["", "", ""])))],
+        "| 0:50 | Transition to the offer |", "| 0:53 | Offer stack |", "| 1:03 | Close |", "| 1:08 | Q&A |"])}]
+    for key in ("script_open", "script_teach", "script_close"):
+        for s in _secs(res.get(key) or {}): secs.append({"heading": "Script · " + str(s.get("heading")), "body": s["body"]})
+    slides = [s for s in ((res.get("deck") or {}).get("slides") or []) if isinstance(s, dict) and s.get("headline")]
+    if slides:
+        secs.append({"heading": f"Slide deck ({len(slides)} slides)", "body": "\n".join(
+            f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or [])) + (f"  \n   _Notes: {s.get('notes')}_" if s.get("notes") else "")
+            for i, s in enumerate(slides, 1))})
+        try: meta["deck"] = deck_files(slides, str(spine.get("title") or "Webinar"), meta["key"]); meta["deck"]["slides"] = len(slides)
+        except Exception as e: meta["deck"] = {"error": type(e).__name__}
+    for s in _secs(res.get("promo") or {}): secs.append({"heading": str(s.get("heading")), "body": s["body"]})
+    if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Build again to fill this part." for x in meta["failed_parts"])})
+    return {"title": str(spine.get("title") or skill["title"]),
+            "summary": f"Your full webinar, built out: word-for-word script, a {len(slides) or 'full'}-slide deck you can download, the registration page, the reminder sequence and the replay follow-up. Fill the [placeholders] with your real story and proof, rehearse the pitch out loud twice, then go.",
+            "sections": secs, "best_practice": "- Rehearse the transition and the stack out loud twice; that's where most webinars leak.\n- Send reminders the day before, the hour before and at start.\n- Pin the single call to action in the chat when you open the offer.",
+            "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
+
+def _a_assemble(spine, res, meta):
+    angles = [a for a in (spine.get("angles") or []) if isinstance(a, dict)][:3]
+    secs = [{"heading": "Angles to test", "body": "\n".join(f"{i}. **{a.get('name')}** ({a.get('format') or 'static'}): {a.get('core_idea') or ''} _{a.get('why') or ''}_" for i, a in enumerate(angles, 1))}]
+    pkg = []
+    for i, a in enumerate(angles):
+        o = res.get(f"angle{i}") or {}
+        ads = [x for x in (o.get("ads") or []) if isinstance(x, dict)][:4]
+        if not ads and not o.get("video"): continue
+        body = "\n".join(_ad_md(x) for x in ads) + "\n" + _video_md(o.get("video"))
+        secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads + video script", "body": body})
+        for x in ads:
+            cb = x.get("creative_brief") if isinstance(x.get("creative_brief"), dict) else {}
+            pkg.append({"angle": str(a.get("name") or ""), "name": str(x.get("name") or ""), "placement": str(x.get("placement") or ""), "aspect": str(x.get("aspect") or "1:1"),
+                        "hook": scrub(str(x.get("hook") or "")), "headline": scrub(str(x.get("headline") or "")), "cta": str(x.get("cta") or ""),
+                        "image_prompt": scrub(str(cb.get("image_prompt") or cb.get("visual") or ""))[:900]})
+        v = o.get("video")
+        if isinstance(v, dict):
+            pkg.append({"angle": str(a.get("name") or ""), "name": str(v.get("title") or "Video ad"), "placement": "Reels/Stories", "aspect": "9:16", "kind": "video",
+                        "hook": scrub(str(((v.get("shots") or [{}])[0] or {}).get("on_screen") or "")), "image_prompt": scrub("; ".join(str(s.get("shot")) for s in (v.get("shots") or [])[:3] if isinstance(s, dict)))[:900]})
+    ex = res.get("extras") or {}
+    secs += [{"heading": str(s.get("heading")), "body": s["body"]} for s in _secs(ex)]
+    if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Make ads again to fill this part." for x in meta["failed_parts"])})
+    try:
+        d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", meta["key"]); d.mkdir(parents=True, exist_ok=True)
+        from .mbang import _deurge
+        pkg = [{k: (_deurge(v).strip() if isinstance(v, str) else v) for k, v in x.items()} for x in pkg]
+        (d / "ads.json").write_text(json.dumps(pkg[:24])); meta["ad_package"] = {"dir": d.name, "items": len(pkg[:24])}
+    except Exception as e: meta["ad_package"] = {"error": type(e).__name__}
+    n_ads = sum(1 for p in pkg if p.get("kind") != "video")
+    return {"title": str(spine.get("title") or "Ad package"),
+            "summary": str(ex.get("summary") or f"{len(angles)} angles, {n_ads} finished ads across feed, stories and desktop, a video script per angle and a creative brief for every ad. Test angles, not tiny wording changes."),
+            "sections": secs, "best_practice": str(ex.get("best_practice") or "- One idea per ad; make the first line stop the scroll."),
+            "next_steps": [str(x) for x in (ex.get("next_steps") or [])][:3] or ["Generate the image for each ad", "Load the ads as drafts, paused", "Judge after 3 days on cost per lead"]}

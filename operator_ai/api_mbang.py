@@ -101,3 +101,33 @@ def creative_file(name: str, u=Depends(R("mbang"))):
     p = creatives.path(name)
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p)
+
+# Full builds (operator_ai/full_build.py): the webinar slide deck (.pptx / .html) and the structured ad package behind each deliverable.
+from fastapi.responses import FileResponse
+from . import full_build
+
+def _fkey(d, part):
+    m = d.get("meta") or {}
+    k = m.get("key") or ((m.get(part) or {}).get("dir") if isinstance(m.get(part), dict) else None)
+    if not k: raise HTTPException(404, "no file for this deliverable")
+    return k
+
+@router.get("/api/mbang/deliverables/{did}/deck.pptx")
+def deck_pptx(did: int, u=Depends(R("mbang"))):
+    d = _get(did, u)
+    try: p = full_build.file_path(_fkey(d, "deck"), "deck.pptx")
+    except KeyError: raise HTTPException(404, "deck not built")
+    return FileResponse(p, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation", filename=f"{_fname(d['title'])}-slides.pptx")
+
+@router.get("/api/mbang/deliverables/{did}/deck.html")
+def deck_html(did: int, u=Depends(R("mbang"))):
+    d = _get(did, u)
+    try: p = full_build.file_path(_fkey(d, "deck"), "deck.html")
+    except KeyError: raise HTTPException(404, "deck not built")
+    return HTMLResponse(p.read_text())
+
+@router.get("/api/mbang/deliverables/{did}/ads")
+def ad_pkg(did: int, u=Depends(R("mbang"))):
+    d = _get(did, u)
+    m = d.get("meta") or {}
+    return {"items": full_build.ad_package(m["key"]) if m.get("key") else []}

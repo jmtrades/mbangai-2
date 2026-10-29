@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
+import { BuildPanel } from "@/components/BuildPanel";
 import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
 type Scen = { registrants: number; show_rate: number; attendees: number; at_offer: number; applications: number };
@@ -34,6 +35,10 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
   return (
     <>
       <PageHeader title="Webinar ops" subtitle="Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval." />
+      <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
+        hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
+        defaultText="Build my webinar: a 60-minute live webinar that sells my main offer to cold traffic" /></div>
+      <h2 className="mb-3 font-display text-[22px]">Forecast and run of show</h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Next webinar" actions={<Demo />} />

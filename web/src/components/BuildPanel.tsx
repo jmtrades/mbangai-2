@@ -1,0 +1,118 @@
+/* One-click full build (Webinar / Make ads / Fulfilment): starts /api/mbang/ask with a fixed skill, streams the run's notes as each part
+   lands, then shows the finished deliverable inline with its downloads. Never a blank screen: every state has a visible message. */
+import * as React from "react";
+import { CheckCircle2, Download, Loader2 } from "lucide-react";
+import { api } from "@/lib/api";
+import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { Md } from "@/components/agent";
+import type { Deliverable } from "@/lib/ask";
+
+interface RunD { id: number; status: string; started: number; finished?: number; trace: { plan: { step: string; status: string }[]; notes: string[] } | null;
+  output: { deliverables?: { id: number; title: string }[]; error?: string } | null }
+interface AdItem { angle: string; name: string; placement: string; aspect: string; hook: string; headline?: string; cta?: string; image_prompt: string; kind?: string }
+interface Job { id: string; kind: string; status: string; stage?: string; progress?: number; message?: string; url?: string }
+const LIVE = ["queued", "generating", "checking"];
+const SOFT = "Generation isn't available right now. The brief and prompt are ready above; try again in a minute.";
+
+export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone }: { skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
+  const [text, setText] = React.useState(defaultText);
+  React.useEffect(() => setText((t) => t || defaultText), [defaultText]);
+  const [run, setRun] = React.useState<RunD | null>(null); const [doc, setDoc] = React.useState<Deliverable | null>(null);
+  const [msg, setMsg] = React.useState<string | null>(null); const [busy, setBusy] = React.useState(false); const [now, setNow] = React.useState(Date.now());
+  React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [busy]);
+  React.useEffect(() => {   // show the latest one already built so the tab is never empty
+    api<{ items: { id: number }[] }>(`/api/mbang/deliverables?skill=${skill}`).then((r) => r.items[0] && api<Deliverable>(`/api/mbang/deliverables/${r.items[0].id}`).then(setDoc)).catch(() => null);
+  }, [skill]);
+  const go = async () => {
+    setBusy(true); setMsg(null); setRun(null);
+    try {
+      const { run_id } = await api<{ run_id: number }>("/api/mbang/ask", { text: text.trim() || defaultText, skills: [skill] });
+      for (;;) {
+        await new Promise((z) => setTimeout(z, 900));
+        let r: RunD; try { r = await api<RunD>(`/api/runs/${run_id}`); } catch { continue; }
+        setRun(r);
+        if (r.status !== "running") {
+          const id = r.output?.deliverables?.[0]?.id;
+          if (id) { const d = await api<Deliverable>(`/api/mbang/deliverables/${id}`); setDoc(d); onDone?.(d); }
+          else setMsg("The build didn't finish this time. Nothing was lost; press the button again.");
+          break;
+        }
+      }
+    } catch (e) { setMsg(e instanceof Error && e.message ? `${e.message}. Press the button again in a moment.` : "Couldn't start the build. Press the button again in a moment."); }
+    setBusy(false);
+  };
+  const notes = run?.trace?.notes ?? []; const plan = run?.trace?.plan ?? [];
+  const secs = run ? ((busy ? now / 1000 : run.finished ?? now / 1000) - run.started) : 0;
+  const m = (doc?.meta ?? {}) as Record<string, any>;  // eslint-disable-line @typescript-eslint/no-explicit-any
+  return (
+    <div className="grid gap-4">
+      <Card>
+        <CardHeader title={title} subtitle={hint} />
+        <textarea aria-label="What to build" rows={2} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button variant="primary" disabled={busy} onClick={go}>{busy ? <><Loader2 size={14} className="mr-1.5 animate-spin" />Building… {secs.toFixed(0)}s</> : button}</Button>
+          <span className="text-[12px] text-muted-foreground">Drafts only. Nothing is sent or published.</span>
+        </div>
+        {msg && <p role="status" className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-[13px] text-amber-900">{msg}</p>}
+        {run && (busy || run.status !== "done") && <ul className="mt-4 grid gap-1.5 text-[12.5px]" aria-live="polite">
+          {plan.map((p, i) => <li key={`p${i}`} className="flex items-center gap-2">{p.status === "done" ? <CheckCircle2 size={13} className="text-[var(--ok,#16a34a)]" /> : p.status === "doing" ? <Loader2 size={13} className="animate-spin text-signal" /> : <span className="inline-block h-[13px] w-[13px] rounded-full border border-border" />}<span className={p.status === "todo" ? "text-muted-foreground" : ""}>{p.step}</span></li>)}
+          {notes.map((n, i) => <li key={`n${i}`} className="pl-5 text-muted-foreground">· {n}</li>)}
+        </ul>}
+      </Card>
+      {doc && <Card>
+        <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString()}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
+          actions={<Badge tone="ok">{m.full_build ? "Full build" : "Draft"}</Badge>} />
+        <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
+          {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`/api/mbang/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
+          {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`/api/mbang/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
+          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`/api/mbang/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
+          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`/api/mbang/deliverables/${doc.id}/print`}>Print / PDF</a>
+        </div>
+        {extra?.(doc)}
+        <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
+      </Card>}
+    </div>
+  );
+}
+
+/** Ad package cards: one per finished ad, each with its own "Generate image" / "Generate video" (Higgsfield via the in-app generator). */
+export function AdCards({ did }: { did: number }) {
+  const [items, setItems] = React.useState<AdItem[] | null>(null); const [jobs, setJobs] = React.useState<Record<number, Job>>({});
+  const [configured, setConfigured] = React.useState<boolean | null>(null);
+  React.useEffect(() => { api<{ items: AdItem[] }>(`/api/mbang/deliverables/${did}/ads`).then((r) => setItems(r.items)).catch(() => setItems([])); }, [did]);
+  React.useEffect(() => { api<{ configured: boolean }>("/api/mbang/creatives/live").then((r) => setConfigured(r.configured)).catch(() => setConfigured(null)); }, []);
+  React.useEffect(() => {
+    const live = Object.entries(jobs).filter(([, j]) => LIVE.includes(j.status)); if (!live.length) return;
+    const t = setTimeout(async () => {
+      const next = await Promise.all(live.map(([k, j]) => api<Job>(`/api/mbang/creatives/jobs/${j.id}`).then((n) => [k, n] as const).catch(() => [k, j] as const)));
+      setJobs((c) => ({ ...c, ...Object.fromEntries(next) }));
+    }, 3000); return () => clearTimeout(t);
+  }, [jobs]);
+  if (!items?.length) return null;
+  const gen = async (i: number, a: AdItem) => {
+    const kind = a.kind === "video" ? "video" : "image"; const aspect = kind === "video" ? "9:16" : (["1:1", "9:16", "16:9"].includes(a.aspect) ? a.aspect : a.aspect === "4:5" ? "1:1" : "16:9");
+    setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "queued", stage: "Starting…" } }));
+    try { const j = await api<Job>("/api/mbang/creatives/generate", { kind, aspect, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
+    catch (e) { setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "failed", message: e instanceof Error && e.message ? e.message : SOFT } })); }
+  };
+  return (
+    <div className="mb-5">
+      <p className="mb-2 text-[12.5px] font-medium">Creatives · {items.length} ready to generate {configured === false && <span className="font-normal text-muted-foreground">(image/video generation needs the Higgsfield key in Settings; the briefs and prompts are ready)</span>}</p>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {items.map((a, i) => { const j = jobs[i]; return (
+          <div key={i} className="rounded-[12px] p-3 text-[12.5px] ring-1 ring-border">
+            <div className="flex flex-wrap items-center gap-1.5"><Badge tone="neutral">{a.kind === "video" ? "Video" : "Image"} · {a.aspect}</Badge><span className="text-muted-foreground">{a.placement}</span></div>
+            <p className="mt-2 font-medium">{a.hook || a.name}</p>
+            {a.headline && <p className="mt-1 text-muted-foreground">Headline: {a.headline}{a.cta ? ` · ${a.cta}` : ""}</p>}
+            <p className="mt-1 line-clamp-3 text-[11.5px] text-muted-foreground">{a.image_prompt}</p>
+            <div className="mt-2">
+              {!j ? <Button size="sm" onClick={() => gen(i, a)}>Generate {a.kind === "video" ? "video" : "image"}</Button>
+                : LIVE.includes(j.status) ? <p className="flex items-center gap-1.5 text-signal"><Loader2 size={13} className="animate-spin" />Generating… {j.stage ?? ""}{j.kind === "video" ? " (videos take a few minutes)" : ""}</p>
+                : j.status === "done" && j.url ? (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={a.hook} className="w-full rounded" />)
+                : <><p className="text-amber-800">{j.message || SOFT}</p><button className="mt-1 underline" onClick={() => gen(i, a)}>Try again</button></>}
+            </div>
+          </div>); })}
+      </div>
+    </div>
+  );
+}
