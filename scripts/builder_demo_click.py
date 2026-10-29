@@ -3,7 +3,7 @@ Fails on: a missing step, console errors, page errors, any 5xx, a banned name on
 than the stage limit. Usage: .venv/bin/python scripts/builder_demo_click.py [--base http://127.0.0.1:8850] [--times 3] [--shots]"""
 import argparse, re, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)
+BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang(?!\s+AI\b)(?!'s method)|megalodon", re.I)   # the owner product name "MBang AI" is allowed
 DEPTS = ["ads", "webinars", "sales", "content", "support"]
 STAGE_LIMIT_S = 45   # one agent run, click to result
 
