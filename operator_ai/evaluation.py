@@ -10,7 +10,14 @@ def load_gold(): return json.loads((T / "gold_questions.json").read_text())
 def load_nc(): return json.loads((T / "not_covered_questions.json").read_text())
 def load_audits(): return json.loads((T / "audit_tasks.json").read_text())
 def _expected(g): return {e for p in g["parts"] for e in p} if g.get("multi") else set(g["expect"])
+def norm_doc(d):
+    """Gold ids for course lessons are bare ('9omyh92uef'); the multi-source KB prefixes them ('kajabi:9omyh92uef'). Same lesson."""
+    d = str(d or ""); return d.split(":", 1)[1] if d.startswith("kajabi:") else d
+def lesson_of(d):
+    """Looser: a lesson's breakdown doc ('kajabi:bd-<id>') counts as that lesson. Reported separately, never as the headline."""
+    n = norm_doc(d); return n[3:] if n.startswith("bd-") else n
 def _hit(docs, g):
+    docs = [norm_doc(d) for d in docs]
     if g.get("multi"): return all(any(e in docs for e in part) for part in g["parts"])
     return any(e in docs for e in g["expect"])
 
@@ -47,7 +54,7 @@ def retrieval_eval(mode, ks=(3, 5, 10), workers=6):
         docs = [r["chunk"].doc_id for r in res]
         row = {"q": g["q"], **{f"hit@{k}": _hit(docs[:k], g) for k in ks}, "top": docs[:5]}
         if g.get("phrase"):
-            row["phrase@5"] = any(re.search(g["phrase"], r["chunk"].text, re.I) and r["chunk"].doc_id in _expected(g) for r in res[:5])
+            row["phrase@5"] = any(re.search(g["phrase"], r["chunk"].text, re.I) and norm_doc(r["chunk"].doc_id) in _expected(g) for r in res[:5])
         return row
     t = time.time()
     with ThreadPoolExecutor(workers if mode == "hybrid_llm" else 1) as ex: rows = list(ex.map(one, gold))
@@ -71,7 +78,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
     def one(g):
         o = coach.run(g["q"]); cites = o.get("citations", [])
         exp = _expected(g)
-        acc = (sum(c["doc_id"] in exp for c in cites) / len(cites)) if cites else 0.0
+        acc = (sum(norm_doc(c["doc_id"]) in exp for c in cites) / len(cites)) if cites else 0.0
         gr = None
         if judge and cites and o.get("covered") != "no":
             try:

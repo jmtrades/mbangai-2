@@ -272,3 +272,54 @@ def consolidate_citations(text, ev, alpha=None, beta=None, tau=None, min_tokens=
             last = m.end()
         out.append(line[last:]); out_lines.append("".join(out))
     return "\n".join(out_lines)
+
+
+LESSON_SWAP = {"ratio": float(_os.environ.get("OPERATOR_CITE_LESSON_RATIO", 0.8)), "floor": 0.3}
+
+def lesson_citations(text, ev, question=""):
+    """Breakdown -> lesson citation step (deterministic, no AI; runs after focus_citations).
+    A breakdown doc ('kajabi:bd-<id>') summarises lesson <id>; it ranks well because it is dense, but the student should be sent to the
+    lesson itself. Per claim citing a breakdown: look up the lesson's own passages (index restricted to that lesson); if the best one
+    supports the claim's content words (idf-weighted) at >= ratio x the breakdown's support and >= floor, and is not garbled, the claim
+    cites the lesson instead. Otherwise the breakdown ref stays. ev is extended in place with any lesson passage used."""
+    if not text or not ev: return text
+    ix = index.get_index()
+    by_ref = {e["ref"]: e for e in ev}
+    bd_refs = {r for r, e in by_ref.items() if str(e.get("doc_id", "")).split(":", 1)[-1].startswith("bd-")}
+    if not bd_refs: return text
+    def sup(cl, toks):
+        den = sum(ix.idf(t) for t in cl)
+        return sum(ix.idf(t) for t in cl & toks) / den if den else 0.0
+    lesson_ev = {}   # lesson doc_id -> list of ev entries already added
+    nxt = [max(int(e["ref"][1:]) for e in ev if e["ref"][1:].isdigit()) + 1 if ev else 1]
+    def lesson_refs(bd_doc, claim_text):
+        corpus, _, rest = bd_doc.partition(":"); lid = f"{corpus}:{rest[3:]}" if rest else bd_doc
+        from . import guardrails
+        res, _ = guardrails.screen_results([r for r in ix.search(claim_text + " " + question, k=3, doc_ids={lid}) if r["chunk"].quality != "garbled"])
+        out = []
+        for r in res:
+            have = next((e for e in ev if e.get("chunk_id") == r["chunk"].id), None)
+            if not have:
+                have = evidence_from([r], start=nxt[0], query=claim_text)[0]; nxt[0] += 1; ev.append(have); by_ref[have["ref"]] = have
+            out.append(have)
+        return out
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            claim_text = line[last:m.start()]; cl = set(index.tokens(claim_text))
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in by_ref))
+            new = []
+            for r in refs:
+                if r in bd_refs and len(cl) >= 3:
+                    s_bd = sup(cl, set(index.tokens(by_ref[r].get("quote", ""))))
+                    cands = [(sup(cl, set(index.tokens(e.get("quote", "")))), e["ref"]) for e in lesson_refs(by_ref[r]["doc_id"], claim_text)]
+                    best = max(cands, default=(0.0, None))
+                    if best[1] and best[0] >= LESSON_SWAP["floor"] and best[0] >= LESSON_SWAP["ratio"] * s_bd:
+                        new.append(best[1]); continue
+                new.append(r)
+            new = list(dict.fromkeys(new))
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in new) if new else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)

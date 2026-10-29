@@ -35,3 +35,20 @@ def test_eval_answers_lose_the_listen_lets_go_template():
     outs = [vs.vary_frame(r["answer"], "eval") for r in rows]
     assert sum(o.startswith("Listen") for o in outs) <= len(outs) * 0.2
     assert sum(o.rstrip().endswith("Let's go.") for o in outs) <= len(outs) * 0.25
+
+
+def test_lesson_citations_swaps_only_when_lesson_states_claim(monkeypatch):
+    from operator_ai import tools, index
+    class C:
+        def __init__(s, id, doc, text): s.id, s.doc_id, s.text, s.quality, s.kind, s.title, s.path, s.line_start, s.line_end = id, doc, text, "ok", "transcript", "L", "/x", 1, 2
+    lesson = C("c1", "kajabi:abc123", "Call every lead within five minutes of the booking so the show rate climbs.")
+    class Ix:
+        def idf(s, t): return 1.0
+        def search(s, q, k=3, doc_ids=None, **kw): return [{"score": 1.0, "chunk": lesson}] if doc_ids == {"kajabi:abc123"} else []
+    monkeypatch.setattr(index, "get_index", lambda: Ix())
+    ev = [{"ref": "S1", "doc_id": "kajabi:bd-abc123", "chunk_id": "b1", "quote": "Call every lead within five minutes of booking; show rate climbs."}]
+    out = tools.lesson_citations("Call every lead within five minutes of the booking. [S1]", ev, "show rate")
+    assert "[S2]" in out and "[S1]" not in out and ev[-1]["doc_id"] == "kajabi:abc123"
+    ev2 = [{"ref": "S1", "doc_id": "kajabi:bd-abc123", "chunk_id": "b1", "quote": "Price anchoring with three tiers works on webinars."}]
+    out2 = tools.lesson_citations("Price anchoring with three tiers works on webinars. [S1]", ev2, "pricing")
+    assert "[S1]" in out2   # lesson passage doesn't state it: breakdown ref stays

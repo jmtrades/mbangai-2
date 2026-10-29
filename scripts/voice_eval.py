@@ -55,8 +55,12 @@ def gen(tag):
             cites = (o.get("citations") or []) if isinstance(o, dict) else []; cov = o.get("covered") if isinstance(o, dict) else None
         r = {"i": x["i"], "via": x["via"], "q": x["q"], "answer": ans, "covered": cov, "n_cites": len(cites), "seconds": round(time.time() - t, 1)}
         if x["gold"]:
-            exp = evaluation._expected(x["gold"]); r["cite_accuracy"] = round(sum(c["doc_id"] in exp for c in cites) / len(cites), 3) if cites else 0.0
-            r["expected_cited"] = any(c["doc_id"] in exp for c in cites)
+            exp = evaluation._expected(x["gold"]); r["cited"] = [c["doc_id"] for c in cites]; r["expected"] = sorted(exp)
+            r["cite_accuracy_raw"] = round(sum(c["doc_id"] in exp for c in cites) / len(cites), 3) if cites else 0.0   # pre-fix scoring (raw ids), kept for comparison
+            r["expected_cited_raw"] = any(c["doc_id"] in exp for c in cites)
+            r["cite_accuracy"] = round(sum(evaluation.norm_doc(c["doc_id"]) in exp for c in cites) / len(cites), 3) if cites else 0.0
+            r["expected_cited"] = any(evaluation.norm_doc(c["doc_id"]) in exp for c in cites)
+            r["expected_cited_incl_breakdown"] = any(evaluation.lesson_of(c["doc_id"]) in exp for c in cites)
         if cites and cov != "no":
             try:
                 src = "\n\n".join(f"[{c['ref']}] {c['quote'][:900]}" for c in cites)
@@ -114,6 +118,9 @@ def summarise(rows):
     return {"n": len(rows), "voice_rubric": m([r["voice"] for r in rows if r.get("voice") is not None]),
             "stylo_dist": m([r["stylo_dist"] for r in rows if "stylo_dist" in r]),
             "citation_accuracy": m([r["cite_accuracy"] for r in g]), "expected_source_cited": m([r["expected_cited"] for r in g]),
+            "citation_accuracy_raw_ids": m([r["cite_accuracy_raw"] for r in g if "cite_accuracy_raw" in r]),
+            "expected_source_cited_raw_ids": m([r["expected_cited_raw"] for r in g if "expected_cited_raw" in r]),
+            "expected_source_incl_breakdown": m([r["expected_cited_incl_breakdown"] for r in g if "expected_cited_incl_breakdown" in r]),
             "groundedness": m([r["grounded"] for r in rows if r.get("grounded") is not None]),
             "first_person_claims": sum(len(r["first_person_claims"]) for r in rows), "profanity": sum(len(r["profanity"]) for r in rows),
             "names_owner": sum(r["names_owner"] for r in rows), "guard_flags": sum(len(r["guard_flags"]) for r in rows),
