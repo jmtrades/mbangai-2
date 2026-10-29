@@ -97,20 +97,31 @@ def gate_doc(d, seed=0):
     s = score(joined, seed)
     if s is None: return d, {"score": None, "passed": None, "note": "no AI: unscored"}
     if s >= BAR: return d, {"score": s, "final": s, "rewritten": False, "passed": True}
-    new = json.loads(json.dumps(d)); changed = 0
-    def fix(i_p):
-        kind, i, t = i_p; t2 = rewrite(str(t), seed + (i or 0))
-        return kind, i, (vs.human(t2) if t2 else None)
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(3) as ex:
-        for kind, i, t2 in ex.map(fix, parts[:6]):
-            if not t2: continue
-            changed += 1
-            if kind == "summary": new["summary"] = t2
-            elif kind == "section": new["sections"][i]["body"] = t2
-            else: new["outbound"][i]["body"] = t2
-    if not changed: return d, {"score": s, "final": s, "rewritten": False, "passed": False, "note": "rewrite rejected"}
-    s2 = score("\n\n".join(str(x) for x in [new.get("summary")] + [x.get("body") for x in new.get("sections") or [] if isinstance(x, dict)]
-                           + [o.get("body") for o in new.get("outbound") or [] if isinstance(o, dict)] if x), seed + 2) or 0
-    if s2 >= s: return new, {"score": s, "final": s2, "rewritten": True, "fields": changed, "passed": s2 >= BAR}
-    return d, {"score": s, "final": s, "rewritten": False, "passed": False, "note": "rewrite scored lower; kept original"}
+    def attempt(base, sd):
+        new = json.loads(json.dumps(base)); changed = 0
+        def fix(i_p):
+            kind, i, t = i_p; t2 = rewrite(str(t), sd + (i or 0))
+            return kind, i, (vs.human(t2) if t2 else None)
+        cur = [("summary", None, new.get("summary"))] + [("section", i, x.get("body")) for i, x in enumerate(new.get("sections") or []) if isinstance(x, dict)] \
+              + [("outbound", i, o.get("body")) for i, o in enumerate(new.get("outbound") or []) if isinstance(o, dict)]
+        cur = [p for p in cur if str(p[2] or "").strip()]
+        with ThreadPoolExecutor(3) as ex:
+            for kind, i, t2 in ex.map(fix, cur[:6]):
+                if not t2: continue
+                changed += 1
+                if kind == "summary": new["summary"] = t2
+                elif kind == "section": new["sections"][i]["body"] = t2
+                else: new["outbound"][i]["body"] = t2
+        if not changed: return None, 0, 0
+        sc = score("\n\n".join(str(x) for x in [new.get("summary")] + [x.get("body") for x in new.get("sections") or [] if isinstance(x, dict)]
+                                 + [o.get("body") for o in new.get("outbound") or [] if isinstance(o, dict)] if x), sd + 2) or 0
+        return new, sc, changed
+    best, best_s, fields, tries = d, s, 0, 0
+    for k in range(2):                       # up to two passes (29 Oct): the second rewrites the better draft against different reference passages
+        tries += 1
+        new, s2, ch = attempt(best, seed + 7 * k)
+        if new is not None and s2 > best_s: best, best_s, fields = new, s2, ch
+        if best_s >= BAR: break
+    if best is d: return d, {"score": s, "final": s, "rewritten": False, "passed": False, "tries": tries, "note": "rewrites did not beat the original; kept it"}
+    return best, {"score": s, "final": best_s, "rewritten": True, "fields": fields, "tries": tries, "passed": best_s >= BAR}

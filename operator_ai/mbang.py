@@ -254,7 +254,8 @@ LASTCH = re.compile(r"\blast\s+chance\b", re.I)
 URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
 def _deurge(t): return LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or ""))   # guardrails "scarcity pressure": reworded, never shipped
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
-           (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1")]
+           (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
+           (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
 def _declaim(t):
     """Unverifiable track-record lines ('a process that's worked for gyms') become neutral ones. Real proof is the member's to add."""
     for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
@@ -323,7 +324,7 @@ def render(skill, d, ev, ai):
     if d.get("summary"): md += [_clean(d["summary"], ev), ""]
     for s in d.get("sections") or []:
         if not isinstance(s, dict): continue
-        md += [f"## {scrub(_deurge(str(s.get('heading') or '')))}", "", _clean(str(s.get("body") or ""), ev), ""]
+        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev), ""]
     bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
     if bp: md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
