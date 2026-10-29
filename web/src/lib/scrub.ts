@@ -15,3 +15,12 @@ export const neutral = (s?: string | null) => scrub((s ?? "")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
   .replace(/\b(?:from )?his SOPs\b/g, (m) => m.replace("his", "the")).replace(/\bHis SOPs\b/g, "The SOPs"));
+/** Owner instance only: the persona line "MBang AI, an AI assistant built on MBang's method" is the owner's own brand and stays as written.
+    Buyer tenants (owner=false) keep the full scrub; their backend already says "Operator". */
+const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
+export const neutralFor = (s: string | undefined | null, owner: boolean) => {
+  if (!owner) return neutral(s);
+  let t = s ?? "";
+  for (const [rx, tok] of KEEP) t = t.replace(rx, tok);
+  return neutral(t).replace(/\u0001A\u0001/g, "MBang AI").replace(/\u0001M\u0001/g, "MBang's method");
+};

@@ -10,13 +10,14 @@ STYLE = ("Write every verdict the way the programme coaches: a direct claim, the
 RULES = ("Rewritten lines must be natural spoken/written words with no guarantees, no income or result claims, no invented testimonials or "
          "case studies, no fake scarcity ('limited spots', 'only N left'), no swearing even when the tone is blunt, and no prices unless the material already states one. Never promise a "
          "number the client will hit ('we get your show rate to 70%') and never invent social proof ('most of the people we work with...'). Cite only "
-         "[S#] tags, no other bracket labels.")
+         "[S#] tags, no other bracket labels. No weight-loss, body or health outcome promises ('drop the weight in 12 weeks', 'kill the dad bod', "
+         "'real results that last'): sell the process and the next step, never a result.")
 # outcome promises and invented social proof the guardrail scanner misses
 PROMISE = re.compile(r"\b(we(?:'ll| will)?|you(?:'ll| will)|this will|it will|that will)\s+(?:get|take|push|grow|double|triple|hit|reach|see)\b[^.?!]{0,60}?\d+\s*(?:%|x\b|percent)", re.I)
 PROOF = re.compile(r"\b(?:most|many|all|lots|hundreds|thousands|plenty)\s+(?:of\s+)?(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?|coach(?:ed)?)(?:\s+with)?|our\s+(?:clients|students|members)|clients|students|members)\b", re.I)
 TAG = re.compile(r"\[(?!S\d+\])[A-Z][A-Z \-_]{2,}\]")
 
-OWNER_DISCLOSURE = "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."
+OWNER_DISCLOSURE = "Written by MBang AI, an AI assistant built on MBang's method. Not MBang."
 CLIENT_DISCLOSURE = "Written by Operator, an AI assistant. Not a person."
 def _client():
     try:
@@ -37,14 +38,14 @@ def _int(v, hi):
 
 def _bad(text):
     """Screen the RAW model text (before any scrub): a line that promised a result, claimed income or faked scarcity is dropped, not patched."""
-    from .mbang import URGE
+    from .mbang import URGE, _outcome
     t = str(text or "")
     return bool([f for f in guardrails.scan(t) if f["group"] in ("claims", "deception")] or URGE.search(t) or re.search(r"\bguarantee", t, re.I)
-                or PROMISE.search(t) or PROOF.search(t))
+                or PROMISE.search(t) or PROOF.search(t) or _outcome(t))
 
 def _clean(text, ev, n=600):
-    from .mbang import _deurge
-    t = TAG.sub("", guardrails.strip_invented_results(_deurge(str(text or ""))))[:n]
+    from .mbang import _deurge, _deoutcome
+    t = TAG.sub("", guardrails.strip_invented_results(_deoutcome(_deurge(str(text or "")))))[:n]
     t, used, _ = tools.verify_citations(t, ev)
     t = re.sub(r"[^.!?\n]*" + SWEAR.pattern + r"[^.!?\n]*[.!?]?", "", t, flags=re.I)   # blunt, never crude: drop the sentence
     if _client():
@@ -164,7 +165,7 @@ def work(text, type_label, ev, ctx_line=""):
     for f in (out.get("fixes") or [])[:6]:
         if not isinstance(f, dict) or not f.get("after"): continue
         if _bad(f["after"]): continue
-        after = c(f["after"], 700)
+        after = c(f["after"], 700) or "Cut this line: nothing in it can be said honestly."
         fixes.append({"title": str(f.get("title", ""))[:80], "before": str(f.get("before", ""))[:500], "after": after, "why": c(f.get("why"), 400)})
     rw = "" if _bad(out.get("rewrite")) else c(out.get("rewrite"), 6000)
     return {"verdict": c(out.get("verdict"), 900), "working": [c(w, 300) for w in (out.get("working") or [])[:3]], "fixes": fixes,

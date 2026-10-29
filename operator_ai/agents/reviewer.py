@@ -133,8 +133,9 @@ def run(text, kind="auto", student=None, _started=None):
     import re as _re
     for f in top_fixes: used |= set(_re.findall(r"E\d+", f))
     from ..guardrails import strip_invented_results as _sir
-    for c in crit_out: c["fix"] = _sir(c["fix"])
-    top_fixes = [_sir(f) for f in top_fixes]; rewrite = _sir(rewrite)
+    from ..mbang import _deoutcome as _deo   # no weight-loss/body/outcome promises in any rewrite (29 Oct)
+    for c in crit_out: c["fix"] = _deo(_sir(c["fix"]))
+    top_fixes = [_deo(_sir(f)) for f in top_fixes]; rewrite = _deo(_sir(rewrite))
     # M5 part 1: deterministic line-level coaching fixes (quoted line, issue, fix, programme citation) for asset types the coaching layer knows
     from .. import coaching
     ck = COACH_KIND.get(kind)

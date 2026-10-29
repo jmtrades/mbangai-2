@@ -251,15 +251,26 @@ def _prompt(skill, extra):
             + "}")
 
 def _extra(skill, request):
+    if skill["key"] == "client_plan":
+        n = plan_numbers(request)
+        nums = ("COMPUTED NUMBERS (use only these; per month unless marked): " + "; ".join(f"{k.lower()} {x} per month (~{x / WEEKS_PER_MONTH:.0f} per week)" for k, x in n["rows"])
+                + ". Milestones are a share of these, e.g. 'Week 4: 25% of the monthly numbers (~148 leads, ~2 new clients)'. Rates are written as %, e.g. 60%. ") if n else ""
+        return nums + _extra_base(skill, request)
+    return _extra_base(skill, request)
+def _extra_base(skill, request):
     if skill["key"] == "media_buying":
         return ("Media buying: give the testing campaign structure, daily budgets (use the budget in the request if given, otherwise say 'set your test budget' and "
                 "show the split), the KPI targets, explicit kill and scale rules as IF/THEN lines, and the retargeting layer. The campaign object is for a PRACTICE "
                 "build on a mock account. ")
-    if skill["key"] == "ads": return "Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, first 3 seconds, visual). "
+    if skill["key"] == "ads": return ("Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, first 3 seconds, visual). "
+                                      "No promised outcomes ('real results', 'results that last', 'drop the weight', 'get fit in 12 weeks') and no before/after or "
+                                      "body-transformation visuals (ad platforms reject them): show the routine and the person's day, not a result. ")
     if skill["key"] in ("vsl", "webinar"): return "Scripts: write the actual spoken lines, with timings. "
     if skill["key"] == "client_plan":
         return ("Client plan: use ONLY the client facts in the request. Where the current state is unknown (team size, channels, leads, conversion), "
-                "write a placeholder like [current leads per week]; never invent the client's background. Every target figure is labelled an assumption. ")
+                "write a placeholder like [current leads per week]; never invent the client's background. Every target figure is labelled an assumption. "
+                "The numbers section is computed by the app: in milestones use those per-month figures or a share of them (e.g. 'half the monthly leads'), "
+                "always say per month or per week, never mix the two in one line, and never state an LTV or average client value (write [average client value]). ")
     if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
     return ""
 
@@ -288,6 +299,132 @@ def _deproof(t):
         keep = [x for x in _SENT.split(body) if not PROOFLINE.search(x)]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
+# Outcome claims (29 Oct): results the member can't promise. A sentence that makes one is dropped; a labelled field that empties gets a fill-in.
+OUTCOME = re.compile(r"\b(?:real|lasting|guaranteed|proven|actual)\s+results\b|\bresults\s+that\s+(?:\w+\s+)?(?:last|stick)\b|\b(?:deliver|delivers|get|gets|see|sees)\s+(?:lasting|real|fast)\s+(?:results|change)\b"
+    r"|\blasting\s+change\b|\btransform(?:s|ed)?\s+your\s+(?:body|life|physique)\b"
+    r"|\b(?:hundreds|thousands|dozens|loads|lots|plenty)\s+of\s+[\w' -]{0,20}?(?:have|'ve|are)\s+(?:already\s+)?(?:transformed|changed|lost|dropped|shed|seen|done\s+it|got\s+results)\b|\bhave\s+already\s+transformed\b"
+    r"|\b(?:drop|dropping|drops|dropped|lose|losing|loses|lost|shed|shedding|sheds|burn|burning|burned|burnt|melt|melting|melted)\s+(?:the\s+|that\s+|your\s+|those\s+|\d+(?:\s*[-–]\s*\d+)?\s*)?(?:weight|fat|pounds|lbs|kilos?|kg|stone|belly|dad\s?bod|inches)\b"
+    r"|\b(?:kill|end|ditch|lose|beat)\s+(?:the\s+|your\s+|that\s+)?dad\s?bod\b|\bdad\s?bod\s+(?:death|gone|killer)\b"
+    r"|\b(?:get|gets|getting|be|look)\s+(?:you\s+)?(?:fit|lean|ripped|shredded|toned|in\s+shape)\b[^.!?\n]{0,40}\b(?:in|within)\s+\d+\s+(?:days|weeks|months)\b"
+    r"|\b(?:gets?|getting|makes?)\s+you\s+(?:\w+\s+)?(?:lean|leaner|fit|fitter|ripped|shredded|toned|slim|slimmer)\b|\bvisible\s+(?:changes|results)\b"
+    r"|\b(?:kill|beat|end|fix|shift|melt|burn|lose|drop|crush|smash)\w*\s+(?:it|that|this|them|the\s+lot)\b[^.!?\n]{0,25}\b(?:in|within)\s+\d+\s+(?:days|weeks|months)\b"
+    r"|\b(?:are|is|been)\s+(?:already\s+)?seeing\s+(?:the\s+|real\s+|big\s+|huge\s+)?(?:change|changes|results)\b"
+    r"|\b(?:in|within)\s+\d+\s+(?:days|weeks)\b[^.!?\n]{0,25}\b(?:lose|drop|shed|leaner|slimmer|ripped|abs|six[- ]pack)\b", re.I)
+NEG = re.compile(r"\b(?:no|zero|not|never|without|nothing|none)\b[^.!?\n]{0,18}$", re.I)
+def _outcome(x):
+    for m in OUTCOME.finditer(x):
+        if not NEG.search(x[:m.start()]): return True   # "zero real results from quick fixes" is the prospect's pain, not a promise
+    return False
+_LABEL = re.compile(r"\s*(?:[-*>]\s*)?(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*")
+def _deoutcome(t):
+    out = []
+    t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if _outcome(m.group(0)) or re.search(r"\d|result|transform|\blost\b|\blose\b|\bdrop", m.group(0), re.I) else m.group(0), t or "")
+    for line in t.split("\n"):
+        if line.lstrip().startswith("#") or not _outcome(line): out.append(line); continue
+        if line.lstrip().startswith("|"):
+            out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not _outcome(x)) or '[rewrite: no outcome claim]'} " if c.strip() else c) for c in line.split("|"))); continue
+        m = _LABEL.match(line) or re.match(r"\s*(?:[-*>]|\d+[.)])?\s*", line); lead = m.group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not _outcome(x)]
+        if keep: out.append(lead + " ".join(keep))
+        elif _LABEL.match(line): out.append(lead + "[rewrite without an outcome claim]")
+    return "\n".join(out)
+# Ads only: no before/after or body-transformation imagery (Meta personal-health policy). Removed clause by clause in briefs and image prompts.
+BEFORE_AFTER = re.compile(r"before[\s/-]*(?:and|&|/|-|vs\.?)?[\s/-]*after|\btransformations?\b|\boverweight\b|\bvs\.?\s+(?:the\s+)?same\b|\b\d+\s+(?:days|weeks|months)\s+later\b|\bthen\s+(?:the\s+|a\s+)?[\w -]{0,25}\bversion\b|\bin\s+(?:the\s+)?mirror\b|\bdad\s?bod\b|\b(?:being|so|too|getting)\s+(?:fat|flabby|chubby)\b|\b(?:body\s+)?silhouette\s+(?:tightening|shrinking|slimming)|\bresults?\s+(?:appear|reveal)|\bweight[- ]loss\b|\bslimmer\b|\btighter\s+(?:body|waist|stomach)", re.I)
+PROOF_TAG = re.compile(r"\[Proof:[^\]]*\]", re.I)
+def _de_before_after(t):
+    out = []
+    t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if BEFORE_AFTER.search(m.group(0)) else m.group(0), t or "")
+    for line in t.split("\n"):
+        if " · " in line and BEFORE_AFTER.search(line):   # image-brief rows: scrub each field, keep the row
+            line = " · ".join(x for x in (_de_before_after(f) for f in line.split(" · ")) if x.strip() and not re.fullmatch(r"\s*(?:-\s*)?\w[\w ]{0,20}:\s*", x))
+            out.append(line); continue
+        if not BEFORE_AFTER.search(line): out.append(line); continue
+        parts = re.split(r"(?<=[,;.!?])\s+|\s+(?=intercut\s+with\b)", line)
+        keep = [x for x in parts if not BEFORE_AFTER.search(x)]
+        line2 = re.sub(r"[,;]\s*$", "", " ".join(keep)).rstrip()
+        if line2 and not re.fullmatch(r"\s*(?:[-*>|]\s*)?(?:\*\*[^*]+:\*\*)?\s*", line2): out.append(line2)
+    return "\n".join(out)
+ADS_KEYS = {"ads", "copy", "media_buying", "content", "vsl"}
+def _ad_title(t, fallback):
+    """Ad titles become headlines: no 'Transformation' and no promised result in them."""
+    t = re.sub(r"\b(?:(?:dad|body|fat[- ]?loss|weight[- ]?loss)\s+)?transformation\b", "Coaching", t, flags=re.I)
+    return fallback if _outcome(t) else re.sub(r"\bCoaching(\s+Coaching)+\b", "Coaching", t)
+
+# Client plan maths (29 Oct): the numbers section is computed, never written by the model, so per-month and per-week figures always agree.
+WEEKS_PER_MONTH = 4.33
+def _num(rx, text):
+    m = re.search(rx, text or "", re.I)
+    if not m: return None
+    try: return float(m.group(1).replace(",", ""))
+    except ValueError: return None
+def plan_numbers(request):
+    g = _num(r"monthly goal[^\d\n]{0,14}([\d,]+(?:\.\d+)?)", request); v = _num(r"offer value[^\d\n]{0,14}([\d,]+(?:\.\d+)?)", request)
+    rate = lambda k: (lambda x: None if x is None else (x / 100 if x > 1 else x))(_num(k + r"[^\d\n]{0,8}(\d+(?:\.\d+)?)\s*%?", request))
+    c, sh, b = rate(r"close rate"), rate(r"show rate"), rate(r"booking rate"); cpl = _num(r"cost per lead[^\d\n]{0,14}([\d,]+(?:\.\d+)?)", request)
+    if not (g and v and c and sh and b): return None
+    import math
+    sales = math.ceil(g / v); shows = math.ceil(sales / c); booked = math.ceil(shows / sh); leads = math.ceil(booked / b)
+    rows = [("Leads", leads), ("Booked calls", booked), ("Calls held", shows), ("New clients", sales)]
+    return {"goal": g, "value": v, "close": c, "show": sh, "book": b, "cpl": cpl, "rows": rows, "spend": round(leads * cpl) if cpl else None}
+def _pct(x): return f"{x * 100:g}%"
+def plan_numbers_md(n):
+    if not n:
+        return ("Fill in the model on the left (monthly goal, offer value, close, show and booking rates) and rebuild: the numbers here are computed "
+                "from those inputs, so none are guessed. Until then: [monthly goal] ÷ [offer value] = [new clients per month].")
+    wk = lambda x: f"~{x / WEEKS_PER_MONTH:.0f}" if x >= WEEKS_PER_MONTH else f"~{x / WEEKS_PER_MONTH:.1f}"
+    lines = [f"Planning assumptions (demo inputs, not results): monthly goal {n['goal']:,.0f}, offer value {n['value']:,.0f}, "
+             f"booking rate {_pct(n['book'])}, show rate {_pct(n['show'])}, close rate {_pct(n['close'])}.", "",
+             "| Step | Per month | Per week |", "|---|---|---|"]
+    lines += [f"| {k} | {x:,} | {wk(x)} |" for k, x in n["rows"]]
+    if n.get("spend") is not None: lines += [f"| Ad spend at {n['cpl']:,.0f} per lead | {n['spend']:,} | {wk(n['spend'])} |"]
+    r = dict(n["rows"])
+    lines += ["", f"Check: {r['Leads']:,} leads × {_pct(n['book'])} = {r['Leads'] * n['book']:,.0f} booked; × {_pct(n['show'])} = {r['Booked calls'] * n['show']:,.0f} held; "
+              f"× {_pct(n['close'])} = {r['Calls held'] * n['close']:,.0f} clients (rounded up at each step). Per week = per month ÷ {WEEKS_PER_MONTH:g}."]
+    return "\n".join(lines)
+LTV = re.compile(r"(?:[£$€]\s?\d[\d,.]*k?\s*(?:average\s+)?(?:LTV|lifetime\s+value|(?:average|avg\.?)\s+(?:patient|client|customer|order|job)\s+value))"
+                 r"|(?:(?:LTV|lifetime\s+value|(?:average|avg\.?)\s+(?:patient|client|customer|order|job)\s+value)\s*(?:of|is|at|=|:|~)?\s*[£$€]\s?\d[\d,.]*k?)", re.I)
+CHAIN = re.compile(r"(\d[\d,]*)\s*[\w/ -]{0,30}?(?:→|->|×|\bx\b|\bat\b)\s*(\d+(?:\.\d+)?)\s*%[\w/ -]{0,30}?(?:→|->|=)\s*(\d[\d,]*)", re.I)
+def _chain_bad(x):
+    for m in CHAIN.finditer(x):
+        a, p, c = (float(m.group(i).replace(",", "")) for i in (1, 2, 3))
+        if a and abs(a * p / 100 - c) > max(1.0, 0.15 * c): return True
+        seg = m.group(0).lower()
+        if re.search(r"week|/wk", seg) and re.search(r"month|/mo", seg): return True
+    return False
+UNIT = re.compile(r"(~?)(\d[\d,]*)\s+(leads?|booked(?:\s+calls)?|calls?(?:\s+held)?|shows?|new\s+clients?|clients?|patients?|sales)\b", re.I)
+def _fix_milestones(body, n):
+    """Each milestone figure must be a share of the computed monthly numbers: 'N% of the monthly target' sets the share; anything else is replaced."""
+    import math
+    r = dict(n["rows"]); key = lambda u: ("Leads" if u.lower().startswith("lead") else "Booked calls" if u.lower().startswith("booked") else
+                                         "Calls held" if u.lower().startswith(("call", "show")) else "New clients")
+    out = []
+    for line in body.split("\n"):
+        m = re.search(r"(\d+(?:\.\d+)?)\s*%\s+of\s+(?:the\s+)?(?:full\s+)?monthly", line, re.I)
+        share = float(m.group(1)) / 100 if m else (1.0 if re.search(r"\bfull\s+monthly\b", line, re.I) else None)
+        def fix(u):
+            want = r[key(u.group(3))]
+            if share is not None:
+                v = math.ceil(want * share); return f"~{v:,} {u.group(3)}"
+            got = float(u.group(2).replace(",", ""))
+            ok = [want, want / WEEKS_PER_MONTH]
+            return u.group(0) if any(abs(got - x) <= max(1, 0.1 * x) for x in ok) else f"[{key(u.group(3)).lower()} from the table] {u.group(3)}"
+        out.append(UNIT.sub(fix, line))
+    return "\n".join(out)
+def _fix_plan(d, request):
+    """client_plan: computed numbers section, invented values to a placeholder, any arithmetic chain that doesn't compute is dropped."""
+    n = plan_numbers(request); secs = []
+    for s in d.get("sections") or []:
+        if not isinstance(s, dict): continue
+        body = LTV.sub("[average client value]", str(s.get("body") or ""))
+        body = "\n".join(" ".join(x for x in re.split(r"(?<=[.!?])\s+", l) if not _chain_bad(x)) for l in body.split("\n"))
+        if str(s.get("heading") or "").lower().startswith("the goal and the numbers"): body = plan_numbers_md(n)
+        elif n and str(s.get("heading") or "").lower().startswith("milestones"): body = _fix_milestones(body, n)
+        secs.append({**s, "body": body})
+    for k in ("summary", "best_practice"):
+        if d.get(k): d[k] = LTV.sub("[average client value]", str(d[k]))
+    d["sections"] = secs
+    return d
+
 def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
@@ -301,7 +438,7 @@ def _scrub_claims(t):
     return "\n".join(out)
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
-def _clean(text, ev, allow_refs=True):
+def _clean(text, ev, allow_refs=True, ads=False):
     from . import voice_style
     t = text or ""
     t, _used, _bad = tools.verify_citations(t, ev) if allow_refs else (tools.REF.sub("", t), [], [])
@@ -309,7 +446,8 @@ def _clean(text, ev, allow_refs=True):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = voice_style.human(_deproof(_scrub_claims(_deurge(t))))
+    t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t)))))
+    if ads: t = _de_before_after(t)
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -370,7 +508,7 @@ def render(skill, d, ev, ai):
     if d.get("summary"): md += [_clean(d["summary"], ev), ""]
     for s in d.get("sections") or []:
         if not isinstance(s, dict): continue
-        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev), ""]
+        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS), ""]
     bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
     if bp: md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
@@ -488,13 +626,16 @@ def ask(text, user, skills=None, _started=None):
         if k == "media_buying":
             meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda: practice_build(d, text), plan_idx=i,
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
+        if k == "client_plan": d = _fix_plan(d, text)
+        if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai)
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
                 f"- Ad set **{a['name']}** · {a['daily_budget']:g}/day · PAUSED · 1 ad" for a in b["adsets"]) + f"\n\n_{b['note']}_\n\n## Sources", 1) if "\n## Sources" in md else md
         if work:
-            ws = _scrub_claims(showwork.section(k, work))
+            ws = _deoutcome(_deproof(_scrub_claims(showwork.section(k, work))))
+            if k in ADS_KEYS: ws = _de_before_after(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
         if k == "outreach" and not tenancy.is_client():

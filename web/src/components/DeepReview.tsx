@@ -9,7 +9,7 @@ type Src = Source & { ref?: string };
 // The AI disclosure is fixed copy, not model text (run outputs are white-label scrubbed, which would mangle the product name).
 function Disclosure() {
   const ws = React.useContext(WorkspaceContext);
-  return <p className="mt-3 text-[11.5px] text-muted-foreground">{ws ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, an AI assistant built on the programme's method. Not MBang."}</p>;
+  return <p className="mt-3 text-[11.5px] text-muted-foreground">{ws ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, an AI assistant built on MBang's method. Not MBang."}</p>;
 }
 export interface CallDeepT {
   verdict: string; score: number | null; disclosure: string; sources: Src[];

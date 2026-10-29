@@ -20,6 +20,19 @@ FIRSTNAME_SCRUB = re.compile(r"\b(?:jeremy|jason|jordan|tai|iman|alex|russell|ke
 def scrub_ref(s, licence_status="owner"):
     s = scrub(s)
     return FIRSTNAME_SCRUB.sub("[source author]", s) if isinstance(s, str) and licence_status != "owner" else s
+PERSONA = (("MBang AI", "\u0001PA\u0001"), ("MBang's method", "\u0001PM\u0001"), ("Not MBang.", "\u0001PN\u0001"))
+def scrub_persona(s):
+    """Owner instance: the assistant's own byline ('MBang AI, an AI assistant built on MBang's method. Not MBang.') survives the name scrub.
+    Buyer tenants scrub everything (their outputs say 'Operator' anyway)."""
+    try:
+        from . import tenancy
+        client = tenancy.is_client()
+    except Exception: client = True
+    if client: return scrub(s)
+    for a, b in PERSONA: s = s.replace(a, b)
+    s = scrub(s)
+    for a, b in PERSONA: s = s.replace(b, a)
+    return s
 def scrub(s):
     """White-label: keep named people/companies behind the source material out of client-facing output."""
     if not isinstance(s, str): return s
@@ -93,7 +106,7 @@ class Run:
             self._save()
 
     def finish(self, output, status="done"):
-        output = json.loads(scrub(json.dumps(output, default=str))); output["_run_id"] = self.id
+        output = json.loads(scrub_persona(json.dumps(output, default=str))); output["_run_id"] = self.id
         db.x("UPDATE runs SET status=?, output=?, finished=?, llm=? WHERE id=?",
              (status, json.dumps(output, default=str), time.time(), json.dumps(self.llm_used), self.id))
         db.audit(self.agent, "run_finished", f"run:{self.id}", status)
