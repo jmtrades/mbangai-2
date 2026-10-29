@@ -42,8 +42,12 @@ def _sources(ev, used):
     return [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "kind", "method")} | {"quote": (e.get("quote") or "")[:400]}
             for e in ev if e["ref"] in used]
 
-def _ctx_block(ctx_line):
-    return f"\nTHEIR BUSINESS (write for exactly this business, in this tone): {ctx_line}\n" if ctx_line else ""
+def _ctx_block(ctx_line, seller=False):
+    if not ctx_line: return ""
+    if seller:   # call review: this is the business the REP sells for, never the prospect's own business
+        return (f"\nTHE SELLER'S BUSINESS (the rep sells this offer; it is NOT the prospect's business, never name it as theirs): {ctx_line}\n"
+                "Match this tone in the verdict and rewritten lines.\n")
+    return f"\nTHEIR BUSINESS (write for exactly this business, in this tone): {ctx_line}\n"
 
 # ---------------- call review ----------------
 CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example from the call, right?, the move", '
@@ -74,7 +78,7 @@ def call(transcript, res, ctx_line=""):
             f"\n\nRULES-ONLY CHECKS: overall {res.get('overall')}/10, rep talk share {res.get('talk_share_pct')}%, biggest leak: "
             f"{(res.get('biggest_leak') or {}).get('label')}; objections raised: {json.dumps([{k: o[k] for k in ('type', 'line', 'isolated')} for o in res.get('objections', [])])}; "
             f"compliance flags: {json.dumps(res.get('compliance', []))[:600]}\n\nPROGRAMME SALES RULES:\n- " + "\n- ".join(rules[:12]) +
-            f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line))
+            f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line, seller=True))
     try:
         out, _ = llm.chat(tools.persona("coach") + "\n\nYou are reviewing a recorded sales call (every party consented) for the rep, against the programme's "
                           "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + STYLE + " " + RULES +
