@@ -18,6 +18,7 @@ const brief = (v: unknown): string => {
   if (typeof v === "string") return v.slice(0, 220);
   if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}${v.length ? `: ${v.slice(0, 3).map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" · ")}` : ""}`.slice(0, 220);
   const o = v as Record<string, unknown>;
+  if (typeof o.sections === "number") return `${o.sections} sections written${o.ai ? " from the playbook" : ""}`;
   for (const k of ["title", "skills", "summary", "angle", "request"]) if (o[k]) return `${k}: ${Array.isArray(o[k]) ? (o[k] as unknown[]).join(", ") : String(o[k])}`.slice(0, 220);
   return JSON.stringify(v).slice(0, 220);
 };
@@ -44,7 +45,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
   const elapsed = run ? Math.max(0, ((running ? now / 1000 : run.finished ?? now / 1000) - run.started)) : 0;
   const feed = [
     ...(tr?.steps ?? []).map((s, i) => ({ k: `s${i}`, name: nice(s.tool), detail: s.status === "running" ? "Working…" : brief(s.output), status: s.status, ms: s.ms })),
-    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Note", detail: n, status: "note", ms: undefined })),
+    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Quality check", detail: n, status: "note", ms: undefined })),
   ];
   return (
     <div className="mx-auto max-w-[880px]">
