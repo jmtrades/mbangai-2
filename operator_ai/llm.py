@@ -193,3 +193,40 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
         try: return json.loads(m.group(0) if m else text), round(time.time() - t, 1)
         except Exception: raise LLMError("model returned invalid JSON") from None
     return text, round(time.time() - t, 1)
+
+
+def stream(system, user, temperature=0.4, max_tokens=900):
+    """Token stream for the chat-first agent (fast first token). Same gates as chat(): offline / budget 0 / demo proxy / credits
+    cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
+    if _proxied() or _off():
+        text, _ = chat(system, user, temperature=temperature, max_tokens=max_tokens); yield text; return
+    from .media_providers import guard_model; guard_model(config.LLM_MODEL)
+    key = _load_key()
+    if not key: raise LLMError("XAI_API_KEY not set")
+    body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens, "stream": True,
+            "stream_options": {"include_usage": True},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    got = False
+    try:
+        with httpx.stream("POST", BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT) as r:
+            if r.status_code != 200:
+                r.read(); _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+            for line in r.iter_lines():
+                if not line.startswith("data:"): continue
+                data = line[5:].strip()
+                if data == "[DONE]": break
+                try: j = json.loads(data)
+                except Exception: continue
+                if j.get("usage"):
+                    try: _add_usage(j["usage"])
+                    except Exception: pass
+                for ch in j.get("choices") or []:
+                    piece = (ch.get("delta") or {}).get("content")
+                    if piece: got = True; yield piece
+        _record(True)
+    except LLMError:
+        if got: return
+        raise
+    except Exception as e:
+        if got: return
+        raise LLMError(redact(f"{type(e).__name__}: {e}")) from None

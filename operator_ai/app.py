@@ -163,6 +163,8 @@ from . import api_v5 as _v5
 app.include_router(_v5.router)
 from . import api_mbang as _mb
 app.include_router(_mb.router)   # Ask MBang AI: the command bar, the cycle skills and the Deliverables library
+from . import api_agent as _agent
+app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
 R = auth.require
