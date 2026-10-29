@@ -50,6 +50,9 @@ const Knowledge = React.lazy(() => import("@/views/Knowledge"));
 const Team = React.lazy(() => import("@/views/Team"));
 const Billing = React.lazy(() => import("@/views/Billing"));
 const Help = React.lazy(() => import("@/views/Help"));
+const OwnerSetup = React.lazy(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerSetup })));
+const OwnerTeam = React.lazy(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerTeam })));
+const OwnerPlan = React.lazy(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerPlan })));
 const Ask = React.lazy(() => import("@/views/Ask"));
 const Capabilities = React.lazy(() => import("@/views/Capabilities"));
 const Deliverables = React.lazy(() => import("@/views/Deliverables"));
@@ -110,6 +113,15 @@ export const SCREENS: Screen[] = [
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
   { key: "help", label: "Help", feature: "help", group: "Workspace", el: Help },
+];
+/** The Workspace pages read /api/tenant/* and only exist inside a client workspace. On the owner's own instance the same entries
+ *  open owner versions instead of falling back to Home. */
+const OWNER_WS: Screen[] = [
+  { key: "setup", label: "Get started", feature: "settings", group: "Workspace", el: OwnerSetup },
+  { key: "knowledge", label: "Your knowledge", feature: "kb_import", group: "Workspace", el: KbImport },
+  { key: "team", label: "Team", feature: "settings", group: "Workspace", el: OwnerTeam },
+  { key: "billing", label: "Plan and billing", feature: "settings", group: "Workspace", el: OwnerPlan },
+  { key: "help", label: "Help", feature: "settings", group: "Workspace", el: Help },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
@@ -211,7 +223,8 @@ export default function App() {
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignIn onDone={load} />;
-  const allowed = SCREENS.filter((s) => me.features.includes(s.feature));
+  const base = SCREENS.filter((s) => me.features.includes(s.feature));
+  const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   const cur = allowed.find((s) => s.key === hash) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
