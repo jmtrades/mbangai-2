@@ -21,7 +21,8 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
                 return _run(q, history, student, _started, note=DEMO_AI_NOTE, lang=li, src_lang=lang, demo_ai=True)
     if no_budget:
         with llm.offline():   # thread-local: llm.chat raises and available() is False for this whole run
-            return _run(q, history, student, _started, note=BUDGET_NOTE, lang=li, src_lang=lang)
+            from .. import tenancy as _ten
+            return _run(q, history, student, _started, note=(BUDGET_NOTE.replace("course passages", "passages from this workspace's material") if _ten.is_client() else BUDGET_NOTE), lang=li, src_lang=lang)
     return _run(q, history, student, _started, lang=li, src_lang=lang)
 
 def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
@@ -68,8 +69,11 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     answer, covered, used = None, None, []
     if coverage == "none":
         covered = "no"
-        answer = ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
-                  "Ask your coach on the next call, or rephrase using course terms.")
+        from .. import tenancy as _ten
+        answer = (("**Your workspace's material doesn't cover this.** I searched every document added to this workspace and found nothing relevant enough to answer from. "
+                   "Ask your coach, or add material that covers it under Your knowledge.") if _ten.is_client() else
+                  ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
+                   "Ask your coach on the next call, or rephrase using course terms."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
     else:
         try:
