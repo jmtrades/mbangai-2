@@ -170,6 +170,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
     prov = "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
+    if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})

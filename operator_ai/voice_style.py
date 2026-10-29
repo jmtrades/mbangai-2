@@ -230,3 +230,55 @@ def depersonal(text):
 def human(text):
     """Both passes, for anything the system writes to a person."""
     return humanise(depersonal(no_refusal(text)))
+
+# ---- Opener / sign-off variety (29 Oct, 04:31 order) ----
+# The prompt's SHAPE made almost every answer open "Listen." and close "Let's go.", which reads robotic. Weights follow how often each
+# phrase turns up in his own transcripts (owner_public files OUTSIDE the eval's held-out set, 348k words: look 297, listen 85, okay so 45,
+# you know what 76, simple 60, the thing is 24, honestly 10; closers: that's it 160, that's how 98, let's go 66, take action 62, that's all 48,
+# execute 34, make it happen 15, that's the game 9, simple as that 8). Audience-only lines ("guys", "see you") are left out for 1:1 answers.
+# None = start straight on the answer / end on the action, which is what he does most of the time. Never the same opener (or closer)
+# twice in a row.
+import random as _random, threading as _threading, zlib as _zlib
+OPENERS = [(None, 40), ("Look,", 22), ("Listen.", 7), ("Okay, so", 6), ("You know what?", 5), ("Simple.", 5), ("The thing is,", 3), ("Honestly,", 3)]
+CLOSERS = [(None, 28), ("That's it.", 17), ("That's how you do it.", 10), ("Let's go.", 8), ("Take action.", 7), ("That's all you need.", 5),
+           ("Execute.", 5), ("Make it happen.", 4), ("Bring it to the next call.", 4), ("That's the game.", 3), ("Simple as that.", 3)]
+_MIDS = [(re.compile(r"Here's how you need to see it:"), [("Here's how you need to see it:", 3), ("Think about it like this:", 3), ("Look at it this way:", 2), ("Here's the thing:", 2)]),
+         (re.compile(r"\bSo what you want to do is\b"), [("So what you want to do is", 3), ("What you need to do is", 3), ("What you want to do is", 2), ("All you need to do is", 2)]),
+         (re.compile(r"\bYour move today:"), [("Your move today:", 3), ("Do this today:", 3), ("Your next step:", 2), ("First move:", 2)])]
+_OPEN_STRIP = re.compile(r"^\s*(?:Listen|Look|Here's the thing|Simple|Straight up|Okay,? so|Honestly|You know what\?)\s*[.,:!?]?\s+(?=\S)", re.I)
+_CLOSE_STRIP = re.compile(r"(?:[ \t]*(?:Bring it\.[ \t]*)?(?:Let's go|That's the game|Bring it to the next call|That's it|That's how you do it|Take action|Execute|Make it happen|That's all you need|Simple as that)[.!])+\s*$")
+_LOWER_OK = set("the your you a an it it's that this there most every if when don't do start make keep stop run what how why no yes so and but one two "
+                "three always never people set get use go focus before after right first pick write test track build check put cut raise send ask "
+                "book price treat think fix find aim drop add any all each nobody nothing".split())
+_last, _lock = {}, _threading.Lock()
+def _pick(rng, options, avoid):
+    opts = [(o, w) for o, w in options if o is None or o != avoid]
+    return rng.choices([o for o, _ in opts], weights=[w for _, w in opts])[0]
+def vary_frame(text, scope="_"):
+    """Strip the stock opener/sign-off and re-frame with a natural, non-repeating one. Citations and content are untouched."""
+    t = (text or "").strip()
+    if len(t) < 120 or t.startswith(("#", "_", ">")) or t in (NO_ANSWER, NEUTRAL_NO_ANSWER) or "AI assistant" in t[:300]: return t
+    rng = _random.Random(_zlib.crc32(t.encode()))
+    body = _CLOSE_STRIP.sub("", _OPEN_STRIP.sub("", t, count=1)).rstrip()
+    if not body: return t
+    body = body[0].upper() + body[1:]
+    with _lock:
+        last = _last.setdefault(scope, {})
+        for rx, opts in _MIDS:
+            if rx.search(body):
+                ch = _pick(rng, opts, last.get(rx.pattern)); last[rx.pattern] = ch
+                body = rx.sub(ch, body, count=1)
+        op = _pick(rng, OPENERS, last.get("open")); cl = _pick(rng, CLOSERS, last.get("close"))
+        if op: last["open"] = op
+        if cl: last["close"] = cl
+        else: last.pop("close", None)
+        if not op: last.pop("open", None)
+    if op:
+        first = re.match(r"[A-Za-z']+", body)
+        lower_ok = bool(first) and first.group(0).lower() in _LOWER_OK and first.group(0) != "I"
+        if op.endswith((",", " so")): body = (op + " " + body[0].lower() + body[1:]) if lower_ok else (op.replace(", so", "").rstrip(",") + ". " + body)
+        else: body = op + " " + body
+    if cl:
+        last_line = body.rsplit("\n", 1)[-1]
+        body = body + ("\n\n" if re.match(r"\s*(?:\d+[.)]|[-*])\s", last_line) else " ") + cl
+    return body
