@@ -16,7 +16,7 @@ TUNNELS=${TUNNEL:-ngrok cloudflared localtunnel}
 proxy_up() { curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/health | grep -q 200; }
 start_proxy() {
   pkill -f "uvicorn operator_ai.public_proxy:app" 2>/dev/null; sleep 1
-  nohup .venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT --no-server-header --no-access-log \
+  setsid nohup .venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT --no-server-header --no-access-log \
     >>"$LOG/proxy.log" 2>&1 9>&- &
   echo $! >"$P/proxy.pid"
 }
@@ -27,14 +27,14 @@ start_tunnel() {   # tries each tunnel; writes the public URL to $P/url only aft
     : >"$LOG/tunnel.log"
     case $t in
       cloudflared) command -v cloudflared >/dev/null || continue
-        nohup cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:$PORT >>"$LOG/tunnel.log" 2>&1 9>&- & ;;
+        setsid nohup cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:$PORT >>"$LOG/tunnel.log" 2>&1 9>&- & ;;
       ngrok) [ -x "$TOOLS/ngrok" ] && grep -q '^NGROK_AUTHTOKEN=' "$SECRETS" 2>/dev/null || continue
         printf 'version: "3"\nagent:\n  crl_noverify: true\n' >"$P/ngrok.yml"
         ( export NGROK_AUTHTOKEN="$(grep '^NGROK_AUTHTOKEN=' "$SECRETS" | head -1 | cut -d= -f2-)"
           D="$(grep '^NGROK_DOMAIN=' "$SECRETS" 2>/dev/null | head -1 | cut -d= -f2-)"
-          exec "$TOOLS/ngrok" http 127.0.0.1:$PORT --config "$P/ngrok.yml" ${D:+--url "https://$D"} --log stdout --log-format logfmt ) >>"$LOG/tunnel.log" 2>&1 9>&- & ;;
+          exec setsid nohup "$TOOLS/ngrok" http 127.0.0.1:$PORT --config "$P/ngrok.yml" ${D:+--url "https://$D"} --log stdout --log-format logfmt ) >>"$LOG/tunnel.log" 2>&1 9>&- </dev/null & ;;
       localtunnel) [ -x "$TOOLS/node_modules/.bin/lt" ] || continue
-        nohup "$TOOLS/node_modules/.bin/lt" --port $PORT --local-host 127.0.0.1 >>"$LOG/tunnel.log" 2>&1 9>&- & ;;
+        setsid nohup "$TOOLS/node_modules/.bin/lt" --port $PORT --local-host 127.0.0.1 >>"$LOG/tunnel.log" 2>&1 9>&- & ;;
       *) continue ;;
     esac
     echo $! >"$P/tunnel.pid"
@@ -67,25 +67,40 @@ write_md() {
     echo "- Kept up by \`scripts/public_prod.sh loop\` (proxy :8860 -> owner app :8850; :8850 is never exposed directly)."
   } >"$URL_MD.tmp" && mv "$URL_MD.tmp" "$URL_MD"
 }
+# Public health = HTTP 200 AND {"ok": true}. An ngrok error page (ERR_NGROK_3200 etc.) or a timeout is a failure.
+public_ok() { local U; U=$(cat "$P/url" 2>/dev/null); [ -n "$U" ] || return 1
+  curl -s -m 10 -H 'bypass-tunnel-reminder: 1' -H 'ngrok-skip-browser-warning: 1' "$U/health" 2>/dev/null | grep -q '"ok": *true'; }
+loop_running() { ! flock -n "$P/watchdog.lock" true 2>/dev/null; }
+launch_loop() {   # detached: own session, no inherited fds, survives the caller's shell ending
+  rm -f "$P/stopped"; loop_running && return 0
+  setsid nohup bash "$ROOT/scripts/public_prod.sh" loop >>"$LOG/watchdog.out" 2>&1 </dev/null 9>&- &
+  sleep 1; echo "$(date '+%F %T %Z') loop launched" >>"$LOG/events.log"; }
 case "${1:-status}" in
   start) [ -s "$PWFILE" ] && [ "$(stat -c %a "$PWFILE")" = 600 ] || { echo "owner password file missing or not 600"; exit 1; }
-         proxy_up || start_proxy; sleep 3; start_tunnel; cat "$P/url" 2>/dev/null || echo "no public URL" ;;
-  stop) [ -f "$P/watchdog.pid" ] && kill "$(cat "$P/watchdog.pid")" 2>/dev/null; stop_tunnel; pkill -f "uvicorn operator_ai.public_proxy:app"; rm -f "$P/watchdog.pid"; echo stopped ;;
+         proxy_up || start_proxy; sleep 3
+         if loop_running; then   # never fight (or kill) the running loop: ask it to restart the tunnel unless it's already healthy
+           public_ok && echo "loop running, public URL healthy: $(cat "$P/url")" || { touch "$P/restart_request"; echo "loop running; tunnel restart requested (picked up within 30s)"; }
+         else start_tunnel; cat "$P/url" 2>/dev/null || echo "no public URL"; launch_loop; fi ;;
+  stop) touch "$P/stopped"; [ -f "$P/watchdog.pid" ] && kill "$(cat "$P/watchdog.pid")" 2>/dev/null; stop_tunnel; pkill -f "uvicorn operator_ai.public_proxy:app"; rm -f "$P/watchdog.pid"; echo "stopped (guard paused until next start)" ;;
   url) cat "$P/url" 2>/dev/null || echo "no public URL" ;;
   status) proxy_up && echo "proxy :$PORT up" || echo "proxy :$PORT DOWN"; echo "url: $(cat "$P/url" 2>/dev/null || echo none)"
-          [ -f "$P/watchdog.pid" ] && kill -0 "$(cat "$P/watchdog.pid")" 2>/dev/null && echo "watchdog running" || echo "watchdog not running" ;;
-  loop)   # watchdog: proxy every 30s; tunnel + outside check every ~3 min; retry a missing tunnel every 15 min
+          public_ok && echo "public /health ok" || echo "public /health FAILING"
+          loop_running && echo "watchdog running" || echo "watchdog not running" ;;
+  ensure)   # outer guard (box cron, every minute): relaunch the loop if it isn't running, unless an explicit stop is in force
+    [ -f "$P/stopped" ] && exit 0; loop_running || { echo "$(date '+%F %T %Z') guard: loop not running, relaunching" >>"$LOG/events.log"; launch_loop; } ;;
+  loop)   # watchdog: proxy + public /health every 30s; tunnel restart after 2 consecutive public failures (or at once if the tunnel process is gone)
     exec 9>"$P/watchdog.lock"; flock -n 9 || { echo "watchdog already running"; exit 0; }
-    echo $$ >"$P/watchdog.pid"; n=0; fails=0; last_try=0
+    echo $$ >"$P/watchdog.pid"; fails=0; last_try=0
     while true; do
-      proxy_up || { echo "$(date '+%F %T %Z') proxy restart" >>"$LOG/events.log"; start_proxy; sleep 3; }
-      if [ $((n % 6)) -eq 0 ]; then
-        U=$(cat "$P/url" 2>/dev/null)
-        if [ -n "$U" ]; then
-          if curl -s -m 15 -H 'bypass-tunnel-reminder: 1' -H 'ngrok-skip-browser-warning: 1' "$U/health" | grep -q '"ok": *true'; then fails=0
-          else fails=$((fails+1)); [ $fails -ge 3 ] && { echo "$(date '+%F %T %Z') tunnel restart" >>"$LOG/events.log"; start_tunnel 9>&-; fails=0; }; fi
-        elif [ $(( $(date +%s) - last_try )) -ge 900 ]; then last_try=$(date +%s); start_tunnel 9>&-; fi
-      fi
-      n=$((n+1)); sleep 30 9>&-
+      proxy_up || { echo "$(date '+%F %T %Z') proxy restart" >>"$LOG/events.log"; start_proxy 9>&-; sleep 3; }
+      dead=0; { [ -f "$P/tunnel.pid" ] && kill -0 "$(cat "$P/tunnel.pid")" 2>/dev/null; } || dead=1
+      if [ -f "$P/restart_request" ]; then rm -f "$P/restart_request"; echo "$(date '+%F %T %Z') tunnel restart (requested by start)" >>"$LOG/events.log"; start_tunnel 9>&-; fails=0
+      elif [ -s "$P/url" ] || [ $dead -eq 0 ]; then
+        if public_ok; then fails=0
+        else fails=$((fails+1))
+          if [ $fails -ge 2 ] || [ $dead -eq 1 ]; then echo "$(date '+%F %T %Z') tunnel restart (public /health failed x$fails, tunnel process $([ $dead -eq 1 ] && echo gone || echo alive))" >>"$LOG/events.log"; start_tunnel 9>&-; fails=0; fi
+        fi
+      elif [ $(( $(date +%s) - last_try )) -ge 120 ]; then last_try=$(date +%s); start_tunnel 9>&-; fi
+      sleep 30 9>&-
     done ;;
 esac
