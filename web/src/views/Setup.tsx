@@ -94,7 +94,7 @@ function Voice({ d, ro, onSave, reload }: { d: SetupState; ro: boolean; onSave: 
         <Field label="Speaking style" hint="e.g. warm, direct, short sentences, British spelling"><TextArea rows={2} value={v.speaking_style} onChange={(e) => set("speaking_style", e.target.value)} /></Field>
         <Field label="Extra instructions" hint="Optional house rules: what to always or never do."><TextArea rows={3} value={v.instructions} onChange={(e) => set("instructions", e.target.value)} /></Field>
         <Field label="When the material doesn't cover a question"><TextArea rows={2} value={v.no_answer_message} onChange={(e) => set("no_answer_message", e.target.value)} /></Field>
-        {d.voice_rules.length > 0 && <div className="rounded-[12px] px-3 py-2.5 ring-1 ring-border"><p className="text-[12.5px] font-medium">Always applied</p><ul className="mt-1 list-disc pl-5 text-[12.5px] text-muted-foreground">{d.voice_rules.map((r) => <li key={r}>{r}</li>)}</ul></div>}
+        {d.voice_rules.length > 0 && <div className="border-l-2 border-rule pl-4 py-2.5"><p className="text-[12.5px] font-medium">Always applied</p><ul className="mt-1 list-disc pl-5 text-[12.5px] text-muted-foreground">{d.voice_rules.map((r) => <li key={r}>{r}</li>)}</ul></div>}
         {err !== undefined && <ErrorBox error={err} />}
         <div className="flex justify-end"><Button type="submit" variant="primary" disabled={ro}>Save and continue</Button></div>
       </form></Card>
@@ -106,7 +106,7 @@ function IntegRow({ x, ro, onDone }: { x: Integ; ro: boolean; onDone: () => void
   const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const save = async () => { setErr(undefined); try { await api(`/api/owner/connections/${x.id}`, { values: vals }); setVals({}); setMsg("Saved. Stored encrypted; it won't be shown again. Live sending stays off."); onDone(); } catch (e) { setErr(e); } };
   return (
-    <li className="rounded-[12px] px-3 py-2.5 ring-1 ring-border">
+    <li className="border-t border-rule py-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] font-medium">{x.label}</span>
         <span className="flex items-center gap-2"><Badge tone={x.tested ? "ok" : x.ready ? "neutral" : "warn"}>{x.tested ? "Connected" : x.ready ? "Key saved" : "Practice mode"}</Badge>
           <Button size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Close" : x.ready ? "Manage" : "Add key"}</Button></span></div>

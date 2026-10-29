@@ -42,7 +42,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
       {page.error !== undefined ? <ErrorBox error={page.error} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[10px] bg-card p-0.5 ring-1 ring-border">
+            <div role="radiogroup" aria-label="Tier" className="border-l-2 border-rule pl-4 inline-flex p-0.5">
               {[["all", "All"], ["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["unscored", "New"]].map(([k, l]) => (
                 <button key={k} role="radio" aria-checked={tier === k} onClick={() => setTier(k)}
                   className={cn("h-7 rounded-[8px] px-2.5 text-[12.5px]", tier === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>))}

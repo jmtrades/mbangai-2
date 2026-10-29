@@ -100,7 +100,7 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
         {t.data.messages.map((m) => (
           <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
             {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Checking the course material…</p> :
-              m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{m.meta.covered && <Badge tone={m.meta.covered === "yes" ? "ok" : m.meta.covered === "no" ? "bad" : "warn"}>{m.meta.covered === "no" ? "Not covered" : m.meta.covered === "yes" ? "Covered" : "Partly covered"}</Badge>}</div>{m.meta.label && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{m.meta.label}</p>}<SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
+              m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{m.meta.covered && (m.meta.label?.startsWith("best practice") ? <Badge tone="warn">Best practice</Badge> : <Badge tone={m.meta.covered === "yes" ? "ok" : m.meta.covered === "no" ? "bad" : "warn"}>{m.meta.covered === "no" ? "Not covered" : m.meta.covered === "yes" ? "Covered" : "Partly covered"}</Badge>)}</div>{m.meta.label && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{m.meta.label}</p>}<SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
           </li>
         ))}
@@ -108,7 +108,7 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
       </ol>
       {files.length > 0 && <div className="mt-4 grid gap-2">{files.map((f) => <WhatIRead key={f.id} u={f} onRemove={() => setFiles((x) => x.filter((y) => y.id !== f.id))} />)}</div>}
       {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
-      <form onSubmit={submit} className="mt-5 flex items-end gap-2 rounded-[16px] p-2.5 ring-1 ring-border/80 bg-[var(--color-bg-secondary)]/40">
+      <form onSubmit={submit} className="mt-6 flex items-end gap-2 border-y border-rule py-3">
         <label className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-[10px] hover:bg-[var(--color-bg-secondary)]" title="Attach a file or screenshot">
           <Paperclip size={16} aria-hidden /><span className="sr-only">Attach</span>
           <input type="file" multiple className="sr-only" accept=".txt,.md,.csv,.json,.pdf,.docx,.srt,.vtt,.html,.png,.jpg,.jpeg,.webp" onChange={(e) => attach(e.target.files)} />
@@ -125,7 +125,7 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
 
 function WhatIRead({ u, onRemove }: { u: Upload; onRemove: () => void }) {
   return (
-    <div className="rounded-[12px] px-3 py-2 text-[12px] ring-1 ring-border">
+    <div className="border-l-2 border-rule pl-4 py-2 text-[12px]">
       <div className="flex items-center justify-between gap-2"><span className="font-medium">{u.name}</span><span className="flex items-center gap-2"><Badge tone={u.status === "ok" ? "ok" : "warn"}>{u.status === "ok" ? `${u.words} words read` : u.status === "no_text" ? "No text found" : "Not supported"}</Badge><button className="underline underline-offset-2" onClick={onRemove}>Remove</button></span></div>
       {u.what_i_read && <><p className="mt-1 text-muted-foreground">What I read{u.method === "ocr_local" ? " (local OCR)" : ""}: {u.what_i_read.first_lines.slice(0, 3).join(" · ").slice(0, 220) || "nothing"}</p>{u.what_i_read.note && <p className="text-muted-foreground">{u.what_i_read.note}</p>}</>}
     </div>

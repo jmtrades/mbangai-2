@@ -184,7 +184,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </div>
         ) : null}
         {isChange(item) && (
-          <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] text-muted-foreground ring-1 ring-border">
+          <p className="border-l-2 border-rule pl-4 py-3 text-[12.5px] text-muted-foreground">
             This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}
           </p>
         )}
@@ -208,7 +208,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         )}
 
         {item.meta.citations?.length ? (
-          <details className="group rounded-[12px] ring-1 ring-border">
+          <details className="border-y border-rule group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
               <span>Based on {item.meta.citations.length} passage{item.meta.citations.length === 1 ? "" : "s"} from your material</span>
               <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>›</span>

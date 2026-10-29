@@ -34,7 +34,7 @@ export default function Beyond(_: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Growth lab" subtitle="Thirteen tools beyond the original spec, on your own data: lead tracker, send log, Skool log, your calls and your knowledge base. Rules only; drafts wait in the approval queue." actions={<LiveBadge />} />
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <nav aria-label="Growth lab tools" className="flex gap-1 overflow-x-auto rounded-[16px] bg-card p-2 ring-1 ring-border lg:sticky lg:top-6 lg:grid lg:gap-0.5">
+        <nav aria-label="Growth lab tools" className="flex gap-1 overflow-x-auto border-b border-rule pb-2 lg:border-b-0 lg:border-r lg:pr-3 lg:pb-0 lg:sticky lg:top-6 lg:grid lg:gap-0.5">
           {FEATURES.map(([k, l], i) => (
             <button key={k} onClick={() => setTab(k)} aria-current={k === cur[0] ? "page" : undefined}
               className={cn("flex items-center gap-2 rounded-[10px] px-2.5 py-1.5 text-left text-[13px] whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -138,7 +138,7 @@ function Ladder() {
       {a.err !== undefined && <ErrorBox error={a.err} />}
       <p className="mb-3 text-[12px] text-muted-foreground">Steps: {d.data.steps.join(" → ")}</p>
       {!d.data.booked.length ? <Empty title="No booked calls in your tracker yet" hint="When a prospect books, their reminder ladder appears here (anonymous id)." /> :
-        <ul className="grid gap-3">{d.data.booked.map((b) => <li key={b.id} className="rounded-[12px] p-3 ring-1 ring-border"><p className="text-[13px] font-medium">{b.id} <span className="font-normal text-muted-foreground">{b.call_at ?? "time not logged"}{b.showed ? " · showed" : ""}</span></p>
+        <ul className="grid gap-3">{d.data.booked.map((b) => <li key={b.id} className="border-t border-rule py-3"><p className="text-[13px] font-medium">{b.id} <span className="font-normal text-muted-foreground">{b.call_at ?? "time not logged"}{b.showed ? " · showed" : ""}</span></p>
           <ul className="mt-2 grid gap-1.5">{b.drafts.map((x) => <li key={x.when} className="text-[12.5px]"><span className="text-muted-foreground">{x.when}: </span>{x.text}<Flags g={x.guard} /></li>)}</ul></li>)}</ul>}
     </Card>
   );

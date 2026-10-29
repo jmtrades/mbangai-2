@@ -66,7 +66,7 @@ export function OnboardingSteps({ storageKey = "onb-steps-hidden" }: { storageKe
   const [hidden, setHidden] = React.useState(() => { try { return localStorage.getItem(storageKey) === "1"; } catch { return false; } });
   if (hidden) return null;
   return (
-    <section aria-label="How onboarding works" className="mb-5 rounded-[16px] bg-card p-4 ring-1 ring-border">
+    <section aria-label="How onboarding works" className="border-l-2 border-rule pl-4 mb-5 py-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[13px] font-semibold tracking-[-0.01em]">How it works</h2>
         <button type="button" className="text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground" onClick={() => { setHidden(true); try { localStorage.setItem(storageKey, "1"); } catch { /* private mode */ } }}>Hide</button>
@@ -74,7 +74,7 @@ export function OnboardingSteps({ storageKey = "onb-steps-hidden" }: { storageKe
       <ol className="grid gap-3 md:grid-cols-3">
         {STEPS.map((s, i) => (
           <li key={s.loop} className="min-w-0">
-            <div className="aspect-[16/9] overflow-hidden rounded-[12px] bg-[var(--color-bg-secondary)] ring-1 ring-border"><Loop name={s.loop} poster={s.loop} /></div>
+            <div className="aspect-[16/9] overflow-hidden rounded-[12px] bg-[var(--color-bg-secondary)]"><Loop name={s.loop} poster={s.loop} /></div>
             <p className="mt-2.5 text-[11.5px] font-medium text-muted-foreground tabular-nums">Step {i + 1}</p>
             <h3 className="text-[13.5px] font-semibold tracking-[-0.01em]">{s.title}</h3>
             <p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{s.body}</p>
@@ -99,7 +99,7 @@ export const EXAMPLE_AD_COPY: Record<string, string> = Object.fromEntries(ADS.ma
 /** Example creatives for the ad-review area: fictional businesses, photography with HTML copy over it (no baked-in text). */
 export function ExampleCreatives({ onUse }: { onUse?: (copy: string) => void }) {
   return (
-    <section aria-label="Example creatives" className="rounded-[16px] bg-card p-5 ring-1 ring-border">
+    <section aria-label="Example creatives" className="border-l-2 border-rule pl-4 py-3">
       <header className="mb-4 grid gap-0.5">
         <h2 className="text-[14px] font-semibold tracking-[-0.01em]">Example creatives</h2>
         <p className="text-[12px] text-muted-foreground">Fictional businesses, made to practise on. Look at how each one leads with one clear promise and one action.</p>
@@ -107,7 +107,7 @@ export function ExampleCreatives({ onUse }: { onUse?: (copy: string) => void }) 
       <ul className="grid gap-4 sm:grid-cols-3">
         {ADS.map((a) => (
           <li key={a.img} className="min-w-0">
-            <figure className="overflow-hidden rounded-[12px] bg-card ring-1 ring-border">
+            <figure className="overflow-hidden rounded-[12px] bg-card">
               <div className="relative aspect-[4/5]">
                 <Still name={a.img} alt={`Example creative for a fictional ${a.niche.toLowerCase()}`} />
                 <span className="absolute top-2 left-2 inline-flex h-5 items-center rounded-md bg-card px-1.5 text-[10.5px] font-semibold tracking-wide text-foreground uppercase ring-1 ring-border">Example creative</span>
@@ -145,7 +145,7 @@ export function ScreenBanner({ screen }: { screen: string }) {
   const name = BANNERS[screen];
   if (!name || hidden) return null;
   return (
-    <div className="relative mb-6 h-[112px] overflow-hidden rounded-[16px] bg-[var(--color-bg-secondary)] ring-1 ring-border sm:h-[148px]">
+    <div className="relative mb-8 h-[112px] overflow-hidden rounded-[14px] bg-[var(--color-bg-secondary)] sm:h-[148px]">
       <Still key={name} name={name} imgStyle={{ objectPosition: FOCUS[name] ?? "50% 50%" }} />
       <button type="button" onClick={() => { setHidden(true); try { localStorage.setItem(BANNER_KEY, "1"); } catch { /* private mode */ } }}
         className="absolute top-2 right-2 inline-flex h-6 items-center rounded-[8px] bg-card px-2 text-[11px] text-muted-foreground ring-1 ring-border hover:text-foreground">Hide images</button>

@@ -78,7 +78,7 @@ export default function Students({ me }: { me: Me; go: (k: string) => void }) {
 
 function Seg({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
-    <div role="radiogroup" className="inline-flex rounded-[10px] bg-card p-0.5 ring-1 ring-border">
+    <div role="radiogroup" className="border-l-2 border-rule pl-4 inline-flex p-0.5">
       {options.map(([k, l]) => (
         <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)}
           className={cn("h-7 rounded-[8px] px-2.5 text-[12.5px] whitespace-nowrap transition-colors", value === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>

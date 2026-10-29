@@ -158,11 +158,11 @@ function AgentPanel({ build, dept, agent, go }: { build: Build; dept: Dept; agen
           <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted-foreground">Trigger</dt><dd>{agent.trigger}</dd></div>
           <div className="flex gap-2"><dt className="w-20 shrink-0 text-muted-foreground">KPI</dt><dd>{dept.kpi}</dd></div>
         </dl>
-        <div className="mt-3 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
+        <div className="border-l-2 border-rule pl-4 mt-3 py-3">
           <p className="text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">Guardrails</p>
           <ul className="mt-1.5 grid gap-1">{agent.guardrails.map((g) => <li key={g} className="flex gap-2 text-[12.5px] leading-[1.45]"><ShieldCheck size={13} className="mt-0.5 shrink-0 text-ok" aria-hidden />{g}</li>)}</ul>
         </div>
-        <details className="mt-3 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">Agent instructions</summary><pre className="mt-2 rounded-[10px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[12px] leading-[1.55] whitespace-pre-wrap ring-1 ring-border">{agent.instructions}</pre></details>
+        <details className="mt-3 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">Agent instructions</summary><pre className="mt-2 rounded-[10px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[12px] leading-[1.55] whitespace-pre-wrap">{agent.instructions}</pre></details>
         <div className="mt-4"><DemoData d={agent.demo_input} /></div>
         <div className="mt-4 flex justify-end"><Button variant="primary" onClick={run} disabled={busy} data-testid="agent-run">{busy ? <><Loader2 size={14} className="animate-spin" />Running…</> : <>Run on demo data<ArrowRight size={14} /></>}</Button></div>
       </Card>
@@ -201,7 +201,7 @@ function OutCard({ a }: { a: OutAsset }) {
       <CardHeader title={a.title} subtitle={`${a.kind}${a.recipient && a.recipient !== "-" ? ` · for ${a.recipient}` : ""}`}
         actions={<>{a.escalate && <Badge tone="warn">Escalated to a person</Badge>}<Badge tone={a.source === "ai" ? "ok" : "neutral"}>{a.source === "ai" ? "AI" : "Rules"}</Badge>
           <Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
-      <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{a.body}</pre>
+      <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap">{a.body}</pre>
       {a.note && <p className="mt-2 text-[12px] text-warn">{a.note}</p>}
       {(a.review.failing.length > 0 || a.review.flags.length > 0) && <ul className="mt-3 grid gap-1.5">
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}

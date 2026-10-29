@@ -47,7 +47,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
           </div>
         </Card>}
         {kit && <Card className="mb-4 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[13px] font-medium">Launch kit: {kit.note}</p><Button size="sm" variant="primary" onClick={() => go("queue")}>Review in the queue<ArrowRight size={13} /></Button></div>
-          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{kit.runs.map((r) => <li key={r.id} className="rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 ring-1 ring-border"><p className="text-[12.5px] font-medium">{cat.data!.domains.find((x) => x.id === r.domain)?.label}</p><p className="text-[11.5px] text-muted-foreground tabular-nums">{r.passed}/{r.assets} pass review</p></li>)}</ul></Card>}
+          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{kit.runs.map((r) => <li key={r.id} className="border-t border-rule py-2"><p className="text-[12.5px] font-medium">{cat.data!.domains.find((x) => x.id === r.domain)?.label}</p><p className="text-[11.5px] text-muted-foreground tabular-nums">{r.passed}/{r.assets} pass review</p></li>)}</ul></Card>}
         <div role="tablist" aria-label="Line of work" className="mb-8 flex flex-wrap gap-2">
           {cat.data.domains.map((x) => { const I = ICON[x.id] ?? MonitorPlay; const on = x.id === d; return (
             <button key={x.id} role="tab" aria-selected={on} onClick={() => setD(x.id)}
@@ -66,7 +66,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
                     : <Input value={brief[f.id] ?? ""} placeholder={cat.data!.defaults[f.id] || f.placeholder} onChange={(e) => setBrief({ ...brief, [f.id]: e.target.value })} />}
                 </Field>))}
             </div>
-            <div className="mt-4 rounded-[12px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
+            <div className="border-l-2 border-rule pl-4 mt-4 py-3">
               <p className="text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">Rules this follows</p>
               <ul className="mt-1.5 grid gap-1">{dom.rules.map((r) => <li key={r} className="flex gap-2 text-[12.5px] leading-[1.45]"><Check size={13} className="mt-0.5 shrink-0 text-ok" aria-hidden />{r}</li>)}</ul>
             </div>
@@ -105,7 +105,7 @@ function AssetCard({ a }: { a: Asset }) {
     <Card>
       <CardHeader title={a.title} subtitle={`${a.kind} · ${a.prospect ? "prospect-facing: no price" : a.client_asset ? "client asset" : "internal"}${a.recipient && a.recipient !== "-" ? ` · for ${a.recipient}` : ""}`}
         actions={<><Badge tone={a.review.passed ? "ok" : a.review.blocked ? "bad" : "warn"}>{a.review.rubric} · {a.review.score}/100</Badge><Badge tone={held ? "bad" : "neutral"}>{held ? "Held until edited" : `Queue #${a.queue_id}`}</Badge></>} />
-      <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{a.body}</pre>
+      <pre className="max-h-[320px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3.5 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap">{a.body}</pre>
       {(a.review.failing.length > 0 || a.review.flags.length > 0) && <ul className="mt-3 grid gap-1.5">
         {a.review.flags.map((f, i) => <li key={`f${i}`} className="text-[12.5px] text-bad">Guardrail: {f.rule} (“{f.match}”)</li>)}
         {a.review.failing.map((f, i) => <li key={`r${i}`} className={cn("text-[12.5px]", f.blocking ? "text-bad" : "text-warn")}>{f.label}{f.fix ? ` · ${f.fix}` : ""}</li>)}

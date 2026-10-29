@@ -111,7 +111,7 @@ function ResultBody({ o }: { o: Out }) {
   return (
     <div className="grid gap-4">
       {scores && <ul className="grid gap-2">{scores.map((s) => <li key={s.label} className="flex items-center justify-between gap-3 text-[13px]"><span>{s.label}</span><span className="flex items-center gap-2 tabular-nums"><ScoreBar value={s.score} />{s.score}/10</span></li>)}</ul>}
-      {leads && <ol className="grid gap-2">{leads.map((l) => <li key={l.lead} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{l.rank}. {l.lead} <Badge className="ml-1">{l.why}</Badge></p><p className="mt-1 text-muted-foreground">{l.text}</p></li>)}<li className="text-[12px] text-muted-foreground">Each draft is in the approval queue. Nothing is sent.</li></ol>}
+      {leads && <ol className="grid gap-2">{leads.map((l) => <li key={l.lead} className="border-t border-rule py-3 text-[13px]"><p className="font-medium">{l.rank}. {l.lead} <Badge className="ml-1">{l.why}</Badge></p><p className="mt-1 text-muted-foreground">{l.text}</p></li>)}<li className="text-[12px] text-muted-foreground">Each draft is in the approval queue. Nothing is sent.</li></ol>}
       {Array.isArray(list) && <ul className="grid list-disc gap-1 pl-5 text-[13px]">{list.slice(0, 12).map((x, i) => <li key={i}>{typeof x === "string" ? x : String((x as Record<string, unknown>).text ?? (x as Record<string, unknown>).fix ?? (x as Record<string, unknown>).label ?? JSON.stringify(x))}</li>)}</ul>}
       <SourceList items={[...(o.citations ?? []), ...(o.evidence ?? [])]} max={6} />
     </div>

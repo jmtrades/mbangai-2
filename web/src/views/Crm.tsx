@@ -35,7 +35,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
             <CardHeader title={pipe.name} subtitle="Opportunities by stage" />
             <div className="grid gap-2 overflow-x-auto md:grid-cols-4 xl:grid-cols-4">{pipe.stages.slice(0, 8).map((s) => {
               const os = d.opportunities.filter((o) => o.pipelineStageId === s.id);
-              return <div key={s.id} className="grid content-start gap-1.5 rounded-[12px] p-2 ring-1 ring-border"><p className="text-[12px] font-medium">{s.name} <span className="text-muted-foreground">· {os.length}</span></p>
+              return <div key={s.id} className="border-t border-rule grid content-start gap-1.5 p-2"><p className="text-[12px] font-medium">{s.name} <span className="text-muted-foreground">· {os.length}</span></p>
                 {os.map((o) => <button key={o.id} onClick={() => setSel(o.contactId)} className="rounded-[8px] bg-[var(--color-bg-secondary)] px-2 py-1 text-left text-[12px] hover:ring-1 hover:ring-border">{o.name}</button>)}</div>;
             })}</div>
           </Card>

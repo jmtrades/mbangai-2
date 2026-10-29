@@ -104,14 +104,14 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
         actions={<label className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><input type="checkbox" checked={voiceOn} onChange={(e) => setVoiceOn(e.target.checked)} /><Volume2 size={13} />Read replies aloud</label>} />
       {!sid && <div className="grid gap-3">
         <Tabs value={mode} onChange={setMode} items={Object.keys(modes).map((k) => [k, k === "setter" ? "Appointment setter" : "Student coach"] as [string, string])} />
-        <label className="flex items-start gap-2 rounded-[12px] p-3 text-[13px] ring-1 ring-border"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <label className="border-l-2 border-rule pl-4 flex items-start gap-2 py-3 text-[13px]"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
           <span>I understand I'm talking to an AI and the call is saved as a transcript.</span></label>
         <div><Button variant="primary" size="sm" onClick={start}><PhoneCall size={14} />Start the call</Button></div>
         {ended && <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]">{ended}</p>}
       </div>}
       <ol className="mt-3 grid flex-1 content-start gap-2">
         {lines.map((x, i) => (
-          <li key={i} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3 py-2 text-[13px] ring-1 ring-border", x.who === "caller" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
+          <li key={i} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.who === "caller" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {x.who === "caller" ? "You" : "Agent"}{x.lang && <Badge>{x.lang}</Badge>}{x.label && <span>· {x.label}</span>}
@@ -151,7 +151,7 @@ function PhoneLine({ gates }: { gates: string[] }) {
         {err !== undefined && <ErrorBox error={err} />}
         {res && <ol className="grid gap-2">
           <li className="text-[11.5px] text-muted-foreground">{res.label}</li>
-          {res.steps.map((s, i) => <li key={i} className="grid gap-1 rounded-[12px] p-3 text-[13px] ring-1 ring-border">
+          {res.steps.map((s, i) => <li key={i} className="border-t border-rule grid gap-1 py-3 text-[13px]">
             <p className="text-[11.5px] text-muted-foreground">Caller: {s.caller}</p><p>{spoken(s.twiml) || (/<Hangup/.test(s.twiml) ? "(hangs up)" : "(listening)")}</p>
             <details className="text-[11px] text-muted-foreground"><summary>TwiML</summary><pre className="whitespace-pre-wrap break-all">{s.twiml}</pre></details>
           </li>)}

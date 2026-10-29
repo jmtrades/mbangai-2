@@ -34,7 +34,7 @@ function KB() {
       <Card>
         <CardHeader title="Sources" subtitle="Each folder shows whose method it is, its licence, how much is live, and its priority in answers. The owner's own material always ranks first." />
         {!kb.data ? <Skeleton className="h-40" /> : <ul className="grid gap-2">{kb.data.map((c) => (
-          <li key={c.id} className="rounded-[12px] ring-1 ring-border">
+          <li key={c.id} className="border-t border-rule">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
               <button className="text-left" onClick={() => setOpen(open === c.id ? null : c.id)}><p className="text-[13px] font-medium">{c.label}</p>
                 <p className="text-[11.5px] text-muted-foreground">{c.source} · {c.ingested ?? "all"} docs{c.live != null ? ` · ${c.live} live` : ""}{c.words ? ` · ${Math.round(c.words / 1000)}k words` : ""}{c.enabled ? "" : " · switched off"}</p></button>
@@ -175,7 +175,7 @@ function Connectors() {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Card>
         <CardHeader title="Connectors (read-only)" subtitle={pitch ? "Ads and CRM data for the diagnosis and lead workers. The pitch demo reads DEMO fixtures only." : "Ads and CRM data for the diagnosis and lead workers. Add each key under Settings > Connections; until then the workers use your own files."} />
-        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] px-3 py-2.5 ring-1 ring-border"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => null)}>Preview</Button></span></li>)}</ul>
+        <ul className="grid gap-2">{(c.data ?? []).map((x) => <li key={x.id} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3"><span><span className="text-[13px] font-medium">{x.label}</span><span className="block text-[11.5px] text-muted-foreground">{x.note}</span></span><span className="flex items-center gap-2">{x.mode === "needs_login" ? <Badge tone="warn">{x.needs}</Badge> : x.mode === "live" ? <Badge tone="ok">Live, read-only</Badge> : <GoLive>Needs credentials + approval</GoLive>}<Button size="sm" disabled={x.mode === "needs_login"} onClick={() => read(x.id).catch(() => null)}>Preview</Button></span></li>)}</ul>
         {peek && <pre className="mt-3 max-h-[300px] overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{JSON.stringify(peek.data, null, 1)}</pre>}
       </Card>
       <Card>
