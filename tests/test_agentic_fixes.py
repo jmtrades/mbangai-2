@@ -99,3 +99,8 @@ def test_cited_course_numbers_survive_promise_filter():
     from operator_ai.agents import coach
     t = "The course frames it as 'from $50k to $100k a month' for agency owners. [S2]"
     assert coach.drop_promise_examples(t, keep_cited=True) == t
+
+def test_gap_examples_screened():
+    from operator_ai.agents import coach
+    assert coach._safe_examples(["The Broken Launch Fix New Coaches Miss", "Blueprint To Your First 10k", "5 Clients in 30 Days"]) == ["The Broken Launch Fix New Coaches Miss"]
+    assert "First 10k" not in coach.drop_promise_examples("1. Ditch The Struggle: Blueprint To First 10k.\n2. The Zero Fix.")

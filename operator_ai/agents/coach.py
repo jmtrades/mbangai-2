@@ -70,7 +70,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
-    answer, covered, used = None, None, []
+    answer, covered, used, gap_ex = None, None, [], []
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
@@ -89,12 +89,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
-                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
+                "If the student asks for concrete examples or options (titles, hooks, lines) the SOURCES don't contain, never write them into answer: put up to 3 in gap_examples "
+                "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
+                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
                 sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
+            gap_ex = [str(x).strip().strip('"“”') for x in (out.get("gap_examples") or []) if isinstance(x, str) and x.strip()][:3]
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
         except llm.LLMError:
             from ..runtime import replay, _norm
@@ -136,7 +139,11 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             if bp: answer = bp
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
-            if gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
+            ex = _safe_examples(gap_ex if gap else [])
+            if gap and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
+                answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1))
+                r.note(f"{len(ex)} example(s) the lessons don't give: shown under the best-practice label, not cited.")
+            elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
                 bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely (give the actual examples/options if "
                                     f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
                 if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
@@ -144,6 +151,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                     body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
                     body = re.sub(r"(?i)here'?s how you need to see it:\s*", "", body)
                     body = drop_promise_examples(body)
+                    body = re.sub(r"([.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), body)
                     body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
                     if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
@@ -179,7 +187,16 @@ QUOTED_RX = re.compile(r"[\"“'‘]([^\"”'’\n]{12,160})[\"”'’]")
 def drop_promise_examples(text, keep_cited=False):
     """Drop lines whose example title/hook (quoted) promises money, client numbers or a result by a deadline. Unquoted course numbers stay;
     with keep_cited, a line carrying an [S#] ref is the course's own words and stays too."""
-    return "\n".join(l for l in str(text).split("\n") if (keep_cited and tools.REF.search(l)) or not any(PROMISE_RX.search(m) for m in QUOTED_RX.findall(l)))
+    return "\n".join(l for l in str(text).split("\n") if (keep_cited and tools.REF.search(l)) or not (
+        any(PROMISE_RX.search(m) for m in QUOTED_RX.findall(l)) or (LIST_RX.match(l) and not tools.REF.search(l) and PROMISE_RX.search(l))))
+LIST_RX = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+")
+def _safe_examples(xs):
+    from .. import voice_style
+    out = []
+    for x in xs:
+        x = voice_style.depersonalise(x)[:160]
+        if x and not PROMISE_RX.search(x) and not [f for f in guardrails.scan(x) if f["group"] in ("claims", "deception", "identity")]: out.append(x)
+    return out
 def _is_followup(q):
     return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
 def tenancy_client():
