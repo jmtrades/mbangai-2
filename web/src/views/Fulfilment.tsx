@@ -33,7 +33,9 @@ export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Client" />
-          {clients.error !== undefined ? <ErrorBox error={clients.error} /> : (
+          {clients.error !== undefined ? <ErrorBox error={clients.error} /> : !clients.loading && list.length === 0 ? (
+            <p className="text-[13px] text-muted-foreground">No client records in this workspace yet. A client appears here once a student adds one; the demo workspace has fictional clients to try it on.</p>
+          ) : (
             <select value={cur?.id ?? ""} onChange={(e) => setCid(Number(e.target.value))} aria-label="Client" className="h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
               {list.map((c) => <option key={c.id} value={c.id}>{neutral(c.name)} · {plain(c.student)}</option>)}
             </select>

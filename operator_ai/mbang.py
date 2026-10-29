@@ -242,7 +242,8 @@ def _prompt(skill, extra):
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
             "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
             "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
-            "cap or deadline; use a [real deadline] placeholder instead. British spelling. " + extra +
+            "cap or deadline; use a [real deadline] placeholder instead. British spelling. "
+            f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + extra +
             "\nReturn JSON: {\"title\": short title, \"summary\": \"2-3 sentence plain-English summary in the coaching voice\", "
             "\"sections\": [{\"heading\": .., \"body\": \"markdown\"}], \"best_practice\": \"markdown bullets or empty\", \"next_steps\": [3 short imperative steps]"
             + (", \"outbound\": [{\"channel\": \"email|instagram_dm|linkedin|sms\", \"to\": \"placeholder recipient e.g. [prospect first name]\", \"subject\": .., \"body\": ..}] (max 3, these become DRAFTS for approval)" if skill.get("outbound") else "")
@@ -256,6 +257,9 @@ def _extra(skill, request):
                 "build on a mock account. ")
     if skill["key"] == "ads": return "Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, first 3 seconds, visual). "
     if skill["key"] in ("vsl", "webinar"): return "Scripts: write the actual spoken lines, with timings. "
+    if skill["key"] == "client_plan":
+        return ("Client plan: use ONLY the client facts in the request. Where the current state is unknown (team size, channels, leads, conversion), "
+                "write a placeholder like [current leads per week]; never invent the client's background. Every target figure is labelled an assumption. ")
     if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
     return ""
 
@@ -296,7 +300,14 @@ def _clean(text, ev, allow_refs=True):
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
+def _today():
+    import datetime as _dt
+    d = _dt.date.today(); return f"{d:%A} {d.day} {d:%B %Y}"
+
+ECHO = re.compile(r"\b(?:real dates|today['’]?s (?:start )?date|placeholders?|the sources|\[S#\]|named person or role)\b", re.I)   # bullets that restate the prompt
+
 def _bp_clean(text):
+    text = "\n".join(l for l in (text or "").splitlines() if not ECHO.search(l))
     t = re.sub(r"\b(?:the lessons?|the programme|the course|MBang|he)\s+(?:says?|teach(?:es)?|recommends?|covers?)\b", "best practice is", text or "", flags=re.I)
     return t
 
