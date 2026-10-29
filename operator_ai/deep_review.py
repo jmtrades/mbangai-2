@@ -13,7 +13,7 @@ RULES = ("Rewritten lines must be natural spoken/written words with no guarantee
          "[S#] tags, no other bracket labels.")
 # outcome promises and invented social proof the guardrail scanner misses
 PROMISE = re.compile(r"\b(we(?:'ll| will)?|you(?:'ll| will)|this will|it will|that will)\s+(?:get|take|push|grow|double|triple|hit|reach|see)\b[^.?!]{0,60}?\d+\s*(?:%|x\b|percent)", re.I)
-PROOF = re.compile(r"\b(most|many|all|hundreds|thousands|plenty)\s+of\s+(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?)\s+with|clients|students|members)\b", re.I)
+PROOF = re.compile(r"\b(?:most|many|all|lots|hundreds|thousands|plenty)\s+(?:of\s+)?(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?|coach(?:ed)?)(?:\s+with)?|our\s+(?:clients|students|members)|clients|students|members)\b", re.I)
 TAG = re.compile(r"\[(?!S\d+\])[A-Z][A-Z \-_]{2,}\]")
 
 def _int(v, hi):

@@ -55,5 +55,7 @@ def test_outcome_promises_social_proof_and_stray_tags_are_screened():
     assert d._bad("we get your show rate to 70% plus with the programme")
     assert d._bad("Most of the dads we work with felt the same until they saw the math")
     assert d._bad("You'll hit 3x ROAS in a month")
+    assert d._bad("Most busy dads we work with feel the same until we show the cost")
+    assert not d._bad("Most guys say that at first.")
     assert not d._bad("What would make you feel certain before we set the start date?")
     assert d._clean("Biggest leak. [RULES-ONLY CHECKS][S2] and [RULES] ok.", [])[0] == "Biggest leak. and ok."
