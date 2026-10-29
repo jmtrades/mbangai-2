@@ -90,7 +90,8 @@ def section(limit=6):
     if not rows: return ""
     md = ["## Generated creatives (Higgsfield, demo example offer)", "", "_Made with Higgsfield for an example coaching offer. Not live, not uploaded to any ad account._", ""]
     for j in rows:
-        md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}): `/api/mbang/creatives/{j['file']}`")
+        tag = "quality-gated" if (j.get("gate") or {}).get("ok") else "draft made before the quality lock, not ad-ready"
+        md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}, {tag}): `/api/mbang/creatives/{j['file']}`")
     q = pending()
     if q: md += ["", f"_{len(q)} more creative job(s) queued for the box-side runner._"]
     return "\n".join(md) + "\n"
