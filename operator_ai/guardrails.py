@@ -308,7 +308,7 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False):
 # Invented results inside suggested fixes/rewrites (e.g. 'Last month we generated 47 booked calls for a home services client').
 RESULT_PLACEHOLDER = "[insert a real, verifiable result]"
 INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|\brecently\b|\bin\s+\d+\s+days\b)[^.!?\n]{0,80}\b(?:we|i|our\s+(?:team|agency|clients?))\b[^.!?\n]{0,60}\b(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]*"
-                      r"|\b(?:we|i|our\s+(?:team|agency))\s+(?:have\s+)?(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
+                      r"|\b(?:we|i|our\s+(?:team|agency))(?:'ve|’ve|\s+have)?\s+(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
                       r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*", re.I)
 def strip_invented_results(text):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""

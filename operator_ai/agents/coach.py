@@ -176,7 +176,7 @@ def _best_practice(question, r=None):
     ans, red = guardrails.redact_deceptive(ans)
     ans = voice_style.depersonalise(ans)
     if not ans or _BP_BAD.search(ans) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
-       [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity", "pricing")]:
+       [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity")]:   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
         if r: r.note("Best-practice answer failed the attribution/guardrail checks; showing the not-covered answer instead.")
         return None
     if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
