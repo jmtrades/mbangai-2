@@ -41,7 +41,7 @@ def test_verify_citations_strips_invented_refs():
 def test_coach_fallback_is_cited_and_honest():
     o = coach.run("What no-show rate is acceptable on booked calls?")
     assert o["citations"] or o["related"]
-    assert "Retrieval-only" in o["answer"] or "doesn't cover" in o["answer"]
+    assert o.get("mode") == "rules" or "doesn't cover" in o["answer"] or "lessons touch on" in o["answer"]
     o2 = coach.run("zzqx flurble wombat quantum")
     assert o2["covered"] == "no" and "doesn't cover" in o2["answer"]
 

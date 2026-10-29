@@ -104,3 +104,12 @@ def test_gap_examples_screened():
     from operator_ai.agents import coach
     assert coach._safe_examples(["The Broken Launch Fix New Coaches Miss", "Blueprint To Your First 10k", "5 Clients in 30 Days"]) == ["The Broken Launch Fix New Coaches Miss"]
     assert "First 10k" not in coach.drop_promise_examples("1. Ditch The Struggle: Blueprint To First 10k.\n2. The Zero Fix.")
+
+def test_rules_only_answer_reads_as_prose():
+    from operator_ai.agents import coach
+    out = coach.polish_extract(['- "So the people that actually get on the call and show up, see?" [S1]',
+                                '- "and the more you have people engaging prior to the call occurring, the higher the likelihood they show up." [S4]',
+                                '- "So the close rate stems off of the people of the people that we get on the sales call, right?" [S1]'])
+    assert any(l.startswith("- The more you have people engaging") and l.endswith("[S4]") for l in out)
+    assert all(not l[2].islower() for l in out) and not any("right?" in l or "see?" in l for l in out)
+    assert "of the people of the people" not in " ".join(out)

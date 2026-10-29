@@ -70,7 +70,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
-    answer, covered, used, gap_ex = None, None, [], []
+    answer, covered, used, gap_ex, rules_mode = None, None, [], [], False
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
@@ -114,9 +114,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                                  **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
-            lines = tools.extractive(question, ev)
-            answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
-                     "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
+            lines = polish_extract(tools.extractive(question, ev, n=8))
+            rules_mode = True
+            answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
+                     "_The lessons touch on this in the passages below, but none of them answers it directly._"
         answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
@@ -169,7 +170,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
-    return r.finish({**(lang or {}), "answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
+    return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
@@ -197,6 +198,28 @@ def _safe_examples(xs):
     for x in xs:
         x = voice_style.depersonalise(x)[:160]
         if x and not PROMISE_RX.search(x) and not [f for f in guardrails.scan(x) if f["group"] in ("claims", "deception", "identity")]: out.append(x)
+    return out
+FILLER = re.compile(r"^(?:so|and|but|because|like|yeah|okay|ok|right|now|look|listen|um|uh)\b[,\s]*", re.I)
+TAG = re.compile(r"[,\s]*(?:right|see|yeah|okay|you know|correct)\s*\?*\s*$", re.I)
+def polish_extract(lines, n=4):
+    """Rules-only answer as clean sentences: speech filler and tag questions trimmed, fragments and near-duplicates dropped,
+    capitalised and punctuated. The words stay the lesson's own; each keeps its [S#] ref."""
+    out, seen = [], set()
+    for l in lines:
+        m = re.match(r'^-\s*"(.*)"\s*(\[[SE]\d+\])\s*$', l.strip())
+        if not m: continue
+        t, ref = m.group(1).strip(), m.group(2)
+        for _ in range(3): t = FILLER.sub("", t).strip()
+        t = TAG.sub("", t).strip(" ,;-")
+        t = re.sub(r"\b(\w+(?:\s+\w+){0,3})\s+\1\b", r"\1", t, flags=re.I)   # spoken repeats ("of the people of the people")
+        if len(t.split()) < 7: continue
+        key = " ".join(sorted(set(re.findall(r"[a-z]{4,}", t.lower())))[:12])
+        if key in seen: continue
+        seen.add(key)
+        t = t[0].upper() + t[1:]
+        if t[-1] not in ".!?": t += "."
+        out.append(f"- {t} {ref}")
+        if len(out) >= n: break
     return out
 def _is_followup(q):
     return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
