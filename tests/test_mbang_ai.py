@@ -151,3 +151,11 @@ def test_research_never_fetches_internal_addresses():
     from operator_ai import showwork
     assert showwork.fetch_page("http://127.0.0.1:8850/") is None and showwork.fetch_page("http://localhost/") is None
     assert showwork.fetch_page("http://169.254.169.254/latest/meta-data/") is None and showwork.fetch_page("file:///etc/passwd") is None
+
+
+def test_outbound_drafts_never_carry_unverified_track_record():
+    from operator_ai import mbang as m, guardrails as g
+    t = m._outbound_clean("I’ve got a short 15-min process that’s worked for independent gyms. We helped a client add 40 members last month.")
+    assert "worked for" not in t and "[insert a real, verifiable result]" in t
+    assert not [x for x in g.scan(t) if x["group"] == "claims"]
+    assert g.scan("I've helped 40 gyms double revenue.") and [x for x in g.scan("I've helped 40 gyms double revenue.") if x["rule"] == "invented past result"]

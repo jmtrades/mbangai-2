@@ -253,6 +253,12 @@ INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
 URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
 def _deurge(t): return LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or ""))   # guardrails "scarcity pressure": reworded, never shipped
+DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
+           (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1")]
+def _declaim(t):
+    """Unverifiable track-record lines ('a process that's worked for gyms') become neutral ones. Real proof is the member's to add."""
+    for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
+    return t
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
 def _clean(text, ev, allow_refs=True):
@@ -263,7 +269,7 @@ def _clean(text, ev, allow_refs=True):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = voice_style.human(_deurge(t))
+    t = voice_style.human(_deurge(_declaim(t)))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -330,6 +336,11 @@ def render(skill, d, ev, ai):
     if tenancy.is_client(): body = body.replace("built by MBang AI, an AI assistant built on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
     return body, used
 
+def _outbound_clean(t):
+    from . import voice_style
+    t, _ = guardrails.redact_deceptive(_declaim(_deurge(t)))
+    return voice_style.human(guardrails.strip_invented_results(t))
+
 def _queue_outbound(skill, d, run_id, demo):
     ids = []
     for o in (d.get("outbound") or [])[:3]:
@@ -338,7 +349,7 @@ def _queue_outbound(skill, d, run_id, demo):
         if ch not in ("email", "instagram_dm", "linkedin", "sms"): ch = "email"
         kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
         ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
-                              str(o.get("body"))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
+                              _outbound_clean(str(o.get("body")))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
     return ids
 
 def practice_build(d, request):
