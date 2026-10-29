@@ -70,10 +70,10 @@ def check_video(p, aspect=None, min_short=None, min_dur=None):
     return r, st
 
 def check(path, kind, aspect=None, job_status=None, **mins):
-    p = Path(path); reasons, stats = [], {}
+    p = Path(path) if path else None; reasons, stats = [], {}
     if job_status is not None and str(job_status).lower() not in ("completed", "complete", "succeeded", "success", "done"):
         reasons.append(f"job status is '{job_status}', not completed")
-    if not p.is_file(): return {"ok": False, "reasons": reasons + ["file missing"], "stats": stats}
+    if p is None or not p.is_file(): return {"ok": False, "reasons": reasons + ["file missing"], "stats": stats}
     size = p.stat().st_size; stats["bytes"] = size
     if size < (50_000 if kind == "image" else 200_000): reasons.append(f"file too small ({size} bytes)")
     r, st = (check_image(p, aspect, mins.get("min_long")) if kind == "image" else check_video(p, aspect, mins.get("min_short"), mins.get("min_dur")))

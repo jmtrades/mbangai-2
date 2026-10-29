@@ -71,6 +71,30 @@ def creatives_list(u=Depends(R("mbang"))):
     from . import creatives
     return {"label": "Demo creatives for an example offer; not uploaded to any ad account", "done": creatives.done(), "queued": creatives.pending()}
 
+@router.get("/api/mbang/creatives/live")
+def creatives_live(u=Depends(R("mbang"))):
+    """Recent in-app Higgsfield jobs + whether the key is set (never the key itself)."""
+    from . import creative_jobs, media_providers
+    return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8),
+            "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
+
+@router.post("/api/mbang/creatives/generate")
+def creatives_generate(body: dict, u=Depends(R("mbang"))):
+    """Every press starts a NEW Higgsfield generation in the background. Returns the job; poll /creatives/jobs/{id}."""
+    from . import creative_jobs
+    if tenancy.is_client(): raise HTTPException(404, "not found")
+    if u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
+    kind = str(body.get("kind", "image"))
+    if kind not in ("image", "video"): raise HTTPException(400, "kind must be image or video")
+    return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"])
+
+@router.get("/api/mbang/creatives/jobs/{jid}")
+def creatives_job(jid: str, u=Depends(R("mbang"))):
+    from . import creative_jobs
+    j = creative_jobs.get(jid)
+    if not j: raise HTTPException(404, "not found")
+    return j
+
 @router.get("/api/mbang/creatives/{name}")
 def creative_file(name: str, u=Depends(R("mbang"))):
     from . import creatives

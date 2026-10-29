@@ -38,3 +38,78 @@ def generate(kind, prompt, provider=PROVIDER, **settings):
         raise ValueError("kind must be image or video")
     from . import creatives
     return creatives.queue([prompt], kind, **{k: v for k, v in settings.items() if k in ("run_id", "aspect")})
+
+
+# ---------------- Higgsfield public API client (the only generator) ----------------
+# Docs: https://docs.higgsfield.ai/docs (quickstart, polling, request status). Auth header: "Key {key_id}:{key_secret}".
+# Credentials: env HIGGSFIELD_API_KEY="KEY_ID:KEY_SECRET" (or HF_API_KEY_ID + HF_API_KEY_SECRET), env or the secrets file.
+# Never logged, stored, returned or put in an exception message.
+import os as _os
+API = "https://api.higgsfield.ai"
+ENDPOINTS = {  # locked models -> public API workflow endpoints
+    ("image", "flare"): "/marketing-studio/image/flare",          # GPT Image 2.5 Flare
+    ("image", "sunburst"): "/marketing-studio/image/sunburst",    # GPT Image 2.5 Sunburst
+    ("video", "4k"): "/kling-video/v3.0/4k/text-to-video",        # Kling 3.0 4K
+}
+TERMINAL = {"completed", "failed", "nsfw", "canceled"}
+API_ASPECTS = {"image": ["1:1", "9:16", "16:9", "3:4", "4:3", "2:3", "3:2", "21:9"], "video": ["16:9", "9:16", "1:1"]}  # per the docs' enums
+
+class NoKey(RuntimeError):
+    pass
+
+def _secret(name):
+    v = _os.environ.get(name, "").strip()
+    if v: return v
+    try:
+        from . import config
+        for line in config.SECRETS_FILE.read_text().splitlines():
+            if line.strip().startswith(name + "="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except Exception:
+        pass
+    return ""
+
+def credentials():
+    k = _secret("HIGGSFIELD_API_KEY")
+    if k and ":" in k: return k
+    i, s = _secret("HF_API_KEY_ID"), _secret("HF_API_KEY_SECRET")
+    return f"{i}:{s}" if i and s else ""
+
+def configured(): return bool(credentials())
+
+def _hdr(extra=None):
+    c = credentials()
+    if not c: raise NoKey("Higgsfield isn't connected yet (HIGGSFIELD_API_KEY missing).")
+    return {"Authorization": f"Key {c}", "Content-Type": "application/json", **(extra or {})}
+
+def body_for(kind, locked, prompt):
+    """Map creatives.locked() params to the public API JSON body. Quality stays at the locked max."""
+    if locked["aspect_ratio"] not in API_ASPECTS[kind]:
+        raise ValueError(f"aspect {locked['aspect_ratio']} is not offered by the Higgsfield API for {kind}")
+    if kind == "image":
+        return ENDPOINTS[("image", locked.get("variant", "flare"))], {"prompt": prompt, "resolution": locked["resolution"],
+               "aspect_ratio": locked["aspect_ratio"], "quality": locked["quality"], "enhance_prompt": False}
+    return ENDPOINTS[("video", locked["mode"])], {"prompt": prompt, "duration": int(locked["duration"]),
+           "aspect_ratio": locked["aspect_ratio"], "sound": locked["sound"]}
+
+def submit(kind, locked, prompt, idem):
+    from .live import net
+    path, body = body_for(kind, locked, prompt)
+    r = net.request("POST", API + path, json=body, headers=_hdr({"Idempotency-Key": idem}), timeout=60, idempotent=True, rate=1.0)
+    d = r.json()
+    if not d.get("request_id"): raise RuntimeError("Higgsfield did not return a request id")
+    return d
+
+def status(request_id):
+    from .live import net
+    return net.request("GET", f"{API}/requests/{request_id}/status", headers=_hdr(), timeout=30, rate=1.0).json()
+
+def output_url(d):
+    if d.get("video", {}) and d["video"].get("url"): return d["video"]["url"]
+    imgs = d.get("images") or []
+    return imgs[0]["url"] if imgs and imgs[0].get("url") else None
+
+def download(url, dest):
+    from .live import net
+    r = net.request("GET", url, timeout=180, rate=2.0)
+    dest.write_bytes(r.content); return dest

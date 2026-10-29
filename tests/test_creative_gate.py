@@ -9,7 +9,8 @@ D = Path(tempfile.mkdtemp())
 FIX = Path(__file__).resolve().parents[1] / "operator_ai" / "static" / "creatives"
 
 def _good(name="good.png", size=(2400, 3000)):
-    im = Image.open(FIX / "ad2_4x5_audience-ready.png").convert("RGB").resize(size); p = D / name; im.save(p); return p
+    p = D / name.replace(".png", ".jpg")      # JPEG: fast to write, keeps the test light on CPU
+    Image.open(FIX / "ad2_4x5_audience-ready.png").convert("RGB").resize(size, Image.BILINEAR).save(p, quality=90); return p
 
 def test_good_image_passes():
     r = G.check(_good(), "image", "4:5", "completed"); assert r["ok"], r

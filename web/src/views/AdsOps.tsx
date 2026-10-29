@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import AdGenerator from "@/components/AdGenerator";
 import { AiOffNote, EvidenceList, ExternalList, Md, RunLabel, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
 interface Insight { id: string; name: string; status: string; spend: number; impressions: number; clicks: number; ctr: number; leads: number; booked_calls: number; cost_per_call: number | null; frequency: number }
@@ -35,6 +36,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
           <span className="text-muted-foreground">{acct.data?.account ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span></>}
         </div>
       </Card>
+      {me.user.role === "owner" || me.user.role === "coach" ? <AdGenerator /> : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Run the agent" />
