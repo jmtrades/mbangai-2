@@ -81,7 +81,7 @@ function AskHome({ me, go, brand }: { me: Me; go: (k: string) => void; brand: st
   const [caps, setCaps] = React.useState<Capability[] | null>(null);
   const [recent, setRecent] = React.useState<Recent[] | null>(null);
   React.useEffect(() => { loadCaps().then((c) => setCaps(c.capabilities)).catch(() => setCaps([])); api<{ items: Recent[] }>(`${ASK_API}/deliverables`).then((r) => setRecent(r.items.slice(0, 5))).catch(() => setRecent([])); }, []);
-  const first = (me.user.display || "").replace(/\s*\(DEMO\)/, "").split(" ")[0];
+  const first = (me.user.display || "").replace(/\s*\(DEMO\)/, "").split(" ")[0].replace(/^(Owner|Coach|Student|Admin)$/, "");
   return (
     <div>
       <AskHero autoFocus title={first ? `What are we building today, ${first}?` : "What are we building today?"}

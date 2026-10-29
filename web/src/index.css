@@ -173,3 +173,4 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
 .apple-page-pad { padding-block: 0.25rem; }
 .apple-section-gap { display: grid; gap: 2rem; }
 .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); }
+.ask-input:focus-visible { outline: none; } /* the Ask bar frame shows focus via focus-within */

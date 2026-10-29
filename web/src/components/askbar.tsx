@@ -27,7 +27,7 @@ export function AskBarTop() {
       className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)] px-3.5 ring-1 ring-transparent transition-shadow focus-within:bg-card focus-within:ring-[color-mix(in_oklab,var(--signal)_55%,transparent)] sm:max-w-[520px]">
       <Sparkles size={14} className="shrink-0 text-signal" aria-hidden />
       <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} aria-label={`Ask ${brand} to do something`} placeholder={`Ask ${brand} to do anything — ads, copy, funnel, media buying…`}
-        className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground" />
+        className="ask-input h-full min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground" />
       <kbd className="hidden rounded-[5px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] px-1.5 text-[11px] text-muted-foreground md:inline group-focus-within:hidden">/</kbd>
       {v.trim() && <button type="submit" aria-label="Ask" className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground"><CornerDownLeft size={12} aria-hidden /></button>}
     </form>
@@ -51,7 +51,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
         <textarea ref={ta} value={v} onChange={(e) => setV(e.target.value)} rows={2} aria-label={`Tell ${brand} what to do`}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } }}
           placeholder="Tell it what you want done. “Make me 3 ads for my £2k fitness offer”, “do the media buying on £50 a day”, “build the funnel”…"
-          className="block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
+          className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
           <p className="text-[11.5px] text-muted-foreground">Cited from the playbook · drafts only · nothing is sent without your approval</p>
           <Button variant="primary" size="sm" onClick={go} disabled={!v.trim()} aria-label="Ask"><ArrowUp size={14} aria-hidden />Ask</Button>
