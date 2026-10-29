@@ -468,9 +468,12 @@ def ask(text, user, skills=None, _started=None):
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
 
+# Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
+_LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
 def _row(r):
     if not r: return None
     d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
     sk = BY.get(d["skill"]) or {}
     d["stage"] = sk.get("stage", ""); d["skill_title"] = sk.get("title", d["skill"]); return d
 

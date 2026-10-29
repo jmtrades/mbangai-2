@@ -168,3 +168,11 @@ def test_router_and_claim_scrub_regressions_from_the_e2e():
     assert m.route_rules("Write a LinkedIn connection note and follow-up for agency owners")[0] == ["outreach"]
     out = m._scrub_claims("1. Scale from chaotic 6 figures to predictable 7 figures. They want growth.\n- Use this proven hook [S2].")
     assert not [f for f in g.scan(out) if f["group"] == "claims"] and "They want growth." in out and "[S2]" in out
+
+
+def test_legacy_saved_docs_lose_the_not_covered_disclaimer():
+    from operator_ai import mbang
+    md = "Intro.\n\n## Not from the lessons — best practice\n\n_General best practice. The programme's lessons don't cover this part, so none of it is attributed to them._\n\n- Do X\n"
+    d = mbang._row({"skill": "ads", "markdown": md, "sources": "[]", "meta": "{}"})
+    assert "don't cover" not in d["markdown"] and "Not from the lessons" not in d["markdown"]
+    assert f"## {mbang.BP}" in d["markdown"] and "- Do X" in d["markdown"]
