@@ -123,6 +123,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
+        answer = tools.lesson_citations(answer, ev, question)   # breakdown cited -> the lesson itself, when its own passage states the claim as well
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
@@ -170,6 +171,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
     prov = "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
+    if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
