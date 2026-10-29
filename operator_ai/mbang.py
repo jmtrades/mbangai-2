@@ -36,7 +36,7 @@ SKILLS = [
    queries=["cold outreach video pitch script", "warm outreach strategic partnerships", "follow up sequence booking calls volume"],
    sections=["Who to contact and how many a day", "Opener scripts", "Follow-up sequence", "Booking the call"],
    screen="sales", gap="Sales agent drafts one lead at a time; no 'find me clients' plan", outbound=True,
-   kw=["find me clients", "get clients", "more clients", "new clients", "land clients", "sign clients", "outreach", "dm", "cold email", "prospect", "lead gen", "leads", "acquisition", "loom", "video pitch", "cold call"],
+   kw=["find me clients", "get clients", "more clients", "new clients", "land clients", "sign clients", "outreach", "dm", "cold email", "prospect", "lead gen", "leads", "acquisition", "loom", "video pitch", "cold call", "connection note", "connection request", "linkedin message", "linkedin note"],
    starters=["Find me clients: build my outreach plan for fitness coaches", "Write me a cold DM and 3 follow-ups"], bp=["Track sends, replies and calls booked every day.", "Personalise the first line from something real on their page."]),
  S(key="sales_call", stage="Sales calls", group="Get clients", title="Sales call script", makes="Call structure, discovery questions, objection handling, close",
    sops=["show_rate_sales_guide", "advanced_language_patterns"], lessons=["closing call", "Fat cat closer", "Objection", "Raise The Value Of The Price", "Sales Operations", "Deal Making", "sales execution"],
@@ -152,6 +152,7 @@ def route_rules(text):
             if re.search(r"(?<![a-z])" + re.escape(k) + (r"" if k.endswith(("optimi", "fulfil", "fulfill", "onboard", "retain")) else r"(?![a-z])"), t):
                 sc[s["key"]] = sc.get(s["key"], 0) + (2 if " " in k else 1)
     if re.search(r"bottleneck|not working|isn'?t working|aren'?t working|no (?:calls|sales|leads|bookings)|optimi[sz]e|why (?:is|are|isn)|stuck", t): sc["optimise"] = sc.get("optimise", 0) + 3
+    if re.search(r"[£$€]\s?\d+\s*(?:/|a|per)\s*day|\b(?:meta|facebook|ad|ads) test\b|\bdaily budget\b|\btest budget\b", t): sc["media_buying"] = sc.get("media_buying", 0) + 3
     if not sc: return [], "none"
     # disambiguate the loosest keywords
     if "media_buying" in sc and "ads" in sc and not re.search(r"media|campaign|budget|scal|spend|structure|kill", t): sc.pop("media_buying")
@@ -159,6 +160,7 @@ def route_rules(text):
     if "hiring" in sc and "sales_call" in sc and not re.search(r"hire|hiring|recruit|team", t): sc.pop("hiring")
     if "copy" in sc and len(sc) > 1 and not re.search(r"copy|headline|sales page|email", t): sc.pop("copy")
     if "outreach" in sc and sc["outreach"] == 1 and len(sc) > 1 and re.search(r"\bleads?\b", t) and not re.search(r"find|outreach|prospect|dm|cold", t): sc.pop("outreach")
+    if "onboarding" in sc and "outreach" in sc and not re.search(r"find|prospect|cold|outreach|\bdms?\b|pitch", t): sc.pop("outreach")
     best = sorted(sc, key=lambda k: (-sc[k], CYCLE.index(k)))
     top = sc[best[0]]
     keep = [k for k in best if sc[k] >= max(1, top - 1)][:3]
@@ -260,6 +262,18 @@ def _declaim(t):
     """Unverifiable track-record lines ('a process that's worked for gyms') become neutral ones. Real proof is the member's to add."""
     for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
     return t
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
+def _scrub_claims(t):
+    """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
+    guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
+    t = guardrails.strip_invented_results(_declaim(t or ""))
+    out = []
+    for line in t.split("\n"):
+        if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
+        lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not [f for f in guardrails.scan(x) if f["group"] == "claims"]]
+        if keep: out.append(lead + " ".join(keep))
+    return "\n".join(out)
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
 def _clean(text, ev, allow_refs=True):
@@ -270,7 +284,7 @@ def _clean(text, ev, allow_refs=True):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = voice_style.human(_deurge(_declaim(t)))
+    t = voice_style.human(_scrub_claims(_deurge(t)))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -340,7 +354,7 @@ def render(skill, d, ev, ai):
 def _outbound_clean(t):
     from . import voice_style
     t, _ = guardrails.redact_deceptive(_declaim(_deurge(t)))
-    return voice_style.human(guardrails.strip_invented_results(t))
+    return voice_style.human(_scrub_claims(t))
 
 def _queue_outbound(skill, d, run_id, demo):
     ids = []
@@ -432,7 +446,7 @@ def ask(text, user, skills=None, _started=None):
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
                 f"- Ad set **{a['name']}** · {a['daily_budget']:g}/day · PAUSED · 1 ad" for a in b["adsets"]) + f"\n\n_{b['note']}_\n\n## Sources", 1) if "\n## Sources" in md else md
         if work:
-            ws = showwork.section(k, work)
+            ws = _scrub_claims(showwork.section(k, work))
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
         results.append((sk, d, md, used, meta))

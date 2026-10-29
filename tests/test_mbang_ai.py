@@ -159,3 +159,12 @@ def test_outbound_drafts_never_carry_unverified_track_record():
     assert "worked for" not in t and "[insert a real, verifiable result]" in t
     assert not [x for x in g.scan(t) if x["group"] == "claims"]
     assert g.scan("I've helped 40 gyms double revenue.") and [x for x in g.scan("I've helped 40 gyms double revenue.") if x["rule"] == "invented past result"]
+
+
+def test_router_and_claim_scrub_regressions_from_the_e2e():
+    from operator_ai import mbang as m, guardrails as g
+    assert m.route_rules("Plan a £30/day Meta test for a business coaching webinar")[0] == ["media_buying"]
+    assert m.route_rules("Draft my 30-day onboarding check-in messages for new clients")[0] == ["onboarding"]
+    assert m.route_rules("Write a LinkedIn connection note and follow-up for agency owners")[0] == ["outreach"]
+    out = m._scrub_claims("1. Scale from chaotic 6 figures to predictable 7 figures. They want growth.\n- Use this proven hook [S2].")
+    assert not [f for f in g.scan(out) if f["group"] == "claims"] and "They want growth." in out and "[S2]" in out
