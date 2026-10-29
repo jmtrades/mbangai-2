@@ -273,8 +273,8 @@ def _a_assemble(spine, res, meta):
     if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Make ads again to fill this part." for x in meta["failed_parts"])})
     try:
         d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", meta["key"]); d.mkdir(parents=True, exist_ok=True)
-        from .mbang import _deurge
-        pkg = [{k: (_deurge(v).strip() if isinstance(v, str) else v) for k, v in x.items()} for x in pkg]
+        from .mbang import _deurge, _deproof
+        pkg = [{k: (_deproof(_deurge(v)).strip() if isinstance(v, str) else v) for k, v in x.items()} for x in pkg]
         (d / "ads.json").write_text(json.dumps(pkg[:24])); meta["ad_package"] = {"dir": d.name, "items": len(pkg[:24])}
     except Exception as e: meta["ad_package"] = {"error": type(e).__name__}
     n_ads = sum(1 for p in pkg if p.get("kind") != "video")

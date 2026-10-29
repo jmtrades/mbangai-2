@@ -67,3 +67,13 @@ def test_swearing_dropped_and_disclosure_is_brand_aware(monkeypatch):
     assert "MBang" in d._disclosure() and "MBang" in d._style()
     monkeypatch.setattr(d, "_client", lambda: True)
     assert "MBang" not in d._disclosure() and "MBang" not in d._style()
+
+
+def test_ads_scarcity_and_invented_proof_are_scrubbed():
+    from operator_ai.mbang import _deurge, _deproof
+    t = _deproof(_deurge("Stop the guilt. Limited intake for next cohort. Apply today.\nSpots open for the next group. Apply now.\n"
+                         "No fluff. Northside Fitness Coaching (DEMO) has helped dads like you get consistent results. Ready?\n"
+                         "| 18-25s | Dads 35-50 are getting consistent results. Stop quitting. |\nBook your spot on the webinar."))
+    low = t.lower()
+    assert "limited intake" not in low and "spots open" not in low and "has helped" not in low and "are getting" not in low
+    assert "Apply today." in t and "Ready?" in t and "| 18-25s | Stop quitting. |" in t and "Book your spot on the webinar." in t

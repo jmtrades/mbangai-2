@@ -265,7 +265,7 @@ def _extra(skill, request):
 
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b", re.I)   # guardrails "income claim"
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
-URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
+URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
 def _deurge(t): return re.sub(r"\[\s*(?:\]|$)", "", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or "")), flags=re.M)   # guardrails "scarcity pressure": reworded, never shipped
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
@@ -275,6 +275,19 @@ def _declaim(t):
     for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
     return t
 _SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
+PROOFLINE = re.compile(r"\b(?:has|have|'ve|’ve)\s+(?:already\s+)?(?:helped|coached|transformed|worked\s+with|changed)\s+(?:hundreds\s+of\s+|thousands\s+of\s+|many\s+|countless\s+)?(?:\w+\s+){0,3}?(?:dads|mums|men|women|clients|people|students|members|businesses|owners|coaches|like\s+you)\b"
+                       r"|\b(?:dads|mums|men|women|clients|people|students|members|owners|coaches)\b[\w ,-]{0,30}?\b(?:are|is)\s+(?:already\s+)?(?:getting|seeing|hitting)\s+(?:\w+\s+){0,2}results\b", re.I)
+def _deproof(t):
+    """Invented social proof ('X has helped dads like you', 'dads 35-50 are getting results') is dropped sentence by sentence; real proof is the member's to add."""
+    out = []
+    for line in (t or "").split("\n"):
+        if not PROOFLINE.search(line): out.append(line); continue
+        if line.lstrip().startswith("|"):   # table row: clean each cell, keep the columns
+            out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not PROOFLINE.search(x))} " if c.strip() else c) for c in line.split("|"))); continue
+        lead = re.match(r"\s*(?:[-*>|]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not PROOFLINE.search(x)]
+        if keep: out.append(lead + " ".join(keep))
+    return "\n".join(out)
 def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
@@ -296,7 +309,7 @@ def _clean(text, ev, allow_refs=True):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = voice_style.human(_scrub_claims(_deurge(t)))
+    t = voice_style.human(_deproof(_scrub_claims(_deurge(t))))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
