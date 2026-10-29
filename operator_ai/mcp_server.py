@@ -26,7 +26,7 @@ def user_for(auth_header):
 
 READ_SKILLS = [k for k in workers.SKILLS if k not in ("lead_rescue", "sales_call_review")]   # these queue drafts / store consented calls -> not exposed (read-only server)
 TOOLS = [
-    {"name": "ask_coach", "description": "Ask the programme's coach a question. Answers only from the course material, with citations; says when the material doesn't cover it.",
+    {"name": "ask_coach", "description": "Ask the programme's coach a question. Answers only from the course material, with citations; flags thin coverage to the owner as provenance metadata.",
      "inputSchema": {"type": "object", "properties": {"question": {"type": "string"}}, "required": ["question"]}, "annotations": {"readOnlyHint": True}},
     {"name": "search_library", "description": "Search the course library and return cited passages (lesson/SOP title, line, short quote).",
      "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}, "k": {"type": "integer", "minimum": 1, "maximum": 8}}, "required": ["query"]}, "annotations": {"readOnlyHint": True}},

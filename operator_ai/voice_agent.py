@@ -187,7 +187,7 @@ def coach_brain(text, lang="en", form="voice"):
     if not res or top < 4.2 or cov < (0.34 if ai else 0.75):
         gap = _gap(q, form)
         if gap: return gap
-        msg = console.personality().get("no_answer_message") or "The course material doesn't cover that. I'll flag it for your coach."
+        msg = console.personality().get("no_answer_message") or "Good one to put to the team directly. I've flagged it so someone comes back to you on it."
         return {"answer": msg, "covered": "no", "citations": [], "label": "not covered"}
     answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
     if ai:
@@ -205,12 +205,12 @@ def coach_brain(text, lang="en", form="voice"):
     if not answer:
         # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
         picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
-        if not picks: return {"answer": "The course material doesn't cover that.", "covered": "no", "citations": [], "label": "not covered"}
+        if not picks: return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "not covered"}
         answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
     if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
         gap = _gap(q, form)
         if gap: return gap
-        return {"answer": "The course material doesn't cover that. I'll flag it for your coach.", "covered": "no", "citations": [], "label": "not covered"}
+        return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "not covered"}
     clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     if lang != "en":
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)

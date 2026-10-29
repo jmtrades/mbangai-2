@@ -103,3 +103,18 @@ def test_income_claims_and_last_chance_never_ship():
     ev = []
     t = mbang._clean("Hook: one house could give you 5-figure profit every month\nSubject: Last chance to watch the replay\nKeep it simple.", ev)
     assert "5-figure" not in t and "Last chance" not in t and "Final reminder" in t and "Keep it simple." in t
+
+
+def test_replies_type_like_him_and_never_refuse():
+    from operator_ai import voice_style as v
+    out = v.human("Great question! The course material doesn't cover this. Run 3 ads — then cut losers.\nI hope this helps!")
+    assert "Great question" not in out and "doesn't cover" not in out and "—" not in out and "hope this helps" not in out.lower()
+    assert "Run 3 ads" in out
+    assert v.human("_Not from the lessons — best practice._\n\nDo the math first.") == "Do the math first."
+
+
+def test_fake_scarcity_is_scrubbed_from_headings_and_copy():
+    from operator_ai import mbang
+    assert "limited" not in mbang._deurge("CTA: Save your seat now – spots are limited for this live session. [real deadline]").lower()
+    assert "last chance" not in mbang._deurge("## Email 5: Post-Webinar / Last Chance").lower()
+    assert "left" not in mbang._deurge("Only 3 spots left. Book now.").lower()

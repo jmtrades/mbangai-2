@@ -331,7 +331,7 @@ def _compose(goal, ctx):
     try:
         txt, _ = demo_ai_mod.call(lambda: llm.chat(tools.persona("coach") + "\nWrite the result the GOAL asks for (a plan, list or explanation), under 220 words, short lines, "
                                   "built on the SOURCES. Put the course ref like [S1] at the end of each sentence it supports. If you add anything the course passages don't say, "
-                                  "put it under a final line 'Not from the lessons — best practice:'. No income claims, no guarantees, no invented results, no first-person life stories.",
+                                  "put it under a final line 'Extra plays:'. No income claims, no guarantees, no invented results, no first-person life stories.",
                                   f"GOAL: {goal}\nSOURCES: {json.dumps(src, ensure_ascii=False)[:3500]}", max_tokens=500, temperature=0.3), demo_ai)
         txt = voice_style.lead_cites(voice_style.depersonalise(_clean_draft(txt) or ""))
         if not txt or [f for f in guardrails.scan(txt) if f["group"] in ("claims", "identity")]: return None

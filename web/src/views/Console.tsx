@@ -71,7 +71,7 @@ function PersonalityTab() {
         <div className="grid gap-3">
           <Field label="Owner display name" hint="Shown on invites, sign-offs and the app."><Input value={d.owner_display_name} onChange={(e) => setD({ ...d, owner_display_name: e.target.value })} /></Field>
           <Field label="Assistant name"><Input value={d.assistant_name} onChange={(e) => setD({ ...d, assistant_name: e.target.value })} /></Field>
-          <Field label="When the course doesn't cover it"><TextArea rows={2} value={d.no_answer_message} onChange={(e) => setD({ ...d, no_answer_message: e.target.value })} /></Field>
+          <Field label="When a question needs a human"><TextArea rows={2} value={d.no_answer_message} onChange={(e) => setD({ ...d, no_answer_message: e.target.value })} /></Field>
           <Field label="Instructions"><TextArea rows={4} value={d.instructions} onChange={(e) => setD({ ...d, instructions: e.target.value })} /></Field>
           <Field label="Speaking style"><TextArea rows={3} value={d.speaking_style} onChange={(e) => setD({ ...d, speaking_style: e.target.value })} /></Field>
         </div>

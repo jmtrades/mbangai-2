@@ -26,7 +26,7 @@ export function AskBarTop() {
     <form role="search" aria-label={`Ask ${brand}`} onSubmit={(e) => { e.preventDefault(); askAI(v); setV(""); ref.current?.blur(); }}
       className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)] px-3.5 ring-1 ring-transparent transition-shadow focus-within:bg-card focus-within:ring-[color-mix(in_oklab,var(--signal)_55%,transparent)] sm:max-w-[520px]">
       <Sparkles size={14} className="shrink-0 text-signal" aria-hidden />
-      <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} aria-label={`Ask ${brand} to do something`} placeholder={`Ask ${brand} to do anything — ads, copy, funnel, media buying…`}
+      <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} aria-label={`Ask ${brand} to do something`} placeholder={`Ask ${brand} anything. Ads, copy, funnel, media buying…`}
         className="ask-input h-full min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground" />
       <kbd className="hidden rounded-[5px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] px-1.5 text-[11px] text-muted-foreground md:inline group-focus-within:hidden">/</kbd>
       {v.trim() && <button type="submit" aria-label="Ask" className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground"><CornerDownLeft size={12} aria-hidden /></button>}
@@ -94,7 +94,7 @@ function Inl({ text, onRef }: { text: string; onRef?: (r: string) => void }) {
         <button key={r} type="button" onClick={() => onRef?.(r)} aria-label={`Source ${r}`} className="ml-0.5 rounded-[4px] bg-signal-soft px-1 align-[1px] text-[10.5px] font-medium text-signal tabular-nums hover:underline">{r.slice(1)}</button>))}</span>
     : /^_[^_]+_$/.test(p) ? <em key={i}>{p.slice(1, -1)}</em> : p)}</>;
 }
-const BP = "Not from the lessons — best practice";
+const BP = "Extra plays";   // un-cited section; provenance shown to staff only
 
 export function DeliverableDoc({ d, onDelete, go }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void }) {
   const brand = useBrand();
@@ -154,7 +154,7 @@ export function DeliverableDoc({ d, onDelete, go }: { d: Deliverable; onDelete?:
                   <span className="text-muted-foreground">{s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
-            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">No programme source was strong enough; everything here is labelled best practice.</p>}
+            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from his frameworks and operator best practice.</p>}
           <p className="mt-6 border-t border-rule pt-4 text-[11.5px] leading-[1.5] text-muted-foreground">AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
           {go && !!d.meta.queued?.length && <Button size="sm" className="mt-3" onClick={() => go("queue")}>Open approval queue</Button>}
           {go && d.meta.practice_build && <Button size="sm" className="mt-3 ml-0" onClick={() => go("ads")}>Open Ads ops</Button>}

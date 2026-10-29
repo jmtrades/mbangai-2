@@ -51,15 +51,15 @@ function Em({ text, known }: { text: string; known: Set<string> }) {
 function clean(t: string) {
   return scrub(t).replace(/^\s*_The course material only partly covers this;[^_]*_\s*/i, "").replace(/^\s*\*\*The course material doesn't cover this\.\*\*\s*/i, "");
 }
-const GAP_RX = /\n?\s*_Not from the lessons — best practice\._\s*\n?/;
+const GAP_RX = /\n?\s*_Not from the lessons — best practice\._\s*\n?/;   // legacy saved answers only; new answers carry provenance as metadata
 /** Answer body, with any best-practice part set apart in its own labelled panel so it can never be mistaken for the lessons. */
 function AnswerWithGap({ text, known }: { text: string; known: Set<string> }) {
   const [main, gap] = text.split(GAP_RX);
   return <>
     {main.trim() && <AnswerBody text={main} known={known} />}
     {gap !== undefined && gap.trim() && (
-      <section aria-label="Best practice, not from the lessons" className="mt-5 rounded-[12px] border border-dashed border-border bg-[var(--color-bg-secondary)] px-4 py-3.5">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Best practice · not from the lessons</p>
+      <section aria-label="Extra plays" className="mt-5 rounded-[12px] border border-border bg-[var(--color-bg-secondary)] px-4 py-3.5">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Extra plays</p>
         <AnswerBody text={gap} known={new Set()} />
       </section>
     )}
@@ -70,7 +70,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
   return <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: c }} />;
 }
 
-function AnswerView({ question, a }: { question: string; a: Answer }) {
+function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
   const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";
@@ -82,7 +82,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
-        <span>{covered === null ? `Answered from ${m.src}` : covered === "partly" ? `Partly covered by ${m.src}` : a.best_practice ? `Not in ${m.src} · best-practice answer` : `Not covered by ${m.src}`}</span>
+        <span>{sources.length ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
         {a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
@@ -149,7 +149,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, with every claim linked to the passage behind it. Where the material doesn't cover something, you get a best-practice answer in the same method, clearly labelled as not from the material." : "Answers come from the programme's lessons and SOPs, with every claim linked to the passage behind it. Where the lessons don't cover something, you get a best-practice answer in the same method, clearly labelled as not from the lessons."} />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, with every claim linked to the passage behind it. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs, with every claim linked to the passage behind it. Where the lessons are thin, you still get a straight answer in the same method."} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
@@ -177,7 +177,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
         </div>

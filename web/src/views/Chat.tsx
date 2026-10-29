@@ -49,7 +49,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
             {threads.data?.length === 0 && <p className="px-2.5 py-2 text-[12.5px] text-muted-foreground">No chats in this project yet.</p>}
           </ul>
         </Card>
-        {voice ? <VoiceCall onEnded={(t) => { setVoice(false); threads.reload(); setTid(t); }} /> : tid ? <ThreadView key={tid} id={tid} onChange={() => { threads.reload(); mem.reload(); }} /> :
+        {voice ? <VoiceCall onEnded={(t) => { setVoice(false); threads.reload(); setTid(t); }} /> : tid ? <ThreadView key={tid} id={tid} staff={["owner", "coach"].includes(me.user.role)} onChange={() => { threads.reload(); mem.reload(); }} /> :
           <Card><Empty art title="Start a chat" hint="Pick a chat on the left, or start a new one. You can attach a PDF, DOCX, CSV, text file or a screenshot." /><div className="mt-4 flex justify-center"><Button variant="primary" size="sm" onClick={newChat}><Plus size={14} />New chat</Button></div></Card>}
         <Card className="hidden xl:block">
           <CardHeader title="Project memory" subtitle={`What the coach keeps for ${project === "general" ? "General" : project}. Only this project sees it.`} />
@@ -70,7 +70,7 @@ export function MemoryList({ items, onDelete }: { items?: Memory[]; onDelete: (i
   return <ul className="grid gap-1.5">{items.map((m) => <li key={m.id} className="group flex items-start justify-between gap-2 text-[12.5px]"><span>{m.fact}<span className="block text-[11px] text-muted-foreground">from {m.source}</span></span><button aria-label="Forget" onClick={() => onDelete(m.id)} className="text-[11.5px] text-muted-foreground underline underline-offset-2 opacity-70 hover:opacity-100">Forget</button></li>)}</ul>;
 }
 
-function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
+function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () => void; staff?: boolean }) {
   const t = useAsync(() => api<ThreadFull>(`/api/threads/${id}`), [id]);
   const [text, setText] = React.useState(""); const [files, setFiles] = React.useState<Upload[]>([]);
   const [busy, setBusy] = React.useState(false); const [reading, setReading] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [shared, setShared] = React.useState("");
@@ -100,7 +100,7 @@ function ThreadView({ id, onChange }: { id: number; onChange: () => void }) {
         {t.data.messages.map((m) => (
           <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
             {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Checking the course material…</p> :
-              m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{m.meta.covered && (m.meta.label?.startsWith("best practice") ? <Badge tone="warn">Best practice</Badge> : <Badge tone={m.meta.covered === "yes" ? "ok" : m.meta.covered === "no" ? "bad" : "warn"}>{m.meta.covered === "no" ? "Not covered" : m.meta.covered === "yes" ? "Covered" : "Partly covered"}</Badge>)}</div>{m.meta.label && <p className="mt-1.5 text-[11.5px] text-muted-foreground">{m.meta.label}</p>}<SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
+              m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{staff && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div><SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
           </li>
         ))}

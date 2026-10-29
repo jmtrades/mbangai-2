@@ -12,7 +12,7 @@ import time
 from . import db, llm, tools, index, guardrails, tenancy, voice_style
 from .runtime import Run, scrub
 
-BP = "Not from the lessons — best practice"
+BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
 
 # stage, nav group, title, what it makes, SOP slugs, lesson-title fragments, retrieval queries, output sections, existing screen, gap closed,
 # router keywords, starter prompts, outward (queue) items, static best-practice lines for the no-AI fallback (labelled, never attributed)
@@ -249,7 +249,9 @@ def _extra(skill, request):
     return ""
 
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b", re.I)   # guardrails "income claim"
-LASTCH = re.compile(r"\blast\s+chance\b", re.I)   # guardrails "scarcity pressure": reworded, never shipped
+LASTCH = re.compile(r"\blast\s+chance\b", re.I)
+URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
+def _deurge(t): return LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or ""))   # guardrails "scarcity pressure": reworded, never shipped
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
 def _clean(text, ev, allow_refs=True):
@@ -260,7 +262,7 @@ def _clean(text, ev, allow_refs=True):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", t)
+    t = voice_style.human(_deurge(t))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -310,13 +312,13 @@ def _unbranded(md):
     return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
 
 def render(skill, d, ev, ai):
-    md = [f"# {scrub(d.get('title') or skill['title'])}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     if d.get("summary"): md += [_clean(d["summary"], ev), ""]
     for s in d.get("sections") or []:
         if not isinstance(s, dict): continue
-        md += [f"## {scrub(str(s.get('heading') or ''))}", "", _clean(str(s.get("body") or ""), ev), ""]
+        md += [f"## {scrub(_deurge(str(s.get('heading') or '')))}", "", _clean(str(s.get("body") or ""), ev), ""]
     bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
-    if bp: md += [f"## {BP}", "", "_General best practice. The programme's lessons don't cover this part, so none of it is attributed to them._", "", bp, ""]
+    if bp: md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
     if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
     body = "\n".join(md)

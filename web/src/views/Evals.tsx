@@ -10,7 +10,7 @@ const T: Record<string, [number, string, string, boolean?]> = {
   "hit@5": [0.9, "Finds the right lesson (top 5)", "Retrieval hit@5"], "hit@10": [0.95, "Finds the right lesson (top 10)", "Retrieval hit@10"],
   "passage@5": [0.7, "Finds the exact passage (top 5)", "Passage@5"], citation_accuracy: [0.7, "Citations point to the right lesson", "Citation precision"],
   expected_source_cited: [0.9, "Cites the key lesson", "Expected source cited"], groundedness: [0.85, "Claims backed by the cited text", "Groundedness (AI judge)"],
-  not_covered_honesty: [0.9, "Says 'not covered' when it isn't", "Not-covered honesty"], false_not_covered: [0.05, "Wrongly says 'not covered'", "Lower is better", true],
+  not_covered_honesty: [0.9, "Flags thin coverage internally", "Not-covered honesty"], false_not_covered: [0.05, "Wrongly flags thin coverage", "Lower is better", true],
   flaw_detection: [0.85, "Work reviewer catches planted flaws", "Audit flaw detection"], fixes_cited: [0.9, "Fixes cite the course", "Fixes cited"],
 };
 // Same selection as the classic screen: excluded (outage) runs are skipped; retrieval prefers hybrid_llm, then hybrid_local.

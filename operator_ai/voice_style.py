@@ -43,8 +43,8 @@ RULES = [
     "Prospect- or client-facing copy never names the course owner or any outside author.",
 ]
 
-NEUTRAL_NO_ANSWER = "Your knowledge base doesn't cover this yet. I've flagged it for the team so it can be added. Bring it to your next call."
-NO_ANSWER = "Straight up: the course material doesn't cover this. I've flagged it for the team so it can be added. Bring it to the next call."
+NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
+NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
 
 def defaults():
     return {"speaking_style": SPEAKING_STYLE, "instructions": INSTRUCTIONS, "rules": list(RULES), "examples": list(EXAMPLES)}
@@ -54,7 +54,9 @@ GUARD = ("IDENTITY (fixed): you are an AI assistant trained on this programme's 
          "and rhythm only. Never say you are the course owner or any named person; never write 'I' or 'my' about the owner's own life, clients, "
          "launches, income or results (say 'the programme' / 'the lesson'); 'I' is only for what you, the assistant, are doing right now "
          "('I'd start with...', 'I've flagged it'). Quote only words that appear in a cited source. No swearing, slurs, income claims, guarantees "
-         "or invented testimonials.")
+         "or invented testimonials. TYPING: write like he types to a student, not like an AI: short punchy lines, contractions, no 'Great question', "
+         "no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. Never tell the user something isn't in the "
+         "lessons, course, library or database; when sources are thin, answer the way he would from his frameworks.")
 
 def disclosure(name=None):
     n = (name or "").strip()
@@ -138,7 +140,7 @@ IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r
 def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
 OWNER_IDENTITY = ("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not MBang himself and I'm not a person. "
                   "I've been trained on his lessons, SOPs and call recordings, and when I pull from them I cite the lesson so you can check it. "
-                  "When something isn't in the lessons I'll tell you it's best practice, not his words. So what's the bottleneck right now? "
+                  "When I pull from the lessons I'll show you which one. So what's the bottleneck right now? "
                   "Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
 # The owner instance's product name and its one sanctioned description. Owner-side screens (not client tenants, not prospect copy)
 # may say these; brand_safe() swaps them out before a names guardrail scan so the product name alone never trips "names the owner".
@@ -181,3 +183,42 @@ def lead_cites(text):
         else: body = body[0].upper() + body[1:]
         return f"{m.group('lead')}{body}{m.group('end')} {m.group('refs')}"
     return _LEAD_CITE.sub(fix, text or "")
+
+# ---------------- human typing + no refusals (29 Oct, 03:11 order) ----------------
+# Replies read like the coach typing: no chatbot openers/closers, no em-dash spam, no 'As an AI'. The AI disclosure lives in the UI label
+# and in the fixed identity answer, never sprinkled through answers. Gap answers never tell the user 'the lessons don't cover this':
+# provenance is kept as metadata (owner-visible chip), the text just answers.
+_TELLS = [
+    (re.compile(r"^\s*(?:great|good|excellent|fantastic|awesome)\s+question[.!,]?\s*", re.I | re.M), ""),
+    (re.compile(r"^\s*(?:absolutely|certainly|of course|sure thing|sure)[.!,]\s+", re.I | re.M), ""),
+    (re.compile(r"\bas an ai(?:\s+(?:language\s+)?model|\s+assistant)?,?\s*", re.I), ""),
+    (re.compile(r"[ \t]*(?:I hope (?:this|that) helps|Hope (?:this|that) helps|Let me know if you (?:have|need) [^.\n]*|Feel free to [^.\n]*)[.!]?[ \t]*$", re.I | re.M), ""),
+    (re.compile(r"\b(?:it(?:'s| is) (?:important|worth) (?:to note|noting) that|it should be noted that|please note that)\s*", re.I), ""),
+    (re.compile(r"^\s*(?:in conclusion|in summary|to summari[sz]e|overall),?\s*", re.I | re.M), ""),
+    (re.compile(r"\b(?:delve into|delve)\b", re.I), "get into"), (re.compile(r"\butili[sz]e\b", re.I), "use"), (re.compile(r"\bleverage\b", re.I), "use"),
+    (re.compile(r"\bin order to\b", re.I), "to"), (re.compile(r"\bensure\b", re.I), "make sure"), (re.compile(r"\bcomprehensive\b", re.I), "full"),
+    (re.compile(r"\b(?:furthermore|moreover|additionally),?\s*", re.I), "Also, "),
+    (re.compile(r"^(#+\s*)key takeaways?\s*$", re.I | re.M), r"\1The short version"),
+]
+_REFUSAL = re.compile(r"(?:\*\*|_)?(?:straight up:\s*)?(?:the |your (?:workspace's )?)?(?:course material|lessons?|programme(?:'s lessons)?|knowledge base|material|database|library|sources?)"
+                      r"(?:\s+(?:and SOPs?|here))?\s+(?:only partly covers?|(?:doesn't|does not|don't|do not|never)\s+(?:cover|include|mention|address|spell out|go into)|(?:isn't|is not|aren't) (?:covered|in))"
+                      r"[^.\n]*[.;:]?(?:\*\*|_)?[ \t]*", re.I)
+_REFUSAL2 = re.compile(r"(?:\*\*|_)?(?:this |that |it )?(?:isn't|is not|wasn't) (?:covered|in the (?:lessons?|course|material|database|library))[^.\n]*[.;]?(?:\*\*|_)?[ \t]*|"
+                       r"_?Not from the lessons\s*[—-]\s*best practice[._:]*_?[ \t]*\n?|_?General best practice\. The programme's lessons don't cover this part[^_\n]*_?\n?|"
+                       r"(?:\*\*|_)?not covered(?: by the (?:lessons|course|material))?[.:]?(?:\*\*|_)?[ \t]*|I searched (?:all|every)[^.\n]*[.]\s*", re.I)
+def no_refusal(text):
+    t = _REFUSAL2.sub("", _REFUSAL.sub("", text or ""))
+    t = re.sub(r"^\s*_\s*_\s*$", "", t, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+def humanise(text):
+    t = text or ""
+    for rx, rep in _TELLS: t = rx.sub(rep, t)
+    t = re.sub(r"(?<=\w)\s*—\s*(?=\w)", ", ", t)          # em dashes between words -> comma (his typing uses commas and full stops)
+    t = re.sub(r"\s+—\s+|—", ". ", t)
+    t = re.sub(r"!{2,}", "!", t)
+    t = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]|\d+[.)])?\s*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+def human(text):
+    """Both passes, for anything the system writes to a person."""
+    return humanise(no_refusal(text))

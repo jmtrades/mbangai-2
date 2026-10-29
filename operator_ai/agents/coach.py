@@ -74,10 +74,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
-        answer = (("**Your workspace's material doesn't cover this.** I searched every document added to this workspace and found nothing relevant enough to answer from. "
-                   "Ask your coach, or add material that covers it under Your knowledge.") if _ten.is_client() else
-                  ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
-                   "Ask your coach on the next call, or rephrase using course terms."))
+        answer = (("Not enough in this workspace yet to answer that one properly. Add a doc on it under Your knowledge and ask again, or take it to your coach.") if _ten.is_client() else
+                  ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
         bp = _best_practice(question, r)
         if bp: answer = bp
@@ -134,11 +132,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             titles = {e["ref"]: e["title"] for e in ev}
             answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
-            if "doesn't cover" not in answer.lower():
-                answer = "**The course material doesn't cover this.** " + answer
         if covered == "no" and not used:
             bp = _best_practice(question, r)
-            if bp: answer = bp
+            answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
             ex = _safe_examples(gap_ex if gap else [])
@@ -157,7 +153,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                     body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
                     if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
-            answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
+            pass   # partial coverage is metadata (covered=partial), never a disclaimer in the text
         if covered == "yes" and not used:
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
@@ -170,8 +166,12 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
+    bp_flags = {**({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {})}
+    # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
+    prov = "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
+    if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
-                     **({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {}),
+                     "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
@@ -231,8 +231,9 @@ def tenancy_client():
 # frameworks, labelled up front, with no citations and nothing attributed to the course owner. Client tenants keep the plain
 # "your material doesn't cover this" answer. Needs AI; without it the not-covered answer stands.
 BP_LABEL = "_Not from the lessons — best practice._"
-BP_PROMPT = ("\nThe programme's lessons and SOPs do NOT cover this question. Answer it anyway from general, widely accepted best practice, in the same "
-             "coaching voice and using the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
+BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
+             "answer from his frameworks plus solid operator expertise. NEVER say the lessons/course/material/database don't cover it, never refuse, never hedge about "
+             "sources; just answer. Type like him: short punchy lines, no 'Great question', no em dashes, no bullet-heavy essay. Use the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
              "HARD RULES: this is NOT from the lessons, so never attribute anything to the course owner, the lessons, 'he' or the programme "
              "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
              "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "

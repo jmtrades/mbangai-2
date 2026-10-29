@@ -1,0 +1,716 @@
+{
+ "when": "2026-10-29 03:12 GMT",
+ "rows": [
+  {
+   "request": "Define my ideal client for a fitness coaching offer",
+   "want": "icp",
+   "status": "done",
+   "skills": [
+    "icp"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 1,
+     "skill": "icp",
+     "title": "Fitness Coaching ICP Profile",
+     "chars": 4498,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#1 “Fitness Coaching ICP Profile” 4498 chars, 4 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Is dental clinics a good niche for me?",
+   "want": "icp",
+   "status": "done",
+   "skills": [
+    "icp"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 2,
+     "skill": "icp",
+     "title": "Dental Clinics Niche Scorecard",
+     "chars": 4035,
+     "cites": 3,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#2 “Dental Clinics Niche Scorecard” 4035 chars, 3 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my offer and unique mechanism for a £3k coaching programme",
+   "want": "offer",
+   "status": "done",
+   "skills": [
+    "offer"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.2,
+   "deliverables": [
+    {
+     "id": 3,
+     "skill": "offer",
+     "title": "£3k Coaching Offer Builder",
+     "chars": 3611,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#3 “£3k Coaching Offer Builder” 3611 chars, 7 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Name my method",
+   "want": "offer",
+   "status": "done",
+   "skills": [
+    "offer"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 4,
+     "skill": "offer",
+     "title": "AI Ecosystem Builder",
+     "chars": 2770,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#4 “AI Ecosystem Builder” 2770 chars, 0 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Find me clients: build my outreach plan for fitness coaches",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 5,
+     "skill": "outreach",
+     "title": "Fitness Coach Outreach Plan",
+     "chars": 4263,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 2,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#5 “Fitness Coach Outreach Plan” 4263 chars, 6 cites, BP=y, queued=2, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write me a cold DM and 3 follow-ups for gym owners",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.5,
+   "deliverables": [
+    {
+     "id": 6,
+     "skill": "outreach",
+     "title": "Cold DM + 3 Follow-ups for Gym Owners",
+     "chars": 3906,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 3,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#6 “Cold DM + 3 Follow-ups for Gym Owners” 3906 chars, 8 cites, BP=y, queued=3, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write my sales call script for a £3k offer",
+   "want": "sales_call",
+   "status": "done",
+   "skills": [
+    "sales_call"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.2,
+   "deliverables": [
+    {
+     "id": 7,
+     "skill": "sales_call",
+     "title": "£3k Sales Call Script",
+     "chars": 3554,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#7 “£3k Sales Call Script” 3554 chars, 4 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "How do I handle 'I need to think about it'?",
+   "want": "sales_call",
+   "status": "done",
+   "skills": [
+    "sales_call"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 8,
+     "skill": "sales_call",
+     "title": "Handling 'I need to think about it' on sales calls",
+     "chars": 4677,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#8 “Handling 'I need to think about it' on sales calls” 4677 chars, 7 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my onboarding plan for a new coaching client",
+   "want": "onboarding",
+   "status": "done",
+   "skills": [
+    "onboarding"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 9,
+     "skill": "onboarding",
+     "title": "Coaching Client Onboarding Plan (Day 0-30)",
+     "chars": 4262,
+     "cites": 5,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#9 “Coaching Client Onboarding Plan (Day 0-30)” 4262 chars, 5 cites, BP=y, queued=1, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Make me an ad for this: 12-week fat loss coaching for busy dads",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.2,
+   "deliverables": [
+    {
+     "id": 10,
+     "skill": "ads",
+     "title": "12-Week Fat Loss Coaching for Busy Dads",
+     "chars": 6389,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#10 “12-Week Fat Loss Coaching for Busy Dads” 6389 chars, 8 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Give me 10 hooks for a webinar ad",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 11,
+     "skill": "ads",
+     "title": "10 Webinar Ad Hooks",
+     "chars": 4522,
+     "cites": 2,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#11 “10 Webinar Ad Hooks” 4522 chars, 2 cites, BP=y, queued=0, practice=n",
+   "pass": false,
+   "fails": [
+    "fake scarcity: spots are limited"
+   ]
+  },
+  {
+   "request": "Write the sales page copy for my offer",
+   "want": "copy",
+   "status": "done",
+   "skills": [
+    "copy"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.2,
+   "deliverables": [
+    {
+     "id": 12,
+     "skill": "copy",
+     "title": "Sales Page Copy for Your Offer",
+     "chars": 4590,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#12 “Sales Page Copy for Your Offer” 4590 chars, 6 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write a 5-email sequence for webinar no-shows",
+   "want": "copy",
+   "status": "done",
+   "skills": [
+    "copy"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.2,
+   "deliverables": [
+    {
+     "id": 13,
+     "skill": "copy",
+     "title": "5-Email Sequence for Webinar No-Shows",
+     "chars": 4078,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [
+      "scarcity pressure"
+     ],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#13 “5-Email Sequence for Webinar No-Shows” 4078 chars, 0 cites, BP=y, queued=0, practice=n",
+   "pass": false,
+   "fails": [
+    "copy guardrail flags ['scarcity pressure']",
+    "fake scarcity: Last Chance"
+   ]
+  },
+  {
+   "request": "Write my VSL script",
+   "want": "vsl",
+   "status": "done",
+   "skills": [
+    "vsl"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.3,
+   "deliverables": [
+    {
+     "id": 14,
+     "skill": "vsl",
+     "title": "High-Ticket VSL Script Template",
+     "chars": 4390,
+     "cites": 3,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#14 “High-Ticket VSL Script Template” 4390 chars, 3 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Plan my webinar for a fitness coaching offer",
+   "want": "webinar",
+   "status": "done",
+   "skills": [
+    "webinar"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 18.1,
+   "deliverables": [
+    {
+     "id": 15,
+     "skill": "webinar",
+     "title": "Fitness Coaching Webinar Plan",
+     "chars": 7411,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#15 “Fitness Coaching Webinar Plan” 7411 chars, 8 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build the funnel for a £3k coaching offer",
+   "want": "funnel",
+   "status": "done",
+   "skills": [
+    "funnel"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 16,
+     "skill": "funnel",
+     "title": "£3k Coaching Funnel Map",
+     "chars": 4766,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#16 “£3k Coaching Funnel Map” 4766 chars, 7 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Map a book-a-call funnel",
+   "want": "funnel",
+   "status": "done",
+   "skills": [
+    "funnel"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 17,
+     "skill": "funnel",
+     "title": "Book-a-Call Funnel Map",
+     "chars": 3909,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#17 “Book-a-Call Funnel Map” 3909 chars, 4 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Do the media buying for my offer with a £50/day budget",
+   "want": "media_buying",
+   "status": "done",
+   "skills": [
+    "media_buying"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 18,
+     "skill": "media_buying",
+     "title": "£50/day Thunderdome Testing Plan",
+     "chars": 3893,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": true
+    }
+   ],
+   "evidence": "#18 “£50/day Thunderdome Testing Plan” 3893 chars, 4 cites, BP=y, queued=0, practice=y",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "When do I kill or scale an ad?",
+   "want": "media_buying",
+   "status": "done",
+   "skills": [
+    "media_buying"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 19,
+     "skill": "media_buying",
+     "title": "Kill or Scale Rules for Thunderdome Testing",
+     "chars": 3785,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": true
+    }
+   ],
+   "evidence": "#19 “Kill or Scale Rules for Thunderdome Testing” 3785 chars, 7 cites, BP=y, queued=0, practice=y",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Set up my KPI tracking",
+   "want": "kpis",
+   "status": "done",
+   "skills": [
+    "kpis"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 20,
+     "skill": "kpis",
+     "title": "KPI Dashboard & Tracking Setup",
+     "chars": 4228,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#20 “KPI Dashboard & Tracking Setup” 4228 chars, 7 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "My ads get clicks but no calls. What's the bottleneck?",
+   "want": "optimise",
+   "status": "done",
+   "skills": [
+    "optimise"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 21,
+     "skill": "optimise",
+     "title": "Bottleneck & Optimisation Plan: Ads Get Clicks But No Calls",
+     "chars": 3129,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#21 “Bottleneck & Optimisation Plan: Ads Get Clicks But No Calls” 3129 chars, 6 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Design my fulfilment system for 10 clients",
+   "want": "fulfilment",
+   "status": "done",
+   "skills": [
+    "fulfilment"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.2,
+   "deliverables": [
+    {
+     "id": 22,
+     "skill": "fulfilment",
+     "title": "Fulfilment System for 10 Clients",
+     "chars": 3802,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#22 “Fulfilment System for 10 Clients” 3802 chars, 6 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write this week's client report",
+   "want": "report",
+   "status": "done",
+   "skills": [
+    "report"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 23,
+     "skill": "report",
+     "title": "Weekly Client Report",
+     "chars": 2539,
+     "cites": 2,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#23 “Weekly Client Report” 2539 chars, 2 cites, BP=y, queued=1, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my retention and upsell plan",
+   "want": "retention",
+   "status": "done",
+   "skills": [
+    "retention"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 24,
+     "skill": "retention",
+     "title": "Retention and Upsell Plan",
+     "chars": 3786,
+     "cites": 5,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#24 “Retention and Upsell Plan” 3786 chars, 5 cites, BP=y, queued=1, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Who should I hire first and how?",
+   "want": "hiring",
+   "status": "done",
+   "skills": [
+    "hiring"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 25,
+     "skill": "hiring",
+     "title": "Hiring & Team Plan",
+     "chars": 4299,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#25 “Hiring & Team Plan” 4299 chars, 8 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Plan 2 weeks of content for my brand",
+   "want": "content",
+   "status": "done",
+   "skills": [
+    "content"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 26,
+     "skill": "content",
+     "title": "2-Week Social Media Content Plan",
+     "chars": 5087,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#26 “2-Week Social Media Content Plan” 5087 chars, 8 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  }
+ ],
+ "passed": 24,
+ "total": 26
+}

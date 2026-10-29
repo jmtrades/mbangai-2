@@ -1,0 +1,183 @@
+{
+ "when": "2026-10-29 02:55 GMT",
+ "rows": [
+  {
+   "request": "Name my method",
+   "want": "offer",
+   "status": "done",
+   "skills": [
+    "offer"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 9.1,
+   "deliverables": [
+    {
+     "id": 28,
+     "skill": "offer",
+     "title": "AI Ecosystem Builder",
+     "chars": 3305,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#28 “AI Ecosystem Builder” 3305 chars, 0 cites, BP=y, queued=0, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Find me clients: build my outreach plan for fitness coaches",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.2,
+   "deliverables": [
+    {
+     "id": 29,
+     "skill": "outreach",
+     "title": "Fitness Coach Outreach Plan",
+     "chars": 3794,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 2,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#29 “Fitness Coach Outreach Plan” 3794 chars, 4 cites, BP=y, queued=2, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Give me 10 hooks for a webinar ad",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 30,
+     "skill": "ads",
+     "title": "10 Webinar Ad Hooks",
+     "chars": 4947,
+     "cites": 2,
+     "best_practice_labelled": true,
+     "flags": [
+      "income claim"
+     ],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#30 “10 Webinar Ad Hooks” 4947 chars, 2 cites, BP=y, queued=0, practice=n",
+   "pass": false,
+   "fails": [
+    "ads guardrail flags ['income claim']"
+   ]
+  },
+  {
+   "request": "Write a 5-email sequence for webinar no-shows",
+   "want": "copy",
+   "status": "done",
+   "skills": [
+    "copy"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 13.1,
+   "deliverables": [
+    {
+     "id": 31,
+     "skill": "copy",
+     "title": "5-Email Sequence for Webinar No-Shows",
+     "chars": 5193,
+     "cites": 5,
+     "best_practice_labelled": true,
+     "flags": [
+      "scarcity pressure"
+     ],
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#31 “5-Email Sequence for Webinar No-Shows” 5193 chars, 5 cites, BP=y, queued=0, practice=n",
+   "pass": false,
+   "fails": [
+    "copy guardrail flags ['scarcity pressure']",
+    "fake scarcity: Last chance"
+   ]
+  },
+  {
+   "request": "Write this week's client report",
+   "want": "report",
+   "status": "done",
+   "skills": [
+    "report"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 32,
+     "skill": "report",
+     "title": "Weekly Client Report",
+     "chars": 2911,
+     "cites": 2,
+     "best_practice_labelled": true,
+     "flags": [],
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#32 “Weekly Client Report” 2911 chars, 2 cites, BP=y, queued=1, practice=n",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my retention and upsell plan",
+   "want": "retention",
+   "status": "done",
+   "skills": [
+    "retention"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 11.2,
+   "deliverables": [
+    {
+     "id": 33,
+     "skill": "retention",
+     "title": "Retention & Upsell Plan",
+     "chars": 4279,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [
+      "scarcity pressure"
+     ],
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#33 “Retention & Upsell Plan” 4279 chars, 6 cites, BP=y, queued=1, practice=n",
+   "pass": false,
+   "fails": [
+    "retention guardrail flags ['scarcity pressure']",
+    "fake scarcity: Last chance"
+   ]
+  }
+ ],
+ "passed": 3,
+ "total": 6
+}

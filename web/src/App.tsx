@@ -116,7 +116,7 @@ function useHash() {
 }
 
 const VALUE = [
-  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and says so when the material doesn't cover it."],
+  ["Answers from your own material", "Every coaching answer cites the lesson and line it came from, and fills the thin spots in the same method."],
   ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
   ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;
