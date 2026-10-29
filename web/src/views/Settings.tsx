@@ -2,6 +2,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { Connections } from "@/components/connections";
+import { PersonaliseCard } from "@/components/Personalise";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +47,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log." />
       <div className="grid max-w-[880px] gap-4">
+        <PersonaliseCard />
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
           <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"

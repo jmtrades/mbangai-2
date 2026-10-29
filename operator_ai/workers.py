@@ -33,7 +33,7 @@ def _res(cs): return [r for r in (critique.resolve(c) for c in cs) if r]
 
 # ---------------- business profile (8 sections) ----------------
 PROFILE = [
- ("basics", "Business basics", [("business_name", "Business name"), ("niche", "Niche"), ("website", "Website or main profile")]),
+ ("basics", "Business basics", [("business_name", "Business name"), ("niche", "Niche"), ("website", "Website or main profile"), ("tone", "Tone of voice (e.g. direct and blunt, warm, playful)")]),
  ("offer", "Offer and pricing", [("offer", "Main offer"), ("price", "Offer price (number)"), ("mechanism", "Named method / mechanism"), ("avatar", "Who it's for"), ("result", "Result they get"), ("pain", "What they want to avoid"), ("timeframe_days", "Timeframe in days")]),
  ("revenue", "Revenue", [("monthly_revenue", "Revenue last month (number)"), ("clients", "Active clients")]),
  ("marketing", "Marketing and funnels", [("channels", "Main channels"), ("funnel", "Funnel type (webinar, VSL, DM, call funnel)"), ("ad_spend", "Monthly ad spend (number)")]),

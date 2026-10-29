@@ -214,7 +214,7 @@ def _context(subject):
         from . import workers
         d = workers.get_profile(subject)["data"]
     except Exception: d = {}
-    keys = ("business_name", "niche", "offer", "price", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
+    keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
     bits = [f"{k.replace('_', ' ')}: {d[k]}" for k in keys if d.get(k) not in (None, "")]
     return "; ".join(bits)[:900]
 
@@ -222,7 +222,9 @@ def _context(subject):
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "
          "what to do and in what order, call out the mistake before they make it. Use the programme's own words and frameworks where the sources give them "
          "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). Do not speak as MBang or about his life; "
-         "you are MBang AI, an AI assistant built on his method.")
+         "you are MBang AI, an AI assistant built on his method. "
+         "PERSONALISE: when THEIR BUSINESS gives a business name, niche, offer, price or tone, write for exactly that business and match that tone "
+         "(keep the structure: claim, reason, example, then the move).")
 
 def _prompt(skill, extra):
     secs = "; ".join(skill["sections"])

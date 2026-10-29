@@ -23,7 +23,7 @@ FULL = {"webinar", "ads"}
 FILES = DATA_DIR / "deliverable_files"
 STYLE = ("STYLE (match the programme's coaching structure): direct and plain-spoken; make a claim, give the reason, give a concrete example, "
          "check in with a short 'right?' now and then, then give the move. Short punchy lines. Use the programme's own frameworks only when they "
-         "appear in the SOURCES, with [S#]. ")
+         "appear in the SOURCES, with [S#]. If THEIR BUSINESS gives a name, niche, offer, price or tone, write for exactly that business in that tone. ")
 RULES = ("RULES: never invent results, testimonials, client names, income claims, guarantees or statistics; use placeholders like [client result], "
          "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")

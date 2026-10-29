@@ -75,6 +75,7 @@ def creatives_list(u=Depends(R("mbang"))):
 def creatives_live(u=Depends(R("mbang"))):
     """Recent in-app Higgsfield jobs + whether the key is set (never the key itself)."""
     from . import creative_jobs, media_providers
+    if tenancy.is_client(): return {"configured": False, "key_name": "HIGGSFIELD_API_KEY", "jobs": [], "locked": {}}   # owner jobs never leak into a client workspace
     return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8),
             "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
 
@@ -91,7 +92,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs
-    j = creative_jobs.get(jid)
+    j = None if tenancy.is_client() else creative_jobs.get(jid)
     if not j: raise HTTPException(404, "not found")
     return j
 
