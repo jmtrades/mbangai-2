@@ -60,7 +60,7 @@ def set_personality(p, by):
 
 def no_answer(out):
     """Apply the owner's no-answer message to a not-covered coach answer (rules-only; no AI)."""
-    if (out or {}).get("covered") == "no": out["no_answer_message"] = personality()["no_answer_message"]
+    if (out or {}).get("covered") == "no" and not out.get("best_practice"): out["no_answer_message"] = personality()["no_answer_message"]
     return out
 
 # ---------------- KB admin ----------------

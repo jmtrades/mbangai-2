@@ -149,7 +149,8 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     else: out = coach_brain(text, lang)
     db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(out.pop("_state", state)), lang, sid))
     t2 = time.time()
-    flags = [f for f in guardrails.scan(out["answer"]) if f["group"] in SPOKEN_GROUPS]
+    from . import voice_style as _vs   # owner instance: the product name "MBang AI" is not a names violation; client tenants unchanged
+    flags = [f for f in guardrails.scan(_vs.brand_safe(out["answer"])) if f["group"] in SPOKEN_GROUPS]
     if flags:   # the guardrails screen every spoken line too; a flagged line is replaced, never said
         out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = speakable(out["answer"])
@@ -184,6 +185,8 @@ def coach_brain(text, lang="en", form="voice"):
     ev = tools.evidence_from(res[:5], query=[q])
     # spoken answers are stricter than the text coach: without the AI judge, every key term of the question must be in the passage
     if not res or top < 4.2 or cov < (0.34 if ai else 0.75):
+        gap = _gap(q, form)
+        if gap: return gap
         msg = console.personality().get("no_answer_message") or "The course material doesn't cover that. I'll flag it for your coach."
         return {"answer": msg, "covered": "no", "citations": [], "label": "not covered"}
     answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
@@ -205,6 +208,8 @@ def coach_brain(text, lang="en", form="voice"):
         if not picks: return {"answer": "The course material doesn't cover that.", "covered": "no", "citations": [], "label": "not covered"}
         answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
     if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
+        gap = _gap(q, form)
+        if gap: return gap
         return {"answer": "The course material doesn't cover that. I'll flag it for your coach.", "covered": "no", "citations": [], "label": "not covered"}
     clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
     if lang != "en":
@@ -213,6 +218,14 @@ def coach_brain(text, lang="en", form="voice"):
         clean = tr if ok else clean; label += f" · {'answered in ' + translate.NAMES.get(lang, lang) if ok else translate.NAMES.get(lang, lang) + ' detected; translation needs AI budget'}"
     cites = [{k: e[k] for k in ("ref", "title", "lines", "kind") if k in e} | ({"method": e["method"]} if e.get("method") else {}) for e in ev if e["ref"] in used]
     return {"answer": clean, "covered": covered, "citations": cites, "label": label}
+
+def _gap(q, form):
+    """Chat form, owner instance: a labelled best-practice answer when the lessons don't cover it (agents/coach.py BP_PROMPT).
+    Voice calls and client tenants keep the plain not-covered line."""
+    if form != "chat": return None
+    from .agents import coach
+    bp = coach._best_practice(q)
+    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "best practice, not from the lessons"} if bp else None
 
 # ------------------------------------------------------------------ setter brain (qualify > offer two real slots > booking draft)
 STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, what's different for you?"),

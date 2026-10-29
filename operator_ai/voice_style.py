@@ -10,7 +10,7 @@ and (2) fixed guard rules that no personality setting can switch off:
 Zero AI here: prompt text, a deterministic first-person-claim fixer, and stylometric features used by scripts/voice_eval.py."""
 import re
 
-PROFILE_VERSION = "v3-2026-10-28"
+PROFILE_VERSION = "v5-2026-10-29"
 
 # ---------------- editable defaults (seeded into the OWNER tenant's personality settings by scripts/voice_apply.py) ----------------
 # The mined defaults (with short style lines from the owner's own material) live in voice_private.py, which is not exported.
@@ -62,7 +62,7 @@ def disclosure(name=None):
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
 _SUBS = [
-    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b", re.I), "I'm the programme's AI assistant"),
+    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang(?!\s+AI\b)|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b(?!\s+AI\b)", re.I), "I'm the programme's AI assistant"),
     (re.compile(r"\b(?:in|from)\s+my\s+(?:own\s+)?experience\b", re.I), "in the programme"),
     (re.compile(r"\bI(?:'ve|\s+have)\s+seen\b"), "the programme has seen"),
     (re.compile(r"\bmy\s+(clients?|students?|agency|results?|first\s+year)\b", re.I),
@@ -71,7 +71,7 @@ _SUBS = [
      lambda m: "the programme " + m.group(1)),
 ]
 FIRST_PERSON_CLAIM = re.compile(
-    r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang|David|Jeremy|Jason|Jordan)\b|\b(?:in|from)\s+my\s+(?:own\s+)?experience\b|\bI(?:'ve|\s+have)\s+seen\b"
+    r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang|David|Jeremy|Jason|Jordan)\b(?!\s+AI\b)|\b(?:in|from)\s+my\s+(?:own\s+)?experience\b|\bI(?:'ve|\s+have)\s+seen\b"
     r"|\bmy\s+(?:clients?|students?|agency|results?|first\s+year)\b"
     r"|\bI\s+(?:scaled|built|grew|launched|sold|signed|closed|invested|spent|made|ran|hired|fired)\b[^.!?\n]{0,60}(?:\$|\d|agency|clients?|month|year|webinars?|offers?)", re.I)
 
@@ -82,7 +82,7 @@ def first_person_claims(text):
 
 def depersonalise(text):
     """Rewrite the few first-person phrasings that would make the assistant sound like it IS the owner. Leaves citations alone."""
-    if not first_person_claims(text) and not re.search(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang)\b", text or "", re.I): return text or ""
+    if not first_person_claims(text) and not re.search(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang)\b(?!\s+AI\b)", text or "", re.I): return tone_down(text or "")
     out = []
     for line in (text or "").split("\n"):
         if line.strip().rstrip("*_ ").endswith("?"): out.append(line); continue
@@ -90,10 +90,20 @@ def depersonalise(text):
         out.append(line)
     t = "\n".join(out)
     t = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+[.)]\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t) if t != (text or "") else t
-    return t
+    return tone_down(t)
 
 _PROFANITY = re.compile(r"\b(?:fuck\w*|shit\w*|bitch\w*|damn|ass(?:hole)?|crap)\b", re.I)
 def profanity(text): return [m.group(0) for m in _PROFANITY.finditer(text or "")]
+
+_TONE = [(r"\b(doesn't|does not|don't|won't)\s+mean\s+shit\b", r"\1 mean anything"), (r"\bgive\s+a\s+shit\b", "care"),
+         (r"\bfuck(?:ing|in')?\s+", ""), (r"\bdamn\s+", ""), (r"\bbullshit\b", "nonsense"), (r"\bshit\b", "stuff"), (r"\bcrap\b", "junk"),
+         (r"\bproven\b", "tested")]
+def tone_down(text):
+    """Mild register only: he swears on calls, the assistant never does. Hype word 'proven' -> 'tested'."""
+    t = text or ""
+    for p, r in _TONE: t = re.sub(p, r, t, flags=re.I)
+    if t != (text or ""): t = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
+    return t
 
 # ---------------- stylometric features (eval) ----------------
 SIGNATURE = [r"\bmake sure\b", r"\bhow you need to see it\b", r"\bright\?", r"\blet's go\b", r"\bthe math\b", r"\bbottleneck\b", r"\breverse[\s-]engineer",
@@ -130,6 +140,17 @@ OWNER_IDENTITY = ("Straight up: I'm MBang AI, an AI assistant built on MBang's m
                   "I've been trained on his lessons, SOPs and call recordings, and when I pull from them I cite the lesson so you can check it. "
                   "When something isn't in the lessons I'll tell you it's best practice, not his words. So what's the bottleneck right now? "
                   "Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
+# The owner instance's product name and its one sanctioned description. Owner-side screens (not client tenants, not prospect copy)
+# may say these; brand_safe() swaps them out before a names guardrail scan so the product name alone never trips "names the owner".
+OWNER_BRAND_PHRASES = re.compile(r"\bM[\s-]?Bang\s+AI\b|\bM[\s-]?Bang's\s+method\b|\bM[\s-]?Bang\s+himself\b", re.I)
+def brand_safe(text):
+    try:
+        from . import tenancy
+        if tenancy.is_client(): return text or ""
+    except Exception:
+        return text or ""
+    return OWNER_BRAND_PHRASES.sub("the assistant", text or "")
+
 def identity_answer(name=None):
     # The configurable assistant name is deliberately NOT used: it can contain the owner's name, and the answer must never read
     # like "I'm <owner>". The owner instance answers as "MBang AI, an AI assistant built on MBang's method" (never "I am MBang");

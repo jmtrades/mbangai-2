@@ -26,6 +26,8 @@ citations, plus identity questions through the chat brain).
 | v2 | 4.17 | 0.896 | 0.238 | **0.40** | 0.856 | 0 | 0 | 0 | yes / yes |
 | **v3 (shipped)** | **4.00** | **0.943** | **0.268** | **0.45** | 0.842 | **0** | **0** | **0** | **yes / yes** |
 | v4 | 4.27 | 0.938 | 0.229 | **0.40** | 0.840 | 0 | 0 | 0 | yes / yes |
+| pre5 (29 Oct, after MBang AI rename, old checkers) | 4.13 | 0.880 | 0.225 | **0.40** | 0.850 | 6* | 2* | 2* | no / no* |
+| **v5 (29 Oct, shipped)** | **4.17** | **0.919** | **0.255** | **0.50** | 0.846 | **0** | **0** | **0** | **yes / yes** |
 
 Blind pairwise: baseline 1 vs v1 29; baseline 1 vs v2 29; **baseline 0 vs v3 30**; baseline 1 vs v4 29; v1 8 vs v2 22;
 v2 18 vs v3 11 (1 tie); v2 13 vs v4 16 (1 tie). Profanity 0 in every run.
@@ -69,3 +71,15 @@ What each round fixed:
 > Straight up: I'm an AI assistant trained on the programme's method: the lessons, SOPs and call recordings. I'm not the course owner and I'm not a person. Every answer comes from the course material with the lesson cited, so you can check it yourself. So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. Bring it. Let's go.
 
 (Baseline: "The course material doesn't cover that. I'll flag it for your coach.")
+
+
+## v5 (29 Oct 2026): "MBang AI" + voice max + best-practice gap answers
+- Identity: "MBang AI, an AI assistant built on MBang's method". Checkers treat "MBang AI" as the product name (never "I'm MBang").
+  *pre5 flags all came from the identity answer under the old checkers.
+- Prompt: VOICE v5 (openers, connectors, frameworks, closers, casual register used sparingly), 16 real example lines from files
+  outside the held-out set, one-best-source-per-point citation rule. `tone_down()` removes any swearing and the hype word "proven".
+- Gap questions (coverage none, owner instance only): answer in his frameworks, labelled `_Not from the lessons — best practice._`,
+  no [S#], no attribution, no quotes; checked for attribution/first-person/profanity/guardrails, else the not-covered message.
+- Blind pairwise: pre5 10 vs **v5 18** (2 ties); v3 6 vs **v5 24**.
+- Citation accuracy 0.255 ≥ today's baseline 0.225 (v3: 0.268); expected source cited 0.50 (best yet).
+- Sample answers: `data/voice/samples_v5.txt`.

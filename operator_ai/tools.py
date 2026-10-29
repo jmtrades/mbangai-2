@@ -25,12 +25,12 @@ def persona(mode="coach"):
         pers = console.personality()
         bits = []
         if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:300]}")
-        if pers.get("instructions") and mode != "copy": bits.append(f"Owner instructions (voice):\n{pers['instructions'][:2500]}")
+        if pers.get("instructions") and mode != "copy": bits.append(f"Owner instructions (voice):\n{pers['instructions'][:4200]}")
         rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
         if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:300] for r in rules[:12]))
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
         if ex and mode != "copy": bits.append("Style references from the programme's own lessons (match the rhythm and directness only; do NOT repeat them, "
-                                              "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:8]))
+                                              "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:16]))
         name = (pers.get("assistant_name") or "").strip()
         if name and name.lower() not in base.lower() and mode != "copy": bits.append(f"When referring to yourself, the assistant name is {name[:80]} (an AI assistant).")
         return base + ("\n\n" + "\n".join(bits) if bits else "")

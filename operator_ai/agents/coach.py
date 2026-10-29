@@ -75,6 +75,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                   ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
                    "Ask your coach on the next call, or rephrase using course terms."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
+        bp = _best_practice(question, r)
+        if bp: answer = bp
     else:
         try:
             sysmsg = tools.persona() + (
@@ -124,6 +126,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
             if "doesn't cover" not in answer.lower():
                 answer = "**The course material doesn't cover this.** " + answer
+        if covered == "no" and not used:
+            bp = _best_practice(question, r)
+            if bp: answer = bp
         if covered == "partial" and "cover" not in answer.lower()[:300]:
             answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
         if covered == "yes" and not used:
@@ -139,6 +144,40 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
     return r.finish({**(lang or {}), "answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
+                     **({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
+
+# Gap questions (owner instance only): when the lessons don't cover it, answer from general best practice in the same voice and
+# frameworks, labelled up front, with no citations and nothing attributed to the course owner. Client tenants keep the plain
+# "your material doesn't cover this" answer. Needs AI; without it the not-covered answer stands.
+BP_LABEL = "_Not from the lessons — best practice._"
+BP_PROMPT = ("\nThe programme's lessons and SOPs do NOT cover this question. Answer it anyway from general, widely accepted best practice, in the same "
+             "coaching voice and using the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
+             "HARD RULES: this is NOT from the lessons, so never attribute anything to the course owner, the lessons, 'he' or the programme "
+             "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
+             "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "
+             "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
+             "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+_BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
+def _best_practice(question, r=None):
+    from .. import tenancy, voice_style
+    if tenancy.is_client() or not llm.available(): return None
+    try:
+        call = lambda: llm.chat(tools.persona() + BP_PROMPT, f"QUESTION: {question}", json_mode=True, max_tokens=600, temperature=0.3)
+        if r is None: out, _ = call()
+        else:
+            out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it"}, call, summarize=lambda o: {"seconds": o[1]})
+            r.llm_used.append("best_practice")
+        ans = (out.get("answer") or "").strip()
+    except Exception:
+        return None
+    ans, red = guardrails.redact_deceptive(ans)
+    ans = voice_style.depersonalise(ans)
+    if not ans or _BP_BAD.search(ans) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
+       [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity", "pricing")]:
+        if r: r.note("Best-practice answer failed the attribution/guardrail checks; showing the not-covered answer instead.")
+        return None
+    if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
+    return f"{BP_LABEL}\n\n{ans}"
