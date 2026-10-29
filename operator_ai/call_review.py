@@ -37,6 +37,7 @@ def record_consent(call_ref, parties, by, note=""):
     if not isinstance(parties, list) or len(parties) < 2: raise ValueError("list every party on the call (at least the rep and the prospect)")
     clean = []
     for p in parties:
+        if not isinstance(p, dict): raise ValueError("each party needs a name, how they consented and when (not a bare name)")   # was a 500
         name = scrub(str(p.get("name") or "")).strip()[:80]; method = p.get("method"); at = str(p.get("at") or "").strip()
         if not name: raise ValueError("every party needs a name")
         if p.get("consented") is not True: raise ValueError(f"{name} has not consented: nothing can be processed")

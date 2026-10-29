@@ -239,12 +239,17 @@ def plan_ai(goal, file_rows):
     use_ai, demo_ai = demo_ai_mod.gate()
     if not use_ai: return None
     try:
-        out, _ = demo_ai_mod.call(lambda: llm.chat("Plan a multi-step task using ONLY these tools: " + json.dumps(TOOLS) + ". Return JSON {\"steps\":[{\"tool\":...,"
-                          "\"file_id\"?:int,\"url\"?:str,\"query\"?:str,\"why\":str}]} with at most 8 steps. Outward messages only via draft_message.",
+        web_on = settings.get("live_web_read_enabled", False) is True
+        offer = {k: v for k, v in TOOLS.items() if (k != "web_read" or web_on or URL_RX.search(goal)) and (k != "draft_message" or DRAFT_RX.search(goal))}
+        out, _ = demo_ai_mod.call(lambda: llm.chat("Plan a multi-step task using ONLY these tools: " + json.dumps(offer) + ". Return JSON {\"steps\":[{\"tool\":...,"
+                          "\"file_id\"?:int,\"url\"?:str,\"query\"?:str,\"why\":str}]} with at most 8 steps. Outward messages only via draft_message. "
+                          "For advice, plans or how-to goals, search the course first (kb_search); the final written answer is composed for you after the steps.",
                           f"GOAL: {goal}\nFILES: {json.dumps([{'id': f['id'], 'name': f['name'], 'kind': f['kind']} for f in file_rows])}",
                           json_mode=True, max_tokens=400, temperature=0), demo_ai)
         out = out if isinstance(out, dict) else json.loads(out)
-        steps = [s for s in out.get("steps", []) if isinstance(s, dict) and s.get("tool") in TOOLS][:MAX_STEPS]
+        steps = [s for s in out.get("steps", []) if isinstance(s, dict) and s.get("tool") in offer][:MAX_STEPS]
+        if not web_on: steps = [s for s in steps if s["tool"] != "web_read" or (s.get("url") or "") in goal or urllib.parse.urlparse(s.get("url") or "").hostname == DEMO_HOST]   # no guessed live reads while the switch is off
+        if not any(s["tool"] in ("kb_search", "analyse_table", "read_doc", "web_read") for s in steps): steps = [{"tool": "kb_search", "query": _kb_query(goal), "why": "ground the answer in the course"}] + steps
         ok_ids = {f["id"] for f in file_rows}
         steps = [s for s in steps if s["tool"] not in ("analyse_table", "read_doc") or s.get("file_id") in ok_ids]
         steps = [s for s in steps if s["tool"] != "write_sheet" or "file_id" not in s or s.get("file_id") in ok_ids]
@@ -289,6 +294,8 @@ def run(user, goal, file_ids=()):
         rec["ms"] = int((time.time() - st) * 1000); done.append(rec)
         db.x("UPDATE ws_runs SET steps=? WHERE id=?", (json.dumps(done, default=str), rid))
     answer = _answer(goal, done, ctx)
+    written = _compose(goal, ctx)
+    if written: answer = written + "\n\n" + answer
     ms = int((time.time() - t0) * 1000); status = "done" if all(d["status"] == "ok" for d in done) else "done with issues"
     db.x("UPDATE ws_runs SET answer=?, status=?, ms=? WHERE id=?", (answer, status, ms, rid))
     db.audit(user["username"], "workspace_run", f"ws_run:{rid}", f"{len(done)} steps, {status}")
@@ -310,6 +317,29 @@ def _answer(goal, done, ctx):
     bad = [d for d in done if d["status"] != "ok"]
     if bad: out.append("Not done: " + "; ".join(f"step {d['n']} {d['tool']}: {d['summary']}" for d in bad))
     return "\n".join(out) or "Nothing to report."
+
+def _compose(goal, ctx):
+    """The written result the person asked for (a plan, a checklist, an explanation), grounded in what the steps found, with [S#] refs to the course passages.
+    Anything not from the course passages is labelled. Returns None when AI is off or there is nothing to ground on."""
+    if ctx.get("draft") and not ctx.get("kb"): return None
+    src = {"course": [{"ref": p["ref"], "title": p["title"], "quote": p["quote"][:350]} for p in (ctx.get("kb") or {}).get("passages", [])[:4]],
+           "table": (ctx.get("table") or {}).get("summary"), "doc": (ctx.get("doc") or {}).get("summary"), "web": (ctx.get("web") or {}).get("summary")}
+    if not any(src.values()): return None
+    use_ai, demo_ai = demo_ai_mod.gate()
+    if not use_ai: return None
+    from . import llm, tools, voice_style
+    try:
+        txt, _ = demo_ai_mod.call(lambda: llm.chat(tools.persona("coach") + "\nWrite the result the GOAL asks for (a plan, list or explanation), under 220 words, short lines, "
+                                  "built on the SOURCES. Put the course ref like [S1] at the end of each sentence it supports. If you add anything the course passages don't say, "
+                                  "put it under a final line 'Not from the lessons — best practice:'. No income claims, no guarantees, no invented results, no first-person life stories.",
+                                  f"GOAL: {goal}\nSOURCES: {json.dumps(src, ensure_ascii=False)[:3500]}", max_tokens=500, temperature=0.3), demo_ai)
+        txt = voice_style.lead_cites(voice_style.depersonalise(_clean_draft(txt) or ""))
+        if not txt or [f for f in guardrails.scan(txt) if f["group"] in ("claims", "identity")]: return None
+        refs = {p["ref"] for p in src["course"]}
+        txt = re.sub(r"\[(S\d+)\]", lambda m: m.group(0) if m.group(1) in refs else "", txt)   # only refs that exist
+        return txt.strip()
+    except Exception:
+        return None
 
 def get_run(user, rid):
     init()

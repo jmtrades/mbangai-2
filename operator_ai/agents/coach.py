@@ -130,6 +130,12 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if covered == "no" and not used:
             bp = _best_practice(question, r)
             if bp: answer = bp
+        if covered == "partial" and used and not tenancy_client():
+            gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
+            if gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
+                bp = _best_practice(f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely (give the actual examples/options if "
+                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
+                if bp: answer = answer.rstrip() + "\n\n" + bp
         if covered == "partial" and "cover" not in answer.lower()[:300]:
             answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
         if covered == "yes" and not used:
@@ -145,10 +151,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
     return r.finish({**(lang or {}), "answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
-                     **({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}),
+                     **({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
+def tenancy_client():
+    from .. import tenancy
+    return tenancy.is_client()
 
 # Gap questions (owner instance only): when the lessons don't cover it, answer from general best practice in the same voice and
 # frameworks, labelled up front, with no citations and nothing attributed to the course owner. Client tenants keep the plain

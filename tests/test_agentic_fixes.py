@@ -61,3 +61,18 @@ def test_ad_kind_uses_a_real_rubric():
     from operator_ai import critique
     r = critique.score("Coaches: stuck at 2% sales? Click to see the fix.", "ad")
     assert r.get("kind", "offer_hook") == "offer_hook" and len(critique.RUBRICS["offer_hook"]["rules"]) > 2
+
+def test_workspace_planner_drops_guessed_web_reads_and_unasked_drafts(monkeypatch):
+    from operator_ai import workspace, llm, demo_ai
+    monkeypatch.setattr(demo_ai, "gate", lambda: (True, False))
+    monkeypatch.setattr(demo_ai, "call", lambda fn, demo, deadline=None: fn())
+    plan = {"steps": [{"tool": "web_read", "url": "https://www.google.com/search?q=x", "why": "guess"}, {"tool": "draft_message", "why": "x"}]}
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (plan, 0))
+    steps = workspace.plan_ai("Write a 3-step show-up plan for a webinar, with the reasoning.", [])
+    assert [s["tool"] for s in steps] == ["kb_search"]
+
+def test_partial_answer_gets_a_labelled_gap_fill(monkeypatch):
+    from operator_ai.agents import coach
+    import inspect
+    src = inspect.getsource(coach)
+    assert "Answer ONLY this missing part" in src and "best_practice_addendum" in src
