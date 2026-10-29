@@ -48,3 +48,12 @@ def test_generate_only_higgsfield():
     for p in ("xai", "openai", "grok", "stability", "placeholder"):
         with pytest.raises(M.BlockedProvider): M.generate("image", "x", provider=p)
     assert M.generate("image", "navy ad, headline text")[0].startswith("cr")
+
+def test_locked_quality_is_max_and_used_by_queue():
+    from operator_ai import creatives as C
+    i, v = C.locked("image", "4:5"), C.locked("video", "9:16")
+    assert i["model"] == "gpt_image_2_5" and i["quality"] == "max" and i["resolution"] == "4k" and i["use_unlim"] is False
+    assert v["model"] == "kling3_0" and v["mode"] == "4k" and v["duration"] >= 5
+    j = [x for x in C.pending() if x["id"] == C.queue(["test"], "video", aspect="9:16")[0]][0]
+    assert j["higgsfield"] == v
+    with pytest.raises(ValueError): C.locked("image", "7:3")
