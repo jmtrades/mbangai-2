@@ -88,3 +88,14 @@ def test_call_review_flags_guarantees_on_the_call():
     from operator_ai import call_review
     flags = call_review.compliance("Rep: Our programme is the best, we guarantee results.\nProspect: I need to think about it.")
     assert flags and flags[0]["line"] == 1
+
+def test_promise_examples_dropped_but_course_numbers_kept():
+    from operator_ai.agents import coach
+    t = "1. 'How New Coaches Book 5 High-Paying Clients in the Next 30 Days'\n2. 'The Brutal Truth New Coaches Ignore Before They Burn Out'\nAim for 300 sign-ups. [S1]\n3. \"Stop Wasting Months – Your First 10k\""
+    out = coach.drop_promise_examples(t)
+    assert "Brutal Truth" in out and "300 sign-ups" in out and "30 Days" not in out and "10k" not in out
+
+def test_cited_course_numbers_survive_promise_filter():
+    from operator_ai.agents import coach
+    t = "The course frames it as 'from $50k to $100k a month' for agency owners. [S2]"
+    assert coach.drop_promise_examples(t, keep_cited=True) == t

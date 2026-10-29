@@ -91,7 +91,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, (f"CONVERSATION SO FAR (for context only; answer the new QUESTION, don't repeat what was already given):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -123,7 +123,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
-        answer = clean
+        answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", clean, flags=re.I), keep_cited=True)
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
             titles = {e["ref"]: e["title"] for e in ev}
@@ -141,7 +141,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                                     f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
                 if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
                     body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
-                    body = re.sub(r"(?i)^here'?s how you need to see it:\s*", "", body)
+                    body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
+                    body = re.sub(r"(?i)here'?s how you need to see it:\s*", "", body)
+                    body = drop_promise_examples(body)
                     body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
                     if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
@@ -170,8 +172,14 @@ def _prev_turn(history):
     for i in range(len(h) - 1, -1, -1):
         if h[i].get("role") == "user":
             a = next((m["content"] for m in h[i + 1:] if m.get("role") == "assistant"), "")
-            return str(h[i]["content"])[:400], tools.REF.sub("", str(a))
+            return str(h[i]["content"])[:400], tools.REF.sub("", str(a).split("_Not from the lessons")[0])
     return "", ""
+PROMISE_RX = re.compile(r"(?:[$£€]\s?\d|\b\d[\d,.]*\s?k\b|\b\d+\s+(?:[\w-]+\s+){0,2}clients?\s+in\s+(?:the\s+next\s+)?\d+\s+(?:days?|weeks?|months?)\b|\bfirst\s+\d+\s+(?:clients?|sales)\b)", re.I)
+QUOTED_RX = re.compile(r"[\"“'‘]([^\"”'’\n]{12,160})[\"”'’]")
+def drop_promise_examples(text, keep_cited=False):
+    """Drop lines whose example title/hook (quoted) promises money, client numbers or a result by a deadline. Unquoted course numbers stay;
+    with keep_cited, a line carrying an [S#] ref is the course's own words and stays too."""
+    return "\n".join(l for l in str(text).split("\n") if (keep_cited and tools.REF.search(l)) or not any(PROMISE_RX.search(m) for m in QUOTED_RX.findall(l)))
 def _is_followup(q):
     return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
 def tenancy_client():
@@ -188,6 +196,7 @@ BP_PROMPT = ("\nThe programme's lessons and SOPs do NOT cover this question. Ans
              "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
              "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "
              "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
+             "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
 def _best_practice(question, r=None):
