@@ -230,7 +230,7 @@ def _prompt(skill, extra):
             "\"best_practice\", which is general best practice: never attribute it to the lessons, the programme, 'he' or MBang, and no [S#] there. "
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
             "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
-            "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns) unless the user stated a real "
+            "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
             "cap or deadline; use a [real deadline] placeholder instead. British spelling. " + extra +
             "\nReturn JSON: {\"title\": short title, \"summary\": \"2-3 sentence plain-English summary in the coaching voice\", "
             "\"sections\": [{\"heading\": .., \"body\": \"markdown\"}], \"best_practice\": \"markdown bullets or empty\", \"next_steps\": [3 short imperative steps]"
@@ -254,6 +254,7 @@ def _clean(text, ev, allow_refs=True):
     from . import voice_style
     t = text or ""
     t, _used, _bad = tools.verify_citations(t, ev) if allow_refs else (tools.REF.sub("", t), [], [])
+    if allow_refs: t = tools.support_citations(t, ev)
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not PROMISE.search(l) or l.lstrip().startswith(">"))

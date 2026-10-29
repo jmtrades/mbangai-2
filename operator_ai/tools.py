@@ -199,6 +199,24 @@ def focus_citations(text, ev, question):
     return "\n".join(out_lines)
 
 
+def support_citations(text, ev, min_sup=0.45, min_overlap=5):
+    """Deterministic attribution for uncited lines (no AI): a line of 40+ chars with no [S#] gets the ONE passage that contains most of
+    its content words (idf-weighted share >= min_sup and >= min_overlap shared words). Lines that no passage supports stay uncited, so
+    a ref is only ever added where the source actually states the words. Headings and quotes are left alone."""
+    if not text or not ev: return text
+    ix = index.get_index(); toks = {e["ref"]: set(index.tokens(e.get("quote", ""))) for e in ev if e.get("quality") != "garbled"}
+    out = []
+    for line in text.split("\n"):
+        st = line.lstrip()
+        if len(st) >= 40 and not REF.search(line) and not st.startswith(("#", ">", "|")):
+            cl = set(index.tokens(line)); den = sum(ix.idf(t) for t in cl)
+            if den and len(cl) >= min_overlap:
+                best = max(((sum(ix.idf(t) for t in cl & tk) / den, len(cl & tk), r) for r, tk in toks.items()), default=None)
+                if best and best[0] >= min_sup and best[1] >= min_overlap: line = line.rstrip() + f" [{best[2]}]"
+        out.append(line)
+    return "\n".join(out)
+
+
 import os as _os
 CONSOLIDATE = {k: float(_os.environ.get(f"OPERATOR_CITE_{k.upper()}", v)) for k, v in {"alpha": 1.0, "beta": 0.7, "tau": 0.0}.items()}
 def consolidate_citations(text, ev, alpha=None, beta=None, tau=None, min_tokens=4):
