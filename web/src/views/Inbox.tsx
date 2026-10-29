@@ -36,7 +36,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
                   </button></li>))}</ul>}
             </Card>)}
           {!open && !!box.data?.voice_calls.length && <Card><CardHeader title="Voice calls" subtitle="Browser and phone calls; recaps wait for approval." />
-            <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call #{v.id} · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? ` · recap #${v.recap_queue_id}` : ""} · {when(v.started)}</span></li>)}</ul></Card>}
+            <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? " · recap waiting for approval" : ""} · {when(v.started)}</span></li>)}</ul></Card>}
         </div>
         <div className="grid gap-4">
           <WhatsAppSim onSent={box.reload} />

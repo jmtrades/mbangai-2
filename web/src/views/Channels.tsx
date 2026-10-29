@@ -137,7 +137,7 @@ function PhoneSim({ onDone }: { onDone: () => void }) {
         {res && (res.action !== "call" ? <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]">{res.say}</p> : (
           <div className="grid gap-2">
             {res.turns?.map((t, i) => <div key={i} className="border-t border-rule py-3 text-[13px]"><p className="text-[11.5px] text-muted-foreground">{t.thinking}</p><p className="mt-1 whitespace-pre-wrap break-words">{t.answer}</p>{t.label && <p className="mt-1 text-[11px] text-muted-foreground">{t.label}</p>}</div>)}
-            <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]"><p className="font-medium">3. Recap (waiting for approval, queue #{res.recap_queue_id})</p><p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{res.recap}</p></div>
+            <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]"><p className="font-medium">3. Recap (waiting for approval)</p><p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{res.recap}</p></div>
           </div>))}
       </div>
     </Card>

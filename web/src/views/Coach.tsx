@@ -104,7 +104,7 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
         </>
       )}
       {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so these are the closest lines from the lessons, picked by search.</p> : null}
-      {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
+      {a.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{a.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
     </Card>
   );
 }

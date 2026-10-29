@@ -35,7 +35,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
             <Field label="Or the voice note itself" hint="Transcribed on this server (local speech-to-text, no paid AI). Long notes take a few minutes."><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} className="text-[12.5px]" /></Field>
             <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" onClick={build} disabled={!!busy}>{busy || "Build the outline"}</Button>{o && canChain && <Button size="sm" onClick={toChain} disabled={!!busy}>Send to the webinar chain</Button>}{o && <Button size="sm" variant="ghost" onClick={download}>Download .pptx</Button>}</div>
             {err !== undefined && <ErrorBox error={err} />}
-            {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain run #{chain.id}: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
+            {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
           </div>
         </Card>
         {!o ? <Card><Empty title="No outline yet" hint={pitch ? "The DEMO note is pre-filled. Build the outline to see the slides." : "Upload a voice note (transcribed on this server) or paste what you said, then build the outline."} /></Card> : (

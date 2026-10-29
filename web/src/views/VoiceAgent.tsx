@@ -116,7 +116,7 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {x.who === "caller" ? "You" : "Agent"}{x.lang && <Badge>{x.lang}</Badge>}{x.label && <span>· {x.label}</span>}
               {x.ms && <span>· reply {x.ms.total_ms} ms{x.ms.stt_ms ? ` (speech ${x.ms.stt_ms} ms)` : ""}</span>}
-              {x.stage && x.stage !== x.label && <Badge tone="neutral">{x.stage}</Badge>}{x.queue && <Badge tone="warn">Booking waits for approval · #{x.queue}</Badge>}
+              {x.stage && x.stage !== x.label && <Badge tone="neutral">{x.stage}</Badge>}{x.queue && <Badge tone="warn">Booking waits for approval</Badge>}
             </p>
             {!!x.cites?.length && <ul className="mt-1.5 grid gap-0.5 text-[11.5px] text-muted-foreground">{x.cites.map((c) => <li key={c.ref}>[{c.ref}] {c.title}{c.lines ? ` · lines ${c.lines}` : ""}</li>)}</ul>}
           </li>))}
@@ -182,7 +182,7 @@ function Clone() {
         {msg && <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3">{msg}</p>}
         {err !== undefined && <ErrorBox error={err} />}
         <ul className="grid gap-1.5">{(st.data?.consents ?? []).map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-1.5">
-          <span>#{c.id} · {c.seconds}s · {c.status}</span><span className="flex gap-1.5">{st.data?.live && c.status !== "revoked" && <Button size="sm" onClick={() => act(c.id, "create")}>Create voice</Button>}{c.status !== "revoked" && <Button size="sm" variant="ghost" onClick={() => act(c.id, "revoke")}>Revoke and delete</Button>}</span></li>)}</ul>
+          <span>Voice sample · {c.seconds}s · {c.status}</span><span className="flex gap-1.5">{st.data?.live && c.status !== "revoked" && <Button size="sm" onClick={() => act(c.id, "create")}>Create voice</Button>}{c.status !== "revoked" && <Button size="sm" variant="ghost" onClick={() => act(c.id, "revoke")}>Revoke and delete</Button>}</span></li>)}</ul>
       </div>
     </Card>
   );

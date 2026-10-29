@@ -93,7 +93,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -184,7 +184,7 @@ def _prev_turn(history):
             a = next((m["content"] for m in h[i + 1:] if m.get("role") == "assistant"), "")
             return str(h[i]["content"])[:400], tools.REF.sub("", str(a).split("_Not from the lessons")[0])
     return "", ""
-PROMISE_RX = re.compile(r"(?:[$£€]\s?\d|\b\d[\d,.]*\s?k\b|\b\d+\s+(?:[\w-]+\s+){0,2}clients?\s+in\s+(?:the\s+next\s+)?\d+\s+(?:days?|weeks?|months?)\b|\bfirst\s+\d+\s+(?:clients?|sales)\b)", re.I)
+PROMISE_RX = re.compile(r"(?:\b(?:make|making|earn|earning|hit|hitting|scale|scaling|reach|generate|generating|add|adding|to|from)\s+(?:[\w-]+\s+){0,3}[$£€]\s?\d|[$£€]\s?\d[\d,.]*\s?k?\s*(?:/|a|per)\s*(?:month|mo|year|yr|week)\b|\b\d[\d,.]*\s?k\b|\b\d+\s+(?:[\w-]+\s+){0,2}clients?\s+in\s+(?:the\s+next\s+)?\d+\s+(?:days?|weeks?|months?)\b|\bfirst\s+\d+\s+(?:clients?|sales)\b)", re.I)
 QUOTED_RX = re.compile(r"[\"“'‘]([^\"”'’\n]{12,160})[\"”'’]")
 def drop_promise_examples(text, keep_cited=False):
     """Drop lines whose example title/hook (quoted) promises money, client numbers or a result by a deadline. Unquoted course numbers stay;

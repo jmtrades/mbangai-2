@@ -49,7 +49,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="grid gap-4">
         <Card>
-          <CardHeader title="1. Consent" subtitle="Nothing is transcribed, scored or stored until every person on the call has agreed, and you've recorded when and how." actions={consentId ? <Badge tone="ok"><ShieldCheck size={12} />Recorded #{consentId}</Badge> : <Badge tone="warn">Not recorded</Badge>} />
+          <CardHeader title="1. Consent" subtitle="Nothing is transcribed, scored or stored until every person on the call has agreed, and you've recorded when and how." actions={consentId ? <Badge tone="ok"><ShieldCheck size={12} />Consent recorded</Badge> : <Badge tone="warn">Not recorded</Badge>} />
           <div className="grid gap-3">
             <Field label="Which call"><Input value={ref} onChange={(e) => { setRef(e.target.value); setConsentId(null); }} /></Field>
             {parties.map((p, i) => (

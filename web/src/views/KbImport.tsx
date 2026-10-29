@@ -40,7 +40,7 @@ export default function KbImport({ go }: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
           {res && <div className="mt-4 text-[13px]">
             <div className="mb-2 flex flex-wrap gap-2">{Object.entries(res.counts).filter(([, n]) => n).map(([k, n]) => <Badge key={k} tone={TONE[k]}>{n} {k}</Badge>)}
-              {res.queue_id && <Button size="sm" onClick={() => go("queue")}>Review batch in queue #{res.queue_id}</Button>}</div>
+              {res.queue_id && <Button size="sm" onClick={() => go("queue")}>Review the batch in the queue</Button>}</div>
             <Rows items={res.items} /></div>}
         </Card>
         <Card>

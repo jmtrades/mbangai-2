@@ -20,7 +20,7 @@ const QUALITY: [string, string, number, boolean?][] = [
   ["hit@5", "Finds the right lesson (top 5)", 0.9],
   ["citation_accuracy", "Citations point to the right lesson", 0.7],
   ["groundedness", "Claims backed by the cited text", 0.85],
-  ["not_covered_honesty", "Says “not covered” instead of guessing", 0.9],
+  ["not_covered_honesty", "Labels gaps instead of guessing", 0.9],
 ];
 /** Latest value per metric from fresh runs; a re-score of recorded answers is shown separately as provisional. */
 function quality(ev: Eval[]) {
@@ -164,7 +164,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
           {runs.error !== undefined ? <ErrorBox error={runs.error} /> : runs.data ? runs.data.length ? (
             <ul className="divide-y divide-border">{runs.data.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-[13px]">
-                <span className="w-12 shrink-0 text-[12px] text-muted-foreground tabular-nums">#{r.id}</span>
+                
                 <span className="min-w-0 flex-1"><span className="block truncate">{r.title}</span><span className="text-[12px] text-muted-foreground">{agentName(r.agent)} · {ago(r.started)}</span></span>
                 <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge>
               </li>))}</ul>) : <Empty title="No runs yet" /> : <Skeleton className="h-56" />}

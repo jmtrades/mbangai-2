@@ -113,3 +113,10 @@ def test_rules_only_answer_reads_as_prose():
     assert any(l.startswith("- The more you have people engaging") and l.endswith("[S4]") for l in out)
     assert all(not l[2].islower() for l in out) and not any("right?" in l or "see?" in l for l in out)
     assert "of the people of the people" not in " ".join(out)
+
+def test_a_stated_price_is_not_a_promise():
+    from operator_ai.agents import coach
+    t = '1. "The investment is £1,500 for the eight weeks. Want me to walk you through why?"\n2. "Most coaches who join make $10,000 a month"'
+    out = coach.drop_promise_examples(t)
+    assert "£1,500" in out and "$10,000" not in out
+    assert coach._safe_examples(["It's £1,500, and here's exactly what that covers"]) == ["It's £1,500, and here's exactly what that covers"]

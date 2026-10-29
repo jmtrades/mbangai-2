@@ -265,7 +265,7 @@ function Digest() {
   if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-48" />;
   return (
     <Card><CardHeader title="This week's digest" subtitle="Built from the funnel, opener lab, Retention Star and alerts. It goes to the approval queue as an internal draft; it's never sent." actions={<Button size="sm" variant="primary" onClick={() => a.run(() => api<{ queue_id: number }>("/api/beyond/digest", {}))} disabled={a.busy}>Draft to approval queue</Button>} />
-      {a.res && <p className="mb-2 text-[12.5px] text-ok">Drafted (queue #{a.res.queue_id}). Not sent.</p>}{a.err !== undefined && <ErrorBox error={a.err} />}
+      {a.res && <p className="mb-2 text-[12.5px] text-ok">Drafted and waiting in the approval queue. Not sent.</p>}{a.err !== undefined && <ErrorBox error={a.err} />}
       <pre className="overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] leading-[1.6] whitespace-pre-wrap">{d.data.body}</pre><Flags g={d.data.guard} />
     </Card>
   );

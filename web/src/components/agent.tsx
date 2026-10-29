@@ -55,7 +55,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
   const how = out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Rules only, no AI", "ok"];
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-      <span>Run #{run.id} · {when(run.finished ?? run.started)}</span>
+      <span>{when(run.finished ?? run.started)}</span>
       <Badge tone={how[1] as "ok" | "neutral"}>{how[0]}</Badge>
     </span>
   );
