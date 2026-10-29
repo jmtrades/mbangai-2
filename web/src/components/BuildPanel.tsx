@@ -14,15 +14,19 @@ interface Job { id: string; kind: string; status: string; stage?: string; progre
 const LIVE = ["queued", "generating", "checking"];
 const SOFT = "Generation isn't available right now. The brief and prompt are ready above; try again in a minute.";
 
-export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone }: { skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
+export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone, match }: { match?: string; skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
   const [text, setText] = React.useState(defaultText);
-  React.useEffect(() => setText((t) => t || defaultText), [defaultText]);
+  React.useEffect(() => setText((t) => (match !== undefined ? defaultText : t || defaultText)), [defaultText, match]);
   const [run, setRun] = React.useState<RunD | null>(null); const [doc, setDoc] = React.useState<Deliverable | null>(null);
   const [msg, setMsg] = React.useState<string | null>(null); const [busy, setBusy] = React.useState(false); const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [busy]);
   React.useEffect(() => {   // show the latest one already built so the tab is never empty
-    api<{ items: { id: number }[] }>(`/api/mbang/deliverables?skill=${skill}`).then((r) => r.items[0] && api<Deliverable>(`/api/mbang/deliverables/${r.items[0].id}`).then(setDoc)).catch(() => null);
-  }, [skill]);
+    setDoc(null);   // with `match` (e.g. a client name) only a deliverable built for that one is shown
+    api<{ items: { id: number; request?: string; title?: string }[] }>(`/api/mbang/deliverables?skill=${skill}`).then((r) => {
+      const m = match?.toLowerCase(); const it = m ? r.items.find((x) => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
+      return it && api<Deliverable>(`/api/mbang/deliverables/${it.id}`).then(setDoc);
+    }).catch(() => null);
+  }, [skill, match]);
   const go = async () => {
     setBusy(true); setMsg(null); setRun(null);
     try {

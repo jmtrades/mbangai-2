@@ -3,6 +3,7 @@ import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { BuildPanel } from "@/components/BuildPanel";
 import { AiOffNote, EvidenceList, Inline, Pre, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
 interface Client { id: number; name: string; niche: string; offer: string; student: string }
@@ -25,7 +26,10 @@ export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void
   const go_ = () => cur && start({ name: cur.name, niche: cur.niche, offer: cur.offer, student: cur.student, demo: 1, model: m });
   return (
     <>
-      <PageHeader title="Client fulfilment" subtitle="For a student's client: works back from the monthly goal to leads, calls and ad spend, then drafts the launch plan, ad hooks, VSL outline and the weekly client report for approval." actions={<Demo title="Fictional clients and numbers" />} />
+      <PageHeader title="Client fulfilment" subtitle="For a student's client: works back from the monthly goal to leads, calls and ad spend, then drafts the launch plan, ad hooks, VSL outline and the weekly client report for approval." actions={<Demo title="Fictional clients and numbers" />
+      {cur && <div className="mb-4"><BuildPanel skill="client_plan" match={cur.name} title={`Delivery plan: ${neutral(cur.name)}`} button="Generate the delivery plan"
+        hint="Milestones for the next 12 weeks, this week's next actions with owners, the bottleneck to watch and the check-in cadence, written for this client. Pick a different client on the left to switch."
+        defaultText={`Build the client delivery plan for ${cur.name} (niche: ${cur.niche || "not set"}; offer: ${cur.offer || "not set"}; run by ${cur.student || "me"}). 90-day milestones with dates and the number each one moves, next 7 days of actions with an owner each, the bottleneck to watch, and the check-in and reporting cadence. Treat any figures as planning assumptions (demo data), not results.`} /></div>}} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Client" />

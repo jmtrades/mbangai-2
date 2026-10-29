@@ -105,6 +105,12 @@ SKILLS = [
    sections=["Delivery workflow", "Who does what", "Weekly cadence", "Quality checks"],
    screen="fulfilment", gap="Fulfilment agent tracks clients; no system design", kw=["fulfil", "fulfill", "delivery", "deliver the service", "operations", "sop for my team", "workflow"],
    starters=["Design my fulfilment system for 10 clients"], bp=["Write the SOP the second time you do a task.", "One owner per client."]),
+ S(key="client_plan", stage="Fulfilment", group="Deliver", title="Client delivery plan", makes="One client's delivery plan: 90-day milestones, this week's next actions with owners, the bottleneck to watch, check-in cadence",
+   sops=["hiring_a_players", "confirmation_page"], lessons=["Client Launch Roadmap", "Fulfillment Structure", "Revenue Operations and Execution", "Launch Model"],
+   queries=["client launch roadmap milestones", "fulfilment structure delivery weekly cadence", "client reporting communication retention", "find the bottleneck funnel metrics"],
+   sections=["Where this client is now", "The goal and the numbers that get there", "Milestones: weeks 1-12", "Next 7 days: actions and owners", "The bottleneck to watch", "Check-ins and reporting"],
+   screen="fulfilment", gap="Fulfilment pack had no milestone plan per client", kw=["delivery plan", "client delivery plan", "client plan", "milestones for my client"],
+   starters=["Build the delivery plan for my client"], bp=["One owner per client, one bottleneck at a time.", "Every milestone has a date and a number."]),
  S(key="report", stage="Reporting", group="Deliver", title="Client report", makes="Weekly client report: results, what we did, next week, asks (draft to the approval queue)",
    sops=["if_this_then_that"], lessons=["Client retention", "Dashboard", "Revenue Operations"],
    queries=["client reporting weekly results", "client retention communication", "dashboard tracking"],
@@ -131,7 +137,7 @@ SKILLS = [
    starters=["Plan 2 weeks of content for my brand"], bp=["Post what your buyer is searching for.", "Every post ends with one next step."]),
 ]
 BY = {s["key"]: s for s in SKILLS}
-CYCLE = ["icp", "offer", "outreach", "sales_call", "onboarding", "ads", "copy", "vsl", "webinar", "funnel", "media_buying", "kpis", "optimise", "fulfilment", "report", "retention", "hiring", "content"]
+CYCLE = ["icp", "offer", "outreach", "sales_call", "onboarding", "ads", "copy", "vsl", "webinar", "funnel", "media_buying", "kpis", "optimise", "fulfilment", "client_plan", "report", "retention", "hiring", "content"]
 EVERYTHING = re.compile(r"\b(everything|whole (?:thing|cycle|business|system)|full (?:plan|cycle|growth plan)|launch (?:my|the) (?:offer|business)|from scratch|end to end|do it all)\b", re.I)
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS deliverables(id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, skill TEXT, title TEXT, request TEXT,
