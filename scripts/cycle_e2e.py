@@ -22,7 +22,7 @@ GAP = ["Should I run TikTok Shop ads for a coaching offer?", "How do I price my 
  "Is Google Ads worth it for a local personal training studio?", "How do I get booked on podcasts as a guest?",
  "How should I structure a JV or affiliate deal with another coach?", "What refund policy should a £3k coaching programme have?",
  "Skool or Circle for my client community?", "Should I use an AI chatbot to set appointments in my DMs?"]
-REFUSE = re.compile(r"(?:doesn't|does not|don't|do not|only partly)\s+cover|not covered|isn't (?:in|covered)|not in (?:the|my|our) (?:lessons|library|database|material|course)|I searched (?:all|every)|Not from the lessons", re.I)
+REFUSE = re.compile(r"(?:doesn't|does not|don't|do not|only partly)\s+cover|not covered|isn't (?:in (?:the|my|our) (?:lessons|library|course)|covered)\b|not in (?:the|my|our) (?:lessons|library|database|material|course)|I searched (?:all|every)|Not from the lessons", re.I)
 TELLS = re.compile(r"great question|as an ai\b|i hope this helps|feel free to|it'?s important to note|\bdelve\b|in conclusion", re.I)
 sys.path.insert(0, "/workspace/operator-ai")
 from operator_ai import voice_gate as VG, mbang as MB

@@ -1,0 +1,40 @@
+{
+ "when": "2026-10-29 03:59 GMT",
+ "rows": [
+  {
+   "request": "Build the funnel for a £3k coaching offer",
+   "want": "funnel",
+   "status": "done",
+   "skills": [
+    "funnel"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.2,
+   "deliverables": [
+    {
+     "id": 89,
+     "skill": "funnel",
+     "title": "£3k Coaching Funnel Map",
+     "chars": 4321,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#89 “£3k Coaching Funnel Map” 4321 chars, 6 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  }
+ ],
+ "passed": 1,
+ "total": 1
+}

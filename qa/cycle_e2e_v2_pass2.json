@@ -1,0 +1,1228 @@
+{
+ "when": "2026-10-29 03:53 GMT",
+ "rows": [
+  {
+   "request": "Define my ideal client for a fitness coaching offer",
+   "want": "icp",
+   "status": "done",
+   "skills": [
+    "icp"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 58,
+     "skill": "icp",
+     "title": "Fitness Coaching ICP Profile",
+     "chars": 3192,
+     "cites": 2,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#58 “Fitness Coaching ICP Profile” 3192 chars, 2 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Is dental clinics a good niche for me?",
+   "want": "icp",
+   "status": "done",
+   "skills": [
+    "icp"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 59,
+     "skill": "icp",
+     "title": "Dental Clinics Niche Scorecard",
+     "chars": 3519,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#59 “Dental Clinics Niche Scorecard” 3519 chars, 7 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my offer and unique mechanism for a £3k coaching programme",
+   "want": "offer",
+   "status": "done",
+   "skills": [
+    "offer"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 60,
+     "skill": "offer",
+     "title": "£3k Coaching Offer & Unique Mechanism",
+     "chars": 3572,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#60 “£3k Coaching Offer & Unique Mechanism” 3572 chars, 7 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Name my method",
+   "want": "offer",
+   "status": "done",
+   "skills": [
+    "offer"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 61,
+     "skill": "offer",
+     "title": "AI Ecosystem Builder",
+     "chars": 3271,
+     "cites": 1,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 1,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#61 “AI Ecosystem Builder” 3271 chars, 1 cites, BP=y, queued=0, practice=n, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Find me clients: build my outreach plan for fitness coaches",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 22.4,
+   "deliverables": [
+    {
+     "id": 62,
+     "skill": "outreach",
+     "title": "Outreach Plan for Fitness Coaches",
+     "chars": 6094,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 3,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#62 “Outreach Plan for Fitness Coaches” 6094 chars, 6 cites, BP=y, queued=3, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write me a cold DM and 3 follow-ups for gym owners",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.2,
+   "deliverables": [
+    {
+     "id": 63,
+     "skill": "outreach",
+     "title": "Cold DM + 3 Follow-ups for Gym Owners",
+     "chars": 4252,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 3,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#63 “Cold DM + 3 Follow-ups for Gym Owners” 4252 chars, 0 cites, BP=y, queued=3, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write my sales call script for a £3k offer",
+   "want": "sales_call",
+   "status": "done",
+   "skills": [
+    "sales_call"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.1,
+   "deliverables": [
+    {
+     "id": 64,
+     "skill": "sales_call",
+     "title": "£3k Sales Call Script",
+     "chars": 4189,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 1,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#64 “£3k Sales Call Script” 4189 chars, 6 cites, BP=y, queued=0, practice=n, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "How do I handle 'I need to think about it'?",
+   "want": "sales_call",
+   "status": "done",
+   "skills": [
+    "sales_call"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 65,
+     "skill": "sales_call",
+     "title": "Handle 'I need to think about it'",
+     "chars": 3786,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 3,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#65 “Handle 'I need to think about it'” 3786 chars, 4 cites, BP=y, queued=0, practice=n, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my onboarding plan for a new coaching client",
+   "want": "onboarding",
+   "status": "done",
+   "skills": [
+    "onboarding"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 66,
+     "skill": "onboarding",
+     "title": "Coaching Client Onboarding Plan (Day 0-30)",
+     "chars": 3918,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#66 “Coaching Client Onboarding Plan (Day 0-30)” 3918 chars, 4 cites, BP=y, queued=1, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Make me an ad for this: 12-week fat loss coaching for busy dads",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 24.2,
+   "deliverables": [
+    {
+     "id": 67,
+     "skill": "ads",
+     "title": "Busy Dads Fat Loss Ad Pack",
+     "chars": 7463,
+     "cites": 1,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#67 “Busy Dads Fat Loss Ad Pack” 7463 chars, 1 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Give me 10 hooks for a webinar ad",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 18.1,
+   "deliverables": [
+    {
+     "id": 68,
+     "skill": "ads",
+     "title": "10 Webinar Hooks for Coaches & Course Creators",
+     "chars": 5986,
+     "cites": 1,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#68 “10 Webinar Hooks for Coaches & Course Creators” 5986 chars, 1 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write the sales page copy for my offer",
+   "want": "copy",
+   "status": "done",
+   "skills": [
+    "copy"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 69,
+     "skill": "copy",
+     "title": "Sales Page Copy for Your Offer",
+     "chars": 3584,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#69 “Sales Page Copy for Your Offer” 3584 chars, 0 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write a 5-email sequence for webinar no-shows",
+   "want": "copy",
+   "status": "done",
+   "skills": [
+    "copy"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 70,
+     "skill": "copy",
+     "title": "5-Email Sequence for Webinar No-Shows",
+     "chars": 4209,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#70 “5-Email Sequence for Webinar No-Shows” 4209 chars, 0 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write my VSL script",
+   "want": "vsl",
+   "status": "done",
+   "skills": [
+    "vsl"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 71,
+     "skill": "vsl",
+     "title": "High-Ticket VSL Script",
+     "chars": 4020,
+     "cites": 5,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#71 “High-Ticket VSL Script” 4020 chars, 5 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Plan my webinar for a fitness coaching offer",
+   "want": "webinar",
+   "status": "done",
+   "skills": [
+    "webinar"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.5,
+   "deliverables": [
+    {
+     "id": 72,
+     "skill": "webinar",
+     "title": "Get Shredded in 90 Days Without Crash Diets or Burnout",
+     "chars": 5686,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#72 “Get Shredded in 90 Days Without Crash Diets or Burnout” 5686 chars, 6 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build the funnel for a £3k coaching offer",
+   "want": "funnel",
+   "status": "done",
+   "skills": [
+    "funnel"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 20.1,
+   "deliverables": [
+    {
+     "id": 73,
+     "skill": "funnel",
+     "title": "£3k Coaching Funnel Map",
+     "chars": 3856,
+     "cites": 3,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 3.0,
+      "rewritten": false,
+      "passed": false,
+      "tries": 2,
+      "note": "rewrites did not beat the original; kept it"
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#73 “£3k Coaching Funnel Map” 3856 chars, 3 cites, BP=y, queued=0, practice=n, voice=3.0->3.0",
+   "pass": false,
+   "fails": [
+    "voice 3.0 < bar 4"
+   ]
+  },
+  {
+   "request": "Map a book-a-call funnel",
+   "want": "funnel",
+   "status": "done",
+   "skills": [
+    "funnel"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 10.1,
+   "deliverables": [
+    {
+     "id": 74,
+     "skill": "funnel",
+     "title": "Book-a-Call Funnel Map",
+     "chars": 3834,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#74 “Book-a-Call Funnel Map” 3834 chars, 6 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Do the media buying for my offer with a £50/day budget",
+   "want": "media_buying",
+   "status": "done",
+   "skills": [
+    "media_buying"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 20.1,
+   "deliverables": [
+    {
+     "id": 75,
+     "skill": "media_buying",
+     "title": "£50/day Thunderdome Testing Plan",
+     "chars": 5518,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": true
+    }
+   ],
+   "evidence": "#75 “£50/day Thunderdome Testing Plan” 5518 chars, 6 cites, BP=y, queued=0, practice=y, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "When do I kill or scale an ad?",
+   "want": "media_buying",
+   "status": "done",
+   "skills": [
+    "media_buying"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 26.1,
+   "deliverables": [
+    {
+     "id": 76,
+     "skill": "media_buying",
+     "title": "Day-3 Kill or Scale Rules",
+     "chars": 6373,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 4,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": true
+    }
+   ],
+   "evidence": "#76 “Day-3 Kill or Scale Rules” 6373 chars, 7 cites, BP=y, queued=0, practice=y, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Set up my KPI tracking",
+   "want": "kpis",
+   "status": "done",
+   "skills": [
+    "kpis"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 77,
+     "skill": "kpis",
+     "title": "KPI Dashboard & Tracking Setup",
+     "chars": 3936,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#77 “KPI Dashboard & Tracking Setup” 3936 chars, 6 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "My ads get clicks but no calls. What's the bottleneck?",
+   "want": "optimise",
+   "status": "done",
+   "skills": [
+    "optimise"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 78,
+     "skill": "optimise",
+     "title": "Bottleneck & Optimisation Plan",
+     "chars": 2624,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#78 “Bottleneck & Optimisation Plan” 2624 chars, 4 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Design my fulfilment system for 10 clients",
+   "want": "fulfilment",
+   "status": "done",
+   "skills": [
+    "fulfilment"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 14.1,
+   "deliverables": [
+    {
+     "id": 79,
+     "skill": "fulfilment",
+     "title": "Fulfilment System for 10 Clients",
+     "chars": 3672,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 1,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#79 “Fulfilment System for 10 Clients” 3672 chars, 6 cites, BP=y, queued=0, practice=n, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write this week's client report",
+   "want": "report",
+   "status": "done",
+   "skills": [
+    "report"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 8.1,
+   "deliverables": [
+    {
+     "id": 80,
+     "skill": "report",
+     "title": "Weekly Client Report",
+     "chars": 2384,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#80 “Weekly Client Report” 2384 chars, 6 cites, BP=y, queued=1, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build my retention and upsell plan",
+   "want": "retention",
+   "status": "done",
+   "skills": [
+    "retention"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.2,
+   "deliverables": [
+    {
+     "id": 81,
+     "skill": "retention",
+     "title": "Retention & Upsell Plan",
+     "chars": 4003,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#81 “Retention & Upsell Plan” 4003 chars, 4 cites, BP=y, queued=1, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Who should I hire first and how?",
+   "want": "hiring",
+   "status": "done",
+   "skills": [
+    "hiring"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.1,
+   "deliverables": [
+    {
+     "id": 82,
+     "skill": "hiring",
+     "title": "Hiring & Team Plan",
+     "chars": 4603,
+     "cites": 8,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 3.0,
+      "final": 4.0,
+      "rewritten": true,
+      "fields": 1,
+      "tries": 1,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#82 “Hiring & Team Plan” 4603 chars, 8 cites, BP=y, queued=0, practice=n, voice=3.0->4.0 (rewritten)",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Plan 2 weeks of content for my brand",
+   "want": "content",
+   "status": "done",
+   "skills": [
+    "content"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 83,
+     "skill": "content",
+     "title": "2-Week Content Plan for Your Brand",
+     "chars": 5099,
+     "cites": 7,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#83 “2-Week Content Plan for Your Brand” 5099 chars, 7 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write personalised ad creatives for my client, a Manchester physio clinic: 3 ads",
+   "want": "ads",
+   "status": "done",
+   "skills": [
+    "ads"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 24.6,
+   "deliverables": [
+    {
+     "id": 84,
+     "skill": "ads",
+     "title": "3 Personalised Manchester Physio Ads",
+     "chars": 7791,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#84 “3 Personalised Manchester Physio Ads” 7791 chars, 6 cites, BP=y, queued=0, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Build me a prospect list of UK dental clinics to pitch and draft the openers",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 24.1,
+   "deliverables": [
+    {
+     "id": 85,
+     "skill": "outreach",
+     "title": "UK Dental Clinic Outreach: Prospect List Criteria, Openers & Follow-Ups",
+     "chars": 7300,
+     "cites": 5,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 3,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#85 “UK Dental Clinic Outreach: Prospect List Criteria, Openers &” 7300 chars, 5 cites, BP=y, queued=3, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Plan a £30/day Meta test for a business coaching webinar",
+   "want": "media_buying",
+   "status": "done",
+   "skills": [
+    "media_buying"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 18.1,
+   "deliverables": [
+    {
+     "id": 86,
+     "skill": "media_buying",
+     "title": "£30/day Meta Thunderdome Test for Business Coaching Webinar",
+     "chars": 5169,
+     "cites": 6,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 0,
+     "practice_build": true
+    }
+   ],
+   "evidence": "#86 “£30/day Meta Thunderdome Test for Business Coaching Webinar” 5169 chars, 6 cites, BP=y, queued=0, practice=y, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Write a LinkedIn connection note and follow-up for agency owners",
+   "want": "outreach",
+   "status": "done",
+   "skills": [
+    "outreach"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 16.1,
+   "deliverables": [
+    {
+     "id": 87,
+     "skill": "outreach",
+     "title": "LinkedIn Connection Note & Follow-Up for Agency Owners",
+     "chars": 4288,
+     "cites": 0,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 3,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#87 “LinkedIn Connection Note & Follow-Up for Agency Owners” 4288 chars, 0 cites, BP=y, queued=3, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Draft my 30-day onboarding check-in messages for new clients",
+   "want": "onboarding",
+   "status": "done",
+   "skills": [
+    "onboarding"
+   ],
+   "route": "rules",
+   "ai": true,
+   "secs": 12.1,
+   "deliverables": [
+    {
+     "id": 88,
+     "skill": "onboarding",
+     "title": "30-Day Onboarding Check-In Messages",
+     "chars": 4091,
+     "cites": 4,
+     "best_practice_labelled": true,
+     "flags": [],
+     "voice": {
+      "score": 4.0,
+      "final": 4.0,
+      "rewritten": false,
+      "passed": true
+     },
+     "queued": 1,
+     "practice_build": false
+    }
+   ],
+   "evidence": "#88 “30-Day Onboarding Check-In Messages” 4091 chars, 4 cites, BP=y, queued=1, practice=n, voice=4.0->4.0",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "request": "Should I run TikTok Shop ads for a coaching offer?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.5,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: TikTok leads need more proof and discovery framing than Facebook ones. [S8][S9] You have to qualify hard and adjust your close. So what you want to do is: 1. [S9] Run TikTok Ads Manager to cold traffic into a fast-loading VSL or application. 2. [S8] Use a CRM for follow-up sequences that build trust. 3. [S8] Structure your offer to lower perceived effort and time delay while raising dream outcome and likelihood. Make sure your application filters for buyers who feel safe to invest. [S10] Your move today: Audit your current TikTok funnel math for the biggest bottleneck in booked calls. [S9] Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "645 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "How do I price my offer for the German market in euros?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.8,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: do the math first on your current revenue, then find the ONE bottleneck holding back your offer value. [S4][S5]\n\nYou have to increase the perceived value of the dream outcome while decreasing time delay, effort and sacrifice. [S11][S12]\n\nSo what you want to do is: 1. Tell the price up front in your webinar. 2. [S7] Stack value before or after to justify it. 3. [S7] Use funding options if close rate is high to raise price. [S9][S10]\n\nMake sure you reverse-engineer from your ICP's security and proof needs in Germany. [S2]\n\nYour move today: calculate your current daily revenue in euros then test one price increase on the next webinar. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "688 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "What should go in a contract for a VA from the Philippines?",
+   "want": "gap",
+   "status": "done",
+   "secs": 7.8,
+   "covered": "no",
+   "provenance": "best_knowledge",
+   "answer": "Listen. A VA contract from the Philippines needs to lock in the basics so you avoid headaches later. Here's how you need to see it: it's your safeguard on deliverables, not a wall of legalese.\n\nSo what you want to do is:\n1. Define scope, hours, deliverables and KPIs clearly.\n2. Set payment terms, rate, schedule and currency.\n3. Include confidentiality, IP ownership and non-compete if needed.\n4. Add termination notice, dispute resolution and governing law.\n5. Cover equipment, data security and performance standards.\n\nMake sure you run it past a lawyer familiar with PH labour rules. Keep it extremely simple. Your move today: draft the scope and deliverables section first. Let's go.",
+   "voice": {
+    "score": 3.0,
+    "final": 4.0,
+    "rewritten": false,
+    "rewrite_sample": null,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "688 chars, covered=no, provenance=best_knowledge, voice=3.0->4.0"
+  },
+  {
+   "request": "LinkedIn ads or Meta ads for selling to B2B founders?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.7,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Meta is easier right now for running ads and hitting your precise audience with good creative. You have to test video first because it gets better reach and longer copy can perform well. [S2] Make sure you do the math on cost per qualified conversation before you scale. [S1]\n\nLinkedIn can reach B2B founders with professional targeting but it needs a clearer business case in the copy and you judge it by real opportunities created not just form volume. Higher CPMs so start with Meta then add LinkedIn once you have proof. [S5][S7]\n\nExtra drill: Rewrite your Meta promise into one plain business sentence that survives without video then test that on LinkedIn. [S5]",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "675 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "Is Google Ads worth it for a local personal training studio?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.0,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Google Ads as a back-end upsell after front-end local SEO for service businesses like roofers. [S5] You must track every metric in a dashboard or Google Sheet first: leads by source, show rate, close rate, CPL. [S2][S4] Send only qualified conversions to the pixel so the platform learns the right ICP. [S1] This tracking gives certainty to act on the math and find the bottleneck. [S3] For trainers shift to one-on-one remote value that people will pay for. [S10] Mention small-budget Google Display or video for remarketing after low-ticket buyers. [S6] Make sure you do the math on real CPL yourself every single time. Extra drill: test beside direct response and compare ROI. [S7]",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "692 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "How do I get booked on podcasts as a guest?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.2,
+   "covered": "partial",
+   "provenance": "lessons+best_knowledge",
+   "answer": "Here's how you need to see it: podcasts are an easy collaboration to land because most hosts constantly need guests. [S4]\n\nSo what you want to do is:\n1. Start your own podcast or do a few episodes first for practice and reps. [S6]\n2. Invite others onto yours so they are more likely to reciprocate. [S6]\n3. Target podcasters one or two levels above you in audience size. [S8]\n4. Listen to their episodes to understand the listener, topics, host values and language. [S7]\n5. Reach out offering to deliver value to their audience plus promote to your list as a win-win. [S4]\n6. Focus on telling stories, sharing strategies and actionable takeaways without pitching the whole time. [S4]\n\nMake sure you track them in a spreadsheet first with audience size and collab types. [S8]\n\nExtra drill: contribute to platforms where your ICP already spends time instead of building your own from scratch. [S10]\n\nYour move today: make a list of 5 target podcasts and listen to 2 recent episodes each. Let's go.\n\nYou need to treat podcast booking like a volume game with your ICP hosts. Reverse-engineer what hosts want, then pitch simple value. So what you want to do is: 1. \"3 ways I help [ICP] hit [outcome] without [problem]\" 2. \"The one bottleneck most [ICP] miss that costs them [result]\" 3. \"How I scaled [framework] for [similar guest]\". Make sure every pitch leads with their audience win.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "1382 chars, covered=partial, provenance=lessons+best_knowledge, voice=4.0->4.0"
+  },
+  {
+   "request": "How should I structure a JV or affiliate deal with another coach?",
+   "want": "gap",
+   "status": "done",
+   "secs": 5.2,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: before any split, get crystal clear on roles, responsibilities, and what each side actually delivers. [S8] You have to decide if it's a simple referral, a full promotional campaign, or ongoing growth work. Make sure you define what counts as revenue, attribution, how long the share runs, deliverables, and dispute rules. Always start the conversation with contributions and handoffs, then talk compensation. You need to evaluate partners on track record and alignment every single time. Boom. Your move today: list exactly what you'd contribute and what you'd want from them on paper. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "634 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "What refund policy should a £3k coaching programme have?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.7,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. For a £3k coaching programme the refund policy isn't about giving money back, it's about risk reversal that attracts your ICP while you prevent refunds first. [S3]\n\nHere's how you need to see it: prevention beats management every single time. You have to set clear expectations, qualify buyers hard, deliver immediate value and stay engaged so refunds stay under 5%. [S1][S7]\n\nSo what you want to do is:\n1. State a clear 30-day policy in the VSL if you offer one. [S3]\n2. Before any refund, always offer solutions first like extra coaching or adjustments. [S2]\n3. Only approve for legitimate cases: technical issues, emergencies, or when you lose belief in them. [S2]\n\nMake sure you avoid slick traps that create lawsuits. [S4][S5]\n\nYour move today: Write your exact refund criteria and prevention checklist. Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "826 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "Skool or Circle for my client community?",
+   "want": "gap",
+   "status": "done",
+   "secs": 6.9,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. Here's how you need to see it: the core is fast communication and instant messaging so members actually engage. Skool looks ugly and notifications are slow so people miss posts. [S8] WhatsApp, Telegram or Instagram broadcast wins for instant reach. [S1] Skool can still work for a paid community that already holds buyers if you run webinars and setters inside it. [S8] You have to choose the platform that matches how your ICP wants to receive value every week. [S8] Make sure you define member behaviour, delivery rhythm and operating model first. [S10] Your move today: audit one client community for actual message open rates then pick the fastest channel. [S8] Let's go.",
+   "voice": {
+    "score": 4.0,
+    "final": 4.0,
+    "rewritten": false,
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "683 chars, covered=partial, provenance=lessons, voice=4.0->4.0"
+  },
+  {
+   "request": "Should I use an AI chatbot to set appointments in my DMs?",
+   "want": "gap",
+   "status": "done",
+   "secs": 9.9,
+   "covered": "partial",
+   "provenance": "lessons",
+   "answer": "Listen. [S1][S3][S6]\n\nHere's how you need to see it: DM conversations need heavy personalization because every lead is different. [S1]\n\nYou have to focus on finding the right ICP, their pain points and objections first. [S4]\n\nThen use Instagram DM outreach that leads to voice messages and a tested method to book calls. [S2][S5]\n\nMake sure you reverse-engineer what works for high-ticket offers before scaling volume. [S3]\n\nExtra drill: Train a custom model on your own historical DM data to qualify and book while monitoring every conversation. [S7][S8]",
+   "voice": {
+    "score": 3.0,
+    "final": 4.0,
+    "rewritten": true,
+    "rewrite_sample": "Listen. 90% of it is you holding yourself back mentally. You make the story in your mind harder than it actually is. You don't take real action and you're extremely slow at implementing. That's how you need to see it. [S1][S3][S6]\n\nYou have to focus on finding the right ICP their pain points and obj",
+    "passed": true
+   },
+   "pass": true,
+   "fails": [],
+   "evidence": "555 chars, covered=partial, provenance=lessons, voice=3.0->4.0"
+  }
+ ],
+ "passed": 40,
+ "total": 41
+}
