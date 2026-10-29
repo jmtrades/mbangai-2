@@ -18,7 +18,11 @@ def run(client, _started=None):
     if _started: _started(r.id)
     r.plan(["Build the reverse-engineered money model (3 scenarios)", "Find the bottleneck from the client's funnel metrics", "Retrieve course method: financial model, ads, funnel, reporting",
             "Draft launch plan, ad hooks, VSL outline and weekly client report", "Work Reviewer audits the hooks; regenerate any that score low", "Run guardrails and queue client-facing drafts for approval"])
-    m = client.get("model", {})
+    m = dict(client.get("model") or {})
+    for k, top in (("monthly_goal", "monthly_goal"), ("offer_value", "price")):   # the form posts goal/price at the top level
+        if m.get(k) in (None, "") and client.get(top) not in (None, ""):
+            from .sales import money
+            if money(client[top]) > 0: m[k] = money(client[top])
     model = r.tool("financial_model", m, lambda: money_model(float(m.get("monthly_goal", 20000)), float(m.get("offer_value", 3000)), float(m.get("close_rate", .2)),
                    float(m.get("show_rate", .6)), float(m.get("book_rate", .1)), float(m.get("cost_per_lead", 15))), plan_idx=0)
     met = client.get("metrics") or {"opt_in_rate": .18, "show_rate": .45, "close_rate": .22, "ctr": 1.4}

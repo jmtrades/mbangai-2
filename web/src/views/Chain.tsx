@@ -61,7 +61,7 @@ export default function ChainView({ me, go }: { me: Me; go: (k: string) => void 
           </Card>
           <div className="grid gap-4 xl:sticky xl:top-6">
             <Card>
-              <CardHeader title="This run" subtitle={run ? `#${run.id} · ${when(run.started)} · ${ago(run.started)}` : undefined} />
+              <CardHeader title="This run" subtitle={run ? `${when(run.started)} · ${ago(run.started)}` : undefined} />
               <dl className="grid grid-cols-2 gap-3">
                 <Fact k="Steps passing" v={`${o.passed}/${o.steps.length}`} />
                 <Fact k="Drafts queued" v={String(o.queued.length)} />
@@ -104,12 +104,12 @@ function StepRow({ s, i, last, status, onOpen }: { s: Step; i: number; last: boo
           <Badge tone={pass ? "ok" : "bad"}>Self-check {s.critique.score}/100</Badge>
           <Badge tone={st[1]}>{st[0]}</Badge>
         </div>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">{chainMethod(s.method)} · draft #{s.queue_id}{s.citations.length ? ` · ${s.citations.length} rule${s.citations.length === 1 ? "" : "s"} cited` : ""}</p>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">{chainMethod(s.method)} · draft in the queue{s.citations.length ? ` · ${s.citations.length} rule${s.citations.length === 1 ? "" : "s"} cited` : ""}</p>
         {!open ? (
           <p className="mt-1.5 line-clamp-2 text-[13px] text-muted-foreground">{neutral((lines.slice(1, 3).join(" ") || lines[0]).replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/\*\*/g, ""))}</p>
         ) : (
           <div className="mt-3 grid gap-3">
-            <pre className="max-h-80 overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{neutral(s.body)}</pre>
+            <pre className="max-h-80 overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 font-sans text-[13px] leading-[1.6] whitespace-pre-wrap">{neutral(s.body)}</pre>
             {!pass && s.critique.blocking?.length ? <p className="text-[12.5px] text-bad">Needs a human: {s.critique.blocking.map((b) => neutral(b.label)).join("; ")}</p> : null}
             <div className="grid gap-3 md:grid-cols-2">
               <div><p className="mb-1.5 text-[12px] font-medium">Rules it follows</p><SourceList items={s.citations} max={4} /></div>

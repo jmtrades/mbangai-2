@@ -47,12 +47,12 @@ export function DocList({ kb, canDelete, onChange }: { kb: KbList; canDelete: bo
     <div className="grid gap-2">
       {err !== undefined && <ErrorBox error={err} />}
       <ul className="grid gap-2">{kb.docs.map((d) => (
-        <li key={d.name} className="rounded-[12px] px-3 py-2.5 ring-1 ring-border">
+        <li key={d.name} className="border-t border-rule py-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] font-medium">{d.title}</span>
             <span className="flex items-center gap-2"><Badge>{d.words.toLocaleString("en-GB")} words</Badge><span className="text-[12px] text-muted-foreground">{when(d.added)}</span>{canDelete && <Button size="sm" variant="ghost" onClick={() => del(d)}>Remove</Button>}</span></div>
           <p className="mt-1 line-clamp-2 text-[12.5px] text-muted-foreground">{d.preview.replace(/^#.*\n+/, "")}</p>
         </li>))}</ul>
-      {kb.links.length > 0 && <ul className="grid gap-2">{kb.links.map((l) => <li key={l.url + l.added} className="rounded-[12px] px-3 py-2.5 text-[12.5px] ring-1 ring-border"><span className="font-medium">{l.title}</span> <Badge tone="warn">link only</Badge><span className="block text-muted-foreground">{l.status}</span></li>)}</ul>}
+      {kb.links.length > 0 && <ul className="grid gap-2">{kb.links.map((l) => <li key={l.url + l.added} className="border-t border-rule py-3 text-[12.5px]"><span className="font-medium">{l.title}</span> <Badge tone="warn">link only</Badge><span className="block text-muted-foreground">{l.status}</span></li>)}</ul>}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function InviteForm({ onDone, readOnly }: { onDone: () => void; readOnly?
         <Field label="Email (for your records)" hint="Nothing is emailed."><Input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="optional" /></Field>
       </div>
       <div><Button type="submit" variant="primary" disabled={busy || readOnly}>{busy ? "Creating…" : "Create join code"}</Button>{readOnly && <span className="ml-3 text-[12.5px] text-muted-foreground">The sample workspace is read-only here.</span>}</div>
-      {code && <div role="status" className="rounded-[12px] px-3 py-3 ring-1 ring-border">
+      {code && <div role="status" className="border-l-2 border-rule pl-4 py-3">
         <p className="text-[12.5px] text-muted-foreground">One-time join code for a {code.role}, shown only now:</p>
         <p className="mt-1 flex flex-wrap items-center gap-2"><code data-testid="join-code" className="rounded-[8px] bg-muted px-2 py-1 text-[13px]">{code.code}</code><Button size="sm" type="button" onClick={() => navigator.clipboard?.writeText(code.code)}>Copy</Button></p>
         <p className="mt-2 text-[12.5px] text-muted-foreground">{code.how}</p></div>}

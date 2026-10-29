@@ -35,7 +35,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
             <Field label="Or the voice note itself" hint="Transcribed on this server (local speech-to-text, no paid AI). Long notes take a few minutes."><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} className="text-[12.5px]" /></Field>
             <div className="flex flex-wrap gap-2"><Button variant="primary" size="sm" onClick={build} disabled={!!busy}>{busy || "Build the outline"}</Button>{o && canChain && <Button size="sm" onClick={toChain} disabled={!!busy}>Send to the webinar chain</Button>}{o && <Button size="sm" variant="ghost" onClick={download}>Download .pptx</Button>}</div>
             {err !== undefined && <ErrorBox error={err} />}
-            {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain run #{chain.id}: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
+            {chain && <p className="text-[12.5px] text-muted-foreground">Webinar chain: {chain.status}. The slide script and the Canva brief are drafts in the approval queue.</p>}
           </div>
         </Card>
         {!o ? <Card><Empty title="No outline yet" hint={pitch ? "The DEMO note is pre-filled. Build the outline to see the slides." : "Upload a voice note (transcribed on this server) or paste what you said, then build the outline."} /></Card> : (
@@ -44,7 +44,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
               <CardHeader title={o.title} subtitle={`${o.slides.length} slides from ${o.sentences} sentences`} actions={<Demo />} />
               {o.segments_missing.length > 0 && <p className="mb-3 text-[12.5px] text-warn">Nothing in the note for: {o.segments_missing.join("; ")}. Fill these before designing.</p>}
               <ol className="grid gap-3">{o.slides.map((s, i) => (
-                <li key={i} className="rounded-[12px] p-3 ring-1 ring-border">
+                <li key={i} className="border-t border-rule py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[13.5px] font-medium">Slide {i + 1}: {s.title}</p><Badge>{s.segment}</Badge></div>
                   <ul className="mt-1.5 grid list-disc gap-1 pl-5 text-[13px]">{s.bullets.map((b, k) => <li key={k}>{b.text} <span className="text-[11.5px] text-muted-foreground">({b.cite})</span></li>)}</ul>
                   {s.library && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Course support: {neutral(s.library.title)}{s.library.at ? ` at ${s.library.at}` : s.library.lines ? `, lines ${s.library.lines}` : ""}</p>}

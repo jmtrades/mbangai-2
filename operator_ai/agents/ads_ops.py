@@ -89,7 +89,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         done = []
         tdc = next((c["id"] for c in acct["campaigns"] if "thunder" in c["name"].lower()), None)
         if mode == "build" or not tdc:
-            a = actions.propose("ads", "create_campaign", {"name": "DEMO | Thunder Dome | Operator AI build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
+            a = actions.propose("ads", "create_campaign", {"name": "DEMO | Thunder Dome | MBang AI build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
             done.append(a); tdc = (a.get("result") or {}).get("id")
         new_cmp = tdc if (mode == "build" or not any("thunder" in c["name"].lower() for c in acct["campaigns"])) else None
         budgets, activate = {}, ([tdc] if new_cmp and tdc else [])

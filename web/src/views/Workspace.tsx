@@ -58,7 +58,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
           <ul className="grid gap-1.5 text-[13px]">{d && Object.entries(d.tools).map(([k, v]) => <li key={k}><Badge tone={k === "draft_message" ? "warn" : "neutral"}>{TOOL_LABEL[k] ?? k}</Badge> <span className="text-muted-foreground">{v}</span></li>)}</ul>
           <h3 className="mb-1.5 mt-5 text-[13px] font-semibold">Recent runs</h3>
           {(d?.runs ?? []).length === 0 ? <p className="text-[13px] text-muted-foreground">No runs yet.</p> :
-            <ul className="grid gap-1 text-[13px]">{d!.runs.slice(0, 8).map((r) => <li key={r.id}><button className="text-left hover:underline" onClick={() => open(r.id)}>#{r.id} {r.goal.slice(0, 70)}{r.goal.length > 70 ? "…" : ""}</button> <Badge tone={r.status === "done" ? "ok" : "warn"}>{r.status}</Badge></li>)}</ul>}
+            <ul className="grid gap-1 text-[13px]">{d!.runs.slice(0, 8).map((r) => <li key={r.id}><button className="text-left hover:underline" onClick={() => open(r.id)}>{r.goal.slice(0, 70)}{r.goal.length > 70 ? "…" : ""}</button> <Badge tone={r.status === "done" ? "ok" : "warn"}>{r.status}</Badge></li>)}</ul>}
         </Card>
       </div>
       {run ? <RunView run={run} go={go} /> : !busy && <div className="mt-4"><Empty title="Pick a starter task or write your own" hint="Every step, its inputs and its result show here." /></div>}
@@ -69,7 +69,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
 function RunView({ run, go }: { run: Run; go: (k: string) => void }) {
   return (
     <Card className="mt-4">
-      <CardHeader title={`Run #${run.id}`} subtitle={run.goal} actions={<><Badge>{run.planner}</Badge><Badge tone={run.status === "done" ? "ok" : "warn"}>{run.status}</Badge><span className="text-[12px] text-muted-foreground">{(run.ms / 1000).toFixed(1)} s</span></>} />
+      <CardHeader title="This run" subtitle={run.goal} actions={<><Badge>{run.planner}</Badge><Badge tone={run.status === "done" ? "ok" : "warn"}>{run.status}</Badge><span className="text-[12px] text-muted-foreground">{(run.ms / 1000).toFixed(1)} s</span></>} />
       <ol className="grid gap-3">{run.steps.map((s) => (
         <li key={s.n} className="rounded-[12px] border border-[var(--color-border)] p-3">
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -92,7 +92,7 @@ function StepDetail({ s, go }: { s: Step; go: (k: string) => void }) {
   if (s.tool === "web_read") return <div className="mt-2 text-[12.5px]"><Badge tone="neutral">{o.mode}</Badge> <b>{o.title}</b>{o.prices?.length > 0 && <div>Prices: {o.prices.join(", ")}</div>}{o.claims_to_check?.length > 0 && <div className="text-muted-foreground">Claims to check: {o.claims_to_check.join(" · ")}</div>}</div>;
   if (s.tool === "write_sheet") return <a className="mt-2 inline-flex items-center gap-1 text-[12.5px] underline" href={`/api/workspace/files/${o.file_id}`}><Download size={13} />{o.name}</a>;
   if (s.tool === "draft_message") return (
-    <div className="mt-2 grid gap-1 text-[12.5px]"><div><Badge tone="warn">Approval first</Badge> {o.channel} to <b>{o.to}</b> · queue #{o.queue_id} ({o.queue_status}) · {o.drafted_by}</div>
+    <div className="mt-2 grid gap-1 text-[12.5px]"><div><Badge tone="warn">Approval first</Badge> {o.channel} to <b>{o.to}</b> · in the approval queue ({o.queue_status}) · {o.drafted_by}</div>
       <pre className="whitespace-pre-wrap rounded-[10px] bg-[var(--color-bg-secondary)] p-2 font-[inherit]">{o.body}</pre>
       <div><Button size="sm" onClick={() => go("queue")}>Review in the queue</Button></div></div>);
   return null;

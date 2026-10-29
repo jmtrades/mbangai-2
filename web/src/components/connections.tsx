@@ -32,7 +32,7 @@ function Row({ c, onDone }: { c: Conn; onDone: () => void }) {
   const clear = async () => { if (!confirm(`Remove the saved ${c.label} key from this app?`)) return; try { await send("DELETE", `/api/owner/connections/${c.id}`); setMsg(null); onDone(); } catch (e) { setErr(e); } };
   const tone = c.last_test?.ok ? "ok" : c.ready ? "neutral" : "warn";
   return (
-    <li className="rounded-[12px] px-3 py-2.5 ring-1 ring-border">
+    <li className="border-t border-rule py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0"><span className="text-[13px] font-medium">{c.label}</span><span className="block text-[11.5px] text-muted-foreground">SPEC rows {c.rows.join(", ")}</span></span>
         <span className="flex items-center gap-2">

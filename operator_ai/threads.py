@@ -53,6 +53,8 @@ def list_threads(user, project=None, q=""):
     sql, a = "SELECT * FROM threads WHERE username=? AND archived=0", [user["username"]]
     if project: sql += " AND project=?"; a.append(project)
     if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
+    # an empty "New chat" left behind for more than 10 minutes is clutter, not history
+    sql += " AND (id IN (SELECT thread_id FROM messages) OR updated > ?)"; a.append(time.time() - 600)
     return db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
 
 def add_message(tid, role, text, run_id=None, meta=None):

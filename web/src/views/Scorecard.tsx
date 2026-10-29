@@ -50,7 +50,7 @@ export default function Scorecard({ go }: { me: Me; go: (k: string) => void }) {
           <Card>
             <CardHeader title="Logins that unlock the rest" subtitle="Each goes in Settings → Connections. Stored encrypted; never shown again." actions={<button className="text-[12px] text-primary underline-offset-2 hover:underline" onClick={() => go("settings")}>Open settings</button>} />
             <ul className="grid gap-3">{d.logins.map((l) => (
-              <li key={l.connection} className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 ring-1 ring-border">
+              <li key={l.connection} className="border-t border-rule py-3">
                 <div className="flex items-center justify-between gap-2"><p className="text-[13px] font-medium">{l.label}</p><span className="text-[11px] text-muted-foreground tabular-nums">row{l.rows.length > 1 ? "s" : ""} {l.rows.join(", ")}</span></div>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">{l.login}</p><p className="mt-1 text-[11.5px] text-muted-foreground">Fields: {l.fields.join(", ")}</p>
               </li>))}</ul>

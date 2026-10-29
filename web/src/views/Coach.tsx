@@ -1,12 +1,12 @@
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
-import { neutral, scrub } from "@/lib/scrub";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
+import { scrub } from "@/lib/scrub";
+import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
 interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
-interface Answer { answer: string; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
+interface Answer { answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
 const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
@@ -47,7 +47,30 @@ function Em({ text, known }: { text: string; known: Set<string> }) {
     ? <em key={k} className="text-[13px] text-muted-foreground not-italic">{seg.slice(1, -1)} </em> : <Inline key={k} text={seg} known={known} />)}</>;
 }
 
-function AnswerView({ question, a }: { question: string; a: Answer }) {
+/** The engine's mode line ("only partly covers this; below is what it does say") is replaced by the quiet coverage label above. */
+function clean(t: string) {
+  return scrub(t).replace(/^\s*_The course material only partly covers this;[^_]*_\s*/i, "").replace(/^\s*\*\*The course material doesn't cover this\.\*\*\s*/i, "");
+}
+const GAP_RX = /\n?\s*_Not from the lessons — best practice\._\s*\n?/;   // legacy saved answers only; new answers carry provenance as metadata
+/** Answer body, with any best-practice part set apart in its own labelled panel so it can never be mistaken for the lessons. */
+function AnswerWithGap({ text, known }: { text: string; known: Set<string> }) {
+  const [main, gap] = text.split(GAP_RX);
+  return <>
+    {main.trim() && <AnswerBody text={main} known={known} />}
+    {gap !== undefined && gap.trim() && (
+      <section aria-label="Extra plays" className="mt-5 rounded-[12px] border border-border bg-[var(--color-bg-secondary)] px-4 py-3.5">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Extra plays</p>
+        <AnswerBody text={gap} known={new Set()} />
+      </section>
+    )}
+  </>;
+}
+function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
+  const c = covered === null ? "var(--ok, #2f8f5b)" : covered === "partly" ? "var(--warn, #c98a1b)" : "var(--muted-foreground)";
+  return <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: c }} />;
+}
+
+function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
   const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";
@@ -57,21 +80,21 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
     <Card>
       <p className="text-[12px] font-medium text-muted-foreground">Question</p>
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
-      {covered && (
-        <div className="mb-4 rounded-[12px] border border-[color-mix(in_oklab,var(--warn)_35%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_6%,transparent)] px-3.5 py-2.5 text-[13px]">
-          <b className="font-semibold">{covered === "not" ? `${m.Src} doesn't cover this.` : `${m.Src} only partly covers this.`}</b>{" "}
-          <span className="text-muted-foreground">{covered === "not" ? "Rather than guess, here are the closest passages. Ask your coach if you need more." : "Parts without a source are left out."}</span>
-        </div>
-      )}
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+        <CoverageDot covered={covered} />
+        <span>{sources.length ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
+        {a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
+        {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
+      </div>
       {sources.length ? (
         <SourceCitationRail sources={sources} layout="rail" title="Sources from your course">
-          {a.language && <p lang="und" className="mb-3 rounded-[12px] bg-primary-soft px-3 py-2 text-[12.5px] leading-[1.5] ring-1 ring-border"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
-          <AnswerBody text={scrub(a.answer)} known={known} />
-          <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on. Select one to see the quote.</p>
+          {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
+          <AnswerWithGap text={clean(a.answer)} known={known} />
+          <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on.</p>
         </SourceCitationRail>
       ) : (
         <>
-          <AnswerBody text={scrub(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={known} />
+          <AnswerWithGap text={clean(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={known} />
           {related.length > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-[12px] font-medium text-muted-foreground">Closest passages</p>
@@ -80,14 +103,16 @@ function AnswerView({ question, a }: { question: string; a: Answer }) {
           )}
         </>
       )}
-      {a.budget_note ? <p className="mt-4 rounded-[10px] bg-[var(--color-bg-secondary)] px-3 py-2 text-[12px] text-muted-foreground ring-1 ring-border">{a.replayed ? neutral(a.replayed.label) + ". " : ""}{neutral(a.budget_note)}</p> : null}
-      {a.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} left out: {a.excluded[0].note}</p> : null}
+      {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so these are the closest lines from the lessons, picked by search.</p> : null}
+      {a.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{a.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
     </Card>
   );
 }
 
 /** The 14 most recent answered questions, with the open one kept in the list even if it is older. */
-function listed(rows: RunRow[], open: RunDetail<Answer> | null) {
+function listed(all: RunRow[], open: RunDetail<Answer> | null) {
+  const seen = new Set<string>(); const rows: RunRow[] = [];
+  for (const r of all) { const k = r.title.replace(/^Coach:\s*/, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); if (seen.has(k)) continue; seen.add(k); rows.push(r); }
   const top = rows.slice(0, 14);
   if (!open || top.some((r) => r.id === open.id)) return top;
   return [{ id: open.id, agent: open.agent, title: open.title, status: open.status, started: open.started }, ...top.slice(0, 13)];
@@ -124,7 +149,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come only from the material in this workspace, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing." : "Answers come only from the programme's lessons and SOPs, and every claim links to the passage it rests on. If the material doesn't cover something, it says so instead of guessing."} />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, with every claim linked to the passage behind it. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs, with every claim linked to the passage behind it. Where the lessons are thin, you still get a straight answer in the same method."} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
@@ -152,10 +177,9 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
-          {run?.output && <p className="px-1 text-[12px] text-muted-foreground"><Badge>{run.output.covered === "yes" ? `Covered by ${m.src}` : run.output.covered === "no" ? "Not covered" : "Partly covered"}</Badge>{"  "}Answer #{run.id}{(run.input as { replayed_from?: number } | undefined)?.replayed_from ? " · saved answer shown again, no new AI call" : ""}</p>}
         </div>
       </div>
     </>

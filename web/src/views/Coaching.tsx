@@ -118,7 +118,7 @@ function ResultView({ r, demo, busy }: { r: Result; demo: boolean; busy: boolean
             </li>
           ))}
         </ul>
-        {r.excluded?.length ? <p className="mt-4 text-[12px] text-muted-foreground">{r.excluded.length} source passage{r.excluded.length > 1 ? "s" : ""} left out: {r.excluded[0].note}</p> : null}
+        {r.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{r.excluded.length} passage{r.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{r.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
         <p className="mt-4 text-[12px] text-muted-foreground">AI rewrite: off (no AI budget). Fixes are rule-based instructions with short examples.</p>
       </Card>
     </div>

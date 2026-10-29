@@ -55,7 +55,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
   const how = out.replayed ? ["Saved AI output shown again", "neutral"] : used ? ["Written with AI at the time", "neutral"] : ["Rules only, no AI", "ok"];
   return (
     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
-      <span>Run #{run.id} · {when(run.finished ?? run.started)}</span>
+      <span>{when(run.finished ?? run.started)}</span>
       <Badge tone={how[1] as "ok" | "neutral"}>{how[0]}</Badge>
     </span>
   );
@@ -114,6 +114,6 @@ export function Section({ title, children, className }: { title: string; childre
   return <div className={cn("grid gap-2", className)}><p className="text-[12px] font-medium text-muted-foreground">{title}</p>{children}</div>;
 }
 export function Pre({ text }: { text: string }) {
-  return <div className="rounded-[12px] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap ring-1 ring-border">{neutral(text)}</div>;
+  return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{neutral(text)}</div>;
 }
 export const plain = (name?: string | null) => (name ?? "").replace(/\s*\(DEMO\)$/, "");

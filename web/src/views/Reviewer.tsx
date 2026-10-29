@@ -74,7 +74,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
         <Card>
           <CardHeader title="Top fixes" subtitle="Do these first" />
           <ol className="grid list-decimal gap-1.5 pl-5 text-[13.5px] leading-[1.55] marker:text-muted-foreground">{o.top_fixes.map((f, i) => <li key={i}><Inline text={neutral(f)} /></li>)}</ol>
-          {o.rewrite ? <Section title="Suggested opening, rewritten" className="mt-4"><div className="rounded-[12px] bg-[var(--color-bg-secondary)] px-3.5 py-3 text-[13px] leading-[1.6] ring-1 ring-border">{neutral(o.rewrite)}</div></Section> : null}
+          {o.rewrite ? <Section title="Suggested opening, rewritten" className="mt-4"><div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6]">{neutral(o.rewrite)}</div></Section> : null}
         </Card>
       ) : null}
       <Card>

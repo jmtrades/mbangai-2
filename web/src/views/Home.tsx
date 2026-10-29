@@ -1,5 +1,7 @@
+import { ASK_FEATURE } from "@/lib/brand";
 /* Student portal home (22 Oct): this week at a glance. Their own check-ins only (GET /api/checkin ignores ids for students),
    the stage to work on, the three things to do next, and their recent questions. No programme or source names. */
+import { AskHero } from "@/components/askbar";
 import { ArrowRight, CalendarCheck, FileCheck2, GraduationCap, MessagesSquare } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -25,7 +27,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   const first = (neutral(me.user.display) || "").replace(/\s*\(DEMO\)/, "").split(" ")[0];
   const last = mine.data?.checkins[0]; const f = focus(last);
   const actions = [
-    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A cited answer from your programme's material, or an honest 'not covered'." : "A cited answer from the lessons, or an honest 'not covered'." },
+    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight, cited answer from your programme's material." : "A straight, cited answer in the method, linked to the lesson behind it." },
     { k: "reviewer", I: FileCheck2, t: "Get work reviewed", b: "Paste an ad, page or script; get the fixes that matter most." },
     { k: "checkin", I: CalendarCheck, t: "Weekly check-in", b: "Four numbers and one blocker. Two minutes." },
   ];
@@ -36,6 +38,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
         <h1 className="font-display text-[36px] leading-[1.08] font-semibold tracking-[-0.03em] sm:text-[42px]">{first ? `Good to see you, ${first}.` : "Your week"}</h1>
         {mine.data && (mine.data.student.niche || mine.data.student.goal) && <p className="mt-3 max-w-[48ch] text-[15px] text-muted-foreground">{[mine.data.student.niche, mine.data.student.goal && `goal: ${mine.data.student.goal}`].filter(Boolean).join(" · ")}</p>}
       </div>
+      {me.features.includes(ASK_FEATURE) && <div className="mb-12"><AskHero /></div>}
       {mine.error ? <ErrorBox error={mine.error} /> : !mine.data ? <Skeleton className="h-40" /> : <>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <Card>
@@ -47,19 +50,19 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
           <Card>
             <CardHeader title="Last check-in" subtitle={last ? `Week of ${new Date(last.week).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "None yet"} />
             {last ? <dl className="grid grid-cols-4 gap-3">{([["Outreach", last.outreach], ["Booked", last.calls_booked], ["Showed", last.calls_shown], ["Clients", last.clients]] as const).map(([l, v]) => (
-              <div key={l}><dd className="font-display text-[28px] leading-none font-semibold tracking-[-0.03em] tabular-nums">{v}</dd><dt className="mt-1.5 text-[12px] text-muted-foreground">{l}</dt></div>))}</dl>
+              <div key={l}><dd className="font-display text-[40px] leading-[0.9] tabular-nums">{v}</dd><dt className="mt-1.5 text-[12px] text-muted-foreground">{l}</dt></div>))}</dl>
               : <p className="text-[13px] text-muted-foreground">Send your first check-in to see your numbers here.</p>}
             {mine.data.checkins.length > 1 && <Spark data={mine.data.checkins.slice().reverse().map((c) => c.outreach)} />}
           </Card>
         </div>
-        <div className="mt-5 grid gap-3 md:grid-cols-3">
-          {actions.filter((a) => me.features.includes(a.k === "reviewer" ? "review" : a.k)).map(({ k, I, t, b }) => (
-            <button key={k} onClick={() => go(k)} className="group flex items-start gap-3.5 rounded-[16px] bg-card p-5 text-left shadow-[var(--shadow-card)] ring-1 ring-border/80 transition-colors hover:bg-[var(--color-bg-secondary)]">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--color-bg-secondary)] text-foreground ring-1 ring-border"><I size={16} aria-hidden /></span>
+        <div className="mt-12 grid border-y border-rule md:grid-cols-3">
+          {actions.filter((a) => me.features.includes(a.k === "reviewer" ? "review" : a.k)).map(({ k, I, t, b }, i) => (
+            <button key={k} onClick={() => go(k)} className={`group flex items-start gap-3.5 py-6 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)] md:px-6 ${i ? "border-t border-rule md:border-t-0 md:border-l" : "md:pl-0"}`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-signal-soft text-signal"><I size={16} aria-hidden /></span>
               <span className="min-w-0"><span className="flex items-center gap-1 text-[13.5px] font-medium">{t}<ArrowRight size={13} className="opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></span><span className="mt-0.5 block text-[12.5px] leading-[1.45] text-muted-foreground">{b}</span></span>
             </button>))}
         </div>
-        <Card className="mt-5">
+        <Card className="mt-12">
           <CardHeader title="Your recent questions" subtitle="Only you and your coach see these." actions={<Button size="sm" onClick={() => go("chat")}><MessagesSquare size={13} />Open chat</Button>} />
           {runs.data?.length ? <ul className="divide-y divide-border">{runs.data.filter((r, i, a) => a.findIndex((x) => x.title === r.title) === i).slice(0, 5).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-[13px]"><span className="truncate">{r.title.replace(/^Coach:\s*/, "")}</span><span className="shrink-0 text-[12px] text-muted-foreground">{new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></li>)}</ul>
             : <p className="text-[13px] text-muted-foreground">No questions yet.</p>}

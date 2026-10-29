@@ -1,7 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n, ago, agentName, when } from "@/lib/format";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, Skeleton, useAsync } from "@/components/ui";
 import { BarCompare, ChartCard, DonutBreakdown, KpiCard } from "@/components/ui/revenue-charts-kpi";
 
 interface Dashboard {
@@ -20,7 +20,7 @@ const QUALITY: [string, string, number, boolean?][] = [
   ["hit@5", "Finds the right lesson (top 5)", 0.9],
   ["citation_accuracy", "Citations point to the right lesson", 0.7],
   ["groundedness", "Claims backed by the cited text", 0.85],
-  ["not_covered_honesty", "Says “not covered” instead of guessing", 0.9],
+  ["not_covered_honesty", "Labels gaps instead of guessing", 0.9],
 ];
 /** Latest value per metric from fresh runs; a re-score of recorded answers is shown separately as provisional. */
 function quality(ev: Eval[]) {
@@ -30,6 +30,11 @@ function quality(ev: Eval[]) {
     const last = fresh[fresh.length - 1], prov = rows[rows.length - 1];
     return { k, label, target, value: last?.metrics[k], at: last?.ts, provisional: prov && prov !== last ? prov.metrics[k] : undefined };
   });
+}
+function greeting() { const h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+function waitingLine(w: { label: string; value: number }[]) {
+  const total = w.reduce((t, x) => t + x.value, 0);
+  return !w.length ? "Loading your day…" : total === 0 ? "Nothing is waiting on you." : `${total} ${total === 1 ? "thing needs" : "things need"} your call.`;
 }
 const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { done: "ok", running: "warn", error: "bad" };
 const TIER_ORDER = ["hot", "warm", "cold", "unscored"];
@@ -52,31 +57,38 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
 
   return (
     <>
-      <PageHeader title="Command centre"
-        subtitle="Everything the operator is doing across students, leads, ads and approvals. Nothing reaches anyone without your approval."
-        actions={<div className="flex items-center gap-2"><span className="text-[12px] text-muted-foreground">Updated {when(stamp)}</span><Button size="sm" onClick={refresh}>Refresh</Button></div>} />
+      <header className="mb-14 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="min-w-0">
+          <p className="eyebrow mb-5 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />Command centre · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="font-display max-w-[18ch] text-[46px] leading-[1] text-balance sm:text-[64px]">{greeting()}.<br /><span className="text-muted-foreground">{waitingLine(waiting)}</span></h1>
+          <p className="mt-5 max-w-[56ch] text-[16px] leading-[1.55] text-muted-foreground text-pretty">Students, leads, ads and approvals in one place. Nothing reaches anyone without your approval.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+          <Button variant="primary" onClick={() => go("queue")}>Open approval queue <span aria-hidden>→</span></Button>
+          <Button variant="ghost" size="sm" onClick={refresh} title={`Updated ${when(stamp)}`}>Refresh</Button>
+        </div>
+      </header>
 
       {k?.demo_data && (
-        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-[14px] border border-border/80 bg-card px-4 py-3 text-[13px] text-muted-foreground">
+        <div className="mb-10 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
           <Demo />
           <span>Every number on this page comes from a fictional demo cohort{k && d.data?.cohort ? ` of ${n(k.students)} made-up students and their last six weeks of check-ins` : " (made-up students and leads)"}. They show the system working; they are not results.</span>
         </div>
       )}
       {d.error !== undefined && <ErrorBox error={d.error} />}
 
-      <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 py-4">
-        <div className="grid gap-0.5"><h2 className="text-[14px] font-semibold">Waiting for you</h2><p className="text-[12px] text-muted-foreground">Decisions only you or a coach can make.</p></div>
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-          {d.loading && !d.data ? <Skeleton className="h-9 w-72" /> : waiting.map((w) => (
-            <div key={w.label} className="grid gap-0.5"><span className={`font-display text-[32px] leading-none font-semibold tracking-[-0.03em] tabular-nums ${w.tone === "warn" ? "text-warn" : ""}`}>{n(w.value)}</span><span className="text-[12px] text-muted-foreground">{w.label}</span></div>
-          ))}
-          <Button variant="primary" size="sm" onClick={() => go("queue")}>Open approval queue</Button>
-        </div>
-      </Card>
+      <section aria-label="Waiting for you" className="mb-14 grid grid-cols-1 border-y border-rule sm:grid-cols-3">
+        {d.loading && !d.data ? <Skeleton className="m-5 h-16 sm:col-span-3" /> : waiting.map((w, i) => (
+          <button key={w.label} type="button" onClick={() => go("queue")} className={`group grid gap-2 py-6 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)] sm:px-6 ${i ? "border-t border-rule sm:border-t-0 sm:border-l" : "sm:pl-0"}`}>
+            <span className={`font-display text-[56px] leading-[0.9] tabular-nums ${w.tone === "warn" && w.value ? "text-signal" : ""}`}>{n(w.value)}</span>
+            <span className="flex items-center justify-between text-[13px] text-muted-foreground">{w.label}<span aria-hidden className="opacity-0 transition-opacity group-hover:opacity-100">→</span></span>
+          </button>
+        ))}
+      </section>
 
       {!ws && <BriefCard go={go} />}
 
-      <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-14 grid grid-cols-2 gap-x-8 gap-y-8 xl:grid-cols-4">
         {k ? <>
           <KpiCard label="Students" value={n(k.students)} />
           <KpiCard label="Calls booked" value={n(k.calls_booked)} />
@@ -85,7 +97,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
         </> : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[86px]" />)}
       </div>
 
-      <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mb-14 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2">
         <ChartCard title="Student risk" subtitle="From the weekly accountability sweep">
           {k ? <DonutBreakdown description={`${k.students} students: ${k.high_risk} high risk, ${k.medium_risk} medium risk, ${onTrack} on track`}
             centerLabel="Students" data={[{ label: "High risk", value: k.high_risk, slot: 1 }, { label: "Medium risk", value: k.medium_risk, slot: 2 }, { label: "On track", value: onTrack, slot: 3 }]} />
@@ -98,7 +110,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
         </ChartCard>
       </div>
 
-      <div className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="mb-14 grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Highest-risk students" subtitle="Who needs a coach this week, and why" actions={<Demo />} />
           {d.data ? d.data.students_top_risk.length ? (
@@ -125,7 +137,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
                   <div className="flex items-baseline justify-between gap-3 text-[13px]"><span>{q.label}</span>
                     <span className="flex items-center gap-2 tabular-nums">{q.value === undefined ? <span className="text-muted-foreground">no run</span> : <><b className="font-semibold">{Math.round(q.value * 100)}%</b><Badge tone={pass ? "ok" : "warn"}>{pass ? "on target" : "below target"}</Badge></>}</span></div>
                   <div className="relative h-1.5 rounded-full bg-muted" aria-hidden>
-                    <div className="absolute inset-y-0 left-0 rounded-full bg-foreground" style={{ width: `${Math.min(100, (q.value ?? 0) * 100)}%` }} />
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-signal" style={{ width: `${Math.min(100, (q.value ?? 0) * 100)}%` }} />
                     <div className="absolute -top-0.5 h-2.5 w-px bg-muted-foreground" style={{ left: `${q.target * 100}%` }} title={`target ${Math.round(q.target * 100)}%`} />
                   </div>
                   <p className="text-[11.5px] text-muted-foreground">Target {Math.round(q.target * 100)}%{q.at ? ` · run ${when(q.at)}` : ""}{q.provisional !== undefined ? ` · re-score of recorded answers: ${Math.round(q.provisional * 100)}% (provisional)` : ""}</p>
@@ -134,7 +146,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-2">
         <Card>
           <CardHeader title="Agents" subtitle="Work runs since the workspace was set up" />
           {d.data ? (<>
@@ -152,7 +164,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
           {runs.error !== undefined ? <ErrorBox error={runs.error} /> : runs.data ? runs.data.length ? (
             <ul className="divide-y divide-border">{runs.data.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-[13px]">
-                <span className="w-12 shrink-0 text-[12px] text-muted-foreground tabular-nums">#{r.id}</span>
+                
                 <span className="min-w-0 flex-1"><span className="block truncate">{r.title}</span><span className="text-[12px] text-muted-foreground">{agentName(r.agent)} · {ago(r.started)}</span></span>
                 <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{r.status}</Badge>
               </li>))}</ul>) : <Empty title="No runs yet" /> : <Skeleton className="h-56" />}
@@ -166,7 +178,7 @@ export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => v
 /** The 2,000-student load test, kept as a labelled note: it shows capacity, never results. */
 function ScaleNote({ t }: { t: NonNullable<Dashboard["scale_test"]> }) {
   return (
-    <section aria-label="Scale test" className="mt-4 flex flex-wrap items-start gap-x-3 gap-y-1 rounded-[12px] border border-dashed border-border px-3.5 py-2.5 text-[12px] text-muted-foreground">
+    <section aria-label="Scale test" className="mt-14 flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-rule pt-4 text-[12px] text-muted-foreground">
       <span className="font-medium text-foreground">Scale test</span>
       <span className="min-w-0 flex-1">Load-tested{t.tested ? ` on ${t.tested}` : ""} with {n(t.students)} fictional students and {n(t.checkins)} check-ins: the risk sweep scored all of them in {t.risk_scoring_s}s. Test data only, not results, and not part of the cohort above.</span>
     </section>
@@ -181,16 +193,16 @@ function BriefCard({ go }: { go: (k: string) => void }) {
   const copy = async () => { if (!b.data) return; try { await navigator.clipboard.writeText(b.data.text); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* clipboard blocked: nothing to do */ } };
   if (b.error !== undefined) return null;
   return (
-    <Card className="mb-4">
+    <Card className="mb-14">
       <CardHeader title={b.data ? `Today, in order · ${b.data.day}` : "Today, in order"} subtitle="Ranked by rules from your queue, student risk, funnel and connections. No AI, nothing sent."
         actions={<Button size="sm" onClick={copy} disabled={!b.data}>{copied ? "Copied" : "Copy as text"}</Button>} />
       {!b.data ? <Skeleton className="h-28" /> : b.data.items.length === 0 ? <p className="text-[13px] text-muted-foreground">Nothing needs you today.</p> : (
-        <ol className="grid gap-px overflow-hidden rounded-[12px] bg-border ring-1 ring-border">
+        <ol className="grid divide-y divide-border">
           {b.data.items.map((x) => (
             <li key={x.key}>
-              <button type="button" onClick={() => go(x.screen)} className="group flex w-full items-start gap-3 bg-card px-3.5 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
-                <span className="font-display mt-px w-5 shrink-0 text-[18px] leading-none font-semibold text-primary tabular-nums">{x.rank}</span>
-                <span className="grid min-w-0 flex-1 gap-0.5"><span className="text-[14px] font-medium">{x.title}</span><span className="text-[12.5px] text-muted-foreground">{x.why}</span></span>
+              <button type="button" onClick={() => go(x.screen)} className="group flex w-full items-start gap-5 py-4 text-left transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_2.5%,transparent)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
+                <span className="font-display w-8 shrink-0 text-[32px] leading-[0.9] text-signal tabular-nums">{String(x.rank).padStart(2, "0")}</span>
+                <span className="grid min-w-0 flex-1 gap-1"><span className="text-[15px] font-medium">{x.title}</span><span className="text-[12.5px] text-muted-foreground">{x.why}</span></span>
                 <span aria-hidden className="mt-0.5 text-[13px] text-muted-foreground transition-transform group-hover:translate-x-0.5">→</span>
               </button>
             </li>

@@ -36,7 +36,7 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
                   </button></li>))}</ul>}
             </Card>)}
           {!open && !!box.data?.voice_calls.length && <Card><CardHeader title="Voice calls" subtitle="Browser and phone calls; recaps wait for approval." />
-            <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call #{v.id} · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? ` · recap #${v.recap_queue_id}` : ""} · {when(v.started)}</span></li>)}</ul></Card>}
+            <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? " · recap waiting for approval" : ""} · {when(v.started)}</span></li>)}</ul></Card>}
         </div>
         <div className="grid gap-4">
           <WhatsAppSim onSent={box.reload} />
@@ -63,7 +63,7 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
       <CardHeader title={`${conv.label} · ${conv.who}`} subtitle={conv.lang !== "en" ? `Member writes in ${conv.language}; drafts answer in ${conv.language}.` : "Approve a draft to deliver it (simulated in the demo)."} actions={<Button size="sm" variant="ghost" onClick={onBack}>Back</Button>} />
       <ol className="grid content-start gap-2">
         {(t.data ?? []).map((x) => (
-          <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3 py-2 text-[13px] ring-1 ring-border", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
+          <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{x.direction === "in" ? (x.username ?? "member") : "Draft reply"} · {when(x.created)}
               {x.direction === "out" && <Badge tone={x.status.startsWith("delivered") ? "ok" : x.queue_status === "rejected" ? "bad" : "warn"}>{x.status === "delivered_mock" ? "Approved (simulated delivery)" : x.status === "delivered_live" ? "Sent" : x.queue_status === "rejected" ? "Rejected" : "Waiting for approval"}</Badge>}</p>

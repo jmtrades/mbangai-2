@@ -37,8 +37,8 @@ export default function Actions({ go }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader title="Actions" subtitle="Every change the agents made or proposed in your systems. Here those are a practice ad account and a practice CRM: no real money, no real accounts. Each change stores what was there before, so one tap puts it back." actions={<Demo title="Practice systems with fictional data" />} />
       {(acts.error ?? acct.error ?? err) !== undefined && <div className="mb-4"><ErrorBox error={acts.error ?? acct.error ?? err} /></div>}
-      {msg && <p role="status" className="mb-4 rounded-[12px] bg-card px-3 py-2 text-[13px] ring-1 ring-border">{msg}</p>}
-      <div className="mb-4 inline-flex rounded-[10px] bg-card p-0.5 ring-1 ring-border" role="tablist">
+      {msg && <p role="status" className="border-l-2 border-rule pl-4 mb-4 py-2 text-[13px]">{msg}</p>}
+      <div className="mb-6 inline-flex gap-1 border-b border-rule pb-1" role="tablist">
         {(["ads", "crm"] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setShowAll(false); }}
             className={cn("h-7 rounded-[8px] px-3 text-[12.5px]", tab === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>

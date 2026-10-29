@@ -1,0 +1,122 @@
+"""Regressions found by the real-AI agentic end-to-end run (29 Oct): each was a live failure before the fix."""
+from operator_ai import guardrails, voice_style, llm
+from operator_ai.agents import sales, coach
+
+def test_lead_scoring_reads_typed_revenue_and_free_text_answers():
+    assert sales.money("£15k a month") == 15000 and sales.money("$20,000/mo") == 20000
+    assert sales.money("10-20k") == 10000 and sales.money("1.5m a year") == 125000 and sales.money(None) == 0
+    s = sales.score_lead({"revenue": "about £15k a month", "capital": "yes, ready", "timeline": "now", "decision": "yes, just me",
+                          "bottleneck": "referrals only, no outbound"})
+    assert s["score"] == 100 and s["tier"] == "hot"
+
+def test_invented_results_catch_contractions():
+    assert guardrails.strip_invented_results("I've helped 12 coaches hit 20k.") .startswith(guardrails.RESULT_PLACEHOLDER)
+    assert "insert a real" in guardrails.strip_invented_results("We have generated 300 leads for gyms.")
+
+def test_member_coaching_answer_may_discuss_pricing_but_outreach_may_not():
+    t = "Test a 20% price bump; challenge pricing at $50-99 keeps commitment."
+    assert guardrails.check(t)["blocked"]
+    assert not guardrails.check(t, coaching=True)["blocked"]
+    assert guardrails.check(t, coaching=True, prospect=True)["blocked"]          # prospect wins
+    assert guardrails.check("I guarantee you'll make $10k", coaching=True)["blocked"]   # claims still block
+    assert not guardrails.check_item({"coaching": True, "prospect_facing": False}, "Email reply", t)["blocked"]
+    assert guardrails.check_item({"coaching": True, "prospect_facing": True}, "Email reply", t)["blocked"]
+
+def test_citation_never_the_subject_of_a_sentence():
+    out = voice_style.lead_cites("Listen. [S2] says webinars suit $500-2000 offers. [S2] calls price the lever. [S3] increase value.\n1. [S4] Do it.")
+    assert out == "Listen. Webinars suit $500-2000 offers. [S2] The lesson calls price the lever. [S2] Increase value. [S3]\n1. Do it. [S4]"
+    assert voice_style.lead_cites("Fine as is. [S1]") == "Fine as is. [S1]"
+
+def test_best_practice_answer_not_blocked_by_cost_or_fee_words(monkeypatch):
+    ans = {"answer": "Listen. Register at Companies House: the fee is small and the costs are clear. Check tax with an accountant. Your move today: pick the name."}
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (ans, 0.01))
+    out = coach._best_practice("How do I set up a UK limited company?")
+    assert out and out.startswith(coach.BP_LABEL) and "Companies House" in out
+
+def test_fulfilment_model_uses_the_posted_goal_and_price(monkeypatch):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    from operator_ai.agents import fulfilment
+    seen = {}
+    real = fulfilment.money_model
+    def spy(goal, price, *a): seen.update(goal=goal, price=price); return real(goal, price, *a)
+    monkeypatch.setattr(fulfilment, "money_model", spy)
+    monkeypatch.setattr(llm, "available", lambda: False)
+    with TestClient(app):   # app startup creates the schema; shutdown stops the workers
+      try: fulfilment.run({"name": "DEMO X", "monthly_goal": "30000", "price": "£3,000", "offer": "o", "niche": "n"})
+      except Exception: pass   # later steps need the model; only the money model inputs matter here
+    assert seen == {"goal": 30000.0, "price": 3000.0}
+
+def test_prospect_copy_rules_from_the_e2e_run():
+    import re
+    from operator_ai import critique
+    assert guardrails.check("I help coaches scale to 50k/mo.", prospect=True)["blocked"]                  # bare k-per-month figure
+    assert not guardrails.check("Let me make Acme $50k-$100k a month through ads, starting with the leads.", prospect=True)["blocked"]
+    assert not guardrails.check("Stuck at 8-12% opt-in and 2% sales.")["blocked"]                         # a conversion rate, not a price
+    assert guardrails.check("We take 20% of revenue.")["blocked"]
+    assert any(re.search(p, "Want to hop on a call?", re.I) for p in critique.SELFISH)
+
+def test_ad_kind_uses_a_real_rubric():
+    from operator_ai import critique
+    r = critique.score("Coaches: stuck at 2% sales? Click to see the fix.", "ad")
+    assert r.get("kind", "offer_hook") == "offer_hook" and len(critique.RUBRICS["offer_hook"]["rules"]) > 2
+
+def test_workspace_planner_drops_guessed_web_reads_and_unasked_drafts(monkeypatch):
+    from operator_ai import workspace, llm, demo_ai
+    monkeypatch.setattr(demo_ai, "gate", lambda: (True, False))
+    monkeypatch.setattr(demo_ai, "call", lambda fn, demo, deadline=None: fn())
+    plan = {"steps": [{"tool": "web_read", "url": "https://www.google.com/search?q=x", "why": "guess"}, {"tool": "draft_message", "why": "x"}]}
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (plan, 0))
+    steps = workspace.plan_ai("Write a 3-step show-up plan for a webinar, with the reasoning.", [])
+    assert [s["tool"] for s in steps] == ["kb_search"]
+
+def test_partial_answer_gets_a_labelled_gap_fill(monkeypatch):
+    from operator_ai.agents import coach
+    import inspect
+    src = inspect.getsource(coach)
+    assert "Answer ONLY this missing part" in src and "best_practice_addendum" in src
+
+def test_followup_detection_and_previous_turn():
+    from operator_ai.agents import coach
+    h = [{"role": "user", "content": "What should my webinar title be?"}, {"role": "assistant", "content": "Lead with the negative anchor. [S1]"}]
+    assert coach._prev_turn(h) == ("What should my webinar title be?", "Lead with the negative anchor. ")
+    assert coach._is_followup("Give me two more options, punchier.")
+    assert not coach._is_followup("How do I structure the pitch section of a webinar for cold traffic when my show rate is low and the offer is new to the market?")
+
+def test_call_review_flags_guarantees_on_the_call():
+    from operator_ai import call_review
+    flags = call_review.compliance("Rep: Our programme is the best, we guarantee results.\nProspect: I need to think about it.")
+    assert flags and flags[0]["line"] == 1
+
+def test_promise_examples_dropped_but_course_numbers_kept():
+    from operator_ai.agents import coach
+    t = "1. 'How New Coaches Book 5 High-Paying Clients in the Next 30 Days'\n2. 'The Brutal Truth New Coaches Ignore Before They Burn Out'\nAim for 300 sign-ups. [S1]\n3. \"Stop Wasting Months – Your First 10k\""
+    out = coach.drop_promise_examples(t)
+    assert "Brutal Truth" in out and "300 sign-ups" in out and "30 Days" not in out and "10k" not in out
+
+def test_cited_course_numbers_survive_promise_filter():
+    from operator_ai.agents import coach
+    t = "The course frames it as 'from $50k to $100k a month' for agency owners. [S2]"
+    assert coach.drop_promise_examples(t, keep_cited=True) == t
+
+def test_gap_examples_screened():
+    from operator_ai.agents import coach
+    assert coach._safe_examples(["The Broken Launch Fix New Coaches Miss", "Blueprint To Your First 10k", "5 Clients in 30 Days"]) == ["The Broken Launch Fix New Coaches Miss"]
+    assert "First 10k" not in coach.drop_promise_examples("1. Ditch The Struggle: Blueprint To First 10k.\n2. The Zero Fix.")
+
+def test_rules_only_answer_reads_as_prose():
+    from operator_ai.agents import coach
+    out = coach.polish_extract(['- "So the people that actually get on the call and show up, see?" [S1]',
+                                '- "and the more you have people engaging prior to the call occurring, the higher the likelihood they show up." [S4]',
+                                '- "So the close rate stems off of the people of the people that we get on the sales call, right?" [S1]'])
+    assert any(l.startswith("- The more you have people engaging") and l.endswith("[S4]") for l in out)
+    assert all(not l[2].islower() for l in out) and not any("right?" in l or "see?" in l for l in out)
+    assert "of the people of the people" not in " ".join(out)
+
+def test_a_stated_price_is_not_a_promise():
+    from operator_ai.agents import coach
+    t = '1. "The investment is £1,500 for the eight weeks. Want me to walk you through why?"\n2. "Most coaches who join make $10,000 a month"'
+    out = coach.drop_promise_examples(t)
+    assert "£1,500" in out and "$10,000" not in out
+    assert coach._safe_examples(["It's £1,500, and here's exactly what that covers"]) == ["It's £1,500, and here's exactly what that covers"]

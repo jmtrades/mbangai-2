@@ -82,7 +82,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
                   <CardHeader title="Creative drafts" subtitle="Checked by the copy rules before they can be built" />
                   <ul className="grid gap-3 md:grid-cols-3">
                     {o.creatives.map((c, i) => (
-                      <li key={i} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="font-medium">{neutral(c.headline)}</p><p className="mt-1 text-muted-foreground">{neutral(c.primary_text)}</p><p className="mt-2"><Badge tone={c.allowed ? "ok" : "bad"}>{c.allowed ? "Passes copy rules" : "Held by copy rules"}</Badge></p></li>
+                      <li key={i} className="border-t border-rule py-3 text-[13px]"><p className="font-medium">{neutral(c.headline)}</p><p className="mt-1 text-muted-foreground">{neutral(c.primary_text)}</p><p className="mt-2"><Badge tone={c.allowed ? "ok" : "bad"}>{c.allowed ? "Passes copy rules" : "Held by copy rules"}</Badge></p></li>
                     ))}
                   </ul>
                 </Card>

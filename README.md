@@ -1,9 +1,9 @@
 # Operator AI
 
 A white-label, agentic AI operator for a growth-operator coaching programme: a student coach that answers from the
-programme's own course material with citations (and says "not covered" instead of guessing), a work reviewer for ads,
+programme's own course material with citations (and still answers thin spots in the same method, with provenance shown to the owner only), a work reviewer for ads,
 funnels, VSLs and Looms, sales/setter agents, onboarding, accountability, webinar and ads ops, a shared channel inbox
-(web chat, WhatsApp, Telegram, SMS, Slack simulators), a voice coach, an agent workspace and an "AI departments" builder.
+(web chat, WhatsApp, Telegram, SMS, Slack simulators), a voice coach, an agent workspace and an "AI departments" builder, and an "Ask" bar that turns one plain-English request into a cited deliverable across the growth-operator cycle.
 Every outgoing action waits in an approval queue and is audit-logged. Live integrations (Meta, Google Calendar, Twilio,
 GoHighLevel, etc.) are coded but **switched off by default** and can only be enabled per tenant by the owner.
 

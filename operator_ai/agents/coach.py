@@ -40,10 +40,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     r.plan(["Split the question into parts + search queries (multi-part aware)", "Hybrid recall: BM25 + local embeddings, RRF fusion (garbled lessons down-ranked)",
             "Rerank passages per part", "Judge whether the material covers it", "Draft a cross-lesson answer using only retrieved passages", "Verify every citation"])
     from .. import retrieval
-    parts, dmode = r.tool("decompose_question", {"question": question}, lambda: retrieval.decompose(question), plan_idx=0,
+    prev_q, prev_a = _prev_turn(history)
+    follow = bool(prev_q) and _is_followup(question)
+    rq = f"{question} (follow-up to: {prev_q})" if follow else question   # 'two more, punchier' means nothing to retrieval on its own
+    if follow: r.note(f"Follow-up: read with the earlier question ({prev_q[:80]}).")
+    parts, dmode = r.tool("decompose_question", {"question": rq}, lambda: retrieval.decompose(rq), plan_idx=0,
                           summarize=lambda o: {"mode": o[1], "parts": o[0]})
     if dmode == "llm": r.llm_used.append("decompose")
-    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([question] if len(parts) == 1 and p["sub"] != question else [])) for p in parts], plan_idx=1,
+    pools = r.tool("hybrid_recall", {"parts": len(parts)}, lambda: [retrieval.recall(p["sub"], p["queries"] + ([rq] if len(parts) == 1 and p["sub"] != rq else [])) for p in parts], plan_idx=1,
                    summarize=lambda ps: [[f"{x['chunk'].id} via {'+'.join(x['via'])}" for x in pl[:6]] for pl in ps])
     keep = max(4, 12 // len(parts) + 2)
     ranked = r.tool("rerank", {"keep_per_part": keep}, lambda: [retrieval.rerank(p["sub"], pl, keep=keep) for p, pl in zip(parts, pools)], plan_idx=2,
@@ -58,7 +62,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
     if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
-    ev = tools.evidence_from(res, query=[question] + queries)   # query-focused 900-char window per passage
+    ev = tools.evidence_from(res, query=[rq] + queries)   # query-focused 900-char window per passage
     from .. import index as _ix
     bm = [x for q in queries for x in _ix.get_index().search(q, k=3)]   # lexical signal for the coverage judge (dense scores aren't comparable)
     top = max([x["score"] for x in bm] or [0])
@@ -66,15 +70,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
-    answer, covered, used = None, None, []
+    answer, covered, used, gap_ex, rules_mode = None, None, [], [], False
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
-        answer = (("**Your workspace's material doesn't cover this.** I searched every document added to this workspace and found nothing relevant enough to answer from. "
-                   "Ask your coach, or add material that covers it under Your knowledge.") if _ten.is_client() else
-                  ("**The course material doesn't cover this.** I searched all transcripts and SOPs and found nothing relevant enough to answer from. "
-                   "Ask your coach on the next call, or rephrase using course terms."))
+        answer = (("Not enough in this workspace yet to answer that one properly. Add a doc on it under Your knowledge and ask again, or take it to your coach.") if _ten.is_client() else
+                  ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
+        bp = _best_practice(question, r)
+        if bp: answer = bp
     else:
         try:
             sysmsg = tools.persona() + (
@@ -83,12 +87,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
                 "CITATION DISCIPLINE: cite the ONE source that most directly states each claim; add a second ref only when it contributes a distinct detail, never as general context. When an SOP and a transcript say the same thing, cite the SOP. "
-                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\"}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
+                "If the student asks for concrete examples or options (titles, hooks, lines) the SOURCES don't contain, never write them into answer: put up to 3 in gap_examples "
+                "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
+                "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
+            gap_ex = [str(x).strip().strip('"“”') for x in (out.get("gap_examples") or []) if isinstance(x, str) and x.strip()][:3]
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
         except llm.LLMError:
             from ..runtime import replay, _norm
@@ -105,27 +112,48 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                                  **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
-            lines = tools.extractive(question, ev)
-            answer = ("_Retrieval-only mode (AI unavailable)._ The most relevant course passages:\n" + "\n".join(lines)) if lines else \
-                     "_Retrieval-only mode._ I found related passages (below) but no sentence that clearly answers this."
+            lines = polish_extract(tools.extractive(question, ev, n=8))
+            rules_mode = True
+            answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
+                     "_The lessons touch on this in the passages below, but none of them answers it directly._"
         answer, red = guardrails.redact_deceptive(answer)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
+        answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
         if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
-        answer = clean
+        answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
+        answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", clean, flags=re.I), keep_cited=True)
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
             titles = {e["ref"]: e["title"] for e in ev}
             answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
-            if "doesn't cover" not in answer.lower():
-                answer = "**The course material doesn't cover this.** " + answer
+        if covered == "no" and not used:
+            bp = _best_practice(question, r)
+            answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
+        if covered == "partial" and used and not tenancy_client():
+            gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
+            ex = _safe_examples(gap_ex if gap else [])
+            if gap and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
+                answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1))
+                r.note(f"{len(ex)} example(s) the lessons don't give: shown under the best-practice label, not cited.")
+            elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
+                bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
+                                    f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
+                if bp:   # one voice opener and one 'Your move today' per answer: trim the addendum's own
+                    body = re.sub(r"^\s*(?:Listen|Look|Real talk)[.,!]\s*", "", bp[len(BP_LABEL):].strip())
+                    body = re.sub(r"^\s*(?:\*\*|_)?the (?:lessons|course material) (?:don't|doesn't|do not) cover[^.\n]*\.(?:\*\*|_)?\s*", "", body, flags=re.I)
+                    body = re.sub(r"(?i)here'?s how you need to see it:\s*", "", body)
+                    body = drop_promise_examples(body)
+                    body = re.sub(r"([.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), body)
+                    body = re.sub(r"(?is)\s*Your move today:.*$", "", body).strip()
+                    if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
-            answer = "_The course material only partly covers this; below is what it does say._\n\n" + answer
+            pass   # partial coverage is metadata (covered=partial), never a disclaimer in the text
         if covered == "yes" and not used:
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
@@ -138,7 +166,98 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
-    return r.finish({**(lang or {}), "answer": answer, "covered": covered, "coverage_signal": coverage, "citations": cites,
+    bp_flags = {**({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {})}
+    # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
+    prov = "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
+    if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
+    return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
+                     "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
+FOLLOWUP_RX = re.compile(r"^(?:and|but|ok(?:ay)?|so|what about|how about|more|another|again|give me|make (?:it|them|that)|can you|now)\b|\b(?:it|that|this|those|these|them|more|another|punchier|shorter|longer|simpler|again|instead|option|options|version|one)\b", re.I)
+def _prev_turn(history):
+    """Last student question and the assistant's reply to it from the thread history (role/content dicts)."""
+    h = [m for m in (history or []) if isinstance(m, dict) and m.get("content")]
+    for i in range(len(h) - 1, -1, -1):
+        if h[i].get("role") == "user":
+            a = next((m["content"] for m in h[i + 1:] if m.get("role") == "assistant"), "")
+            return str(h[i]["content"])[:400], tools.REF.sub("", str(a).split("_Not from the lessons")[0])
+    return "", ""
+PROMISE_RX = re.compile(r"(?:\b(?:make|making|earn|earning|hit|hitting|scale|scaling|reach|generate|generating|add|adding|to|from)\s+(?:[\w-]+\s+){0,3}[$£€]\s?\d|[$£€]\s?\d[\d,.]*\s?k?\s*(?:/|a|per)\s*(?:month|mo|year|yr|week)\b|\b\d[\d,.]*\s?k\b|\b\d+\s+(?:[\w-]+\s+){0,2}clients?\s+in\s+(?:the\s+next\s+)?\d+\s+(?:days?|weeks?|months?)\b|\bfirst\s+\d+\s+(?:clients?|sales)\b)", re.I)
+QUOTED_RX = re.compile(r"[\"“'‘]([^\"”'’\n]{12,160})[\"”'’]")
+def drop_promise_examples(text, keep_cited=False):
+    """Drop lines whose example title/hook (quoted) promises money, client numbers or a result by a deadline. Unquoted course numbers stay;
+    with keep_cited, a line carrying an [S#] ref is the course's own words and stays too."""
+    return "\n".join(l for l in str(text).split("\n") if (keep_cited and tools.REF.search(l)) or not (
+        any(PROMISE_RX.search(m) for m in QUOTED_RX.findall(l)) or (LIST_RX.match(l) and not tools.REF.search(l) and PROMISE_RX.search(l))))
+LIST_RX = re.compile(r"^\s*(?:\d+[.)]|[-*•])\s+")
+def _safe_examples(xs):
+    from .. import voice_style
+    out = []
+    for x in xs:
+        x = voice_style.depersonalise(x)[:160]
+        if x and not PROMISE_RX.search(x) and not [f for f in guardrails.scan(x) if f["group"] in ("claims", "deception", "identity")]: out.append(x)
+    return out
+FILLER = re.compile(r"^(?:so|and|but|because|like|yeah|okay|ok|right|now|look|listen|um|uh)\b[,\s]*", re.I)
+TAG = re.compile(r"[,\s]*(?:right|see|yeah|okay|you know|correct)\s*\?*\s*$", re.I)
+def polish_extract(lines, n=4):
+    """Rules-only answer as clean sentences: speech filler and tag questions trimmed, fragments and near-duplicates dropped,
+    capitalised and punctuated. The words stay the lesson's own; each keeps its [S#] ref."""
+    out, seen = [], set()
+    for l in lines:
+        m = re.match(r'^-\s*"(.*)"\s*(\[[SE]\d+\])\s*$', l.strip())
+        if not m: continue
+        t, ref = m.group(1).strip(), m.group(2)
+        for _ in range(3): t = FILLER.sub("", t).strip()
+        t = TAG.sub("", t).strip(" ,;-")
+        t = re.sub(r"\b(\w+(?:\s+\w+){0,3})\s+\1\b", r"\1", t, flags=re.I)   # spoken repeats ("of the people of the people")
+        if len(t.split()) < 7: continue
+        key = " ".join(sorted(set(re.findall(r"[a-z]{4,}", t.lower())))[:12])
+        if key in seen: continue
+        seen.add(key)
+        t = t[0].upper() + t[1:]
+        if t[-1] not in ".!?": t += "."
+        out.append(f"- {t} {ref}")
+        if len(out) >= n: break
+    return out
+def _is_followup(q):
+    return len(q.split()) <= 14 and bool(FOLLOWUP_RX.search(q))
+def tenancy_client():
+    from .. import tenancy
+    return tenancy.is_client()
+
+# Gap questions (owner instance only): when the lessons don't cover it, answer from general best practice in the same voice and
+# frameworks, labelled up front, with no citations and nothing attributed to the course owner. Client tenants keep the plain
+# "your material doesn't cover this" answer. Needs AI; without it the not-covered answer stands.
+BP_LABEL = "_Not from the lessons — best practice._"
+BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully and confidently anyway, the way this coach would on a live call: predict his "
+             "answer from his frameworks plus solid operator expertise. NEVER say the lessons/course/material/database don't cover it, never refuse, never hedge about "
+             "sources; just answer. Type like him: short punchy lines, no 'Great question', no em dashes, no bullet-heavy essay. Use the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
+             "HARD RULES: this is NOT from the lessons, so never attribute anything to the course owner, the lessons, 'he' or the programme "
+             "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
+             "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "
+             "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
+             "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
+             "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+_BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
+def _best_practice(question, r=None):
+    from .. import tenancy, voice_style
+    if tenancy.is_client() or not llm.available(): return None
+    try:
+        call = lambda: llm.chat(tools.persona() + BP_PROMPT, f"QUESTION: {question}", json_mode=True, max_tokens=600, temperature=0.3)
+        if r is None: out, _ = call()
+        else:
+            out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it"}, call, summarize=lambda o: {"seconds": o[1]})
+            r.llm_used.append("best_practice")
+        ans = (out.get("answer") or "").strip()
+    except Exception:
+        return None
+    ans, red = guardrails.redact_deceptive(ans)
+    ans = voice_style.depersonalise(ans)
+    if not ans or _BP_BAD.search(ans) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
+       [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity")]:   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
+        if r: r.note("Best-practice answer failed the attribution/guardrail checks; showing the not-covered answer instead.")
+        return None
+    if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
+    return f"{BP_LABEL}\n\n{ans}"

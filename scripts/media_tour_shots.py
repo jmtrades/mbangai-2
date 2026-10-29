@@ -4,7 +4,7 @@ import re, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from playwright.sync_api import sync_playwright
 BASE = "http://127.0.0.1:8850"; import os; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "media_tour") + "/"; os.makedirs(OUT, exist_ok=True)
-BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)
+BANNED = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang(?!\s+AI\b)(?!'s method)|megalodon", re.I)   # the owner product name "MBang AI" is allowed
 ONLY = set(sys.argv[1:])
 SHOTS = [("signin", None, None, 0), ("dayone", "owner", "dayone", 0), ("coach", "student", "coach", 0), ("onboarding", "coach", "onboarding", 0),
          ("reviewer", "student", "reviewer", 0), ("reviewer-ex", "student", "reviewer", 1), ("queue", "owner", "queue?item=4136", 0),

@@ -142,7 +142,9 @@ def translate_answer(lang, answer):
         f"Translate the answer below into {LANG_FULL[lang]}. Keep every [S#] citation marker exactly as written "
         "(do not translate the markers or change their numbers). Keep markdown. Do not add facts. "
         "Do not invent names of people. Keep the same voice: direct, short punchy sentences, second person, informal "
-        "(use the informal 'you' form), the same energy; keep programme terms like ICP, show rate, setter, closer, webinar in English. "
+        "(use the informal 'you' form), the same energy. Keep ONLY these programme terms in English: ICP, show rate, setter, closer, "
+        "webinar, VSL, DM, funnel, follow-up. Translate every other phrase (e.g. 'booked calls', 'cold traffic', 'trust assets', "
+        "'dream outcome', 'perceived likelihood', 'bottleneck', 'framing') into the natural wording a native speaker would use. "
         "Return only the translated markdown."
     )
     try:

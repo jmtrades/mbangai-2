@@ -1,0 +1,542 @@
+"""Ask MBang AI: one command bar for the whole growth-operator cycle.
+
+A natural-language request ("make me an ad for this", "do the media buying", "build the funnel") is routed to one or more cycle SKILLS.
+Each skill pulls the programme's own SOPs and lessons for that stage, writes a real deliverable in the coaching voice with [S#] citations,
+labels anything the material doesn't cover as "Not from the lessons — best practice", checks citations + guardrails, and saves it to the
+Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach messages, client emails) only ever go to the approval
+queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
+The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
+import json
+import os
+import re
+import time
+from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork
+from .runtime import Run, scrub
+
+BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
+
+# stage, nav group, title, what it makes, SOP slugs, lesson-title fragments, retrieval queries, output sections, existing screen, gap closed,
+# router keywords, starter prompts, outward (queue) items, static best-practice lines for the no-AI fallback (labelled, never attributed)
+S = lambda **k: k
+SKILLS = [
+ S(key="icp", stage="Niche & ICP", group="Strategy", title="Niche & ideal client", makes="ICP profile, niche scorecard, where they hang out",
+   sops=["messaging_mastery", "usp_creation"], lessons=["Revenue share mastery", "How to Land BIG Clients", "Client Fit", "Client acquisition", "High-Intent Client"],
+   queries=["ideal client profile niche who to work with", "good client fit revenue share spot a good client", "avatar pain desire messaging"],
+   sections=["Who the ideal client is", "Pains and desires in their words", "Disqualifiers", "Where to find them"],
+   screen="profile", gap="No ICP deliverable: the profile only stores fields", kw=["icp", "ideal client", "niche", "avatar", "target market", "who should i target", "customer profile", "persona"],
+   starters=["Define my ideal client for a fitness coaching offer", "Is dental clinics a good niche for me?"], bp=["Pick one niche you can reach with volume this week.", "Write the ICP as one sentence a stranger could find on Instagram."]),
+ S(key="offer", stage="Offer & mechanism", group="Strategy", title="Offer & unique mechanism", makes="Offer stack, unique mechanism, guarantee wording, price logic",
+   sops=["usp_creation", "messaging_mastery", "emergency_revenue"], lessons=["Outcome Based Offer", "Unique Mechanism", "10x Your Offer", "Financial Modeling & Outcome", "Wealth Math", "Raise The Value"],
+   queries=["outcome based offer creation", "unique mechanism name the method", "raise the value of the offer price"],
+   sections=["The offer in one line", "Unique mechanism", "What they get", "Price and value logic", "Risk reversal (no promises)"],
+   screen="diagnostic", gap="Offer only covered in chat answers; no offer document", kw=["offer", "mechanism", "name my method", "usp", "pricing", "price my", "guarantee", "value stack", "positioning"],
+   starters=["Build my offer and unique mechanism for a £3k coaching programme", "Name my method"], bp=["Sell the outcome and the vehicle, not the hours.", "Never promise an income or result; describe the process and the work."]),
+ S(key="outreach", stage="Client acquisition & outreach", group="Get clients", title="Client acquisition & outreach", makes="Lead list criteria, DM/email/video scripts, follow-up sequence (drafts to the approval queue)",
+   sops=["cold_video_pitch", "cuban_link", "show_rate_sales_guide"], lessons=["Client acquisition", "strategic partnerships & warm outreach", "High-Intent Client Acquisition", "Client Acquisition Dashboard", "B2B acquisition"],
+   queries=["cold outreach video pitch script", "warm outreach strategic partnerships", "follow up sequence booking calls volume"],
+   sections=["Who to contact and how many a day", "Opener scripts", "Follow-up sequence", "Booking the call"],
+   screen="sales", gap="Sales agent drafts one lead at a time; no 'find me clients' plan", outbound=True,
+   kw=["find me clients", "get clients", "more clients", "new clients", "land clients", "sign clients", "outreach", "dm", "cold email", "prospect", "lead gen", "leads", "acquisition", "loom", "video pitch", "cold call", "connection note", "connection request", "linkedin message", "linkedin note"],
+   starters=["Find me clients: build my outreach plan for fitness coaches", "Write me a cold DM and 3 follow-ups"], bp=["Track sends, replies and calls booked every day.", "Personalise the first line from something real on their page."]),
+ S(key="sales_call", stage="Sales calls", group="Get clients", title="Sales call script", makes="Call structure, discovery questions, objection handling, close",
+   sops=["show_rate_sales_guide", "advanced_language_patterns"], lessons=["closing call", "Fat cat closer", "Objection", "Raise The Value Of The Price", "Sales Operations", "Deal Making", "sales execution"],
+   queries=["how to conduct a closing call structure", "objection handling price too expensive think about it", "discovery questions pain gap"],
+   sections=["Call structure", "Discovery questions", "Objection handling", "The close"],
+   screen="calls", gap="Calls screen reviews calls; no script generator", kw=["sales call", "closing", "close", "objection", "think about it", "too expensive", "can't afford", "talk to my wife", "talk to my partner", "script for the call", "discovery", "closer", "setter"],
+   starters=["Write my sales call script for a £3k offer", "How do I handle 'I need to think about it'?"], bp=["Let them say the gap out loud before you pitch.", "Confirm the decision-maker is on the call."]),
+ S(key="onboarding", stage="Onboarding", group="Deliver", title="Client onboarding plan", makes="Day 0-30 launch roadmap, kickoff agenda, welcome message (draft)",
+   sops=["confirmation_page"], lessons=["Client Launch Roadmap", "Fulfillment Structure", "Launch Preparation", "Launch Model"],
+   queries=["client launch roadmap onboarding", "fulfilment structure first 30 days", "kickoff call onboarding checklist"],
+   sections=["Kickoff call", "Days 1-7", "Days 8-30", "What the client must hand over"],
+   screen="onboarding", gap="Onboarding agent runs per client; no plan template on request", outbound=True,
+   kw=["onboard", "onboarding", "kickoff", "kick-off", "launch roadmap", "new client starts", "welcome"],
+   starters=["Build my onboarding plan for a new coaching client"], bp=["Send the welcome message within an hour of payment.", "Book the kickoff before you hang up the sales call."]),
+ S(key="ads", stage="Ad strategy & creative", group="Marketing", title="Ads & creative", makes="Angles, ad copy (3+ variations), hooks, creative briefs, video scripts",
+   sops=["direct_response_ad_creation", "ad_diversification", "ai_prompting_ad_scripts", "venus_fly_trap", "tested_advertising_methods"], lessons=["Direct Response Advertising", "Short-Form Content and Ad Strategy", "Messaging Relatability", "ads method"],
+   queries=["direct response ad creation hook body call to action", "ad diversification angles formats", "video ad script hook"],
+   sections=["Angles to test", "Ad copy", "Hooks", "Creative briefs"],
+   screen="studio", gap="Studio needs a structured brief; no plain-English 'make me an ad'", kw=["ad", "ads", "creative", "hook", "angle", "ad copy", "facebook ad", "instagram ad", "ugc", "video ad"],
+   starters=["Make me 3 ads for my fitness coaching offer", "Give me 10 hooks for a webinar ad"], bp=["Test angles, not tiny wording changes.", "One idea per ad; make the first line stop the scroll."]),
+ S(key="copy", stage="Copywriting", group="Marketing", title="Sales copy", makes="Sales page / landing page / email copy with headline, lead, proof slots, CTA",
+   sops=["copywriting_secrets", "cashvertising", "boron_letters", "breakthrough_advertising", "messaging_mastery", "email_matrix"], lessons=["Messaging", "Funnel review & messaging", "Framing window"],
+   queries=["headline lead copywriting", "sales page structure call to action", "email sequence copy"],
+   sections=["Headline options", "Lead", "Body", "Call to action"],
+   screen="reviewer", gap="Reviewer critiques copy; it doesn't write it", kw=["copy", "sales page", "landing page copy", "headline", "email", "emails", "newsletter", "write the copy", "copywriting"],
+   starters=["Write the sales page copy for my offer", "Write a 5-email sequence for webinar no-shows"], bp=["Write to one person.", "Every section earns the next line; cut anything that doesn't."]),
+ S(key="vsl", stage="VSL", group="Marketing", title="VSL script", makes="Full VSL script: hook, story, mechanism, offer, CTA, with timings",
+   sops=["mastering_vsls"], lessons=["Sales Videos", "Content pieces that aid the sales process"],
+   queries=["vsl structure hook story offer", "video sales letter script"],
+   sections=["Hook (0:00-0:30)", "Problem and story", "Mechanism", "Offer and next step"],
+   screen="reviewer", gap="VSL only reviewed, never written", kw=["vsl", "video sales letter", "sales video"],
+   starters=["Write my VSL script"], bp=["Say who it's for in the first ten seconds.", "Keep one call to action."]),
+ S(key="webinar", stage="Webinar", group="Marketing", title="Webinar plan & script", makes="Webinar outline, slide-by-slide script, pitch, registration + show-up plan",
+   sops=["mastering_webinars", "show_rate_sales_guide", "confirmation_page"], lessons=["Webinar", "webinar", "Launch Preparation"],
+   queries=["webinar structure pitch slides", "cold and warm webinar best practices", "webinar show up rate reminders"],
+   sections=["Title and promise", "Slide outline", "The pitch", "Show-up plan"],
+   screen="webinar", gap="Webinar chain exists; not reachable from plain English", kw=["webinar", "masterclass", "live event", "workshop", "training session", "slides"],
+   starters=["Plan my webinar for a fitness coaching offer", "Write the pitch section of my webinar"], bp=["Rehearse the pitch out loud twice.", "Send reminders the day before, the hour before and at start."]),
+ S(key="funnel", stage="Funnel & landing pages", group="Marketing", title="Funnel map", makes="Funnel map step by step, page-by-page copy outline, automations, numbers to watch",
+   sops=["book_funnel", "challenge_funnel", "confirmation_page", "venus_fly_trap"], lessons=["Funnel", "funnel", "Framing window", "Launch Model Funnel Flow", "Base44"],
+   queries=["funnel flow landing page confirmation page", "book a call funnel steps", "challenge funnel structure"],
+   sections=["Funnel map", "Page by page", "Automations", "Numbers to watch"],
+   screen="builder", gap="Builder makes one page; no funnel map", kw=["funnel", "landing page", "opt-in", "optin", "confirmation page", "thank you page", "lead magnet", "build the funnel"],
+   starters=["Build my funnel for a £3k coaching offer", "Map a book-a-call funnel"], bp=["One page, one job.", "Track the drop-off between every step."]),
+ S(key="media_buying", stage="Media buying & scaling", group="Marketing", title="Media buying plan", makes="Campaign structure, budgets, KPIs, kill/scale rules + a PRACTICE campaign build (paused, mock account)",
+   sops=["thunderdome", "if_this_then_that", "ad_scaling", "hammer_them", "forester", "venus_fly_trap"], lessons=["Pixel conditioning", "Hammer Them", "Ads/Funnels Aren't Working", "Cold traffic", "Vertical Scaling"],
+   queries=["thunder dome testing ABO one ad per ad set", "if this then that kill scale rules CTR cost per call", "ad scaling budget increase 20% duplicate", "retargeting frequency hammer them"],
+   sections=["Campaign structure", "Budgets", "KPIs and benchmarks", "Kill and scale rules", "Retargeting"],
+   screen="ads", gap="Ads Ops diagnoses an account; no plan from a request", kw=["media buying", "media buy", "campaign", "budget", "scale", "scaling", "ad spend", "meta ads", "facebook ads", "retarget", "testing structure", "cbo", "abo", "kill", "ad account", "cpl", "cpa", "roas"],
+   starters=["Do the media buying for my offer with a £50/day budget", "When do I kill or scale an ad?"], bp=["Change one variable at a time.", "Let a test spend enough to judge before you touch it."]),
+ S(key="kpis", stage="Tracking & KPIs", group="Run the numbers", title="KPI dashboard & tracking", makes="KPI tree, daily/weekly scorecard, targets, financial model",
+   sops=["if_this_then_that"], lessons=["Dashboard", "Financial Model", "Sales Operations & Forcasting", "Revenue Operations", "Wealth Math"],
+   queries=["client acquisition dashboard tracking metrics", "financial model numbers cost per call close rate", "sales forecasting"],
+   sections=["The numbers that matter", "Daily scorecard", "Weekly review", "Financial model"],
+   screen="home", gap="Dashboard shows numbers; no tracking plan", kw=["kpi", "kpis", "track", "tracking", "metrics", "dashboard", "numbers", "financial model", "forecast", "scorecard"],
+   starters=["Set up my KPI tracking", "Build my financial model for a £3k offer"], bp=["Track leading numbers daily, money weekly.", "One sheet, same time every day."]),
+ S(key="optimise", stage="Optimisation & bottlenecks", group="Run the numbers", title="Bottleneck & optimisation plan", makes="The one bottleneck, the fix, the test, what to ignore",
+   sops=["if_this_then_that", "emergency_revenue"], lessons=["Bottleneck", "Decision Making Framework", "Aren't Working", "Becoming EXTREMELY productive"],
+   queries=["bottleneck analysis find the constraint", "what to do when ads funnels aren't working", "decision making framework scale"],
+   sections=["The bottleneck", "Why", "The fix this week", "What to ignore"],
+   screen="diagnostic", gap="Diagnostic is a form; no free-text 'why isn't this working'", kw=["bottleneck", "optimi", "not working", "isn't working", "aren't working", "stuck", "improve", "fix my", "low show", "no sales", "conversion"],
+   starters=["My ads get clicks but no calls. What's the bottleneck?", "Optimise my funnel"], bp=["Fix the step with the biggest drop first.", "Run one fix for a full week before judging it."]),
+ S(key="fulfilment", stage="Fulfilment", group="Deliver", title="Fulfilment system", makes="Delivery workflow, roles, weekly cadence, SOP checklist",
+   sops=["hiring_a_players"], lessons=["Fulfillment Structure", "Client Launch Roadmap", "Revenue Operations and Execution"],
+   queries=["fulfilment structure delivery", "client delivery weekly cadence", "operations execution"],
+   sections=["Delivery workflow", "Who does what", "Weekly cadence", "Quality checks"],
+   screen="fulfilment", gap="Fulfilment agent tracks clients; no system design", kw=["fulfil", "fulfill", "delivery", "deliver the service", "operations", "sop for my team", "workflow"],
+   starters=["Design my fulfilment system for 10 clients"], bp=["Write the SOP the second time you do a task.", "One owner per client."]),
+ S(key="report", stage="Reporting", group="Deliver", title="Client report", makes="Weekly client report: results, what we did, next week, asks (draft to the approval queue)",
+   sops=["if_this_then_that"], lessons=["Client retention", "Dashboard", "Revenue Operations"],
+   queries=["client reporting weekly results", "client retention communication", "dashboard tracking"],
+   sections=["This week in numbers", "What we did", "What's next", "What we need from you"],
+   screen="fulfilment", gap="Reports only from the fulfilment agent", outbound=True, kw=["report", "client update", "weekly update", "recap", "results email"],
+   starters=["Write this week's client report"], bp=["Lead with the number they care about.", "Same day every week."]),
+ S(key="retention", stage="Retention & upsell", group="Deliver", title="Retention & upsell plan", makes="Retention touchpoints, upsell/ascension offer, renewal script, win-back emails",
+   sops=["email_matrix", "emergency_revenue"], lessons=["Client retention", "Retention", "Upsell", "Vertical Scaling", "Premium Deals"],
+   queries=["client retention strategies", "upsell ascension offer", "renewal win back"],
+   sections=["Retention touchpoints", "Upsell offer", "Renewal conversation", "Win-back"],
+   screen="accountability", gap="No retention or upsell planner", outbound=True, kw=["retention", "retain", "upsell", "churn", "renewal", "renew", "ascension", "lifetime value", "ltv", "win back"],
+   starters=["Build my retention and upsell plan"], bp=["Ask for the renewal before the last month.", "Upsell the next problem they'll hit, not more of the same."]),
+ S(key="hiring", stage="Team & hiring", group="Run the numbers", title="Hiring & team plan", makes="Org chart, role scorecards, hiring process, training plan",
+   sops=["hiring_a_players"], lessons=["Recruit Sales People", "Sales Team Structures", "Train Your Team", "Fire Sales People", "Full Time Closers", "Fat cat closer"],
+   queries=["hiring a players process", "sales team structure setters closers", "train your team"],
+   sections=["Who to hire first", "Role scorecard", "Hiring process", "Training and management"],
+   screen="team", gap="No hiring planner", kw=["hire", "hiring", "recruit", "team", "closer", "setter", "va", "assistant", "staff", "employee"],
+   starters=["Who should I hire first and how?", "Build my sales team structure"], bp=["Hire for the bottleneck, not the org chart.", "Paid trial task before any offer."]),
+ S(key="content", stage="Content & personal brand", group="Marketing", title="Content plan", makes="Content pillars, 2-week posting plan, short-form scripts",
+   sops=["social_media_content", "forester"], lessons=["Short-Form Content", "personal brand", "Content pieces", "content systems"],
+   queries=["social media content strategy", "short form content scripts", "personal brand"],
+   sections=["Content pillars", "Two-week plan", "Scripts"],
+   screen="studio", gap="No content planner", kw=["content", "post", "posts", "instagram", "tiktok", "youtube", "reels", "personal brand", "organic"],
+   starters=["Plan 2 weeks of content for my brand"], bp=["Post what your buyer is searching for.", "Every post ends with one next step."]),
+]
+BY = {s["key"]: s for s in SKILLS}
+CYCLE = ["icp", "offer", "outreach", "sales_call", "onboarding", "ads", "copy", "vsl", "webinar", "funnel", "media_buying", "kpis", "optimise", "fulfilment", "report", "retention", "hiring", "content"]
+EVERYTHING = re.compile(r"\b(everything|whole (?:thing|cycle|business|system)|full (?:plan|cycle|growth plan)|launch (?:my|the) (?:offer|business)|from scratch|end to end|do it all)\b", re.I)
+
+SCHEMA = """CREATE TABLE IF NOT EXISTS deliverables(id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, skill TEXT, title TEXT, request TEXT,
+ markdown TEXT, sources TEXT, meta TEXT, run_id INTEGER, created REAL, demo INTEGER DEFAULT 0)"""
+def init(): db.x(SCHEMA)
+
+def capabilities():
+    return [{k: s.get(k) for k in ("key", "stage", "group", "title", "makes", "starters", "screen")} | {"outbound": bool(s.get("outbound"))} for s in (BY[k] for k in CYCLE)]
+
+# ---------------- router ----------------
+def route_rules(text):
+    t = " " + re.sub(r"\s+", " ", (text or "").lower()) + " "
+    if EVERYTHING.search(t): return ["icp", "offer", "outreach", "ads", "funnel", "media_buying"], "everything"
+    t = re.sub(r"\b(?:for|on|about|with|from) (?:my|this|the|our|a|an|his|her|their) (?:[\w£$'-]+ ){0,3}(?:offer|business|brand|agency|clients?|programme|program|product|service|niche|coaching)\b", " ", t)
+    sc = {}
+    for s in SKILLS:
+        for k in s["kw"]:
+            if re.search(r"(?<![a-z])" + re.escape(k) + (r"" if k.endswith(("optimi", "fulfil", "fulfill", "onboard", "retain")) else r"(?![a-z])"), t):
+                sc[s["key"]] = sc.get(s["key"], 0) + (2 if " " in k else 1)
+    if re.search(r"bottleneck|not working|isn'?t working|aren'?t working|no (?:calls|sales|leads|bookings)|optimi[sz]e|why (?:is|are|isn)|stuck", t): sc["optimise"] = sc.get("optimise", 0) + 3
+    if re.search(r"[£$€]\s?\d+\s*(?:/|a|per)\s*day|\b(?:meta|facebook|ad|ads) test\b|\bdaily budget\b|\btest budget\b", t): sc["media_buying"] = sc.get("media_buying", 0) + 3
+    if not sc: return [], "none"
+    # disambiguate the loosest keywords
+    if "media_buying" in sc and "ads" in sc and not re.search(r"media|campaign|budget|scal|spend|structure|kill", t): sc.pop("media_buying")
+    if "ads" in sc and "media_buying" in sc and sc["media_buying"] >= 2 and not re.search(r"\b(ad copy|creative|hook|angle|write|make me (?:an|some|\d+) ads?)\b", t): sc.pop("ads")
+    if "hiring" in sc and "sales_call" in sc and not re.search(r"hire|hiring|recruit|team", t): sc.pop("hiring")
+    if "copy" in sc and len(sc) > 1 and not re.search(r"copy|headline|sales page|email", t): sc.pop("copy")
+    if "outreach" in sc and sc["outreach"] == 1 and len(sc) > 1 and re.search(r"\bleads?\b", t) and not re.search(r"find|outreach|prospect|dm|cold", t): sc.pop("outreach")
+    if "onboarding" in sc and "outreach" in sc and not re.search(r"find|prospect|cold|outreach|\bdms?\b|pitch", t): sc.pop("outreach")
+    best = sorted(sc, key=lambda k: (-sc[k], CYCLE.index(k)))
+    top = sc[best[0]]
+    keep = [k for k in best if sc[k] >= max(1, top - 1)][:3]
+    # " and " joins explicit multi-asks ("write the ads and build the funnel"); otherwise one skill
+    if not re.search(r"\band\b|,|\bplus\b|\bthen\b", t): keep = keep[:1]
+    return sorted(keep, key=CYCLE.index), "rules"
+
+def route_ai(text):
+    menu = "\n".join(f"{s['key']}: {s['title']} ({s['makes']})" for s in SKILLS)
+    out, _ = llm.chat("Route a growth-operator request to the skills that fulfil it. JSON {\"skills\":[keys in order, max 3]}. Use only these keys:\n" + menu,
+                      text[:800], json_mode=True, max_tokens=80, temperature=0)
+    ks = [k for k in (out.get("skills") or []) if k in BY][:3]
+    return ks
+
+def route(text):
+    ks, how = route_rules(text)
+    if ks: return ks, how
+    if llm.available() or llm._proxied():
+        try:
+            ks = route_ai(text)
+            if ks: return ks, "ai"
+        except llm.LLMError: pass
+    return ["optimise"] if re.search(r"\?|how|why|what", text or "", re.I) else ["offer"], "default"
+
+# ---------------- grounding ----------------
+_LESSON_IDS = {}
+def _lesson_ids(frags):
+    if tenancy.is_client(): return set()
+    key = tuple(frags)
+    if key in _LESSON_IDS: return _LESSON_IDS[key]
+    from . import layers
+    ix = index.get_index(); ids = set()
+    lf = [f.lower() for f in frags]
+    for c in ix.chunks:
+        if c.kind == "transcript" and c.doc_id not in ids and layers.layer_of(c) != "enrichment" and any(f in (c.title or "").lower() for f in lf): ids.add(c.doc_id)
+    _LESSON_IDS[key] = ids; return ids
+
+def ground(skill, request, ctx_line, k=8):
+    from . import layers
+    qs = [request[:300]] + skill["queries"] + ([ctx_line[:200]] if ctx_line else [])
+    pref = set() if tenancy.is_client() else {f"sop:{x}" for x in skill["sops"]} | _lesson_ids(skill["lessons"])
+    res = tools.search(qs, k=k, doc_ids=pref, per_doc=2) if pref else []
+    if len(res) < k:
+        extra = [r for r in tools.search(qs[:2], k=k * 2, per_doc=2) if layers.layer_of(r["chunk"]) != "enrichment" and r["chunk"].id not in {x["chunk"].id for x in res}]
+        res += extra[: k - len(res)]
+    res, _excl = guardrails.screen_results(res) if hasattr(guardrails, "screen_results") else (res, [])
+    return tools.evidence_from(res, query=qs)
+
+def _context(subject):
+    try:
+        from . import workers
+        d = workers.get_profile(subject)["data"]
+    except Exception: d = {}
+    keys = ("business_name", "niche", "offer", "price", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
+    bits = [f"{k.replace('_', ' ')}: {d[k]}" for k in keys if d.get(k) not in (None, "")]
+    return "; ".join(bits)[:900]
+
+# ---------------- writing ----------------
+VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "
+         "what to do and in what order, call out the mistake before they make it. Use the programme's own words and frameworks where the sources give them "
+         "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). Do not speak as MBang or about his life; "
+         "you are MBang AI, an AI assistant built on his method.")
+
+def _prompt(skill, extra):
+    secs = "; ".join(skill["sections"])
+    return (tools.persona("coach") + "\n\n" + VOICE + "\n\n"
+            f"TASK: produce a finished, usable deliverable: {skill['title']} ({skill['makes']}). Sections, in order: {secs}. "
+            "Make it concrete and ready to use (real lines of copy, real scripts, real structure), not advice about advice. "
+            "GROUNDING: anything taken from the SOURCES gets its [S#] at the end of the line. Anything the sources do not cover goes ONLY in "
+            "\"best_practice\", which is general best practice: never attribute it to the lessons, the programme, 'he' or MBang, and no [S#] there. "
+            "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
+            "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
+            "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
+            "cap or deadline; use a [real deadline] placeholder instead. British spelling. " + extra +
+            "\nReturn JSON: {\"title\": short title, \"summary\": \"2-3 sentence plain-English summary in the coaching voice\", "
+            "\"sections\": [{\"heading\": .., \"body\": \"markdown\"}], \"best_practice\": \"markdown bullets or empty\", \"next_steps\": [3 short imperative steps]"
+            + (", \"outbound\": [{\"channel\": \"email|instagram_dm|linkedin|sms\", \"to\": \"placeholder recipient e.g. [prospect first name]\", \"subject\": .., \"body\": ..}] (max 3, these become DRAFTS for approval)" if skill.get("outbound") else "")
+            + (", \"campaign\": {\"name\": .., \"objective\": \"LEADS|SALES|TRAFFIC\", \"adsets\": [{\"name\": .., \"daily_budget\": number, \"audience\": ..}], \"ads\": [{\"name\": .., \"headline\": .., \"primary_text\": ..}]}" if skill["key"] == "media_buying" else "")
+            + "}")
+
+def _extra(skill, request):
+    if skill["key"] == "media_buying":
+        return ("Media buying: give the testing campaign structure, daily budgets (use the budget in the request if given, otherwise say 'set your test budget' and "
+                "show the split), the KPI targets, explicit kill and scale rules as IF/THEN lines, and the retargeting layer. The campaign object is for a PRACTICE "
+                "build on a mock account. ")
+    if skill["key"] == "ads": return "Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, first 3 seconds, visual). "
+    if skill["key"] in ("vsl", "webinar"): return "Scripts: write the actual spoken lines, with timings. "
+    if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
+    return ""
+
+INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b", re.I)   # guardrails "income claim"
+LASTCH = re.compile(r"\blast\s+chance\b", re.I)
+URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
+def _deurge(t): return LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or ""))   # guardrails "scarcity pressure": reworded, never shipped
+DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
+           (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
+           (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
+def _declaim(t):
+    """Unverifiable track-record lines ('a process that's worked for gyms') become neutral ones. Real proof is the member's to add."""
+    for rx, rep in DECLAIM: t = rx.sub(rep, t or "")
+    return t
+_SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\[\"'])")
+def _scrub_claims(t):
+    """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
+    guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
+    t = guardrails.strip_invented_results(_declaim(t or ""))
+    out = []
+    for line in t.split("\n"):
+        if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
+        lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not [f for f in guardrails.scan(x) if f["group"] == "claims"]]
+        if keep: out.append(lead + " ".join(keep))
+    return "\n".join(out)
+PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
+
+def _clean(text, ev, allow_refs=True):
+    from . import voice_style
+    t = text or ""
+    t, _used, _bad = tools.verify_citations(t, ev) if allow_refs else (tools.REF.sub("", t), [], [])
+    if allow_refs: t = tools.support_citations(t, ev)
+    t, _ = guardrails.redact_deceptive(t)
+    t = voice_style.depersonalise(t)
+    t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
+    t = voice_style.human(_scrub_claims(_deurge(t)))
+    if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
+    return scrub(t).strip()
+
+def _bp_clean(text):
+    t = re.sub(r"\b(?:the lessons?|the programme|the course|MBang|he)\s+(?:says?|teach(?:es)?|recommends?|covers?)\b", "best practice is", text or "", flags=re.I)
+    return t
+
+def write(skill, request, ev, ctx_line, r=None):
+    """One LLM call -> structured deliverable. Rules-only fallback when AI is off."""
+    ai = llm.available() or llm._proxied()
+    if ai:
+        try:
+            out, secs = llm.chat(_prompt(skill, _extra(skill, request)), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+                                 json_mode=True, max_tokens=2600, temperature=0.4)
+            if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
+            return out, True
+        except llm.LLMError as e:
+            if r is not None: r.note(llm.friendly(e))
+    return fallback(skill, request, ev), False
+
+JUNK = re.compile(r"_{3,}|\bpart \d|coming up next|stay tuned|end of part|this sop|your sop so far|\?\s*$|\b(\w+) \1\b|\b(?:you know|like,|um|uh|right\?|gonna|kinda)\b|^(?:and|but|so|because|or)\b|\b(?:I|my|me|we|our)\b|\$\d|£\d|€\d", re.I)
+def fallback(skill, request, ev):
+    """No AI: assemble the deliverable from the programme's own lines (each cited) under the skill's headings, plus labelled best practice."""
+    secs = []
+    used = set()
+    for h in skill["sections"]:
+        q = h + " " + request + " " + " ".join(skill["queries"][:1])
+        qt = set(index.tokens(q, expand=True)); picks = []
+        for e in ev:
+            if e["quality"] == "garbled": continue
+            for s in tools.sentences(e["quote"]):
+                s = re.sub(r"^[\W_]+", "", s.strip()).strip()
+                if len(s) < 40 or s in used or JUNK.search(s): continue
+                ov = len(qt & set(index.tokens(s)))
+                if ov: picks.append((ov + (1.5 if e["kind"] == "sop" else 0), s, e["ref"]))
+        picks.sort(key=lambda p: -p[0]); lines = []
+        for ov, s, ref in picks:
+            if s in used: continue
+            used.add(s); lines.append(f"- {s[0].upper() + s[1:]} [{ref}]")
+            if len(lines) >= 3: break
+        secs.append({"heading": h, "body": "\n".join(lines) or "- Fill this part in from the extra plays below."})
+    return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}. AI writing is off, so this is the material itself, organised and cited; switch AI on for a finished draft.",
+            "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Fill in the {h.lower()} for your business" for h in skill["sections"][:3]]}
+
+def _unbranded(md):
+    """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
+    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
+
+def render(skill, d, ev, ai):
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
+    if d.get("summary"): md += [_clean(d["summary"], ev), ""]
+    for s in d.get("sections") or []:
+        if not isinstance(s, dict): continue
+        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev), ""]
+    bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
+    if bp: md += [f"## {BP}", "", bp, ""]
+    ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
+    if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
+    body = "\n".join(md)
+    used = [e for e in ev if f"{e['ref']}]" in body or f"{e['ref']}," in body]
+    if used:
+        body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'programme material'})" for e in used) + "\n"
+    body += "\n---\n_AI-generated draft by MBang AI. Check it before you use it; nothing has been sent._\n"
+    if tenancy.is_client(): body = body.replace("built by MBang AI, an AI assistant built on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
+    return body, used
+
+def _outbound_clean(t):
+    from . import voice_style
+    t, _ = guardrails.redact_deceptive(_declaim(_deurge(t)))
+    return voice_style.human(_scrub_claims(t))
+
+def _queue_outbound(skill, d, run_id, demo):
+    ids = []
+    for o in (d.get("outbound") or [])[:3]:
+        if not isinstance(o, dict) or not str(o.get("body") or "").strip(): continue
+        ch = str(o.get("channel") or "email")[:20]
+        if ch not in ("email", "instagram_dm", "linkedin", "sms"): ch = "email"
+        kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
+        ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
+                              _outbound_clean(str(o.get("body")))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
+    return ids
+
+def practice_build(d, request):
+    """Media buying: build the plan as a PRACTICE campaign on the mock ad account. Every object is created PAUSED; no money, no Meta."""
+    from .adapters.ads import MockAdsAdapter
+    ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI", seed=False)
+    c = d.get("campaign") if isinstance(d.get("campaign"), dict) else {}
+    m = re.search(r"[£$€]\s?(\d{2,5})\s*(?:/|a|per)\s*day", request or "", re.I)
+    day = float(m.group(1)) if m else 50.0
+    adsets = [a for a in (c.get("adsets") or []) if isinstance(a, dict)][:5] or [{"name": f"Test {i} · one ad per ad set", "audience": "broad"} for i in (1, 2, 3)]
+    ads = [a for a in (c.get("ads") or []) if isinstance(a, dict)][:5]
+    camp = ad.create_campaign(scrub(str(c.get("name") or "Thunder Dome test (practice)"))[:80], str(c.get("objective") or "LEADS")[:20], "ABO")
+    built = {"account": ad.account(), "campaign": {"id": camp["id"], "name": camp["name"], "status": camp["status"], "buying": "ABO"}, "adsets": []}
+    for i, a in enumerate(adsets):
+        try: b = float(a.get("daily_budget") or 0)
+        except (TypeError, ValueError): b = 0
+        b = round(min(b or day / len(adsets), day), 2)
+        s = ad.create_adset(camp["id"], scrub(str(a.get("name") or f"Ad set {i + 1}"))[:80], b, {"audience": scrub(str(a.get("audience") or "broad"))[:160]}, exclusions=["purchasers", "booked calls"])
+        cr = ads[i % len(ads)] if ads else {"name": f"Creative {i + 1}", "headline": "[headline]", "primary_text": "[primary text]"}
+        crx = ad.upload_creative(scrub(str(cr.get("name") or f"Creative {i + 1}"))[:80], scrub(str(cr.get("primary_text") or ""))[:1200], scrub(str(cr.get("headline") or ""))[:120], None)
+        a2 = ad.create_ad(s["id"], crx["name"], crx["id"], creative=crx)
+        built["adsets"].append({"id": s["id"], "name": s["name"], "daily_budget": b, "status": s["status"], "ad": {"id": a2["id"], "name": a2["name"], "status": a2["status"]}})
+    built["note"] = "PRACTICE build on a mock account: every object is PAUSED, no real money, no Meta account touched. Going live needs the owner's live-Meta switch and approval."
+    return built
+
+def save(owner, skill, title, request, md, used, meta, run_id, demo):
+    init()
+    src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
+    return db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
+
+# ---------------- orchestrator ----------------
+def ask(text, user, skills=None, _started=None):
+    text = scrub((text or "").strip())[:2000]
+    if not text: raise ValueError("Type what you want MBang AI to do")
+    init()
+    demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
+    r = Run("mbang_ai", f"Ask MBang AI: {text[:70]}", {"request": text}, subject=user.get("username", ""))
+    if _started: _started(r.id)
+    r.plan(["Understand the request and pick the right skills"])
+    if skills: ks, how = [k for k in skills if k in BY][:4] or ["offer"], "chosen"
+    else: ks, how = r.tool("route_request", {"request": text[:200]}, lambda: route(text), plan_idx=0, summarize=lambda o: {"skills": o[0], "how": o[1]})
+    if skills: r.mark(0, "done")
+    plan = ["Understand the request and pick the right skills"]
+    for k in ks:
+        sk = BY[k]; plan += [f"{sk['title']}: pull the playbook (SOPs + lessons)", f"{sk['title']}: write the deliverable"]
+        if k in showwork.SKILLS: plan += [f"{sk['title']}: research the client and market", f"{sk['title']}: pick the angle"]
+        if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, mock account)")
+        if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
+    plan += ["Check citations, claims and voice", "Save to Deliverables"]
+    r.trace["plan"] = [{"step": p, "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
+    ctx_line = _context(user.get("username", ""))
+    if ctx_line: r.note("Using your business profile for context.")
+    results, i = [], 1
+    for k in ks:
+        sk = BY[k]
+        ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda: ground(sk, text, ctx_line), plan_idx=i,
+                    summarize=lambda e: [f"{x['ref']} {x.get('method') or x['title']}" for x in e]); i += 1
+        work = None
+        if k in showwork.SKILLS:
+            work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda: showwork.research(k, text, ctx_line), plan_idx=i,
+                                summarize=lambda o: {"client": (o[0].get("client") or "")[:80], "page": (o[0].get("page") or {}).get("url"), "pains": len(o[0].get("pains") or []), "ai": o[1]}); i += 1
+            r.mark(i, "doing"); r.note(f"Angle picked: {showwork.angle(work)}. {work.get('why_chosen') or ''}".strip()); r.mark(i, "done"); i += 1
+        wctx = (ctx_line + " " if ctx_line else "") + (showwork.context_line(work) if work else "")
+        d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r), plan_idx=i,
+                       summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]}); i += 1
+        meta = {"ai": ai, "stage": sk["stage"], "route": how}
+        if ai and not tenancy.is_client() and os.environ.get("OPERATOR_VOICE_GATE", "1") != "0":
+            from . import voice_gate
+            d, meta["voice"] = voice_gate.gate_doc(d, seed=len(text) + i)
+            v = meta["voice"]
+            if v.get("score") is not None: r.note(f"Voice check: {v['score']:g}/10" + (f", rewritten to {v['final']:g}/10" if v.get("rewritten") else "") + f" (bar {voice_gate.BAR:g}).")
+        if k == "media_buying":
+            meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda: practice_build(d, text), plan_idx=i,
+                                            summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
+        md, used = render(sk, d, ev, ai)
+        if k == "media_buying" and meta.get("practice_build"):
+            b = meta["practice_build"]
+            md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
+                f"- Ad set **{a['name']}** · {a['daily_budget']:g}/day · PAUSED · 1 ad" for a in b["adsets"]) + f"\n\n_{b['note']}_\n\n## Sources", 1) if "\n## Sources" in md else md
+        if work:
+            ws = _scrub_claims(showwork.section(k, work))
+            md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
+            meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
+        results.append((sk, d, md, used, meta))
+        if sk.get("outbound"):
+            meta["queued"] = r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
+                                    summarize=lambda ids: {"queued": len(ids)}); i += 1
+    r.mark(i, "doing")
+    flags = []
+    for sk, d, md, used, meta in results:
+        f = [x for x in guardrails.scan(_unbranded(md)) if x["group"] in ("claims", "identity")]
+        meta["flags"] = [x["rule"] for x in f][:6]; flags += f
+    r.mark(i, "done"); i += 1
+    ids = []
+    for sk, d, md, used, meta in results:
+        ids.append(save(user.get("username", ""), sk["key"], scrub(str(d.get("title") or sk["title"])), text, md, used, meta, r.id, demo))
+    r.mark(i, "done")
+    out = {"request": text, "skills": ks, "route": how, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
+                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or [])} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
+           "ai": any(m["ai"] for *_, m in results)}
+    return r.finish(out)
+
+# Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
+_LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
+def _row(r):
+    if not r: return None
+    d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
+    if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
+    sk = BY.get(d["skill"]) or {}
+    d["stage"] = sk.get("stage", ""); d["skill_title"] = sk.get("title", d["skill"]); return d
+
+def deliverable(did, owner=None):
+    init()
+    r = db.q("SELECT * FROM deliverables WHERE id=?" + (" AND owner=?" if owner else ""), (did, owner) if owner else (did,), one=True)
+    if not r: raise KeyError(did)
+    return _row(r)
+
+def deliverables(owner=None, skill=None, limit=60):
+    init()
+    sql, a = "SELECT id,owner,skill,title,request,created,demo,meta,run_id FROM deliverables WHERE 1=1", []
+    if owner: sql += " AND owner=?"; a.append(owner)
+    if skill: sql += " AND skill=?"; a.append(skill)
+    rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
+    out = []
+    for r in rows:
+        d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or {}
+        d.update(stage=sk.get("stage", ""), skill_title=sk.get("title", d["skill"]), ai=bool(m.get("ai")), queued=len(m.get("queued") or []), practice=bool(m.get("practice_build")))
+        out.append(d)
+    return out
+
+def delete(did, owner=None):
+    deliverable(did, owner); db.x("DELETE FROM deliverables WHERE id=?", (did,)); return {"deleted": did}
+
+# ---------------- export ----------------
+def _inline(s):
+    import html
+    s = html.escape(s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s); s = re.sub(r"(?<![\w*])_(.+?)_(?!\w)", r"<em>\1</em>", s)
+    s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s); s = re.sub(r"`(.+?)`", r"<code>\1</code>", s)
+    return re.sub(r"\[((?:S\d+)(?:, S\d+)*)\]", r'<sup class="c">[\1]</sup>', s)
+
+def to_html(md, title):
+    import html
+    out, lst = [], None
+    for line in md.split("\n"):
+        m = re.match(r"^(#{1,3})\s+(.*)", line); b = re.match(r"^\s*[-*]\s+(.*)", line); n = re.match(r"^\s*\d+[.)]\s+(.*)", line)
+        if lst and not ((lst == "ul" and b) or (lst == "ol" and n)): out.append(f"</{lst}>"); lst = None
+        if m: out.append(f"<h{len(m.group(1))}>{_inline(m.group(2))}</h{len(m.group(1))}>")
+        elif b or n:
+            want = "ul" if b else "ol"
+            if lst != want: out.append(f"<{want}>"); lst = want
+            out.append(f"<li>{_inline((b or n).group(1))}</li>")
+        elif line.strip() == "---": out.append("<hr>")
+        elif line.strip().startswith(">"): out.append(f"<blockquote>{_inline(line.strip()[1:].strip())}</blockquote>")
+        elif line.strip(): out.append(f"<p>{_inline(line)}</p>")
+    if lst: out.append(f"</{lst}>")
+    css = ("body{font:15px/1.6 Georgia,'Times New Roman',serif;color:#16181d;max-width:720px;margin:48px auto;padding:0 28px}h1{font-size:30px;line-height:1.15;margin:0 0 6px}"
+           "h2{font:600 13px/1.4 -apple-system,Segoe UI,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555;margin:32px 0 8px;border-top:1px solid #ddd;padding-top:18px}"
+           "sup.c{font:600 10px sans-serif;color:#9a5b00}li{margin:4px 0}hr{border:0;border-top:1px solid #ddd;margin:32px 0}blockquote{border-left:3px solid #ccc;margin:0;padding-left:14px;color:#444}"
+           "@media print{body{margin:0 auto}.noprint{display:none}}")
+    return (f"<!doctype html><html lang=en><head><meta charset=utf-8><title>{html.escape(title)}</title><style>{css}</style></head><body>"
+            f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
+            "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
+
+def run(text, user, skills=None, _started=None):
+    """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
+    switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""
+    if not llm.available() and db.is_demo_db():
+        from . import demo_ai
+        if demo_ai.on():
+            with llm.demo_proxy(90.0): return ask(text, user, skills, _started)
+    if not llm.available():
+        with llm.offline(): return ask(text, user, skills, _started)
+    return ask(text, user, skills, _started)

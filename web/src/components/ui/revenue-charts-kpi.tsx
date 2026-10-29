@@ -11,7 +11,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, P
 
 /* ------------------------------------------------------------ tokens -- */
 
-const SQUIRCLE = "[corner-shape:squircle]";
+
 
 /* ============================================================= chart == */
 
@@ -58,10 +58,10 @@ export interface ChartCardProps extends Omit<React.HTMLAttributes<HTMLDivElement
 
 export function ChartCard({ title, subtitle, actions, className, children, ...rest }: ChartCardProps) {
   return (
-    <figure className={cn("m-0 grid gap-4 rounded-[16px] bg-card p-6 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
+    <figure className={cn("m-0 grid min-w-0 gap-5 border-t border-rule pt-6 text-card-foreground", className)} {...rest}>
       <figcaption className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5">
-          <span className="text-[17px] font-semibold tracking-[-0.022em]">{title}</span>
+          <span className="text-[16px] font-semibold tracking-[-0.015em]">{title}</span>
           {subtitle && <span className="text-[12px] text-muted-foreground">{subtitle}</span>}
         </div>
         {actions}
@@ -399,10 +399,10 @@ export function KpiCard({ label, value, delta, good = "up", period, trend, class
   const up = (delta ?? 0) >= 0;
   const positive = delta === undefined ? null : (up && good === "up") || (!up && good === "down");
   return (
-    <div className={cn("grid gap-2 rounded-[16px] bg-card p-4 text-card-foreground ring-1 ring-border", SQUIRCLE, className)} {...rest}>
-      <p className="text-[12px] font-medium text-muted-foreground">{label}</p>
+    <div className={cn("grid gap-3 border-t border-rule pt-4 text-card-foreground", className)} {...rest}>
+      <p className="eyebrow">{label}</p>
       <div className="flex items-end justify-between gap-3">
-        <p className="font-display text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{value}</p>
+        <p className="font-display text-[52px] leading-[0.9] tabular-nums">{value}</p>
         {trend && <Sparkline data={trend} className="w-20" slot={1} height={28} />}
       </div>
       {delta !== undefined && (

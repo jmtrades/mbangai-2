@@ -57,7 +57,7 @@ function LinkBox({ ch, onCode }: { ch: Exclude<Ch, "phone">; onCode: (c: string)
   const [who, setWho] = React.useState(""); const [code, setCode] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const make = async () => { setErr(undefined); try { const c = (await api<{ code: string }>(`/api/channels/${ch}/link`, { username: who || undefined })).code; setCode(c); } catch (e) { setErr(e); } };
   return (
-    <div className="grid gap-2 rounded-[12px] p-3 ring-1 ring-border">
+    <div className="border-t border-rule grid gap-2 py-3">
       <p className="text-[12px] font-medium text-muted-foreground">Link a member: they send {META[ch].link}. Codes work once, for 24 hours.</p>
       <div className="flex flex-wrap items-center gap-2">
         <Select aria-label="Member" value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-auto max-w-[220px]"><option value="">Me</option>{(students.data ?? []).slice(0, 50).map((s) => <option key={s.username} value={s.username}>{s.display}</option>)}</Select>
@@ -97,7 +97,7 @@ function Simulator({ ch, onSent }: { ch: Exclude<Ch, "phone">; onSent: () => voi
       <LinkBox ch={ch} onCode={send} />
       <ol className="mt-3 grid flex-1 content-start gap-2">
         {list.map((x) => (
-          <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3 py-2 text-[13px] ring-1 ring-border", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
+          <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{x.direction === "in" ? (x.username ?? "unlinked member") : "Coach"} · {when(x.created)}
               {x.direction === "out" && <Badge tone={x.status === "delivered_mock" ? "ok" : "warn"}>{x.status === "delivered_mock" ? "Approved (simulated delivery)" : "Waiting for approval"}</Badge>}</p>
@@ -126,7 +126,7 @@ function PhoneSim({ onDone }: { onDone: () => void }) {
       <CardHeader title="Phone call simulator" subtitle="An inbound call from a linked number (link it on the SMS tab first). The caller is asked for consent before anything is recorded or processed." actions={<GoLive>Needs a voice provider and a real number</GoLive>} />
       <div className="grid gap-3">
         <Field label="Caller number (fictional ranges only)"><Input value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <div className="rounded-[12px] p-3 text-[13px] ring-1 ring-border">
+        <div className="border-l-2 border-rule pl-4 py-3 text-[13px]">
           <p className="font-medium">1. Consent prompt</p>
           <p className="mt-1 text-muted-foreground">"This call is recorded and transcribed so the coach can answer and send you a recap. Press 1 or say yes to continue."</p>
           <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Caller pressed 1 (consents)</label>
@@ -136,8 +136,8 @@ function PhoneSim({ onDone }: { onDone: () => void }) {
         {err !== undefined && <ErrorBox error={err} />}
         {res && (res.action !== "call" ? <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]">{res.say}</p> : (
           <div className="grid gap-2">
-            {res.turns?.map((t, i) => <div key={i} className="rounded-[12px] p-3 text-[13px] ring-1 ring-border"><p className="text-[11.5px] text-muted-foreground">{t.thinking}</p><p className="mt-1 whitespace-pre-wrap break-words">{t.answer}</p>{t.label && <p className="mt-1 text-[11px] text-muted-foreground">{t.label}</p>}</div>)}
-            <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]"><p className="font-medium">3. Recap (waiting for approval, queue #{res.recap_queue_id})</p><p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{res.recap}</p></div>
+            {res.turns?.map((t, i) => <div key={i} className="border-t border-rule py-3 text-[13px]"><p className="text-[11.5px] text-muted-foreground">{t.thinking}</p><p className="mt-1 whitespace-pre-wrap break-words">{t.answer}</p>{t.label && <p className="mt-1 text-[11px] text-muted-foreground">{t.label}</p>}</div>)}
+            <div className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[13px]"><p className="font-medium">3. Recap (waiting for approval)</p><p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{res.recap}</p></div>
           </div>))}
       </div>
     </Card>

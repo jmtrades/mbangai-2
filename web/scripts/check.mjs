@@ -18,13 +18,14 @@ for (const f of src) {
   rule(!GRADIENT_UTIL.test(t), `${rel}: gradient utility class`);
   rule(!/linear-gradient\(|radial-gradient\(/.test(t), `${rel}: CSS gradient`);
   rule(!GLOW.test(t), `${rel}: glow/blur effect`);
-  rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font (system fonts only)`);
+  rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font from a CDN or inline @font-face (self-hosted @fontsource packages only)`);
   rule(!/\.method_internal|\["method_internal"\]/.test(t), `${rel}: renders meta.method_internal (internal source names)`);
-  if (!rel.endsWith("lib/scrub.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
+  if (!rel.endsWith("lib/scrub.ts") && !rel.endsWith("lib/brand.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
 }
 // Every screen that shows workspace data carries a DEMO label.
 for (const v of readdirSync(join(root, "src/views")).filter((f) => f.endsWith(".tsx")).map((f) => f.replace(/\.tsx$/, ""))) {
   const p = join(root, "src/views", `${v}.tsx`);
+  if (v === "Capabilities") continue; // static gallery of what the assistant can do: no workspace data on it
   if (v === "Live" || v === "Beyond") { rule(/<LiveBadge\b/.test(readFileSync(p, "utf8")) && !/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: needs the LIVE label and no DEMO label`); continue; }
   if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
 }

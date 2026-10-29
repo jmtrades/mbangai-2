@@ -1,4 +1,4 @@
-# Operator AI architecture
+# MBang AI architecture
 
 One FastAPI process (port 8850), a vanilla-JS single-page UI, SQLite (WAL) in its own data dir. No shared code, DB or ports with any other project.
 

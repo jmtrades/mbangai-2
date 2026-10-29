@@ -167,7 +167,7 @@ def deliver(queue_row):
     from .live import net
     from . import connections, tenancy
     body = scrub(queue_row.get("body") or "")[:4000]
-    if guardrails.check(body).get("blocked"): raise ValueError("guardrails blocked the edited reply: not sent")
+    if guardrails.check(body, coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing")).get("blocked"): raise ValueError("guardrails blocked the edited reply: not sent")
     to = str(meta.get("chat_id") or "")
     tenant = (tenancy.current() or {"id": "owner"})["id"]
     if ch == "telegram":

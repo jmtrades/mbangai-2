@@ -1,7 +1,7 @@
 import * as React from "react";
 import { CalendarPlus, StickyNote, UserPlus } from "lucide-react";
 import { api, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, useAsync, useBrand } from "@/components/ui";
 import { Field, GoLive, Input, Select, TextArea } from "@/components/form";
 
 interface Stage { id: string; name: string }
@@ -35,7 +35,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
             <CardHeader title={pipe.name} subtitle="Opportunities by stage" />
             <div className="grid gap-2 overflow-x-auto md:grid-cols-4 xl:grid-cols-4">{pipe.stages.slice(0, 8).map((s) => {
               const os = d.opportunities.filter((o) => o.pipelineStageId === s.id);
-              return <div key={s.id} className="grid content-start gap-1.5 rounded-[12px] p-2 ring-1 ring-border"><p className="text-[12px] font-medium">{s.name} <span className="text-muted-foreground">· {os.length}</span></p>
+              return <div key={s.id} className="border-t border-rule grid content-start gap-1.5 p-2"><p className="text-[12px] font-medium">{s.name} <span className="text-muted-foreground">· {os.length}</span></p>
                 {os.map((o) => <button key={o.id} onClick={() => setSel(o.contactId)} className="rounded-[8px] bg-[var(--color-bg-secondary)] px-2 py-1 text-left text-[12px] hover:ring-1 hover:ring-border">{o.name}</button>)}</div>;
             })}</div>
           </Card>
@@ -56,6 +56,7 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
 }
 
 function ContactCard({ id, stages, opp, slots, propose }: { id: string; stages: Stage[]; opp?: Opp; slots: Slot[]; propose: (a: string, x: Record<string, string>, why: string) => void }) {
+  const brand = useBrand();
   const c = useAsync(() => api<Contact>(`/api/crm/ghl/contacts/${encodeURIComponent(id)}`), [id]);
   const [note, setNote] = React.useState(""); const [stage, setStage] = React.useState(opp?.pipelineStageId ?? ""); const [slot, setSlot] = React.useState(slots[0]?.start ?? "");
   const x = c.data;
@@ -65,9 +66,9 @@ function ContactCard({ id, stages, opp, slots, propose }: { id: string; stages: 
       {c.error !== undefined && <ErrorBox error={c.error} />}
       {x && <div className="grid gap-3 text-[13px] md:grid-cols-3">
         <div className="grid content-start gap-2"><Field label="Move stage"><Select value={stage} onChange={(e) => setStage(e.target.value)}>{stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
-          <div><Button size="sm" disabled={!opp || stage === opp.pipelineStageId} onClick={() => opp && propose("move_stage", { opp_id: opp.id, stage_id: stage }, "Stage update from Operator")}>Propose move</Button></div></div>
+          <div><Button size="sm" disabled={!opp || stage === opp.pipelineStageId} onClick={() => opp && propose("move_stage", { opp_id: opp.id, stage_id: stage }, `Stage update from ${brand}`)}>Propose move</Button></div></div>
         <div className="grid content-start gap-2"><Field label="Add a note"><TextArea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-          <div><Button size="sm" disabled={!note.trim()} onClick={() => { propose("add_note", { contact_id: x.id, body: note }, "Note from Operator"); setNote(""); }}><StickyNote size={13} />Propose note</Button></div></div>
+          <div><Button size="sm" disabled={!note.trim()} onClick={() => { propose("add_note", { contact_id: x.id, body: note }, `Note from ${brand}`); setNote(""); }}><StickyNote size={13} />Propose note</Button></div></div>
         <div className="grid content-start gap-2"><Field label="Book a call"><Select value={slot} onChange={(e) => setSlot(e.target.value)}>{slots.map((s) => <option key={s.start} value={s.start}>{s.label}</option>)}</Select></Field>
           <div><Button size="sm" variant="primary" disabled={!slot} onClick={() => { const s = slots.find((y) => y.start === slot)!; propose("book", { calendar_id: s.calendarId, contact_id: x.id, start: s.start, end: s.end, title: `Strategy call: ${x.firstName} ${x.lastName}` }, "Booking from Operator"); }}><CalendarPlus size={13} />Propose booking</Button></div></div>
         {!!x.notes?.length && <ul className="grid gap-1 text-[12px] text-muted-foreground md:col-span-3">{x.notes.map((n, i) => <li key={i}>{when(n.created)} · {n.body}</li>)}</ul>}
@@ -77,6 +78,7 @@ function ContactCard({ id, stages, opp, slots, propose }: { id: string; stages: 
 }
 
 function NewContact({ propose }: { propose: (a: string, x: Record<string, string>, why: string) => void }) {
+  const brand = useBrand();
   const [f, setF] = React.useState({ first: "", last: "", email: "", phone: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
@@ -85,7 +87,7 @@ function NewContact({ propose }: { propose: (a: string, x: Record<string, string
         <Field label="First name"><Input value={f.first} onChange={set("first")} /></Field><Field label="Last name"><Input value={f.last} onChange={set("last")} /></Field>
         <Field label="Email"><Input value={f.email} onChange={set("email")} placeholder="name@example.com" /></Field><Field label="Phone"><Input value={f.phone} onChange={set("phone")} placeholder="+447700900…" /></Field>
       </div>
-      <div className="mt-2"><Button size="sm" disabled={!f.first.trim()} onClick={() => { propose("create_contact", f, "New lead from Operator"); setF({ first: "", last: "", email: "", phone: "" }); }}><UserPlus size={13} />Propose contact</Button></div>
+      <div className="mt-2"><Button size="sm" disabled={!f.first.trim()} onClick={() => { propose("create_contact", f, `New lead from ${brand}`); setF({ first: "", last: "", email: "", phone: "" }); }}><UserPlus size={13} />Propose contact</Button></div>
     </Card>
   );
 }

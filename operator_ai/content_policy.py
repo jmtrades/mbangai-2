@@ -60,9 +60,34 @@ def blocked_chunk(c):
     if k in _CACHE: return _CACHE[k]
     t = getattr(c, "text", "")
     v = (is_excluded(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "url", "")) or bool(drug_promo(t)) or bool(flags(t))
-         or segment_drop(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "line_start", 0), getattr(c, "line_end", 0), t))
+         or segment_drop(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "line_start", 0), getattr(c, "line_end", 0), t)
+         or personal_section(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "line_start", 0), getattr(c, "line_end", 0)))
     if k is not None: _CACHE[k] = v
     return v
+
+# ---- Lesson breakdowns end with "## How we apply this": the operator's own private planning notes (names, volumes, team).
+# Those are not the method and must never reach an answer, a deliverable or a buyer (29 Oct, demo prep). Retrieval drops a
+# breakdown chunk when most of its lines sit in that section; voice_style.human() also neutralises any personal name left over.
+_SECTIONS = {}
+def _apply_lines(path):
+    if path in _SECTIONS: return _SECTIONS[path]
+    out = set()
+    try:
+        import os
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        p = next((x for x in (path, os.path.join(os.path.dirname(root), path), os.path.join(root, path)) if os.path.isfile(x)), path)
+        on = False
+        for i, l in enumerate(open(p, encoding="utf-8", errors="ignore"), 1):
+            if l.startswith("## "): on = l[3:].lower().startswith("how we apply")
+            if on: out.add(i)
+    except Exception: pass
+    _SECTIONS[path] = out; return out
+def personal_section(doc_id, path, line_start, line_end):
+    if not _is_bd(doc_id) or not path: return False
+    a, b = int(line_start or 0), int(line_end or line_start or 0)
+    if a <= 0: return False
+    rng = range(a, b + 1); ap = _apply_lines(str(path))
+    return bool(ap) and sum(i in ap for i in rng) * 2 >= len(rng)
 
 # ---- Segment-level exclusions (batch_18.md, 21 Oct 15:07): the rest of each video is useful, so only these time ranges go.
 # Ranges are [start, end) in seconds, matched against the doc's line->time sidecar. A copy of the video with NO time sidecar

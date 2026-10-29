@@ -19,7 +19,7 @@ export const HELP: Article[] = [
   { id: "setter", title: "For setters: qualifying leads", roles: ["owner", "setter", "closer"], body: [
     "Leads shows every enquiry with a score and a hot, warm or cold tier from the qualification questions.",
     "Sales drafts a reply and a booking message for you to review. Booking works in practice mode until your calendar is connected; nothing is sent automatically.",
-    "Never promise results. If a lead asks something the material doesn't cover, say a person will follow up."] },
+    "Never promise results. If a lead asks something it can't answer well, a person follows up."] },
   { id: "coach", title: "For coaches: student questions and reviews", roles: ["owner", "coach"], body: [
     "Coach answers student questions from your workspace's knowledge and shows which document each point came from. When nothing covers it, it says so and flags the gap.",
     "Work reviewer and Coaching give structured feedback on ads, funnels, VSL scripts and DMs. Treat them as a first pass before your own review.",

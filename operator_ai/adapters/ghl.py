@@ -9,7 +9,7 @@ Two implementations, one interface:
 READS run directly. WRITES (create contact, move stage, add note, book appointment) are never called from a chat or an agent:
 propose() puts them in the approval queue as kind 'ghl-change' (owner-only approval), and apply() runs on approval."""
 import datetime as dt, json, secrets, time
-from .. import db, settings
+from .. import config, db, settings
 
 BASE = "https://services.leadconnectorhq.com"
 VERSION = "2021-07-28"
@@ -76,7 +76,7 @@ class MockGHL:
     # ---- writes (called only by apply() after approval)
     def create_contact(self, first, last="", email="", phone="", tags=None):
         cid = "demo_ct_" + secrets.token_hex(4)
-        db.x("INSERT INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,1)", (cid, first, last, email, phone, json.dumps(tags or ["DEMO"]), "Operator AI", time.time()))
+        db.x("INSERT INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,1)", (cid, first, last, email, phone, json.dumps(tags or ["DEMO"]), config.BRAND, time.time()))
         db.x("INSERT INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", ("demo_op_" + secrets.token_hex(4), cid, PIPE["id"], "stg_new", f"{first} {last}".strip() + " (DEMO)", 0, "open", time.time()))
         return {"id": cid}
     def move_stage(self, opp_id, stage_id):

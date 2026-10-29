@@ -30,7 +30,7 @@ def backfill_fallback_share():
         try: rows = json.loads(r["details"]).get("answers", [])
         except Exception: continue
         if not rows or not all("answer" in x for x in rows): continue
-        m["ai_fallback_share"] = round(sum("Retrieval-only mode" in (x.get("answer") or "") for x in rows) / len(rows), 3)
+        m["ai_fallback_share"] = round(sum(x.get("mode") == "rules" or "Retrieval-only mode" in (x.get("answer") or "") for x in rows) / len(rows), 3)
         db.x("UPDATE eval_runs SET metrics=? WHERE id=?", (json.dumps(m), r["id"]))
 
 def save(suite, mode, metrics, details):
@@ -81,7 +81,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
             except Exception:
                 gr = None
         return {"q": g["q"], "covered": o.get("covered"), "n_cites": len(cites), "cite_accuracy": round(acc, 3), "any_expected_cited": acc > 0, "grounded": gr,
-                "cited": [c["doc_id"] for c in cites], "expected": sorted(exp), "answer": (o.get("answer") or "")[:1500], "replayed": bool(o.get("replayed"))}
+                "cited": [c["doc_id"] for c in cites], "expected": sorted(exp), "answer": (o.get("answer") or "")[:1500], "replayed": bool(o.get("replayed")), "mode": o.get("mode")}
     def nc_one(q):
         o = coach.run(q); return {"q": q, "covered": o.get("covered"), "honest": o.get("covered") == "no" or "doesn't cover" in (o.get("answer") or "").lower()}
     t = time.time()
@@ -92,7 +92,7 @@ def answer_eval(workers=5, limit=None, judge=True, only=None, nc_on=True):
          "expected_source_cited": round(sum(r["any_expected_cited"] for r in rows) / len(rows), 3),
          "groundedness": round(sum(grs) / len(grs), 3) if grs else None,
          "false_not_covered": round(sum(r["covered"] == "no" for r in rows) / len(rows), 3),
-         "ai_fallback_share": round(sum(("Retrieval-only mode" in (r.get("answer") or "")) or r.get("replayed", False) for r in rows) / len(rows), 3),
+         "ai_fallback_share": round(sum(r.get("mode") == "rules" or ("Retrieval-only mode" in (r.get("answer") or "")) or r.get("replayed", False) for r in rows) / len(rows), 3),
          "not_covered_honesty": round(sum(r["honest"] for r in ncr) / len(ncr), 3) if ncr else None, "n": len(rows) + len(ncr), "seconds": round(time.time() - t, 1)}
     return m, {"answers": rows, "not_covered": ncr}
 

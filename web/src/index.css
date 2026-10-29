@@ -1,82 +1,103 @@
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 @import "tailwindcss";
 @source "./";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Operator design tokens, v3 — Apple.com / macOS (23 Oct rebuild).
- * System type stack (SF-adjacent), cool neutrals, one blue accent, generous space.
- * No purple, no gradients, no glassmorphism, no glow. */
+/* MBang AI design tokens, v4 — editorial (29 Oct redesign).
+ * Warm paper, ink type, one signal colour used sparingly. Serif display (Instrument Serif) over a tight grotesk (Geist).
+ * Hairlines instead of boxes; space and type carry the hierarchy. No gradients, no glow, no glassmorphism. */
 :root {
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
-  --card: #ffffff;
-  --card-foreground: #1d1d1f;
-  --popover: #ffffff;
-  --popover-foreground: #1d1d1f;
-  --muted: #ececee;
-  --muted-foreground: #6e6e73;
-  --accent: #ececee;
-  --border: #d2d2d7;
-  --ring: #0071e3;
-  --primary: #0071e3;
-  --primary-foreground: #ffffff;
-  --primary-soft: #e8f1fb;
-  --ok: #248a3d;
-  --warn: #9a6700;
-  --bad: #d70015;
-  --sidebar: #f5f5f7;
-  --sidebar-border: #d2d2d7;
-  --chart-1: #0071e3;
-  --chart-2: #5ac8fa;
-  --chart-3: #8e8e93;
-  --chart-4: #9a6700;
-  --chart-5: #248a3d;
+  --background: #f6f5f1;
+  --foreground: #17160f;
+  --card: #fbfaf7;
+  --card-foreground: #17160f;
+  --popover: #fffefb;
+  --popover-foreground: #17160f;
+  --muted: #ebe9e2;
+  --muted-foreground: #6c6a61;
+  --accent: #ebe9e2;
+  --border: #e2dfd5;
+  --rule: #d8d4c8;
+  --ring: #e4521b;
+  --primary: #17160f;
+  --primary-foreground: #fbfaf7;
+  --primary-soft: #f1ece2;
+  --signal: #e4521b;
+  --signal-soft: #fbe7dd;
+  --ink: #17160f;
+  --ink-foreground: #fbfaf7;
+  --ok: #1d7a4f;
+  --warn: #a15800;
+  --bad: #c42f1c;
+  --sidebar: #12110d;
+  --sidebar-foreground: #f1efe8;
+  --sidebar-muted: #8f8c81;
+  --sidebar-hover: #1f1d17;
+  --sidebar-border: #26241d;
+  --chart-1: #e4521b;
+  --chart-2: #17160f;
+  --chart-3: #a8a496;
+  --chart-4: #c98a2b;
+  --chart-5: #1d7a4f;
   --color-fg: var(--foreground);
   --color-muted: var(--muted-foreground);
   --color-border: var(--border);
   --color-surface: var(--card);
-  --color-bg-secondary: #ececee;
+  --color-bg-secondary: #eeece5;
   --color-accent: var(--primary);
   --color-accent-fg: var(--primary-foreground);
   --color-focus: var(--ring);
   --color-success: var(--ok);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-pop: 0 22px 70px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --space-page: 2.5rem;
+  --shadow-sm: 0 1px 0 rgba(23, 22, 15, 0.04);
+  --shadow-card: none;
+  --shadow-pop: 0 30px 80px rgba(23, 22, 15, 0.22), 0 0 0 1px rgba(23, 22, 15, 0.06);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-page: 3rem;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   color-scheme: light;
 }
 .dark {
-  --background: #000000;
-  --foreground: #f5f5f7;
-  --card: #1c1c1e;
-  --card-foreground: #f5f5f7;
-  --popover: #2c2c2e;
-  --popover-foreground: #f5f5f7;
-  --muted: #2c2c2e;
-  --muted-foreground: #98989d;
-  --accent: #2c2c2e;
-  --border: #38383a;
-  --ring: #0a84ff;
-  --primary: #0a84ff;
-  --primary-foreground: #ffffff;
-  --primary-soft: #0c2744;
-  --ok: #30d158;
-  --warn: #ffd60a;
-  --bad: #ff453a;
-  --sidebar: #000000;
-  --sidebar-border: #38383a;
-  --chart-1: #0a84ff;
-  --chart-2: #64d2ff;
-  --chart-3: #8e8e93;
-  --chart-4: #ffd60a;
-  --chart-5: #30d158;
-  --color-bg-secondary: #2c2c2e;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --shadow-pop: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --background: #0f0e0b;
+  --foreground: #f1efe8;
+  --card: #16150f;
+  --card-foreground: #f1efe8;
+  --popover: #1c1a14;
+  --popover-foreground: #f1efe8;
+  --muted: #23211a;
+  --muted-foreground: #9a978b;
+  --accent: #23211a;
+  --border: #2a2820;
+  --rule: #34312a;
+  --ring: #ff6a2e;
+  --primary: #f1efe8;
+  --primary-foreground: #12110d;
+  --primary-soft: #26231b;
+  --signal: #ff6a2e;
+  --signal-soft: #3a1d10;
+  --ink: #f1efe8;
+  --ink-foreground: #12110d;
+  --ok: #4cc38a;
+  --warn: #e9b44c;
+  --bad: #ff6b57;
+  --sidebar: #0a0907;
+  --sidebar-foreground: #f1efe8;
+  --sidebar-muted: #8a877c;
+  --sidebar-hover: #1a1813;
+  --sidebar-border: #1f1d17;
+  --chart-1: #ff6a2e;
+  --chart-2: #f1efe8;
+  --chart-3: #6f6c62;
+  --chart-4: #e9b44c;
+  --chart-5: #4cc38a;
+  --color-bg-secondary: #1d1b15;
+  --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-pop: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
   color-scheme: dark;
 }
 
@@ -100,34 +121,56 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  /* Prefer Apple system stack; Inter kept as optional fallback only if installed elsewhere. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-rule: var(--rule);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html, body { background: var(--background); color: var(--foreground); }
 body {
   font-family: var(--font-sans);
   font-size: 15px;
-  line-height: 1.47;
-  letter-spacing: -0.011em;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
-.tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-::selection { background: color-mix(in oklab, var(--primary) 28%, transparent); }
-.font-display { font-family: var(--font-display); letter-spacing: -0.022em; }
+::selection { background: color-mix(in oklab, var(--signal) 26%, transparent); }
+/* The display face has one weight: never faux-bold it. */
+.font-display { font-family: var(--font-display); font-weight: 400 !important; letter-spacing: -0.012em; font-feature-settings: "lnum"; }
+.font-display.tabular-nums, .font-display [class*="tabular-nums"] { letter-spacing: -0.01em; }
 
-/* Quiet scrollbars — macOS-like. */
-* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--foreground) 16%, transparent) transparent; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
-}
+* { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent; }
 .dark picture img, .dark video { filter: brightness(0.82) saturate(0.92); }
+
+/* Motion: one quiet rise on page change and on sections; off for reduced motion. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: rise 0.48s var(--ease-out) both; }
+.page-enter > * { animation: rise 0.56s var(--ease-out) both; }
+.page-enter > *:nth-child(2) { animation-delay: 40ms; }
+.page-enter > *:nth-child(3) { animation-delay: 80ms; }
+.page-enter > *:nth-child(4) { animation-delay: 120ms; }
+.page-enter > *:nth-child(n + 5) { animation-delay: 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Editorial tables everywhere: no zebra, hairline rows, small caps headers. */
+main table thead th { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+main table tbody tr { transition: background-color 120ms; }
+main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
 
 /* Page rhythm helpers used across rebuilt screens */
 .apple-page-pad { padding-block: 0.25rem; }
-.apple-section-gap { display: grid; gap: 1.25rem; }
+.apple-section-gap { display: grid; gap: 2rem; }
+.eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); }
+.ask-input:focus-visible { outline: none; } /* the Ask bar frame shows focus via focus-within */

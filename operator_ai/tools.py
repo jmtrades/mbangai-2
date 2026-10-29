@@ -9,22 +9,28 @@ def persona(mode="coach"):
     from the mined voice profile) is folded in. mode="copy" (prospect/client-facing assets the student sends under THEIR name) keeps the
     tone and rules but drops the coaching structure and the style lines, so the copy sounds like the student's business, not the coach."""
     from . import voice_style
-    base = (f"You are {config.BRAND}, an AI assistant trained on a growth-operator training programme's method. You are NOT any real person: never claim to be, "
+    from . import tenancy
+    client = tenancy.is_client()
+    who = (f"You are {config.NEUTRAL_BRAND}, an AI assistant trained on this business's own material." if client else
+           f"You are {config.BRAND}, an AI assistant built on MBang's method (his lessons, SOPs and call recordings). Say so plainly if asked. "
+           "Never say you ARE MBang, never speak in the first person about his life, clients, money or results, and never put words in his mouth "
+           "(no invented quotes).")
+    base = (who + " You are NOT any real person: never claim to be, "
             "or speak as, a named individual (not the course owner, no course authors, no one). Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
-            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing.\n" + voice_style.GUARD)
+            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.GUARD)
     try:
         from . import llm, console
         if llm.budget_zero() and not llm._proxied(): return base
         pers = console.personality()
         bits = []
         if pers.get("speaking_style"): bits.append(f"Speaking style to match (tone only; never invent facts): {pers['speaking_style'][:300]}")
-        if pers.get("instructions") and mode != "copy": bits.append(f"Owner instructions (voice):\n{pers['instructions'][:2500]}")
+        if pers.get("instructions") and mode != "copy": bits.append(f"Owner instructions (voice):\n{pers['instructions'][:4200]}")
         rules = [r for r in (pers.get("rules") or []) if str(r).strip()]
         if rules: bits.append("House rules:\n- " + "\n- ".join(str(r)[:300] for r in rules[:12]))
         ex = [e for e in (pers.get("examples") or []) if str(e).strip()]
         if ex and mode != "copy": bits.append("Style references from the programme's own lessons (match the rhythm and directness only; do NOT repeat them, "
-                                              "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:8]))
+                                              "quote them or present them as your own experience):\n" + "\n".join(f"- {str(e)[:240]}" for e in ex[:16]))
         name = (pers.get("assistant_name") or "").strip()
         if name and name.lower() not in base.lower() and mode != "copy": bits.append(f"When referring to yourself, the assistant name is {name[:80]} (an AI assistant).")
         return base + ("\n\n" + "\n".join(bits) if bits else "")
@@ -191,6 +197,24 @@ def focus_citations(text, ev, question):
             last = m.end()
         out.append(line[last:]); out_lines.append("".join(out))
     return "\n".join(out_lines)
+
+
+def support_citations(text, ev, min_sup=0.45, min_overlap=5):
+    """Deterministic attribution for uncited lines (no AI): a line of 40+ chars with no [S#] gets the ONE passage that contains most of
+    its content words (idf-weighted share >= min_sup and >= min_overlap shared words). Lines that no passage supports stay uncited, so
+    a ref is only ever added where the source actually states the words. Headings and quotes are left alone."""
+    if not text or not ev: return text
+    ix = index.get_index(); toks = {e["ref"]: set(index.tokens(e.get("quote", ""))) for e in ev if e.get("quality") != "garbled"}
+    out = []
+    for line in text.split("\n"):
+        st = line.lstrip()
+        if len(st) >= 40 and not REF.search(line) and not st.startswith(("#", ">", "|")):
+            cl = set(index.tokens(line)); den = sum(ix.idf(t) for t in cl)
+            if den and len(cl) >= min_overlap:
+                best = max(((sum(ix.idf(t) for t in cl & tk) / den, len(cl & tk), r) for r, tk in toks.items()), default=None)
+                if best and best[0] >= min_sup and best[1] >= min_overlap: line = line.rstrip() + f" [{best[2]}]"
+        out.append(line)
+    return "\n".join(out)
 
 
 import os as _os

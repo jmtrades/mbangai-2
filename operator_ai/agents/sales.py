@@ -14,12 +14,28 @@ QUESTIONS = [
     {"key": "bottleneck", "q": "What's the single biggest thing holding growth back?"},
 ]
 
+def money(v):
+    """Monthly revenue as typed by a person: 15000, '£15k a month', '$20,000/mo', '10-20k', '1.5m a year' (yearly figures become monthly)."""
+    if isinstance(v, (int, float)): return float(v)
+    t = str(v or "").lower().replace(",", "")
+    m = re.search(r"(\d+(?:\.\d+)?)\s*(k|m)?", t)
+    if not m: return 0.0
+    n = float(m.group(1)) * {"k": 1e3, "m": 1e6}.get(m.group(2) or "", 1)
+    if not m.group(2) and re.match(r"\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*k", t[m.start():]): n *= 1e3   # '10-20k'
+    if re.search(r"\b(?:a|per|/)\s*(?:year|yr|annum)\b|\bannual|\byearly", t): n /= 12
+    return n
+def _opt(v, opts):
+    """Map a typed answer onto one of the option values ('yes, just me' -> 'yes', 'in 2 months' stays unknown)."""
+    t = str(v or "").strip().lower()
+    return next((o for o in opts if t == o or t.startswith(o + " ") or t.startswith(o + ",")), t)
 def score_lead(a):
     from .. import settings
+    a = {**a, "capital": _opt(a.get("capital"), ("yes", "some", "no")), "timeline": _opt(a.get("timeline"), ("now", "1-3 months", "later")),
+         "decision": _opt(a.get("decision"), ("yes", "shared", "no"))}
     W = settings.get("lead_weights"); hot, warm = settings.get("hot_threshold"), settings.get("warm_threshold")
     pts, why = 0, []
     def add(n, reason): nonlocal pts; pts += n; why.append(f"{'+' if n >= 0 else ''}{n} {reason}")
-    rev = float(a.get("revenue") or 0)
+    rev = money(a.get("revenue"))
     add(round(W["revenue"] * (1 if rev >= 10000 else .6 if rev >= 3000 else .2 if rev > 0 else 0)), f"monthly revenue {rev:,.0f}")
     add(round(W["capital"] * {"yes": 1, "some": .5}.get(a.get("capital"), 0)), f"capital to invest: {a.get('capital') or 'unknown'}")
     add(round(W["timeline"] * {"now": 1, "1-3 months": .5}.get(a.get("timeline"), 0)), f"timeline: {a.get('timeline') or 'unknown'}")
@@ -207,7 +223,9 @@ def run(lead, _started=None, burst=None):
         else: lines.insert(1, l2)
         return "\n".join(lines)
     _ai_lines = [x for x in tools.XREF.sub("", tools.REF.sub("", drafts.get("reply", ""))).splitlines() if x.strip()]
-    _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from"))]
+    from .. import guardrails as _g
+    _ai_body = [x for x in _ai_lines if not (x.startswith(("Let me make", "Let me help")) or "$" in x or x.strip() == source_line(a) or x.lower().startswith("it comes from")
+                                             or _g.money_flags(x) or _g.scan(x))]   # '£15k' from the lead's own form is still a figure in prospect copy: drop the line
     drafts["reply"] = shape_reply(a, tg, sc["tier"], slots, _ai_body if "drafts" in r.llm_used else None)
     drafts["followups"] = followups(a, target_line(tg))   # deterministic, value-only (AI follow-ups drifted into repeats / 'here is' claims)
     def queue():
@@ -218,7 +236,7 @@ def run(lead, _started=None, burst=None):
             ids.append(db.enqueue(r.id, "sales", "booking", "calendar (placeholder)", lead.get("email") or lead.get("name"), f"Strategy call: {lead.get('name')}",
                                   f"Proposed slots: {', '.join(slots)}\n(Calendar not connected in v0; on approval, book manually.)", {"lead_id": lid, "slots": slots}, demo))
         for i, f in enumerate([] if burst else drafts.get("followups", [])[:3]):
-            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": [4, 11, 18][i]}, demo))
+            ids.append(db.enqueue(r.id, "sales", f"follow-up {i+1}", "email", lead.get("email") or lead.get("name"), "Following up", f, {"lead_id": lid, "day": [4, 11, 18][i], "prior_contact": "lead application"}, demo))   # they applied: a real prior contact
         return ids
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups (guardrail-checked)"}, queue, plan_idx=5)
     for k in ("reply",):

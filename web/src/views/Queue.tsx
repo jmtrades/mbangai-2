@@ -148,7 +148,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
     <Card className="p-0">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
         <div className="min-w-0">
-          <p className="text-[12px] text-muted-foreground">{agentName(item.agent)} · {kindLabel(item.kind)} · #{item.id}</p>
+          <p className="text-[12px] text-muted-foreground">{agentName(item.agent)} · {kindLabel(item.kind)}</p>
           <h2 className="mt-0.5 text-[16px] font-semibold tracking-[-0.01em] break-words">{subj(item.subject) || kindLabel(item.kind)}</h2>
         </div>
         <div className="flex items-center gap-1.5">
@@ -161,8 +161,8 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         <Field k="To" v={scrub(item.recipient)} wide />
         <Field k="Channel" v={item.channel} />
         <Field k="Drafted" v={when(ts(item.created))} />
-        {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Run" v={item.run_id ? `#${item.run_id}` : "—"} />}
-        {item.meta.depends_on ? <Field k="Comes after" v={`#${item.meta.depends_on}`} /> : null}
+        {item.decided ? <Field k="Decided" v={`${when(ts(item.decided))}${item.decided_by ? ` by ${item.decided_by}` : ""}`} /> : <Field k="Decided" v="Waiting for you" />}
+        {item.meta.depends_on ? <Field k="Comes after" v="An earlier draft in this queue" /> : null}
         {item.meta.risk !== undefined ? <Field k="Student risk" v={String(item.meta.risk)} /> : null}
       </dl>
 
@@ -184,7 +184,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </div>
         ) : null}
         {isChange(item) && (
-          <p className="rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[12.5px] text-muted-foreground ring-1 ring-border">
+          <p className="border-l-2 border-rule pl-4 py-3 text-[12.5px] text-muted-foreground">
             This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}
           </p>
         )}
@@ -208,7 +208,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         )}
 
         {item.meta.citations?.length ? (
-          <details className="group rounded-[12px] ring-1 ring-border">
+          <details className="border-y border-rule group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
               <span>Based on {item.meta.citations.length} passage{item.meta.citations.length === 1 ? "" : "s"} from your material</span>
               <span className="text-muted-foreground transition-transform group-open:rotate-90" aria-hidden>›</span>
