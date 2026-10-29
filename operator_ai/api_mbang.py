@@ -2,7 +2,7 @@
 its exports (markdown download, print-ready HTML for Save-as-PDF). Nothing here sends: outward items land in the approval queue."""
 import re
 from fastapi import APIRouter, Body, Depends, HTTPException
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from . import auth, db, mbang, runtime, tenancy
 from . import validate as V
 
@@ -56,3 +56,24 @@ def md(did: int, u=Depends(R("mbang"))):
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
     d = _get(did, u); return HTMLResponse(mbang.to_html(d["markdown"], d["title"]))
+
+
+@router.get("/api/mbang/prospects")
+def prospects(q: str = "", u=Depends(R("mbang"))):
+    """Verified public prospects (DEMO DATA, public sources, not contacted). Owner tenant only."""
+    if tenancy.is_client(): raise HTTPException(404, "not found")
+    from . import prospect_scan
+    rows, gen = prospect_scan.match(q, 50)
+    return {"label": prospect_scan.LABEL, "generated": gen, "prospects": rows}
+
+@router.get("/api/mbang/creatives")
+def creatives_list(u=Depends(R("mbang"))):
+    from . import creatives
+    return {"label": "Demo creatives for an example offer; not uploaded to any ad account", "done": creatives.done(), "queued": creatives.pending()}
+
+@router.get("/api/mbang/creatives/{name}")
+def creative_file(name: str, u=Depends(R("mbang"))):
+    from . import creatives
+    p = creatives.path(name)
+    if not p: raise HTTPException(404, "not found")
+    return FileResponse(p)
