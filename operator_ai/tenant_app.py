@@ -183,7 +183,7 @@ def mount(app: FastAPI):
 
 def pinned(tid):
     """A standalone ASGI app serving ONE tenant at '/' (per-tenant port mode): requests are rewritten to /t/<tid>/..."""
-    inner = FastAPI(title=f"Operator AI tenant {tid}", docs_url=None, redoc_url=None, openapi_url=None)
+    inner = FastAPI(title=f"Operator tenant {tid}", docs_url=None, redoc_url=None, openapi_url=None)
     inner.include_router(router, prefix="/t")
     @inner.get("/t/{x}/healthz")
     def _h(x: str): return {"ok": True, "tenant": tid}

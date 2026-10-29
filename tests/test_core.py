@@ -99,7 +99,7 @@ def test_ui_white_label_and_demo_labels():
     c = TestClient(app); c.__enter__()
     assert c.post("/api/auth/demo", json={"role": "owner"}).status_code == 200
     html = c.get("/classic/").text
-    assert config.BRAND in html and "mbang" not in html.lower() and "DEMO" in html
+    assert config.BRAND in html and "i am mbang" not in html.lower() and "DEMO" in html
     assert all("(DEMO)" in s["name"] for s in c.get("/api/students").json() if s["demo"])
     assert c.get("/api/source", params={"path": "/etc/passwd"}).status_code == 403
 

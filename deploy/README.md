@@ -1,4 +1,4 @@
-# Deploying Operator AI (prepared, NOT deployed)
+# Deploying MBang AI (prepared, NOT deployed)
 
 Nothing here has been run against a real server, domain or certificate. It has been tested **on the box only** with
 `deploy/smoke_local.sh` (see "What was tested" at the end). A server and a domain are purchases, so they need Junior's yes first.

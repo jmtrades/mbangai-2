@@ -1,4 +1,4 @@
-# Operator AI
+# MBang AI
 
 > **Roadmap / MBang v2 spec (21 Oct 2026):** `docs/SPEC_MBANG_v2.md`: knowledge base scope (incl. MBang's Kajabi library as the top-weighted source), gap check vs MBang's ask, capability map, ordered build plan. Sources + prices: `docs/SOURCES.md`. Third-party public material is OFF by default (`OPERATOR_KB_THIRD_PARTY_PUBLIC`).
 
@@ -21,7 +21,7 @@
 >
 > DEMO sign-in: on the login screen tap a role (owner/coach/setter/closer/student), or use `owner_demo` with the DEMO password `demo-only`.
 
-A white-label, agentic AI operator for a growth-operator training programme. It runs on the programme's own course transcripts and SOPs. The brand is configurable (`OPERATOR_BRAND`, default "Operator AI"). It is a separate app from GrowthOps: own repo, own venv, own data dir, own port.
+A white-label, agentic AI operator for a growth-operator training programme. It runs on the programme's own course transcripts and SOPs. The brand is configurable (`OPERATOR_BRAND`, default "MBang AI"). It is a separate app from GrowthOps: own repo, own venv, own data dir, own port.
 
 ## Run
 
@@ -47,7 +47,7 @@ cd web && npm ci && npm run verify && cd ..      # type-check, build web/dist, d
 
 Open http://127.0.0.1:8850 on the box: the new interface is the default (pick a DEMO role; every classic tab has a screen there, see `docs/SPEC_MBANG_v2.md` §8a and `web/COMPONENTS.md`). AI is off while the AI budget is 0: agents answer rules-only or replay saved AI output, and no xAI call is made (`docs/GUARDRAILS.md`). The classic interface stays available as a fallback at http://127.0.0.1:8850/classic/.
 
-**Port note:** the default is now **8850** everywhere (`config.py`, `run.sh`, `watchdog.sh`). The original spec asked for 8810, On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). Operator AI didn't stop it, so it runs on **8850** for now. To move to 8810 later, stop the GrowthOps demo yourself and run `OPERATOR_PORT=8810 scripts/ensure_running.sh`. The watchdog refuses to kill anything it didn't start.
+**Port note:** the default is now **8850** everywhere (`config.py`, `run.sh`, `watchdog.sh`). The original spec asked for 8810, On 17 Oct 2026 port 8810 was already taken by the **GrowthOps demo** (`/workspace/growthops-demo`, uvicorn `demo.app:app`). MBang AI didn't stop it, so it runs on **8850** for now. To move to 8810 later, stop the GrowthOps demo yourself and run `OPERATOR_PORT=8810 scripts/ensure_running.sh`. The watchdog refuses to kill anything it didn't start.
 
 **LLM:** xAI (`grok-4.20-0309-non-reasoning` by default; override with `OPERATOR_LLM_MODEL`). The key is read at runtime from `XAI_API_KEY` in env, or else from `/home/box/.config/growthops/secrets.env`. It is never logged, stored or returned, and errors are redacted. If the API fails (no credits, rate limit, timeout), every agent falls back to retrieval-only or heuristic output, and the UI and trace say so. `OPERATOR_DISABLE_LLM=1` forces that fallback.
 

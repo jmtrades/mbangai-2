@@ -11,7 +11,8 @@ def _env(name, default):
 
 DATA_DIR = Path(_env("OPERATOR_DATA_DIR", ROOT / "data"))
 BACKUP_DIR = Path(_env("OPERATOR_BACKUP_DIR", ROOT / "backups"))
-BRAND = _env("OPERATOR_BRAND", "Operator AI")
+BRAND = _env("OPERATOR_BRAND", "MBang AI")   # owner instance product name; buyer workspaces use NEUTRAL_BRAND
+NEUTRAL_BRAND = "Operator"
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
 

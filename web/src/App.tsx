@@ -1,10 +1,10 @@
 import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
-import { Button, Demo, DemoContext, ErrorBox, WorkspaceContext } from "@/components/ui";
+import { OWNER_DOOR } from "@/lib/brand";
+import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
-import { CoachMark, Loop, ScreenBanner } from "@/components/media";
 const CommandCentre = React.lazy(() => import("@/views/CommandCentre"));
 const Coach = React.lazy(() => import("@/views/Coach"));
 const Queue = React.lazy(() => import("@/views/Queue"));
@@ -122,33 +122,28 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const [door, setDoor] = React.useState<"public" | "local" | undefined>(undefined);
   React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setDoor(j && j.public ? "public" : "local"), () => setDoor("local")); }, []);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
+  React.useEffect(() => { if (door) document.title = door === "local" ? `Sign in · ${OWNER_BRAND}` : "Sign in"; }, [door]);
   const hash = useHash();
   const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample"];
   const tab: DoorTab = (DOOR_TABS as string[]).includes(hash) ? (hash as DoorTab) : "signin";
   const setTab = (t: DoorTab) => { location.hash = t === "signin" ? "/" : `/${t}`; };
   if (hash === "help" || hash === "terms" || hash === "privacy") return <PublicDoc page={hash} />;
   return (
-    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(480px,1fr)]">
-      <div className="relative hidden overflow-hidden bg-[var(--color-bg-secondary)] lg:block" aria-hidden>
-        <Loop name="hero-light" poster="hero-light" className="absolute inset-0 [&_img]:object-[85%_center] object-[85%_center]" />
-        <div className="absolute bottom-12 left-12 max-w-[28ch] rounded-[18px] bg-[color-mix(in_oklab,var(--background)_94%,transparent)] px-7 py-6 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
-          <p className="font-display text-[32px] leading-[1.12] font-semibold tracking-[-0.03em] text-foreground text-balance">Run the whole programme from one quiet screen.</p>
-        </div>
-      </div>
-      <div className="relative h-[30vh] overflow-hidden bg-[var(--color-bg-secondary)] lg:hidden" aria-hidden><Loop name="hero-tall" poster="hero-tall" className="absolute inset-0" /></div>
-      <div className="flex flex-col justify-center px-8 py-12 sm:px-14 lg:px-20">
-        <div className="w-full max-w-[400px]">
-          <p className="flex items-center gap-2.5 text-[14px] font-semibold tracking-[-0.02em]"><CoachMark size={26} />Operator</p>
-          <h1 className="mt-10 font-display text-[40px] leading-[1.05] font-semibold tracking-[-0.03em]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : "Sign in"}</h1>
+    <main className="grid min-h-screen bg-background lg:grid-cols-[minmax(0,1.1fr)_minmax(480px,1fr)]">
+      <DoorPanel owner={door === "local"} />
+      <div className="flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20">
+        <div className="page-enter w-full max-w-[400px]">
+          <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]"><BrandMark size={28} letter={door === "local" ? "M" : "O"} />{door === "local" ? OWNER_BRAND : NEUTRAL_BRAND}</p>
+          <h1 className="mt-12 font-display text-[52px] leading-[1]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : "Sign in"}</h1>
           <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">{door === "local" ? "Owner account: opens your workspace on your real data." : "Sign in to your workspace. Owners, coaches, setters and students all sign in here."}</p>
           {door === "public" ? <BuyerDoor onDone={onDone} tab={tab} setTab={setTab} /> : null}
           {(door !== "public" || tab === "signin") && <OwnerSignIn onDone={onDone} />}
-          <ul className="mt-10 grid gap-4 border-t border-border pt-8">
+          <ul className="mt-12 grid gap-5 border-t border-rule pt-8">
             {VALUE.map(([t, b]) => (
-              <li key={t} className="grid grid-cols-[18px_1fr] gap-x-2.5"><CheckCircle2 size={16} className="mt-0.5 text-primary" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
+              <li key={t} className="grid grid-cols-[18px_1fr] gap-x-3"><CheckCircle2 size={15} strokeWidth={1.8} className="mt-0.5 text-signal" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>
             ))}
           </ul>
-          {door === "local" && <div className="mt-8 rounded-[16px] bg-card p-5 ring-1 ring-border/80 shadow-[var(--shadow-card)]">
+          {door === "local" && <div className="mt-8 border-t border-rule pt-5">
             <button type="button" aria-expanded={pitch} onClick={() => setPitch((v) => !v)} className="flex w-full items-center justify-between text-left text-[13px] font-medium text-muted-foreground hover:text-foreground">
               <span className="flex items-center gap-2">Pitch demo <Demo className="align-middle" /></span><ChevronDown size={15} aria-hidden className={cn("transition-transform", pitch && "rotate-180")} />
             </button>
@@ -166,14 +161,32 @@ function SignIn({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** Left half of the sign-in page: ink panel with the brand line set in the display serif. Decorative, hidden from screen readers. */
+function DoorPanel({ owner }: { owner: boolean }) {
+  const lines = owner
+    ? { kicker: OWNER_DOOR.kicker, big: <>{OWNER_DOOR.lead} <em className="text-signal">{OWNER_DOOR.accent}</em><br />{OWNER_DOOR.tail}</>, foot: OWNER_DOOR.foot }
+    : { kicker: "Operator · AI for coaching businesses", big: <>Run the whole programme from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material, with the source named. Drafts, never sends." };
+  return (
+    <div aria-hidden className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
+      <div className="pointer-events-none absolute -right-24 -bottom-40 h-[520px] w-[520px] rounded-full border border-white/[0.06]" />
+      <div className="pointer-events-none absolute -right-8 -bottom-24 h-[340px] w-[340px] rounded-full border border-white/[0.08]" />
+      <div className="relative flex h-full flex-col justify-between gap-10 px-6 py-8 sm:px-14 lg:px-16 lg:py-14">
+        <p className="eyebrow !text-sidebar-muted flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-signal" />{lines.kicker}</p>
+        <p className="font-display max-w-[14ch] text-[40px] leading-[1.02] text-balance sm:text-[56px] lg:text-[72px]">{lines.big}</p>
+        <p className="hidden max-w-[44ch] text-[14px] leading-[1.6] text-sidebar-muted lg:block">{lines.foot}</p>
+      </div>
+    </div>
+  );
+}
+
 function OwnerSignIn({ onDone }: { onDone: () => void }) {
   const [u, setU] = React.useState(""); const [p, setP] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const go = async (e: React.FormEvent) => { e.preventDefault(); try { await api("/api/auth/login", { username: u, password: p }); onDone(); } catch (x) { setErr(x); } };
   return (
     <form onSubmit={go} className="mt-6 grid gap-2.5">
-      <input aria-label="Username" autoComplete="username" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
-      <input aria-label="Password" type="password" autoComplete="current-password" className="h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
-      <Button type="submit" variant="primary" className="h-11 text-[15px]">Sign in</Button>
+      <input aria-label="Username" autoComplete="username" className="h-12 rounded-[10px] bg-card px-4 text-[15px] ring-1 ring-[color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none transition-shadow focus:ring-2 focus:ring-ring" value={u} onChange={(e) => setU(e.target.value)} placeholder="Username" />
+      <input aria-label="Password" type="password" autoComplete="current-password" className="h-12 rounded-[10px] bg-card px-4 text-[15px] ring-1 ring-[color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none transition-shadow focus:ring-2 focus:ring-ring" value={p} onChange={(e) => setP(e.target.value)} placeholder="Password" />
+      <Button type="submit" variant="primary" className="mt-1 h-12 text-[15px]">Sign in</Button>
       {err !== undefined && <ErrorBox error={err} />}
     </form>
   );
@@ -204,18 +217,19 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   const [find, setFind] = React.useState(false);
   useFinderHotkey(setFind);
   useTheme();
-  React.useEffect(() => { document.title = cur ? `${cur.label} · Operator` : "Operator"; window.scrollTo({ top: 0 }); }, [cur]);
+  const brand = me.tenant ? NEUTRAL_BRAND : OWNER_BRAND;
+  React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <Sidebar items={allowed} cur={cur?.key}
-        brand={<div className="flex items-center gap-3"><CoachMark size={28} /><div><p className="text-[15px] font-semibold tracking-[-0.02em]">Operator</p><p className="text-[12px] text-muted-foreground">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
+        brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} />
-        <main className="mx-auto w-full max-w-[1120px] px-6 py-8 lg:px-10 lg:py-12">
-          {me.tenant?.sample && <div role="note" className="mb-6 rounded-[14px] px-4 py-3 text-[13px] ring-1 ring-border"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
-          {cur && <ScreenBanner screen={cur.key} />}{cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><cur.el me={me} go={go} /></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
-          {me.tenant && <p className="mt-10 border-t border-border pt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
+        <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
+          {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
+          {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><cur.el me={me} go={go} /></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
       </div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />

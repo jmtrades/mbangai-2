@@ -126,9 +126,19 @@ IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
                         r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang))\s*[?.!]*\s*$", re.I)
 def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
+OWNER_IDENTITY = ("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not MBang himself and I'm not a person. "
+                  "I've been trained on his lessons, SOPs and call recordings, and when I pull from them I cite the lesson so you can check it. "
+                  "When something isn't in the lessons I'll tell you it's best practice, not his words. So what's the bottleneck right now? "
+                  "Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
 def identity_answer(name=None):
     # The configurable assistant name is deliberately NOT used: it can contain the owner's name, and the answer must never read
-    # like "I'm <owner>". The sidebar/widget already shows the name with an "AI assistant" label.
+    # like "I'm <owner>". The owner instance answers as "MBang AI, an AI assistant built on MBang's method" (never "I am MBang");
+    # buyer workspaces get the neutral answer, which never names the owner.
+    try:
+        from . import tenancy
+        if not tenancy.is_client(): return OWNER_IDENTITY
+    except Exception:
+        pass
     return ("Straight up: I'm an AI assistant trained on the programme's method: the lessons, SOPs and call recordings. "
             "I'm not the course owner and I'm not a person. Every answer comes from the course material with the lesson cited, "
             "so you can check it yourself. So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. "

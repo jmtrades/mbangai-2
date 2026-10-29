@@ -1,4 +1,4 @@
-/* Apple / macOS primitives (v3, 23 Oct). Shared by every screen — keep radii, type and tone here. */
+/* MBang AI primitives (v4 editorial, 29 Oct). Shared by every screen: hairline sections, serif display, quiet controls. */
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -6,7 +6,7 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
   return (
     <section
       className={cn(
-        "rounded-[16px] bg-card p-6 text-card-foreground shadow-[var(--shadow-card)] ring-1 ring-border/80",
+        "min-w-0 border-t border-rule pt-6 pb-2 text-card-foreground",
         className,
       )}
       {...rest}
@@ -27,9 +27,9 @@ export function CardHeader({
 }) {
   return (
     <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
-      <div className="grid min-w-[12rem] flex-1 gap-1">
-        <h2 className="text-[17px] font-semibold tracking-[-0.022em] text-foreground">{title}</h2>
-        {subtitle && <p className="max-w-[62ch] text-[13px] leading-[1.45] text-muted-foreground">{subtitle}</p>}
+      <div className="grid min-w-[12rem] flex-1 gap-1.5">
+        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">{title}</h2>
+        {subtitle && <p className="max-w-[62ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{subtitle}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -48,16 +48,14 @@ export function PageHeader({
   eyebrow?: React.ReactNode;
 }) {
   return (
-    <div className="mb-10 flex flex-wrap items-end justify-between gap-5 pb-1">
-      <div className="min-w-0 max-w-[52rem]">
-        {eyebrow && (
-          <p className="mb-2 text-[12px] font-medium tracking-[0.02em] text-muted-foreground">{eyebrow}</p>
-        )}
-        <h1 className="font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.025em] text-balance sm:text-[40px]">
+    <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+      <div className="min-w-0 max-w-[54rem]">
+        {eyebrow && <p className="eyebrow mb-4 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />{eyebrow}</p>}
+        <h1 className="font-display text-[44px] leading-[1.02] text-balance sm:text-[56px]">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.5] text-muted-foreground text-pretty">{subtitle}</p>
+          <p className="mt-4 max-w-[58ch] text-[16px] leading-[1.55] text-muted-foreground text-pretty">{subtitle}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 pb-1">{actions}</div>}
@@ -70,6 +68,21 @@ export const DemoContext = React.createContext(true);
 export const useIsDemo = () => React.useContext(DemoContext);
 /** True in a buyer (client) workspace: copy says "your material", never "the course". */
 export const WorkspaceContext = React.createContext(false);
+/** Product name: "MBang AI" on the owner instance and the pitch demo; neutral in buyer workspaces (they must never see the owner's name). */
+import { NEUTRAL_BRAND, OWNER_BRAND } from "@/lib/brand";
+export { NEUTRAL_BRAND, OWNER_BRAND };
+export const useBrand = () => (React.useContext(WorkspaceContext) ? NEUTRAL_BRAND : OWNER_BRAND);
+/** Brand mark: a signal tile with the product initial in the display italic. Neutral workspaces get the neutral initial. */
+export function BrandMark({ size = 28, letter, className }: { size?: number; letter?: string; className?: string }) {
+  const ws = React.useContext(WorkspaceContext);
+  const l = letter ?? (ws ? "O" : "M");
+  return (
+    <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-[30%] bg-signal font-display text-white select-none", className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.56), lineHeight: 1 }}>
+      <span className="translate-y-[3%] italic">{l}</span>
+    </span>
+  );
+}
 export const useMaterial = () => (React.useContext(WorkspaceContext) ? { src: "your material", Src: "Your material" } : { src: "the course", Src: "The course" });
 
 /** DEMO label. Renders nothing outside the pitch demo. */
@@ -87,7 +100,7 @@ export function Demo({
     <span
       title={title ?? "Fictional demo data, not real results"}
       className={cn(
-        "inline-flex h-5 items-center rounded-md border border-[color-mix(in_oklab,var(--warn)_40%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] px-1.5 text-[10px] font-semibold tracking-[0.04em] text-warn uppercase",
+        "inline-flex h-5 items-center rounded-full bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] px-2 text-[10px] font-semibold tracking-[0.08em] text-warn uppercase",
         className,
       )}
     >
@@ -104,7 +117,7 @@ export function LiveBadge({ className }: { className?: string }) {
     <span
       title="Real data, owner only"
       className={cn(
-        "inline-flex h-5 items-center rounded-md border border-[var(--bad)] px-1.5 text-[10px] font-semibold tracking-[0.04em] text-bad",
+        "inline-flex h-5 items-center rounded-full bg-[color-mix(in_oklab,var(--bad)_12%,transparent)] px-2 text-[10px] font-semibold tracking-[0.08em] text-bad",
         className,
       )}
     >
@@ -123,15 +136,15 @@ export function Badge({
   className?: string;
 }) {
   const t = {
-    neutral: "text-muted-foreground border-border bg-[var(--color-bg-secondary)]",
-    ok: "text-ok border-[color-mix(in_oklab,var(--ok)_30%,var(--border))] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)]",
-    warn: "text-warn border-[color-mix(in_oklab,var(--warn)_30%,var(--border))] bg-[color-mix(in_oklab,var(--warn)_8%,transparent)]",
-    bad: "text-bad border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_7%,transparent)]",
+    neutral: "text-muted-foreground bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]",
+    ok: "text-ok bg-[color-mix(in_oklab,var(--ok)_12%,transparent)]",
+    warn: "text-warn bg-[color-mix(in_oklab,var(--warn)_13%,transparent)]",
+    bad: "text-bad bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]",
   }[tone];
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[11.5px] font-medium whitespace-nowrap",
         t,
         className,
       )}
@@ -152,17 +165,17 @@ export function Button({
 }) {
   const v = {
     default:
-      "bg-card text-foreground shadow-[var(--shadow-sm)] ring-1 ring-border hover:bg-[var(--color-bg-secondary)]",
-    primary: "bg-primary text-primary-foreground hover:brightness-[1.05] active:brightness-[0.96]",
-    ghost: "text-foreground hover:bg-[var(--color-bg-secondary)]",
+      "bg-transparent text-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] hover:ring-[color-mix(in_oklab,var(--foreground)_28%,transparent)]",
+    primary: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklab,var(--primary)_86%,var(--signal))] active:translate-y-px",
+    ghost: "text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]",
     danger:
-      "bg-card text-bad ring-1 ring-border hover:bg-[color-mix(in_oklab,var(--bad)_7%,transparent)]",
+      "bg-transparent text-bad ring-1 ring-[color-mix(in_oklab,var(--bad)_30%,transparent)] hover:bg-[color-mix(in_oklab,var(--bad)_8%,transparent)]",
   }[variant];
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-[980px] font-medium transition-[background-color,filter,box-shadow,color] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
-        size === "sm" ? "h-8 px-3.5 text-[13px]" : "h-9 px-4 text-[14px]",
+        "inline-flex items-center justify-center gap-1.5 rounded-full font-medium tracking-[-0.005em] transition-[background-color,box-shadow,color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+        size === "sm" ? "h-8 px-3.5 text-[13px]" : "h-10 px-5 text-[14px]",
         v,
         className,
       )}
@@ -173,9 +186,9 @@ export function Button({
 
 export function Empty({ title, hint, art }: { title: string; hint?: string; art?: boolean }) {
   return (
-    <div className="grid place-items-center rounded-[14px] border border-dashed border-border px-6 py-12 text-center">
+    <div className="grid place-items-center px-6 py-14 text-center">
       {art && (
-        <picture className="mb-4 block h-14 w-14 overflow-hidden rounded-[14px] ring-1 ring-border">
+        <picture className="mb-5 block h-14 w-14 overflow-hidden rounded-full opacity-90">
           <source srcSet={`${import.meta.env.BASE_URL}media/empty-stone.avif`} type="image/avif" />
           <img
             src={`${import.meta.env.BASE_URL}media/empty-stone.webp`}
@@ -189,8 +202,8 @@ export function Empty({ title, hint, art }: { title: string; hint?: string; art?
           />
         </picture>
       )}
-      <p className="text-[15px] font-semibold tracking-[-0.015em]">{title}</p>
-      {hint && <p className="mt-1.5 max-w-[36ch] text-[13px] leading-[1.45] text-muted-foreground">{hint}</p>}
+      <p className="font-display text-[24px] leading-[1.15]">{title}</p>
+      {hint && <p className="mt-2 max-w-[40ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{hint}</p>}
     </div>
   );
 }
@@ -199,7 +212,7 @@ export function ErrorBox({ error }: { error: unknown }) {
   return (
     <div
       role="alert"
-      className="rounded-[14px] border border-[color-mix(in_oklab,var(--bad)_30%,var(--border))] bg-[color-mix(in_oklab,var(--bad)_6%,transparent)] px-4 py-3 text-[14px] text-bad"
+      className="border-l-2 border-bad bg-[color-mix(in_oklab,var(--bad)_6%,transparent)] px-4 py-3 text-[14px] text-bad"
     >
       {error instanceof Error ? error.message : String(error)}
     </div>
@@ -207,7 +220,7 @@ export function ErrorBox({ error }: { error: unknown }) {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-[12px] bg-muted", className)} />;
+  return <div aria-hidden className={cn("animate-pulse rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]", className)} />;
 }
 
 export function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: Tone }) {
@@ -215,7 +228,7 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
     <div className="grid gap-1">
       <span
         className={cn(
-          "font-display text-[28px] leading-none font-semibold tracking-[-0.03em] tabular-nums",
+          "font-display text-[40px] leading-[0.95] tabular-nums",
           tone === "bad" && "text-bad",
           tone === "warn" && "text-warn",
           tone === "ok" && "text-ok",
@@ -223,7 +236,7 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
       >
         {value}
       </span>
-      <span className="text-[12px] text-muted-foreground">{label}</span>
+      <span className="text-[12.5px] text-muted-foreground">{label}</span>
     </div>
   );
 }
