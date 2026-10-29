@@ -118,3 +118,18 @@ def test_fake_scarcity_is_scrubbed_from_headings_and_copy():
     assert "limited" not in mbang._deurge("CTA: Save your seat now – spots are limited for this live session. [real deadline]").lower()
     assert "last chance" not in mbang._deurge("## Email 5: Post-Webinar / Last Chance").lower()
     assert "left" not in mbang._deurge("Only 3 spots left. Book now.").lower()
+
+
+def test_voice_gate_rewrites_below_bar_and_keeps_citations(monkeypatch):
+    from operator_ai import voice_gate, llm
+    calls = {"n": 0}
+    def fake(system, user, **k):
+        if system == voice_gate.RUBRIC:
+            calls["n"] += 1; return {"voice": 3 if calls["n"] == 1 else 8}, {}
+        return {"text": "Stop guessing. Run 3 ads at £50/day [S1]. Then cut the losers for [your offer]."}, {}
+    monkeypatch.setattr(llm, "available", lambda: True); monkeypatch.setattr(llm, "chat", fake)
+    d, m = voice_gate.gate_doc({"summary": "It is advisable to run 3 ads at £50/day [S1] for [your offer].", "sections": []})
+    assert m["rewritten"] and m["passed"] and "[S1]" in d["summary"] and "Stop guessing" in d["summary"]
+    monkeypatch.setattr(llm, "chat", lambda system, user, **k: ({"voice": 2}, {}) if system == voice_gate.RUBRIC else ({"text": "Run ads."}, {}))
+    d2, m2 = voice_gate.gate_doc({"summary": "Run 3 ads [S1].", "sections": []})
+    assert d2["summary"] == "Run 3 ads [S1]." and not m2["rewritten"]   # a rewrite that drops a citation is thrown away

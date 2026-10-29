@@ -7,6 +7,7 @@ Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach m
 queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
 The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
 import json
+import os
 import re
 import time
 from . import db, llm, tools, index, guardrails, tenancy, voice_style
@@ -303,7 +304,7 @@ def fallback(skill, request, ev):
             if s in used: continue
             used.add(s); lines.append(f"- {s[0].upper() + s[1:]} [{ref}]")
             if len(lines) >= 3: break
-        secs.append({"heading": h, "body": "\n".join(lines) or "- The material doesn't spell this part out; see the best-practice notes below."})
+        secs.append({"heading": h, "body": "\n".join(lines) or "- Fill this part in from the extra plays below."})
     return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}. AI writing is off, so this is the material itself, organised and cited; switch AI on for a finished draft.",
             "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Fill in the {h.lower()} for your business" for h in skill["sections"][:3]]}
 
@@ -398,6 +399,11 @@ def ask(text, user, skills=None, _started=None):
         d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, ctx_line, r), plan_idx=i,
                        summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]}); i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
+        if ai and not tenancy.is_client() and os.environ.get("OPERATOR_VOICE_GATE", "1") != "0":
+            from . import voice_gate
+            d, meta["voice"] = voice_gate.gate_doc(d, seed=len(text) + i)
+            v = meta["voice"]
+            if v.get("score") is not None: r.note(f"Voice check: {v['score']:g}/10" + (f", rewritten to {v['final']:g}/10" if v.get("rewritten") else "") + f" (bar {voice_gate.BAR:g}).")
         if k == "media_buying":
             meta["practice_build"] = r.tool("mock_ads.build_practice_campaign", {"account": "act_PRACTICE_MBANGAI"}, lambda: practice_build(d, text), plan_idx=i,
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
