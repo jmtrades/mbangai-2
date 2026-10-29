@@ -1,0 +1,85 @@
+"""Ask MBang AI (operator_ai/mbang.py): router, cycle coverage, grounded deliverables with labelled best practice, approval-queue only for
+outward items, PRACTICE media-buying build (paused, mock), Deliverables library + exports, role scoping. Zero AI calls without AI."""
+import json
+from operator_ai import mbang, db, llm
+from tests.test_parity_v3 import client, wait, _no_ai
+
+def test_router_sends_plain_english_to_the_right_skills():
+    r = lambda t: mbang.route_rules(t)[0]
+    assert r("make me an ad for this") == ["ads"]
+    assert r("do the media buying for my offer, £50/day") == ["media_buying"]
+    assert r("write the copy for my sales page") == ["copy"]
+    assert r("build the funnel") == ["funnel"]
+    assert r("plan the webinar") == ["webinar"]
+    assert r("find me clients") == ["outreach"]
+    assert r("write my VSL script") == ["vsl"]
+    assert r("how do I handle the objection 'too expensive' on the closing call") == ["sales_call"]
+    assert r("who should I hire first") == ["hiring"]
+    assert r("write the ad copy and build the funnel") == ["ads", "funnel"]
+    assert len(r("launch my offer from scratch, do everything")) >= 5
+
+def test_every_cycle_stage_has_a_skill_with_sources_and_starters():
+    stages = {s["stage"] for s in mbang.SKILLS}
+    for need in ("Niche & ICP", "Offer & mechanism", "Client acquisition & outreach", "Sales calls", "Onboarding", "Ad strategy & creative", "Copywriting",
+                 "VSL", "Webinar", "Funnel & landing pages", "Media buying & scaling", "Tracking & KPIs", "Optimisation & bottlenecks", "Fulfilment",
+                 "Reporting", "Retention & upsell", "Team & hiring"):
+        assert need in stages
+    for s in mbang.SKILLS: assert s["sops"] and s["starters"] and s["sections"] and s["bp"]
+
+def test_rules_only_deliverable_is_cited_saved_and_exportable(monkeypatch):
+    calls = _no_ai(monkeypatch); o = client("owner")
+    rid = o.post("/api/mbang/ask", json={"text": "When do I kill or scale an ad? Do the media buying, £40/day"}).json()["run_id"]
+    run = wait(o, rid)
+    assert run["status"] == "done", run
+    out = run["output"]; assert out["skills"] == ["media_buying"] and out["deliverables"]
+    d = out["deliverables"][0]
+    md = d["markdown"]
+    assert "[S" in md and "## Sources" in md and mbang.BP in md and "Practice build (mock account)" in md
+    pb = d["meta"]["practice_build"]
+    assert pb["account"]["adapter"] == "mock" and pb["campaign"]["status"] == "PAUSED" and all(a["status"] == "PAUSED" and a["daily_budget"] <= 40 for a in pb["adsets"])
+    steps = [p["step"] for p in run["trace"]["plan"]] if run.get("trace") else []
+    lib = o.get("/api/mbang/deliverables").json()["items"]; assert lib[0]["id"] == d["id"] and lib[0]["practice"]
+    assert o.get(f"/api/mbang/deliverables/{d['id']}/md").text.startswith("# ")
+    h = o.get(f"/api/mbang/deliverables/{d['id']}/print").text; assert "<h1>" in h and "Save as PDF" in h
+    assert calls == []
+
+def test_outward_items_only_reach_the_approval_queue(monkeypatch):
+    _no_ai(monkeypatch)
+    fake = {"title": "Outreach plan", "summary": "Volume first. [S1]", "sections": [{"heading": "Opener scripts", "body": "- Lead with their page. [S1]"}],
+            "best_practice": "- Track replies daily.", "next_steps": ["Send 20 today"],
+            "outbound": [{"channel": "instagram_dm", "to": "[prospect first name]", "subject": "Quick one", "body": "Hey [first name], saw your last post on [topic]. Open to a quick idea?"}]}
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (fake, 0.01))
+    o = client("owner")
+    before = db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] if False else None
+    run = wait(o, o.post("/api/mbang/ask", json={"text": "find me clients", "skills": ["outreach"]}).json()["run_id"])
+    assert run["status"] == "done", run
+    d = run["output"]["deliverables"][0]
+    assert d["meta"]["queued"] and run["output"]["queued"] == 1
+    q = o.get("/api/queue").json()
+    items = q["items"] if isinstance(q, dict) else q
+    mine = [i for i in items if i.get("agent") == "mbang_ai"]
+    assert mine and mine[0]["status"] in ("pending", "blocked_guardrail")
+    # best practice is never attributed; refs that don't exist are stripped
+    assert "Track replies daily" in d["markdown"] and mbang.BP in d["markdown"]
+
+def test_best_practice_never_attributed_and_fake_refs_stripped():
+    ev = [{"ref": "S1", "quality": "ok"}]
+    out = mbang._clean("Do this [S1]. And this [S9].", ev)
+    assert "[S1]" in out and "[S9]" not in out
+    assert "he says" not in mbang._bp_clean("MBang says post daily").lower()
+
+def test_student_sees_only_own_deliverables(monkeypatch):
+    _no_ai(monkeypatch)
+    o = client("owner"); s = client("student")
+    run = wait(s, s.post("/api/mbang/ask", json={"text": "plan the webinar"}).json()["run_id"])
+    did = run["output"]["deliverables"][0]["id"]
+    assert s.get(f"/api/mbang/deliverables/{did}").status_code == 200
+    od = wait(o, o.post("/api/mbang/ask", json={"text": "write my VSL script"}).json()["run_id"])["output"]["deliverables"][0]["id"]
+    assert s.get(f"/api/mbang/deliverables/{od}").status_code == 404
+    assert all(i["owner"] == s.get("/api/me").json()["user"]["username"] for i in s.get("/api/mbang/deliverables").json()["items"])
+
+def test_capabilities_cover_the_cycle_in_order():
+    o = client("owner")
+    c = o.get("/api/mbang/capabilities").json()
+    assert c["brand"] == "MBang AI" and [x["key"] for x in c["capabilities"]] == mbang.CYCLE

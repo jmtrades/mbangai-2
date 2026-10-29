@@ -35,6 +35,7 @@ def _start():
         with db.use(p):
             from . import schema as _schema; _schema.init_bound(full=False)
     __import__("operator_ai.api_v5", fromlist=["init"]).init()
+    __import__("operator_ai.api_mbang", fromlist=["init"]).init()
     try:
         from . import schema as _schema; _schema.init_clients()   # buyer workspaces: same tables, each in its own database
     except Exception as e: print("client workspace init:", type(e).__name__, e)
@@ -88,7 +89,7 @@ CLIENT_ALLOW = ("/api/me", "/api/auth/logout", "/api/config", "/api/door", "/api
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
                 "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
-                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help")
+                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang")
 CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 def client_path_ok(path):
@@ -160,6 +161,8 @@ from . import api_v4 as _v4
 app.include_router(_v4.router)
 from . import api_v5 as _v5
 app.include_router(_v5.router)
+from . import api_mbang as _mb
+app.include_router(_mb.router)   # Ask MBang AI: the command bar, the cycle skills and the Deliverables library
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
 R = auth.require
