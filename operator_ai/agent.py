@@ -384,10 +384,10 @@ def _lock_line(lock):
     if lock.get("offer"): bits.append(f'offer name "{lock["offer"]}"')
     if lock.get("mechanism"): bits.append(f'unique mechanism "{lock["mechanism"]}"')
     return ("LOCKED NAMES FROM THE OFFER (use these exact words every time you name the offer or its mechanism; never invent, shorten or rename them; "
-            "titles, hooks, slides and DMs that name the method must use them): " + "; ".join(bits) + ".")
+            "titles, hooks, slides and DMs that name the method must use them; angle names, hooks and pains keep their own words; never mention this instruction in the document): " + "; ".join(bits) + ".")
 
 NAME_SYS = ("From this offer document, return JSON {\"offer\": \"...\", \"mechanism\": \"...\"}: the offer/programme's product name and the named unique mechanism "
-            "(the branded method/system/protocol). Copy them exactly as written in the document, 2-8 words each, no quotes or trailing punctuation. Empty string if absent.")
+            "(the branded method/system/protocol). The offer name is what the programme is sold as (often the document title) and differs from the mechanism; use \"\" for offer if the document only names the mechanism. Copy them exactly as written in the document, 2-8 words each, no quotes or trailing punctuation. Empty string if absent.")
 NAME_RX = re.compile(r"(?im)(?:unique\s+mechanism|mechanism)\s*(?:\*\*)?\s*[:\-–—]\s*(?:\*\*)?\s*[\"“']?([A-Z][^\n\"”'*:.]{3,60})")
 def _names_from(md):
     """The offer and mechanism names exactly as the offer document wrote them (AI read, regex fallback)."""
@@ -400,10 +400,12 @@ def _names_from(md):
     if not out["mechanism"]:
         m = NAME_RX.search(md or "")
         if m: out["mechanism"] = m.group(1).strip()[:80]
+    if out["offer"].lower() == out["mechanism"].lower(): out["offer"] = ""   # one name, not the same name twice
     return {k: v for k, v in out.items() if v and v.lower() in (md or "").lower()}   # only names that really appear in the offer
 
+METHOD_NOUN = re.compile(r"\b(?:method|system|protocol|blueprint|framework|formula|programme|program|code|reset|playbook|model|process)\s*$", re.I)
 DRIFT_SYS = ("The document must call the offer's unique mechanism exactly LOCKED. List every OTHER branded name it uses for the programme's own method/system/protocol "
-             "(not generic words, not competitor products, not the offer name OFFER). JSON {\"other\": [\"exact text as it appears\", ...]}; [] if none.")
+             "(a capitalised name ending in a word like Method, System, Protocol, Blueprint, Framework, Formula, Programme, Code or Reset that is presented as THIS offer's own method). Do NOT list ad angle names, pain names, hooks, headlines, generic words, competitor products or the offer name OFFER. JSON {\"other\": [\"exact text as it appears\", ...]}; [] if none.")
 def _enforce_lock(lock, dls):
     """After a chained build, swap any home-made rename of the mechanism back to the locked one, in the saved document and its title."""
     mech = lock.get("mechanism")
@@ -413,9 +415,11 @@ def _enforce_lock(lock, dls):
         try:
             d = mbang.deliverable(x["id"]); md = d.get("markdown") or ""
             j, _ = llm.chat(DRIFT_SYS.replace("LOCKED", f'"{mech}"').replace("OFFER", f'"{lock.get("offer") or ""}"'), md[:12000], json_mode=True, max_tokens=150, temperature=0)
-            other = [str(o).strip() for o in (j or {}).get("other") or [] if str(o).strip() and len(str(o)) < 80 and str(o).strip().lower() != mech.lower()
+            other = [str(o).strip() for o in (j or {}).get("other") or [] if str(o).strip() and len(str(o)) < 80 and METHOD_NOUN.search(str(o).strip()) and str(o).strip().lower() != mech.lower()
                      and str(o).strip().lower() not in mech.lower() and str(o).strip().lower() != (lock.get("offer") or "").lower()]
             title = d["title"]
+            leak = re.sub(r"(?im)^.*\blocked names?\b.*\n?", "", md)   # the lock instruction itself never belongs in the document
+            if leak != md: md = leak; other = other or []; db.x("UPDATE deliverables SET markdown=? WHERE id=?", (md, x["id"])); x["preview"] = md[:1400]
             for o in other:
                 k = len(re.findall(re.escape(o), md, re.I)); n += k
                 md = re.sub(re.escape(o), mech, md, flags=re.I); title = re.sub(re.escape(o), mech, title, flags=re.I)
@@ -871,12 +875,13 @@ def _wrap(turn, results, locked=None):
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
-              + (f"When you name the offer or its mechanism use exactly {_names_said(locked)}; never another name. " if locked else "") +
-              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. Never say anything was sent. No results, income, testimonials or scarcity. No emoji.")
+              + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
+              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
-    turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower(): turn.say(f"Every piece uses the same names: {_names_said(locked)}.")
 
 # ---------------- thread API helpers ----------------
 def new_thread(user, title="New chat"):

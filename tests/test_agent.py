@@ -233,7 +233,7 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     seen = {}
     DOCS = {"offer": "# The Northside 12-Week Reset\n\nOffer: The Northside 12-Week Reset\n\nUnique mechanism: Home Reset Protocol\n\nWhy it works: the Home Reset Protocol fits shifts.",
             "webinar": "# The Dad Body Destroyer Method\n\nTonight: why the Dad Body Destroyer Method works where apps fail.",
-            "ads": "Hook 1: Busy dad? The Home Reset Protocol takes 20 minutes.\nHook 2: The Dad Body Destroyer Method, built for shifts.",
+            "ads": "## Angle 1: Failed Plans Trap\nHook 1: Busy dad? The Home Reset Protocol takes 20 minutes.\nHook 2: The Dad Body Destroyer Method, built for shifts.",
             "outreach": "DM opener: saw your reel, the Dad Reset System might fit your evenings."}
     def fake_run(text, user, skills=None, _started=None):
         sk = skills[0]; seen[sk] = text
@@ -242,7 +242,7 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     def fake_chat(system, user, json_mode=False, **k):
         if system == agent.NAME_SYS: return {"offer": "The Northside 12-Week Reset", "mechanism": "Home Reset Protocol"}, 0.1
         if system.startswith("The document must call"):
-            return {"other": [n for n in ("Dad Body Destroyer Method", "Dad Reset System") if n.lower() in user.lower()]}, 0.1
+            return {"other": [n for n in ("Dad Body Destroyer Method", "Dad Reset System", "Failed Plans Trap") if n.lower() in user.lower()]}, 0.1
         raise llm.LLMError("offline")
     def no_stream(*a, **k):
         raise llm.LLMError("offline"); yield ""
@@ -262,6 +262,7 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
         md = mbang.deliverable(d["id"])["markdown"]
         assert "Home Reset Protocol" in md and "Destroyer" not in md and "Dad Reset System" not in md, (d["skill"], md)
     assert "Destroyer" not in mbang.deliverable(dls[1]["id"])["title"]
+    assert "Angle 1: Failed Plans Trap" in mbang.deliverable(dls[2]["id"])["markdown"]   # angle names are not the mechanism: never renamed
     assert '"Home Reset Protocol"' in m["text"] and "Destroyer" not in m["text"]
     steps = [e for e in evs if e["t"] == "step"]
     assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]
