@@ -121,8 +121,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
   React.useEffect(() => { document.title = brand; }, [brand]);
-  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) setCur(tid()); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
-  React.useEffect(() => { const el = scroller.current; if (el && pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs]);
+  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
   const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); pinned.current = true; };
   const submit = async (text: string) => {
@@ -169,7 +169,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} autoFocus={big} big={big} tools={tools} top={<AttachChips att={att} />}
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
       canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : mic.msg} />
   );
   const archive = async (id: number) => { await send("DELETE", `${A}/threads/${id}`).catch(() => null); if (id === cur) open(null); refresh(); };
