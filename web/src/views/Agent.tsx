@@ -416,7 +416,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
           {steps.map((s) => {
             const I = TOOL_ICON[String(s.tool)] ?? Flame;
             const st = String(s.status);
-            const sub = (s.sub as { label: string; status: string }[] | undefined) ?? [];
+            const sub = ((s.sub as { label?: string; step?: string; status: string }[] | undefined) ?? []).map((x) => ({ ...x, label: x.label ?? x.step ?? "" })).filter((x) => x.label);
             const notes = ((s.notes as string[] | undefined) ?? []).slice(-2);
             return (
               <li key={String(s.id)} className="py-2">
