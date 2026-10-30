@@ -212,3 +212,15 @@ def test_library_lists_what_was_made(monkeypatch):
     turn(c, "Build my webinar")
     items = c.get(f"{A}/library").json()["items"]
     assert items and items[0]["type"] == "doc" and items[0]["thread_id"]
+
+def test_reply_echo_is_dropped():
+    from operator_ai import agent as A
+    assert A._unecho("OK thanks, what next?\n\nYour last hook is done.", "OK thanks, what next?") == "Your last hook is done."
+    assert A._unecho("Your last hook is done.", "OK thanks, what next?") == "Your last hook is done."
+
+def test_planner_shape_is_repaired():
+    from operator_ai import agent as A
+    p = A._normalise_plan({"action": "build", "calls": [{"tool": "optimise", "skill": "optimise", "request": "plan my week"}]})
+    assert p["action"] == "tools" and p["calls"][0]["tool"] == "build" and p["calls"][0]["skill"] == "optimise"
+    p = A._normalise_plan({"action": "answer", "reply": "Here you go."})
+    assert p["action"] == "reply"

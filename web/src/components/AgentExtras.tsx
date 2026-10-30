@@ -25,7 +25,7 @@ export async function speak(text: string, onEnd?: () => void) {
   } catch {
     // browser voice as the fallback (also neutral; never a cloned voice)
     try {
-      const u = new SpeechSynthesisUtterance(t.replace(/[#*_`>|]/g, " ").slice(0, 1500)); u.lang = "en-GB"; u.rate = 1.03;
+      const u = new SpeechSynthesisUtterance(t.replace(/\[[A-Z]{1,2}\d+\]/g, "").replace(/https?:\/\/\S+/g, "link").replace(/[#*_`>|]/g, " ").slice(0, 1500)); u.lang = "en-GB"; u.rate = 1.03;
       u.onend = () => onEnd?.(); u.onerror = () => onEnd?.(); speechSynthesis.speak(u);
     } catch { onEnd?.(); }
   }

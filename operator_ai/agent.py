@@ -242,7 +242,8 @@ Ask a clarifying question ONLY when the job truly can't start (e.g. a call revie
 If the profile already says what they sell, just build it. Prefer doing over asking.
 Routing rules: any question about HOW to do something in their business (sales, offers, ads, objections, hiring, pricing, fulfilment, mindset) -> the coach tool,
 so the answer is grounded in the method; never answer those yourself with "reply". Use "reply" only for greetings, thanks, small talk, and what-can-you-do.
-"thanks", "cheers", "nice", "perfect" and similar -> reply, never a build. A change to something already built in this chat ("make the hook punchier",
+"thanks", "cheers", "nice", "perfect" and similar -> reply, never a build. "What next?", "what now?", "which first?" right after work in this chat -> reply
+with 1-3 concrete next moves taken from THIS chat (what was just built and what's missing), not a coach lesson. A change to something already built in this chat ("make the hook punchier",
 "shorter", "change the CTA") -> edit. Pasted copy with "review"/"score"/"feedback" -> review_work; a sales call transcript -> review_call.
 "Bottleneck", "what should I fix", "where am I leaking" -> build skill "optimise" straight away (it works from the profile and lists the numbers to check); don't ask for numbers first.
 {tool_doc(owner)}
@@ -258,6 +259,20 @@ FAST_BUILD = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:build|mak
 
 YES = re.compile(r"^\s*(?:yes|yep|yeah|yup|correct|they did|we did|both did|everyone did|all did|confirmed|it's fine|they agreed|everyone agreed)\b", re.I)
 NO = re.compile(r"^\s*(?:no|nope|not yet|they didn't|not sure|i don't know|don't know)\b", re.I)
+def _normalise_plan(out):
+    """The planner sometimes names a skill as the tool ({"action": "build", "calls": [{"tool": "optimise"}]}). Repair the shape instead of
+    dropping to the rules fallback (which can only ask "what do you want?")."""
+    if not isinstance(out, dict): return out
+    calls = [c for c in (out.get("calls") or []) if isinstance(c, dict)]
+    for c in calls:
+        t = c.get("tool")
+        if t not in TOOLS and (t in mbang.BY or c.get("skill") in mbang.BY):
+            c["skill"] = c.get("skill") if c.get("skill") in mbang.BY else t; c["tool"] = "build"
+    out["calls"] = calls
+    if out.get("action") not in ("tools", "clarify", "reply"):
+        out["action"] = "tools" if calls else ("reply" if str(out.get("reply") or "").strip() else out.get("action"))
+    return out
+
 def _awaiting_consent(tid):
     for h in reversed(_hist(tid, 4)):
         if h["role"] != "assistant" or h["meta"].get("status") == "running": continue
@@ -292,12 +307,15 @@ def plan(text, tid, user):
     try:
         out, _ = llm.chat(_system(owner), f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
+        out = _normalise_plan(out)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
         calls = [c for c in (out.get("calls") or []) if isinstance(c, dict) and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
-        if out["action"] == "tools" and not out["calls"]: return plan_rules(text, tid, owner), "rules"
+        if out["action"] == "tools" and not out["calls"]:
+            if str(out.get("reply") or "").strip(): return {**out, "action": "reply"}, "ai"
+            return plan_rules(text, tid, owner), "rules"
         return out, "ai"
     except llm.LLMError:
         return plan_rules(text, tid, owner), "rules"
@@ -340,6 +358,9 @@ def _ownf(user): return None if user.get("role") in ("owner", "coach") else user
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
+    said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
+    if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
+        req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk])
     dls = []
     for d in out.get("deliverables") or []:
@@ -356,6 +377,7 @@ def t_coach(turn, sid, c, user):
     hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
     out, rid = _tail(turn, sid, "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = safe(out.get("answer") or "")
+    ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
     turn.step(sid, label="Answered from the lessons", status="done", run_id=rid, detail=f"{len(cites)} sources")
     turn.say(ans)
@@ -658,7 +680,7 @@ def run_turn(tid, mid, user, text):
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(safe(str(p["say"]))[:400])
         if p["action"] == "reply":
-            turn.say(safe(str(p.get("reply") or "Tell me what you want built and I'll get on it.")))
+            turn.say(safe(_unecho(str(p.get("reply") or ""), turn.user_text) or "Tell me what you want built and I'll get on it."))
             return turn.finish()
         if p["action"] == "clarify":
             turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
@@ -836,22 +858,33 @@ def post(tid, user, text, attachments=None):
     threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
 
+def _unecho(reply, said):
+    """The planner sometimes opens its reply by repeating the owner's message back; drop that echo."""
+    r, u = reply.strip(), re.sub(r"\s+", " ", (said or "").strip())
+    if u and len(u) > 3 and re.sub(r"\s+", " ", r).lower().startswith(u.lower()): r = r[len(u):].lstrip(" \n:-–—")
+    return r
+
 def library(user, limit=300):
     """Everything made in the user's chats, newest first: documents (deliverables) and ad creatives (with their current render state)."""
     from . import creative_jobs
     rows = db.q("SELECT m.id, m.thread_id, m.meta, m.created, t.title AS thread_title FROM messages m JOIN threads t ON t.id=m.thread_id "
                 "WHERE t.username=? AND t.source=? AND t.archived=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%') ORDER BY m.id DESC LIMIT 400",
                 (user["username"], SOURCE))
-    out = []
+    out, seen = [], set()
     for r in rows:
         m = json.loads(r["meta"] or "{}")
         base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}
         for d in m.get("deliverables") or []:
+            if ("doc", d.get("id")) in seen: continue
+            seen.add(("doc", d.get("id")))
             out.append({**base, "type": "doc", "id": d.get("id"), "title": d.get("title"), "skill": d.get("skill"), "skill_title": d.get("skill_title"),
                         "deck": d.get("deck"), "ads": d.get("ads"), "chars": d.get("chars")})
         for e in m.get("events") or []:
             if e.get("t") == "card" and e.get("kind") == "creative" and isinstance(e.get("job"), dict):
                 j = creative_jobs.get(e["job"].get("id")) or e["job"]
+                # one row per job (a card is re-emitted as it renders); renders that never happened aren't "made"
+                if ("creative", j.get("id")) in seen or j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed"): continue
+                seen.add(("creative", j.get("id")))
                 out.append({**base, "type": "creative", "id": j.get("id"), "title": e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
                             "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": e.get("spec")})
     return out[:limit]

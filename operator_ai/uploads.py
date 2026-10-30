@@ -48,6 +48,11 @@ def save(user, name, data: bytes, content_type=""):
     if not ext:
         ext = {"application/pdf": "pdf", "text/plain": "txt", **{v: k for k, v in MIME.items()}}.get(ct, "")
     if ext not in TEXT_EXT | IMG_EXT | AV_EXT | DOC_EXT: raise UploadError("I can read PDFs, Word docs, text/transcripts (txt, vtt, srt), images and audio/video. That file type isn't one of them.")
+    if ext in IMG_EXT:   # a renamed non-image would waste a vision call and show a broken preview
+        try:
+            from PIL import Image; import io
+            Image.open(io.BytesIO(data)).verify()
+        except Exception: raise UploadError("That image looks damaged or isn't really an image. Try exporting it again as PNG or JPG.") from None
     fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
     path = _dir(user) / f"{fid}.{ext}"; path.write_bytes(data)
     kind, text, note = "doc", "", ""

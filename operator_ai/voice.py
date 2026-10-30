@@ -72,7 +72,7 @@ def stt(data: bytes, content_type: str = "audio/webm"):
     _bump(stt_s=float(j.get("duration") or 0), stt_n=1)
     return {"text": text, "duration": j.get("duration")}
 
-_MD = [(re.compile(r"```.*?```", re.S), " "), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), " "), (re.compile(r"\[([^\]]+)\]\([^)]*\)"), r"\1"),
+_MD = [(re.compile(r"```.*?```", re.S), " "), (re.compile(r"(?:\s*\[(?:[A-Z]{1,2}\d+)\])+"), ""), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), " "), (re.compile(r"\[([^\]]+)\]\([^)]*\)"), r"\1"),
        (re.compile(r"https?://\S+"), " link "), (re.compile(r"[#*_`>|~]+"), " "), (re.compile(r"^\s*[-•]\s+", re.M), ""), (re.compile(r"\s+"), " ")]
 def speakable(text, limit=TTS_MAX_CHARS):
     t = text or ""
