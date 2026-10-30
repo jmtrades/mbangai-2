@@ -24,6 +24,7 @@ FRIENDLY = {
     "needs_key": "Ad generation isn't switched on yet. An admin needs to add the Higgsfield API key (HIGGSFIELD_API_KEY) in Settings. Your brief is saved, so press the button again once it's added.",
     "failed": "This one didn't come out at ad quality, so we didn't keep it. Nothing low-quality was saved. Press the button to try a fresh one.",
     "busy": "One is already being made. It will show here when it's ready.",
+    "no_credits": "The Higgsfield account behind ad generation is out of credits, so nothing was rendered. The script and brief are saved: once an admin tops up Higgsfield, press Generate another.",
     "cap": "Today's generation limit is reached. Try again tomorrow, or ask an admin to raise HIGGSFIELD_DAILY_MAX.",
 }
 DEFAULT = {
@@ -67,7 +68,9 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False):
             j = {**base, "status": "needs_key", "stage": "Higgsfield key missing", "message": FRIENDLY["needs_key"]}
         elif any(x.get("kind") == kind and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
-        elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("status") not in ("needs_key", "busy", "cap")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
+        elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
+            j = {**base, "status": "no_credits", "stage": "Higgsfield is out of credits", "message": FRIENDLY["no_credits"], "updated": time.time()}
+        elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
@@ -76,6 +79,12 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False):
         if sync: run(jid)
         else: threading.Thread(target=run, args=(jid,), daemon=True, name=f"higgsfield-{jid}").start()
     return get(jid)
+
+class NoCredits(Exception):
+    abort = True   # creative_gate stops the retry ladder: retrying can't succeed until the balance is topped up
+
+CREDIT_RX = __import__("re").compile(r"credit balance|insufficient (credit|fund|balance)|top up|payment required|\b402\b", __import__("re").I)
+NOCRED_COOLDOWN = 600
 
 def _poll(jid, kind, request_id, n):
     t0, delay = time.time(), 2.0
@@ -98,7 +107,9 @@ def run(jid):
         _set(jid, status="generating", stage=f"Submitting to Higgsfield (attempt {n['i']})", attempts_made=n["i"], progress=5)
         sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
         s = _poll(jid, kind, sub["request_id"], n["i"])
-        if s.get("status") != "completed": return (None, s.get("status"), sub["request_id"])
+        if s.get("status") != "completed":
+            if CREDIT_RX.search(str(s.get("error") or "")): raise NoCredits(str(s.get("error"))[:200])
+            return (None, s.get("status"), sub["request_id"])
         url = M.output_url(s)
         if not url: return (None, "no_output", sub["request_id"])
         _set(jid, status="checking", stage="Checking quality", progress=92)
@@ -109,6 +120,8 @@ def run(jid):
 
     try:
         r = run_with_retries(gen, kind, aspect)
+    except NoCredits:
+        _set(jid, status="no_credits", stage="Higgsfield is out of credits", progress=100, message=FRIENDLY["no_credits"]); return
     except M.NoKey:
         _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
     except Exception as e:                       # never a blank page: always a final, friendly state

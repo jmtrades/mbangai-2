@@ -21,7 +21,7 @@ from .config import DATA_DIR
 HIGGSFIELD_QUALITY = {
     "image": {"model": "gpt_image_2_5", "params": {"quality": "max", "resolution": "4k", "variant": "flare"},
               "why": "best text rendering + typography on the account; top quality tier (low<medium<high<xhigh<max) at its top resolution",
-              "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "credits": 15.0,
+              "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "min_long_side_by_aspect": {"1:1": 2880}, "credits": 15.0,
               "retry_ladder": [{"variant": "sunburst"}, {"variant": "flare"}]},
     "video": {"model": "kling3_0", "params": {"mode": "4k", "duration": 5, "sound": "off"},
               "why": "top Kling 3.0 mode (std<pro<4k): native 4K; silent because ad copy goes in the caption, no voices/people",

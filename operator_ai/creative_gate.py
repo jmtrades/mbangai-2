@@ -31,7 +31,9 @@ def _blank(im):
 
 def check_image(p, aspect=None, min_long=None):
     from PIL import Image
-    q = C.HIGGSFIELD_QUALITY["image"]; min_long = min_long or q["min_long_side"]; r, st = [], {}
+    q = C.HIGGSFIELD_QUALITY["image"]; r, st = [], {}
+    # 4K square from the locked model is 2880x2880 (8.3 MP, the same pixel budget as 4K at 4:5); the 3000px long side applies to the tall/wide ratios
+    min_long = min_long or (q.get("min_long_side_by_aspect") or {}).get(aspect or "", q["min_long_side"])
     try:
         with Image.open(p) as im: im.verify()
         im = Image.open(p); im.load()
@@ -89,6 +91,7 @@ def run_with_retries(generate, kind, aspect=None):
         params = {**base, **step}
         try: path, status, jid = generate(params)
         except Exception as e:
+            if getattr(e, "abort", False): raise
             attempts.append({"params": params, "ok": False, "reasons": [f"generation error: {type(e).__name__}: {str(e)[:120]}"]}); continue
         g = check(path, kind, params["aspect_ratio"], status)
         attempts.append({"params": params, "job_id": jid, **g})

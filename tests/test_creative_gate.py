@@ -50,3 +50,21 @@ def test_retry_succeeds_on_second_attempt():
         if len(n) == 1: p = D / "b.png"; Image.new("RGB", (3000, 3750)).save(p); return p, "completed", "a"
         return _good("ok2.png"), "completed", "b"
     r = G.run_with_retries(gen, "image", "4:5"); assert r["ok"] and r["job_id"] == "b" and len(r["attempts"]) == 2
+
+def test_4k_square_passes_but_sub_4k_square_fails():
+    assert G.check(_good("sq.png", (2880, 2880)), "image", "1:1", "completed")["ok"]
+    r = G.check(_good("sq2.png", (2048, 2048)), "image", "1:1", "completed"); assert not r["ok"] and any("resolution" in x for x in r["reasons"])
+    assert not G.check(_good("tall.png", (2304, 2880)), "image", "4:5", "completed")["ok"]   # tall/wide still need a 3000px long side
+
+def test_no_credits_aborts_ladder_without_retries():
+    from operator_ai import creative_jobs as J
+    calls = []
+    def gen(params):
+        calls.append(params)
+        raise J.NoCredits("Your credit balance is too low to complete this request.")
+    try:
+        G.run_with_retries(gen, "image", "1:1"); assert False, "should abort"
+    except J.NoCredits: pass
+    assert len(calls) == 1
+    assert J.CREDIT_RX.search("Your credit balance is too low to complete this request. Please top up your balance")
+    assert not J.CREDIT_RX.search("job status is 'failed', not completed")
