@@ -1,0 +1,253 @@
+/* Chat extras: voice (push-to-talk + hands-free conversation, spoken replies in a neutral stock voice), attachments, and the
+   page / web-research / memory / suggestion cards. Everything degrades quietly: no mic or no voice service -> the button explains, typing still works. */
+import * as React from "react";
+import { AudioLines, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
+import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
+
+const A = "/api/mbang/agent";
+type Ev = { t: string; [k: string]: unknown };
+
+/* ---------------- speaking replies ---------------- */
+let current: HTMLAudioElement | null = null;
+export function stopSpeaking() { try { current?.pause(); } catch { /* */ } current = null; try { speechSynthesis.cancel(); } catch { /* */ } }
+export async function speak(text: string, onEnd?: () => void) {
+  stopSpeaking();
+  const t = text.trim(); if (!t) { onEnd?.(); return; }
+  try {
+    const r = await fetch(`${A}/tts`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+    if (!r.ok) throw new Error(String(r.status));
+    const url = URL.createObjectURL(await r.blob());
+    const a = new Audio(url); current = a;
+    a.onended = () => { URL.revokeObjectURL(url); if (current === a) current = null; onEnd?.(); };
+    a.onerror = () => { URL.revokeObjectURL(url); onEnd?.(); };
+    await a.play();
+  } catch {
+    // browser voice as the fallback (also neutral; never a cloned voice)
+    try {
+      const u = new SpeechSynthesisUtterance(t.replace(/[#*_`>|]/g, " ").slice(0, 1500)); u.lang = "en-GB"; u.rate = 1.03;
+      u.onend = () => onEnd?.(); u.onerror = () => onEnd?.(); speechSynthesis.speak(u);
+    } catch { onEnd?.(); }
+  }
+}
+export function useSpeaker() {
+  const [on, setOn] = React.useState(() => localStorage.getItem("agent.speak") === "1");
+  const set = (v: boolean) => { setOn(v); localStorage.setItem("agent.speak", v ? "1" : "0"); if (!v) stopSpeaking(); };
+  return [on, set] as const;
+}
+export function SpeakerToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  return (
+    <button type="button" onClick={() => set(!on)} aria-pressed={on} title={on ? "Reading replies aloud (tap to mute)" : "Read replies aloud"}
+      className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] transition", on ? "bg-signal/10 text-signal" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+      {on ? <Volume2 size={14} /> : <VolumeX size={14} />}<span className="hidden sm:inline">{on ? "Voice on" : "Voice off"}</span>
+    </button>
+  );
+}
+
+/* ---------------- listening ---------------- */
+type MicState = "idle" | "listening" | "heard" | "transcribing" | "unsupported" | "denied" | "error";
+const pickMime = () => {
+  const M = (window as unknown as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder;
+  if (!M) return null;
+  for (const t of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) if (M.isTypeSupported?.(t)) return t;
+  return "";
+};
+/** Record from the mic and transcribe on the server. `auto` = hands-free: stop by itself after ~1.3s of silence once you've spoken. */
+export function useMic(onText: (t: string, auto: boolean) => void) {
+  const [state, setState] = React.useState<MicState>(() => (typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function" && pickMime() !== null ? "idle" : "unsupported"));
+  const [level, setLevel] = React.useState(0);
+  const [msg, setMsg] = React.useState<string | null>(null);
+  const r = React.useRef<{ rec?: MediaRecorder; stream?: MediaStream; ctx?: AudioContext; raf?: number; auto?: boolean; chunks: Blob[]; spoke?: boolean; quietSince?: number; t0?: number; cancelled?: boolean }>({ chunks: [] });
+  const cleanup = () => {
+    const x = r.current; if (x.raf) cancelAnimationFrame(x.raf);
+    x.stream?.getTracks().forEach((t) => t.stop()); try { x.ctx?.close(); } catch { /* */ }
+    r.current = { chunks: [] }; setLevel(0);
+  };
+  const stop = React.useCallback((cancel = false) => { const x = r.current; x.cancelled = cancel; if (x.rec && x.rec.state !== "inactive") x.rec.stop(); else cleanup(); }, []);
+  const start = React.useCallback(async (auto = false) => {
+    setMsg(null); stopSpeaking();
+    if (state === "unsupported") { setMsg("This browser can't record audio here. Type instead, or open the app in Chrome or Safari."); return; }
+    let stream: MediaStream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    catch { setState("denied"); setMsg("Mic access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again."); return; }
+    const mime = pickMime() || undefined;
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const x = r.current = { rec, stream, auto, chunks: [] as Blob[], t0: Date.now() } as typeof r.current;
+    rec.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
+    rec.onstop = async () => {
+      const blob = new Blob(x.chunks, { type: rec.mimeType || mime || "audio/webm" }); const cancelled = x.cancelled; const wasAuto = !!x.auto;
+      cleanup();
+      if (cancelled || blob.size < 1500) { setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Hold the mic a bit longer."); return; }
+      setState("transcribing");
+      try {
+        const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Voice typing hit a snag. Try again, or type it.");
+        setState("idle");
+        const t = String(j.text ?? "").trim();
+        if (t) onText(t, wasAuto); else setMsg("I didn't hear any words there. Try again.");
+      } catch (e) { setState("idle"); setMsg(e instanceof Error ? e.message : "Voice typing hit a snag."); }
+    };
+    // level meter + silence detection
+    try {
+      const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); x.ctx = ctx;
+      const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const tick = () => {
+        an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) * (v - 128);
+        const rms = Math.sqrt(s / buf.length) / 128; setLevel(Math.min(1, rms * 6));
+        const now = Date.now();
+        if (rms > 0.035) { x.spoke = true; x.quietSince = undefined; } else if (x.spoke) x.quietSince = x.quietSince ?? now;
+        if (x.auto && x.spoke && x.quietSince && now - x.quietSince > 1300) { rec.stop(); return; }
+        if (x.auto && !x.spoke && now - (x.t0 ?? now) > 12000) { x.cancelled = true; rec.stop(); return; }   // nobody spoke: stop listening quietly
+        if (now - (x.t0 ?? now) > 120000) { rec.stop(); return; }   // 2-minute cap per voice message
+        x.raf = requestAnimationFrame(tick);
+      };
+      x.raf = requestAnimationFrame(tick);
+    } catch { /* meter is optional */ }
+    rec.start(250); setState("listening");
+  }, [state, onText]);
+  React.useEffect(() => () => { r.current.cancelled = true; try { r.current.rec?.stop(); } catch { /* */ } cleanup(); }, []);
+  return { state, level, msg, setMsg, start, stop, listening: state === "listening", busy: state === "transcribing" };
+}
+
+export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: ReturnType<typeof useMic>; handsFree: boolean; setHandsFree: (v: boolean) => void; disabled?: boolean }) {
+  const down = () => { if (disabled || mic.busy) return; if (mic.listening) { mic.stop(); return; } mic.start(handsFree); };
+  return (
+    <span className="inline-flex items-center gap-1">
+      <button type="button" onClick={down} disabled={disabled && !mic.listening} aria-pressed={mic.listening}
+        aria-label={mic.listening ? "Stop and send voice" : mic.busy ? "Transcribing" : "Talk"} title={mic.state === "unsupported" ? "Voice needs Chrome or Safari" : mic.listening ? "Tap to stop" : "Tap to talk"}
+        className={cn("relative grid size-9 place-items-center rounded-full transition", mic.listening ? "bg-signal text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground", mic.state === "unsupported" && "opacity-50")}>
+        {mic.listening && <span className="absolute inset-0 rounded-full bg-signal/40" style={{ transform: `scale(${1 + mic.level * 0.6})`, transition: "transform 80ms" }} />}
+        <span className="relative">{mic.busy ? <Loader2 size={16} className="animate-spin" /> : mic.listening ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}</span>
+      </button>
+      <button type="button" onClick={() => { const v = !handsFree; setHandsFree(v); if (v && !mic.listening && !disabled) mic.start(true); if (!v && mic.listening) mic.stop(true); }} aria-pressed={handsFree}
+        title={handsFree ? "Conversation mode on: I listen, answer out loud, then listen again" : "Conversation mode: talk hands-free"}
+        className={cn("inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11.5px] transition", handsFree ? "bg-signal/10 text-signal" : "text-muted-foreground hover:bg-muted")}>
+        <AudioLines size={13} /> <span className="hidden sm:inline">{handsFree ? "Talking" : "Talk mode"}</span>
+      </button>
+    </span>
+  );
+}
+
+/* ---------------- attachments ---------------- */
+export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
+type Pending = Upload & { busy?: boolean; err?: string; key: string };
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov";
+export function useAttachments() {
+  const [items, setItems] = React.useState<Pending[]>([]);
+  const add = React.useCallback(async (files: FileList | File[]) => {
+    for (const f of Array.from(files).slice(0, 6)) {
+      const key = `${f.name}-${f.size}-${Math.random()}`;
+      setItems((xs) => [...xs, { key, id: "", name: f.name, ext: "", kind: f.type.startsWith("image/") ? "image" : f.type.startsWith("audio/") || f.type.startsWith("video/") ? "recording" : "doc", bytes: f.size, words: 0, busy: true }]);
+      try {
+        if (f.size > 40 * 1024 * 1024) throw new Error("Over 40 MB. Upload the audio or paste the transcript instead.");
+        const r = await fetch(`${A}/uploads?name=${encodeURIComponent(f.name)}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": f.type || "application/octet-stream" }, body: f });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't attach that file.");
+        setItems((xs) => xs.map((x) => (x.key === key ? { ...j, key } : x)));
+      } catch (e) { setItems((xs) => xs.map((x) => (x.key === key ? { ...x, busy: false, err: e instanceof Error ? e.message : "Couldn't attach that file." } : x))); }
+    }
+  }, []);
+  const remove = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key));
+  const clear = () => setItems([]);
+  return { items, add, remove, clear, ready: items.filter((x) => x.id && !x.err), busy: items.some((x) => x.busy) };
+}
+const kindIcon = (k: string) => (k === "image" ? ImageIcon : k === "recording" ? Film : FileText);
+export function AttachChips({ att }: { att: ReturnType<typeof useAttachments> }) {
+  if (!att.items.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2 px-4 pt-3">
+      {att.items.map((x) => { const I = kindIcon(x.kind); return (
+        <span key={x.key} className={cn("inline-flex max-w-[260px] items-center gap-2 rounded-[10px] border px-2.5 py-1.5 text-[12px]", x.err ? "border-warn/40 bg-warn/5" : "border-border bg-background")}>
+          {x.preview ? <img src={x.preview} alt="" className="size-6 rounded object-cover" /> : x.busy ? <Loader2 size={14} className="animate-spin text-muted-foreground" /> : <I size={14} className="text-muted-foreground" />}
+          <span className="min-w-0"><span className="block truncate font-medium">{x.name}</span>
+            <span className={cn("block truncate text-[11px]", x.err ? "text-warn" : "text-muted-foreground")}>{x.err ?? (x.busy ? (x.kind === "recording" ? "Uploading + transcribing…" : x.kind === "image" ? "Uploading + reading…" : "Uploading…") : x.note || `${x.kind} · ${x.words.toLocaleString()} words read`)}</span></span>
+          <button type="button" onClick={() => att.remove(x.key)} aria-label={`Remove ${x.name}`} className="rounded p-0.5 text-muted-foreground hover:text-foreground"><X size={12} /></button>
+        </span>
+      ); })}
+    </div>
+  );
+}
+export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAttachments>; disabled?: boolean }) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input ref={ref} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { if (e.target.files) att.add(e.target.files); e.target.value = ""; }} />
+      <button type="button" disabled={disabled} onClick={() => ref.current?.click()} aria-label="Attach a file" title="Attach a screenshot, PDF, transcript or call recording"
+        className="grid size-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
+    </>
+  );
+}
+export function MsgAttachments({ items }: { items?: { id: string; name: string; kind: string; words?: number; ext?: string }[] }) {
+  if (!items?.length) return null;
+  return (
+    <div className="mb-1.5 flex flex-wrap justify-end gap-2">
+      {items.map((x) => { const I = kindIcon(x.kind); return x.kind === "image"
+        ? <a key={x.id} href={`${A}/uploads/${x.id}`} target="_blank" rel="noreferrer"><img src={`${A}/uploads/${x.id}`} alt={x.name} className="max-h-40 max-w-[220px] rounded-[12px] border border-border object-cover" /></a>
+        : <span key={x.id} className="inline-flex items-center gap-2 rounded-[10px] border border-border bg-card px-2.5 py-1.5 text-[12px]"><I size={14} className="text-muted-foreground" /><span className="max-w-[200px] truncate">{x.name}</span>{x.words ? <span className="text-muted-foreground">· {x.words.toLocaleString()} words</span> : null}</span>; })}
+    </div>
+  );
+}
+
+/* ---------------- cards ---------------- */
+export function PageCard({ c }: { c: Ev }) {
+  const shots = (c.shots as { desk?: string; phone?: string } | undefined) ?? {};
+  const host = (() => { try { return new URL(String(c.url)).hostname.replace(/^www\./, ""); } catch { return String(c.url ?? ""); } })();
+  return (
+    <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+      <div className="flex items-center gap-2 border-b border-border/70 px-4 py-2.5 text-[12px]">
+        <Globe size={14} className="text-signal" /><span className="min-w-0 flex-1 truncate"><span className="font-medium">{String(c.title || host)}</span> <span className="text-muted-foreground">· {host}</span></span>
+        <a href={String(c.url)} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">Open <ExternalLink size={12} /></a>
+      </div>
+      {(shots.desk || shots.phone) && (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-background/60 p-3">
+          {shots.desk && <a href={shots.desk} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-[10px] border border-border"><img src={shots.desk} alt={`Desktop view of ${host}`} className="block max-h-[300px] w-full object-cover object-top" /></a>}
+          {shots.phone && <a href={shots.phone} target="_blank" rel="noreferrer" className="block w-[96px] overflow-hidden rounded-[12px] border border-border sm:w-[130px]"><img src={shots.phone} alt={`Phone view of ${host}`} className="block max-h-[300px] w-full object-cover object-top" /></a>}
+        </div>
+      )}
+      {c.design ? <details className="border-t border-border/70 px-4 py-2 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">What I see in the design</summary><p className="mt-1.5 whitespace-pre-wrap leading-[1.55]">{String(c.design)}</p></details> : null}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/70 px-4 py-2.5 text-[11.5px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1"><MonitorSmartphone size={12} /> Desktop + phone</span>
+        {c.words != null && <span>{Number(c.words).toLocaleString()} words</span>}
+        {Number((c.videos as unknown[] | undefined)?.length ?? 0) > 0 && <span>{(c.videos as unknown[]).length} video{(c.videos as unknown[]).length === 1 ? "" : "s"}</span>}
+        {Number(c.forms ?? 0) > 0 && <span>{String(c.forms)} form{Number(c.forms) === 1 ? "" : "s"}</span>}
+        <span className="ml-auto">{String(c.label ?? "Read-only")}</span>
+      </div>
+    </div>
+  );
+}
+export function WebCard({ c }: { c: Ev }) {
+  const items = (c.items as { title: string; url: string; snippet: string }[]) ?? [];
+  return (
+    <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]" open={items.length <= 3}>
+      <summary className="cursor-pointer text-muted-foreground"><Globe size={13} className="mr-1.5 inline text-signal" />{items.length} web source{items.length === 1 ? "" : "s"} for “{String(c.query ?? "").slice(0, 80)}”</summary>
+      <ol className="mt-2 grid gap-2">
+        {items.map((x, i) => { let h = x.url; try { h = new URL(x.url).hostname.replace(/^www\./, ""); } catch { /* */ } return (
+          <li key={i} className="min-w-0"><a href={x.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{x.title || h}</a>
+            <span className="ml-1.5 text-[11.5px] text-muted-foreground">{h}</span>{x.snippet && <p className="line-clamp-2 text-[12.5px] text-muted-foreground">{x.snippet}</p>}</li>
+        ); })}
+      </ol>
+    </details>
+  );
+}
+export function MemoryCard({ c }: { c: Ev }) {
+  const items = (c.items as string[]) ?? [];
+  return (
+    <div className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13px]">
+      <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Brain size={13} /> What I remember about your business</p>
+      {items.length ? <ul className="mt-2 grid gap-1">{items.map((x, i) => <li key={i} className={cn("flex gap-2", x === c.added && "font-medium")}><span className="text-muted-foreground">·</span>{x}</li>)}</ul>
+        : <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p>}
+      <p className="mt-2 text-[11.5px] text-muted-foreground">Private to you. Used in everything I build, in every chat. Say “forget …” to remove one.</p>
+    </div>
+  );
+}
+export function Suggest({ items, onPick, disabled }: { items: string[]; onPick: (t: string) => void; disabled: boolean }) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Suggested next steps">
+      {items.map((s) => <button key={s} disabled={disabled} onClick={() => onPick(s)} className="rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] transition hover:border-signal/50 hover:text-signal disabled:opacity-50">{s}</button>)}
+    </div>
+  );
+}
+export async function fetchLibrary() { return api<{ items: LibItem[] }>(`${A}/library`); }
+export interface LibItem { type: "doc" | "creative"; id: number | string; title: string; thread_id: number; thread_title: string; created: number; skill_title?: string; kind?: string; status?: string; url?: string; deck?: boolean }

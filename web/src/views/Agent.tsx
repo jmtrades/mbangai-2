@@ -4,7 +4,7 @@ import * as React from "react";
 import {
   ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, Clapperboard, Copy, Download, ExternalLink, FileText, Flame, Gauge, LayoutGrid, Library,
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
-  ShieldCheck, Sparkles, Target, Users, X, type LucideIcon,
+  ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, send, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
@@ -12,20 +12,23 @@ import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
+import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
 const A = "/api/mbang/agent";
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; attachments?: { id: string; name: string; kind: string; words?: number }[] } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
+  { icon: Clapperboard, title: "Make me a video ad", hint: "Script, then a real rendered vertical video", text: "Create a video ad for my offer" },
+  { icon: Flame, title: "Run my whole launch", hint: "Offer, webinar, ads and outreach in one go", text: "Run my whole launch" },
   { icon: MonitorPlay, title: "Build my webinar", hint: "Full deck, script and follow-ups", text: "Build my webinar" },
-  { icon: Megaphone, title: "Make me ads", hint: "Hooks, scripts and creative briefs", text: "Make me ads for my offer" },
-  { icon: PhoneCall, title: "Review my sales call", hint: "Paste a transcript, get the leak", text: "Review my sales call" },
-  { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
+  { icon: Globe, title: "Review my landing page", hint: "I open it, screenshot it and score it", text: "Review my landing page: " },
+  { icon: PhoneCall, title: "Review my sales call", hint: "Attach the recording or paste the transcript", text: "Review my sales call" },
+  { icon: Megaphone, title: "Make me ads", hint: "Hooks, scripts and an image ad", text: "Make me ads for my offer" },
   { icon: Gauge, title: "Find my bottleneck", hint: "What to fix first in the business", text: "What's the bottleneck in my business right now?" },
-  { icon: Search, title: "Review an ad or funnel", hint: "Paste the copy for a scored review", text: "Review this ad for me" },
+  { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
   { icon: Users, title: "Find 20 leads", hint: "Ranked from public sources", text: "Find 20 leads for my offer", owner: true },
 ];
 
@@ -103,6 +106,13 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
+  const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
+  const [speakOn, setSpeakOn] = useSpeaker();
+  const [handsFree, setHandsFree] = React.useState(false);
+  const att = useAttachments();
+  const submitRef = React.useRef<(t: string) => void>(() => undefined);
+  const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
+  const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
   const brand = hello?.brand ?? (ws ? "Operator" : "MBang AI");
   const refresh = React.useCallback(() => { api<{ items: ThreadRow[] }>(`${A}/threads`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? [])); }, []);
   const th = useThread(cur, refresh);
@@ -114,27 +124,54 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) setCur(tid()); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (el && pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs]);
 
-  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); pinned.current = true; };
+  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); pinned.current = true; };
   const submit = async (text: string) => {
-    const t = text.trim(); if (!t || sending || th.running) return;
-    setSending(true); setNote(null); pinned.current = true;
+    const t = text.trim(); const files = att.ready;
+    if ((!t && !files.length) || sending || th.running || att.busy) return;
+    setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
+    const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
+    const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
+    const body = { text: t, attachments: files.map((f) => f.id) };
     try {
       let id = cur, mid: number;
       if (!id) {
-        const r = await api<{ id: number; message_id: number }>(`${A}/threads`, { text: t }); id = r.id; mid = r.message_id;
-        th.setMsgs([{ id: mid - 1, role: "user", text: t, created: now, meta: {} }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
+        const r = await api<{ id: number; message_id: number }>(`${A}/threads`, body); id = r.id; mid = r.message_id;
+        th.setMsgs([{ id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
         setCur(id); setTid(id);
       } else {
-        const r = await api<{ message_id: number }>(`${A}/threads/${id}/messages`, { text: t }); mid = r.message_id;
-        th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: t, created: now, meta: {} }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
+        const r = await api<{ message_id: number }>(`${A}/threads/${id}/messages`, body); mid = r.message_id;
+        th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
-      setDraft(""); refresh();
+      mine.current.add(mid);
+      setDraft(""); att.clear(); refresh();
       const fid = id; setTimeout(() => th.attach(fid, mid), 0);
     } catch (e) {
-      setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : "That didn't go through. Your message is still in the box; try again.");
+      setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message : "That didn't go through. Your message is still in the box; try again.");
+      if (!t) setDraft("");
     } finally { setSending(false); }
   };
+  submitRef.current = (x: string) => { void submit(x); };
+  // read finished replies aloud (speaker on, or conversation mode), then listen again in conversation mode
+  const last = th.msgs?.[th.msgs.length - 1];
+  React.useEffect(() => {
+    if (!last || last.role !== "assistant" || last.meta.status === "running" || !mine.current.has(last.id)) return;
+    mine.current.delete(last.id);
+    if (!(speakOn || handsFree)) return;
+    speak(last.text, () => { if (handsFree) mic.start(true); });
+  }, [last?.id, last?.meta.status]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { if (!handsFree) return; setSpeakOn(true); }, [handsFree]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const busyAll = sending || th.running;
+  const tools = (
+    <>
+      <AttachButton att={att} disabled={busyAll} />
+      <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
+    </>
+  );
+  const composerFor = (big?: boolean) => (
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} autoFocus={big} big={big} tools={tools} top={<AttachChips att={att} />}
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : mic.msg} />
+  );
   const archive = async (id: number) => { await send("DELETE", `${A}/threads/${id}`).catch(() => null); if (id === cur) open(null); refresh(); };
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
@@ -167,7 +204,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
       </nav>
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
-        <a href="#/deliverables" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Library size={15} className="text-sidebar-muted" /> Deliverables</a>
+        <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
         <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
@@ -186,28 +223,29 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
       <section className="flex h-dvh min-w-0 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
-          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
           <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={hello?.disclosure}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
+          <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} /> <span className="hidden sm:inline">All tools</span></a>
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
-          {empty ? (
-            <Welcome hello={hello} brand={brand} onPick={submit} composer={<Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={sending} autoFocus big />} note={note} />
+          {showLib ? <LibraryView open={open} /> : empty ? (
+            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") ? setDraft(t) : submit(t))} composer={composerFor(true)} note={note} />
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
-                th.msgs.map((m) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} />)}
+                th.msgs.map((m, i) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === (th.msgs?.length ?? 0) - 1} />)}
             </div>
           )}
         </div>
 
-        {!empty && (
+        {!empty && !showLib && (
           <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
               {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
-              <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={sending || th.running} />
+              {composerFor(false)}
               <p className="mt-2 text-center text-[11px] text-muted-foreground">{hello?.disclosure ?? ""} Outreach is drafted into your approval queue; nothing is sent.</p>
             </div>
           </div>
@@ -251,20 +289,29 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
   );
 }
 
-function Composer({ value, set, onSend, busy, autoFocus, big }: { value: string; set: (s: string) => void; onSend: () => void; busy: boolean; autoFocus?: boolean; big?: boolean }) {
+function Composer({ value, set, onSend, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
+  const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
-  const can = !!value.trim() && !busy;
+  const can = (!!value.trim() || !!canEmpty) && !busy;
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (can) onSend(); }}
-      className="rounded-[20px] border border-border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-foreground/30 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]">
+      onDragOver={(e) => { if (onFiles && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }} onDragLeave={() => setDrag(false)}
+      onDrop={(e) => { if (!onFiles) return; e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files)); }}
+      className={cn("rounded-[20px] border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-foreground/30 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]", drag ? "border-signal ring-2 ring-signal/20" : "border-border")}>
+      {top}
       <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} aria-label="Message"
         onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
-        placeholder={big ? "Build my webinar, make me ads, review this call…" : "Reply, or ask for a change: “make the hook punchier”"}
+        onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); } }}
+        placeholder={drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? "Make me a video ad, build my webinar, review this page…" : "Reply, or ask for a change: “make the hook punchier”"}
         className={cn("block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
-      <div className="flex items-center justify-between gap-3 px-3 pt-1 pb-3 pl-5">
-        <span className="text-[11.5px] text-muted-foreground">{busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Working…</span> : <>Enter to send · Shift+Enter for a new line</>}</span>
-        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>
+      <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
+        <span className="flex min-w-0 items-center gap-1">
+          {tools}
+          <span className={cn("ml-1 min-w-0 truncate text-[11.5px]", status ? "text-signal" : "hidden text-muted-foreground sm:inline")} aria-live="polite">
+            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Working…</span> : <>Enter to send · drop files to attach</>}</span>
+        </span>
+        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>
       </div>
     </form>
   );
@@ -274,7 +321,8 @@ function UserMsg({ m }: { m: Msg }) {
   const [all, setAll] = React.useState(false);
   const long = m.text.length > 700;
   return (
-    <div className="mb-7 flex justify-end">
+    <div className="mb-7 flex flex-col items-end">
+      <MsgAttachments items={m.meta.attachments} />
       <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
         {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
@@ -284,7 +332,7 @@ function UserMsg({ m }: { m: Msg }) {
 }
 
 /* ---------- assistant message: prose interleaved with steps and cards in the order they happened ---------- */
-function AssistantMsg({ m, brand, onReply, busy }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean }) {
+function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean }) {
   const evs = m.meta.events ?? [];
   const running = m.meta.status === "running";
   const final = evs.some((e) => e.t === "final_text");
@@ -304,7 +352,7 @@ function AssistantMsg({ m, brand, onReply, busy }: { m: Msg; brand: string; onRe
     if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
-    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} /> }); }
+    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} /> });
   });
   const text = m.text;
@@ -336,6 +384,7 @@ function AssistantMsg({ m, brand, onReply, busy }: { m: Msg; brand: string; onRe
         {parts}
         {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
         {!running && text && <CopyBtn text={text} />}
+        {!running && last && !lastQ && (() => { const sg = [...evs].reverse().find((e) => e.t === "suggest"); const it = (sg?.items as string[] | undefined) ?? []; return it.length ? <Suggest items={it} onPick={onReply} disabled={busy} /> : null; })()}
       </div>
     </div>
   );
@@ -348,7 +397,7 @@ function CopyBtn({ text }: { text: string }) {
   return <button onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1400); }); }} className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] text-muted-foreground hover:bg-muted hover:text-foreground">{ok ? <Check size={12} /> : <Copy size={12} />} {ok ? "Copied" : "Copy"}</button>;
 }
 
-const TOOL_ICON: Record<string, LucideIcon> = { build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
+const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
   const [open, setOpen] = React.useState<boolean | null>(null);
   const shown = open ?? running;
@@ -455,18 +504,92 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
   return <div className="flex flex-wrap gap-2">{options.map((o) => <button key={o} disabled={disabled} onClick={() => onPick(o)} className="rounded-full border border-foreground/15 bg-card px-3.5 py-1.5 text-[13px] transition hover:border-signal hover:text-signal disabled:opacity-50">{o}</button>)}</div>;
 }
 
-type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string };
-function CreativeCard({ job }: { job: Job }) {
-  const live = ["queued", "generating", "checking"].includes(String(job?.status));
+type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string };
+const LIVE_JOB = ["queued", "generating", "checking"];
+function useJob(initial: Job) {
+  const [job, setJob] = React.useState<Job>(initial);
+  React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
+    let fails = 0;
+    const t = window.setInterval(async () => {
+      try { const n = await api<Job>(`/api/mbang/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [job?.id, job?.status]);
+  return [job, setJob] as const;
+}
+function Elapsed({ from }: { from?: number }) {
+  const [, tick] = React.useState(0);
+  React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  if (!from) return null;
+  const s = Math.max(0, Math.round(Date.now() / 1000 - from));
+  return <span className="tabular-nums">{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</span>;
+}
+function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
+  const [jobs, setJobs] = React.useState<Job[]>([j0]);
+  React.useEffect(() => { setJobs((js) => [j0, ...js.slice(1)]); }, [j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
+  const again = async () => {
+    const base = jobs[0]; setBusy(true); setErr(null);
+    try { const n = await api<Job>("/api/mbang/creatives/generate", { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "" }); setJobs((js) => [...js, n]); }
+    catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Generating spends Higgsfield credits, so it's owner-only." : "Couldn't start another one just now. Try again in a moment."); }
+    finally { setBusy(false); }
+  };
+  const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
   return (
-    <div className="flex items-start gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-[13.5px]">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-primary-soft"><Clapperboard size={16} /></span>
-      <div className="min-w-0 flex-1">
-        <p className="font-medium">Ad {job?.kind ?? "creative"} {job?.status === "done" ? "ready" : live ? "generating" : "not generated"}</p>
-        {job?.message && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{job.message}</p>}
-        {live && <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all" style={{ width: `${Math.max(8, Math.min(100, Number(job.progress ?? 20)))}%` }} /></div>}
-        {job?.url && (job.kind === "video" ? <video src={job.url} controls className="mt-3 max-h-[420px] rounded-[10px]" /> : <img src={job.url} alt="Generated ad creative" className="mt-3 max-h-[420px] rounded-[10px] border border-border" />)}
+    <div className="overflow-hidden rounded-[16px] border border-border bg-card">
+      <div className="flex items-start gap-3.5 px-5 pt-4 pb-3">
+        <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad {j0?.kind ?? "creative"} · Higgsfield{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</p>
+          {card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2]">“{String(card.headline)}”</p> : null}
+          {card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
+        </div>
       </div>
+      <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
+        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
+      </div>
+      {(jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
+          <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Generate another{card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
+          </button>
+          {err && <span className="text-[12px] text-warn">{err}</span>}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
+  const [j] = useJob(j0);
+  const live = LIVE_JOB.includes(String(j?.status));
+  const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
+  return (
+    <div className="min-w-0">
+      {n ? <p className="mb-1.5 text-[11.5px] text-muted-foreground">Take {n}</p> : null}
+      {j.status === "done" && j.url ? (
+        <>
+          {j.kind === "video"
+            ? <video src={j.url} controls playsInline loop muted autoPlay className="max-h-[520px] w-auto max-w-full rounded-[10px] bg-black" />
+            : <a href={j.url} target="_blank" rel="noreferrer"><img src={j.url} alt="Generated ad creative" className="max-h-[520px] w-auto max-w-full rounded-[10px] border border-border" /></a>}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
+            <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
+          </div>
+        </>
+      ) : live ? (
+        <div className={cn("grid place-items-center rounded-[12px] border border-dashed border-border bg-background/60 px-4 text-center", j.kind === "video" ? "aspect-[9/12] max-h-[360px]" : "aspect-square max-h-[320px]")}>
+          <div>
+            <Loader2 size={22} className="mx-auto animate-spin text-signal" />
+            <p className="mt-3 text-[13.5px] font-medium">{j.kind === "video" ? "Rendering your 4K video" : "Generating your image"} · <Elapsed from={j.created} /></p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{j.stage || "Queued"}{j.kind === "video" ? ". Videos take a few minutes; keep chatting, it lands here." : ""}</p>
+            <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">{j.message || "Not generated."}</p>
+      )}
     </div>
   );
 }
@@ -487,6 +610,9 @@ const Bar = ({ label, v, max }: { label: string; v: number; max: number }) => (
 function InfoCard({ c }: { c: Ev }) {
   const [more, setMore] = React.useState(false);
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
+  if (c.kind === "page") return <PageCard c={c} />;
+  if (c.kind === "web") return <WebCard c={c} />;
+  if (c.kind === "memory") return <MemoryCard c={c} />;
   if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
   if (c.kind === "sources") return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {(c.items as unknown[]).length} source{(c.items as unknown[]).length === 1 ? "" : "s"} from {String(c.covered ? "the method" : "the knowledge base")}</summary><EvidenceList items={c.items as Evidence[]} className="mt-2" /></details>;
   if (c.kind === "review") {
@@ -525,4 +651,43 @@ function InfoCard({ c }: { c: Ev }) {
     );
   }
   return null;
+}
+
+/* ---------- everything made across chats ---------- */
+function LibraryView({ open }: { open: (id: number) => void }) {
+  const [items, setItems] = React.useState<LibItem[] | null>(null);
+  const [f, setF] = React.useState<"all" | "doc" | "creative">("all");
+  React.useEffect(() => { fetchLibrary().then((r) => setItems(r.items)).catch(() => setItems([])); }, []);
+  const shown = (items ?? []).filter((x) => f === "all" || x.type === f);
+  return (
+    <div className="mx-auto w-full max-w-[980px] px-4 pt-8 pb-12 sm:px-6">
+      <p className="text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Library</p>
+      <h1 className="font-display mt-2 text-[34px] leading-[1.05] tracking-[-0.02em]">Everything I've made for you</h1>
+      <div className="mt-5 flex gap-2">{(["all", "doc", "creative"] as const).map((k) => <button key={k} onClick={() => setF(k)} className={cn("rounded-full border px-3 py-1 text-[12.5px]", f === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{k === "all" ? "All" : k === "doc" ? "Documents" : "Ad creatives"}</button>)}</div>
+      {items === null ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-[14px] bg-muted" />)}</div> :
+        shown.length === 0 ? <p className="mt-6 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">Nothing here yet. Ask for a webinar, an ad or a review and it lands here too.</p> :
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((x) => (
+            <div key={`${x.type}-${x.id}`} className="flex flex-col overflow-hidden rounded-[14px] border border-border bg-card">
+              {x.type === "creative" ? (
+                <div className="grid aspect-[4/3] place-items-center bg-background">
+                  {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
+                    : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: Higgsfield is out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
+                </div>
+              ) : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
+              <div className="flex flex-1 flex-col gap-1 px-4 py-3">
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad` : x.skill_title ?? "Document"}</p>
+                <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
+                <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
+                <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
+                  <button onClick={() => open(x.thread_id)} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">Open chat</button>
+                  {x.type === "doc" ? <><a href={`/api/mbang/deliverables/${x.id}/print`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Print / PDF</a>{x.deck ? <a href={`/api/mbang/deliverables/${x.id}/deck.pptx`} className="text-muted-foreground hover:text-foreground">Slides</a> : null}</>
+                    : x.status === "done" && x.url ? <a href={x.url} download className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> Download</a> : null}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>}
+    </div>
+  );
 }
