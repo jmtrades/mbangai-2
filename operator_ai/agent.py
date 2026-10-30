@@ -84,7 +84,10 @@ class Turn:
         return ev
 
     def step(self, sid, **kw):
-        """Upsert a step card: the latest event for a step id wins on the client."""
+        """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
+        tools = self.__dict__.setdefault("_step_tools", {})
+        if kw.get("tool"): tools[sid] = kw["tool"]
+        elif sid in tools: kw["tool"] = tools[sid]
         return self.emit({"t": "step", "id": sid, **kw})
 
     def persist(self, status="running"):
@@ -358,18 +361,69 @@ def _ownf(user): return None if user.get("role") in ("owner", "coach") else user
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
+    lock = c.get("locked") or {}
+    if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
+        req = _lock_line(lock) + "\n\n" + req
     said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
     if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
         req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk])
     dls = []
-    for d in out.get("deliverables") or []:
-        x = _dl(d["id"], _ownf(user)); dls.append(x); turn.deliverables.append(x)
-        turn.emit({"t": "deliverable", **x})
+    for d in out.get("deliverables") or []: dls.append(_dl(d["id"], _ownf(user)))
+    fixed = _enforce_lock(lock, dls) if (lock.get("mechanism") or lock.get("offer")) else 0
+    for x in dls: turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
     q = sum(len(d.get("queued") or []) if isinstance(d.get("queued"), list) else int(bool(d.get("queued"))) for d in out.get("deliverables") or [])
     if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} draft{'s' if q != 1 else ''} waiting in your approval queue. Nothing has been sent."})
-    turn.step(sid, label=f"Built: {title}", status="done", run_id=rid, secs=round(time.time() - turn.t0, 1))
-    return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai")}
+    turn.step(sid, label=f"Built: {title}", status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
+              **({"detail": f"Kept the names from your offer ({fixed} renamed mention{'s' if fixed != 1 else ''} fixed)"} if fixed else {}))
+    return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
+            "ids": [d["id"] for d in dls]}
+
+def _lock_line(lock):
+    bits = []
+    if lock.get("offer"): bits.append(f'offer name "{lock["offer"]}"')
+    if lock.get("mechanism"): bits.append(f'unique mechanism "{lock["mechanism"]}"')
+    return ("LOCKED NAMES FROM THE OFFER (use these exact words every time you name the offer or its mechanism; never invent, shorten or rename them; "
+            "titles, hooks, slides and DMs that name the method must use them): " + "; ".join(bits) + ".")
+
+NAME_SYS = ("From this offer document, return JSON {\"offer\": \"...\", \"mechanism\": \"...\"}: the offer/programme's product name and the named unique mechanism "
+            "(the branded method/system/protocol). Copy them exactly as written in the document, 2-8 words each, no quotes or trailing punctuation. Empty string if absent.")
+NAME_RX = re.compile(r"(?im)(?:unique\s+mechanism|mechanism)\s*(?:\*\*)?\s*[:\-–—]\s*(?:\*\*)?\s*[\"“']?([A-Z][^\n\"”'*:.]{3,60})")
+def _names_from(md):
+    """The offer and mechanism names exactly as the offer document wrote them (AI read, regex fallback)."""
+    out = {"offer": "", "mechanism": ""}
+    if llm.available() or llm._proxied():
+        try:
+            j, _ = llm.chat(NAME_SYS, (md or "")[:9000], json_mode=True, max_tokens=120, temperature=0)
+            out = {k: re.sub(r"\s+", " ", str((j or {}).get(k) or "")).strip(" \"'“”*.:") [:80] for k in out}
+        except Exception: pass
+    if not out["mechanism"]:
+        m = NAME_RX.search(md or "")
+        if m: out["mechanism"] = m.group(1).strip()[:80]
+    return {k: v for k, v in out.items() if v and v.lower() in (md or "").lower()}   # only names that really appear in the offer
+
+DRIFT_SYS = ("The document must call the offer's unique mechanism exactly LOCKED. List every OTHER branded name it uses for the programme's own method/system/protocol "
+             "(not generic words, not competitor products, not the offer name OFFER). JSON {\"other\": [\"exact text as it appears\", ...]}; [] if none.")
+def _enforce_lock(lock, dls):
+    """After a chained build, swap any home-made rename of the mechanism back to the locked one, in the saved document and its title."""
+    mech = lock.get("mechanism")
+    if not mech or not dls or not (llm.available() or llm._proxied()): return 0
+    n = 0
+    for x in dls:
+        try:
+            d = mbang.deliverable(x["id"]); md = d.get("markdown") or ""
+            j, _ = llm.chat(DRIFT_SYS.replace("LOCKED", f'"{mech}"').replace("OFFER", f'"{lock.get("offer") or ""}"'), md[:12000], json_mode=True, max_tokens=150, temperature=0)
+            other = [str(o).strip() for o in (j or {}).get("other") or [] if str(o).strip() and len(str(o)) < 80 and str(o).strip().lower() != mech.lower()
+                     and str(o).strip().lower() not in mech.lower() and str(o).strip().lower() != (lock.get("offer") or "").lower()]
+            title = d["title"]
+            for o in other:
+                k = len(re.findall(re.escape(o), md, re.I)); n += k
+                md = re.sub(re.escape(o), mech, md, flags=re.I); title = re.sub(re.escape(o), mech, title, flags=re.I)
+            if other:
+                db.x("UPDATE deliverables SET markdown=?, title=? WHERE id=?", (md, title[:160], x["id"]))
+                x["title"] = title; x["preview"] = md[:1400]
+        except Exception: traceback.print_exc()
+    return n
 
 def t_coach(turn, sid, c, user):
     from .agents import coach
@@ -698,9 +752,15 @@ def run_turn(tid, mid, user, text):
                 turn.step(sid, status="error", label=f"{LABELS.get(c['tool'], c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 r = {"tool": c["tool"], "error": True}
             results.append(r)
+            if p.get("launch") and c.get("skill") == "offer" and r.get("ids") and not p.get("locked"):
+                try: p["locked"] = _names_from(mbang.deliverable(r["ids"][0]).get("markdown") or "")
+                except Exception: p["locked"] = {}
+                if p["locked"]:
+                    for later in calls[i + 1:]: later["locked"] = p["locked"]
+                    turn.emit({"t": "card", "kind": "lock", **p["locked"]})
             if r.get("final") or r.get("needs"): break
         if results and not any(r.get("final") for r in results):
-            _wrap(turn, results)
+            _wrap(turn, results, p.get("locked"))
         _suggest(turn, results, p)
         return turn.finish()
     except Exception:
@@ -778,7 +838,10 @@ def _suggest(turn, results, p):
         if x not in seen: seen.append(x)
     if seen: turn.emit({"t": "suggest", "items": seen[:3]})
 
-def _wrap(turn, results):
+def _names_said(lk):
+    return " and ".join(x for x in (f'the offer "{lk["offer"]}"' if lk.get("offer") else "", f'the mechanism "{lk["mechanism"]}"' if lk.get("mechanism") else "") if x)
+
+def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
     cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed")]
@@ -799,6 +862,8 @@ def _wrap(turn, results):
         fb.append("Higgsfield has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up the Higgsfield API balance and press Generate on any card."
                   if r["status"] == "no_credits" else "That generation didn't pass the quality check, so I didn't hand you a bad file. Press Generate another and I'll run a fresh one."
                   if r["status"] == "failed" else str(r.get("message") or ""))
+    if locked and locked.get("mechanism"):
+        fb.append(f"Every piece uses the same names: {_names_said(locked)}.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     fallback = " ".join(fb) or "Done."
     if fails and len(fails) == len(results): turn.say(fallback); return
@@ -806,11 +871,12 @@ def _wrap(turn, results):
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
+              + (f"When you name the offer or its mechanism use exactly {_names_said(locked)}; never another name. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. Never say anything was sent. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
-    turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps(results, default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
 
 # ---------------- thread API helpers ----------------
 def new_thread(user, title="New chat"):

@@ -398,6 +398,7 @@ function CopyBtn({ text }: { text: string }) {
 }
 
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
+const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Lessons", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Higgsfield", ads_check: "Ads check", find_leads: "Lead finder" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
   const [open, setOpen] = React.useState<boolean | null>(null);
   const shown = open ?? running;
@@ -422,6 +423,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
                 <div className="flex items-center gap-2.5 text-[13.5px]">
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", st === "done" ? "bg-primary-soft text-foreground/80" : st === "running" ? "bg-signal-soft text-signal" : "bg-muted text-warn")}><I size={13} /></span>
                   <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{String(s.label ?? "")}</span>
+                  {s.tool ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TOOL_NAME[String(s.tool)] ?? String(s.tool)}</span> : null}
                   {st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
                 </div>
                 {(sub.length > 0 || notes.length > 0 || s.detail) ? (
@@ -613,6 +615,7 @@ function InfoCard({ c }: { c: Ev }) {
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
   if (c.kind === "memory") return <MemoryCard c={c} />;
+  if (c.kind === "lock") return <div className="flex items-start gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px]"><Check size={16} className="mt-0.5 text-ok" /><span><span className="text-muted-foreground">Names locked from your offer, used in every piece: </span>{[c.offer, c.mechanism].filter(Boolean).map((x) => `“${String(x)}”`).join(" · ")}</span></div>;
   if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
   if (c.kind === "sources") return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {(c.items as unknown[]).length} source{(c.items as unknown[]).length === 1 ? "" : "s"} from {String(c.covered ? "the method" : "the knowledge base")}</summary><EvidenceList items={c.items as Evidence[]} className="mt-2" /></details>;
   if (c.kind === "review") {

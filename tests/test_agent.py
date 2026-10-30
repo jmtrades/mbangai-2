@@ -224,3 +224,44 @@ def test_planner_shape_is_repaired():
     assert p["action"] == "tools" and p["calls"][0]["tool"] == "build" and p["calls"][0]["skill"] == "optimise"
     p = A._normalise_plan({"action": "answer", "reply": "Here you go."})
     assert p["action"] == "reply"
+
+def test_launch_locks_one_name_across_every_piece(monkeypatch):
+    """'Run my whole launch': the offer step names the offer + mechanism once; webinar, ads, outreach and the wrap-up all use exactly those names,
+    and every step update carries its tool."""
+    _no_ai(monkeypatch); o = client("owner")
+    from operator_ai import mbang, llm
+    seen = {}
+    DOCS = {"offer": "# The Northside 12-Week Reset\n\nOffer: The Northside 12-Week Reset\n\nUnique mechanism: Home Reset Protocol\n\nWhy it works: the Home Reset Protocol fits shifts.",
+            "webinar": "# The Dad Body Destroyer Method\n\nTonight: why the Dad Body Destroyer Method works where apps fail.",
+            "ads": "Hook 1: Busy dad? The Home Reset Protocol takes 20 minutes.\nHook 2: The Dad Body Destroyer Method, built for shifts.",
+            "outreach": "DM opener: saw your reel, the Dad Reset System might fit your evenings."}
+    def fake_run(text, user, skills=None, _started=None):
+        sk = skills[0]; seen[sk] = text
+        did = mbang.save(user["username"], sk, DOCS[sk].splitlines()[0].lstrip("# ") or sk, text, DOCS[sk], [], {}, None, False)
+        return {"deliverables": [{"id": did}], "ai": True}
+    def fake_chat(system, user, json_mode=False, **k):
+        if system == agent.NAME_SYS: return {"offer": "The Northside 12-Week Reset", "mechanism": "Home Reset Protocol"}, 0.1
+        if system.startswith("The document must call"):
+            return {"other": [n for n in ("Dad Body Destroyer Method", "Dad Reset System") if n.lower() in user.lower()]}, 0.1
+        raise llm.LLMError("offline")
+    def no_stream(*a, **k):
+        raise llm.LLMError("offline"); yield ""
+    monkeypatch.setattr(agent.mbang, "run", fake_run)
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    monkeypatch.setattr(agent.llm, "chat", fake_chat)
+    monkeypatch.setattr(agent.llm, "stream", no_stream)
+    tid, m = turn(o, "Run my whole launch")
+    evs = m["meta"]["events"]
+    assert m["meta"]["status"] == "done"
+    lock = next(e for e in evs if e["t"] == "card" and e["kind"] == "lock")
+    assert lock["mechanism"] == "Home Reset Protocol" and lock["offer"] == "The Northside 12-Week Reset"
+    for sk in ("webinar", "ads", "outreach"): assert "Home Reset Protocol" in seen[sk] and "LOCKED NAMES" in seen[sk], sk
+    assert "LOCKED NAMES" not in seen["offer"]
+    dls = [e for e in evs if e["t"] == "deliverable"]; assert [d["skill"] for d in dls] == agent.LAUNCH_SKILLS
+    for d in dls:
+        md = mbang.deliverable(d["id"])["markdown"]
+        assert "Home Reset Protocol" in md and "Destroyer" not in md and "Dad Reset System" not in md, (d["skill"], md)
+    assert "Destroyer" not in mbang.deliverable(dls[1]["id"])["title"]
+    assert '"Home Reset Protocol"' in m["text"] and "Destroyer" not in m["text"]
+    steps = [e for e in evs if e["t"] == "step"]
+    assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]
