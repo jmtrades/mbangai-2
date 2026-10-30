@@ -154,3 +154,61 @@ def test_safe_does_not_truncate_long_answers():
     long = "\n\n".join(f"{i}. Step {i}: ask how they'd like to pay before you pitch anything else on the call." for i in range(1, 15))
     assert len(agent.safe(long)) > 900
     assert "[REDACTED]" in agent.safe("key xai-abcdefghijklmnop here")
+
+def test_v2_routing_browse_research_launch_and_media_intent():
+    client("owner")
+    with db.use(db.DB):
+        r = lambda t: agent.plan_rules(t, 0, True)
+        assert r("open https://example.com and tell me what you see")["calls"][0]["tool"] == "browse"
+        assert r("review my landing page https://example.com")["calls"][0]["tool"] == "review_work"
+        assert r("research what fitness coaches charge for 12 week programmes")["calls"][0]["tool"] == "research"
+        launch = r("run my whole launch")
+        assert launch.get("launch") and [c["skill"] for c in launch["calls"]] == agent.LAUNCH_SKILLS
+        assert agent.creative_intent("make me a video ad") == "video" and agent.creative_intent("make me an image ad") == "image"
+        assert agent.creative_intent("make me ads for my offer") is None and agent.creative_intent("write me ad copy") is None
+        assert agent.creative_intent("make another one, punchier") is None
+
+def test_memory_is_private_refuses_secrets_and_feeds_builds(monkeypatch):
+    c = client("owner"); _no_ai(monkeypatch)
+    tid, m = turn(c, "remember my close rate is 22% on calls")
+    assert "22%" in m["text"] and "card:memory" in kinds(m)
+    assert any("22%" in x["fact"] for x in c.get(f"{A}/memory").json()["items"])
+    _, m = turn(c, "remember my api key is sk-abcdef1234567890", tid)
+    assert "don't store" in m["text"] and not any("sk-" in x["fact"] for x in c.get(f"{A}/memory").json()["items"])
+    _, m = turn(c, "what do you know about my business?", tid)
+    assert any("22%" in x for e in m["meta"]["events"] if e.get("kind") == "memory" for x in e["items"])
+    _, m = turn(c, "forget close rate", tid)
+    assert "forgot 1" in m["text"].lower() and c.get(f"{A}/memory").json()["items"] == []
+
+def test_uploads_feed_the_reviewers_and_stay_private(monkeypatch):
+    c = client("owner"); _no_ai(monkeypatch)
+    r = c.post(f"{A}/uploads?name=call.txt", content=TRANSCRIPT.replace(". ", ".\n").encode(), headers={"content-type": "text/plain"})
+    assert r.status_code == 200, r.text; up = r.json(); assert up["kind"] == "text" and up["words"] > 80
+    assert c.post(f"{A}/uploads?name=evil.exe", content=b"MZ" * 200, headers={"content-type": "application/octet-stream"}).status_code == 400
+    assert c.get(f"{A}/uploads/../../etc/passwd").status_code == 404 and c.get(f"{A}/uploads/{up['id']}").status_code == 200
+    rr = c.post(f"{A}/threads", json={"text": "", "attachments": [up["id"]]}); assert rr.status_code == 200, rr.text
+    tid, mid = rr.json()["id"], rr.json()["message_id"]
+    for _ in range(300):
+        m = c.get(f"{A}/threads/{tid}/messages/{mid}").json()
+        if m["meta"].get("status") != "running": break
+        time.sleep(0.2)
+    assert "question" in kinds(m) and "agree" in str(m["meta"]["events"]).lower()   # routed to the call reviewer, which asks for consent first
+    msgs = c.get(f"{A}/threads/{tid}").json()["messages"]; assert msgs[0]["meta"]["attachments"][0]["id"] == up["id"]
+    assert c.post(f"{A}/threads", json={"text": "hi", "attachments": ["20990101aaaaaaaaaa"]}).status_code == 400
+    assert client("coach").get(f"{A}/uploads/{up['id']}").status_code == 404   # another user can't fetch it
+
+def test_voice_and_browse_guards():
+    from operator_ai import voice, browse
+    t = voice.speakable("# Title\n\n**Bold** text with a [link](https://x.y) and `code`.\n- one\n- two")
+    assert "#" not in t and "**" not in t and "https" not in t and "one" in t
+    for bad in ("http://127.0.0.1:8875/", "http://localhost/", "file:///etc/passwd", "http://169.254.169.254/latest", "http://10.0.0.1/", "http://foo.internal/"):
+        try: browse.check(bad); raise AssertionError(bad)
+        except AssertionError: raise
+        except Exception: pass
+    assert browse.shot_path("../../x.jpg") is None and browse.shot_path("abc") is None
+
+def test_library_lists_what_was_made(monkeypatch):
+    c = client("owner"); _no_ai(monkeypatch)
+    turn(c, "Build my webinar")
+    items = c.get(f"{A}/library").json()["items"]
+    assert items and items[0]["type"] == "doc" and items[0]["thread_id"]

@@ -2,8 +2,8 @@
 GET .../messages is the polling fallback (same events, persisted). Nothing here sends anything anywhere."""
 import asyncio, json
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import StreamingResponse
-from . import agent, auth, mbang, tenancy, workers
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from . import agent, agent_memory, auth, browse, mbang, tenancy, uploads, voice, workers
 from . import validate as V
 
 router = APIRouter()
@@ -27,8 +27,9 @@ def threads_list(u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/threads")
 def threads_new(p: dict = Body(default={}), u=Depends(R("mbang"))):
     tid = agent.new_thread(u)
-    text = (p or {}).get("text")
-    mid = agent.post(tid, u, V.s(p, "text", maxlen=20000)) if isinstance(text, str) and text.strip() else None
+    text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
+    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6]) if (isinstance(text, str) and text.strip()) or atts else None
+    except ValueError as e: raise HTTPException(400, str(e))
     return {"id": tid, "message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}")
@@ -43,7 +44,8 @@ def thread_archive(tid: int, u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/threads/{tid}/messages")
 def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
-    try: mid = agent.post(tid, u, V.s(p, "text", maxlen=20000))
+    atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
+    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6])
     except ValueError as e: raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
     return {"message_id": mid}
 
@@ -79,3 +81,69 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
             if idle and idle % 60 == 0: yield ": ping\n\n"
             await asyncio.sleep(0.08)
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ---------------- voice (neutral stock voice only; never a cloned voice) ----------------
+@router.get("/api/mbang/agent/voice")
+def voice_status(u=Depends(R("mbang"))):
+    return voice.status()
+
+async def _body(request, cap):
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > cap: raise HTTPException(413, "That file is too big.")
+    return bytes(data)
+
+@router.post("/api/mbang/agent/stt")
+async def voice_stt(request: Request, u=Depends(R("mbang"))):
+    data = await _body(request, 12 * 1024 * 1024)
+    if len(data) < 200: raise HTTPException(400, "I didn't catch any audio. Hold the mic a little longer.")
+    try: return await asyncio.to_thread(voice.stt, data, request.headers.get("content-type", ""))
+    except voice.VoiceError as e: raise HTTPException(503, str(e))
+
+@router.post("/api/mbang/agent/tts")
+async def voice_tts(p: dict = Body(...), u=Depends(R("mbang"))):
+    text = p.get("text") if isinstance(p.get("text"), str) else ""
+    if not text.strip(): raise HTTPException(400, "Nothing to read out.")
+    try: audio, mime = await asyncio.to_thread(voice.tts, agent.client_net(text) if agent.client() else text)
+    except voice.VoiceError as e: raise HTTPException(503, str(e))
+    return Response(audio, media_type=mime, headers={"Cache-Control": "private, max-age=600"})
+
+# ---------------- attachments ----------------
+@router.post("/api/mbang/agent/uploads")
+async def upload(request: Request, name: str = "file", u=Depends(R("mbang"))):
+    data = await _body(request, uploads.MAX_BYTES + 1)
+    try: return await asyncio.to_thread(uploads.save, u["username"], name[:200], data, request.headers.get("content-type", ""))
+    except uploads.UploadError as e: raise HTTPException(400, str(e))
+
+@router.get("/api/mbang/agent/uploads/{fid}")
+def upload_file(fid: str, u=Depends(R("mbang"))):
+    p = uploads.file_path(u["username"], fid)
+    if not p: raise HTTPException(404, "not found")
+    return FileResponse(p, headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+@router.get("/api/mbang/agent/shots/{name}")
+def shot(name: str, u=Depends(R("mbang"))):
+    p = browse.shot_path(name)
+    if not p: raise HTTPException(404, "not found")
+    return FileResponse(p, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+# ---------------- memory + library ----------------
+@router.get("/api/mbang/agent/memory")
+def memory_get(u=Depends(R("mbang"))):
+    return {"items": agent_memory.items(u["username"])}
+
+@router.post("/api/mbang/agent/memory")
+def memory_add(p: dict = Body(...), u=Depends(R("mbang"))):
+    try: agent_memory.add(u["username"], V.s(p, "fact", maxlen=300))
+    except ValueError as e: raise HTTPException(400, str(e))
+    return {"items": agent_memory.items(u["username"])}
+
+@router.delete("/api/mbang/agent/memory")
+def memory_clear(what: str = "", u=Depends(R("mbang"))):
+    return {"removed": agent_memory.forget(u["username"], what or None), "items": agent_memory.items(u["username"])}
+
+@router.get("/api/mbang/agent/library")
+def library(u=Depends(R("mbang"))):
+    return {"items": agent.library(u)}

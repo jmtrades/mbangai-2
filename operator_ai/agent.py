@@ -9,8 +9,8 @@ Hard rules kept here: nothing is ever sent (outward drafts only go to the approv
 no invented proof / income / scarcity in anything the agent says, buyer tenants never see the owner's or source authors' names,
 the AI disclosure is always on, budgets are read and never changed."""
 import os
-import contextvars, json, re, threading, time, traceback
-from . import db, llm, mbang, threads, tenancy, guardrails, voice_style
+import contextvars, urllib.parse, json, re, threading, time, traceback
+from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse
 from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
@@ -137,7 +137,10 @@ def tool_doc(owner):
 - review_work: score and fix an ad, funnel/landing page, VSL script, email or webinar script the user pasted or linked. args: kind (ad|vsl|landing|email|webinar|auto)
 - review_call: review a sales call transcript the user pasted. args: parties [{{name, role}}], consent_confirmed (true ONLY if the user clearly said every person on the call agreed to it being recorded and reviewed)
 - edit: change the latest deliverable in this chat (follow-ups like "make the hook punchier", "shorter", "add a guarantee section"). args: instruction
-- creative: generate one ad image or short video on Higgsfield. args: kind (image|video), prompt, aspect (1:1|9:16|16:9)
+- browse: open a public web page in a sandboxed read-only browser (no logins), screenshot it on desktop and phone, and summarise it. Use for "open/look at/check this page" with a URL and no ask to review. args: url
+- research: search the web and read the top results, then answer with sources. Use for "research X", "look up", "what are competitors doing", market questions that need current info. args: query
+- creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). Use for "make me a video ad", "image ad", "generate a creative",
+  "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}"""
 
@@ -147,8 +150,17 @@ def _hist(tid, limit=10):
     out = []
     for r in rows:
         m = json.loads(r["meta"] or "{}"); d = m.get("deliverables") or []
-        out.append({"role": r["role"], "text": r["text"] or "", "deliverables": d, "meta": m})
+        out.append({"role": r["role"], "text": (r["text"] or "") + _att_text(m), "deliverables": d, "meta": m})
     return out
+
+def _att_text(meta, limit=40000):
+    """Text pulled out of files attached to a user message (transcripts, PDFs, image readings), appended so every tool can use it."""
+    from . import uploads
+    out = []
+    for a in (meta or {}).get("attachments") or []:
+        full = uploads.load(a.get("owner") or "", a.get("id") or "")
+        if full and full.get("text"): out.append(f"\n\n[Attached {full.get('kind')}: {full.get('name')}]\n{full['text']}")
+    return "".join(out)[:limit]
 
 def _latest_deliverable(tid):
     for h in reversed(_hist(tid, 40)):
@@ -170,19 +182,40 @@ QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|w
 REVIEW_INTENT = re.compile(r"\b(?:review|critique|score|rate|audit|tear down|feedback on|check)\b", re.I)
 CALL_INTENT = re.compile(r"\b(?:sales call|discovery call|closing call|call transcript|my call|this call|the call|call recording)\b", re.I)
 LEADS_INTENT = re.compile(r"\b(?:find|get|pull|give me)\b[^.?!\n]{0,20}\b(?:\d+\s+)?(?:leads|prospects)\b", re.I)
-CREATIVE_INTENT = re.compile(r"\b(?:generate|make|create)\b[^.?!\n]{0,25}\b(?:image|picture|photo|video|creative)s?\b", re.I)
+CREATIVE_INTENT = re.compile(r"\b(?:generate|make|create|render|produce|do|give me|need|want)\b[^.?!\n]{0,30}\b(?:image|picture|photo|video|creative|visual|graphic|thumbnail)s?\b", re.I)
+MEDIA_AD = re.compile(r"\b(?:video|image|picture|photo|visual|graphic|static|creative)\s+ads?\b|\bads?\s+(?:video|image|creative|visual)s?\b", re.I)
+BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see)\b", re.I)
+RESEARCH_INTENT = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|what are (?:people|competitors) (?:saying|doing|running))\b|\b(?:on the web|online research|competitor research|market research)\b", re.I)
+LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,25}\b(?:my |the )?(?:whole|entire|full|complete)\s+(?:launch|funnel|business|thing|system|offer)\b|\blaunch (?:everything|it all)\b|\b(?:do|build) (?:it all|everything)\b", re.I)
+REMEMBER = re.compile(r"^\s*(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?(.{3,300})$", re.I | re.S)
+FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
+RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
+LAUNCH_SKILLS = ["offer", "webinar", "ads", "outreach"]
+
+def creative_intent(t):
+    """A request for an actual generated image/video (not the written ads package)."""
+    t = t or ""
+    if re.search(r"\b(?:package|hooks?|scripts?|copy|briefs?|campaign)\b", t, re.I) and not MEDIA_AD.search(t): return None
+    if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
+        return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
+    return None
 
 def plan_rules(text, tid, owner):
     t = text or ""
+    if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
+    um = URL.search(t)
+    if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
+        return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
+    if RESEARCH_INTENT.search(t) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
     if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
-    if REVIEW_INTENT.search(t) and (URL.search(t) or len(t.split()) >= 25):
+    if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}
     if _latest_deliverable(tid) and EDIT_INTENT.search(t) and not mbang.route_rules(t)[0][:1] == ["webinar"] and len(t.split()) < 60:
         return {"action": "tools", "calls": [{"tool": "edit", "instruction": t}]}
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
-    if CREATIVE_INTENT.search(t) and not re.search(r"\bads?\b|package", t, re.I):
-        return {"action": "tools", "calls": [{"tool": "creative", "kind": "video" if re.search(r"video", t, re.I) else "image", "prompt": t, "aspect": "1:1"}]}
+    ck = creative_intent(t)
+    if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
     ks, how = mbang.route_rules(t)
     if COACH_Q.search(t) and ks != ["optimise"]: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
@@ -239,6 +272,12 @@ def plan(text, tid, user):
             return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": True, "consent_answer": True}]}, "consent"
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
+    if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
+        return {"action": "tools", "say": "Running your whole launch: offer, then the webinar, the ads and the outreach, in that order. Each one lands below as it finishes.",
+                "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
+    ck = creative_intent(text)
+    if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
+        return {"action": "tools", "say": f"On it. Writing the brief and generating a real ad {ck} on Higgsfield.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
     if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and not _latest_deliverable(tid) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
@@ -248,6 +287,8 @@ def plan(text, tid, user):
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
     ctx = mbang._context(user["username"]) or "(no profile saved yet)"
+    other = _recent_work(user, tid)
+    if other: ctx += f"\n\nALREADY BUILT IN THEIR OTHER CHATS: {other}"
     try:
         out, _ = llm.chat(_system(owner), f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
@@ -255,7 +296,7 @@ def plan(text, tid, user):
         calls = [c for c in (out.get("calls") or []) if isinstance(c, dict) and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
-        out["calls"] = calls[:MAX_CALLS]
+        out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
         if out["action"] == "tools" and not out["calls"]: return plan_rules(text, tid, owner), "rules"
         return out, "ai"
     except llm.LLMError:
@@ -327,16 +368,14 @@ def t_review_work(turn, sid, c, user):
     text = turn.user_text if len(turn.user_text.split()) >= 25 else _pasted(turn.tid, 25)
     m = URL.search(turn.user_text)
     if m and len(re.sub(URL, "", turn.user_text).split()) < 25:
-        turn.step(sid, label="Reading the page", status="running")
+        turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=m.group(0)[:120])
         try:
-            r = workspace.t_web_read(m.group(0), full=True); text = f"{r.get('title', '')}\n\n{r.get('text', '')}"[:12000]
-        except PermissionError:
-            turn.step(sid, label="Couldn't read the link", status="blocked", detail="Live link reading is switched off in this workspace")
-            turn.say("Live link reading is switched off in this workspace, so I can't open that page. Paste the copy (or the script) here and I'll tear it apart line by line.")
-            return {"tool": "review_work", "blocked": "link_off", "final": True}
-        except Exception as e:
-            turn.step(sid, label="Couldn't read the link", status="blocked", detail=safe(str(e))[:140])
-            turn.say("I couldn't open that link. Paste the copy here and I'll review it straight away.")
+            pg = _open_page(turn, m.group(0))
+            text = f"{pg.get('title', '')}\n\n{pg.get('text', '')}"[:12000]
+            if pg.get("design"): text += f"\n\n[What the page looks like above the fold, from the screenshot]\n{pg['design']}"[:3000]
+        except browse.BrowseError as e:
+            turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
+            turn.say(f"{safe(str(e))} Paste the copy here and I'll review it straight away.")
             return {"tool": "review_work", "blocked": "link_error", "final": True}
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
@@ -352,6 +391,57 @@ def t_review_work(turn, sid, c, user):
     turn.emit(card)
     turn.step(sid, label=f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100", status="done", run_id=rid)
     return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3]}
+
+PAGE_SYS = ("You look at a screenshot of a marketing page (landing page, opt-in, VSL page, webinar registration, ad library). In 4-6 short lines: what's above the fold "
+            "(headline, sub-headline, CTA button text, video or not, social proof shown), visual hierarchy, and the single biggest thing stopping a cold visitor converting. "
+            "Plain text. Never name real people in images; never judge anyone's appearance.")
+def _open_page(turn, url, look=True):
+    """Open a page with the sandboxed browser, show the screenshots in chat (a 'page' card), and (if AI is on) read the desktop screenshot."""
+    pg = browse.read(url)
+    design = ""
+    if look and pg.get("shots") and llm.real_available():
+        try:
+            from .agent_memory import scope_dir
+            img = (scope_dir("agent_shots") / pg["shots"]["desk"].rsplit("/", 1)[-1]).read_bytes()
+            design = llm.vision(PAGE_SYS, f"Page: {pg.get('title')} ({pg.get('final_url')})", [(img, "image/jpeg")], max_tokens=350)
+        except Exception: design = ""
+    pg["design"] = safe(design)[:1500]
+    turn.emit({"t": "card", "kind": "page", "url": pg.get("final_url"), "title": safe(pg.get("title") or "")[:200], "shots": pg.get("shots"), "words": pg.get("words"),
+               "videos": pg.get("videos"), "forms": pg.get("forms"), "design": pg["design"], "ms": pg.get("ms"),
+               "label": "Opened read-only in a sandboxed browser: no login, nothing clicked or submitted."})
+    return pg
+
+def t_browse(turn, sid, c, user):
+    url = str(c.get("url") or (URL.search(turn.user_text).group(0) if URL.search(turn.user_text) else ""))
+    if not url:
+        turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
+    turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=url[:120])
+    try: pg = _open_page(turn, url)
+    except browse.BrowseError as e:
+        turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
+        turn.say(f"{safe(str(e))} If it's behind a login, paste the copy or drop a screenshot here instead."); return {"tool": "browse", "blocked": True, "final": True}
+    turn.step(sid, label=f"Read {pg.get('words', 0)} words and took desktop + phone screenshots", status="done", detail=(pg.get("title") or "")[:120])
+    return {"tool": "browse", "url": pg.get("final_url"), "title": pg.get("title"), "words": pg.get("words"), "design": pg.get("design"),
+            "page_text": (pg.get("text") or "")[:3500], "videos": pg.get("videos"), "forms": pg.get("forms")}
+
+def t_research(turn, sid, c, user):
+    q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
+    turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
+    try: hits = browse.search(q, n=6)
+    except browse.BrowseError as e:
+        turn.step(sid, label="Web search didn't answer", status="blocked", detail=safe(str(e))[:140]); turn.say(f"{safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
+    if not hits:
+        turn.step(sid, label="No results", status="done"); return {"tool": "research", "query": q, "sources": [], "answer": ""}
+    reads = []
+    for h in hits[:2]:
+        turn.step(sid, label=f"Reading {urllib.parse.urlsplit(h['url']).hostname}", status="running")
+        try:
+            pg = browse.read(h["url"], shots=False, timeout_s=15); reads.append({"title": h["title"], "url": h["url"], "text": pg["text"][:5000]})
+        except browse.BrowseError: pass
+    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": safe(h["title"]), "url": h["url"], "snippet": safe(h["snippet"])} for h in hits]})
+    turn.step(sid, label=f"{len(hits)} sources found, {len(reads)} read in full", status="done")
+    return {"tool": "research", "query": q, "sources": [{"title": h["title"], "url": h["url"], "snippet": h["snippet"]} for h in hits],
+            "read": [{"title": r["title"], "url": r["url"], "excerpt": r["text"][:2500]} for r in reads]}
 
 def t_review_call(turn, sid, c, user):
     from . import call_review
@@ -430,27 +520,97 @@ def _clean_keep_refs(t, skill):
     if skill == "ads": t = mbang._de_before_after(t)
     return (scrub(t) if client() else scrub_persona(t)).strip()
 
+LIVE_JOB = ("queued", "generating", "checking")
+ASPECT_RX = [("9:16", r"\b(?:9:16|vertical|portrait|stor(?:y|ies)|reels?|tiktok|shorts)\b"), ("16:9", r"\b(?:16:9|landscape|horizontal|youtube|widescreen)\b"), ("1:1", r"\b(?:1:1|square)\b")]
+def _aspect(text, kind):
+    for a, rx in ASPECT_RX:
+        if re.search(rx, text or "", re.I): return a
+    return "9:16" if kind == "video" else "1:1"
+
+def _creative_brief(kind, req, user):
+    """Turn 'make me a video ad' into a concrete, ad-safe text-to-image/video prompt from the saved profile."""
+    from . import workers
+    try: prof = workers.get_profile(user["username"])["data"]
+    except Exception: prof = {}
+    offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or "business owners")
+    fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
+    fallback = ({"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
+                           "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
+                if kind == "image" else
+                {"prompt": f"Cinematic 5-second vertical ad shot for {offer} aimed at {niche}: slow push-in across a tidy modern desk at golden hour, a laptop showing an abstract rising "
+                           "chart, notebook with a handwritten plan, coffee steam, shallow depth of field, premium commercial grade, smooth single camera move, no text, no people.", "headline": "", "angle": "Calm, in-control operator energy"})
+    if not (llm.available() or llm._proxied()): return fallback, False
+    sysm = (f"You write ONE prompt for a text-to-{kind} model that makes a paid-social ad creative. Rules: no people, faces, hands or real person's likeness; no logos or brand names; "
+            "no income figures, results, testimonials, before/after or scarcity; nothing that implies a guarantee. "
+            + ("IMAGE: describe composition, subject/metaphor, palette, lighting and style, and include ONE short headline (max 7 words, quoted) rendered as clean bold typography. "
+               if kind == "image" else
+               "VIDEO: 5 seconds, ONE continuous camera move, describe subject, setting, lighting, motion and mood; no on-screen text, no dialogue. ")
+            + "Max 90 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
+    try:
+        out, _ = llm.chat(sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
+        pr = str((out or {}).get("prompt") or "").strip()
+        if len(pr.split()) < 8: return fallback, False
+        return {"prompt": pr[:850], "headline": str(out.get("headline") or "")[:80], "angle": str(out.get("angle") or "")[:160]}, True
+    except llm.LLMError:
+        return fallback, False
+
+def _watch_creative(mid, card, at):
+    """Video renders take minutes: after the turn ends, keep watching the job and patch the saved message so a reload (or the card's own poll) shows the file."""
+    from . import creative_jobs
+    jid = card["job"]["id"]; kind = card["job"].get("kind", "video")
+    end = time.time() + creative_jobs.TIMEOUT.get(kind, 1500) * 3 + 120
+    j = card["job"]
+    while time.time() < end:
+        time.sleep(6)
+        j = creative_jobs.get(jid) or j
+        if j.get("status") not in LIVE_JOB: break
+    ev = {**card, "job": j, "at": at, "ts": 0, "late": True}
+    lv = live(mid)
+    if lv and not lv.done: lv.emit({**card, "job": j}); return
+    if lv: lv.events.append(ev)
+    row = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True)
+    if not row: return
+    m = json.loads(row["meta"] or "{}"); m.setdefault("events", []).append(ev)
+    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str)[:400000], mid))
+
 def t_creative(turn, sid, c, user):
     from . import creative_jobs
     kind = "video" if c.get("kind") == "video" else "image"
-    prompt = mbang._de_before_after(scrub(str(c.get("prompt") or turn.user_text)))[:800]
-    turn.step(sid, label=f"Generating an ad {kind} on Higgsfield", status="running")
-    j = creative_jobs.start(kind, c.get("aspect"), prompt, user=user["username"])
-    turn.emit({"t": "card", "kind": "creative", "job": j})
+    if client() or user.get("role") not in ("owner", "coach"):
+        turn.step(sid, label="Generation is owner-only", status="blocked", detail="It spends Higgsfield credits")
+        return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation spends Higgsfield credits, so it's switched on for the workspace owner and coaches only. "
+                "I can write the creative brief instead: ask for 'the ads package'."}
+    aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
+    turn.step(sid, label="Writing the creative brief from your profile", status="running")
+    req = scrub(str(c.get("prompt") or turn.user_text))
+    brief, ai = _creative_brief(kind, req, user)
+    prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
+    spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
+    turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect})", status="running", detail=safe(brief.get("angle") or "")[:160])
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"])
+    card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
+            "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+    ev = turn.emit(card)
     st = (j or {}).get("status")
-    if st in ("needs_key", "cap", "busy"):
-        turn.step(sid, label="Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
-        return {"tool": "creative", "status": st, "message": (j or {}).get("message")}
+    if st in ("needs_key", "cap", "busy", "no_credits"):
+        turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
+        return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
-    while time.time() - t0 < (90 if kind == "image" else 30):
-        time.sleep(3); j = creative_jobs.get(j["id"]) or j
-        turn.emit({"t": "card", "kind": "creative", "job": j}, save=False)
-        if j.get("status") not in ("queued", "generating", "checking"): break
+    while time.time() - t0 < 20:   # keep the turn short; the card keeps polling and the watcher saves the finished file
+        time.sleep(3); j2 = creative_jobs.get(j["id"]) or j
+        if j2.get("stage") != j.get("stage") or j2.get("status") != j.get("status"): turn.emit({**card, "job": j2}, save=False)
+        j = j2
+        if j.get("status") not in LIVE_JOB: break
+    turn.emit({**card, "job": j})
     st = j.get("status"); msg = j.get("message") or ""
-    nocred = bool(re.search(r"credit|402|insufficient|balance", json.dumps(j), re.I))
-    turn.step(sid, label=("Ad " + kind + " ready" if st == "done" else "Higgsfield has no credits" if nocred else "Still generating" if st in ("queued", "generating", "checking") else "Generation didn't pass"),
-              status="done" if st == "done" else "running" if st in ("queued", "generating", "checking") else "blocked", detail=msg[:200])
-    return {"tool": "creative", "status": "no_credits" if nocred else st, "message": msg}
+    nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
+    if st in LIVE_JOB:
+        threading.Thread(target=_watch_creative, args=(turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
+        turn.step(sid, label=f"Ad {kind} rendering on Higgsfield", status="done", detail="It plays right here when it's done; you can keep chatting")
+        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle")}
+    turn.step(sid, label=("Ad " + kind + " ready" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
+              status="done" if st == "done" else "blocked", detail=msg[:200])
+    return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": aspect, "angle": brief.get("angle")}
 
 def t_ads_check(turn, sid, c, user):
     from .agents import ads_ops
@@ -470,9 +630,9 @@ def t_find_leads(turn, sid, c, user):
     turn.step(sid, label=f"{len(items)} prospects ranked", status="done", detail=prospect_scan.LABEL)
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
-TOOLS = {"build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
+TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "ads_check": t_ads_check, "find_leads": t_find_leads}
-LABELS = {"build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Higgsfield",
+LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Higgsfield",
           "ads_check": "Ad account", "find_leads": "Leads"}
 
 def _question(self, text, options):
@@ -491,7 +651,9 @@ def run_turn(tid, mid, user, text):
         if SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0]):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
-        p, how = plan(text, tid, user)
+        mem = _memory_turn(turn, text, user)
+        if mem: return turn.finish()
+        p, how = _attachment_plan(turn) or plan(text, tid, user)
         turn.emit({"t": "plan", "how": how, "tools": [LABELS.get(c["tool"], c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(safe(str(p["say"]))[:400])
@@ -501,10 +663,12 @@ def run_turn(tid, mid, user, text):
         if p["action"] == "clarify":
             turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
             return turn.finish()
-        results = []
-        for i, c in enumerate(p.get("calls") or []):
+        results = []; calls = p.get("calls") or []
+        for i, c in enumerate(calls):
             sid = f"s{i + 1}"
-            turn.step(sid, label=LABELS.get(c["tool"], c["tool"]), tool=c["tool"], status="running")
+            lab = LABELS.get(c["tool"], c["tool"])
+            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+            turn.step(sid, label=lab, tool=c["tool"], status="running")
             try:
                 r = TOOLS[c["tool"]](turn, sid, c, user)
             except Exception as e:
@@ -515,35 +679,116 @@ def run_turn(tid, mid, user, text):
             if r.get("final") or r.get("needs"): break
         if results and not any(r.get("final") for r in results):
             _wrap(turn, results)
+        _suggest(turn, results, p)
         return turn.finish()
     except Exception:
         traceback.print_exc()
         turn.say("Something on my side didn't finish. Nothing was sent and nothing was lost; send that again and I'll pick it up.")
         return turn.finish("error")
 
+def _attachment_plan(turn):
+    kinds = getattr(turn, "att_kinds", None) or []
+    if not kinds: return None
+    t = turn.raw_text or ""
+    if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
+    speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
+    if any(k in ("recording", "transcript") for k in kinds) or (re.search(r"\bcall\b", t, re.I) and kinds) or speakers >= 6:
+        return {"action": "tools", "calls": [{"tool": "review_call"}], "say": ""}, "attachment"
+    return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
+
+def _memory_turn(turn, text, user):
+    """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
+    from . import agent_memory
+    if len(text) > 320 or "[Attached " in text: return False
+    m = REMEMBER.match(text)
+    if m:
+        try: f = agent_memory.add(user["username"], m.group(1))
+        except ValueError as e: turn.say(str(e)); return True
+        turn.emit({"t": "card", "kind": "memory", "items": [x["fact"] for x in agent_memory.items(user["username"])][-12:], "added": f})
+        turn.say(f"Got it. I'll remember: {f}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
+    m = FORGET.match(text)
+    if m:
+        n = agent_memory.forget(user["username"], m.group(1).strip() or None)
+        turn.say(f"Done, forgot {n} note{'s' if n != 1 else ''}." if n else "There was nothing matching that in my memory."); return True
+    if RECALL.search(text):
+        it = [x["fact"] for x in agent_memory.items(user["username"])]
+        prof = mbang._context(user["username"]).split("; also remember")[0]
+        turn.emit({"t": "card", "kind": "memory", "items": it[-12:]})
+        turn.say(("From your business profile: " + prof + ". " if prof else "") + (f"Plus {len(it)} thing{'s' if len(it) != 1 else ''} you told me to remember (listed above)." if it else
+                 "Nothing extra saved yet: say \"remember my close rate is 22%\" and I'll use it everywhere.")); return True
+    return False
+
+def _recent_work(user, tid, n=8):
+    """Titles of what's already been built in the user's OTHER chats, so the planner doesn't rebuild blind and can build on it."""
+    try:
+        rows = db.q("SELECT m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE t.username=? AND t.source=? AND t.id<>? AND m.role='assistant' AND m.meta LIKE '%deliverables%' ORDER BY m.id DESC LIMIT 30",
+                    (user["username"], SOURCE, tid))
+        seen = []
+        for r in rows:
+            for d in json.loads(r["meta"] or "{}").get("deliverables") or []:
+                if d.get("title") and d["title"] not in seen: seen.append(d["title"])
+        return ", ".join(seen[:n])
+    except Exception: return ""
+
+NEXT = {"offer": ["Build the webinar for this offer", "Write the ads for it", "Make me an image ad"],
+        "webinar": ["Write the VSL version", "Build the ads to fill it", "Make me a video ad"],
+        "ads": ["Make me a video ad", "Make me an image ad", "Write the outreach scripts"],
+        "outreach": ["Write the sales call script", "Find leads in my niche", "Make the DMs shorter"],
+        "vsl": ["Make me a video ad", "Build the funnel map", "Make the hook punchier"],
+        "funnel": ["Build the ads for it", "Write the sales copy", "Set up my KPI dashboard"],
+        "sales_call": ["Write the onboarding plan", "Build the outreach for it", "Review one of my calls"]}
+def _suggest(turn, results, p):
+    """2-3 one-tap next actions, chosen from what was just made (deterministic: no extra AI call)."""
+    out = []
+    for r in results:
+        if r.get("tool") == "build":
+            for d in r.get("deliverables") or []: out += NEXT.get(d.get("skill") or "", [])
+        if r.get("tool") == "creative":
+            out += (["Make an image version", "Write the voiceover script"] if r.get("kind") == "video" else ["Make a video version", "Write 3 more headlines"])
+        if r.get("tool") == "review_work": out += ["Rewrite it with these fixes", "Make me an image ad for it"]
+        if r.get("tool") == "review_call": out += ["Write me the objection handling script", "Roleplay that objection with me"]
+        if r.get("tool") == "browse": out += ["Review this page properly", "Rewrite the headline", "Build me a better version"]
+        if r.get("tool") == "research": out += ["Turn this into an offer angle", "Write ads from this"]
+        if r.get("tool") == "edit": out += ["Make it shorter", "Make it punchier"]
+    if p.get("launch"): out = ["Make me a video ad", "Make me an image ad", "Review my landing page"]
+    seen = []
+    for x in out:
+        if x not in seen: seen.append(x)
+    if seen: turn.emit({"t": "suggest", "items": seen[:3]})
+
 def _wrap(turn, results):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
-    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy")]
+    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed")]
     fb = []
     for r in built: fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
         if r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
+        if r.get("tool") == "creative" and r.get("status") == "done": fb.append(f"Your ad {r['kind']} is ready above: play it, download it, or press Generate another for a fresh take.")
+        if r.get("tool") == "creative" and r.get("status") == "rendering":
+            fb.append("Your video ad is rendering on Higgsfield now (Kling 3.0, 4K, 5 seconds, silent). It usually takes a few minutes and will play right here when it's done; keep chatting meanwhile."
+                      if r.get("kind") == "video" else "Your image ad is rendering on Higgsfield now (4K, top quality). It usually takes a minute or two and appears right here when it's done; keep chatting meanwhile.")
+        if r.get("tool") == "browse" and r.get("words") is not None: fb.append(f"Opened {r.get('title') or 'the page'} read-only: {r['words']} words, screenshots above.")
+        if r.get("tool") == "research" and r.get("sources"): fb.append("Sources are listed above; I only used what they say.")
         if r.get("tool") == "find_leads": fb.append(f"{r['count']} prospects from the verified public list ({r['label']}). Nobody has been contacted.")
     for r in cred:
         fb.append("Higgsfield has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up the Higgsfield API balance and press Generate on any card."
-                  if r["status"] in ("no_credits", "failed") else str(r.get("message") or ""))
+                  if r["status"] == "no_credits" else "That generation didn't pass the quality check, so I didn't hand you a bad file. Press Generate another and I'll run a fresh one."
+                  if r["status"] == "failed" else str(r.get("message") or ""))
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     fallback = " ".join(fb) or "Done."
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
-              "say what's ready and the ONE thing to look at first, then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
+              "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. Never say anything was sent. No results, income, testimonials or scarcity. No emoji.")
-    turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps(results, default=str)[:5000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320)
+    if any(r.get("tool") in ("research", "browse") for r in results):
+        sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
+                   "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
+    turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps(results, default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
 
 # ---------------- thread API helpers ----------------
 def new_thread(user, title="New chat"):
@@ -569,16 +814,44 @@ def thread_messages(tid):
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "created": r["created"], "meta": m})
     return out
 
-def post(tid, user, text):
+def post(tid, user, text, attachments=None):
+    from . import uploads
     text = scrub((text or "").strip())[:20000]
-    if not text: raise ValueError("Type a message")
+    atts = []
+    for fid in (attachments or [])[:6]:
+        a = uploads.load(user["username"], str(fid))
+        if not a: raise ValueError("That attachment has expired. Attach it again.")
+        atts.append({k: a.get(k) for k in ("id", "name", "ext", "kind", "bytes", "words", "note")} | {"owner": user["username"]})
+    if not text and not atts: raise ValueError("Type a message")
+    if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
     t = get_thread(tid, user)
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
-    threads.add_message(tid, "user", text)
-    if t["title"] in ("New chat", ""): threads.auto_title(tid, re.sub(r"\s+", " ", text)[:60])
+    threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
+    if t["title"] in ("New chat", ""): threads.auto_title(tid, re.sub(r"\s+", " ", text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}")[:60])
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": []})
-    turn = Turn(tid, mid, user); turn.user_text = text
+    full = text + _att_text({"attachments": atts}) if atts else text
+    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = text; turn.att_kinds = [a["kind"] for a in atts]
     ctx = contextvars.copy_context()
-    threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, text), daemon=True, name=f"agent-{mid}").start()
+    threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
+
+def library(user, limit=300):
+    """Everything made in the user's chats, newest first: documents (deliverables) and ad creatives (with their current render state)."""
+    from . import creative_jobs
+    rows = db.q("SELECT m.id, m.thread_id, m.meta, m.created, t.title AS thread_title FROM messages m JOIN threads t ON t.id=m.thread_id "
+                "WHERE t.username=? AND t.source=? AND t.archived=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%') ORDER BY m.id DESC LIMIT 400",
+                (user["username"], SOURCE))
+    out = []
+    for r in rows:
+        m = json.loads(r["meta"] or "{}")
+        base = {"thread_id": r["thread_id"], "thread_title": r["thread_title"], "message_id": r["id"], "created": r["created"]}
+        for d in m.get("deliverables") or []:
+            out.append({**base, "type": "doc", "id": d.get("id"), "title": d.get("title"), "skill": d.get("skill"), "skill_title": d.get("skill_title"),
+                        "deck": d.get("deck"), "ads": d.get("ads"), "chars": d.get("chars")})
+        for e in m.get("events") or []:
+            if e.get("t") == "card" and e.get("kind") == "creative" and isinstance(e.get("job"), dict):
+                j = creative_jobs.get(e["job"].get("id")) or e["job"]
+                out.append({**base, "type": "creative", "id": j.get("id"), "title": e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
+                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": e.get("spec")})
+    return out[:limit]

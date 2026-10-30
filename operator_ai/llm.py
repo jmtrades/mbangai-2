@@ -230,3 +230,24 @@ def stream(system, user, temperature=0.4, max_tokens=900):
     except Exception as e:
         if got: return
         raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
+
+
+def vision(system, prompt, images, max_tokens=900, temperature=0.2):
+    """Read images (screenshots / uploaded ad creatives) with the text model's image input. Analysis only, never generation.
+    images: list of (bytes, mime). Same gates as chat(): offline, budget 0, credits cooldown."""
+    import base64
+    if _proxied() or _off(): raise LLMError("LLM disabled")
+    key = _load_key()
+    if not key: raise LLMError("XAI_API_KEY not set")
+    content = [{"type": "image_url", "image_url": {"url": f"data:{m};base64,{base64.b64encode(b).decode()}", "detail": "high"}} for b, m in images[:4]]
+    content.append({"type": "text", "text": prompt})
+    body = {"model": os.environ.get("OPERATOR_VISION_MODEL", config.LLM_MODEL), "temperature": temperature, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
+    try: r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))
+    except Exception as e: raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
+    if r.status_code != 200: _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+    _record(True)
+    try: _add_usage(r.json().get("usage") or {})
+    except Exception: pass
+    try: return r.json()["choices"][0]["message"]["content"].strip()
+    except Exception: raise LLMError("malformed response") from None

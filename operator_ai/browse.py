@@ -1,0 +1,118 @@
+"""The agent's own read-only browser. Opens a public page in a fresh headless Chrome (no cookies, no logins, no storage, no downloads,
+no form submits), reads the visible text and takes desktop + phone screenshots so the reviewers can work on the real page.
+SSRF guard: http(s) on 80/443 only, public addresses only, every request the page makes is re-checked; one browser at a time.
+Also: plain web research (DuckDuckGo HTML results), read-only."""
+import hashlib, html, re, threading, time, urllib.parse
+from pathlib import Path
+from . import config, settings, workspace
+
+_SEM = threading.Semaphore(1)
+CHROME = "/usr/bin/google-chrome"
+MAX_TEXT = 20000
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+_HOST_OK = {}
+
+class BrowseError(Exception): pass
+
+import ipaddress, os, socket
+FAKE_IP = ipaddress.ip_network("198.18.0.0/15")   # this box's egress tunnel answers DNS with fake IPs in this range; the tunnel resolves for real outside
+def check(url):
+    """workspace.check_url (scheme/port/credentials/raw-IP/internal-name refusals + public-address check), allowing the box's fake-IP egress range only."""
+    try: return workspace.check_url(url)
+    except ValueError as e:
+        if "non-public" not in str(e) or not os.environ.get("SAND_EGRESS_TUNNEL_PROXY_ADDR"): raise
+        u = workspace.check_url(url, resolve=False)
+        ips = {ipaddress.ip_address(i[4][0].split("%")[0]) for i in socket.getaddrinfo(u.hostname, None)}
+        if ips and all(ip in FAKE_IP for ip in ips): return u
+        raise
+
+def enabled(): return settings.get("agent_browse_enabled", True) is not False
+def shots_dir():
+    from .agent_memory import scope_dir
+    return scope_dir("agent_shots")
+def shot_path(name):
+    if not re.fullmatch(r"[a-f0-9]{16}_(?:desk|phone)\.jpg", name or ""): return None
+    p = shots_dir() / name; return p if p.exists() else None
+
+def _host_ok(url):
+    try: u = urllib.parse.urlsplit(url)
+    except Exception: return False
+    if u.scheme in ("data", "blob", "about"): return True
+    if u.scheme not in ("http", "https"): return False
+    h = u.hostname or ""
+    if h in _HOST_OK: return _HOST_OK[h]
+    try: check(url); ok = True
+    except Exception: ok = False
+    if len(_HOST_OK) > 2000: _HOST_OK.clear()
+    _HOST_OK[h] = ok; return ok
+
+def read(url, shots=True, timeout_s=25):
+    """-> {url, final_url, title, text, words, shots: {desk, phone}, links, ms}"""
+    if not enabled(): raise BrowseError("Page reading is switched off in this workspace.")
+    try: check(url)
+    except Exception as e: raise BrowseError(f"I can only open public web pages ({e}).")
+    if not _SEM.acquire(timeout=90): raise BrowseError("The browser is busy with another page. Try again in a minute.")
+    t0 = time.time()
+    try:
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio",
+                                  "--disable-extensions", "--js-flags=--max-old-space-size=256"])
+            try:
+                ctx = b.new_context(viewport={"width": 1366, "height": 900}, user_agent=UA, accept_downloads=False, java_script_enabled=True,
+                                    service_workers="block", permissions=[])
+                def route(r):
+                    if r.request.method not in ("GET", "HEAD", "OPTIONS") and r.request.resource_type == "document": return r.abort()
+                    return r.continue_() if _host_ok(r.request.url) else r.abort()
+                ctx.route("**/*", route)
+                pg = ctx.new_page(); pg.set_default_timeout(timeout_s * 1000)
+                try: pg.goto(url, wait_until="domcontentloaded", timeout=timeout_s * 1000)
+                except Exception as e:
+                    if "Timeout" not in str(e): raise BrowseError("I couldn't open that page (it didn't load).")
+                try: pg.wait_for_load_state("networkidle", timeout=6000)
+                except Exception: pass
+                pg.wait_for_timeout(900)
+                final = pg.url
+                if not _host_ok(final): raise BrowseError("That page redirected somewhere I won't open.")
+                title = (pg.title() or "")[:200]
+                text = pg.evaluate("() => (document.body && document.body.innerText) || ''")[:MAX_TEXT]
+                links = pg.evaluate("() => Array.from(document.querySelectorAll('a[href]')).slice(0, 400).map(a => [a.innerText.trim().slice(0, 80), a.href]).filter(x => x[0] && x[1].startsWith('http')).slice(0, 60)")
+                vids = pg.evaluate("() => Array.from(document.querySelectorAll('video, iframe[src*=youtube], iframe[src*=vimeo], iframe[src*=wistia], iframe[src*=loom], iframe[src*=vidalytics]')).length")
+                forms = pg.evaluate("() => document.querySelectorAll('form, input[type=email]').length")
+                out = {"url": url, "final_url": final, "title": title, "text": re.sub(r"\n\s*\n+", "\n", text).strip(), "links": links, "videos": vids, "forms": forms}
+                if shots:
+                    key = hashlib.sha1(f"{final}{time.time()}".encode()).hexdigest()[:16]
+                    pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
+                    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(700)
+                    pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
+                    out["shots"] = {"desk": f"/api/mbang/agent/shots/{key}_desk.jpg", "phone": f"/api/mbang/agent/shots/{key}_phone.jpg"}
+            finally:
+                b.close()
+    except BrowseError: raise
+    except Exception as e:
+        raise BrowseError("I couldn't open that page just now. Paste the copy instead and I'll review it.") from e
+    finally:
+        _SEM.release()
+    out["words"] = len(out["text"].split()); out["ms"] = int((time.time() - t0) * 1000)
+    return out
+
+def search(q, n=6):
+    """Read-only web research: DuckDuckGo's HTML results (title, url, snippet)."""
+    import httpx
+    if not enabled(): raise BrowseError("Web research is switched off in this workspace.")
+    q = re.sub(r"\s+", " ", q or "").strip()[:200]
+    if not q: raise BrowseError("Nothing to search for.")
+    try:
+        r = httpx.post("https://html.duckduckgo.com/html/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
+    except Exception as e: raise BrowseError("Web search didn't answer just now.") from e
+    out, strip = [], (lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip())
+    for blk in re.split(r'<div class="result results_links', r.text)[1:]:
+        m = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S) or re.search(r'href="([^"]+)"[^>]*class="result__a"[^>]*>(.*?)</a>', blk, re.S)
+        if not m: continue
+        href = html.unescape(m.group(1))
+        if "uddg=" in href: href = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("uddg", [href])[0])
+        if "duckduckgo.com/y.js" in href or not href.startswith("http"): continue
+        sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', blk, re.S)
+        out.append({"title": strip(m.group(2))[:160], "url": href, "snippet": strip(sn.group(1) if sn else "")[:300]})
+        if len(out) >= n: break
+    return out

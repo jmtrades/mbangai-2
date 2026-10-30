@@ -222,7 +222,11 @@ def _context(subject):
     except Exception: d = {}
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
     bits = [f"{k.replace('_', ' ')}: {d[k]}" for k in keys if d.get(k) not in (None, "")]
-    return "; ".join(bits)[:900]
+    try:
+        from . import agent_memory
+        mem = agent_memory.context(subject, 500)
+    except Exception: mem = ""
+    return ("; ".join(bits)[:900] + (f"; also remember (told to the assistant): {mem}" if mem else "")).strip("; ")
 
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "

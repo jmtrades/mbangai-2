@@ -1,0 +1,88 @@
+"""Files dropped into the agent chat: PDFs, docs, transcripts (txt/vtt/srt/md/csv/docx), images (ad creatives, screenshots) and
+audio/video (call recordings, VSLs). Each becomes text the reviewers can work on. Private to the uploader, stored under the
+data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
+import json, re, secrets, subprocess, tempfile, time, zipfile, io
+from pathlib import Path
+from . import config, llm, voice
+
+MAX_BYTES = 40 * 1024 * 1024
+MAX_TEXT = 60000
+TEXT_EXT = {"txt", "md", "vtt", "srt", "csv", "json", "html", "htm"}
+IMG_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
+AV_EXT = {"mp3", "wav", "m4a", "ogg", "webm", "mp4", "mov", "aac", "mkv"}
+DOC_EXT = {"pdf", "docx"}
+MIME = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}
+
+class UploadError(Exception): pass
+
+def _dir(user):
+    from .agent_memory import scope_dir
+    d = scope_dir("agent_uploads") / re.sub(r"[^a-zA-Z0-9_.-]", "_", user)[:60]; d.mkdir(parents=True, exist_ok=True); return d
+def _safe_name(n): return (re.sub(r"[^\w .()-]", "_", (n or "file").split("/")[-1].split("\\")[-1]).strip() or "file")[:120]
+
+def _vtt(t):
+    t = re.sub(r"^(WEBVTT.*|NOTE.*|\d+)\s*$", "", t, flags=re.M)
+    t = re.sub(r"^\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3}\s*-->.*$", "", t, flags=re.M)
+    t = re.sub(r"<[^>]+>", "", t)
+    return re.sub(r"\n{2,}", "\n", t).strip()
+
+def _docx(b):
+    with zipfile.ZipFile(io.BytesIO(b)) as z: x = z.read("word/document.xml").decode("utf-8", "replace")
+    x = re.sub(r"</w:p>", "\n", x); return re.sub(r"<[^>]+>", "", x)
+
+def _pdf(b):
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(b); f.flush()
+        r = subprocess.run(["nice", "-n", "10", "pdftotext", "-layout", "-l", "60", f.name, "-"], capture_output=True, timeout=90)
+    return r.stdout.decode("utf-8", "replace")
+
+VISION_SYS = ("You read marketing images for a direct-response coach. Describe exactly what is visible (no guessing about people's identity, never name a real person). "
+              "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
+              "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
+
+def save(user, name, data: bytes, content_type=""):
+    if not data: raise UploadError("That file is empty.")
+    if len(data) > MAX_BYTES: raise UploadError("That file is over 40 MB. For long videos, upload the audio (or paste the transcript) instead.")
+    name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    ct = (content_type or "").split(";")[0].lower()
+    if not ext:
+        ext = {"application/pdf": "pdf", "text/plain": "txt", **{v: k for k, v in MIME.items()}}.get(ct, "")
+    if ext not in TEXT_EXT | IMG_EXT | AV_EXT | DOC_EXT: raise UploadError("I can read PDFs, Word docs, text/transcripts (txt, vtt, srt), images and audio/video. That file type isn't one of them.")
+    fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
+    path = _dir(user) / f"{fid}.{ext}"; path.write_bytes(data)
+    kind, text, note = "doc", "", ""
+    try:
+        if ext in TEXT_EXT:
+            kind = "transcript" if ext in ("vtt", "srt") else "text"
+            text = data.decode("utf-8", "replace")
+            if ext in ("vtt", "srt"): text = _vtt(text)
+            if ext in ("html", "htm"): text = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text))
+        elif ext == "pdf": text = _pdf(data)
+        elif ext == "docx": text = _docx(data)
+        elif ext in IMG_EXT:
+            kind = "image"
+            if not llm.real_available(): note = "Image saved. Image reading needs the AI connection, which is off right now."
+            else:
+                try: text = llm.vision(VISION_SYS, f"File name: {name}. Read this image.", [(data, MIME.get(ext, "image/png"))], max_tokens=700)
+                except llm.LLMError: note = "Image saved, but I couldn't read it just now."
+        elif ext in AV_EXT:
+            kind = "recording"
+            mp3 = voice._to_mp3(data, ext)
+            text = voice.stt(mp3, "audio/mpeg")["text"]
+    except voice.VoiceError as e: note = str(e)
+    except UploadError: raise
+    except Exception: note = "Saved, but I couldn't pull the text out of it."
+    text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
+    meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time()}
+    (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
+    return {**meta, "preview": f"/api/mbang/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
+
+def load(user, fid):
+    if not re.fullmatch(r"\d{8}[a-f0-9]{10}", fid or ""): return None
+    p = _dir(user) / f"{fid}.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+def file_path(user, fid):
+    m = load(user, fid)
+    if not m: return None
+    p = _dir(user) / f"{fid}.{m['ext']}"; return p if p.exists() else None
