@@ -173,3 +173,8 @@ def test_make_and_run_chains_creative_then_launch(env, monkeypatch):
     assert len(made) == 2 and "run them" not in made[0]["prompt"]
     assert r["status"] == "awaiting_approval" and t.cards("meta_preview")[0]["action"]["summary"]["daily_txt"] == "£40/day"
     assert env["fake"].requests == []
+
+def test_copy_helpers_plural_and_rule_text():
+    from operator_ai import meta_ads
+    assert AM._res(1, "leads") == "1 lead" and AM._res(3, "leads") == "3 leads" and AM._res(0, "") == "0 results"
+    assert meta_ads.kb_text(meta_ads.KB["judge"]).startswith("let an ad set spend") and "sop:" not in meta_ads.kb_text(meta_ads.KB["scale"])

@@ -199,6 +199,11 @@ def ids_done(tid, n):
     ids = [j[0] for j in _thread_jobs(tid)][:n]
     return bool(ids) and all((creative_jobs.get(i) or {}).get("status") not in agent.LIVE_JOB for i in ids)
 
+def _res(n, label):
+    label = label or "results"; return f"{n} {label[:-1] if n == 1 and label.endswith('s') else label}"
+
+PLURAL = {"loser": "losers", "winner": "winners", "keep": "keep", "rotate": "to rotate", "hold": "on hold", "learning": "still learning"}
+
 def _perf_card(turn, ma, p, user, note=""):
     turn.emit({"t": "card", "kind": "meta_perf", "perf": p, "status": ma.status(), "can_act": user.get("role") in ("owner", "coach"), "can_approve": ma.can_approve(user), "note": note})
 
@@ -214,13 +219,14 @@ def t_meta_perf(turn, sid, c, user):
         return {"tool": "meta_perf", "rows": 0, "final": True}
     t = p["totals"]; cur = p["currency"]
     from .meta_graph import money
-    turn.step(sid, label=f"{len(p['rows'])} ad set(s): {money(t['spend'], cur)} spent, {t['results']} {p['rows'][0]['result_label']}", status="done",
+    turn.step(sid, label=f"{len(p['rows'])} ad set(s): {money(t['spend'], cur)} spent, {_res(t['results'], p['rows'][0]['result_label'])}", status="done",
               detail=f"Cost per result {money(t['cpr'], cur) if t['cpr'] else 'n/a'} · target {money(p['target'], cur)}")
     _perf_card(turn, ma, p, user)
     v = {}
     for r in p["rows"]: v[r["verdict"]] = v.get(r["verdict"], 0) + 1
-    bits = [f"{n} {k}" for k, n in v.items()]
-    turn.say(f"So far: {money(t['spend'], cur)} spent for {t['results']} {p['rows'][0]['result_label']}" + (f" at {money(t['cpr'], cur)} each" if t["cpr"] else "") +
+    sing = {"keep": "to keep", "rotate": "to rotate", "hold": "on hold", "learning": "still learning"}
+    bits = [f"{n} {PLURAL.get(k, k) if n != 1 else sing.get(k, k)}" for k, n in v.items()]
+    turn.say(f"So far: {money(t['spend'], cur)} spent for {_res(t['results'], p['rows'][0]['result_label'])}" + (f" at {money(t['cpr'], cur)} each" if t["cpr"] else "") +
              f". Verdicts by the course rules: {', '.join(bits)}." + (" " + _mode_line(ma) if p["mode"] == "practice" else ""))
     sug = (["Pause the losers"] if v.get("loser") else []) + (["Scale the winner"] if v.get("winner") else []) + ["Check my ads every day"]
     turn.emit({"t": "suggest", "items": sug})
@@ -253,7 +259,7 @@ def t_meta_pause(turn, sid, c, user):
     except Exception as e: return _fail(turn, sid, "meta_pause", e)
     turn.step(sid, label=label, status="done", detail="Pausing only ever lowers spend, so it runs straight away")
     _perf_card(turn, ma, p2, user)
-    if done: turn.say(f"{label}. Pausing never needs approval because it can only lower spend. Rule used: {ma.KB['judge']}.")
+    if done: turn.say(f"{label}. Pausing never needs approval because it can only lower spend. The rule: {ma.kb_text(ma.KB['judge'])}.")
     else: turn.say("Nothing qualifies as a loser yet: each ad set has to spend at least your target cost per result before it's judged, and profitable ads stay on.")
     return {"tool": "meta_pause", "paused": len(done), "final": True}
 

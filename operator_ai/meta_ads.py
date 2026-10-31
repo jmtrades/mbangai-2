@@ -30,6 +30,10 @@ KB = {"judge": "sop:thunderdome (let an ad set spend at least your cost per resu
       "scale": "sop:if_this_then_that (scaling over 10-30% a day spikes CPA; scale 10-20% a day)",
       "abo": "sop:thunderdome (ABO: budget on the ad set, CBO and Advantage+ campaign budget off, one ad per ad set)"}
 
+def kb_text(v):
+    """'sop:name (rule)' -> 'rule' for people; the raw id stays in the audit log."""
+    m = re.match(r"sop:\w+ \((.*)\)$", v or ""); return m.group(1) if m else (v or "")
+
 SCHEMA = ["""CREATE TABLE IF NOT EXISTS meta_actions(id TEXT PRIMARY KEY, kind TEXT, status TEXT, mode TEXT, account TEXT, spec TEXT, summary TEXT,
              created REAL, by TEXT, thread_id INTEGER, decided REAL, decided_by TEXT, progress TEXT, result TEXT, error TEXT, qid INTEGER, auto INTEGER DEFAULT 0)""",
           """CREATE TABLE IF NOT EXISTS meta_campaigns(id INTEGER PRIMARY KEY, mode TEXT, account TEXT, campaign_id TEXT, name TEXT, objective TEXT,

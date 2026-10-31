@@ -150,7 +150,7 @@ export function MetaActionCard({ c }: { c: Any }) {
     catch (e) { setErr(errText(e)); } finally { setBusy(""); }
   };
   const scale = a.kind === "scale";
-  const title = problems.length ? "Campaign draft · needs a fix before it can run" : scale ? "Raise budget on winners" : a.kind === "resume" ? "Resume ad sets" : "Campaign builder · ready to launch";
+  const title = problems.length ? "Campaign draft · needs a fix before it can run" : scale ? "Raise budget on winners" : a.kind === "resume" ? "Resume ad sets" : a.status === "done" ? "Campaign live" : a.status === "running" ? "Campaign builder · launching" : a.status === "failed" ? "Campaign builder · stopped" : a.status === "rejected" || a.status === "expired" ? "Campaign builder" : "Campaign builder · ready to launch";
   const st: Record<string, [string, string]> = { awaiting: ["Waiting for your OK", "text-warn"], running: ["Running in Meta…", "text-signal"], done: [scale ? "Done" : "Live", "text-ok"], failed: ["Stopped", "text-bad"], rejected: ["Cancelled. Nothing was created or spent", "text-muted-foreground"], expired: ["Expired. Ask again to re-check numbers", "text-muted-foreground"] };
   const [stTxt, stCls] = st[a.status] ?? [a.status, "text-muted-foreground"];
   const errObj = typeof a.error === "string" ? { message: a.error } : a.error;
@@ -221,17 +221,17 @@ export function MetaPerfCard({ c }: { c: Any }) {
   return (
     <div className={shell} data-testid="meta-perf">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>How your ads are doing</p><ModeBadge mode={p.mode} /></div>
-      {p.totals && <p className="mt-1.5 text-[13px]"><span className="font-semibold tabular-nums">{money(p.totals.spend, cur)}</span> spent · <span className="font-semibold tabular-nums">{p.totals.results}</span> {rows[0]?.result_label ?? "results"} · <span className="font-semibold tabular-nums">{money(p.totals.cpr, cur)}</span> each · target {money(p.target, cur)} · {money(p.totals.daily, cur)}/day running</p>}
+      {p.totals && <p className="mt-1.5 text-[13px]"><span className="font-semibold tabular-nums">{money(p.totals.spend, cur)}</span> spent · <span className="font-semibold tabular-nums">{p.totals.results}</span> {((l) => (p.totals.results === 1 && l.endsWith("s") ? l.slice(0, -1) : l))(rows[0]?.result_label ?? "results")} · <span className="font-semibold tabular-nums">{money(p.totals.cpr, cur)}</span> each · target {money(p.target, cur)} · {money(p.totals.daily, cur)}/day running</p>}
       {rows.length ? (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[620px] text-[12.5px]">
-            <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1.5 font-medium">Ad set</th><th className="pb-1.5 text-right font-medium">Budget</th><th className="pb-1.5 text-right font-medium">Spend</th><th className="pb-1.5 text-right font-medium">Results</th><th className="pb-1.5 text-right font-medium">Cost each</th><th className="pb-1.5 text-right font-medium">CTR</th><th className="pb-1.5 pl-3 font-medium">Verdict</th>{owner && <th />}</tr></thead>
+            <thead><tr className="text-left text-[11px] text-muted-foreground"><th className="pb-1.5 font-medium">Ad set</th><th className="whitespace-nowrap pb-1.5 pl-3 text-right font-medium">Budget</th><th className="whitespace-nowrap pb-1.5 pl-3 text-right font-medium">Spend</th><th className="whitespace-nowrap pb-1.5 pl-3 text-right font-medium">Results</th><th className="whitespace-nowrap pb-1.5 pl-3 text-right font-medium">Cost each</th><th className="whitespace-nowrap pb-1.5 pl-3 text-right font-medium">CTR</th><th className="min-w-[170px] pb-1.5 pl-4 font-medium">Verdict</th>{owner && <th />}</tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.adset_id} className="border-t border-border align-top">
                 <td className="py-2 pr-2"><div className="flex items-center gap-2">{r.preview_url ? <img src={r.preview_url} alt="" className="h-8 w-8 rounded object-cover" /> : null}<span className="line-clamp-2 font-medium">{r.name}</span></div></td>
-                <td className="py-2 text-right tabular-nums">{money(r.daily_budget, r.currency)}</td><td className="py-2 text-right tabular-nums">{money(r.spend, r.currency)}</td>
-                <td className="py-2 text-right tabular-nums">{r.results}</td><td className="py-2 text-right tabular-nums">{money(r.cpr, r.currency)}</td><td className="py-2 text-right tabular-nums">{r.ctr}%</td>
-                <td className="py-2 pl-3"><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", VERDICT[r.verdict] ?? "bg-muted")}>{r.verdict}</span><p className="mt-1 max-w-[220px] text-[11px] text-muted-foreground">{r.why}</p></td>
+                <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{money(r.daily_budget, r.currency)}</td><td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{money(r.spend, r.currency)}</td>
+                <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{r.results}</td><td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{money(r.cpr, r.currency)}</td><td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums">{r.ctr}%</td>
+                <td className="py-2 pl-4"><span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", VERDICT[r.verdict] ?? "bg-muted")}>{r.verdict}</span><p className="mt-1 max-w-[220px] text-[11px] text-muted-foreground">{r.why}</p></td>
                 {owner && <td className="py-2 pl-2">{r.status === "ACTIVE" && <button type="button" title="Pause this ad set" className="rounded-full p-1.5 hover:bg-muted" disabled={!!busy} onClick={() => run(r.adset_id, async () => { await api(`${M}/pause`, { adset_ids: [r.adset_id] }); setP(await api<Perf>(`${M}/perf`)); setNote(`Paused ${r.name}.`); })}>{busy === r.adset_id ? <Loader2 size={13} className="animate-spin" /> : <Pause size={13} />}</button>}</td>}
               </tr>
             ))}</tbody>
