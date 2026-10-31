@@ -31,6 +31,7 @@ BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sa
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "60"))
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
+SITE_RE = re.compile(r"^/s/[A-Za-z0-9_-]{6,64}(/[\w.-]{0,40})?/?$")   # built funnel previews: unguessable slug, shareable without sign-in (forms only store entries)
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
@@ -142,7 +143,8 @@ async def app(scope, receive, send):
             q = _prune(_buyer[ip], 3600, now)
             if len(q) >= BUYER_PER_HOUR: return await _send(send, 429, {"detail": "Too many attempts from this connection. Try again later."}, extra=[(b"retry-after", b"3600")])
             q.append(now)
-    elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and OPEN_GET.match(path)):
+    elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and (OPEN_GET.match(path) or SITE_RE.match(path))) \
+            or (method == "POST" and SITE_RE.match(path) and path.rstrip("/").endswith("/submit")):
         pass
     else:
         token = _cookie(h, "opai_session") or h.get("x-session")
@@ -181,7 +183,8 @@ async def app(scope, receive, send):
         if kl in HOP or kl in {s[0].decode() for s in SEC}: continue
         if kl == "set-cookie" and "secure" not in v.lower(): v += "; Secure"
         out.append((kl.encode(), v.encode("latin-1")))
-    await send({"type": "http.response.start", "status": r.status_code, "headers": out + SEC})
+    sec = [(k, b"SAMEORIGIN") if k == b"x-frame-options" else (k, v) for k, v in SEC] if path.startswith("/s/") else SEC   # the chat card previews pages in a same-origin iframe
+    await send({"type": "http.response.start", "status": r.status_code, "headers": out + sec})
     try:
         async for chunk in r.aiter_raw():
             await send({"type": "http.response.body", "body": chunk, "more_body": True})

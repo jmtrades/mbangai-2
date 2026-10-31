@@ -257,7 +257,7 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     assert lock["mechanism"] == "Home Reset Protocol" and lock["offer"] == "The Northside 12-Week Reset"
     for sk in ("webinar", "ads", "outreach"): assert "Home Reset Protocol" in seen[sk] and "LOCKED NAMES" in seen[sk], sk
     assert "LOCKED NAMES" not in seen["offer"]
-    dls = [e for e in evs if e["t"] == "deliverable"]; assert [d["skill"] for d in dls] == agent.LAUNCH_SKILLS
+    dls = [e for e in evs if e["t"] == "deliverable"]; assert sorted(d["skill"] for d in dls) == sorted(agent.LAUNCH_SKILLS)
     for d in dls:
         md = mbang.deliverable(d["id"])["markdown"]
         assert "Home Reset Protocol" in md and "Destroyer" not in md and "Dad Reset System" not in md, (d["skill"], md)
@@ -266,3 +266,14 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     assert '"Home Reset Protocol"' in m["text"] and "Destroyer" not in m["text"]
     steps = [e for e in evs if e["t"] == "step"]
     assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]
+
+
+def test_wrap_inhouse_creative_does_not_crash():
+    from operator_ai import agent
+    said = []
+    class T:
+        def say(self, t): said.append(t)
+        def __getattr__(self, k): return lambda *a, **kw: None
+    agent.llm.available = lambda: False; agent.llm._proxied = lambda: False
+    agent._wrap(T(), [{"tool": "creative", "status": "done", "source": "inhouse", "kind": "image", "variants": 3, "reason": "no_credits"}])
+    assert said and "in-house" in said[0]

@@ -58,9 +58,9 @@ def get(jid): j = _load().get(jid); return public(j) if j else None
 def recent(limit=10): return [public(j) for j in sorted(_load().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 INHOUSE_WHY = {"no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
-               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long"}
+               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house"}
 
-def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None):
+def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False):
     """fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
     if kind not in ("image", "video"): raise ValueError("kind must be image or video")
     q = C.HIGGSFIELD_QUALITY[kind]
@@ -83,10 +83,13 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
-        if fallback and j["status"] in ("needs_key", "no_credits", "cap"):
+        if inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
+            j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
+        elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
             j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
                  "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         d[jid] = j; _save(d)
+    if defer and j["status"] == "queued" and j.get("source") == "inhouse": return get(jid)   # the caller renders it (run_inhouse) in its own queue
     if j["status"] == "queued" and j.get("source") == "inhouse":
         if sync: run_inhouse(jid)
         else: threading.Thread(target=run_inhouse, args=(jid,), daemon=True, name=f"inhouse-{jid}").start()
@@ -186,4 +189,4 @@ def run_inhouse(jid, reason=None):
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], layout=out.get("layout"),
          aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"],
-         message=f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run.")
+         message=("Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))

@@ -485,8 +485,108 @@ def t_build(turn, sid, c, user):
     if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} draft{'s' if q != 1 else ''} waiting in your approval queue. Nothing has been sent."})
     turn.step(sid, label=f"Built: {title}", status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
               **({"detail": f"Kept the names from your offer ({fixed} renamed mention{'s' if fixed != 1 else ''} fixed)"} if fixed else {}))
+    extra = {}
+    try: extra = _make_real(turn, sid, sk, dls, user, lock, req)
+    except Stopped: raise
+    except Exception: traceback.print_exc()
     return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
-            "ids": [d["id"] for d in dls]}
+            "ids": [d["id"] for d in dls], **extra}
+
+SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
+def _site_kind(sk, text):
+    if sk in SITE_KIND: return SITE_KIND[sk]
+    if sk == "funnel": return "webinar" if re.search(r"webinar|training|masterclass|workshop|live class", text or "", re.I) else "vsl"
+    if sk == "copy" and re.search(r"landing|sales page|vsl|page", text or "", re.I): return "vsl"
+    return None
+
+def _make_real(turn, sid, sk, dls, user, lock, req):
+    """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
+    if not dls: return {}
+    out = {}
+    kind = _site_kind(sk, (turn.user_text or "") + " " + (req or "")[:600])
+    if kind:
+        from . import sites
+        ssid = sid + "p"
+        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else "VSL page, application and thank-you"), status="running", tool="build")
+        try:
+            d = mbang.deliverable(dls[0]["id"])
+            site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock)
+        except Exception:
+            traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
+        if site:
+            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
+            turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
+            out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else "VSL") + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent."}
+    if sk == "ads":
+        n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
+        if n: out["rendered"] = n
+    return out
+
+_GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
+def _ad_copy(item, prof):
+    from . import inhouse_ad as I
+    offer = str(prof.get("offer") or "the programme"); niche = str(prof.get("niche") or "business owners")
+    base = I.default_copy(offer, niche)
+    hook = str(item.get("hook") or ""); head = str(item.get("headline") or "") or hook
+    if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
+        if _GUAR.search(head): head = hook if hook and not _GUAR.search(hook) else base["headline"]
+        if _GUAR.search(hook): hook = ""
+    c = {"eyebrow": str(item.get("angle") or f"For {niche}")[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
+         "offer": offer, "bullets": base["bullets"], "hook_lines": [x for x in re.split(r"(?<=[.?!])\s+", hook) if x][:5] + [offer, item.get("cta") or base["cta"]],
+         "vo": (hook + " " + base["vo"])[:400]}
+    return I.norm_copy(c, base)
+
+def _render_ad_set(turn, sid, did, user):
+    """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
+    in-house) plus an in-house 12 s motion ad. Renders run one at a time in the background; each card fills in as its file lands."""
+    from . import creative_jobs, full_build, workers
+    d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
+    pkg = full_build.ad_package(key) if key else []
+    try: prof = workers.get_profile(user["username"])["data"]
+    except Exception: prof = {}
+    if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
+        niche = str(prof.get("niche") or "business owners"); result = str(prof.get("result") or "more of the right clients"); offer = str(prof.get("offer") or "the programme")
+        pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
+               {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}", "aspect": "1:1"},
+               {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
+    seen, picks = set(), []
+    for it in pkg:
+        if it.get("kind") == "video" or it.get("angle") in seen: continue
+        seen.add(it.get("angle")); picks.append(it)
+    picks = picks[:3]
+    vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
+    can_hf = not client() and user.get("role") in ("owner", "coach")
+    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
+              detail="Hero image on Higgsfield, falling back to in-house" if can_hf else "Designed in-house (no credits spent)")
+    jobs = []
+    for i, it in enumerate(picks):
+        cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
+        hero = i == 0 and can_hf
+        j = creative_jobs.start("image", asp, mbang._de_before_after(scrub(str(it.get("image_prompt") or it.get("hook") or "")))[:850] or None, user=user["username"],
+                                copy=cp, fallback=True, ask=str(it.get("hook") or "")[:300], inhouse=not hero, defer=not hero)
+        if hero and j.get("status") == "busy":   # Higgsfield is mid-render on something else: don't wait, design it in-house
+            j = creative_jobs.start("image", asp, None, user=user["username"], copy=cp, inhouse=True, defer=True)
+        jobs.append((j, cp, it))
+    if vid:
+        cp = _ad_copy(vid, prof)
+        jobs.append((creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True), cp, vid))
+    cards = []
+    for j, cp, it in jobs:
+        card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
+                "spec": "Designed in-house" if j.get("source") == "inhouse" else "GPT Image · max quality · 4K", "credits": 0 if j.get("source") == "inhouse" else creative_jobs.C.HIGGSFIELD_QUALITY["image"]["credits"]}
+        ev = turn.emit(card); cards.append((card, ev["at"]))
+    queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
+    ctx = contextvars.copy_context()
+    def _render_all():
+        for jid in queued:
+            try: creative_jobs.run_inhouse(jid)
+            except Exception: traceback.print_exc()
+    threading.Thread(target=ctx.run, args=(_render_all,), daemon=True, name=f"adset-{did}").start()
+    for card, at in cards:
+        threading.Thread(target=contextvars.copy_context().run, args=(_watch_creative, turn.mid, card, at), daemon=True, name=f"watch-{card['job']['id']}").start()
+    turn.step(sid, label=f"Ad set rendering: {len(cards)} creatives", status="done", detail="Each lands in its card here and in your library as it finishes")
+    return len(cards)
 
 def _lock_line(lock):
     bits = []
@@ -1029,9 +1129,9 @@ def _wrap(turn, results, locked=None):
     else:
         for r in built:
             if r.get("ai") is False:   # rules-only workspace (no AI spend approved): an honest outline, never presented as a finished build
-                _why = "AI writing is off on this workspace" if llm.budget_zero() else "The AI writer was unavailable for a moment"
+                _whyai = "AI writing is off on this workspace" if llm.budget_zero() else "The AI writer was unavailable for a moment"
                 _fix = "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft"
-                fb.append(f"{_why}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
+                fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}."); continue
             fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
@@ -1208,7 +1308,7 @@ def library(user, limit=300):
     """Everything made in the user's chats, newest first: documents (deliverables) and ad creatives (with their current render state)."""
     from . import creative_jobs
     rows = db.q("SELECT m.id, m.thread_id, m.meta, m.created, t.title AS thread_title FROM messages m JOIN threads t ON t.id=m.thread_id "
-                "WHERE t.username=? AND t.source=? AND t.archived=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%') ORDER BY m.id DESC LIMIT 400",
+                "WHERE t.username=? AND t.source=? AND t.archived=0 AND m.role='assistant' AND (m.meta LIKE '%\"deliverable\"%' OR m.meta LIKE '%\"creative\"%' OR m.meta LIKE '%\"site\"%') ORDER BY m.id DESC LIMIT 400",
                 (user["username"], SOURCE))
     out, seen = [], set()
     for r in rows:
@@ -1220,6 +1320,17 @@ def library(user, limit=300):
             out.append({**base, "type": "doc", "id": d.get("id"), "title": d.get("title"), "skill": d.get("skill"), "skill_title": d.get("skill_title"),
                         "deck": d.get("deck"), "ads": d.get("ads"), "chars": d.get("chars")})
         for e in m.get("events") or []:
+            if e.get("t") == "card" and e.get("kind") == "site" and isinstance(e.get("site"), dict):
+                st = e["site"]
+                if ("site", st.get("slug")) in seen: continue
+                seen.add(("site", st.get("slug")))
+                try:
+                    from . import sites as _s
+                    st = _s.public(_s._meta(st["slug"]))
+                except Exception: pass
+                out.append({**base, "type": "site", "id": st.get("slug"), "title": st.get("title"), "kind": st.get("kind"), "url": st.get("url"), "pages": st.get("pages"),
+                            "zip": st.get("zip"), "submissions": st.get("submissions")})
+                continue
             if e.get("t") == "card" and e.get("kind") == "creative" and isinstance(e.get("job"), dict):
                 j = creative_jobs.get(e["job"].get("id")) or e["job"]
                 # one row per job (a card is re-emitted as it renders); renders that never happened aren't "made"

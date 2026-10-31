@@ -173,6 +173,8 @@ from . import api_agent as _agent
 app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
+from . import sites as _sites
+app.include_router(_sites.router)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):

@@ -14,6 +14,7 @@ import { AdCards } from "@/components/BuildPanel";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
+import { SiteCard, PageThumb, type Site } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
 const A = `${ASK_API}/agent`;
@@ -729,6 +730,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
       </div>
     );
   }
+  if (c.kind === "site" && c.site) return <SiteCard site={c.site as Site} label={typeof c.label === "string" ? c.label : undefined} />;
   if (c.kind === "ads_check") return <div className={shell}><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad account check</p><p className="mt-1 text-[11.5px] text-warn">{String(c.label)}</p><div className="mt-2 text-[13.5px]"><Md text={String(c.diagnosis ?? "")} /></div></div>;
   if (c.kind === "leads") {
     const items = (c.items as Record<string, string | number>[]) ?? [];
@@ -746,14 +748,14 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
 /* ---------- everything made across chats ---------- */
 function LibraryView({ open }: { open: (id: number) => void }) {
   const [items, setItems] = React.useState<LibItem[] | null>(null);
-  const [f, setF] = React.useState<"all" | "doc" | "creative">("all");
+  const [f, setF] = React.useState<"all" | "doc" | "creative" | "site">("all");
   React.useEffect(() => { fetchLibrary().then((r) => setItems(r.items)).catch(() => setItems([])); }, []);
   const shown = (items ?? []).filter((x) => f === "all" || x.type === f);
   return (
     <div className="mx-auto w-full max-w-[980px] px-4 pt-8 pb-12 sm:px-6">
       <p className="text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Library</p>
       <h1 className="font-display mt-2 text-[34px] leading-[1.05] tracking-[-0.02em]">Everything I've made for you</h1>
-      <div className="mt-5 flex gap-2">{(["all", "doc", "creative"] as const).map((k) => <button key={k} onClick={() => setF(k)} className={cn("rounded-full border px-3 py-1 text-[12.5px]", f === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{k === "all" ? "All" : k === "doc" ? "Documents" : "Ad creatives"}</button>)}</div>
+      <div className="mt-5 flex gap-2">{(["all", "site", "doc", "creative"] as const).map((k) => <button key={k} onClick={() => setF(k)} className={cn("rounded-full border px-3 py-1 text-[12.5px]", f === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{k === "all" ? "All" : k === "doc" ? "Documents" : k === "site" ? "Pages" : "Ad creatives"}</button>)}</div>
       {items === null ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-[14px] bg-muted" />)}</div> :
         shown.length === 0 ? <p className="mt-6 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">Nothing here yet. Ask for a webinar, an ad or a review and it lands here too.</p> :
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -764,14 +766,16 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                   {x.status === "done" && x.url ? (x.kind === "video" ? <video src={x.url} muted playsInline controls preload="metadata" className="max-h-full max-w-full" /> : <img src={x.url} alt={x.title} className="max-h-full max-w-full object-contain" />)
                     : <span className="px-4 text-center text-[12.5px] text-muted-foreground">{x.status === "no_credits" ? "Not rendered: Higgsfield is out of credits." : x.status === "failed" ? "This render didn't finish. Ask me for another." : x.status === "blocked" ? "Held back by the quality check." : "Rendering…"}</span>}
                 </div>
-              ) : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
+              ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
+                : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : "Higgsfield"}` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : "Higgsfield"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
                   <button onClick={() => open(x.thread_id)} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">Open chat</button>
-                  {x.type === "doc" ? <><a href={`${ASK_API}/deliverables/${x.id}/print`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Print / PDF</a>{x.deck ? <a href={`${ASK_API}/deliverables/${x.id}/deck.pptx`} className="text-muted-foreground hover:text-foreground">Slides</a> : null}</>
+                  {x.type === "site" ? <><a href={x.url} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Open pages</a>{x.zip ? <a href={x.zip} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> HTML</a> : null}</> :
+                  x.type === "doc" ? <><a href={`${ASK_API}/deliverables/${x.id}/print`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Print / PDF</a>{x.deck ? <a href={`${ASK_API}/deliverables/${x.id}/deck.pptx`} className="text-muted-foreground hover:text-foreground">Slides</a> : null}</>
                     : x.status === "done" && x.url ? <a href={x.url} download className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> Download</a> : null}
                 </div>
               </div>

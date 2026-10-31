@@ -1,0 +1,332 @@
+"""Built funnel pages (31 Oct): the chat doesn't just write the webinar funnel / VSL page, it BUILDS it.
+
+A site is a small set of real, designed, mobile-first HTML pages (webinar: register -> confirm -> replay -> apply; VSL: watch -> apply ->
+confirm) served by the app at /s/<slug>/<page> as a shareable preview. Forms post back to the app and are stored in the workspace only
+(DATA_DIR/sites/<slug>/submissions.jsonl): nothing is emailed, texted or sent anywhere. Every page carries a small 'preview, not live'
+footer and an 'AI-drafted' note. Copy comes from the deliverable the chat just built (one small AI pass when the workspace has AI budget,
+deterministic rules otherwise) and passes the same claim scrubs as every answer: no income claims, no testimonials, no scarcity.
+The slug is a random 12-char token (unguessable). The listing / submissions / zip API only ever returns sites made in the caller's own
+workspace (tenant id + username for non-owners)."""
+from __future__ import annotations
+import html, io, json, re, secrets, threading, time, zipfile
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from . import auth, config, db, llm, tenancy
+
+router = APIRouter()
+R = auth.require
+_LOCK = threading.Lock()
+SLUG_RX = re.compile(r"^[a-z0-9]{12}$")
+PAGES = {"webinar": ["register", "confirm", "replay", "apply"], "vsl": ["watch", "apply", "confirm"]}
+LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page"}
+MAX_SUBS = 5000
+
+def root() -> Path:
+    d = Path(config.DATA_DIR) / "sites"; d.mkdir(parents=True, exist_ok=True); return d
+def _tid(): return (tenancy.current() or {}).get("id") or "main"
+def _dir(slug):
+    if not SLUG_RX.match(slug or ""): raise HTTPException(404, "not found")
+    d = root() / slug
+    if not (d / "site.json").is_file(): raise HTTPException(404, "not found")
+    return d
+def _meta(slug): return json.loads((_dir(slug) / "site.json").read_text())
+
+# ---------------- copy ----------------
+def _clean(s, n=220):
+    from .agent import safe
+    from . import mbang
+    s = re.sub(r"\[S\d+\]|\*\*|__|`|#+\s*", "", str(s or ""))
+    s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
+    return re.sub(r"\s+", " ", s).strip(" -–—:")[:n]
+
+def _rules_copy(kind, md, prof, lock, title):
+    lines = [l.strip() for l in (md or "").splitlines()]
+    h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
+    bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
+    bullets = [b for b in bullets if 18 <= len(b) <= 160][:12]
+    offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
+    mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
+    niche = prof.get("niche") or "business owners"
+    result = prof.get("result") or "a predictable way to win clients"
+    head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
+    learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
+    return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
+            "headline": head, "highlight": "", "sub": f"{offer} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
+            "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
+            "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
+            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
+            "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
+            "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
+            "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
+                    {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
+            "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"]}
+
+COPY_SYS = ("You turn a finished marketing document into the on-page copy for a built {what}. Return JSON only with keys: brand (offer/programme name), "
+            "eyebrow (<=7 words), headline (<=14 words, specific, no hype), highlight (one word from the headline to emphasise), sub (<=30 words), "
+            "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
+            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps). "
+            "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
+            "no names of real people; UK spelling; plain words.")
+def copy_for(kind, md, prof, lock, title):
+    base = _rules_copy(kind, md, prof, lock, title); used_ai = False
+    if not llm.budget_zero() and (llm.available() or llm._proxied()):
+        try:
+            j, _ = llm.chat(COPY_SYS.format(what="webinar funnel (registration, thank-you, replay and application pages)" if kind == "webinar" else "VSL page with application"),
+                            (f"LOCKED NAMES: {json.dumps(lock)}\n" if lock else "") + f"PROFILE: {json.dumps({k: prof.get(k) for k in ('business_name','offer','niche','mechanism','result','avatar') if prof.get(k)})}\n\nDOCUMENT:\n" + (md or "")[:9000],
+                            json_mode=True, max_tokens=1100, temperature=0.4)
+            if isinstance(j, dict):
+                for k, v in j.items():
+                    if k in base and v: base[k] = v
+                used_ai = True
+        except Exception: pass
+    out = {}
+    for k, v in base.items():
+        if isinstance(v, list):
+            if k == "faq": out[k] = [{"q": _clean(x.get("q"), 120), "a": _clean(x.get("a"), 300)} for x in v if isinstance(x, dict) and _clean(x.get("q"))][:4]
+            else: out[k] = [c for c in (_clean(x, 160) for x in v) if c][:5]
+        else: out[k] = _clean(v, 240)
+    rb = _rules_copy(kind, md, prof, lock, title)
+    for k, v in rb.items():   # anything the scrub emptied falls back to the rules copy
+        if isinstance(v, str) and not out.get(k): out[k] = _clean(v, 240)
+    if not out.get("brand") or out["brand"].lower() in ("the programme", "programme") or re.search(r"\b(?:webinar|script|funnel|vsl|package|landing page)\b", out["brand"], re.I):
+        out["brand"] = ("" if re.search(r"webinar|plan|script|funnel|vsl|package|landing|page", title or "", re.I) else _clean(re.split(r"[:|–—]", title or "")[0], 60)) or _clean(str(prof.get("business_name") or ""), 60) or "Your programme"
+    out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
+    _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
+    def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
+    for k, v in list(out.items()):   # pages carry no prices or money figures; those belong on the call
+        if isinstance(v, str) and k != "brand": out[k] = _nomoney(v) or (_clean(rb[k], 240) if isinstance(rb.get(k), str) and not _money.search(rb[k]) else "")
+        elif isinstance(v, list) and k != "faq": out[k] = [x for x in v if not _money.search(x)] or [_clean(x, 160) for x in rb.get(k, [])]
+        elif k == "faq": out[k] = [x for x in v if not _money.search(x["q"] + " " + x["a"])] or rb["faq"]
+    if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
+    for k in ("bullets", "for_who", "steps", "questions", "how"):
+        if len(out.get(k) or []) < 2: out[k] = [_clean(x, 160) for x in _rules_copy(kind, md, prof, lock, title)[k]]
+    return out, used_ai
+
+# ---------------- design ----------------
+CSS = """
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#0d1117;--muted:#5b6472;--line:#e6e8ec;--bg:#fafaf7;--card:#fff;--acc:#2f5bff;--acc-ink:#fff;--soft:#eef2ff}
+html{-webkit-text-size-adjust:100%}body{font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:inherit}.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+nav{position:sticky;top:0;z-index:5;background:rgba(250,250,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.mark{font-weight:800;letter-spacing:-.02em;font-size:18px;display:flex;gap:10px;align-items:center}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--acc)}
+.navcta{font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none}
+.hero{padding:72px 0 56px}.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:start}
+.pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--acc);background:var(--soft);padding:6px 12px;border-radius:999px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--acc);display:block}
+h1{font-size:clamp(34px,5.2vw,58px);line-height:1.04;letter-spacing:-.035em;font-weight:800;margin:18px 0 18px}
+h1 em{font-style:normal;color:var(--acc)}
+h2{font-size:clamp(26px,3.2vw,36px);letter-spacing:-.025em;line-height:1.15;font-weight:800;margin-bottom:24px}
+.sub{font-size:19px;color:var(--muted);max-width:560px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:0 1px 2px rgba(13,17,23,.04),0 12px 32px -12px rgba(13,17,23,.12)}
+.card h3{font-size:20px;letter-spacing:-.01em;margin-bottom:4px}.card .hint{color:var(--muted);font-size:14px;margin-bottom:18px}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+input,textarea,select{width:100%;font:inherit;padding:13px 14px;border:1px solid #d5d9e0;border-radius:12px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:1px;border-color:transparent}
+textarea{min-height:96px;resize:vertical}
+.btn{display:block;width:100%;margin-top:20px;padding:15px 18px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:700;font-size:16px;cursor:pointer;text-align:center;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}.fine{font-size:12px;color:var(--muted);margin-top:12px;text-align:center}
+.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:28px;color:var(--muted);font-size:14px}.trust span::before{content:"✓ ";color:var(--acc);font-weight:700}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.n{font-size:13px;font-weight:800;color:var(--acc);margin-bottom:10px;letter-spacing:.04em}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;font-weight:600;line-height:1.45}
+.list{display:grid;gap:12px}.list div{display:flex;gap:12px;align-items:flex-start;font-size:17px}
+.list div::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;border-radius:7px;background:var(--soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12.5l4 4 8-9' fill='none' stroke='%232f5bff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/16px no-repeat}
+details{border-bottom:1px solid var(--line);padding:18px 0}summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";color:var(--acc);font-weight:800}details[open] summary::after{content:"–"}details p{color:var(--muted);margin-top:10px}
+.player{position:relative;aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:#0d1117;display:grid;place-items:center;color:#fff;text-align:center}
+.player .play{width:84px;height:84px;border-radius:50%;background:var(--acc);display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 0 0 12px rgba(47,91,255,.18)}
+.player .play::after{content:"";border-left:24px solid #fff;border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+.player small{color:#9aa3b2;display:block;font-size:13px;margin-top:4px}
+.center{text-align:center;max-width:720px;margin:0 auto}.check{width:76px;height:76px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin:0 auto 20px;color:var(--acc);font-size:38px;font-weight:800}
+.steps{counter-reset:s;display:grid;gap:14px;text-align:left;margin-top:32px}.steps div{counter-increment:s;display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-weight:600}
+.steps div::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:14px}
+.band{background:var(--ink);color:#fff;border-radius:24px;padding:48px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+.band h2{margin:0;color:#fff}.band .btn{width:auto;margin:0;padding:15px 26px;white-space:nowrap}
+footer{padding:36px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.preview{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;color:#7a5400;border:1px solid #f1dfb0;padding:4px 10px;border-radius:999px;font-weight:600}
+.hp{position:absolute;left:-9999px}
+@media(max-width:860px){nav .wrap{gap:12px}.mark{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.navcta{flex:none;font-size:13px;padding:8px 12px}.grid{grid-template-columns:1fr;gap:32px}.cols{grid-template-columns:1fr}.hero{padding:40px 0 36px}.band{flex-direction:column;align-items:flex-start;padding:32px}.band .btn{width:100%}section{padding:44px 0}.wrap{padding:0 18px}.sub{font-size:17px}.card{padding:22px}}
+"""
+def e(s): return html.escape(str(s or ""), quote=True)
+def _hl(head, word):
+    h = e(head)
+    if word and len(word) > 2 and re.search(r"\b" + re.escape(e(word)) + r"\b", h): return re.sub(r"\b(" + re.escape(e(word)) + r")\b", r"<em>\1</em>", h, count=1)
+    return h
+
+def _shell(c, title, body, nav_cta=None):
+    cta = f'<a class="navcta" href="{e(nav_cta[1])}">{e(nav_cta[0])}</a>' if nav_cta else ""
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta name="robots" content="noindex"><title>{e(title)} · {e(c["brand"])}</title><style>{CSS}</style></head><body>'
+            f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{cta}</div></nav>{body}'
+            f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span>'
+            f'<span class="preview">Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI</span></div></footer></body></html>')
+
+def _form(action, fields, cta, page, hint=""):
+    f = "".join(fields)
+    return (f'<form class="card" method="post" action="{e(action)}"><input type="hidden" name="_page" value="{e(page)}">'
+            f'<input class="hp" tabindex="-1" autocomplete="off" name="website" aria-hidden="true">{f}<button class="btn" type="submit">{e(cta)}</button>'
+            f'<p class="fine">{e(hint or "We only use this to send you the details. No spam.")}</p></form>')
+def _in(name, label, typ="text", req=True, ph=""):
+    return f'<label for="{e(name)}">{e(label)}</label><input id="{e(name)}" name="{e(name)}" type="{typ}" {"required" if req else ""} placeholder="{e(ph)}" maxlength="200">'
+def _ta(name, label): return f'<label for="{e(name)}">{e(label)}</label><textarea id="{e(name)}" name="{e(name)}" maxlength="2000" required></textarea>'
+
+def _faq(c): return "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [])
+
+def render(kind, page, c, act):
+    """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
+    if page in ("register", "watch"):
+        if page == "register":
+            side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com"),
+                                         _in("phone", "Mobile (optional)", "tel", req=False, ph="For a text reminder")], c["cta"], page,
+                         "Free to attend. We only use this to send your joining details.")
+            side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>Date and time: set before going live</b></div>{side}</div>'
+        else:
+            side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
+                    f'<a class="btn" href="{e(act("apply"))}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
+        learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
+        who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
+        how = "".join(f'<div class="tile"><div class="n">STEP {i}</div>{e(x)}</div>' for i, x in enumerate(c["how"][:3], 1))
+        cta_href = "#top" if page == "register" else act("apply")
+        body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
+                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else ["Short video", "Clear next step", "No pressure"]))}</div></div>{side}</div></header>'
+                f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
+                f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
+                f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
+                f'<section><div class="wrap"><div class="band"><h2>{e(c["headline"])}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
+        return _shell(c, LABEL[page], body, (c["cta"], cta_href))
+    if page == "confirm":
+        steps = "".join(f"<div>{e(x)}</div>" for x in c["steps"][:3])
+        nxt = (f'<p style="margin-top:28px"><a class="btn" style="display:inline-block;width:auto;padding:14px 26px" href="{e(act("replay"))}">Preview the replay page</a></p>' if kind == "webinar" else "")
+        body = (f'<header class="hero"><div class="wrap center"><div class="check">✓</div><span class="pill"><i></i>{"You&#39;re registered" if kind == "webinar" else "Application received"}</span>'
+                f'<h1>{"You&#39;re in. Here&#39;s what happens next." if kind == "webinar" else "Thanks. We&#39;ll review it and come back to you."}</h1>'
+                f'<p class="sub" style="margin:0 auto">{e(c["sub"])}</p><div class="steps">{steps}</div>{nxt}</div></header>')
+        return _shell(c, LABEL[page], body)
+    if page == "replay":
+        chapters = "".join(f'<div>{e(b)}</div>' for b in c["bullets"][:4])
+        body = (f'<header class="hero"><div class="wrap"><span class="pill"><i></i>Replay</span><h1>{e(c["replay_head"])}</h1><p class="sub">{e(c["replay_sub"])}</p>'
+                f'<div class="grid" style="margin-top:36px"><div class="player"><div><div class="play"></div><b>Replay plays here</b><small>Paste the recording link in the workspace</small></div></div>'
+                f'<div class="card"><h3>In this training</h3><p class="hint">Jump to the part you need.</p><div class="list">{chapters}</div><a class="btn" href="{e(act("apply"))}">{e(c["apply_head"] if len(c["apply_head"]) <= 34 else "Apply for a call")}</a></div></div></div></header>'
+                f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>')
+        return _shell(c, LABEL[page], body, ("Apply", act("apply")))
+    if page == "apply":
+        qs = [_in("name", "Full name", ph="Your name"), _in("email", "Email", "email", ph="you@business.com"), _in("phone", "Mobile", "tel", req=False, ph="Optional")]
+        qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:5], 1)]
+        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Application</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
+                f'<div class="list" style="margin-top:28px">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div>'
+                f'{_form(act("submit"), qs, "Send my application", page, "Your answers stay private to this business.")}</div></header>')
+        return _shell(c, LABEL[page], body)
+    raise KeyError(page)
+
+# ---------------- build / store ----------------
+def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None):
+    kind = kind if kind in PAGES else "webinar"
+    try:
+        from . import workers
+        prof = workers.get_profile(user["username"])["data"]
+    except Exception: prof = {}
+    c, ai = copy_for(kind, md, prof, lock or {}, title)
+    slug = secrets.token_hex(6)
+    d = root() / slug; d.mkdir(parents=True, exist_ok=False)
+    meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
+            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": PAGES[kind], "copy": c, "ai": ai, "brand": c["brand"]}
+    (d / "site.json").write_text(json.dumps(meta))
+    return public(meta)
+
+def public(m):
+    base = f"/s/{m['slug']}"
+    return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
+            "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
+            "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"])}
+
+def _count(slug):
+    f = root() / slug / "submissions.jsonl"
+    try: return sum(1 for _ in f.open())
+    except OSError: return 0
+
+def mine(u):
+    out = []
+    for f in sorted(root().glob("*/site.json"), key=lambda p: -p.stat().st_mtime)[:200]:
+        try: m = json.loads(f.read_text())
+        except Exception: continue
+        if m.get("tenant") != _tid(): continue
+        if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
+        out.append(public(m))
+    return out
+
+def _own(slug, u):
+    m = _meta(slug)
+    if m.get("tenant") != _tid() or (u["role"] not in ("owner", "coach") and m.get("username") != u["username"]): raise HTTPException(404, "not found")
+    return m
+
+def zip_bytes(m):
+    names = {p: ("index.html" if i == 0 else f"{p}.html") for i, p in enumerate(m["pages"])}
+    def act(p):
+        if p == "submit": return "#"   # wire the form to your email tool / CRM when you go live
+        return names.get(p, "index.html")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in m["pages"]:
+            h = render(m["kind"], p, m["copy"], act)
+            if p in ("register", "apply"): h = h.replace('action="#"', f'action="{names["confirm"]}"').replace('method="post"', 'method="get"')
+            z.writestr(names[p], h)
+        z.writestr("README.txt", "Built in your workspace. Upload these files to any host. The forms point at the thank-you page: connect them to your\n"
+                   "email tool or CRM before you go live. Nothing here has been published or sent anywhere.\n")
+    return buf.getvalue()
+
+# ---------------- routes ----------------
+_HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
+@router.get("/s/{slug}", include_in_schema=False)
+@router.get("/s/{slug}/", include_in_schema=False)
+def site_root(slug: str):
+    m = _meta(slug); return RedirectResponse(f"/s/{slug}/{m['pages'][0]}")
+@router.get("/s/{slug}/{page}", include_in_schema=False)
+def site_page(slug: str, page: str, e: str = ""):
+    m = _meta(slug)
+    if page not in m["pages"]: raise HTTPException(404, "not found")
+    def act(p): return f"/s/{slug}/{p}"
+    h = render(m["kind"], page, m["copy"], act)
+    if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
+    return HTMLResponse(h, headers=_HDR)
+@router.post("/s/{slug}/submit", include_in_schema=False)
+async def site_submit(slug: str, request: Request):
+    m = _meta(slug)
+    raw = await request.body()
+    if len(raw) > 20000: raise HTTPException(413, "too large")
+    from urllib.parse import parse_qs
+    form = {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "ignore"), keep_blank_values=True).items()}
+    page = form.pop("_page", "")
+    page = page if page in m["pages"] else "register"
+    nxt = "confirm"
+    if form.pop("website", ""): return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)   # bot honeypot: pretend it worked, store nothing
+    fields = {re.sub(r"[^a-z0-9_]", "", k.lower())[:30]: str(v)[:2000] for k, v in list(form.items())[:20] if k}
+    if not any(v.strip() for v in fields.values()): return RedirectResponse(f"/s/{slug}/{page}", status_code=303)
+    if fields.get("email") and not re.match(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$", fields["email"].strip(), re.I):
+        return RedirectResponse(f"/s/{slug}/{page}?e=email", status_code=303)
+    qs = (m.get("copy") or {}).get("questions") or []
+    answers = [{"q": qs[int(k[1:]) - 1], "a": v} for k, v in fields.items() if re.fullmatch(r"q\d", k) and 0 < int(k[1:]) <= len(qs) and v.strip()]
+    if answers: fields = {k: v for k, v in fields.items() if not re.fullmatch(r"q\d", k)}
+    with _LOCK:
+        if _count(slug) >= MAX_SUBS: raise HTTPException(429, "This preview has reached its entry limit")
+        with (root() / slug / "submissions.jsonl").open("a") as f:
+            f.write(json.dumps({"page": page, "fields": fields, **({"answers": answers} if answers else {}), "at": time.time()}) + "\n")
+    return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)
+
+@router.get("/api/mbang/sites")
+def list_sites(u=Depends(R("mbang"))): return {"sites": mine(u)}
+@router.get("/api/mbang/sites/{slug}/submissions")
+def site_subs(slug: str, u=Depends(R("mbang"))):
+    m = _own(slug, u); rows = []
+    try: rows = [json.loads(l) for l in (root() / slug / "submissions.jsonl").read_text().splitlines()[-500:]]
+    except OSError: pass
+    return {"site": public(m), "submissions": rows[::-1], "note": "Stored in your workspace only. Nothing was emailed or sent."}
+@router.get("/api/mbang/sites/{slug}/zip")
+def site_zip(slug: str, u=Depends(R("mbang"))):
+    m = _own(slug, u)
+    fn = re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50] or "funnel"
+    return Response(zip_bytes(m), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{fn}-pages.zip"'})

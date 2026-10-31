@@ -3,13 +3,16 @@ text/event-stream responses through chunk by chunk, so the chat's live steps wor
 import http.server, urllib.request, urllib.error, os
 DIST = os.environ.get("PREVIEW_DIST", "/workspace/operator-ai-agent/web/dist"); UP = os.environ.get("PREVIEW_UP", "http://127.0.0.1:8875")
 PORT = int(os.environ.get("PREVIEW_PORT", "8876"))
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None   # pass 3xx (site form posts) straight to the browser
+_OPEN = urllib.request.build_opener(_NoRedirect)
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def _proxy(self):
         n = int(self.headers.get("Content-Length") or 0); body = self.rfile.read(n) if n else None
         hd = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "content-length", "connection", "accept-encoding")}
         req = urllib.request.Request(UP + self.path, data=body, headers=hd, method=self.command)
-        try: r = urllib.request.urlopen(req, timeout=900)
+        try: r = _OPEN.open(req, timeout=900)
         except urllib.error.HTTPError as e: r = e
         sse = "text/event-stream" in (r.headers.get("Content-Type") or "")
         self.send_response(r.status if hasattr(r, "status") else r.code)
@@ -35,7 +38,7 @@ class H(http.server.BaseHTTPRequestHandler):
         data = open(f, "rb").read(); self.send_response(200)
         ct = "text/html" if f.endswith(".html") else "application/javascript" if f.endswith(".js") else "text/css" if f.endswith(".css") else "image/svg+xml" if f.endswith(".svg") else "font/woff2" if f.endswith(".woff2") else "image/png" if f.endswith(".png") else "application/octet-stream"
         self.send_header("Content-Type", ct); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
-    def do_GET(self): self._proxy() if self.path.startswith(("/api", "/static/creatives", "/media")) else self._static()
+    def do_GET(self): self._proxy() if self.path.startswith(("/api", "/static/creatives", "/media", "/s/")) else self._static()
     def do_POST(self): self._proxy()
     def do_DELETE(self): self._proxy()
     def do_PUT(self): self._proxy()
