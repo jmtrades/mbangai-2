@@ -256,6 +256,15 @@ MUST = {
     "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
 }
 
+
+def clean_request(text: str) -> str:
+    """The user's own words, without the internal guidance blocks the agent adds (locked names, guard rules, earlier-chat facts)."""
+    t = re.sub(r"LOCKED NAMES FROM THE OFFER.*?(?:\n\n|$)", "", text or "", flags=re.S)
+    t = re.split(r"\s*(?:Strict rules:|Earlier in this chat|SAVED BUSINESS INFO|\[Attached )", t)[0]
+    t = re.sub(r"\s+", " ", t).strip()
+    return t or "Build"
+
+
 def _prompt(skill, extra):
     secs = "; ".join(skill["sections"])
     return (tools.persona("coach") + "\n\n" + VOICE + "\n\n"
@@ -597,7 +606,7 @@ def ask(text, user, skills=None, _started=None):
     if not text: raise ValueError("Type what you want MBang AI to do")
     init()
     demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
-    r = Run("mbang_ai", f"Ask MBang AI: {text[:70]}", {"request": text}, subject=user.get("username", ""))
+    r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(clean_request(text)), {"request": clean_request(text)}, subject=user.get("username", ""))
     if _started: _started(r.id)
     r.plan(["Understand the request and pick the right skills"])
     if skills: ks, how = [k for k in skills if k in BY][:4] or ["offer"], "chosen"

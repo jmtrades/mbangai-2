@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
@@ -46,7 +47,7 @@ export default function Students({ me }: { me: Me; go: (k: string) => void }) {
           </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="overflow-hidden p-0">
-              {loading && !data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4"><Empty title="No students match" /></div> : (
+              {loading && !data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4">{(data?.rows ?? []).length === 0 ? <Empty title="No students yet" hint={ov("When someone joins your programme they show up here with their numbers, check-ins and risk flags. Add your first one from Team or the invite link.", "Students appear here when they join, with their numbers, check-ins and risk flags.")} /> : <Empty title="No students match" hint="Clear the filter or search to see everyone." />}</div> : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[640px] text-left text-[13px]">
                     <thead><tr className="bg-[var(--color-bg-secondary)] text-[11.5px] text-muted-foreground">

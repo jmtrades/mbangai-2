@@ -8,6 +8,13 @@ import { cn } from "@/lib/utils";
 
 interface Step { tool: string; input?: unknown; status: string; output?: unknown; ms?: number }
 interface Trace { plan: { step: string; status: string }[]; steps: Step[]; notes: string[] }
+// Older runs stored the internal prompt in the title; show only the user's words (agent6 audit).
+const cleanTitle = (t?: string) => {
+  let x = (t ?? "").replace(/^Ask [^:]{1,20}:\s*/, "").replace(/LOCKED NAMES FROM THE OFFER[\s\S]*?(\n\n|$)/, "");
+  x = x.split(/\s*(?:Strict rules:|Earlier in this chat|SAVED BUSINESS INFO|\[Attached )/)[0].replace(/\s+/g, " ").trim();
+  return x || "Launch piece built from your offer";
+};
+
 interface RunD { id: number; title: string; status: string; started: number; finished?: number; trace: Trace | null;
   output: { request?: string; deliverables?: { id: number; title: string; stage: string; flags: string[]; queued: number }[]; error?: string } | null }
 
@@ -56,7 +63,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
         <span className="font-mono text-[13px] tabular-nums text-muted-foreground">{elapsed.toFixed(1)}s</span>
         <span className="text-[12px] text-muted-foreground">Run #{id}</span>
       </div>
-      <h1 className="mt-4 font-display text-[40px] leading-[1.05] text-balance">{run?.output?.request ?? run?.title ?? "Starting the run…"}</h1>
+      <h1 className="mt-4 font-display text-[40px] leading-[1.05] text-balance">{run ? cleanTitle(run.output?.request ?? run.title) : "Starting the run…"}</h1>
       {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
 
       {!!tr?.plan.length && <section aria-label="Plan" className="mt-8">
@@ -105,7 +112,7 @@ function RecentRuns({ go }: { go: (k: string) => void }) {
         {rows === null ? <li className="text-[13px] text-muted-foreground">Loading recent jobs…</li>
           : rows.length ? rows.map((r) => (
             <li key={r.id}><a href={`#/watch?id=${r.id}`} className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
-              <span className="min-w-0 truncate text-[13.5px] font-medium">{r.title || r.agent.replace(/_/g, " ")}</span>
+              <span className="min-w-0 truncate text-[13.5px] font-medium">{r.title ? cleanTitle(r.title) : r.agent.replace(/_/g, " ")}</span>
               <span className="shrink-0 text-[12px] text-muted-foreground">{r.status === "done" ? "Finished" : r.status === "running" ? "Running" : "Stopped"} · {new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
             </a></li>))
           : <li className="text-[13px] text-muted-foreground">No jobs yet. Start one from Home and it opens here live.</li>}
