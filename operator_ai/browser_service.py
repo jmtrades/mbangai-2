@@ -30,7 +30,7 @@ PAGE_TIMEOUT_S = 20
 SESSION_DEADLINE_S = 120
 SESSION_PAGES = 12
 DAILY_PAGES = 300
-GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "2"))
+GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "1"))
 HOST_GAP_S = 1.5
 FAKE_IP = ipaddress.ip_network("198.18.0.0/15")   # the box's egress tunnel answers DNS with addresses here; it resolves for real outside
 
