@@ -60,7 +60,7 @@ Legend: ✅ handled (test), ☑ handled (code read), 🆕 new in W6, ⚠ gap, �
 
 ## 4. Open gaps, by priority
 
-1. Treat a 5xx on a write as `unknown` for non-Stripe providers (about 0.5 day).
+1. Decide whether a 5xx on a write should count as `unknown` for non-Stripe providers (about 0.5 day). The current design and tests (`test_exec_google_ads`, `test_exec_tiktok`, `test_exec_social_schedule`) deliberately retry a 5xx on a write. W6 tried the stricter rule, it broke those 3 tests, and the change was reverted, so a product decision is needed: either accept a possible duplicate post, or have the run fail with "check first".
 2. Look up the Stripe customer ID for subscription-deleted and refund events that carry no email (about 0.5 day).
 3. A per-tenant timezone for caps, usage days and reports (about 0.5 day).
 4. Hard delete and export of client data (about 1 day).
