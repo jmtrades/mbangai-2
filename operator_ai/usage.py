@@ -80,9 +80,12 @@ def used_today(kind):
     return int(r["n"] or 0)
 
 def check(kind, need=1):
-    """Raise UsageLimit if this action would go over today's limit for the bound workspace."""
+    """Raise UsageLimit if this action would go over today's limit for the bound workspace (or OutOfCredits when it has none)."""
     from . import credits
     credits.check(kind, need)
+    _check_limit(kind, need)
+
+def _check_limit(kind, need=1):
     lim = limits().get(kind)
     if lim is None: return
     u = used_today(kind)
@@ -99,16 +102,32 @@ def over(kind):
     except Exception: return False
 
 # ---------------- record
-def record(kind, qty=1, detail="", enforce=False):
-    """Count one event. enforce=True checks the limit first and raises UsageLimit (nothing is recorded then)."""
-    if enforce: check(kind, qty)
+def record(kind, qty=1, detail="", enforce=False, charge=True):
+    """Count one event. enforce=True checks the daily limit first and takes the credits atomically BEFORE the action (raises
+    UsageLimit/OutOfCredits and records nothing when refused: no parallel overdraw). charge=False counts the event only (its
+    credits were already taken by a hold())."""
+    if enforce:
+        _check_limit(kind, qty)
+        from . import credits; credits.charge(kind, qty, detail)
     try:
         _init()
         db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)", (time.time(), _day(), user(), kind, qty, str(detail or "")[:200]))
     except Exception: pass
+    if enforce or not charge: return
     try:
         from . import credits; credits.debit(kind, qty, detail)
     except Exception: pass
+
+import contextlib as _cl
+@_cl.contextmanager
+def hold(kind, qty=1, detail=""):
+    """Prepaid action with an uncertain outcome (e.g. an approved send): daily limit check, credits reserved atomically, the event
+    is counted and the credits spent only if the block succeeds; on any exception the credits go back."""
+    _check_limit(kind, qty)
+    from . import credits
+    with credits.hold(kind, qty, detail):
+        yield
+    record(kind, qty, detail, charge=False)
 
 def record_llm(u):
     try:

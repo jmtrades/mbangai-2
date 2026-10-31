@@ -39,6 +39,9 @@ DEFAULT_CONFIG = {
     "packs": {"pack_1k": {"label": "1,000 credits", "credits": 1000, "price_minor": 1500, "currency": "gbp"},
               "pack_5k": {"label": "5,000 credits", "credits": 5000, "price_minor": 6500, "currency": "gbp"},
               "pack_20k": {"label": "20,000 credits", "credits": 20000, "price_minor": 24000, "currency": "gbp"}},
+    # Stripe subscription price id or lookup_key -> plan id. Set this when the subscription products exist in Stripe. A price can
+    # also carry metadata.plan, and a subscription metadata.plan; the first match wins.
+    "plan_prices": {},
 }
 _lock = threading.RLock(); _ready = set()
 
@@ -59,7 +62,7 @@ def _load():
         saved = json.loads(_cfg_path().read_text())
         for k in ("credit_usd", "margin", "low_pct", "default_plan"):
             if k in saved: c[k] = saved[k]
-        for k in ("rates", "plans", "packs"):
+        for k in ("rates", "plans", "packs", "plan_prices"):
             if isinstance(saved.get(k), dict): c[k] = {**c[k], **saved[k]}
     except (OSError, ValueError): pass
     return c
@@ -102,6 +105,12 @@ def set_config(patch, by="owner"):
                 if cur_ not in ("gbp", "usd", "eur"): raise ValueError("currency must be gbp, usd or eur")
                 p[pid] = {"label": str(spec.get("label") or pid)[:60], "credits": int(num(spec.get("credits"), f"{pid}.credits", 1)),
                           "price_minor": int(num(spec.get("price_minor"), f"{pid}.price_minor", 50)), "currency": cur_}
+        elif k == "plan_prices":
+            pp = cur.setdefault("plan_prices", {}); plans = {**config()["plans"], **(patch.get("plans") or {})}
+            for price, plan in (v or {}).items():
+                if not str(price).replace("_", "").replace("-", "").isalnum(): raise ValueError("price id must be letters, digits, _ or -")
+                if plan is not None and plan not in plans: raise ValueError(f"plan_prices: {plan} isn't a plan")
+                pp[str(price)] = plan
         else: raise ValueError(f"unknown setting: {k}")
     with _lock:
         tmp = _cfg_path().with_suffix(".tmp"); tmp.write_text(json.dumps(cur, indent=1)); tmp.replace(_cfg_path()); _cc['m'] = None
@@ -142,6 +151,14 @@ def _init():
                 ref TEXT, detail TEXT)""")
         db.x("""CREATE TABLE IF NOT EXISTS credit_orders(id TEXT PRIMARY KEY, pack TEXT, credits INTEGER, price_minor INTEGER, currency TEXT,
                 mode TEXT, status TEXT, session_id TEXT, username TEXT, created REAL, paid REAL)""")
+        db.x("""CREATE TABLE IF NOT EXISTS credit_holds(id TEXT PRIMARY KEY, ts REAL, kind TEXT, qty REAL, amount REAL, from_allow REAL,
+                from_topup REAL, cycle_start REAL, status TEXT, username TEXT, detail TEXT)""")
+        db.x("CREATE TABLE IF NOT EXISTS credit_events(event_id TEXT PRIMARY KEY, type TEXT, ts REAL, result TEXT)")
+        for tbl, col in (("credit_wallet", "sub_id TEXT"), ("credit_wallet", "sub_status TEXT"), ("credit_wallet", "sub_customer TEXT"),
+                         ("credit_orders", "payment_intent TEXT"), ("credit_orders", "refunded_minor INTEGER DEFAULT 0"),
+                         ("credit_orders", "clawed REAL DEFAULT 0")):
+            try: db.x(f"ALTER TABLE {tbl} ADD COLUMN {col}")
+            except Exception: pass
         _ready.add(p)
 
 def _add_month(ts, anchor_day):
@@ -165,6 +182,15 @@ def _wallet(now=None):
              "VALUES(1,?,?,?,?,?,?,0,0,?)", (plan, t.tm_mday, start, _add_month(start, t.tm_mday), allow, allow, now))
         _ledger("grant", allow, "allowance", "cycle", f"{plan} monthly allowance", "system")
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+    _sweep_holds(now)
+    if w.get("sub_id"):
+        # Subscription-managed: the allowance refreshes when Stripe confirms the renewal (invoice.paid), never on the calendar.
+        # Past the period end with no renewal, the unused allowance expires and nothing new is granted; top-ups keep working.
+        if now >= w["cycle_end"] and w["allowance_left"] > 0:
+            _ledger("expire", -w["allowance_left"], "allowance", "cycle", "period ended without a paid renewal", "system")
+            db.x("UPDATE credit_wallet SET allowance_left=0, updated=? WHERE id=1", (now,))
+            w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+        return w
     while now >= w["cycle_end"]:
         allow = float(config()["plans"].get(w["plan"], {}).get("monthly_credits", w["allowance"]))
         if w["allowance_left"] > 0: _ledger("expire", -w["allowance_left"], "allowance", "cycle", "unused monthly allowance (doesn't roll over)", "system")
@@ -185,7 +211,11 @@ def balance():
     return {"charged": True, "plan": w["plan"], "plan_label": c["plans"].get(w["plan"], {}).get("label", w["plan"]),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"], 2), "topup_left": round(w["topup_left"], 2),
             "balance": tot, "low": low, "out": out, "message": msg, "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
-            "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()}}
+            "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()},
+            "reserved": round(db.q("SELECT COALESCE(SUM(amount),0) s FROM credit_holds WHERE status='held'", one=True)["s"], 2),
+            "subscription": {"linked": bool(w.get("sub_id")), "status": w.get("sub_status") or ("" if w.get("sub_id") else "not linked"),
+                             "renews": w["cycle_end"] if w.get("sub_id") else None,
+                             "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]}}
 
 def state():
     """'out', 'low' or '' for the response header (cheap enough for the middleware: one indexed row)."""
@@ -212,8 +242,8 @@ def empty():
     except Exception: return False
 
 def debit(kind, qty=1, detail=""):
-    """Charge one metered event: the allowance first, then top-up credits. The last action may take the balance a little below zero;
-    after that, check() refuses."""
+    """Post-paid metering (AI tokens and other usage only known afterwards): the allowance first, then top-ups. This can take the
+    balance a little below zero; after that check()/reserve() refuse. Prepaid actions use reserve()/charge()/hold() instead."""
     if not _charged(): return 0
     amt = cost(kind, qty)
     if amt <= 0: return 0
@@ -221,18 +251,98 @@ def debit(kind, qty=1, detail=""):
         w = _wallet(); a = min(max(0.0, w["allowance_left"]), amt); rest = amt - a
         db.x("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, rest, time.time()))
         _ledger("debit", -amt, "allowance" if not rest else ("topup" if not a else "both"), kind, f"{qty:g} {kind} {detail}"[:200])
-        w2 = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
-        tot = w2["allowance_left"] + w2["topup_left"]
-        if tot < float(config()["low_pct"]) * max(1.0, w2["allowance"]) and w2["warned_cycle"] != w2["cycle_start"]:
-            db.x("UPDATE credit_wallet SET warned_cycle=? WHERE id=1", (w2["cycle_start"],))
-            db.audit("credits", "credits_low", "wallet", f"{tot:.0f} left")
-            try:
-                from . import notifications, usage
-                for u in db.q("SELECT username FROM users WHERE role IN ('owner','admin')") or [{"username": usage.user()}]:
-                    notifications.add(u["username"], "Credits running low", "/credits", "warning",
-                                      f"{max(0, tot):,.0f} credits left this cycle. Top up to keep AI, renders and sends running.")
-            except Exception: pass
+        _warn_if_low()
     return amt
+
+# ---------------------------------------------------------------- reserve-then-commit (no parallel overdraw)
+HOLD_TTL = 3600   # a hold nobody committed or released (crash) is released after an hour
+
+def reserve(kind, qty=1, detail=""):
+    """Atomically take the full cost of an action out of the balance BEFORE it runs. Two parallel actions can't both pass on the
+    same last credits: the read and the write happen inside one SQLite IMMEDIATE transaction (safe across threads AND processes).
+    Returns a hold id (None when the action is free or the workspace isn't charged). Raises OutOfCredits when the balance is short."""
+    if not _charged(): return None
+    amt = cost(kind, qty)
+    if amt <= 0: return None
+    from . import usage
+    with _lock:
+        w = _wallet(); hid = "h_" + secrets.token_hex(8); now = time.time()
+        with db._lock:
+            c = db.conn(); c.isolation_level = None
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                r = c.execute("SELECT allowance_left a, topup_left t, cycle_start cs FROM credit_wallet WHERE id=1").fetchone()
+                if r["a"] + r["t"] < amt - 1e-9:
+                    c.execute("ROLLBACK"); raise usage.OutOfCredits(kind, round(r["a"] + r["t"], 2), amt)
+                a = min(max(0.0, r["a"]), amt); t = amt - a
+                c.execute("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, t, now))
+                c.execute("INSERT INTO credit_holds(id,ts,kind,qty,amount,from_allow,from_topup,cycle_start,status,username,detail) "
+                          "VALUES(?,?,?,?,?,?,?,?,'held',?,?)", (hid, now, kind, qty, amt, a, t, r["cs"], usage.user(), str(detail)[:200]))
+                c.execute("COMMIT")
+            except usage.OutOfCredits: raise
+            except Exception:
+                try: c.execute("ROLLBACK")
+                except Exception: pass
+                raise
+            finally: c.close()
+    return hid
+
+def commit(hid, detail=""):
+    """The action succeeded: the held credits are spent (one ledger debit). Safe to call twice."""
+    if not hid: return 0
+    with _lock:
+        h = db.q("SELECT * FROM credit_holds WHERE id=?", (hid,), one=True)
+        if not h or h["status"] != "held": return 0
+        db.x("UPDATE credit_holds SET status='committed' WHERE id=? AND status='held'", (hid,))
+        _ledger("debit", -h["amount"], "allowance" if not h["from_topup"] else ("topup" if not h["from_allow"] else "both"), h["kind"],
+                f"{h['qty']:g} {h['kind']} {detail or h['detail']}"[:200], h["username"])
+        _warn_if_low()
+    return h["amount"]
+
+def release(hid, why="action didn't run"):
+    """The action failed or was refused: the held credits go back where they came from. Allowance taken in an earlier cycle has
+    already expired with that cycle, so only its top-up part comes back then."""
+    if not hid: return 0
+    with _lock:
+        h = db.q("SELECT * FROM credit_holds WHERE id=?", (hid,), one=True)
+        if not h or h["status"] != "held": return 0
+        w = _wallet(); back_a = h["from_allow"] if w["cycle_start"] == h["cycle_start"] else 0.0
+        db.x("UPDATE credit_holds SET status='released', detail=? WHERE id=? AND status='held'", (f"{h['detail']} | released: {why}"[:200], hid))
+        db.x("UPDATE credit_wallet SET allowance_left=allowance_left+?, topup_left=topup_left+?, updated=? WHERE id=1", (back_a, h["from_topup"], time.time()))
+    return back_a + h["from_topup"]
+
+def _sweep_holds(now):
+    for h in db.q("SELECT id FROM credit_holds WHERE status='held' AND ts<?", (now - HOLD_TTL,)) or []:
+        db.x("UPDATE credit_holds SET status='released', detail=detail||' | released: expired' WHERE id=? AND status='held'", (h["id"],))
+        r = db.q("SELECT * FROM credit_holds WHERE id=?", (h["id"],), one=True); w = db.q("SELECT cycle_start FROM credit_wallet WHERE id=1", one=True)
+        db.x("UPDATE credit_wallet SET allowance_left=allowance_left+?, topup_left=topup_left+? WHERE id=1",
+             (r["from_allow"] if w and w["cycle_start"] == r["cycle_start"] else 0.0, r["from_topup"]))
+
+@contextlib.contextmanager
+def hold(kind, qty=1, detail=""):
+    """with credits.hold("send"): ...  -> reserved before, spent on success, given back on any exception."""
+    hid = reserve(kind, qty, detail)
+    try: yield hid
+    except BaseException:
+        release(hid, "action failed"); raise
+    commit(hid)
+
+def charge(kind, qty=1, detail=""):
+    """Prepaid action that's already happening (reserve + commit in one go): refuses instead of overdrawing."""
+    return commit(reserve(kind, qty, detail))
+
+def _warn_if_low():
+    w2 = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+    tot = w2["allowance_left"] + w2["topup_left"]
+    if tot < float(config()["low_pct"]) * max(1.0, w2["allowance"]) and w2["warned_cycle"] != w2["cycle_start"]:
+        db.x("UPDATE credit_wallet SET warned_cycle=? WHERE id=1", (w2["cycle_start"],))
+        db.audit("credits", "credits_low", "wallet", f"{tot:.0f} left")
+        try:
+            from . import notifications, usage
+            for u in db.q("SELECT username FROM users WHERE role IN ('owner','admin')") or [{"username": usage.user()}]:
+                notifications.add(u["username"], "Credits running low", "/credits", "warning",
+                                  f"{max(0, tot):,.0f} credits left this cycle. Top up to keep AI, renders and sends running.")
+        except Exception: pass
 
 def history(limit=100):
     if not _charged(): return []
@@ -297,7 +407,7 @@ def checkout(pack_id, username, base_url, transport=None):
     db.audit(username, "credits_checkout_started", oid, f"{pack_id} {m}")
     return {"order": oid, "mode": m, "checkout_url": j["url"], "message": "TEST mode: use a Stripe test card." if m == "test" else ""}
 
-def fulfil(order_id, session_id="", paid=True, by="stripe"):
+def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
     """Credit an order once (webhook or TEST completion). Safe to call again."""
     _init()
     with _lock:
@@ -306,7 +416,7 @@ def fulfil(order_id, session_id="", paid=True, by="stripe"):
         if o["status"] == "paid": return {"order": order_id, "duplicate": True, **balance()}
         if session_id and o["session_id"] and session_id != o["session_id"]: raise PermissionError("session doesn't match this order")
         if not paid: return {"order": order_id, "status": o["status"]}
-        _wallet(); db.x("UPDATE credit_orders SET status='paid', paid=? WHERE id=?", (time.time(), order_id))
+        _wallet(); db.x("UPDATE credit_orders SET status='paid', paid=?, payment_intent=? WHERE id=?", (time.time(), payment_intent or None, order_id))
         db.x("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (o["credits"], time.time()))
         lab = " (TEST, no charge)" if o["mode"] in ("setup", "test", "blocked") else ""
         _ledger("topup", o["credits"], "topup", order_id, f"{o['pack']}{lab}", o["username"])
@@ -319,14 +429,150 @@ def simulate_paid(order_id, username):
     if o["mode"] == "live" or stripe_mode() == "live": raise PermissionError("Live mode: credits arrive only from a real Stripe payment.")
     return fulfil(order_id, by=f"{username} (TEST completion)")
 
+# ---------------------------------------------------------------- Stripe events: top-ups, subscription cycle/tier, refunds
+# The platform keeps a small map (owner DB) from Stripe ids to workspaces, so later events that carry no metadata (invoices,
+# refunds) still reach the right workspace and only that one.
+def _links():
+    with db.use(db.DB):
+        db.x("CREATE TABLE IF NOT EXISTS credit_links(key TEXT PRIMARY KEY, tenant TEXT, created REAL)")
+def _link(key, tid):
+    if not key or not tid: return
+    _links()
+    with db.use(db.DB): db.x("INSERT OR IGNORE INTO credit_links(key,tenant,created) VALUES(?,?,?)", (key, tid, time.time()))
+def _linked(*keys):
+    _links()
+    with db.use(db.DB):
+        for k in keys:
+            if k:
+                r = db.q("SELECT tenant FROM credit_links WHERE key=?", (k,), one=True)
+                if r: return r["tenant"]
+    return None
+
+def _sub_of(obj):
+    """Subscription id on an invoice (old API: invoice.subscription; 2025+ API: invoice.parent.subscription_details.subscription)."""
+    sd = ((obj.get("parent") or {}).get("subscription_details") or {})
+    s_ = obj.get("subscription") or sd.get("subscription")
+    return s_.get("id") if isinstance(s_, dict) else s_, (sd.get("metadata") or obj.get("subscription_details", {}).get("metadata") or {})
+
+def _plan_for(price, meta=None):
+    price = price or {}; pp = config()["plan_prices"]; plans = config()["plans"]
+    for cand in (pp.get(price.get("id")), pp.get(price.get("lookup_key")), (price.get("metadata") or {}).get("plan"), (meta or {}).get("plan")):
+        if cand and cand in plans: return cand
+    return None
+
+def _route(ev):
+    """Return (tenant id, kind) for events that belong to credits billing, else (None, None) so console handles them."""
+    typ = ev.get("type", ""); obj = (ev.get("data") or {}).get("object") or {}; md = obj.get("metadata") or {}
+    if typ == "checkout.session.completed":
+        if md.get("credit_order"): return md.get("tenant"), "topup"
+        if obj.get("mode") == "subscription" and md.get("tenant"): return md.get("tenant"), "sub_checkout"
+        return None, None
+    if typ.startswith("customer.subscription."):
+        # An existing link wins over metadata, so a subscription can never be moved onto another workspace by an event.
+        tid = _linked("sub:" + str(obj.get("id")), "cus:" + str(obj.get("customer"))) or md.get("tenant")
+        return (tid, "subscription") if tid else (None, None)
+    if typ in ("invoice.paid", "invoice.payment_succeeded"):
+        sid, smd = _sub_of(obj)
+        tid = _linked("sub:" + str(sid), "cus:" + str(obj.get("customer"))) or smd.get("tenant")
+        return (tid, "renewal") if tid and sid else (None, None)
+    if typ == "charge.refunded":
+        tid = _linked("pi:" + str(obj.get("payment_intent")))
+        return (tid, "refund") if tid else (None, None)
+    return None, None
+
 def on_stripe_event(ev):
-    """checkout.session.completed for a credit order: find the workspace from the metadata and credit it, inside that workspace only."""
+    """Credits-billing Stripe events, each applied once and only inside the workspace it belongs to. Returns None when the event
+    isn't a credits event (console then handles it as a member payment)."""
+    tid, what = _route(ev)
+    if not what: return None
     obj = (ev.get("data") or {}).get("object") or {}; md = obj.get("metadata") or {}
-    oid, tid = md.get("credit_order"), md.get("tenant")
-    if not oid or not tid: return None
     from . import tenancy
-    t = tenancy.get(tid)
-    if not t: return {"credit_order": oid, "error": "unknown workspace"}
+    t = tenancy.get(tid) if tid else None
+    if not t or t.get("kind") != "client": return {"credits_event": what, "error": "unknown workspace"}
     with tenancy.use(t):
-        try: return fulfil(oid, obj.get("id", ""), paid=obj.get("payment_status", "paid") == "paid")
-        except (KeyError, PermissionError) as e: return {"credit_order": oid, "error": type(e).__name__}
+        _init()
+        if ev.get("id") and db.q("SELECT 1 FROM credit_events WHERE event_id=?", (ev["id"],), one=True):
+            return {"credits_event": what, "duplicate": True}
+        try:
+            if what == "topup":
+                res = fulfil(md.get("credit_order"), obj.get("id", ""), paid=obj.get("payment_status", "paid") == "paid",
+                             payment_intent=obj.get("payment_intent") or "")
+                if obj.get("payment_intent"): _link("pi:" + obj["payment_intent"], t["id"])
+            elif what == "sub_checkout":
+                _link("sub:" + str(obj.get("subscription")), t["id"]); _link("cus:" + str(obj.get("customer")), t["id"])
+                res = {"linked": obj.get("subscription")}
+            elif what == "subscription": res = apply_subscription(obj, ev.get("type"))
+            elif what == "renewal": res = renew(obj)
+            else: res = claw_back(obj)
+        except (KeyError, PermissionError, ValueError) as e:
+            return {"credits_event": what, "error": type(e).__name__}
+        if ev.get("id"): db.x("INSERT OR IGNORE INTO credit_events(event_id,type,ts,result) VALUES(?,?,?,?)", (ev["id"], ev.get("type"), time.time(), json.dumps(res, default=str)[:500]))
+        return {"credits_event": what, **(res or {})}
+
+def _period(sub):
+    it = (((sub.get("items") or {}).get("data")) or [{}])[0]
+    return (sub.get("current_period_start") or it.get("current_period_start"), sub.get("current_period_end") or it.get("current_period_end"),
+            it.get("price") or (sub.get("plan") or {}))
+
+def apply_subscription(sub, typ=""):
+    """Link the workspace to its subscription, follow the tier (plan) and status. The allowance itself refreshes on invoice.paid."""
+    with _lock:
+        w = _wallet(); start, end, price = _period(sub); plan = _plan_for(price, sub.get("metadata"))
+        status = "canceled" if typ == "customer.subscription.deleted" else str(sub.get("status") or "")
+        first = not w.get("sub_id")
+        db.x("UPDATE credit_wallet SET sub_id=?, sub_customer=?, sub_status=?, updated=? WHERE id=1", (sub.get("id"), sub.get("customer"), status, time.time()))
+        _link("sub:" + str(sub.get("id")), _tid()); _link("cus:" + str(sub.get("customer")), _tid())
+        if first and end and start:
+            # Align this cycle to the paid period; usage so far this cycle carries over.
+            db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=? WHERE id=1", (float(start), float(end), time.gmtime(end).tm_mday))
+            _ledger("cycle", 0, "allowance", str(sub.get("id")), "billing cycle now follows the subscription renewal date", "stripe")
+        elif end and status in ("active", "trialing") and w["cycle_start"] == float(start or 0):
+            db.x("UPDATE credit_wallet SET cycle_end=? WHERE id=1", (float(end),))
+    if plan and plan != w["plan"]: set_plan(plan, by="stripe (subscription tier)")
+    db.audit("stripe", "credits_subscription", str(sub.get("id")), f"{status} {plan or ''}")
+    return {"subscription": sub.get("id"), "status": status, "plan": plan or w["plan"], "cycle_aligned": first}
+
+def renew(inv):
+    """invoice.paid for the workspace subscription: start the new period with a fresh allowance (old allowance expires)."""
+    sid, _ = _sub_of(inv)
+    lines = ((inv.get("lines") or {}).get("data")) or []
+    ln = next((l for l in lines if (l.get("period") or {}).get("end")), {}) or {}
+    per = ln.get("period") or {}; start, end = float(per.get("start") or inv.get("period_start") or 0), float(per.get("end") or inv.get("period_end") or 0)
+    if not end: raise ValueError("invoice has no period")
+    plan = _plan_for(ln.get("price") or (ln.get("pricing") or {}).get("price_details") or {}, inv.get("metadata"))
+    with _lock:
+        w = _wallet()
+        if not w.get("sub_id"):
+            db.x("UPDATE credit_wallet SET sub_id=?, sub_customer=? WHERE id=1", (sid, inv.get("customer"))); _link("sub:" + str(sid), _tid())
+        if start <= w["cycle_start"] + 60 and w.get("sub_id") and w["cycle_end"] >= end - 60:
+            return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
+        if plan and plan != w["plan"]: db.x("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,))
+        plan = plan or w["plan"]; allow = float(config()["plans"].get(plan, {}).get("monthly_credits", w["allowance"]))
+        if w["allowance_left"] > 0: _ledger("expire", -w["allowance_left"], "allowance", "cycle", "unused monthly allowance (doesn't roll over)", "system")
+        db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, allowance_left=?, sub_status='active', updated=? WHERE id=1",
+             (start, end, time.gmtime(end).tm_mday, allow, allow, time.time()))
+        _ledger("grant", allow, "allowance", str(inv.get("id") or sid), f"{plan} monthly allowance (subscription renewed)", "stripe")
+    db.audit("stripe", "credits_renewed", str(sid), f"{plan} {allow:g}")
+    return {"renewal": "applied", "plan": plan, "allowance": allow, "cycle_end": end}
+
+def claw_back(charge):
+    """A credit pack was refunded (fully or partly): take back the matching share of its credits from the top-up balance. If they
+    were already spent, the balance goes below zero and paid actions pause until the next top-up or the owner adjusts it."""
+    pi = charge.get("payment_intent")
+    with _lock:
+        o = db.q("SELECT * FROM credit_orders WHERE payment_intent=?", (pi,), one=True)
+        if not o: raise KeyError(pi)
+        paid = int(charge.get("amount") or o["price_minor"] or 1); ref = min(int(charge.get("amount_refunded") or 0), paid)
+        target = round(o["credits"] * ref / paid, 2); delta = round(target - float(o["clawed"] or 0), 2)
+        if delta <= 0: return {"order": o["id"], "clawed": 0, "duplicate": True}
+        _wallet()
+        db.x("UPDATE credit_wallet SET topup_left=topup_left-?, updated=? WHERE id=1", (delta, time.time()))
+        db.x("UPDATE credit_orders SET clawed=?, refunded_minor=?, status=? WHERE id=?",
+             (target, ref, "refunded" if ref >= paid else "partially_refunded", o["id"]))
+        _ledger("refund", -delta, "topup", o["id"], f"{o['pack']} refunded ({ref}/{paid} {o['currency']} minor units)", "stripe")
+    db.audit("stripe", "credits_refund_clawback", o["id"], f"-{delta:g} credits")
+    return {"order": o["id"], "clawed": delta, **balance()}
+
+def _tid():
+    from . import tenancy
+    return (tenancy.current() or {}).get("id")

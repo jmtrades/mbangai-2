@@ -162,11 +162,10 @@ def payment_webhook(body: bytes, signature: str, stripe_signature: str = ""):
         verify_stripe(body, stripe_signature, sec)
     elif not signature or not hmac.compare_digest(sign(body), signature): raise PermissionError("bad signature")
     ev = json.loads(body); typ = ev.get("type"); obj = (ev.get("data") or {}).get("object") or {}
-    if typ == "checkout.session.completed" and (obj.get("metadata") or {}).get("credit_order"):
-        from . import credits          # a credits top-up (credits.py): credited once, inside the paying workspace only
-        res = credits.on_stripe_event(ev); db.audit("payments" if real else "payments_mock", "credits_topup_event", "credits", json.dumps(res, default=str)[:200])
-        return {"credit_order": (obj.get("metadata") or {}).get("credit_order"), "credited": (res or {}).get("credited"), "duplicate": bool((res or {}).get("duplicate")),
-                "error": (res or {}).get("error")}
+    from . import credits          # credits billing (credits.py): top-ups, subscription cycle/tier, pack refunds; workspace-scoped
+    cres = credits.on_stripe_event(ev)
+    if cres is not None:
+        db.audit("payments" if real else "payments_mock", "credits_event", typ, json.dumps(cres, default=str)[:200]); return cres
     email = (obj.get("customer_email") or obj.get("email") or (obj.get("customer_details") or {}).get("email") or (obj.get("billing_details") or {}).get("email") or obj.get("receipt_email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
     if not email: raise ValueError("event has no customer email")
     db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
