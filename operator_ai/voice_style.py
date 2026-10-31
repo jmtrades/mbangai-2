@@ -94,7 +94,7 @@ def depersonalise(text):
     t = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+[.)]\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t) if t != (text or "") else t
     return tone_down(t)
 
-_PROFANITY = re.compile(r"\b(?:fuck\w*|shit\w*|bitch\w*|damn|ass(?:hole)?|crap)\b", re.I)
+_PROFANITY = re.compile(r"\b(?:fuck\w*|shit\w*|bullshit\w*|bitch\w*|damn|ass(?:hole)?|crap)\b", re.I)
 def profanity(text): return [m.group(0) for m in _PROFANITY.finditer(text or "")]
 
 _TONE = [(r"\b(doesn't|does not|don't|won't)\s+mean\s+shit\b", r"\1 mean anything"), (r"\bgive\s+a\s+shit\b", "care"),
@@ -103,7 +103,9 @@ _TONE = [(r"\b(doesn't|does not|don't|won't)\s+mean\s+shit\b", r"\1 mean anythin
 def tone_down(text):
     """Mild register only: he swears on calls, the assistant never does. Hype word 'proven' -> 'tested'."""
     t = text or ""
-    for p, r in _TONE: t = re.sub(p, r, t, flags=re.I)
+    for p, r in _TONE:
+        if "\\" in r: t = re.sub(p, r, t, flags=re.I)
+        else: t = re.sub(p, lambda m, r=r: (r[:1].upper() + r[1:]) if (r and m.group(0)[:1].isupper()) else r, t, flags=re.I)   # keep Title Case in headlines
     if t != (text or ""): t = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
     return t
 

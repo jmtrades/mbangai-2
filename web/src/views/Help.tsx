@@ -5,7 +5,7 @@ import { AI_DISCLOSURE, HELP, PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
 interface Tips { role: string; sample: boolean; knowledge_docs: number; setup_finished: boolean; workspace: string }
 export default function Help({ me, go }: { me: Me; go: (k: string) => void }) {
-  const t = useAsync(() => api<Tips>("/api/tenant/tips"), []);
+  const t = useAsync(() => (me.tenant ? api<Tips>("/api/tenant/tips") : Promise.resolve(null as Tips | null)), []);
   const role = me.user.role; const mine = HELP.filter((a) => a.roles.includes(role)); const rest = HELP.filter((a) => !a.roles.includes(role));
   const has = (f: string) => me.features.includes(f);
   const tips: [string, string, string][] = [];

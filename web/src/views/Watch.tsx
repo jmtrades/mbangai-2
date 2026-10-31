@@ -39,7 +39,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
     tick(); const t = setInterval(() => setNow(Date.now()), 250);
     return () => { live = false; clearInterval(t); };
   }, [id]);
-  if (!id) return <div className="mx-auto max-w-[760px]"><h1 className="font-display text-[44px]">Watch it work</h1><p className="mt-3 text-muted-foreground">Start a job from Home and it opens here.</p><button type="button" className="mt-6 underline" onClick={() => go("start")}>Go to Home</button></div>;
+  if (!id) return <RecentRuns go={go} />;
   const tr = run?.trace; const running = run?.status === "running";
   const stamp = (k: string) => (seen.current[k] ??= Date.now());
   const elapsed = run ? Math.max(0, ((running ? now / 1000 : run.finished ?? now / 1000) - run.started)) : 0;
@@ -88,6 +88,28 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
           </a>))}</div>
       </section>}
       <p className="mt-14 border-t border-rule pt-5 text-[12px] text-muted-foreground">Practice mode: nothing is sent.</p>
+    </div>
+  );
+}
+
+interface RunRow { id: number; agent: string; title: string; status: string; started: number; finished?: number }
+function RecentRuns({ go }: { go: (k: string) => void }) {
+  const [rows, setRows] = React.useState<RunRow[] | null>(null);
+  React.useEffect(() => { api<RunRow[]>("/api/runs?limit=12").then(setRows).catch(() => setRows([])); }, []);
+  return (
+    <div className="mx-auto max-w-[760px]">
+      <h1 className="font-display text-[44px]">Watch it work</h1>
+      <p className="mt-3 text-muted-foreground">Pick a recent job to replay its plan and every step, or start a new one from Home.</p>
+      <button type="button" className="mt-4 underline" onClick={() => go("start")}>Start a job from Home</button>
+      <ul className="mt-8 grid gap-1 border-t border-rule pt-4">
+        {rows === null ? <li className="text-[13px] text-muted-foreground">Loading recent jobs…</li>
+          : rows.length ? rows.map((r) => (
+            <li key={r.id}><a href={`#/watch?id=${r.id}`} className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
+              <span className="min-w-0 truncate text-[13.5px] font-medium">{r.title || r.agent.replace(/_/g, " ")}</span>
+              <span className="shrink-0 text-[12px] text-muted-foreground">{r.status === "done" ? "Finished" : r.status === "running" ? "Running" : "Stopped"} · {new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+            </a></li>))
+          : <li className="text-[13px] text-muted-foreground">No jobs yet. Start one from Home and it opens here live.</li>}
+      </ul>
     </div>
   );
 }

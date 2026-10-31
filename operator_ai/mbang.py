@@ -566,6 +566,7 @@ def practice_build(d, request):
 
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
+    title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
     src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
     return db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                 (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
