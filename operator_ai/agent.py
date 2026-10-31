@@ -667,6 +667,16 @@ def t_creative(turn, sid, c, user):
     brief, ai = _creative_brief(kind, req, user)
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
+    if kind == "video":   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+        from . import creative_cut, workers
+        try:
+            try: prof = workers.get_profile(user["username"])["data"]
+            except Exception: prof = {}
+            turn.step(sid, label="Planning the 10-15 s cut: hook, shots, captions, voice-over", status="running")
+            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"), aspect)
+            cut = creative_cut.new_cut(cp, user["username"])
+            turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
+        except Exception: traceback.print_exc()
     turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect})", status="running", detail=safe(brief.get("angle") or "")[:160])
     j = creative_jobs.start(kind, aspect, prompt, user=user["username"])
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
@@ -831,7 +841,7 @@ def _suggest(turn, results, p):
         if r.get("tool") == "build":
             for d in r.get("deliverables") or []: out += NEXT.get(d.get("skill") or "", [])
         if r.get("tool") == "creative":
-            out += (["Make an image version", "Write the voiceover script"] if r.get("kind") == "video" else ["Make a video version", "Write 3 more headlines"])
+            out += (["Give me 3 more hook variations", "Make an image version"] if r.get("kind") == "video" else ["Make a video version", "Write 3 more headlines"])
         if r.get("tool") == "review_work": out += ["Rewrite it with these fixes", "Make me an image ad for it"]
         if r.get("tool") == "review_call": out += ["Write me the objection handling script", "Roleplay that objection with me"]
         if r.get("tool") == "browse": out += ["Review this page properly", "Rewrite the headline", "Build me a better version"]

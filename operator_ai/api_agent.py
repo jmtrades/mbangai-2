@@ -147,3 +147,25 @@ def memory_clear(what: str = "", u=Depends(R("mbang"))):
 @router.get("/api/mbang/agent/library")
 def library(u=Depends(R("mbang"))):
     return {"items": agent.library(u)}
+
+# ---------------- ad video cuts (plan is free; render spends one Higgsfield job per shot, owner only) ----------------
+@router.get("/api/mbang/agent/cuts/{cid}")
+def cut_get(cid: str, u=Depends(R("mbang"))):
+    from . import creative_cut
+    c = creative_cut.get(cid)
+    if not c or c["user"] != u["username"]: raise HTTPException(404, "not found")
+    return creative_cut.public(c)
+
+@router.post("/api/mbang/agent/cuts/{cid}/render")
+def cut_render(cid: str, u=Depends(R("mbang"))):
+    import threading
+    from . import creative_cut
+    if agent.client() or u["role"] not in ("owner", "coach"): raise HTTPException(403, "Rendering spends Higgsfield credits, so it's for the workspace owner.")
+    c = creative_cut.get(cid)
+    if not c or c["user"] != u["username"]: raise HTTPException(404, "not found")
+    if c["status"] == "rendering": return creative_cut.public(c)
+    def go():
+        try: creative_cut.render(cid, u["username"])
+        except Exception: pass
+    threading.Thread(target=go, daemon=True, name=f"cut-{cid}").start()
+    return {**creative_cut.public(c), "status": "rendering", "message": "Rendering the shots"}

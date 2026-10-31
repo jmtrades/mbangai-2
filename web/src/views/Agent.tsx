@@ -10,6 +10,7 @@ import { api, ApiError, send, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
+import { CutPlanCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -353,7 +354,7 @@ function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
     else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} /> }); }
-    else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} /> });
+    else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
   });
   const text = m.text;
   // after the final safety pass the text can shrink a little: scale each offset, then snap it to the nearest paragraph break
@@ -609,8 +610,10 @@ const Bar = ({ label, v, max }: { label: string; v: number; max: number }) => (
   <div className="grid grid-cols-[minmax(0,1fr)_110px_32px] items-center gap-3 text-[12.5px]"><span className="truncate">{label}</span><span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", v / max >= 0.7 ? "bg-ok" : v / max >= 0.45 ? "bg-warn" : "bg-bad")} style={{ width: `${(v / max) * 100}%` }} /></span><span className="text-right tabular-nums text-muted-foreground">{v}</span></div>
 );
 
-function InfoCard({ c }: { c: Ev }) {
+function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
+  const ownerWs = !React.useContext(WorkspaceContext);
+  if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
