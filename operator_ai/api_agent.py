@@ -169,3 +169,23 @@ def cut_render(cid: str, u=Depends(R("mbang"))):
         except Exception: pass
     threading.Thread(target=go, daemon=True, name=f"cut-{cid}").start()
     return {**creative_cut.public(c), "status": "rendering", "message": "Rendering the shots"}
+
+# ---------------- 90-day scaling plan (deterministic maths; per user, per workspace) ----------------
+@router.get("/api/mbang/agent/scaling-plan")
+def scaling_get(u=Depends(R("mbang"))):
+    from . import scaling_plan as SP
+    p = SP.get(u["username"])
+    return {"plan": p, "week": SP.current_week(p) if p else None}
+
+@router.put("/api/mbang/agent/scaling-plan/weeks/{week}")
+def scaling_week(week: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import scaling_plan as SP
+    def num(k):
+        v = p.get(k)
+        if v is None or v == "": return v
+        try: return float(v)
+        except (TypeError, ValueError): raise HTTPException(400, f"{k} must be a number")
+    try: pl = SP.edit_week(u["username"], week, target=num("target"), actual=num("actual"), note=p.get("note") if isinstance(p.get("note"), str) else None)
+    except LookupError: raise HTTPException(404, "No plan yet. Ask me for your 90-day scaling plan.")
+    except ValueError as e: raise HTTPException(400, str(e))
+    return {"plan": pl, "week": SP.current_week(pl)}

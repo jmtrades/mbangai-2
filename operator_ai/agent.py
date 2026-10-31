@@ -291,6 +291,9 @@ def plan(text, tid, user):
             return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": True, "consent_answer": True}]}, "consent"
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
+    from . import agent_plus
+    fp = agent_plus.fast_plan(text, tid, user)
+    if fp: return fp
     if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
         return {"action": "tools", "say": "Running your whole launch: offer, then the webinar, the ads and the outreach, in that order. Each one lands below as it finishes.",
                 "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
@@ -726,6 +729,10 @@ TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": 
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Higgsfield",
           "ads_check": "Ad account", "find_leads": "Leads"}
 
+def _register_plus():
+    from . import agent_plus
+    agent_plus.register()
+
 def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
 Turn.question = _question
@@ -970,3 +977,5 @@ def library(user, limit=300):
                 out.append({**base, "type": "creative", "id": j.get("id"), "title": e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
                             "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": e.get("spec")})
     return out[:limit]
+
+_register_plus()

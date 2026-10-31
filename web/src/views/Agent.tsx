@@ -10,7 +10,7 @@ import { api, ApiError, send, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { CutPlanCard } from "@/components/AgentPlus";
+import { CutPlanCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -276,7 +276,8 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
           </p>
         )}
-        <div className="mt-10 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ScalingWelcome onPick={onPick} />
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {STARTERS.filter((s) => !s.owner || hello?.owner_tools).map((s) => (
             <button key={s.title} onClick={() => onPick(s.text)} className="group flex items-start gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-left transition hover:-translate-y-px hover:border-foreground/25 hover:shadow-[0_8px_24px_rgba(23,22,15,0.06)]">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary-soft text-foreground/80 transition group-hover:bg-signal group-hover:text-white"><s.icon size={16} /></span>
@@ -614,6 +615,8 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
+  if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
+  if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
