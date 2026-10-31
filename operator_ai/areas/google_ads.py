@@ -1,8 +1,9 @@
 """Google Ads (API v26, REST): launch a Search campaign (budget, campaign built PAUSED, ad group, keywords, responsive search ad,
 then switched on), read performance with GAQL, pause (always allowed), and change a budget (at most +20% a day).
-Needs: a developer token (Basic access or higher; a test-account token can't touch real accounts), an OAuth client + refresh token
-with the adwords scope for a Google login that can manage the account, the 10-digit customer id, and the manager (MCC) id if access
-goes through one. There is no Google sandbox for real serving: test accounts never serve ads, so practice mode is the simulator."""
+Needs: an OAuth client + refresh token with the adwords scope for a Google login that can manage the account, the 10-digit customer
+id, and the manager (MCC) id only if access goes through one. Google retired developer tokens on 9 Sep 2026: API access now belongs to
+the Google Cloud project that owns the OAuth client (Test -> Explorer, 2,880 production ops/day -> Basic after brand verification), so
+the token is optional and only sent if one is saved. There is no Google sandbox for real serving: test accounts never serve ads, so practice mode is the simulator."""
 import datetime as dt, random
 from .. import connections, exec_hub as hub
 
@@ -20,10 +21,10 @@ def _t_gads(c):
 
 connections.CONN.setdefault("google_ads", dict(
     label="Google Ads (launch, monitor, pause, budgets)", rows=[], login="Google Ads admin login + Google Cloud project owner",
-    how="Google Ads API Center: developer token (apply for Basic access). Google Cloud: OAuth client (Web) with the adwords scope; consent once "
+    how="Google Cloud: enable the Google Ads API, apply for Explorer (then Basic) access on its Overview page, create an OAuth client (Web) with the adwords scope; consent once "
         "with the Google login that manages the account to get a refresh token. Customer id = the 10 digits at the top of Google Ads. "
         "Every launch and budget raise still waits for your approval tap.",
-    fields=[F("developer_token", "Developer token"), F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"),
+    fields=[F("developer_token", "Developer token (optional: retired by Google on 9 Sep 2026)", True, False), F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"),
             F("refresh_token", "OAuth refresh token (adwords scope)"), F("customer_id", "Customer id (123-456-7890)", False),
             F("login_customer_id", "Manager (MCC) id, if access is through a manager", False, False)],
     test=_t_gads))
@@ -34,7 +35,8 @@ def micros(amount): return int(round(float(amount) * 1_000_000))
 def headers(h, c):
     tok = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"),
                                          "refresh_token": c.get("refresh_token")})
-    hd = {"Authorization": f"Bearer {tok.get('access_token')}", "developer-token": c.get("developer_token") or "", "Content-Type": "application/json"}
+    hd = {"Authorization": f"Bearer {tok.get('access_token')}", "Content-Type": "application/json"}
+    if c.get("developer_token"): hd["developer-token"] = c["developer_token"]   # optional and ignored by Google since 9 Sep 2026
     if c.get("login_customer_id"): hd["login-customer-id"] = _cid(c["login_customer_id"])
     return hd
 
