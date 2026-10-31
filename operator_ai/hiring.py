@@ -57,6 +57,10 @@ SOURCES = {"editor": ["site:behance.net", "site:contra.com", "site:upwork.com/fr
            "va": ["site:upwork.com/freelancers", "site:onlinejobs.ph", "site:contra.com"], "ads": ["site:upwork.com/freelancers", "site:contra.com"],
            "setter": ["site:upwork.com/freelancers", "site:contra.com"], "closer": ["site:upwork.com/freelancers", "site:contra.com"]}
 
+PROFILE_URL = re.compile(r"^https://(?:www\.)?(?:upwork\.com/freelancers/~[0-9a-z]+|behance\.net/[A-Za-z0-9_-]{3,40}|contra\.com/[A-Za-z0-9_-]{3,40}|"
+                         r"onlinejobs\.ph/jobseekers/info/\d+|dribbble\.com/[A-Za-z0-9_-]{3,40})/?$", re.I)
+NOT_USER = {"search", "jobs", "joblist", "galleries", "opportunity", "community", "hire", "explore", "blog", "about", "pricing", "login", "signup", "discover", "shots", "for-hire", "freelancers"}
+
 def family(role):
     for k, (rx, *_) in FAMILIES.items():
         if re.search(rx, role or "", re.I): return k
@@ -148,13 +152,13 @@ def find_candidates(jd, limit=8, search=None, on_step=None):
     sites = SOURCES.get(jd["family"], ["site:upwork.com/freelancers", "site:contra.com"])
     seen, out = set(), []
     for site in sites:
-        q = f"{jd['title']} {jd.get('extra') or ''} {site}".replace("  ", " ")
+        q = f"freelance {jd['title']} portfolio {site}"
         step("search", f"Searching {site.split(':')[1]}: {jd['title']}")
         try: hits = search(q, limit)
         except Exception as e: step("search", f"failed: {e}"); continue
         for h in hits:
             u = h["url"].split("?")[0]
-            if u in seen or "linkedin.com" in u or re.search(r"/(?:search|jobs?|hire|categories|resources|blog)/", u): continue
+            if u in seen or "linkedin.com" in u or not PROFILE_URL.match(u) or u.rstrip("/").rsplit("/", 1)[-1].lower() in NOT_USER: continue
             seen.add(u)
             sc, rows = _rate(f"{h.get('title','')} {h.get('snippet','')}", jd["rubric"])
             out.append(clean({"label": LABEL, "name": re.split(r"\s+[-|–]\s+", h.get("title") or "")[0][:80], "url": u, "source": site.split(":")[1].split("/")[0],
