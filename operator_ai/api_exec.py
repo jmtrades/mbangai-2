@@ -1,7 +1,7 @@
 """Executor hub HTTP surface for the chat cards: area status, connect (vault), test, live switch, standing permission, approve.
 Secrets go into the per-workspace vault and are never returned. Only the workspace owner connects, switches live or approves."""
 from fastapi import APIRouter, Body, Depends, HTTPException
-from . import auth, connections, exec_hub as hub
+from . import auth, connections, exec_hub as hub, settings
 
 router = APIRouter()
 R = auth.require
@@ -36,7 +36,9 @@ def connect(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
 @router.delete(P + "/areas/{aid}/connect")
 def disconnect(aid: str, u=Depends(R("ads"))):
     _owner(u); _area(aid)
-    try: hub.set_live(aid, False, u)
+    try:
+        if hub._real(): settings.put(f"ex_live_{aid}", None, u["username"])   # a reconnect goes live again (approvals still apply)
+        else: hub.set_live(aid, False, u)
     except Exception: pass
     from . import oauth_connect
     note = oauth_connect.revoke(hub.AREAS[aid]["conn"])
@@ -45,6 +47,12 @@ def disconnect(aid: str, u=Depends(R("ads"))):
 @router.post(P + "/areas/{aid}/live")
 def live(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
     try: return hub.set_live(_area(aid), bool(p.get("on")), u)
+    except Exception as e: _err(e)
+
+@router.post(P + "/areas/{aid}/practice")
+def practice(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    """Owner opts one unconnected area into labelled practice (simulated, nothing sent or spent)."""
+    try: return hub.set_practice(_area(aid), bool(p.get("on")), u)
     except Exception as e: _err(e)
 
 @router.post(P + "/areas/{aid}/standing")
