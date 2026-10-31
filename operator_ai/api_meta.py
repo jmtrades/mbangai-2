@@ -9,6 +9,7 @@ from .meta_graph import MetaError
 router = APIRouter()
 R = auth.require
 P = "/api/mbang/meta"
+CALLBACK = "/api/assistant/meta/oauth/callback"   # neutral alias of P (buyer workspaces never see the course name); add it to the Meta app's Valid OAuth Redirect URIs
 
 def _err(e):
     if isinstance(e, MetaError): raise HTTPException(400, {"message": str(e), "fix": e.fix, "kind": e.kind, "code": e.code})
@@ -34,7 +35,7 @@ def status(u=Depends(R("ads"))): return {**meta_ads.status(), "can_edit": u["rol
 
 @router.post(P + "/oauth/start")
 def oauth_start(request: Request, u=Depends(R("ads"))):
-    try: return {"url": meta_ads.oauth_start(_base(request) + P + "/oauth/callback", _user(u))}
+    try: return {"url": meta_ads.oauth_start(_base(request) + CALLBACK, _user(u))}
     except Exception as e: _err(e)
 
 @router.get(P + "/oauth/callback")

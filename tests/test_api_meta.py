@@ -57,8 +57,8 @@ def test_oauth_round_trip(app, monkeypatch):
     c, _ = owner(app)
     url = c.post(P + "/oauth/start", headers={"x-forwarded-proto": "https", "x-forwarded-host": "app.example.test"}).json()["url"]
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
-    assert url.startswith("https://www.facebook.com/v26.0/dialog/oauth?") and q["redirect_uri"] == "https://app.example.test" + P + "/oauth/callback"
-    r = c.get(P + "/oauth/callback", params={"code": "c1", "state": q["state"]}, follow_redirects=False)
+    assert url.startswith("https://www.facebook.com/v26.0/dialog/oauth?") and q["redirect_uri"] == "https://app.example.test/api/assistant/meta/oauth/callback"
+    r = c.get("/api/assistant/meta/oauth/callback", params={"code": "c1", "state": q["state"]}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].endswith("?meta=connected")
     s = c.get(P + "/status").json(); assert s["connected"] and s["token_source"] == "oauth" and TOKEN not in json.dumps(s)
     r = c.get(P + "/oauth/callback", params={"code": "c1", "state": q["state"]}, follow_redirects=False)

@@ -11,6 +11,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
+import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
@@ -700,6 +701,9 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;
+  if (c.kind === "meta_connect") return <MetaConnectCard c={c} />;
+  if (c.kind === "meta_preview" || c.kind === "meta_status") return <MetaActionCard c={c} />;
+  if (c.kind === "meta_perf") return <MetaPerfCard c={c} />;
   if (c.kind === "crm") return <CrmCard c={c} />;
   if (c.kind === "plan") return <PlanCard c={c} />;
   if (c.kind === "approvals") return <ApprovalsCard c={c} />;
