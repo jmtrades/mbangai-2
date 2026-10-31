@@ -154,7 +154,7 @@ def test_creative_inputs_from_thread(env, monkeypatch):
     from operator_ai import threads
     with tenancy.use(tenant()):
         threads.init()
-        root = Path(creatives.ROOT); root.mkdir(parents=True, exist_ok=True)
+        root = Path(creatives.FILES); root.mkdir(parents=True, exist_ok=True)
         (root / "hfT1.png").write_bytes(b"\x89PNG " + os.urandom(16))
         job = {"id": "hfT1", "kind": "image", "status": "done", "file": "hfT1.png", "copy": {"headline": "Get booked out", "sub": "Free 20-min call", "cta": "Book a call"}}
         monkeypatch.setattr(creative_jobs, "get", lambda jid: job if jid == "hfT1" else None)

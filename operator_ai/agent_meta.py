@@ -104,8 +104,8 @@ def creative_inputs(tid, user, job_ids=None, limit=4):
         f = j["file"]
         for v in j.get("variants") or []:
             if j["kind"] == "image" and v.get("aspect") in ("1:1", "4:5") and v.get("file"): f = v["file"]; break
-        p = Path(creatives.ROOT) / f
-        if not p.exists(): continue
+        p = creatives.path(f) or creatives.path(j["file"])
+        if not p: continue
         cp = j.get("copy") or {}
         head = cp.get("headline") or head or ""
         text = "\n\n".join(x for x in [cp.get("sub") or angle, (" · ".join(cp.get("bullets") or [])[:200] if cp.get("bullets") else ""), cp.get("cta") or ""] if x)
@@ -182,6 +182,10 @@ def t_meta_make_run(turn, sid, c, user):
         ids = [j[0] for j in _thread_jobs(turn.tid)][:n]
         if ids and all((creative_jobs.get(i) or {}).get("status") not in agent.LIVE_JOB for i in ids) and not crs: break
         time.sleep(4)
+    if not crs and ids_done(turn.tid, n):
+        turn.step(sid, label="The creatives finished but none can be used for an ad", status="blocked", detail="Their files are missing or they failed the quality check")
+        turn.say("The creatives finished, but none of them came out usable for a Meta ad, so I haven't built a launch. Say 'make me ads and run them' to try again.")
+        return {"tool": "meta_make_run", "status": "no_usable_creatives", "final": True}
     if not crs:
         turn.step(sid, label="The creatives aren't ready yet", status="blocked", detail="Say 'launch these ads' when they land and I'll pick them up")
         turn.say("The ads are still rendering. When they land here, say 'launch these ads' and I'll build the launch from them.")
@@ -189,6 +193,11 @@ def t_meta_make_run(turn, sid, c, user):
         return {"tool": "meta_make_run", "status": "rendering", "final": True}
     turn.step(sid, label=f"{len(crs)} creative{'s' if len(crs) != 1 else ''} ready", status="done")
     return _propose_launch(turn, f"{sid}l", user, text, crs)
+
+def ids_done(tid, n):
+    from . import creative_jobs
+    ids = [j[0] for j in _thread_jobs(tid)][:n]
+    return bool(ids) and all((creative_jobs.get(i) or {}).get("status") not in agent.LIVE_JOB for i in ids)
 
 def _perf_card(turn, ma, p, user, note=""):
     turn.emit({"t": "card", "kind": "meta_perf", "perf": p, "status": ma.status(), "can_act": user.get("role") in ("owner", "coach"), "can_approve": ma.can_approve(user), "note": note})
