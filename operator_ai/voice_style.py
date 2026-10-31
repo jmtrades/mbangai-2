@@ -284,3 +284,40 @@ def vary_frame(text, scope="_"):
         last_line = body.rsplit("\n", 1)[-1]
         body = body + ("\n\n" if re.match(r"\s*(?:\d+[.)]|[-*])\s", last_line) else " ") + cl
     return body
+
+# ---- thread-level phrase variety (agent6/7): the coach's reframes are a seasoning, not a template ----
+# Each family: a regex for every phrasing in it, and the alternates. Rule: a family appears at most once per reply, and a phrasing
+# already used earlier in the same chat is never reused; the stock "Here's how you need to see it" is the rarest pick.
+_SIG_FAMILIES = [
+    (re.compile(r"(?:Here'?s|That'?s) how you (?:need to|have to|gotta) see it[:.]?|Think about it like this:|Look at it this way:|Here'?s the thing:|Here'?s the reframe:|Flip it:", re.I),
+     ["Think about it like this:", "Look at it this way:", "Flip it:", "Here's the reframe:", "Here's the thing:", "Here's how you need to see it:"]),
+    (re.compile(r"\b(?:So what you want to do is|What you need to do is|What you want to do is|All you need to do is)\b", re.I),
+     ["What you need to do is", "So what you want to do is", "All you need to do is", "What you want to do is"]),
+    (re.compile(r"\b(?:Your move today|Do this today|Your next step|First move):", re.I),
+     ["Your move today:", "Do this today:", "Your next step:", "First move:"]),
+]
+def dedupe_signatures(text, prior=""):
+    """Vary the coach's stock phrases across a chat: drop a repeat inside one reply, and swap any phrasing already used earlier in the chat."""
+    if not text: return text
+    prior_l = (prior or "").lower()
+    out = text
+    for rx, alts in _SIG_FAMILIES:
+        hits = list(rx.finditer(out))
+        if not hits: continue
+        used = {a.lower() for a in alts if a.lower().rstrip(":") in prior_l}
+        if "how you need to see it" in prior_l: used.add("here's how you need to see it:")
+        first = hits[0].group(0)
+        stock = "how you need to see it" in first.lower() or "how you have to see it" in first.lower()
+        if stock or first.lower() in used or first.lower().rstrip(":.") + ":" in used:
+            pool = alts if first.endswith(":") or not stock else ["That's the frame.", "That's the way to look at it.", "That's how you need to see it."]
+            seed = _zlib.crc32(out.encode()) % len(pool)
+            fresh = [a for a in pool[seed:] + pool[:seed] if a.lower() not in used and a.lower().rstrip(".") not in prior_l] or pool
+            rep = fresh[0]
+            if not first.endswith((":", ".")) and rep.endswith((":", ".")): rep = rep[:-1]
+            out = out[:hits[0].start()] + rep + out[hits[0].end():]
+        # any later occurrence in the same reply: remove the stock phrase, keep the sentence
+        for h in list(rx.finditer(out))[1:][::-1]:
+            rest = out[h.end():].lstrip()
+            if rest[:1].islower() and re.search(r"(?:^|[.!?]\s*|\n)$", out[:h.start()]): rest = rest[0].upper() + rest[1:]
+            out = out[:h.start()] + rest
+    return re.sub(r"[ \t]{2,}", " ", out)

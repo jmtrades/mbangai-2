@@ -134,6 +134,10 @@ class Turn:
     def finish(self, status="done"):
         start = self.text
         self.text = safe(self.text)
+        try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
+            prior = "\n".join(r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid)))
+            self.text = voice_style.dedupe_signatures(self.text, prior)
+        except Exception: pass
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
         self.done = True; self.persist(status)
@@ -347,10 +351,26 @@ def _claim_guard(text, owner):
 
 
 _JARGON = re.compile(r"\b(?:run|use|call|fire|trigger)(?:ning)?\s+(?:the\s+)?[\w&/-]+\s+(?:skill|tool)\s+(?:on|for)\s+", re.I)
+_JARGON_SENT = re.compile(r"(?:(?:I'?ll|I will|I'?m going to|Let me|I'm|I am|Now)\s+)?(?:running|run|using|use|calling|call|applying|apply|firing|fire|triggering|trigger)\s+(?:the\s+|my\s+|your\s+)?"
+                          r"([\w&/-]+(?:\s[\w&/-]+)?)\s+(?:skill|tool)\b(?:\s+(?:on|for|to|against|with))?\s*([^.!?\n]*)([.!?]?)", re.I)
+_JARGON_VERB = (("optimi", "Finding the leak in {r}", "Finding the leak"), ("research", "Researching {r}", "Researching it"), ("browse", "Opening {r}", "Opening it"),
+                ("coach", "Answering {r} from the lessons", "Answering from the lessons"), ("quick", "Answering {r} from the lessons", "Answering from the lessons"),
+                ("review", "Reviewing {r}", "Reviewing it"), ("lead", "Pulling {r}", "Pulling the leads"), ("build", "Building {r}", "Building it"))
 def _no_jargon(t: str) -> str:
-    """Planner preambles must not leak internal tool/skill names ("I'll run the optimise skill on your funnel")."""
-    t = _JARGON.sub("look at ", t or "")
-    return re.sub(r"\b(?:the\s+)?(?:optimi[sz]e|build|quick_answer|coach|research)\s+(?:skill|tool)\b", "this", t, flags=re.I)
+    """Planner preambles must not leak internal tool/skill names ("I'll run the optimise skill on your funnel"). The whole clause is rewritten
+    into a concrete action ("Finding the leak in your funnel."), never a flat stub like "Using this for your webinar now"."""
+    def fix(m):
+        name, rest, end = m.group(1).lower(), (m.group(2) or "").strip(), m.group(3) or "."
+        rest = re.sub(r"^(?:now|right now)\b\s*", "", rest, flags=re.I).strip()
+        rest = re.split(r"\s+and\s+(?:find|fix|flag|spot|show|tell|see|pull|get)\b", rest, maxsplit=1, flags=re.I)[0].strip()
+        for key, with_r, bare in _JARGON_VERB:
+            if key in name: break
+        else: with_r, bare = "Building {r}", "Building it"
+        if rest and re.match(r"(?:build|make|write|create|draft)\s", rest, re.I): rest = re.sub(r"^\w+\s+", "", rest)
+        return (with_r.format(r=rest) if rest else bare) + (end if end != "" else ".")
+    t = _JARGON_SENT.sub(fix, t or "")
+    t = re.sub(r"\b(?:the\s+)?(?:optimi[sz]e|build|quick_answer|coach|research)\s+(?:skill|tool)\b", "it", t, flags=re.I)
+    return re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
 
 
 def plan(text, tid, user):
@@ -994,9 +1014,13 @@ def _wrap(turn, results, locked=None):
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)
-        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" {q} draft(s) in your approval queue, nothing sent." if q else ""))
+        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" Every piece runs on {_names_said(locked)}." if locked and locked.get("mechanism") else "") + (f" {q} draft(s) in your approval queue, nothing sent." if q else ""))
     else:
-        for r in built: fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
+        for r in built:
+            if r.get("ai") is False:   # rules-only workspace (no AI spend approved): an honest outline, never presented as a finished build
+                fb.append(f"AI writing is off on this workspace, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
+                          "organised by section and cited. It is not a finished script yet. Fill the gaps marked in it, or switch AI on for a full draft."); continue
+            fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
@@ -1019,16 +1043,16 @@ def _wrap(turn, results, locked=None):
         fb.append("Higgsfield has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up the Higgsfield API balance and press Generate on any card."
                   if r["status"] == "no_credits" else "That generation didn't pass the quality check, so I didn't hand you a bad file. Press Generate another and I'll run a fresh one."
                   if r["status"] == "failed" else str(r.get("message") or ""))
-    if locked and locked.get("mechanism"):
-        fb.append(f"Every piece uses the same names: {_names_said(locked)}.")
+    if locked and locked.get("mechanism") and len(built) <= 1:
+        fb.append(f"Every piece runs on {_names_said(locked)}.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     fallback = " ".join(fb) or "Done."
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
-              "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
-              + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
+              "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
+              + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
@@ -1037,7 +1061,14 @@ def _wrap(turn, results, locked=None):
     _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
     if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
-    if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower(): turn.say(f"Every piece uses the same names: {_names_said(locked)}.")
+    if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
+        # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
+        i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1
+        if i >= 0:
+            body = turn.text[i:]; head, sep, rest = body.partition("\n\n")
+            turn.text = turn.text[:i] + head.rstrip() + f" Every piece runs on {_names_said(locked)}." + sep + rest
+            turn.emit({"t": "final_text", "text": turn.text})
+        else: turn.say(f"Every piece runs on {_names_said(locked)}.")
 
 # ---------------- thread API helpers ----------------
 _LEAD = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|so|right|yo)\b[,!.]?\s*)?(?:(?:can|could|would|will) you(?: please)?\s+|please\s+|i (?:want|need|would like|'d like) you to\s+|help me(?: to)?\s+|i want to\s+|i need to\s+)?", re.I)
