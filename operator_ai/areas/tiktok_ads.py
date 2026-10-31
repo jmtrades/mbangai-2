@@ -1,0 +1,196 @@
+"""TikTok Ads (Marketing API v1.3): launch a website-traffic campaign (campaign + ad group created DISABLED, video + cover uploaded by URL,
+ad created, then both switched on), read results (report/integrated/get), pause (always allowed) and change an ad group budget (max +20%/day).
+TikTok answers HTTP 200 with a non-zero "code" on errors, so every call is checked. Needs a long-lived advertiser access token
+(TikTok for Business developer app, advertiser authorised it) and the advertiser id. TikTok offers a sandbox advertiser: set
+"Sandbox" to yes to point at sandbox-ads.tiktok.com (real API, no delivery, no spend)."""
+import datetime as dt, json, random, re
+from .. import connections, exec_hub as hub
+
+PROD = "https://business-api.tiktok.com/open_api/v1.3"
+SANDBOX = "https://sandbox-ads.tiktok.com/open_api/v1.3"
+LOC = {"GB": "2635167", "UK": "2635167", "US": "6252001", "CA": "6251999", "AU": "2077456", "IE": "2963597", "NZ": "2186224"}
+F = connections.F
+AUTH_CODES = {40001, 40002, 40104, 40105}
+RATE_CODES = {40100, 40016, 51021}
+
+def _base(c): return SANDBOX if str(c.get("sandbox", "")).strip().lower() in ("1", "yes", "true", "y") else PROD
+
+def _t_tt(c):
+    h = hub.Http("tiktok_ads", "live")
+    j = call(h, c, "GET", "advertiser/info/", params={"advertiser_ids": json.dumps([str(c["advertiser_id"])])})
+    ok = any(str(x.get("advertiser_id")) == str(c["advertiser_id"]) for x in j.get("list") or [])
+    return ok, "advertiser is reachable with this token" if ok else "token works, but that advertiser id isn't authorised for it"
+
+connections.CONN.setdefault("tiktok_ads", dict(
+    label="TikTok Ads (launch, monitor, pause, budgets)", rows=[], login="TikTok Ads Manager admin + TikTok for Business developer app",
+    how="TikTok for Business developers: create an app with Ads Management + Reporting scopes, have the advertiser authorise it, "
+        "and exchange the auth code for a long-lived access token. Advertiser id is in Ads Manager (top right). "
+        "Set Sandbox to yes to use TikTok's sandbox advertiser first. Every launch and budget raise still waits for your tap.",
+    fields=[F("access_token", "Access token"), F("advertiser_id", "Advertiser id", False), F("identity_name", "Display name on ads", False, False),
+            F("sandbox", "Sandbox (yes/no)", False, False)],
+    test=_t_tt))
+
+def call(h, c, method, path, body=None, params=None):
+    hd = {"Access-Token": c.get("access_token") or "", "Content-Type": "application/json"} if h.mode == "live" else {}
+    url = f"{_base(c) if h.mode == 'live' else PROD}/{path}"
+    for i in range(4):
+        j = h.req(method, url, headers=hd, json_body=body, params=params) or {}
+        code = int(j.get("code", 0) or 0)
+        if code == 0: return j.get("data") or {}
+        msg = str(j.get("message") or "error")[:160]
+        if code in RATE_CODES and i < 3: hub.SLEEP(2 ** i); continue
+        if code in AUTH_CODES or "token" in msg.lower(): raise hub.ExError(f"TikTok rejected the access token ({msg}).", "Re-authorise the app and paste a fresh token on the TikTok card.", "auth", code)
+        raise hub.ExError(f"TikTok said: {msg} (code {code}).", "Check the ad details or the advertiser's status in Ads Manager.", "provider", code)
+    raise hub.ExError("TikTok kept rate-limiting.", "Try again in a few minutes.", "rate", retry=True)
+
+def validate(p):
+    errs = []
+    if not str(p.get("landing_url", "")).startswith("https://"): errs.append("The landing page must be an https:// link.")
+    if not str(p.get("video_url", "")).startswith("https://"): errs.append("TikTok needs a video (an https link to an MP4, 9:16, 5-60s).")
+    if not str(p.get("cover_url", "")).startswith("https://"): errs.append("Add a cover image link for the video.")
+    t = str(p.get("ad_text", "")).strip()
+    if not (1 <= len(t) <= 100): errs.append("Ad text must be 1-100 characters.")
+    if re.search(r"[{}#]", t): errs.append("Ad text can't contain # or braces.")
+    if not (float(p.get("daily_budget") or 0) >= 20): errs.append("TikTok's minimum ad group daily budget is 20 (account currency).")
+    return errs
+
+def _adv(ctx): return str(ctx["conn"].get("advertiser_id")) if ctx["mode"] == "live" else "7000000000000000000"
+
+def run_launch(h, p, ctx):
+    errs = validate(p)
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
+    camp = call(h, c, "POST", "campaign/create/", {"advertiser_id": adv, "campaign_name": p["name"][:512], "objective_type": "TRAFFIC",
+                                                  "budget_mode": "BUDGET_MODE_INFINITE", "operation_status": "DISABLE"})["campaign_id"]
+    ag = call(h, c, "POST", "adgroup/create/", {"advertiser_id": adv, "campaign_id": camp, "adgroup_name": f"{p['name']} · ad group"[:512],
+        "promotion_type": "WEBSITE", "placement_type": "PLACEMENT_TYPE_NORMAL", "placements": ["PLACEMENT_TIKTOK"],
+        "location_ids": [LOC[x.upper()] for x in p.get("countries", ["GB"]) if x.upper() in LOC] or [LOC["GB"]],
+        "budget_mode": "BUDGET_MODE_DAY", "budget": float(p["daily_budget"]), "schedule_type": "SCHEDULE_START_END",
+        "schedule_start_time": start.strftime("%Y-%m-%d %H:%M:%S"), "schedule_end_time": (start + dt.timedelta(days=days) - dt.timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S"),
+        "optimization_goal": "CLICK", "billing_event": "CPC", "bid_type": "BID_TYPE_NO_BID", "pacing": "PACING_MODE_SMOOTH", "operation_status": "DISABLE"})["adgroup_id"]
+    vd = call(h, c, "POST", "file/video/ad/upload/", {"advertiser_id": adv, "upload_type": "UPLOAD_BY_URL", "video_url": p["video_url"]})
+    vid = (vd[0] if isinstance(vd, list) else vd)["video_id"]
+    img = call(h, c, "POST", "file/image/ad/upload/", {"advertiser_id": adv, "upload_type": "UPLOAD_BY_URL", "image_url": p["cover_url"]})["image_id"]
+    ads = call(h, c, "POST", "ad/create/", {"advertiser_id": adv, "adgroup_id": ag, "creatives": [{"ad_name": f"{p['name']} · ad"[:512], "ad_format": "SINGLE_VIDEO",
+        "video_id": vid, "image_ids": [img], "ad_text": p["ad_text"], "call_to_action": p.get("cta", "LEARN_MORE"), "landing_page_url": p["landing_url"],
+        "identity_type": "CUSTOMIZED_USER", "display_name": (c.get("identity_name") or p.get("display_name") or "Our team")[:40]}]})["ad_ids"]
+    call(h, c, "POST", "adgroup/status/update/", {"advertiser_id": adv, "adgroup_ids": [ag], "operation_status": "ENABLE"})
+    call(h, c, "POST", "campaign/status/update/", {"advertiser_id": adv, "campaign_ids": [camp], "operation_status": "ENABLE"})
+    return {"campaign_id": camp, "adgroup_id": ag, "ad_ids": ads, "video_id": vid, "status": "ENABLE", "start": str(start.date()), "days": days}
+
+METRICS = ["campaign_name", "spend", "impressions", "clicks", "ctr", "conversion", "cost_per_conversion"]
+def run_perf(h, p, ctx):
+    end = dt.date.today(); start = end - dt.timedelta(days=6)
+    d = call(h, ctx["conn"], "GET", "report/integrated/get/", params={"advertiser_id": _adv(ctx), "report_type": "BASIC", "data_level": "AUCTION_CAMPAIGN",
+        "dimensions": json.dumps(["campaign_id"]), "metrics": json.dumps(METRICS), "start_date": str(start), "end_date": str(end), "page_size": 100})
+    rows, tgt = [], float(p.get("target_cpa") or 40)
+    for r in d.get("list", []):
+        m = r.get("metrics", {}); spend = float(m.get("spend") or 0); conv = float(m.get("conversion") or 0); clicks = int(float(m.get("clicks") or 0))
+        verdict = "learning" if clicks < 30 else ("winner" if conv and spend / conv <= tgt else ("loser" if not conv and spend > 2 * tgt else "keep"))
+        rows.append({"campaign_id": r["dimensions"]["campaign_id"], "name": m.get("campaign_name") or r["dimensions"]["campaign_id"], "status": "ENABLE",
+                     "spend": round(spend, 2), "impressions": int(float(m.get("impressions") or 0)), "clicks": clicks, "ctr": round(float(m.get("ctr") or 0), 2),
+                     "conversions": round(conv, 1), "cpa": round(spend / conv, 2) if conv else None, "verdict": verdict})
+    return {"rows": rows, "window": f"{start} to {end}"}
+
+def run_pause(h, p, ctx):
+    call(h, ctx["conn"], "POST", "campaign/status/update/", {"advertiser_id": _adv(ctx), "campaign_ids": p["campaigns"], "operation_status": "DISABLE"})
+    return {"paused": p["campaigns"]}
+
+def run_budget(h, p, ctx):
+    was, new = float(p["was"]), float(p["daily_budget"])
+    if new > was * 1.2 + 1e-9: raise hub.ExError(f"That's more than +20% in a day ({was:g} → {new:g}).", "Raise it by 20% or less; do the rest tomorrow.", "invalid")
+    call(h, ctx["conn"], "POST", "adgroup/budget/update/", {"advertiser_id": _adv(ctx), "budget": [{"adgroup_id": p["adgroup_id"], "budget": new}]})
+    return {"adgroup_id": p["adgroup_id"], "was": was, "now": new}
+
+_SEQ = {"n": 0}
+def _id(): _SEQ["n"] += 1; return f"17{_SEQ['n']:017d}"
+def practice(method, url, body):
+    path = url.split("/v1.3/", 1)[-1]; ok = lambda d: {"code": 0, "message": "OK", "request_id": "practice", "data": d}
+    if path.startswith("advertiser/info"): return ok({"list": [{"advertiser_id": "7000000000000000000", "name": "Practice advertiser"}]})
+    if path == "campaign/create/": return ok({"campaign_id": _id()})
+    if path == "adgroup/create/": return ok({"adgroup_id": _id()})
+    if path == "file/video/ad/upload/": return ok([{"video_id": "v10033g50000practice"}])
+    if path == "file/image/ad/upload/": return ok({"image_id": "ad-site-i18n-sg/practice"})
+    if path == "ad/create/": return ok({"ad_ids": [_id()]})
+    if path.endswith("status/update/") or path == "adgroup/budget/update/": return ok({})
+    if path == "report/integrated/get/":
+        rnd = random.Random(11); out = []
+        for k, (nm, q) in enumerate([("AI Launch · TikTok · hook A", 1.0), ("AI Launch · TikTok · hook B", 0.0)]):
+            clicks = 60 + 30 * k; spend = clicks * (1.0 + rnd.random() * 0.4); conv = round(clicks * 0.06 * q, 1)
+            out.append({"dimensions": {"campaign_id": f"18{k}0000000000000000"}, "metrics": {"campaign_name": nm, "spend": f"{spend:.2f}", "impressions": str(clicks * 90),
+                        "clicks": str(clicks), "ctr": f"{100 / 90:.2f}", "conversion": str(conv), "cost_per_conversion": f"{spend / conv:.2f}" if conv else "0"}})
+        return ok({"list": out, "page_info": {"page": 1, "total_number": len(out)}})
+    return ok({})
+
+def _money(p): return float(p.get("daily_budget") or 0)
+hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
+    "launch": {"gate": "spend", "run": run_launch, "money": _money,
+               "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {p.get('daily_budget')}/day for {p.get('days', 7)} days "
+                                     f"(most it can spend: {float(p.get('daily_budget') or 0) * int(p.get('days') or 7):g}), 1 video ad, to {p.get('landing_url')}"},
+    "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
+               "describe": lambda p: f"Change ad group budget {p.get('was')} → {p.get('daily_budget')} (max +20%/day)"},
+    "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},
+    "pause": {"gate": None, "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} TikTok campaign(s)"},
+}, practice, live_note="TikTok has a sandbox advertiser (real API, no delivery): set Sandbox to yes to test there before going live.", spend=True, test=_t_tt)
+
+# ------------------------------------------------------------------ chat
+TT = r"(?:tik ?tok(?: ads?| campaigns?)?)"
+def chat(X):
+    cols = [["name", "Campaign"], ["spend", "Spend"], ["clicks", "Clicks"], ["ctr", "CTR %"], ["conversions", "Conv."], ["cpa", "CPA"], ["verdict", "Verdict"]]
+    R_RUN = re.compile(r"\b(?:make|create|build|launch|run|start|put live)\b[^.?!\n]{0,40}\b" + TT + r"\b", re.I)
+    R_PERF = re.compile(r"\bhow (?:are|is)\b[^.?!\n]{0,15}\b" + TT + r"|\b" + TT + r"\b[^.?!\n]{0,15}\b(?:results|performance|stats|doing|report)\b", re.I)
+    R_PAUSE = re.compile(r"\b(?:pause|stop|turn off|kill)\b[^.?!\n]{0,30}\btik ?tok\b", re.I)
+
+    def spec(user, text):
+        from .. import meta_ads
+        r = meta_ads.parse_request(text); p = X._profile(user); biz = (p.get("business_name") or "Your business")[:40]
+        urls = re.findall(r"https://\S+", text or ""); vid = next((u for u in urls if re.search(r"\.(?:mp4|mov)(?:\?|$)", u, re.I)), "")
+        cover = next((u for u in urls if re.search(r"\.(?:jpe?g|png)(?:\?|$)", u, re.I)), ""); link = next((u for u in urls if u not in (vid, cover)), "") or p.get("website") or ""
+        if hub.mode("tiktok_ads") == "practice":
+            link = link or "https://example.com/your-landing-page"; vid = vid or "https://example.com/practice-video.mp4"; cover = cover or "https://example.com/practice-cover.jpg"
+        offer = (p.get("offer") or p.get("niche") or "what we do")[:60]
+        text_ = re.sub(r"[#{}]", "", f"{biz}: {offer}. See how it works.")[:100]
+        return {"name": f"AI Launch · {biz} · {dt.date.today():%d %b %Y} · TikTok", "daily_budget": max(20, r.get("daily") or 20), "days": r.get("days") or 7,
+                "countries": r.get("countries") or ["GB"], "landing_url": link, "video_url": vid, "cover_url": cover, "ad_text": text_, "display_name": biz}
+
+    def t_run(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Running TikTok ads"): return {"tool": "tt_run", "final": True}
+        s = spec(user, turn.user_text); errs = validate(s)
+        if errs:
+            turn.step(sid, label="TikTok plan needs a fix first", status="blocked", detail=errs[0]); X.connect_card(turn, "tiktok_ads", user)
+            turn.say("Before I can launch on TikTok: " + " ".join(errs)); return {"tool": "tt_run", "status": "needs_fix", "final": True}
+        a = X.propose_and_report(turn, sid, user, "tiktok_ads", "launch", s, "TikTok launch",
+                                 lambda a: f"Launched under your standing permission: {a['summary']['text']}. {X.mode_line('tiktok_ads')}")
+        return {"tool": "tt_run", "status": a["status"], "action": a["id"], "final": True}
+
+    def _perf(turn, sid, user):
+        a = hub.propose("tiktok_ads", "perf", {"target_cpa": 40}, user, turn.tid)
+        if a["status"] != "done":
+            e = a.get("error") or {}; turn.step(sid, label="TikTok results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {e.get('fix', '')}"); return None
+        return a["result"]["rows"]
+
+    def t_perf(turn, sid, c, user):
+        rows = _perf(turn, sid, user)
+        if rows is None: return {"tool": "tt_perf", "final": True}
+        turn.step(sid, label=f"TikTok results: {len(rows)} campaigns", status="done", detail="last 7 days")
+        X.table_card(turn, "tiktok_ads", "TikTok Ads · last 7 days", cols, rows, X.mode_line("tiktok_ads"))
+        w = [r["name"] for r in rows if r["verdict"] == "winner"]; l = [r["name"] for r in rows if r["verdict"] == "loser"]
+        turn.say(f"{len(rows)} TikTok campaigns in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the TikTok losers' and I'll pause it now. " if l else "") + X.mode_line("tiktok_ads"))
+        return {"tool": "tt_perf", "rows": len(rows), "final": True}
+
+    def t_pause(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Pausing TikTok ads"): return {"tool": "tt_pause", "final": True}
+        rows = _perf(turn, sid, user) or []; every = re.search(r"\b(?:all|everything)\b", turn.user_text or "", re.I)
+        pick = [r for r in rows if every or r["verdict"] == "loser"]
+        if not pick: turn.step(sid, label="Nothing to pause", status="done"); turn.say("No losing TikTok campaign to pause right now."); return {"tool": "tt_pause", "final": True}
+        X.propose_and_report(turn, sid, user, "tiktok_ads", "pause", {"campaigns": [r["campaign_id"] for r in pick]}, "Pausing TikTok campaigns",
+                             lambda a: f"Paused {', '.join(r['name'] for r in pick)}. Pausing never needs approval because it can only lower spend. {X.mode_line('tiktok_ads')}")
+        return {"tool": "tt_pause", "final": True}
+
+    def fast(t, tid, user):
+        go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
+        if R_PAUSE.search(t): return go("tt_pause")
+        if R_PERF.search(t): return go("tt_perf")
+        if R_RUN.search(t): return go("tt_run")
+    X.add_area_chat({"tt_run": t_run, "tt_perf": t_perf, "tt_pause": t_pause}, "TikTok Ads", fast,
+                    "- tt_run: make a TikTok video ad and launch it (one-tap spend approval; needs a video link, practice uses a sample). tt_perf: TikTok results. tt_pause: pause losing TikTok campaigns. args: none")

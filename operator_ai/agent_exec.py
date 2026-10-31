@@ -182,7 +182,22 @@ TOOL_DOC = """- gads_run: write a Google Search ad + keywords and launch it (one
 - ex_connect: connect an outside tool (google_ads, tiktok_ads, email_send, social_meta, ghl_full, booking, stripe_pay, sheets, notify, publish_site, social_schedule). args: {"area": "..."}
 - ex_permission: show/set the owner's standing permission for an area (off by default). args: {"area": "..."}"""
 
+def add_area_chat(tools, label, router, doc):
+    """Called by each area module's chat(X): its tools, router and one TOOL_DOC line."""
+    global TOOL_DOC
+    TOOLS.update(tools); LABELS.update({k: label for k in tools})
+    if router not in EXTRA_FAST: EXTRA_FAST.append(router)
+    if doc not in TOOL_DOC: TOOL_DOC += "\n" + doc
+
+def _load_area_chat():
+    import importlib, sys
+    hub.load_areas()
+    for n in hub.AREA_MODULES:
+        try: m = importlib.import_module(f".areas.{n}", __package__)
+        except ImportError: continue
+        if hasattr(m, "chat") and not getattr(m, "_chat_on", False): m.chat(sys.modules[__name__]); m._chat_on = True
+
 def register():
-    agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
+    _load_area_chat(); agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
 
 register()
