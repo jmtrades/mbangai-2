@@ -84,11 +84,25 @@ export function ExConnectCard({ c }: { c: Any }) {
 }
 
 const fmt = (v: unknown): string => v == null ? "–" : Array.isArray(v) ? v.map(fmt).join(", ") : typeof v === "object" ? JSON.stringify(v).slice(0, 80) : String(v);
+const MONEY = new Set(["spend", "cpa", "cpl", "cost", "budget", "daily_budget", "was", "now", "amount", "revenue", "most_it_can_spend"]);
+const money2 = (n: number) => n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cell = (k: string, v: unknown): string => (MONEY.has(k) && typeof v === "number" ? money2(v) : fmt(v));
+const TERMINAL = new Set(["done", "failed", "rejected"]);
 
 export function ExActionCard({ c }: { c: Any }) {
   const [x, setX] = React.useState<Action>(c.action as Action);
   const canApprove = Boolean(c.can_approve);
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState("");
+  const first = React.useRef(x?.status);
+  // the event snapshot can be stale after a reload: read the current state once
+  React.useEffect(() => { if (x?.id && !TERMINAL.has(x.status)) api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => undefined); }, [x?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // once it settles, ask the chat to refresh the reply text under the card (the server rewrote "Tap Approve…")
+  React.useEffect(() => {
+    if (!x || !TERMINAL.has(x.status) || TERMINAL.has(first.current || "")) return;
+    first.current = x.status;
+    const t = window.setTimeout(() => window.dispatchEvent(new CustomEvent("opai:ex-settled", { detail: { id: x.id } })), 400);
+    return () => window.clearTimeout(t);
+  }, [x?.status, x?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (x?.status !== "running") return;
     const t = setInterval(() => { api<Action>(`${E}/actions/${x.id}`).then(setX).catch(() => undefined); }, 1500); return () => clearInterval(t);
@@ -110,7 +124,7 @@ export function ExActionCard({ c }: { c: Any }) {
       {x.status === "running" && <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground"><Loader2 size={13} className="animate-spin" /> Working…</p>}
       {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]"><p className="font-medium">{x.error.message}</p>{x.error.fix && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
       {x.status === "done" && res.length > 0 && (
-        <dl className="mt-3 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">{res.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd className="break-all">{fmt(v)}</dd></React.Fragment>)}</dl>)}
+        <dl className="mt-3 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">{res.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd className="break-all">{cell(k, v)}</dd></React.Fragment>)}</dl>)}
       {x.calls?.length > 0 && <details className="mt-2 text-[12px] text-muted-foreground"><summary className="cursor-pointer">{x.calls.length} API call{x.calls.length === 1 ? "" : "s"}{x.mode === "live" ? "" : " (simulated)"}</summary>
         <ul className="mt-1 grid gap-0.5">{x.calls.map((k, i) => <li key={i} className="break-all font-mono text-[11px]">{k.method} {k.url}</li>)}</ul></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
@@ -124,7 +138,7 @@ export function ExTableCard({ c }: { c: Any }) {
     <div className={shell} data-testid="ex-table">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p><ModeTag mode={String(c.mode)} /></div>
       <div className="mt-3 overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-left text-muted-foreground">{cols.map(([k, l]) => <th key={k} className="whitespace-nowrap py-1 pr-3 font-medium">{l}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border">{cols.map(([k]) => <td key={k} className={k === "verdict" ? "py-1.5 pr-3 font-medium" : "whitespace-nowrap py-1.5 pr-3"}>{fmt(r[k])}</td>)}</tr>)}</tbody></table></div>
+        <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border">{cols.map(([k]) => <td key={k} className={k === "verdict" ? "py-1.5 pr-3 font-medium" : "whitespace-nowrap py-1.5 pr-3"}>{cell(k, r[k])}</td>)}</tr>)}</tbody></table></div>
       {!rows.length && <p className="mt-2 text-[13px] text-muted-foreground">Nothing yet.</p>}
       {c.note ? <p className="mt-2 text-[12px] text-muted-foreground">{String(c.note)}</p> : null}
     </div>

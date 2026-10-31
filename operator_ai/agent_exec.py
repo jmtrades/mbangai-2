@@ -56,7 +56,7 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
 
 # ------------------------------------------------------------------ generic tools
 AREA_WORDS = {"google_ads": r"google ads?|adwords|google search ads?|google(?! (?:calendar|sheets?|drive|workspace|docs|meet)\b)", "tiktok_ads": r"tik ?tok ads?|tiktok", "email_send": r"email sending|emails?|smtp|sendgrid|gmail",
-              "social_meta": r"instagram|facebook page|ig|fb page|dms?", "ghl_full": r"ghl|gohighlevel|go high level|highlevel", "booking": r"calendly|google calendar|calendar|booking",
+              "social_meta": r"instagram|facebook page|ig|fb page|dms?", "ghl_full": r"ghl|gohighlevel|go high level|highlevel", "calendly": r"calendly", "booking": r"google calendar|calendar|booking",
               "stripe_pay": r"stripe|payments?|invoices?|payment links?", "sheets": r"google sheets?|sheets?|spreadsheet", "notify": r"slack|telegram|whatsapp|notifications?",
               "publish_site": r"netlify|custom domain|funnel publishing|publish(?:ing)? (?:my )?(?:funnel|site)", "social_schedule": r"scheduled (?:social )?posts?|post scheduler|social scheduler"}
 

@@ -36,7 +36,13 @@ def _init():
             idem TEXT, created REAL, by TEXT, thread_id INTEGER, qid INTEGER, decided REAL, decided_by TEXT, result TEXT, error TEXT, calls TEXT, auto INTEGER DEFAULT 0)""")
     db.x("CREATE INDEX IF NOT EXISTS ex_actions_idem ON ex_actions(idem)")
 
-AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule"]
+AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule"]
+
+def fmt_money(v, cur=""):
+    """Every amount the hub shows: two decimals, thousands separators, optional ISO code ('GBP 97.00')."""
+    try: n = f"{float(v):,.2f}"
+    except (TypeError, ValueError): return str(v)
+    return f"{str(cur).upper()} {n}".strip()
 def load_areas():
     import importlib
     for n in AREA_MODULES:
@@ -187,7 +193,7 @@ def decide(xid, decision, user, wait=None):
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), _who(user), r["qid"]))
         except Exception: pass
-    if decision != "approved": return public(xid)
+    if decision != "approved": settle_message(xid); return public(xid)
     if SYNC or wait: _run(xid)
     else:
         ctx = contextvars.copy_context(); threading.Thread(target=ctx.run, args=(_run, xid), daemon=True).start()
@@ -217,6 +223,25 @@ def _run(xid):
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?",
              (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")
+    settle_message(xid)
+
+PENDING_SAY = re.compile(r"(?:Tap Approve|The workspace owner needs to tap Approve \(it's also in the approval queue\)) and I'll do it\. Nothing has been sent or spent yet\.")
+def settle_message(xid):
+    """After the tap, rewrite the chat reply under the card so it says what actually happened (the card alone updated before)."""
+    try:
+        a = public(xid)
+        if not a or a["status"] not in ("done", "failed", "rejected") or not db.q("SELECT thread_id FROM ex_actions WHERE id=?", (xid,), one=True)["thread_id"]: return
+        tid = db.q("SELECT thread_id FROM ex_actions WHERE id=?", (xid,), one=True)["thread_id"]
+        from . import threads
+        threads.messages(tid)            # materialise any lazily-stored reply text first
+        e = a.get("error") if isinstance(a.get("error"), dict) else {"message": a.get("error") or "It stopped."}
+        now = {"done": "Approved and done.", "rejected": "Not approved, so nothing was done.",
+               "failed": f"Approved, but it stopped: {e.get('message', '')} {e.get('fix', '')}".strip()}[a["status"]]
+        for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (tid, f"%{xid}%")):
+            if PENDING_SAY.search(m["text"] or ""):
+                db.x("UPDATE messages SET text=? WHERE id=?", (PENDING_SAY.sub(lambda _: now, m["text"], count=1), m["id"]))
+    except Exception as ex:
+        db.audit("exec_hub", "settle_failed", xid, type(ex).__name__)
 
 TICKS = []            # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):

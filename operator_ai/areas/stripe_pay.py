@@ -78,8 +78,8 @@ def practice(method, url, body):
     return {}
 
 hub.area("stripe_pay", "Stripe", "stripe_pay", {
-    "payment_link": {"gate": None, "run": run_link, "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {str(p.get('currency', '')).upper()} {p.get('amount')}" + (f"/{p['interval']}" if p.get("interval") else "")},
-    "invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {str(p.get('currency', '')).upper()} {p.get('amount')} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
+    "payment_link": {"gate": None, "run": run_link, "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {hub.fmt_money(p.get('amount'), p.get('currency', ''))}" + (f"/{p['interval']}" if p.get("interval") else "")},
+    "invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {hub.fmt_money(p.get('amount'), p.get('currency', ''))} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
     "payments": {"gate": None, "run": run_payments, "describe": lambda p: "Read the last 15 payments"},
 }, practice, live_note="Use a TEST mode key (rk_test_) first: links and invoices then can't take real money.", test=_t)
 

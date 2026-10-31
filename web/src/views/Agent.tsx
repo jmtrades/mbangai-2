@@ -133,6 +133,11 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   }, []);
   React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
   const th = useThread(cur, refresh);
+  React.useEffect(() => {
+    // an approval card settled: pull the rewritten reply text (only the text; cards keep their own live state)
+    const on = () => { if (!cur) return; api<{ messages: Msg[] }>(`${A}/threads/${cur}`).then((r) => { const byId = new Map(r.messages.map((m) => [m.id, m.text])); th.setMsgs((ms) => (ms ? ms.map((m) => (byId.has(m.id) && byId.get(m.id) ? { ...m, text: byId.get(m.id) as string } : m)) : ms)); }).catch(() => undefined); };
+    window.addEventListener("opai:ex-settled", on); return () => window.removeEventListener("opai:ex-settled", on);
+  }, [cur]);   // eslint-disable-line react-hooks/exhaustive-deps
   const scroller = React.useRef<HTMLDivElement>(null);
   const pinned = React.useRef(true);
 

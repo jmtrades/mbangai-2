@@ -125,10 +125,10 @@ def practice(method, url, body):
 def _money(p): return float(p.get("daily_budget") or 0)
 hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
     "launch": {"gate": "spend", "run": run_launch, "money": _money,
-               "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {p.get('daily_budget')}/day for {p.get('days', 7)} days "
-                                     f"(most it can spend: {float(p.get('daily_budget') or 0) * int(p.get('days') or 7):g}), 1 video ad, to {p.get('landing_url')}"},
+               "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {hub.fmt_money(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
+                                     f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), 1 video ad, to {p.get('landing_url')}"},
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
-               "describe": lambda p: f"Change ad group budget {p.get('was')} → {p.get('daily_budget')} (max +20%/day)"},
+               "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},
     "pause": {"gate": None, "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} TikTok campaign(s)"},
 }, practice, live_note="TikTok has a sandbox advertiser (real API, no delivery): set Sandbox to yes to test there before going live.", spend=True, test=_t_tt)

@@ -132,10 +132,10 @@ def practice(method, url, body):
 def _money(p): return float(p.get("daily_budget") or 0)
 hub.area("google_ads", "Google Ads", "google_ads", {
     "launch": {"gate": "spend", "run": run_launch, "money": _money,
-               "describe": lambda p: f"Launch Search campaign '{p.get('name')}' at {p.get('daily_budget')}/day for {p.get('days', 7)} days "
-                                     f"(most it can spend: {float(p.get('daily_budget') or 0) * int(p.get('days') or 7):g}), {len(p.get('keywords', []))} keywords, to {p.get('final_url')}"},
+               "describe": lambda p: f"Launch Search campaign '{p.get('name')}' at {hub.fmt_money(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
+                                     f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), {len(p.get('keywords', []))} keywords, to {p.get('final_url')}"},
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
-               "describe": lambda p: f"Change daily budget {p.get('was')} → {p.get('daily_budget')} (max +20%/day)"},
+               "describe": lambda p: f"Change daily budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day campaign results"},
     "pause": {"gate": None, "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} campaign(s)"},
 }, practice, live_note="Google test accounts never serve ads, so there is no true sandbox: practice mode is the simulator.", spend=True, test=_t_gads)

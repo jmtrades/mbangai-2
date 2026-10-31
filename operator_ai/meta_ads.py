@@ -277,6 +277,7 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
     return public(aid)
 
 def public(aid):
+    init()
     r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True)
     if not r: return None
     if r["status"] == "awaiting" and time.time() - r["created"] > APPROVAL_TTL:
