@@ -33,6 +33,9 @@ def table_card(turn, aid, title, cols, rows, note=""):
 def mode_line(aid):
     st = hub.area_status(aid)
     if st["mode"] == "live": return f"This is your LIVE {st['label']}."
+    if st["mode"] == "setup":
+        return (f"{st['label']} is connected but switched off, so nothing ran." if st["connected"]
+                else f"{st['label']} isn't connected yet, so nothing ran (no simulated results). Say 'connect {st['label']}' to set it up.")
     if st["connected"]: return f"{st['label']} is connected but live is switched off, so this ran on the PRACTICE simulator (nothing sent or spent)."
     return f"{st['label']} isn't connected yet, so this ran on the PRACTICE simulator (nothing sent or spent)."
 
@@ -69,9 +72,10 @@ def area_from_text(t):
 def t_ex_connect(turn, sid, c, user):
     aid = (c.get("area") or area_from_text(turn.user_text) or "google_ads")
     st = connect_card(turn, aid, user)
-    turn.step(sid, label=f"{st['label']} connection", status="done", detail="LIVE" if st["mode"] == "live" else st["practice_label"])
+    turn.step(sid, label=f"{st['label']} connection", status="done", detail="LIVE" if st["mode"] == "live" else st.get("mode_label") or st["practice_label"])
     if not st["connected"]: turn.say(f"Here's exactly what {st['label']} needs ({st['login']}). Paste it on the card; it's stored encrypted in this workspace only and never shown again. "
-                                     "Until then everything runs on the labelled practice simulator.")
+                                     + ("Until then I won't pretend: nothing runs for this area (you can turn on labelled practice on the card if you want to rehearse)."
+                                        if st["mode"] == "setup" else "Until then everything runs on the labelled practice simulator."))
     elif not st["live_on"]: turn.say(f"{st['label']} is connected. Switch 'Run for real' on when you're ready; sends, spend and posts still ask you first.")
     else: turn.say(f"{st['label']} is live. Sends, spend and posts ask you first unless you turn on standing permission on the card.")
     return {"tool": "ex_connect", "area": aid, "final": True}

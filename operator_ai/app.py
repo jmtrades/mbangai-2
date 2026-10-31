@@ -223,7 +223,9 @@ app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspac
 from . import sites as _sites
 app.include_router(_sites.router)
 from . import api_usage as _usage_api
-app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
+app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
+from . import legal as _legal
+app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
