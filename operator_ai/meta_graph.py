@@ -389,10 +389,10 @@ class PracticeGraph:
             sibs = sorted(x["id"] for x in self._list(acct, "adset") if x.get("campaign_id") == o.get("campaign_id"))
             k = sibs.index(o["id"]) if o["id"] in sibs else 0
             # practice spread so every rule can be seen: first ad set wins, second loses, the rest land in between (+ small jitter)
-            base = [0.93, 0.08, 0.6, 0.75, 0.3][k % 5] + ((h % 7) - 3) / 100
+            base = [0.96, 0.08, 0.6, 0.75, 0.3][k % 5] + ((h % 7) - 3) / 100
             q = (o.get("targeting") or {}).get("_practice_q", max(0.0, min(1.0, base)))    # 0 = worst, 1 = best (tests can pin it)
             ctr = 0.6 + 3.0 * q; cpm = 14 - 6 * q; cpl = None if q < 0.2 else 120 - 100 * q
-            impr = int(spend / cpm * 1000); clicks = int(impr * ctr / 100); leads = int(spend / cpl) if cpl else 0
+            impr = int(spend / cpm * 1000); clicks = int(impr * ctr / 100); leads = int(round(spend / cpl)) if cpl else 0
             rows.append({"adset_id": o["id"], "adset_name": o["name"], "campaign_id": o["campaign_id"], "spend": f"{spend:.2f}", "impressions": str(impr),
                          "clicks": str(clicks), "inline_link_clicks": str(int(clicks * .8)), "frequency": f"{1 + days / 6:.2f}", "account_currency": "GBP",
                          "actions": [{"action_type": "lead", "value": str(leads)}] if leads else [], "date_start": "", "date_stop": ""})
