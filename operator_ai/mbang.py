@@ -215,6 +215,13 @@ def ground(skill, request, ctx_line, k=8):
     res, _excl = guardrails.screen_results(res) if hasattr(guardrails, "screen_results") else (res, [])
     return tools.evidence_from(res, query=qs)
 
+def _profile_guarantee(subject):
+    """True only when the business itself states a guarantee/refund in its profile; then ads may repeat it (same rule as the rendered ads)."""
+    try:
+        from . import workers
+        return bool(AD_GUAR.search(json.dumps(workers.get_profile(subject)["data"], default=str)))
+    except Exception: return False
+
 def _context(subject):
     try:
         from . import workers
@@ -471,7 +478,26 @@ def _scrub_claims(t):
     return "\n".join(out)
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
-def _clean(text, ev, allow_refs=True, ads=False):
+AD_GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
+def _ad_safe(t, allow_guarantee=False):
+    """Ad TEXT passes the same claims filter as the rendered ad images (inhouse_ad._CLAIMS + the guarantee words): money amounts, income per
+    month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
+    sentences are dropped; a labelled line ('**Hook:** ...') keeps its label with a fill-in note; table cells are blanked to a note."""
+    from .inhouse_ad import _CLAIMS
+    bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
+    note = "[cut: a claim you can't back up. Write a line you can]"
+    out = []
+    for line in (t or "").split("\n"):
+        if not line.strip() or line.lstrip().startswith("#") or not bad(line): out.append(line); continue
+        if line.lstrip().startswith("|"):
+            out.append("|".join(f" {note} " if bad(c) else c for c in line.split("|"))); continue
+        lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*(?:\*\*[^*]{1,40}:\*\*\s*)?", line).group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not bad(x)]
+        if keep: out.append(lead + " ".join(keep))
+        elif "**" in lead: out.append(lead + note)
+    return "\n".join(out)
+
+def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     from . import voice_style
     t = text or ""
     t, _used, _bad = tools.verify_citations(t, ev) if allow_refs else (tools.REF.sub("", t), [], [])
@@ -480,7 +506,7 @@ def _clean(text, ev, allow_refs=True, ads=False):
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
     t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t)))))
-    if ads: t = _de_before_after(t)
+    if ads: t = _ad_safe(_de_before_after(t), allow_guarantee)
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return scrub(t).strip()
 
@@ -536,7 +562,7 @@ def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
     return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
 
-def render(skill, d, ev, ai):
+def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(d["summary"], ev), ""]
@@ -545,7 +571,7 @@ def render(skill, d, ev, ai):
         _note = re.compile(r"\b(overview|summary|notes?|about this|before you|how to use|context|strategy)\b", re.I)
         secs = [s for s in secs if not _note.search(str(s.get("heading") or ""))] + [s for s in secs if _note.search(str(s.get("heading") or ""))]
     for s in secs:
-        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS), ""]
+        md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS, allow_guarantee=allow_guarantee), ""]
     if d.get("summary") and script_first: md += ["## Notes", "", _clean(d["summary"], ev), ""]
     bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
     if bp: md += [f"## {BP}", "", bp, ""]
@@ -667,7 +693,7 @@ def ask(text, user, skills=None, _started=None):
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
-        md, used = render(sk, d, ev, ai)
+        md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(

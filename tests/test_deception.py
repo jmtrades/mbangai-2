@@ -94,3 +94,16 @@ def test_live_26_source_lines_cited_in_docs_exist():
     assert "made-up names" in lines[48] and "100K+" in lines[49] and "guarantee" in lines[50].lower() and "First 10 people" in lines[51]   # lines 49-52
     doc = Path(__file__).resolve().parents[1].joinpath("docs", "GUARDRAILS.md").read_text()
     assert "breakdown.md" in doc and "lines 4, 7, 49-52" in doc
+
+
+def test_ad_text_passes_the_same_claims_filter_as_the_rendered_ads():
+    from operator_ai import mbang
+    bad = ["Try it risk-free. Full refund if you don't love it.", "Money-back promise on the 12 weeks.", "See results in 30 days or less.",
+           "Clients average £5k/mo within 90 days.", "Read the testimonials from 300+ dads.", "Only 5 spots left this month."]
+    for s in bad: assert mbang._clean(s, [], allow_refs=False, ads=True) == "", s
+    ok = "Built for dads with no time. Watch the free training."
+    assert mbang._clean(ok, [], allow_refs=False, ads=True) == ok
+    row = mbang._ad_safe("| 0-3s | Dad at desk | Results in 30 days | You're tired. |")
+    assert "Results in" not in row and "You're tired." in row and row.count("|") == 5
+    # a guarantee the business itself states in its profile may stay, exactly like on the rendered images
+    assert "refund" in mbang._ad_safe("Full refund if you don't love it.", allow_guarantee=True)
