@@ -75,6 +75,7 @@ const Watch = lazyR(() => import("@/views/Watch"));
 const AgentScreen = lazyR(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
+import { OAuthReturn } from "@/components/OAuthReturn";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -248,6 +249,7 @@ export default function App() {
   setOwnerVoice(!me.tenant);
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
+    <OAuthReturn />
     {cur?.key === "agent"
       ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}

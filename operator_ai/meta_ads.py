@@ -20,7 +20,8 @@ from . import db, settings
 from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
 from . import meta_graph
 
-SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads"]
+SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads",
+          "pages_manage_posts", "pages_messaging", "instagram_basic", "instagram_content_publish", "instagram_manage_messages"]   # last five: Instagram + Facebook posting and inbox (social_meta)
 SYNC = False                     # tests: run approved launches inline
 MAX_SCALE = 0.20
 APPROVAL_TTL = 48 * 3600
@@ -79,8 +80,9 @@ def page_pixel(m=None):
     c = _conn(); return c.get("page_id"), c.get("pixel_id")
 
 def app_config():
-    i, s = os.environ.get("OPERATOR_META_APP_ID", ""), os.environ.get("OPERATOR_META_APP_SECRET", "")
-    return {"app_id": i, "has_secret": bool(s), "config_id": os.environ.get("OPERATOR_META_LOGIN_CONFIG_ID", ""), "ready": bool(i and s)}
+    from .oauth_connect import env   # process env first, then the server secrets file
+    i, s = env("OPERATOR_META_APP_ID"), env("OPERATOR_META_APP_SECRET")
+    return {"app_id": i, "has_secret": bool(s), "config_id": env("OPERATOR_META_LOGIN_CONFIG_ID"), "ready": bool(i and s)}
 
 def status():
     init(); c = _conn(); a = app_config(); g = live_gates()
@@ -119,8 +121,10 @@ def oauth_callback(code, state, by, transport=None):
     row = db.q("SELECT * FROM meta_oauth WHERE state=?", (state or "",), one=True)
     if not row or time.time() - row["created"] > 900: raise MetaError("That Meta sign-in link expired or was already used.", fix="Start Connect Meta again.", kind="auth")
     db.x("DELETE FROM meta_oauth WHERE state=?", (state,))
+    if row["by"] != by: raise MetaError("This Meta sign-in was started by a different user.", fix="Start Connect Meta again from your own login.", kind="auth")
     if not code: raise MetaError("Meta didn't return an authorisation code (sign-in cancelled?).", fix="Start Connect Meta again.", kind="auth")
-    sec = os.environ.get("OPERATOR_META_APP_SECRET", ""); app = os.environ.get("OPERATOR_META_APP_ID", "")
+    from .oauth_connect import env
+    sec = env("OPERATOR_META_APP_SECRET"); app = env("OPERATOR_META_APP_ID")
     g = Graph("app", None, mode="oauth", transport=transport, tenant=_tenant())
     g._auth = lambda: {}
     short = g.request("GET", "oauth/access_token", op="oauth_exchange", params={"client_id": app, "client_secret": sec, "redirect_uri": row["redirect"], "code": code})
@@ -140,6 +144,16 @@ def _store_token(tok, sec, source, by, transport):
     me = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).me()        # validates the token before saving it
     connections.save("meta_ads", {"access_token": tok, "app_secret": sec, "token_source": source}, by)
     db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
+    if source == "oauth":   # the same login also connects Instagram + Facebook posting: first Page's token (pick another Page in the card)
+        try:
+            pages = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).request("GET", "me/accounts", op="pages",
+                       params={"fields": "id,name,access_token,instagram_business_account"}).get("data") or []
+            pg = next((p for p in pages if p.get("access_token")), None)
+            if pg and "social_meta" in connections.CONN:
+                connections.save("social_meta", {"page_access_token": pg["access_token"], "page_id": pg["id"],
+                                                 "ig_user_id": (pg.get("instagram_business_account") or {}).get("id", "")}, by)
+                db.audit(by, "social_meta_connected", "meta", f"page {pg['id']} via Meta login")
+        except Exception as e: db.audit(by, "social_meta_connect_skipped", "meta", type(e).__name__)
     return {"ok": True, "user": me.get("name"), "source": source}
 
 def assets(transport=None):
@@ -305,7 +319,7 @@ def decide(aid, decision, user, wait=None):
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), user.get("username") or "owner", r["qid"]))
         except Exception: pass
-    if decision != "approved": return public(aid)
+    if decision != "approved": settle_message(aid); return public(aid)
     if SYNC or wait: _run(aid)
     else:
         ctx = contextvars.copy_context(); threading.Thread(target=ctx.run, args=(_run, aid), daemon=True).start()
@@ -338,6 +352,28 @@ def _run(aid):
         _progress(aid, "Stopped: unexpected error", "failed", type(e).__name__)
         db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=?", (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing was left running. Try again."}), aid))
         db.audit("meta_ads", "meta_action_failed", aid, type(e).__name__)
+    settle_message(aid)
+
+PENDING_SAY = re.compile(r"(?:Tap Approve|The workspace owner needs to tap Approve \(it's also in the approval queue\)) and I'll (upload the creatives, build the campaign paused, check it, then switch it on|[^.]{0,160})\. Nothing has been created or spent yet\.")
+def settle_message(aid):
+    """After the tap, the chat reply under the launch card says what actually happened instead of still asking for Approve."""
+    try:
+        r = db.q("SELECT kind, status, thread_id, error, mode FROM meta_actions WHERE id=?", (aid,), one=True)
+        if not r or r["status"] not in ("done", "failed", "rejected") or not r["thread_id"]: return
+        from . import threads
+        threads.messages(r["thread_id"])
+        try: e = json.loads(r["error"] or "{}")
+        except Exception: e = {}
+        what = {"launch": "Uploaded the creatives, built the campaign paused, checked it and switched it on",
+                "scale": "Raised the winning ad sets' budgets", "resume": "Switched it back on"}.get(r["kind"], "Done")
+        sim = " (practice run: simulated, nothing real was created or spent)" if r["mode"] != "live" else ""
+        now = {"done": f"Approved. {what}{sim}.", "rejected": "Not approved, so nothing was created or spent.",
+               "failed": f"Approved, but it stopped: {e.get('message', '')} {e.get('fix', '')}".strip()}[r["status"]]
+        for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (r["thread_id"], f"%{aid}%")):
+            if PENDING_SAY.search(m["text"] or ""):
+                db.x("UPDATE messages SET text=? WHERE id=?", (PENDING_SAY.sub(lambda _: now, m["text"], count=1), m["id"]))
+    except Exception as ex:
+        db.audit("meta_ads", "settle_failed", aid, type(ex).__name__)
 
 def _targeting(spec):
     t = {"geo_locations": {"countries": spec["countries"]}, "age_min": int(spec["age"][0]), "age_max": int(spec["age"][1]),

@@ -73,13 +73,29 @@ def set_standing(aid, on, user, daily_cap=None):
     settings.put(f"ex_standing_{aid}", v if on else {"on": False}, _who(user))
     db.audit(_who(user), "ex_standing", aid, (f"ON cap {daily_cap}" if a["spend"] else "ON") if on else "OFF"); return area_status(aid)
 
+def _live_conn(aid):
+    """Vault values for a live call, with an OAuth access token refreshed first when it's about to expire (Calendly, HighLevel)."""
+    cid = AREAS[aid]["conn"]; c = connections.get(cid)
+    try:
+        from . import oauth_connect
+        return oauth_connect.fresh(cid, c)
+    except Exception: return c
+
 def area_status(aid):
     a = AREAS[aid]; st = connections.status(a["conn"])[0]
     return {"id": aid, "label": a["label"], "mode": mode(aid), "connected": st["ready"], "live_on": live_on(aid), "standing": standing(aid),
             "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
             "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
             "practice_label": "PRACTICE (simulated, nothing sent or spent)",
-            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate"))}
+            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate")), "oauth": _oauth_info(aid)}
+
+def _oauth_info(aid):
+    try:
+        from . import oauth_connect
+        i = oauth_connect.info(aid)
+        if i: i["account"] = (oauth_connect.oauth_meta(AREAS[aid]["conn"]) or {}).get("account")
+        return i
+    except Exception: return None
 
 def all_status(): load_areas(); return [area_status(k) for k in AREAS]
 
@@ -212,7 +228,7 @@ def _run(xid):
     try:
         if r["mode"] == "live" and mode(aid) != "live":
             raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
-        ctx = {"conn": connections.get(AREAS[aid]["conn"]) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
+        ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
         res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
@@ -252,7 +268,7 @@ def tick(now=None):
     return n
 
 def ctx_for(aid, m):
-    return {"conn": connections.get(AREAS[aid]["conn"]) if m == "live" else {}, "mode": m, "action": None}
+    return {"conn": _live_conn(aid) if m == "live" else {}, "mode": m, "action": None}
 
 def recent(aid=None, limit=20):
     _init()

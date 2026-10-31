@@ -198,7 +198,7 @@ def save(cid, values, by):
     return status(cid)[0]
 
 def clear(cid, by):
-    v = _load(); v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", "")
+    v = _load(); v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", "")
     return status(cid)[0]
 
 def test(cid, by):

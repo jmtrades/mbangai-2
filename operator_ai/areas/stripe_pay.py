@@ -17,11 +17,15 @@ connections.CONN.setdefault("stripe_pay", dict(
     label="Stripe (payment links + invoices)", rows=[], login="Stripe account owner or admin",
     how="Developers > API keys > Create restricted key with WRITE on Products, Prices, Payment Links, Customers, Invoices and READ on Charges. "
         "Start with a TEST mode key (rk_test_...). Payment links are created straight away; invoices are only emailed after your tap.",
-    fields=[F("secret_key", "Restricted key (rk_test_... or rk_live_...)"), F("default_currency", "Default currency (gbp, usd, eur)", False, False)], test=_t))
+    fields=[F("secret_key", "Restricted key (rk_test_... or rk_live_...)"), F("default_currency", "Default currency (gbp, usd, eur)", False, False),
+            F("account_id", "Connected account id (acct_..., filled in by Connect with Stripe)", False, False)], test=_t))
 
 def _hd(c, h, idem=None):
     if h.mode != "live": return {}
-    return {"Authorization": f"Bearer {c.get('secret_key')}", **({"Idempotency-Key": idem} if idem else {})}
+    # Connect with Stripe (OAuth): the platform key acts for the connected account via Stripe-Account (Stripe's documented way; the
+    # OAuth access_token is deprecated). A pasted restricted key has no account_id and is used directly.
+    return {"Authorization": f"Bearer {c.get('secret_key')}", **({"Stripe-Account": c["account_id"]} if c.get("account_id") else {}),
+            **({"Idempotency-Key": idem} if idem else {})}
 
 def api(h, ctx, method, path, data=None, params=None, idem=None):
     return h.req(method, B + path, headers=_hd(ctx["conn"], h, idem and f"{ctx.get('action') or 'x'}-{idem}"), data=data, params=params) or {}

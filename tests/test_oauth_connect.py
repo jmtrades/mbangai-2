@@ -1,0 +1,133 @@
+"""One-click OAuth connect for every executor area, as a fresh buyer workspace owner. Fake network only: each provider's
+authorize URL is checked against its documented parameters, the token exchange against its documented request, and the vault fields
+against what the areas use. State is single-use, user-bound and expires; refresh and revoke work; missing app credentials -> setup card."""
+import json, time, urllib.parse
+import pytest
+from operator_ai import tenancy, connections, oauth_connect as oc
+from tests.exec_fakes import net  # noqa: F401
+from tests.test_api_exec import app, owner  # noqa: F401
+
+BASE = "https://pub.example.test"
+ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gsec", "OPERATOR_TIKTOK_APP_ID": "tid", "OPERATOR_TIKTOK_APP_SECRET": "tsec",
+       "OPERATOR_STRIPE_CONNECT_CLIENT_ID": "ca_1", "OPERATOR_STRIPE_PLATFORM_SECRET_KEY": "sk_plat", "OPERATOR_NETLIFY_CLIENT_ID": "nid",
+       "OPERATOR_NETLIFY_CLIENT_SECRET": "nsec", "OPERATOR_CALENDLY_CLIENT_ID": "cid", "OPERATOR_CALENDLY_CLIENT_SECRET": "csec",
+       "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec"}
+
+@pytest.fixture
+def creds(monkeypatch):
+    monkeypatch.setattr(oc, "_secret_file", lambda: {})
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", BASE)
+    for k, v in ENV.items(): monkeypatch.setenv(k, v)
+
+def _go(c, provider, area):
+    r = c.post(f"/api/oauth/{provider}/start", json={"area": area}); assert r.status_code == 200, r.text
+    u = urllib.parse.urlsplit(r.json()["url"]); q = dict(urllib.parse.parse_qsl(u.query))
+    assert q["redirect_uri"] == f"{BASE}/api/oauth/callback/{provider}" and len(q["state"]) > 30
+    return u, q
+
+def _cb(c, provider, q, **extra):
+    r = c.get(f"/api/oauth/callback/{provider}", params={"code": "CODE1", "state": q["state"], **extra}, follow_redirects=False)
+    assert r.status_code == 303; return dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))
+
+def test_google_all_four_areas(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29", "refresh_token": "1//rt", "expires_in": 3599, "scope": "x"})
+    net.on("GET", "openidconnect.googleapis.com/v1/userinfo", {"email": "boss@example.com", "name": "Boss"})
+    want = {"google_ads": ("google_ads", "adwords"), "booking": ("google_calendar", "calendar.events"), "sheets": ("sheets", "spreadsheets"), "email_send": ("email_send", "gmail.send")}
+    for area, (conn, scope) in want.items():
+        u, q = _go(c, "google", area)
+        assert u.netloc == "accounts.google.com" and u.path == "/o/oauth2/v2/auth" and q["client_id"] == "gid" and q["response_type"] == "code"
+        assert q["access_type"] == "offline" and q["prompt"] == "consent" and q["code_challenge_method"] == "S256" and scope in q["scope"]
+        back = _cb(c, "google", q); assert back["connected"] == area
+        ex = [x for x in net.calls if "oauth2.googleapis.com/token" in x["url"] and x["data"].get("grant_type") == "authorization_code"][-1]["data"]
+        assert ex["grant_type"] == "authorization_code" and ex["code"] == "CODE1" and ex["redirect_uri"] == q["redirect_uri"] and len(ex["code_verifier"]) > 43
+        with tenancy.use(tid):
+            v = connections.get(conn); assert v["refresh_token"] == "1//rt" and v["client_id"] == "gid"
+    with tenancy.use(tid):
+        assert connections.get("email_send")["provider"] == "gmail" and connections.get("email_send")["from_email"] == "boss@example.com"
+        assert connections.get("google_calendar")["calendar_id"] == "primary"
+    st = c.get("/api/mbang/exec/areas/sheets").json(); assert st["oauth"]["provider"] == "google" and st["oauth"]["account"] == "boss@example.com"
+    assert "1//rt" not in json.dumps(st) and "gsec" not in json.dumps(st)
+
+def test_state_single_use_user_bound_and_expiry(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "api.netlify.com/oauth/token", {"access_token": "nf_tok"})
+    _, q = _go(c, "netlify", "publish_site")
+    assert _cb(c, "netlify", {"state": "forged"})["oauth_error"] == "auth"
+    assert _cb(c, "netlify", q)["connected"] == "publish_site"
+    assert _cb(c, "netlify", q)["oauth_error"] == "auth"                    # replay
+    _, q2 = _go(c, "netlify", "publish_site")
+    with tenancy.use(tid):
+        from operator_ai import db; db.x("UPDATE oauth_states SET created=? WHERE state=?", (time.time() - 1000, q2["state"]))
+    assert _cb(c, "netlify", q2)["oauth_error"] == "auth"                   # expired
+    _, q3 = _go(c, "netlify", "publish_site")
+    with tenancy.use(tid):
+        from operator_ai import db; db.x("UPDATE oauth_states SET by='someone-else' WHERE state=?", (q3["state"],))
+    assert _cb(c, "netlify", q3)["oauth_error"] == "csrf"
+    _, q4 = _go(c, "netlify", "publish_site")
+    assert _cb(c, "netlify", q4, error="access_denied")["oauth_error"] == "cancelled"
+    other, _ = owner(app)                                                    # another workspace can't use this workspace's state
+    _, q5 = _go(c, "netlify", "publish_site")
+    assert _cb(other, "netlify", q5)["oauth_error"] == "auth"
+    with tenancy.use(tid): assert connections.get("netlify")["token"] == "nf_tok"
+
+def test_tiktok_stripe_slack_exchanges(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "oauth2/access_token", {"code": 0, "message": "OK", "data": {"access_token": "tt_tok", "advertiser_ids": ["7001", "7002"], "scope": [4]}})
+    net.on("POST", "connect.stripe.com/oauth/token", {"token_type": "bearer", "scope": "read_write", "livemode": False, "stripe_user_id": "acct_9"})
+    net.on("POST", "slack.com/api/oauth.v2.access", {"ok": True, "access_token": "xoxb-1", "team": {"name": "Team"}, "incoming_webhook": {"channel_id": "C42", "channel": "#ops"}})
+    u, q = _go(c, "tiktok", "tiktok_ads")
+    assert u.netloc == "business-api.tiktok.com" and u.path == "/portal/auth" and q["app_id"] == "tid" and "client_id" not in q
+    r = c.get("/api/oauth/callback/tiktok", params={"auth_code": "AC1", "code": "AC1", "state": q["state"]}, follow_redirects=False); assert "connected=tiktok_ads" in r.headers["location"]
+    assert [x for x in net.calls if "oauth2/access_token" in x["url"]][0]["json"] == {"app_id": "tid", "secret": "tsec", "auth_code": "AC1"}
+    u, q = _go(c, "stripe", "stripe_pay")
+    assert u.netloc == "connect.stripe.com" and q["scope"] == "read_write" and q["client_id"] == "ca_1"
+    _cb(c, "stripe", q)
+    sx = [x for x in net.calls if "connect.stripe.com/oauth/token" in x["url"]][0]
+    assert sx["data"] == {"grant_type": "authorization_code", "code": "CODE1"} and sx["auth"] == ("sk_plat", "")
+    u, q = _go(c, "slack", "notify")
+    assert u.netloc == "slack.com" and q["scope"] == "chat:write,incoming-webhook"
+    _cb(c, "slack", q)
+    assert [x for x in net.calls if "oauth.v2.access" in x["url"]][0]["auth"] == ("sid", "ssec")
+    with tenancy.use(tid):
+        assert connections.get("tiktok_ads") == {"access_token": "tt_tok", "advertiser_id": "7001"}
+        assert connections.get("stripe_pay") == {"secret_key": "sk_plat", "account_id": "acct_9"} and oc.oauth_meta("stripe_pay")["account"] == "acct_9"
+        from operator_ai.areas import stripe_pay as SP
+        from operator_ai import exec_hub as hub
+        assert SP._hd(connections.get("stripe_pay"), hub.Http("stripe_pay", "live"))["Stripe-Account"] == "acct_9"
+        assert connections.get("notify") == {"channel": "slack", "token": "xoxb-1", "target": "C42"} and connections.get("slack")["bot_token"] == "xoxb-1"
+
+def test_calendly_ghl_refresh_and_revoke(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "auth.calendly.com/oauth/token", {"access_token": "cal_a1", "refresh_token": "cal_r1", "expires_in": 7200, "owner": "https://api.calendly.com/users/U1"},
+           {"access_token": "cal_a2", "refresh_token": "cal_r2", "expires_in": 7200})
+    net.on("POST", "services.leadconnectorhq.com/oauth/token", {"access_token": "ghl_a1", "refresh_token": "ghl_r1", "expires_in": 86399, "locationId": "LOC1", "userType": "Location"})
+    u, q = _go(c, "calendly", "calendly"); assert u.netloc == "auth.calendly.com" and q["code_challenge_method"] == "S256"
+    _cb(c, "calendly", q)
+    cx = [x for x in net.calls if "auth.calendly.com/oauth/token" in x["url"]][0]
+    assert cx["auth"] == ("cid", "csec") and "client_secret" not in cx["data"] and cx["data"]["code_verifier"]
+    u, q = _go(c, "leadconnector", "ghl_full"); assert u.path == "/v2/oauth/chooselocation" and "ghl" not in q["redirect_uri"].lower() and "highlevel" not in q["redirect_uri"].lower() and u.netloc == "marketplace.gohighlevel.com" and "contacts.write" in q["scope"] and "leadconnector" not in q["redirect_uri"].split("/callback/")[0]
+    _cb(c, "leadconnector", q)
+    gx = [x for x in net.calls if "leadconnectorhq.com/oauth/token" in x["url"]][0]["data"]
+    assert gx["user_type"] == "Location" and gx["grant_type"] == "authorization_code" and gx["client_secret"] == "hsec"
+    with tenancy.use(tid):
+        assert connections.get("ghl_full") == {"token": "ghl_a1", "location_id": "LOC1"}
+        from operator_ai import exec_hub as hub
+        assert hub._live_conn("calendly")["token"] == "cal_a1"                   # not near expiry: no refresh call
+        oc._meta("calendly", expires_at=time.time() + 60)
+        assert hub._live_conn("calendly")["token"] == "cal_a2" and connections.get("calendly")["token"] == "cal_a2" and oc.oauth_meta("calendly")["refresh_token"] == "cal_r2"
+        rx = [x for x in net.calls if "auth.calendly.com/oauth/token" in x["url"]][-1]["data"]; assert rx["grant_type"] == "refresh_token" and rx["refresh_token"] == "cal_r1"
+    r = c.post("/api/oauth/calendly/disconnect", json={"area": "calendly"}); assert r.status_code == 200 and r.json()["connected"] is False
+    assert any("auth.calendly.com/oauth/revoke" in x["url"] for x in net.calls)
+    with tenancy.use(tid): assert connections.get("calendly") == {} and oc.oauth_meta("calendly") == {}
+
+def test_missing_app_credentials_card_and_roles(app, net, monkeypatch):
+    monkeypatch.setattr(oc, "_secret_file", lambda: {}); monkeypatch.setenv("OPERATOR_PUBLIC_URL", BASE)
+    for k in ENV: monkeypatch.delenv(k, raising=False)
+    c, _ = owner(app)
+    r = c.post("/api/oauth/tiktok/start", json={"area": "tiktok_ads"}); d = r.json()["detail"]
+    assert r.status_code == 409 and d["kind"] == "setup" and d["missing"] == ["OPERATOR_TIKTOK_APP_ID", "OPERATOR_TIKTOK_APP_SECRET"]
+    assert d["redirect_uri"] == BASE + "/api/oauth/callback/tiktok" and "CONNECT_SETUP" in d["docs"]
+    st = c.get("/api/mbang/exec/areas/tiktok_ads").json()["oauth"]; assert st["ready"] is False and st["missing"]
+    assert c.post("/api/oauth/google/start", json={"area": "tiktok_ads"}).status_code in (400, 409)
+    assert c.post("/api/oauth/nope/start", json={"area": "x"}).status_code in (400, 404)

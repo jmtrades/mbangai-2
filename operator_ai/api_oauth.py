@@ -1,0 +1,61 @@
+"""HTTP surface for one-click connections (oauth_connect.py).
+POST /api/oauth/{provider}/start {area} -> {url} or 409 {kind: setup, missing: [ENV names]}; GET .../start?area= redirects (plain link).
+GET  /api/oauth/callback/{provider}  (the one redirect URI to register) -> back to the chat with ?connected=<area> or ?oauth_error=<kind>.
+POST /api/oauth/{provider}/disconnect {area} -> revokes where the provider allows, wipes the vault entry, switches the area back to practice."""
+import urllib.parse
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from . import auth, connections, exec_hub as hub, oauth_connect as oc
+
+router = APIRouter()
+R = auth.require
+
+def _owner(u):
+    if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can connect accounts.")
+
+def _start(provider, area, request, u):
+    _owner(u); hub.load_areas()
+    if provider == "meta":
+        from . import meta_ads
+        try: return meta_ads.oauth_start(oc.public_base(request) + "/api/assistant/meta/oauth/callback", u.get("username") or "owner")
+        except meta_ads.SetupNeeded: raise HTTPException(409, {"kind": "setup", "provider": "meta", "label": oc.PROV["meta"]["label"], "missing": oc.missing("meta"),
+                                                                 "redirect_uri": oc.info("social_meta", request)["redirect_uri"], "docs": "docs/CONNECT_SETUP.md#meta"})
+    try: return oc.start(provider, area, u, request)
+    except oc.SetupNeeded as e:
+        raise HTTPException(409, {"kind": "setup", "provider": provider, "label": oc.PROV[provider]["label"], "missing": e.missing,
+                                  "redirect_uri": oc.redirect_uri(provider, request), "docs": f"docs/CONNECT_SETUP.md#{provider}",
+                                  "message": f"{oc.PROV[provider]['label']} app credentials are missing on the server.",
+                                  "fix": "Set " + " and ".join(e.missing) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
+    except KeyError: raise HTTPException(404, "Unknown provider")
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/oauth/{provider}/start")
+def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends(R("ads"))):
+    return {"url": _start(provider, str(p.get("area") or ""), request, u)}
+
+@router.get("/api/oauth/{provider}/start")
+def start_link(provider: str, request: Request, area: str = "", u=Depends(R("ads"))):
+    return RedirectResponse(_start(provider, area, request, u), 303)
+
+@router.get("/api/oauth/callback/{provider}")
+def callback(provider: str, request: Request, u=Depends(R("ads"))):
+    if provider not in oc.EXCH: raise HTTPException(404, "Unknown provider")
+    q = dict(request.query_params)
+    try: aid = oc.callback(provider, q, u)
+    except oc.OAuthError as e: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": provider, "msg": str(e)[:160]}), 303)
+    res = {}
+    try:
+        cid = hub.AREAS[aid]["conn"] if hub.load_areas() or aid in hub.AREAS else None
+        if cid and connections.has(cid): res = connections.test(cid, u["username"])
+    except Exception: pass
+    ok = "ok" if (res or {}).get("ok", True) else "test_failed"
+    return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok}), 303)
+
+@router.post("/api/oauth/{provider}/disconnect")
+def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
+    _owner(u); hub.load_areas(); aid = str(p.get("area") or "")
+    if aid not in hub.AREAS or oc.AREA_PROVIDER.get(aid) != provider: raise HTTPException(400, "Unknown area for that provider")
+    try: hub.set_live(aid, False, u)
+    except Exception: pass
+    cid = hub.AREAS[aid]["conn"]; note = oc.revoke(cid); connections.clear(cid, u["username"])
+    return {**hub.area_status(aid), "revoke": note}

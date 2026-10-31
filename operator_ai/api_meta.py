@@ -21,9 +21,8 @@ def _err(e):
 
 def _base(request: Request):
     """Public base of this workspace (respects /t/<tenant> mounts and the proxy's scheme/host)."""
-    fixed = os.environ.get("OPERATOR_PUBLIC_URL", "").rstrip("/")
-    root = request.scope.get("root_path", "") or ""
-    if fixed: return fixed + root
+    from . import oauth_connect   # one registered redirect URI: the public tunnel URL (env OPERATOR_PUBLIC_URL or data/public_prod/url)
+    return oauth_connect.public_base(request)
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
     return f"{proto}://{host}{root}"

@@ -17,7 +17,8 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
-  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; gated_ops: string[]; conn_label: string }
+  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; gated_ops: string[]; conn_label: string;
+  oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null } | null }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
   result: Any | null; error: { message?: string; fix?: string } | null; calls: { method: string; url: string }[]; auto?: boolean }
 
@@ -35,8 +36,13 @@ export function ExConnectCard({ c }: { c: Any }) {
   const [cap, setCap] = React.useState(String((c.area as Area)?.standing?.daily_cap ?? ""));
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [msg, setMsg] = React.useState("");
   const run = async (k: string, f: () => Promise<unknown>) => { setBusy(k); setErr(""); setMsg(""); try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(""); } };
+  // the event snapshot can be stale after a reload or an OAuth round trip: read the current state once
+  React.useEffect(() => { const id = (c.area as Area)?.id; if (id) api<Area>(`${E}/areas/${id}`).then(setA).catch(() => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
   const missing = a.fields.filter((f) => f.required && !f.set);
+  const o = a.oauth;
+  const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); window.location.assign(r.url); });
+  const disconnect = () => run("disc", async () => { const r = await api<Area & { revoke?: string }>(`/api/oauth/${o!.provider}/disconnect`, { area: a.id }); setA(r); setMsg(`Disconnected. ${r.revoke ?? ""}`.trim()); });
   return (
     <div className={shell} data-testid="ex-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect · {a.label}</p><ModeTag mode={a.mode} /></div>
@@ -49,7 +55,23 @@ export function ExConnectCard({ c }: { c: Any }) {
       {a.live_note && <p className="mt-2 text-[12px] text-muted-foreground">{a.live_note}</p>}
       {canEdit ? (
         <div className="mt-4 grid gap-3">
-          <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => setOpen(!open)}><KeyRound size={13} /> {a.connected ? "Replace details" : "Add the details"}</button></div>
+          {o && o.provider !== "meta" && (o.ready ? (
+            <div className="grid gap-1.5 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="ex-oauth">
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>
+                {a.connected && <button type="button" className={btn} disabled={!!busy} onClick={disconnect}>Disconnect</button>}
+              </div>
+              <span className="text-[12px] text-muted-foreground">You sign in on {o.label}'s own page and approve access; I never see your password. {o.account ? `Connected as ${o.account}.` : ""}</span>
+            </div>
+          ) : (
+            <div className="grid gap-1 rounded-[12px] border border-warn/40 bg-warn/5 px-4 py-3 text-[12.5px]" data-testid="ex-oauth-missing">
+              <span className="flex items-center gap-1.5 font-medium"><AlertTriangle size={13} /> {o.label} app credentials missing</span>
+              <span className="text-muted-foreground">One-click connect needs the server's {o.label} developer app. Set {o.missing.join(" and ")}, register this redirect URI, then restart:</span>
+              <code className="break-all rounded bg-muted px-2 py-1 text-[11.5px]">{o.redirect_uri}</code>
+              <span className="text-muted-foreground">Step by step: {o.docs}. Until then you can paste the details by hand below.</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => setOpen(!open)}><KeyRound size={13} /> {a.connected ? "Replace details" : (o && o.ready && o.provider !== "meta" ? "Or paste the details by hand" : "Add the details")}</button></div>
           {open && (
             <form className="grid gap-2 rounded-[12px] border border-border px-4 py-3" onSubmit={(e) => { e.preventDefault(); run("save", async () => {
               const r = await api<Area & { test?: { ran: boolean; ok?: boolean; message?: string } }>(`${E}/areas/${a.id}/connect`, { values: vals });

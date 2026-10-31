@@ -38,7 +38,9 @@ def disconnect(aid: str, u=Depends(R("ads"))):
     _owner(u); _area(aid)
     try: hub.set_live(aid, False, u)
     except Exception: pass
-    connections.clear(hub.AREAS[aid]["conn"], u["username"]); return hub.area_status(aid)
+    from . import oauth_connect
+    note = oauth_connect.revoke(hub.AREAS[aid]["conn"])
+    connections.clear(hub.AREAS[aid]["conn"], u["username"]); return {**hub.area_status(aid), "revoke": note}
 
 @router.post(P + "/areas/{aid}/live")
 def live(aid: str, p: dict = Body(...), u=Depends(R("ads"))):

@@ -35,3 +35,18 @@ def test_money_two_decimals(net):
         assert "20.00" in s and "140.00" in s, s
         p = hub.propose("stripe_pay", "payment_link", {"amount": 97, "currency": "gbp", "name": "Coaching"}, OWNER)
         assert "GBP 97.00" in json.dumps(p), p.get("summary")
+
+def test_meta_launch_reply_settles():
+    from operator_ai import meta_ads as ma
+    pend = ("Here's the launch: 1 ad set at GBP 10.00 each. Tap Approve and I'll upload the creatives, build the campaign paused, check it, then switch it on. "
+            "Nothing has been created or spent yet. PRACTICE mode.")
+    with tenancy.use(tenant()):
+        ma.init(); threads.init()
+        for st, want in (("done", "Approved. Uploaded the creatives, built the campaign paused, checked it and switched it on (practice run"),
+                         ("rejected", "Not approved, so nothing was created or spent."), ("failed", "Approved, but it stopped: Card declined. Fix it")):
+            tid = threads.create(OWNER, "t"); aid = "ma_" + st
+            db.x("INSERT INTO meta_actions(id,kind,status,mode,spec,summary,created,by,thread_id,progress,error) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                 (aid, "launch", st, "practice", "{}", "{}", 0, "boss", tid, "[]", json.dumps({"message": "Card declined.", "fix": "Fix it"})))
+            threads.add_message(tid, "assistant", pend, meta={"events": [{"kind": "card", "card": {"kind": "meta_preview", "action": {"id": aid}}}]})
+            ma.settle_message(aid); t = _text(tid)
+            assert want in t and "Tap Approve" not in t and "Nothing has been created" not in t and t.endswith("PRACTICE mode."), t
