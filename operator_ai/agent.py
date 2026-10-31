@@ -992,7 +992,11 @@ def _wrap(turn, results, locked=None):
     fails = [r for r in results if r.get("error")]
     cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed")]
     fb = []
-    for r in built: fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
+    if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
+        names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)
+        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" {q} draft(s) in your approval queue, nothing sent." if q else ""))
+    else:
+        for r in built: fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
@@ -1023,7 +1027,7 @@ def _wrap(turn, results, locked=None):
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
-              "say what's ready and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
+              "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
               + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
