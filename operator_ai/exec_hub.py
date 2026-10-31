@@ -7,7 +7,7 @@ that area's standing permission (OFF by default; spend areas also need a daily c
 Every call is audited (names, never secret values), retried with backoff on 429/5xx, mapped to plain-English errors, and an identical
 op proposed again within 15 minutes returns the first action instead of running twice (idempotency)."""
 from __future__ import annotations
-import contextvars, hashlib, json, secrets, threading, time
+import contextvars, hashlib, json, re, secrets, threading, time
 from . import connections, db, settings
 
 SYNC = False                 # tests: run approved actions inline
@@ -84,7 +84,7 @@ class Http:
     def __init__(self, aid, m):
         self.aid, self.mode, self.calls = aid, m, []
     def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
-        self.calls.append({"method": method, "url": url.split("?")[0]})
+        self.calls.append({"method": method, "url": re.sub(r"/bot[^/]+/", "/bot***/", url.split("?")[0])})   # Telegram puts the token in the path
         if self.mode != "live":
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
             return AREAS[self.aid]["practice"](method, url, body or {})
