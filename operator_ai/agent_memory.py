@@ -102,8 +102,14 @@ def direct(user, text):
     return "; ".join(lines[:3]), [r["fact"] for r in rel]
 
 def block(user, text, k=4):
-    """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none)."""
+    """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none), plus the profile of any client
+    the message mentions (client_memory: per user, per workspace)."""
+    cb = ""
+    try:
+        from . import client_memory
+        cb = client_memory.block(user, text)
+    except Exception: cb = ""
     rel = relevant(user, text, k=k)
-    if not rel: return ""
-    return "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " + \
+    if not rel: return cb
+    return (cb + "\n" if cb else "") + "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " + \
            " | ".join(r["fact"] for r in rel)

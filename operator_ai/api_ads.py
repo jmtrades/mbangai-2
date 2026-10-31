@@ -11,7 +11,7 @@ def _oc(u):
     if u.get("role") not in ("owner", "coach"): raise HTTPException(403, "Ads analysis is for the workspace owner or coach.")
 
 @router.post(P + "/run")
-def run(p: dict = Body(default={}), u=Depends(R("ads"))):
+def run(p: dict = Body(default={}), u=Depends(R("coach"))):
     _oc(u)
     since, until, label = AA.parse_range(p.get("range") or "")
     plats = [x for x in (p.get("platforms") or []) if x in AA.PLATFORMS] or None
@@ -19,7 +19,7 @@ def run(p: dict = Body(default={}), u=Depends(R("ads"))):
     return AA.analyse(plats, since, until, u, scenario=scen, client=p.get("client"), range_label=label)
 
 @router.get(P + "/runs")
-def runs(u=Depends(R("ads"))): _oc(u); return {"runs": AA.recent_runs(20)}
+def runs(u=Depends(R("coach"))): _oc(u); return {"runs": AA.recent_runs(20)}
 
 @router.get(P + "/demo-thumb/{ad_id}.svg")
 def thumb(ad_id: str):
@@ -35,13 +35,13 @@ def thumb(ad_id: str):
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 @router.get(P + "/{rid}")
-def get(rid: str, u=Depends(R("ads"))):
+def get(rid: str, u=Depends(R("coach"))):
     _oc(u); r = AA.get_run(rid)
     if not r: raise HTTPException(404, "No such analysis")
     return r
 
 @router.post(P + "/{rid}/fix")
-def fix(rid: str, p: dict = Body(...), u=Depends(R("ads"))):
+def fix(rid: str, p: dict = Body(...), u=Depends(R("coach"))):
     """One tap on 'Prepare fix': a gated proposal (pause/scale/duplicate). It waits for the owner's Approve like every other outside change."""
     _oc(u); r = AA.get_run(rid)
     if not r: raise HTTPException(404, "No such analysis")

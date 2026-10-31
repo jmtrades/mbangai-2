@@ -10,6 +10,9 @@ def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
     from . import agent_ops, agent_meta
+    from .areas import clients as _cl                     # "add client Acme", "remove client Acme": per-user client memory
+    cl = _cl.route(t, tid, user)
+    if cl: return cl
     from .areas import ads_fix as _af                     # "analyse my ads": pull the account itself, never ask for numbers
     af = _af.route(t, tid, user)
     if af:

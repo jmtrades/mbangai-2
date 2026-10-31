@@ -37,7 +37,7 @@ def _init():
             idem TEXT, created REAL, by TEXT, thread_id INTEGER, qid INTEGER, decided REAL, decided_by TEXT, result TEXT, error TEXT, calls TEXT, auto INTEGER DEFAULT 0)""")
     db.x("CREATE INDEX IF NOT EXISTS ex_actions_idem ON ex_actions(idem)")
 
-AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule", "ads_fix"]
+AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule", "ads_fix", "clients"]
 
 def fmt_money(v, cur=""):
     """Every amount the hub shows: two decimals, thousands separators, optional ISO code ('GBP 97.00')."""
