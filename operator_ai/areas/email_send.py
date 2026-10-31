@@ -1,0 +1,223 @@
+"""Email sending + sequences. Providers: SendGrid (v3 mail/send), Gmail / Google Workspace (gmail.users.messages.send with an OAuth
+refresh token) or plain SMTP (STARTTLS 587 / SSL 465). Every send is one-tap approved (or covered by the owner's standing permission);
+a sequence is approved once for all its steps and recipients, then the scheduler sends each step when it is due.
+Every email carries the AI disclosure, the sender's postal address and an unsubscribe line (+ List-Unsubscribe header).
+Replies of 'unsubscribe' / anyone on the suppression list are skipped forever. Max 50 recipients per action, each sent individually."""
+import base64, json, re, smtplib, time, uuid
+from email.message import EmailMessage
+from email.utils import formataddr
+from .. import connections, db, exec_hub as hub, settings
+
+F = connections.F
+SG = "https://api.sendgrid.com/v3/mail/send"
+GM = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+SMTP, SMTP_SSL = smtplib.SMTP, smtplib.SMTP_SSL          # patched in tests
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
+SPAMMY = re.compile(r"\b(?:guarantee\w*|get rich|risk[- ]free|only \d+ (?:spots|places) left|act now|100% free)\b", re.I)
+MAX_TO = 50
+
+def _prov(c): return (c.get("provider") or "sendgrid").strip().lower()
+
+def _t_email(c):
+    p = _prov(c); h = hub.Http("email_send", "live")
+    if p == "sendgrid":
+        if not c.get("sendgrid_api_key"): return False, "add the SendGrid API key"
+        h.req("GET", "https://api.sendgrid.com/v3/scopes", headers={"Authorization": f"Bearer {c['sendgrid_api_key']}"}); return True, "SendGrid key works"
+    if p == "gmail":
+        hd = _gmail_headers(h, c); j = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/profile", headers=hd)
+        return (j.get("emailAddress", "").lower() == (c.get("from_email") or "").lower(), f"signed in as {j.get('emailAddress')}")
+    if p == "smtp":
+        s = _smtp(c); s.quit(); return True, "SMTP login works"
+    return False, "provider must be sendgrid, gmail or smtp"
+
+connections.CONN.setdefault("email_send", dict(
+    label="Email sending (one-offs + sequences)", rows=[], login="Your email provider admin (SendGrid, Google Workspace or your SMTP host)",
+    how="Pick a provider. SendGrid: an API key with Mail Send. Gmail/Workspace: Google Cloud OAuth client with the gmail.send scope and a refresh "
+        "token for the sending mailbox. SMTP: host, port, username and app password. The from address must be verified with the provider "
+        "(SPF/DKIM set up). A postal address is required in every marketing email. Every send still waits for your tap.",
+    fields=[F("provider", "Provider: sendgrid, gmail or smtp", False), F("from_email", "From address", False), F("from_name", "From name", False),
+            F("postal_address", "Postal address for the footer", False),
+            F("sendgrid_api_key", "SendGrid API key", True, False), F("client_id", "Google OAuth client id", False, False),
+            F("client_secret", "Google OAuth client secret", True, False), F("refresh_token", "Gmail refresh token (gmail.send)", True, False),
+            F("smtp_host", "SMTP host", False, False), F("smtp_port", "SMTP port (587 or 465)", False, False), F("smtp_user", "SMTP username", False, False),
+            F("smtp_password", "SMTP password / app password", True, False)],
+    test=_t_email))
+
+def _gmail_headers(h, c):
+    t = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"), "refresh_token": c.get("refresh_token")})
+    return {"Authorization": f"Bearer {t.get('access_token')}", "Content-Type": "application/json"}
+
+def _smtp(c):
+    port = int(c.get("smtp_port") or 587)
+    try:
+        s = SMTP_SSL(c["smtp_host"], port, timeout=30) if port == 465 else SMTP(c["smtp_host"], port, timeout=30)
+        if port != 465: s.starttls()
+        s.login(c.get("smtp_user") or c.get("from_email"), c.get("smtp_password") or "")
+        return s
+    except smtplib.SMTPAuthenticationError: raise hub.ExError("The SMTP server rejected the username/password.", "Use an app password and paste it on the Email card.", "auth")
+    except (OSError, smtplib.SMTPException) as e: raise hub.ExError(f"Couldn't reach the SMTP server ({type(e).__name__}).", "Check host and port (587 STARTTLS or 465 SSL).", "network", retry=True)
+
+def suppressed():
+    return set(settings.get("ex_email_suppress") or [])
+
+def footer(c, p):
+    name = c.get("from_name") or p.get("from_name") or "the sender"
+    addr = c.get("postal_address") or p.get("postal_address") or "[postal address: add it on the Email card]"
+    return (f"\n\n--\nWritten with an AI assistant and sent on behalf of {name}.\n{addr}\n"
+            "Don't want these emails? Reply 'unsubscribe' and you won't hear from us again.")
+
+def validate(p, steps=None):
+    errs = []; to = p.get("to") or []
+    if not to: errs.append("Add at least one recipient.")
+    bad = [x for x in to if not EMAIL.match(x)]
+    if bad: errs.append(f"Not valid email addresses: {', '.join(bad[:3])}.")
+    if len(to) > MAX_TO: errs.append(f"At most {MAX_TO} recipients per send.")
+    for s in steps or [p]:
+        if not str(s.get("subject", "")).strip(): errs.append("Every email needs a subject."); break
+        if not str(s.get("body", "")).strip(): errs.append("Every email needs a body."); break
+        if SPAMMY.search(s.get("subject", "") + " " + s.get("body", "")): errs.append("Remove guarantees, 'risk-free', scarcity or 'act now' wording."); break
+    return errs
+
+def send_one(h, c, mode, to, subject, body):
+    """One recipient, one message. Returns the provider id (or a practice id)."""
+    frm = c.get("from_email") or "you@practice.example"; name = c.get("from_name") or ""
+    unsub = f"<mailto:{frm}?subject=unsubscribe>"
+    prov = _prov(c) if mode == "live" else "sendgrid"
+    if prov == "sendgrid":
+        hd = {"Authorization": f"Bearer {c.get('sendgrid_api_key')}", "Content-Type": "application/json"} if mode == "live" else {}
+        h.req("POST", SG, headers=hd, json_body={"personalizations": [{"to": [{"email": to}]}], "from": {"email": frm, **({"name": name} if name else {})},
+              "reply_to": {"email": frm}, "subject": subject, "content": [{"type": "text/plain", "value": body}], "headers": {"List-Unsubscribe": unsub}})
+        return f"sg-{uuid.uuid4().hex[:10]}"
+    m = EmailMessage(); m["From"] = formataddr((name, frm)) if name else frm; m["To"] = to; m["Subject"] = subject; m["List-Unsubscribe"] = unsub; m.set_content(body)
+    if prov == "gmail":
+        j = h.req("POST", GM, headers=_gmail_headers(h, c), json_body={"raw": base64.urlsafe_b64encode(m.as_bytes()).decode()}); return j.get("id")
+    h.calls.append({"method": "SMTP", "url": f"smtp://{c.get('smtp_host')}:{c.get('smtp_port') or 587}"})
+    s = _smtp(c)
+    try: s.send_message(m)
+    except smtplib.SMTPRecipientsRefused: raise hub.ExError(f"The SMTP server refused {to}.", "Check the address.", "provider")
+    finally:
+        try: s.quit()
+        except Exception: pass
+    return f"smtp-{uuid.uuid4().hex[:10]}"
+
+def _send_batch(h, p, ctx, subject, body):
+    c = ctx["conn"]; sup = suppressed(); sent, skipped = [], []
+    for to in p["to"]:
+        if to.lower() in sup: skipped.append(to); continue
+        sent.append({"to": to, "id": send_one(h, c, ctx["mode"], to, subject, body + footer(c, p))})
+    return sent, skipped
+
+def run_send(h, p, ctx):
+    errs = validate(p)
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    sent, skipped = _send_batch(h, p, ctx, p["subject"], p["body"])
+    return {"sent": len(sent), "skipped_unsubscribed": len(skipped), "ids": [s["id"] for s in sent]}
+
+def _seq_init():
+    db.x("""CREATE TABLE IF NOT EXISTS ex_email_seq(id INTEGER PRIMARY KEY AUTOINCREMENT, xid TEXT, mode TEXT, recipient TEXT, step INTEGER, due REAL,
+            subject TEXT, body TEXT, status TEXT, payload TEXT, sent_at REAL, error TEXT)""")
+
+def run_sequence(h, p, ctx):
+    steps = p.get("steps") or []; errs = validate(p, steps) or ([] if steps else ["A sequence needs at least one email."])
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    first = steps[0]; sent, skipped = _send_batch(h, p, ctx, first["subject"], first["body"])
+    _seq_init(); now = time.time(); queued = 0
+    keep = {k: p.get(k) for k in ("from_name", "postal_address")}
+    for s in sent:
+        for i, st in enumerate(steps[1:], 1):
+            db.x("INSERT INTO ex_email_seq(xid, mode, recipient, step, due, subject, body, status, payload) VALUES(?,?,?,?,?,?,?,?,?)",
+                 (ctx["action"], ctx["mode"], s["to"], i, now + float(st.get("day", i * 2)) * 86400, st["subject"], st["body"], "queued", json.dumps(keep))); queued += 1
+    return {"sent_now": len(sent), "skipped_unsubscribed": len(skipped), "queued_later": queued, "steps": len(steps)}
+
+def tick(now):
+    """Send due sequence steps (already approved). Stops a live sequence if the area was switched off; skips unsubscribes."""
+    _seq_init(); n = 0
+    for r in db.q("SELECT * FROM ex_email_seq WHERE status='queued' AND due<=? ORDER BY due LIMIT 200", (now,)):
+        if r["recipient"].lower() in suppressed(): db.x("UPDATE ex_email_seq SET status='skipped' WHERE id=?", (r["id"],)); continue
+        if r["mode"] == "live" and hub.mode("email_send") != "live": db.x("UPDATE ex_email_seq SET status='stopped' WHERE id=?", (r["id"],)); continue
+        h = hub.Http("email_send", r["mode"]); ctx = hub.ctx_for("email_send", r["mode"])
+        try:
+            send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}")))
+            db.x("UPDATE ex_email_seq SET status='sent', sent_at=? WHERE id=?", (now, r["id"])); n += 1
+        except hub.ExError as e:
+            db.x("UPDATE ex_email_seq SET status=?, error=? WHERE id=?", ("queued" if e.retry else "failed", e.kind, r["id"]))
+    if n: db.audit("exec_hub", "email_seq_sent", "email_send", f"{n} step emails")
+    return n
+
+def run_suppress(h, p, ctx):
+    cur = suppressed() | {x.strip().lower() for x in p.get("emails", []) if EMAIL.match(x.strip())}
+    settings.put("ex_email_suppress", sorted(cur), "exec_hub"); _seq_init()
+    for x in p.get("emails", []): db.x("UPDATE ex_email_seq SET status='skipped' WHERE status='queued' AND lower(recipient)=?", (x.strip().lower(),))
+    return {"suppressed": len(cur)}
+
+def practice(method, url, body):
+    if url == TOKEN_URL: return {"access_token": "practice"}
+    if url == GM: return {"id": f"gm-{uuid.uuid4().hex[:10]}", "labelIds": ["SENT"]}
+    return {}
+
+hub.area("email_send", "Email", "email_send", {
+    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {len(p.get('to', []))} recipient(s), one by one"},
+    "sequence": {"gate": "send", "run": run_sequence,
+                 "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {len(p.get('to', []))} recipient(s) (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
+    "suppress": {"gate": None, "run": run_suppress, "describe": lambda p: f"Never email {', '.join(p.get('emails', [])[:3])} again"},
+}, practice, live_note="SendGrid, Gmail and SMTP have no send sandbox: practice mode sends nothing. Test live with your own address first.", test=_t_email)
+hub.TICKS.append(tick) if tick not in hub.TICKS else None
+
+# ------------------------------------------------------------------ chat
+def chat(X):
+    R_SEND = re.compile(r"\b(?:send|email)\b[^.?!\n]{0,60}\b[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
+    R_SEQ = re.compile(r"\b(?:start|send|run|launch|set up)\b[^.?!\n]{0,30}\b(?:email )?(?:sequence|follow[- ]?up emails|drip)\b", re.I)
+    R_UNSUB = re.compile(r"\b(?:unsubscribe|stop emailing|don'?t email|never email)\b[^.?!\n]{0,40}@", re.I)
+
+    def _draft(user, text, n=1):
+        p = X._profile(user); biz = (p.get("business_name") or "our team")[:60]; offer = (p.get("offer") or p.get("niche") or "what we do")[:80]
+        topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()[:200]
+        out = None
+        try:
+            from .. import llm
+            if llm.available():
+                raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
+                               "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name.",
+                               json.dumps({"business": biz, "offer": offer, "request": topic}), json_mode=True, max_tokens=1200)
+                raw = raw[0] if isinstance(raw, tuple) else raw
+                out = (json.loads(raw) if isinstance(raw, str) else raw).get("emails")
+        except Exception: out = None
+        base = [{"subject": f"A quick note from {biz}", "body": f"Hi,\n\nI'm getting in touch about {offer}. If it's useful, reply and I'll send the details.\n\nThanks,\n{biz}", "day": 0},
+                {"subject": "Following up", "body": f"Hi,\n\nJust following up on my last note about {offer}. Happy to answer any questions.\n\nThanks,\n{biz}", "day": 3},
+                {"subject": "Last note from me", "body": f"Hi,\n\nI won't keep emailing. If {offer} is ever useful, just reply.\n\nThanks,\n{biz}", "day": 7}]
+        good = [e for e in (out or []) if isinstance(e, dict) and e.get("subject") and e.get("body") and not SPAMMY.search(e["subject"] + e["body"])]
+        return (good or base)[:n] if n > 1 else (good or base)[:1]
+
+    def _to(text): return list(dict.fromkeys(re.findall(r"[^@\s,;<>()]+@[^@\s,;<>()]+\.[a-z]{2,}", text or "", re.I)))
+
+    def t_send(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Sending email"): return {"tool": "email_send", "final": True}
+        e = _draft(user, turn.user_text)[0]; p = {"to": _to(turn.user_text), "subject": e["subject"], "body": e["body"]}
+        errs = validate(p)
+        if errs: turn.step(sid, label="Email needs a fix first", status="blocked", detail=errs[0]); turn.say(" ".join(errs)); return {"tool": "email_send", "final": True}
+        a = X.propose_and_report(turn, sid, user, "email_send", "send", p, "Email", lambda a: f"Sent under your standing permission: {a['summary']['text']}. {X.mode_line('email_send')}")
+        return {"tool": "email_send", "status": a["status"], "final": True}
+
+    def t_seq(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Starting an email sequence"): return {"tool": "email_sequence", "final": True}
+        steps = _draft(user, turn.user_text, 3); p = {"to": _to(turn.user_text), "steps": steps}
+        errs = validate(p, steps)
+        if errs:
+            turn.step(sid, label="Sequence needs a fix first", status="blocked", detail=errs[0])
+            turn.say(" ".join(errs) + " Say who it's for, e.g. 'start a follow-up sequence to sam@example.com'."); return {"tool": "email_sequence", "final": True}
+        a = X.propose_and_report(turn, sid, user, "email_send", "sequence", p, "Email sequence", lambda a: f"Started under your standing permission: {a['summary']['text']}. {X.mode_line('email_send')}")
+        return {"tool": "email_sequence", "status": a["status"], "final": True}
+
+    def t_unsub(turn, sid, c, user):
+        a = hub.propose("email_send", "suppress", {"emails": _to(turn.user_text)}, user, turn.tid)
+        turn.step(sid, label="Added to the do-not-email list", status="done"); X.action_card(turn, a, user)
+        turn.say(f"Done: {', '.join(_to(turn.user_text))} won't get any more emails, including queued sequence steps."); return {"tool": "email_unsubscribe", "final": True}
+
+    def fast(t, tid, user):
+        go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
+        if R_UNSUB.search(t): return go("email_unsubscribe")
+        if R_SEQ.search(t) and _to(t): return go("email_sequence")
+        if R_SEND.search(t) and not re.search(r"\b(?:draft|write me|outreach queue)\b", t, re.I): return go("email_send")
+    X.add_area_chat({"email_send": t_send, "email_sequence": t_seq, "email_unsubscribe": t_unsub}, "Email", fast,
+                    "- email_send: write and send an email to named addresses (one-tap approval). email_sequence: a 3-email follow-up sequence to named addresses (one approval). email_unsubscribe: never email these addresses again. args: none")

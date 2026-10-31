@@ -152,6 +152,9 @@ def tick(now=None):
                             if not u: continue
                             ctx = contextvars.copy_context()
                             ctx.run(run, dict(u), s["id"], False, now); ran += 1
+                try:
+                    from . import exec_hub; exec_hub.tick(now)        # due sequence emails / scheduled posts (already approved)
+                except Exception: traceback.print_exc()
         except Exception:
             traceback.print_exc()
     return ran

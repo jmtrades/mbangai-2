@@ -218,6 +218,17 @@ def _run(xid):
              (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")
 
+TICKS = []            # area functions run by the scheduler in each workspace: fn(now) -> int
+def tick(now=None):
+    load_areas(); now = now or time.time(); n = 0
+    for f in TICKS:
+        try: n += f(now) or 0
+        except Exception as e: db.audit("exec_hub", "tick_failed", getattr(f, "__module__", "?"), f"{type(e).__name__}")
+    return n
+
+def ctx_for(aid, m):
+    return {"conn": connections.get(AREAS[aid]["conn"]) if m == "live" else {}, "mode": m, "action": None}
+
 def recent(aid=None, limit=20):
     _init()
     rows = db.q("SELECT id FROM ex_actions" + (" WHERE area=?" if aid else "") + " ORDER BY created DESC LIMIT ?", ((aid, limit) if aid else (limit,)))
