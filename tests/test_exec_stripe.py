@@ -1,0 +1,65 @@
+"""Stripe: form-encoded shapes, Bearer + Idempotency-Key, link ungated, invoice gated (customer reuse, finalize, send)."""
+import json, pytest
+from operator_ai import tenancy, exec_hub as hub
+from operator_ai.areas import stripe_pay as SP
+from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
+
+CONN = {"secret_key": "rk_test_secret"}
+
+def test_payment_link_ungated_shapes(net):
+    net.on("POST", "/v1/prices", {"id": "price_1"}); net.on("POST", "/v1/payment_links", {"id": "plink_1", "url": "https://buy.stripe.com/x"})
+    t = tenant("stripe_pay", CONN, live=True)
+    with tenancy.use(t): a = hub.propose("stripe_pay", "payment_link", {"name": "Coaching Call", "amount": 150, "currency": "gbp"}, OWNER)
+    assert a["status"] == "done" and a["result"]["url"] == "https://buy.stripe.com/x" and a["result"]["amount"] == "GBP 150.00"
+    p, l = net.calls
+    assert p["data"] == {"currency": "gbp", "unit_amount": 15000, "product_data[name]": "Coaching Call"} and p["headers"]["Authorization"] == "Bearer rk_test_secret"
+    assert p["headers"]["Idempotency-Key"].endswith("-price") and l["data"] == {"line_items[0][price]": "price_1", "line_items[0][quantity]": 1}
+    assert "rk_test_secret" not in json.dumps(a)
+
+def test_recurring_and_limits(net):
+    net.on("POST", "/v1/prices", {"id": "p"}); net.on("POST", "/v1/payment_links", {"url": "u"}); t = tenant("stripe_pay", CONN, live=True)
+    with tenancy.use(t):
+        hub.propose("stripe_pay", "payment_link", {"name": "Club", "amount": 47, "currency": "usd", "interval": "month"}, OWNER)
+        bad = hub.propose("stripe_pay", "payment_link", {"name": "Huge", "amount": 250000, "currency": "usd"}, OWNER)
+    assert net.calls[0]["data"]["recurring[interval]"] == "month" and bad["status"] == "failed" and bad["error"]["kind"] == "invalid"
+
+def test_invoice_gated_full_flow_reuses_customer(net):
+    net.on("GET", "/v1/customers", {"data": [{"id": "cus_9"}]}); net.on("POST", "/v1/invoices/in_1/finalize", {"hosted_invoice_url": "https://invoice.stripe.com/i/1"})
+    net.on("POST", "/v1/invoices/in_1/send", {"id": "in_1"}); net.on("POST", "/v1/invoiceitems", {"id": "ii"}); net.on("POST", "/v1/invoices", {"id": "in_1"})
+    t = tenant("stripe_pay", CONN, live=True)
+    with tenancy.use(t):
+        a = hub.propose("stripe_pay", "invoice", {"email": "sam@example.com", "amount": 500, "currency": "gbp", "description": "March coaching"}, OWNER)
+        assert a["status"] == "awaiting" and not net.calls
+        d = hub.decide(a["id"], "approved", OWNER)
+    assert d["status"] == "done" and d["result"]["url"] == "https://invoice.stripe.com/i/1"
+    seq = [(c["method"], c["url"].split("/v1")[1]) for c in net.calls]
+    assert seq == [("GET", "/customers"), ("POST", "/invoices"), ("POST", "/invoiceitems"), ("POST", "/invoices/in_1/finalize"), ("POST", "/invoices/in_1/send")]
+    assert net.calls[1]["data"]["collection_method"] == "send_invoice" and net.calls[2]["data"]["amount"] == 50000 and net.calls[2]["data"]["invoice"] == "in_1"
+
+def test_card_error_maps_and_coach_cannot_approve(net):
+    net.on("POST", "/v1/prices", Resp(401, {"error": {"message": "Invalid API Key provided"}})); t = tenant("stripe_pay", CONN, live=True)
+    with tenancy.use(t):
+        e = hub.propose("stripe_pay", "payment_link", {"name": "X", "amount": 10, "currency": "gbp"}, OWNER)
+        a = hub.propose("stripe_pay", "invoice", {"email": "s@example.com", "amount": 5, "currency": "gbp"}, COACH)
+        with pytest.raises(PermissionError): hub.decide(a["id"], "approved", COACH)
+    assert e["status"] == "failed" and e["error"]["kind"] == "auth"
+
+def test_parse_amount():
+    assert SP.parse_amount("link for X at £1,497.50") == (1497.5, "gbp") and SP.parse_amount("invoice 300 usd") == (300.0, "usd") and SP.parse_amount("nothing") == (None, None)
+
+def test_chat_routes_and_practice(net):
+    from operator_ai import agent_plus as AP, agent_exec as X
+    from tests.test_agent_exec import T
+    tool = lambda s: (AP.fast_plan(s, 1, OWNER) or [{"calls": [{"tool": None}]}])[0]["calls"][0]["tool"]
+    assert tool("make a payment link for Coaching Call at £150") == "stripe_link"
+    assert tool("invoice sam@example.com £500 for March coaching") == "stripe_invoice"
+    assert tool("show my recent stripe payments") == "stripe_payments"
+    t = tenant()
+    with tenancy.use(t):
+        tl = T("make a payment link for Coaching Call at £150 a month"); X.TOOLS["stripe_link"](tl, 1, {}, OWNER)
+        assert "Coaching Call" in tl.said[-1] and "GBP 150.00/month" in tl.said[-1]
+        ti = T("invoice sam@example.com £500 for March coaching, due in 14 days"); X.TOOLS["stripe_invoice"](ti, 1, {}, OWNER)
+        a = ti.cards("ex_action")[-1]["action"]; assert a["status"] == "awaiting" and a["payload"]["description"] == "March coaching" and a["payload"]["days_due"] == 14
+        d = hub.decide(a["id"], "approved", OWNER); assert d["status"] == "done", d["error"]
+        tp = T("show my stripe payments"); X.TOOLS["stripe_payments"](tp, 1, {}, OWNER); assert "1 successful" in tp.said[-1]
+    assert net.calls == []
