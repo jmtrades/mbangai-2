@@ -49,6 +49,16 @@ def safe_obj(o):
     if o is None or isinstance(o, (int, float, bool)): return o
     return safe(str(o))
 
+def _renumber(lines):
+    """Renumber '1. / 2) ' list items in order after lines were removed; a plain paragraph line ends the list."""
+    out, n = [], 0
+    for l in lines:
+        m = re.match(r"^(\s*)(\d+)([.)])(\s+)", l)
+        if m and not m.group(1): n += 1; l = f"{n}{m.group(3)}{m.group(4)}" + l[m.end():]
+        elif l.strip() and not l.startswith((" ", "\t")): n = 0
+        out.append(l)
+    return out
+
 def safe(text):
     """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub."""
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
@@ -56,7 +66,8 @@ def safe(text):
     if k: t = t.replace(k, "[REDACTED]")
     t = SECRETISH.sub("[hidden]", t)
     t, _ = guardrails.redact_deceptive(t)
-    t = "\n".join(l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-"))
+    kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
+    t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))))
     t = voice_style.depersonalise(t)
     t = re.sub(r"(^|\n\n)(?:Listen|Look|Right|Okay|So)[.,!:]\s+(\w)", lambda m: m.group(1) + m.group(2).upper(), t)
