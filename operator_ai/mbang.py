@@ -243,7 +243,7 @@ VOICE = ("VOICE: coach a growth operator the way the programme does: direct, pla
 
 # Per-deliverable quality bar (agent6 output audit): what a demanding growth operator would reject.
 MUST = {
-    "vsl": "VSL: the first section starts with the spoken words of the hook. No coaching preamble or note to the operator inside the script. "
+    "vsl": "VSL: the FIRST section is the hook (heading like 'Hook (0:00-0:30)') and its body opens on the exact spoken words, no lead-in. Keep the summary to one line of notes for the operator (it is shown after the script). No coaching preamble or note to the operator inside the script. "
            "Write for the ear: short spoken lines, stage directions in [brackets], a timing on every section, ONE call to action.",
     "webinar": "WEBINAR: give the slide-by-slide script with the exact words, the offer stack and the close. Every slide has a purpose line.",
     "ads": "ADS: at least 3 distinct angles, each NAMED, each with 3 hook variations, primary text, headline and CTA. The first line of each hook works with the sound off.",
@@ -538,10 +538,15 @@ def _unbranded(md):
 
 def render(skill, d, ev, ai):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
-    if d.get("summary"): md += [_clean(d["summary"], ev), ""]
-    for s in d.get("sections") or []:
-        if not isinstance(s, dict): continue
+    script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
+    if d.get("summary") and not script_first: md += [_clean(d["summary"], ev), ""]
+    secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
+    if script_first:   # any operator note / overview section the model put first goes after the script
+        _note = re.compile(r"\b(overview|summary|notes?|about this|before you|how to use|context|strategy)\b", re.I)
+        secs = [s for s in secs if not _note.search(str(s.get("heading") or ""))] + [s for s in secs if _note.search(str(s.get("heading") or ""))]
+    for s in secs:
         md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS), ""]
+    if d.get("summary") and script_first: md += ["## Notes", "", _clean(d["summary"], ev), ""]
     bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
     if bp: md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
