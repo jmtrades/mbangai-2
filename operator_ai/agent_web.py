@@ -2,7 +2,7 @@
 
 Tools (agent.TOOLS): browse (upgraded), research (upgraded: cited summary), prospect_find, hire, screen_applicants.
 Routing: fast(text, tid, user) catches clear intents before the general planner. Everything is read-only on the web; prospects/CRM are
-DEMO-labelled; openers and job listings are DRAFTS in the approval queue and nothing is ever sent or posted from chat."""
+real public data, labelled and not contacted; openers and job listings are DRAFTS in the approval queue and nothing is ever sent or posted from chat."""
 import re
 from . import browser_service as bs
 
@@ -122,14 +122,14 @@ def t_prospect_find(turn, sid, c, user):
     rows = bs.run_in_thread(pf.find, icp, plats, n, True, None, step)
     if not rows:
         turn.step(sid, label="No matching public profiles found", status="done"); turn.say("I didn't find public profiles matching that. Try a broader niche or another platform."); return {"tool": "prospect_find", "count": 0, "final": True}
-    turn.step(sid, label=f"Saving {len(rows)} to the CRM (DEMO) and drafting openers", status="running")
+    turn.step(sid, label=f"Saving {len(rows)} to the CRM and drafting openers", status="running")
     saved = pf.save(rows, user, pitch=str(c.get("pitch") or ""))
     turn.emit({"t": "card", "kind": "leads", "label": pf.LABEL, "generated": "live public search",
                "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe((r.get("reasons") or "")[:90]), "platform": r["platform"], "fit": r["fit"]} for r in saved]})
     q = [r["queue_id"] for r in saved if r.get("queue_id")]
     turn.step(sid, label=f"{len(saved)} prospects scored and saved; {len(q)} opener drafts waiting in Approvals", status="done", detail=pf.LABEL)
     top = saved[0]
-    turn.say(f"Found {len(saved)} public prospects for '{icp['niche']}' and ranked them by fit. Each one is in the CRM as DEMO data, and each has a personalised opener "
+    turn.say(f"Found {len(saved)} public prospects for '{icp['niche']}' and ranked them by fit. Each one is a real public profile, now in the CRM, and each has a personalised opener "
              f"draft in Approvals. Nothing was sent, and nobody was contacted.\n\nTop match: {A.safe(top['name'])} ({top['platform']}, fit {top['fit']}): {A.safe(top['reasons'])[:220]}.\n\n"
              f"Draft for them:\n\n{A.safe(pf.draft_opener(top, str(c.get('pitch') or '')))}")
     return {"tool": "prospect_find", "count": len(saved), "queued": q, "label": pf.LABEL, "final": True}
@@ -163,7 +163,7 @@ def t_hire(turn, sid, c, user):
         turn.emit({"t": "card", "kind": "leads", "noun": "public candidate profiles", "label": hiring.LABEL, "items": [{"name": A.safe(x["name"]), "url": x["url"], "niche": A.safe(x["why"])[:90], "platform": x["source"], "fit": x["fit"]} for x in cands]})
     turn.step(sid, label=f"Job description ready, listing queued for approval, {len(cands)} public profiles found", status="done")
     turn.say(f"{A.safe(jd['text'])}\n\nThe listing is a draft in Approvals; I haven't posted it anywhere. "
-             f"{'I also found ' + str(len(cands)) + ' public freelancer profiles to look at (DEMO, not contacted). ' if cands else ''}"
+             f"{'I also found ' + str(len(cands)) + ' public freelancer profiles to look at (not contacted). ' if cands else ''}"
              "When applications come in, paste them here and say \"screen these applicants\". I'll score each one against the rubric with evidence notes.")
     return {"tool": "hire", "role": jd["title"], "queue_id": qid, "candidates": len(cands), "final": True}
 

@@ -22,7 +22,7 @@ def test_specs_shape():
     s = {x["name"]: x for x in web_tools.specs()}
     assert {"browse", "research", "find_prospects", "draft_job", "find_candidates", "screen_applicants"} <= set(s)
     for x in s.values(): assert x["parameters"]["type"] == "object" and x["description"]
-    assert s["find_prospects"]["side_effects"] == "crm_demo+queue_draft" and s["browse"]["side_effects"] == "none"
+    assert s["find_prospects"]["side_effects"] == "crm_write+queue_draft" and s["browse"]["side_effects"] == "none"
 
 def test_call_validation_and_draft_job():
     with pytest.raises(ValueError): web_tools.call("draft_job", OWNER)
@@ -54,12 +54,12 @@ def test_icp_parse():
 def test_registered():
     assert agent.TOOLS["research"] is agent_web.t_research and agent.TOOLS["prospect_find"] is agent_web.t_prospect_find
 
-def test_chat_prospects_demo_and_drafts(monkeypatch):
+def test_chat_prospects_labelled_and_drafts(monkeypatch):
     monkeypatch.setattr(pf, "find", lambda icp, plats, n, *a, **k: [dict(ROW)])
     t = FakeTurn("find 5 fitness coaches for busy dads on instagram")
     out = agent_web.t_prospect_find(t, "s1", {}, OWNER)
     assert out["final"] and out["count"] == 1 and out["queued"]
-    card = t.cards("leads")[0]; assert "DEMO" in card["label"] and card["items"][0]["fit"] == 82
+    card = t.cards("leads")[0]; assert "not contacted" in card["label"] and card["items"][0]["fit"] == 82
     q = db.q("SELECT * FROM queue WHERE id=?", (out["queued"][0],))[0]
     assert q["status"] == "pending" and "not sent" in q["channel"]
     assert "Nothing was sent" in t.text and "$" not in t.text

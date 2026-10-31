@@ -1,16 +1,17 @@
 """w5 (D) Prospect finding from PUBLIC pages: ICP -> platform-scoped web search (IG/FB/TikTok/X/YouTube/websites) -> enrich from the
-public page where robots.txt allows and no login wall stands in the way -> score fit with reasons -> save (DEMO-labelled) to the
+public page where robots.txt allows and no login wall stands in the way -> score fit with reasons -> save (labelled real, public, not contacted) to the
 CRM -> draft a personalised opener that is queued for approval and NEVER sent.
 
 Rules baked in: public business info only (emails/phones stripped), no logged-in scraping, login walls and bot checks are reported
-not bypassed, robots.txt + pacing + page budget via browser_service, every row labelled DEMO DATA, drafts use public facts only,
+not bypassed, robots.txt + pacing + page budget via browser_service, every row labelled as real public data, not contacted, drafts use public facts only,
 carry no figures/results/testimonials, never claim to be anyone, and sign off with a placeholder the owner fills in."""
 import json
 import re
 import time
 import urllib.parse
 from . import browser_service as bs, db
-from .prospect_scan import LABEL, clean
+from .prospect_scan import clean
+LABEL = "REAL public profiles from a live search · not contacted"
 
 PLATFORMS = {
     "instagram": ("site:instagram.com", re.compile(r"^https?://(?:www\.)?instagram\.com/([A-Za-z0-9_.]{2,30})/?$")),
@@ -109,7 +110,7 @@ def _ensure():
             niche TEXT, followers INTEGER, offer TEXT, score INTEGER, reasons TEXT, verified INTEGER, crm TEXT, queue_id INTEGER, label TEXT)""")
 
 def find(icp, platforms=None, limit=8, enrich_pages=True, search=None, on_step=None):
-    """ICP: {niche, keywords[], min_followers, max_followers}. Returns ranked, cleaned, DEMO-labelled rows."""
+    """ICP: {niche, keywords[], min_followers, max_followers}. Returns ranked, cleaned, labelled rows."""
     step = on_step or (lambda *a: None); search = search or _search
     platforms = [p for p in (platforms or ["instagram", "tiktok", "youtube", "website"]) if p in PLATFORMS] or ["instagram"]
     seen, rows = set(), []
@@ -153,14 +154,14 @@ def draft_opener(r, pitch="", sender="[your name]"):
     return re.sub(r"\$\s?\d[\d,.]*\s*[kKmM]?|\b\d+\s?%|\d[\d,]*\s*(?:clients|leads|sales)\b", "", body)
 
 def save(rows, user, run=None, pitch="", channel=None, crm=True, queue=True):
-    """CRM write (mock/DEMO; live CRM is proposed to approvals by crm_write) + opener draft queued for approval. Nothing is sent."""
+    """CRM write (mock in practice workspaces; live CRM is proposed to approvals by crm_write) + opener draft queued for approval. Nothing is sent."""
     _ensure(); run = run or f"pf{int(time.time())}"; out = []
     for r in rows:
         crm_res = None
         if crm:
             try:
                 from .agent_ops import crm_write
-                crm_res = crm_write(user, f"{r['name']} (DEMO)"[:90], stage="new",
+                crm_res = crm_write(user, r['name'][:90], stage="new",
                                     note=f"{LABEL}. {r['platform']} {r['url']} fit {r['fit']}: {r['reasons']}"[:500], source="prospect_finder")
             except Exception as e: crm_res = {"error": str(e)[:120]}
         qid = None
@@ -169,7 +170,7 @@ def save(rows, user, run=None, pitch="", channel=None, crm=True, queue=True):
             ch = channel or {"instagram": "instagram_dm", "tiktok": "tiktok_dm", "x": "x_dm", "facebook": "facebook_dm", "youtube": "email", "website": "email"}[r["platform"]]
             qid = db.enqueue(run, "prospect_finder", "outreach", f"{ch} (draft, not sent)", r.get("handle") and f"@{r['handle']}" or r["url"],
                              f"[DRAFT] Opener for {r['name']}"[:120], body,
-                             {"label": LABEL, "source_url": r["url"], "fit": r["fit"], "reasons": r["reasons"], "public_facts_only": True}, demo=True)
+                             {"label": LABEL, "source_url": r["url"], "fit": r["fit"], "reasons": r["reasons"], "public_facts_only": True})
         try:
             db.x("""INSERT INTO w5_prospects(ts,run,platform,handle,name,url,niche,followers,offer,score,reasons,verified,crm,queue_id,label)
                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(url) DO UPDATE SET ts=excluded.ts, score=excluded.score, reasons=excluded.reasons,

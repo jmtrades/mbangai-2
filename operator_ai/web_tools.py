@@ -5,7 +5,7 @@
     web_tools.specs()                                                            # -> [{name, description, parameters, side_effects}]
 
 Every tool is read-only on the web (guarded browser service: SSRF checks on every hop, robots.txt, pacing, per-tenant page budget).
-The only writes are inside the app: DEMO-labelled CRM rows and DRAFTS in the approval queue. Nothing is ever sent, posted or published
+The only writes are inside the app: labelled CRM rows (real public profiles, not contacted) and DRAFTS in the approval queue. Nothing is ever sent, posted or published
 from here; an approved queue item is executed (if ever) by the existing approval flow, not by these tools."""
 import time
 from . import browser_service as bs
@@ -49,10 +49,10 @@ TOOLS = {
                S({"url": STR, "shots": BOOL}, ["url"]), "none"),
     "research": (_research, "Research a goal on the public web: search, read the best pages, return a summary with [n] citations and sources.",
                  S({"goal": STR, "max_sources": INT, "shots": BOOL}, ["goal"]), "none"),
-    "find_prospects": (_prospects, "Find coaches/creators matching an ICP on public IG/TikTok/YouTube/X/Facebook/websites, score fit, save DEMO CRM rows "
+    "find_prospects": (_prospects, "Find coaches/creators matching an ICP on public IG/TikTok/YouTube/X/Facebook/websites, score fit, save CRM rows "
                        "and queue personalised opener DRAFTS for approval (never sent).",
                        S({"niche": STR, "platforms": {"type": "array", "items": {"type": "string", "enum": ["instagram", "tiktok", "youtube", "x", "facebook", "website"]}},
-                          "keywords": ARR, "min_followers": INT, "max_followers": INT, "limit": INT, "save": BOOL, "pitch": STR}, ["niche"]), "crm_demo+queue_draft"),
+                          "keywords": ARR, "min_followers": INT, "max_followers": INT, "limit": INT, "save": BOOL, "pitch": STR}, ["niche"]), "crm_write+queue_draft"),
     "draft_job": (_jd, "Draft a job description and a job-related scoring rubric for a role; optionally queue the listing as a DRAFT (never posted).",
                   S({"role": STR, "company": STR, "location": STR, "employment": STR, "pay": STR, "queue_listing": BOOL, "board": STR}, ["role"]), "queue_draft"),
     "find_candidates": (_candidates, "Find public freelancer/portfolio profiles for a role (search snippets only; nobody contacted).",
