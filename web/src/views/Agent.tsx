@@ -2,7 +2,7 @@
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
 import * as React from "react";
 import {
-  ArrowUp, Check, ChevronDown, ChevronRight, CircleAlert, Clapperboard, Copy, Download, ExternalLink, FileText, Flame, Gauge, LayoutGrid, Library,
+  ArrowUp, Bot, LifeBuoy, Check, ChevronDown, ChevronRight, CircleAlert, Clapperboard, Copy, Download, ExternalLink, FileText, Flame, Gauge, LayoutGrid, Library,
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
@@ -10,7 +10,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -105,7 +105,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
   const [drawer, setDrawer] = React.useState(false);
-  const [draft, setDraft] = React.useState("");
+  const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
@@ -228,6 +228,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
         <button onClick={() => { open(null); setQ(""); setFolder(""); setTimeout(() => submitRef.current("Show my schedules"), 0); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Gauge size={15} className="text-sidebar-muted" /> Schedules &amp; reports</button>
+        <button onClick={() => { open(null); setQ(""); setFolder(""); setTimeout(() => submitRef.current("Show my assistants"), 0); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Bot size={15} className="text-sidebar-muted" /> My assistants</button>
+        <a href="#/help" onClick={() => setDrawer(false)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LifeBuoy size={15} className="text-sidebar-muted" /> Help &amp; guides</a>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
         <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
@@ -301,6 +303,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
           </p>
         )}
+        <Checklist onPick={onPick} />
         <AssistantChips onPick={onPick} />
         <ScalingWelcome onPick={onPick} />
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,6 +1,6 @@
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
-import { Bot, CalendarClock, Check, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
+import { Bot, CalendarClock, Check, Circle, X, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -479,6 +479,34 @@ export function AssistantChips({ onPick }: { onPick: (t: string) => void }) {
       {xs.slice(-6).map((a) => (
         <button key={a.id} type="button" title={`It ${a.job}`} onClick={() => onPick(`@${a.name}\u00a0`)}
           className="rounded-full border border-border bg-card px-3 py-1 font-medium transition hover:border-foreground/30">@{a.name}</button>))}
+    </div>
+  );
+}
+
+type Step = { id: string; title: string; hint: string; done: boolean; prompt?: string; href?: string };
+export function Checklist({ onPick }: { onPick: (t: string) => void }) {
+  const [d, setD] = React.useState<{ steps: Step[]; done: number; total: number } | null>(null);
+  const [hide, setHide] = React.useState(() => { try { return localStorage.getItem("agent_checklist_hidden") === "1"; } catch { return false; } });
+  React.useEffect(() => { if (!hide) api<{ steps: Step[]; done: number; total: number }>("/api/mbang/agent/checklist").then(setD).catch(() => setD(null)); }, [hide]);
+  if (hide || !d || d.done >= d.total) return null;
+  const pct = Math.round((d.done / d.total) * 100);
+  return (
+    <div className={cn(shell, "mt-6")}>
+      <div className="flex items-center justify-between gap-3">
+        <div><p className={eyebrow}>Getting started</p><p className="mt-1 text-[14.5px] font-medium">{d.done} of {d.total} done</p></div>
+        <div className="flex items-center gap-3">
+          <span className="h-1.5 w-28 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-signal transition-all" style={{ width: `${pct}%` }} /></span>
+          <button type="button" aria-label="Hide checklist" onClick={() => { try { localStorage.setItem("agent_checklist_hidden", "1"); } catch { /* ignore */ } setHide(true); }} className="text-muted-foreground hover:text-foreground"><X size={15} /></button>
+        </div>
+      </div>
+      <ul className="mt-3 grid gap-1 sm:grid-cols-2">{d.steps.map((s) => (
+        <li key={s.id}>
+          <button type="button" disabled={s.done} onClick={() => { if (s.prompt) onPick(s.prompt.endsWith(": ") ? s.prompt : s.prompt + "\u00a0"); else if (s.href) location.hash = s.href; }}
+            className={cn("flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition", s.done ? "opacity-60" : "hover:bg-muted")}>
+            {s.done ? <Check size={16} className="mt-0.5 shrink-0 text-ok" /> : <Circle size={16} className="mt-0.5 shrink-0 text-foreground/30" />}
+            <span className="min-w-0"><span className={cn("block text-[13px] font-medium", s.done && "line-through decoration-foreground/30")}>{s.title}</span><span className="block text-[11.5px] leading-[1.4] text-muted-foreground">{s.hint}</span></span>
+          </button>
+        </li>))}</ul>
     </div>
   );
 }

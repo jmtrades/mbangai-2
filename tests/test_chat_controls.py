@@ -86,3 +86,11 @@ def test_one_sentence_assistant(monkeypatch):
     assert "mbang" not in (x["job"] + x["instructions"]).lower()
     assert o.patch(f"{A}/assistants/{a['id']}", json={"name": "Haynes"}).status_code == 400
     o.delete(f"{A}/assistants/{a['id']}"); assert not any(x["id"] == a["id"] for x in o.get(f"{A}/assistants").json()["items"])
+
+def test_checklist(monkeypatch):
+    _no_ai(monkeypatch)
+    for role in ("owner",):
+        o = client(role); r = o.get(f"{A}/checklist"); assert r.status_code == 200
+        d = r.json(); assert d["total"] == 6 and {s["id"] for s in d["steps"]} >= {"profile", "upload", "launch", "assistant", "schedule", "ads"}
+        turn(o, "Make me an assistant that writes my reel hooks")
+        assert next(s for s in o.get(f"{A}/checklist").json()["steps"] if s["id"] == "assistant")["done"]

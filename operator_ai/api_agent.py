@@ -325,3 +325,26 @@ def assistants_patch(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
 def assistants_delete(aid: str, u=Depends(R("mbang"))):
     from . import agent_assistants as AA
     AA.delete(u["username"], aid); return {"deleted": aid}
+
+# ---------------- getting-started checklist (agent home) ----------------
+@router.get("/api/mbang/agent/checklist")
+def checklist(u=Depends(R("mbang"))):
+    from . import agent_assistants as AA, agent_schedules as AS, db as _db
+    me = u["username"]
+    prof = workers.get_profile(me)["data"]
+    def n(sql, *a):
+        try: return (_db.q(sql, a, one=True) or {"n": 0})["n"]
+        except Exception: return 0
+    try:
+        from . import connections
+        ads = connections.has("meta_ads")
+    except Exception: ads = False
+    steps = [
+        {"id": "profile", "title": "Tell it about your business", "hint": "Niche, offer and price, so every answer fits you.", "done": bool(prof.get("business_name") and prof.get("offer")), "href": "#/settings"},
+        {"id": "upload", "title": "Upload one asset", "hint": "A call, a script or your current ad. Drop it in the chat box.", "done": n("SELECT COUNT(*) n FROM uploads WHERE username=?", me) > 0, "prompt": "Review this for me: "},
+        {"id": "launch", "title": "Build your first launch piece", "hint": "Webinar, ads or emails, made from your offer.", "done": n("SELECT COUNT(*) n FROM deliverables WHERE owner=?", me) > 0, "prompt": "Build my webinar"},
+        {"id": "assistant", "title": "Make your own assistant", "hint": "One sentence: what it should do for you.", "done": bool(AA.items(me)), "prompt": "Make me an assistant that writes my reel hooks, short and punchy"},
+        {"id": "schedule", "title": "Set a weekly report", "hint": "Lands here in its own chat. Never emailed.", "done": bool(AS.items(me)), "prompt": "Every Monday at 8am send me my numbers summary"},
+        {"id": "ads", "title": "Connect an ad account", "hint": "Read-only. Needs a key in Settings first; until then it uses your uploads.", "done": bool(ads), "href": "#/settings"},
+    ]
+    return {"steps": steps, "done": sum(s["done"] for s in steps), "total": len(steps)}
