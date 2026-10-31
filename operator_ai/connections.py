@@ -9,6 +9,8 @@ import base64, hashlib, hmac, json, os, secrets, time
 from pathlib import Path
 from . import config, db
 
+GRAPH_VERSION = os.environ.get("OPERATOR_META_GRAPH_VERSION", "v26.0")   # Meta retires Graph versions ~2 years after release
+
 class VaultError(Exception): pass
 
 def _scope():
@@ -82,7 +84,7 @@ def _t_ghl(c):
                     {"Authorization": f"Bearer {c['private_token']}", "Version": "2021-07-28", "Accept": "application/json"})
     return code == 200, "location readable" if code == 200 else f"HTTP {code}"
 def _t_whatsapp(c):
-    code, _ = _http("GET", f"https://graph.facebook.com/v20.0/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
+    code, _ = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
     return code == 200, "phone number readable" if code == 200 else f"HTTP {code}"
 def _t_telegram(c):
     code, j = _http("GET", f"https://api.telegram.org/bot{c['bot_token']}/getMe")

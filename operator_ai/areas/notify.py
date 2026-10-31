@@ -12,7 +12,7 @@ def _t(c):
     h = hub.Http("notify", "live"); ch = (c.get("channel") or "").lower()
     if ch == "slack": j = h.req("POST", "https://slack.com/api/auth.test", headers={"Authorization": f"Bearer {c['token']}"}); _ok_slack(j); return True, f"Slack bot '{j.get('user', '?')}' valid"
     if ch == "telegram": j = h.req("GET", f"https://api.telegram.org/bot{c['token']}/getMe"); _ok_tg(j); return True, f"Telegram bot @{(j.get('result') or {}).get('username', '?')} valid"
-    if ch == "whatsapp": h.req("GET", f"https://graph.facebook.com/v20.0/{c.get('phone_number_id')}", headers={"Authorization": f"Bearer {c['token']}"}); return True, "WhatsApp number readable"
+    if ch == "whatsapp": h.req("GET", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c.get('phone_number_id')}", headers={"Authorization": f"Bearer {c['token']}"}); return True, "WhatsApp number readable"
     return False, "Channel must be slack, telegram or whatsapp"
 
 connections.CONN.setdefault("notify", dict(
@@ -53,7 +53,7 @@ def run_send(h, p, ctx):
         return {"channel": "telegram", "message_id": (j.get("result") or {}).get("message_id")}
     if ch == "whatsapp":
         try:
-            j = h.req("POST", f"https://graph.facebook.com/v20.0/{c.get('phone_number_id') or 'practice'}/messages", headers={"Authorization": f"Bearer {c.get('token')}"} if ctx["mode"] == "live" else {},
+            j = h.req("POST", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c.get('phone_number_id') or 'practice'}/messages", headers={"Authorization": f"Bearer {c.get('token')}"} if ctx["mode"] == "live" else {},
                       json_body={"messaging_product": "whatsapp", "to": re.sub(r"[^\d]", "", c.get("target") or "0"), "type": "text", "text": {"body": body, "preview_url": False}})
         except hub.ExError as e:
             if "131047" in str(e) or "24 hours" in str(e) or "re-engagement" in str(e).lower():

@@ -5,9 +5,11 @@ Fixture mode reads the DEMO fixtures in operator_ai/fixtures/ (fictional account
 needs credentials + approval (a Meta system-user token with ads_read, a GHL private-integration token, and Junior's sign-off).
 The methods return the same shapes a live read would, and the skills consume them (ad_creative_diagnosis, lead_rescue,
 setter_audit). Nothing here can write: writes to Meta stay on the existing action gate (mock adapter, approval queue, rollback)."""
-import json, time
+import json, os, time
 from pathlib import Path
 from . import db
+
+GRAPH_VERSION = os.environ.get("OPERATOR_META_GRAPH_VERSION", "v26.0")   # v19.0 was retired by Meta; keep in step with meta_graph.VERSION
 FIX = Path(__file__).parent / "fixtures"
 GO_LIVE = "needs credentials + approval"
 
@@ -58,7 +60,7 @@ class MetaLive:
         self.c = connections.get("meta_ads")
     def _get(self, path, **params):
         import requests
-        r = requests.get(f"https://graph.facebook.com/v19.0/{path}", params=params, headers={"Authorization": f"Bearer {self.c['access_token']}"}, timeout=20)
+        r = requests.get(f"https://graph.facebook.com/{GRAPH_VERSION}/{path}", params=params, headers={"Authorization": f"Bearer {self.c['access_token']}"}, timeout=20)
         if r.status_code != 200: raise ValueError(f"Meta read failed: HTTP {r.status_code}")
         return r.json()
     def verify(self):

@@ -9,7 +9,7 @@
     - live, only when the tenant's live_<channel>_enabled switch is ON (box-only) AND the vault has that channel's keys.
 * Replies come back in the language the person wrote in (translate.localize; citations [S#] untouched)."""
 import hashlib, hmac, json, re, secrets, time
-from . import db, settings, channels, translate, guardrails
+from . import db, settings, channels, translate, guardrails, connections
 from .runtime import scrub
 
 channels.LABEL.update({"whatsapp": "WhatsApp", "webchat": "Website chat"})
@@ -178,7 +178,7 @@ def deliver(queue_row):
         from .live import twilio; twilio.send_sms(to, body)
     elif ch == "whatsapp":
         c = connections.get("whatsapp")
-        net.request("POST", f"https://graph.facebook.com/v20.0/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
+        net.request("POST", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
                     json={"messaging_product": "whatsapp", "to": re.sub(r"\D", "", to), "type": "text", "text": {"body": body}})
     if meta.get("channel_message"): db.x("UPDATE channel_messages SET status='delivered_live', text=? WHERE id=?", (body, meta["channel_message"]))
     db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval")

@@ -1,6 +1,6 @@
-"""IG/FB executor: Graph v20.0 shapes for FB feed/photos, IG container->publish, inbox + 24h-window DM replies."""
+"""IG/FB executor: Graph shapes for FB feed/photos, IG container->publish, inbox + 24h-window DM replies."""
 import json, time, pytest
-from operator_ai import tenancy, exec_hub as hub, db
+from operator_ai import tenancy, exec_hub as hub, db, connections
 from operator_ai.areas import social_meta as SM
 from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 
@@ -21,7 +21,7 @@ def test_fb_feed_and_photo_shapes(net):
         d1 = hub.decide(hub.propose("social_meta", "post", {"network": "facebook", "message": "Open day Saturday.", "link": "https://acme.example"}, OWNER)["id"], "approved", OWNER)
         d2 = hub.decide(hub.propose("social_meta", "post", {"network": "facebook", "message": "New studio photo", "image_url": "https://cdn.example/s.jpg"}, OWNER)["id"], "approved", OWNER)
     assert d1["result"]["post_id"] == "555_1" and d2["result"]["post_id"] == "555_2"
-    assert net.calls[0]["url"] == "https://graph.facebook.com/v20.0/555/feed" and net.calls[0]["data"] == {"message": "Open day Saturday.", "link": "https://acme.example", "access_token": "EAAG-secret"}
+    assert net.calls[0]["url"] == f"https://graph.facebook.com/{connections.GRAPH_VERSION}/555/feed" and net.calls[0]["data"] == {"message": "Open day Saturday.", "link": "https://acme.example", "access_token": "EAAG-secret"}
     assert net.calls[1]["data"]["url"] == "https://cdn.example/s.jpg" and net.calls[1]["data"]["caption"] == "New studio photo"
     assert "EAAG-secret" not in json.dumps(d1) + json.dumps(d2)
 
@@ -31,7 +31,7 @@ def test_ig_container_status_publish(net):
     t = tenant("social_meta", CONN, live=True)
     with tenancy.use(t): d = hub.decide(hub.propose("social_meta", "post", IG_POST, OWNER)["id"], "approved", OWNER)
     assert d["status"] == "done" and d["result"]["media_id"] == "M1", d
-    u = [c["url"].rsplit("/v20.0/", 1)[1] for c in net.calls]
+    u = [c["url"].rsplit(f"/{connections.GRAPH_VERSION}/", 1)[1] for c in net.calls]
     assert u == ["555", "1784/media", "C1", "C1", "1784/media_publish"]
     assert net.calls[1]["data"]["image_url"] == IG_POST["image_url"] and net.calls[-1]["data"]["creation_id"] == "C1"
 

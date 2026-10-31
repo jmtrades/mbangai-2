@@ -6,7 +6,7 @@ instagram_manage_messages) and the Page id; the IG professional account id is re
 import re, time, uuid
 from .. import connections, exec_hub as hub
 
-G = "https://graph.facebook.com/v20.0"
+G = "https://graph.facebook.com/" + connections.GRAPH_VERSION
 F = connections.F
 DM_NOTE = "\n\n(Sent with help from an AI assistant.)"
 WINDOW = 24 * 3600
