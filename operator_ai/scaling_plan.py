@@ -35,7 +35,9 @@ def parse(text, prof=None):
         if v: out["price"] = v
     m = re.search(r"\b(\d{1,4})\s*(?:new\s+|paying\s+)?(?:clients?|sales|customers?|students?|deals)\s*(?:a|per|each|every)\s*month", t, re.I)
     if m and int(m.group(1)) > 0:
-        out["sales"] = float(m.group(1))   # "12 clients a month": revenue = clients x price, once the price is known
+        out["sales"] = float(m.group(1))
+        pm = re.match(r"\s*(?:at|for|paying|@)\s*£?\$?([\d.,]+\s*k?)", t[m.end():], re.I)
+        if pm and _num(pm.group(1)): out["price"] = _num(pm.group(1))   # "12 clients a month": revenue = clients x price, once the price is known
         if out.get("price") and "revenue" not in out: out["revenue"] = out["sales"] * out["price"]
         if out.get("revenue") and "goal" not in out: out["goal"] = out["revenue"] * 2; out["goal_assumed"] = True   # labelled as an assumption on the card
     return out
