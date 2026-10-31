@@ -71,6 +71,8 @@ def safe(text):
 class Stopped(BaseException):
     """Raised inside a turn after the user presses Stop. BaseException so a tool's own `except Exception` can't swallow it."""
 
+_EMIT_LOCK = threading.RLock()   # launch pieces build in parallel; events and saves stay ordered
+
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
@@ -79,6 +81,9 @@ class Turn:
         with _BL: _BUS[mid] = self
 
     def emit(self, ev, save=True):
+        with _EMIT_LOCK: return self._emit(ev, save)
+
+    def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
@@ -364,7 +369,7 @@ def plan(text, tid, user):
     fp = agent_plus.fast_plan(text, tid, user)
     if fp: return fp
     if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
-        return {"action": "tools", "say": "Running your whole launch: offer, then the webinar, the ads and the outreach, in that order. Each one lands below as it finishes.",
+        return {"action": "tools", "say": "Running your whole launch. Offer first, so every piece uses the same names, then the webinar, ads and outreach build together. Each one lands below as it finishes.",
                 "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
@@ -850,7 +855,25 @@ def run_turn(tid, mid, user, text):
             turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
             return turn.finish()
         results = []; calls = p.get("calls") or []
+        def _one(i, c):
+            sid = f"s{i + 1}"
+            lab = LABELS.get(c["tool"], c["tool"])
+            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+            turn.step(sid, label=lab, tool=c["tool"], status="running")
+            try: return TOOLS[c["tool"]](turn, sid, c, user)
+            except Stopped: raise
+            except Exception as e:
+                traceback.print_exc()
+                turn.step(sid, status="error", label=f"{LABELS.get(c['tool'], c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+                return {"tool": c["tool"], "error": True}
         for i, c in enumerate(calls):
+            if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") == "build" for x in calls[i:]):
+                # Speed (agent6): once the offer has locked the names, the remaining launch pieces don't depend on each other, so build them together.
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(max_workers=3) as ex:
+                    futs = [ex.submit(contextvars.copy_context().run, _one, j, calls[j]) for j in range(i, len(calls))]   # each worker keeps the tenant/user context
+                    results.extend(f.result() for f in futs)
+                break
             sid = f"s{i + 1}"
             lab = LABELS.get(c["tool"], c["tool"])
             if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
