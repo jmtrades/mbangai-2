@@ -81,7 +81,7 @@ def draft_jd(role, company="[your business]", location="Remote", employment="Con
     if fam == "generic":
         kw = [w for w in re.findall(r"[a-z]{3,}", role.lower()) if w not in ("and", "the", "for")]
         rubric[0]["signals"] = kw or ["experience"]; rubric[3]["signals"] = kw
-    summary = f"{company} is hiring a {title} ({employment.lower()}, {location}) to help a growing coaching business run smoothly."
+    summary = f"{company} is hiring {"an" if title[:1].lower() in "aeiou" else "a"} {title} ({employment.lower()}, {location}) to help a growing coaching business run smoothly."
     from . import llm
     if llm.available():
         try:
@@ -129,7 +129,9 @@ def parse_applicants(data):
             out.append({"name": (row.get(nk) or f"Applicant {i+1}").strip(), "text": " ".join(f"{k}: {v}" for k, v in row.items() if k != nk and v)})
         return out
     out = []
-    for i, blk in enumerate(re.split(r"\n\s*\n", s)):
+    lines = [l for l in s.splitlines() if l.strip()]
+    one_per_line = len(lines) > 1 and all(re.match(r"\s*[A-Z][^:\n]{0,40}:\s*\S", l) for l in lines)
+    for i, blk in enumerate(lines if one_per_line else re.split(r"\n\s*\n", s)):
         m = re.match(r"\s*([^:\n]{2,60}):\s*(.+)", blk, re.S)
         out.append({"name": m.group(1).strip(), "text": m.group(2).strip()} if m else {"name": f"Applicant {i+1}", "text": blk.strip()})
     return [a for a in out if a["text"]]
@@ -164,5 +166,6 @@ def find_candidates(jd, limit=8, search=None, on_step=None):
             out.append(clean({"label": LABEL, "name": re.split(r"\s+[-|–]\s+", h.get("title") or "")[0][:80], "url": u, "source": site.split(":")[1].split("/")[0],
                               "snippet": h.get("snippet", "")[:300], "fit": sc, "why": "; ".join(r["note"] for r in rows if r["matched"])[:300] or "snippet only, little evidence",
                               "contacted": False}))
+    out = [r for r in out if r["fit"] > 0]
     out.sort(key=lambda r: -r["fit"])
     return out[:limit]
