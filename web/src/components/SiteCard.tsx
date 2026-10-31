@@ -23,7 +23,14 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
   const [sel, setSel] = React.useState(0);
   const [subs, setSubs] = React.useState<Sub[] | null>(null);
   const page = site.pages[sel] ?? site.pages[0];
-  const loadSubs = () => api<{ submissions: Sub[] }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => setSubs(r.submissions)).catch(() => setSubs([]));
+  const [count, setCount] = React.useState<number | null>(typeof site.submissions === "number" ? site.submissions : null);
+  const fetchSubs = React.useCallback(() => api<{ submissions: Sub[] }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => { setCount(r.submissions.length); return r.submissions; }), [site.slug]);
+  const loadSubs = () => (subs !== null ? setSubs(null) : fetchSubs().then(setSubs).catch(() => setSubs([])));
+  React.useEffect(() => {   // live count: refresh when the owner comes back from testing the form in the other tab
+    const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null ? cur : l))).catch(() => undefined); };
+    on(); window.addEventListener("focus", on); document.addEventListener("visibilitychange", on);
+    return () => { window.removeEventListener("focus", on); document.removeEventListener("visibilitychange", on); };
+  }, [fetchSubs]);
   return (
     <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
@@ -44,7 +51,7 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>
-        <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{typeof site.submissions === "number" && subs === null ? ` (${site.submissions})` : ""}</button>
+        <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
         <span className="text-[11.5px] text-muted-foreground">{label ?? "Preview, not live. Entries stay in your workspace; nothing is emailed."}</span>
       </div>
       {subs !== null && (
