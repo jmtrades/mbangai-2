@@ -1,6 +1,6 @@
 /* Deliverables library: everything Ask the assistant has made, filterable by cycle stage, each one exportable. */
 import * as React from "react";
-import { ASK_API } from "@/lib/brand";
+import { ASK_API, ov } from "@/lib/brand";
 import { ArrowLeft, FileText, Megaphone, Send } from "lucide-react";
 import { api, send, type Me } from "@/lib/api";
 import { hashParams, type Deliverable } from "@/lib/ask";
@@ -35,7 +35,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   const used = new Set(lib?.items.map((i) => i.skill));
   return (
     <div>
-      <PageHeader eyebrow={`Made by ${brand}`} title="Deliverables" subtitle="Every ad, script, funnel, plan and report it has built. Open one to copy it, download the Markdown, or save it as a PDF."
+      <PageHeader eyebrow={`Made by ${brand}`} title="Deliverables" subtitle={ov("Everything it's built for you: ads, scripts, funnels, plans, reports. Open one, copy it, take it as Markdown or a PDF and go use it.", "Every ad, script, funnel, plan and report it has built. Open one to copy it, download the Markdown, or save it as a PDF.")}
         actions={<Button variant="primary" onClick={() => go("agent")}>New request</Button>} />
       {lib && lib.stages.length > 0 && (
         <div role="tablist" aria-label="Filter by stage" className="mb-6 flex flex-wrap gap-1.5">

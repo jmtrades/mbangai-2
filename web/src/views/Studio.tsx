@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 /* Studio (22 Oct): seven lines of work end to end. Brief → draft (rules only) → review (rubric + guardrails) → approval queue.
    Nothing is sent, posted or written to an ad or client account. */
 import * as React from "react";
@@ -31,7 +32,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
   const run = async () => { setBusy(true); setErr(undefined); try { setRes(await api<Result>(`/api/studio/${d}`, { brief })); cat.reload(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <div>
-      <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle="Seven lines of work end to end. Each brief becomes drafts built from the programme's rules, every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here."
+      <PageHeader eyebrow="Studio" title="Draft, review, approve" subtitle={ov("Seven lines of work, start to finish. Give it a brief, it drafts on the method, scores its own work and drops it in your approval queue. Nothing leaves without you.", "Seven lines of work end to end. Each brief becomes drafts built from the programme's rules, every draft is scored and checked, and everything lands in your approval queue. Nothing is sent from here.")}
         actions={<Button onClick={() => go("queue")}><Inbox size={14} />Approval queue</Button>} />
       {cat.error ? <ErrorBox error={cat.error} /> : !cat.data ? <Skeleton className="h-64" /> : <>
         {nxt.data && <Card className="mb-4 flex flex-wrap items-center justify-between gap-4 p-4">

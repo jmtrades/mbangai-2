@@ -40,7 +40,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Leads" subtitle="Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here." actions={<Demo title="Fictional leads" />} />
+      <PageHeader title="Leads" subtitle={ov("Every enquiry, scored on your criteria. Hot goes to a closer, warm to a setter, the rest to nurture. Replies get drafted; you hit send, nothing goes out from here.", "Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here.")} actions={<Demo title="Fictional leads" />} />
       {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">

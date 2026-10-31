@@ -37,7 +37,7 @@ export default function Students({ me, go }: { me: Me; go: (k: string) => void }
 
   return (
     <>
-      <PageHeader title="Students" subtitle="Everyone in the programme, sorted by who needs attention first. Risk comes from the weekly check-ins: missed check-ins, low outreach, calls not showing, falling activity and low confidence." actions={<Demo title="Fictional students and check-ins" />} />
+      <PageHeader title="Students" subtitle={ov("Everyone in the programme, the ones slipping at the top. Missed check-ins, low outreach, calls not showing, confidence dropping: you see it before they quit.", "Everyone in the programme, sorted by who needs attention first. Risk comes from the weekly check-ins: missed check-ins, low outreach, calls not showing, falling activity and low confidence.")} actions={<Demo title="Fictional students and check-ins" />} />
       {error !== undefined ? <ErrorBox error={error} /> : data && data.rows.length === 0 ? <StudentsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me, type RunDetail } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
@@ -25,7 +26,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const o = run?.output;
   return (
     <>
-      <PageHeader title="Work reviewer" subtitle="Scores a student's ad, VSL, funnel page, DM script or call transcript against the course's own rules, with the fixes that matter most and the lines they come from." />
+      <PageHeader title="Work reviewer" subtitle={ov("Drop in a student's ad, VSL, funnel page, DM script or call. It scores it against the rules and tells them the fixes that actually move the needle, line by line.", "Scores a student's ad, VSL, funnel page, DM script or call transcript against the course's own rules, with the fixes that matter most and the lines they come from.")} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
           <label className="text-[12px] font-medium text-muted-foreground" htmlFor="rk">What is it?</label>

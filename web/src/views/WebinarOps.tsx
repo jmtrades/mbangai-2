@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
@@ -34,7 +35,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
   const body = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}) });
   return (
     <>
-      <PageHeader title="Webinar ops" subtitle="Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval." />
+      <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
       <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
         defaultText="Build my webinar: a 60-minute live webinar that sells my main offer to cold traffic" /></div>
