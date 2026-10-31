@@ -145,7 +145,7 @@ def chat(X):
         from .. import meta_ads
         r = meta_ads.parse_request(text); p = X._profile(user); biz = (p.get("business_name") or "Your business")[:40]
         urls = re.findall(r"https://\S+", text or ""); vid = next((u for u in urls if re.search(r"\.(?:mp4|mov)(?:\?|$)", u, re.I)), "")
-        cover = next((u for u in urls if re.search(r"\.(?:jpe?g|png)(?:\?|$)", u, re.I)), ""); link = next((u for u in urls if u not in (vid, cover)), "") or p.get("website") or ""
+        cover = next((u for u in urls if re.search(r"\.(?:jpe?g|png)(?:\?|$)", u, re.I)), ""); link = next((u for u in urls if u not in (vid, cover)), "") or p.get("website") or __import__("operator_ai.sites", fromlist=["x"]).landing_url(user) or ""
         if hub.mode("tiktok_ads") == "practice":
             link = link or "https://example.com/your-landing-page"; vid = vid or "https://example.com/practice-video.mp4"; cover = cover or "https://example.com/practice-cover.jpg"
         offer = (p.get("offer") or p.get("niche") or "what we do")[:60]

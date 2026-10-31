@@ -161,16 +161,16 @@ def _google(code, cid, sec, ru, row, aid, by):
     if aid == "booking": base["calendar_id"] = "primary"
     if aid == "email_send": base.update(provider="gmail", from_email=who.get("email") or "", from_name=who.get("name") or "")
     if aid == "google_ads":
-        dev = env("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")
-        if dev:
-            base["developer_token"] = connections.platform_ref("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")
-            try:
-                from .areas import google_ads as GA
-                r = requests.request("GET", f"{GA.BASE}/customers:listAccessibleCustomers", headers={"Authorization": f"Bearer {j.get('access_token')}", "developer-token": dev}, timeout=15).json()
-                ids = [x.split("/")[-1] for x in r.get("resourceNames") or []]
-                if len(ids) == 1: base["customer_id"] = ids[0]
-                _meta(conn, accounts=ids)
-            except Exception: pass
+        dev = env("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")   # optional: Google retired developer tokens on 9 Sep 2026 (access is per Cloud project now)
+        if dev: base["developer_token"] = connections.platform_ref("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")   # a reference, never the secret itself
+        try:
+            from .areas import google_ads as GA
+            hd = {"Authorization": f"Bearer {j.get('access_token')}", **({"developer-token": dev} if dev else {})}
+            r = requests.request("GET", f"{GA.BASE}/customers:listAccessibleCustomers", headers=hd, timeout=15).json()
+            ids = [x.split("/")[-1] for x in r.get("resourceNames") or []]
+            if len(ids) == 1: base["customer_id"] = ids[0]
+            _meta(conn, accounts=ids)
+        except Exception: pass
     connections.save(conn, base, by, platform=True); _meta(conn, provider="google", account=who.get("email"), scopes=j.get("scope"), at=time.time())
 
 def _tiktok(code, cid, sec, ru, row, aid, by):

@@ -52,8 +52,31 @@ def load_areas():
 
 # ------------------------------------------------------------------ mode, switches, standing permission
 def connected(aid): return connections.has(AREAS[aid]["conn"])
-def live_on(aid): return bool(settings.get(f"ex_live_{aid}", False))
-def mode(aid): return "live" if connected(aid) and live_on(aid) else "practice"
+def _real():
+    from . import live_ops
+    return live_ops.no_fakes()
+def live_on(aid):
+    """Demo/legacy: OFF until the owner switches it on. Real workspaces: a connected area is live unless the owner switched it
+    off (sends/spends/posts still wait for the owner's approval tap)."""
+    v = settings.get(f"ex_live_{aid}", None)
+    return (v is not False) if _real() else bool(v)
+def practice_on(aid): return settings.get(f"ex_practice_{aid}", False) is True
+def mode(aid):
+    """live | practice | setup. Real workspaces never fall back to the simulator silently: an unconnected area is 'setup'
+    (it explains what to connect) unless the owner explicitly chose labelled practice for that area."""
+    if connected(aid) and live_on(aid): return "live"
+    if _real() and not practice_on(aid): return "setup"
+    return "practice"
+MODE_LABEL = {"practice": "PRACTICE (simulated, nothing sent or spent)"}
+def mode_label(aid, m=None):
+    m = m or mode(aid)
+    if m == "setup": return "SWITCHED OFF (nothing was sent or spent)" if connected(aid) else "NOT CONNECTED (nothing was sent or spent)"
+    return MODE_LABEL.get(m) or f"LIVE {AREAS[aid]['label']}"
+
+def set_practice(aid, on, user):
+    """Owner-only, explicit: let an unconnected area answer from its labelled simulator (real workspaces only need this)."""
+    if not can_approve(user): raise PermissionError("Only the workspace owner can turn practice mode on.")
+    settings.put(f"ex_practice_{aid}", bool(on), _who(user)); db.audit(_who(user), "ex_practice", aid, "ON" if on else "OFF"); return area_status(aid)
 
 def set_live(aid, on, user):
     if not can_approve(user): raise PermissionError("Only the workspace owner can switch an area live.")
@@ -86,7 +109,7 @@ def area_status(aid):
     return {"id": aid, "label": a["label"], "mode": mode(aid), "connected": st["ready"], "live_on": live_on(aid), "standing": standing(aid),
             "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
             "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
-            "practice_label": "PRACTICE (simulated, nothing sent or spent)",
+            "practice_label": "PRACTICE (simulated, nothing sent or spent)", "practice_on": practice_on(aid), "mode_label": mode_label(aid),
             "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate")), "oauth": _oauth_info(aid)}
 
 def _oauth_info(aid):
@@ -114,6 +137,7 @@ class Http:
         self.aid, self.mode, self.calls, self.action = aid, m, [], action
     def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
         self.calls.append({"method": method, "url": re.sub(r"/bot[^/]+/", "/bot***/", url.split("?")[0])})   # Telegram puts the token in the path
+        if self.mode == "setup": raise SetupNeeded(self.aid)
         if self.mode != "live":
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
             return AREAS[self.aid]["practice"](method, url, body or {})
@@ -191,7 +215,15 @@ def propose(aid, op, payload, user, thread_id=None):
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
-            "mode_label": "PRACTICE (simulated, nothing sent or spent)" if m == "practice" else f"LIVE {a['label']}"}
+            "mode_label": mode_label(aid, m)}
+    if m == "setup":   # real workspace, area not connected: say so, never simulate
+        xid = "ex_" + secrets.token_hex(5)
+        db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             (xid, aid, op, "failed", m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 0,
+              json.dumps((SetupNeeded(aid) if not connected(aid) else ExError(f"{a['label']} is connected but switched off, so nothing was sent.",
+                                                                              "Switch it live on its card to use it.", "gate")).public())))
+        db.audit("exec_hub", "ex_setup_needed", xid, f"{aid}.{op}")
+        return public(xid)
     gate = o.get("gate"); st = standing(aid); auto = False
     if gate:
         if st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True

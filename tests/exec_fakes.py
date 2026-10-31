@@ -32,11 +32,15 @@ def net(monkeypatch):
 OWNER = {"role": "owner", "username": "boss"}
 COACH = {"role": "coach", "username": "coach"}
 
-def tenant(conn=None, values=None, live=False, area=None):
+def tenant(conn=None, values=None, live=False, area=None, practice=True):
+    """A real client workspace. Real workspaces never simulate unless the owner opts an area into practice, so these
+    executor tests opt every area in (practice=True); pass practice=False to see the honest 'setup' default."""
     t = f"x{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "Exec Co", "client", owner_username="boss", owner_password="correct-horse-battery-1")
     hub.load_areas()
-    if conn:
-        with tenancy.use(t):
+    with tenancy.use(t):
+        if practice:
+            for aid in hub.AREAS: hub.set_practice(aid, True, OWNER)
+        if conn:
             connections.save(conn, values, "test")
-            if live: hub.set_live(area or conn, True, OWNER)
+            hub.set_live(area or conn, bool(live), OWNER)
     return t

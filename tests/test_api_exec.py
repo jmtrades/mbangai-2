@@ -30,9 +30,12 @@ def test_auth_and_setup_card(app, net):
     c, _ = owner(app)
     areas = {a["id"]: a for a in c.get(P + "/areas").json()["areas"]}
     g = areas["google_ads"]
-    assert g["mode"] == "practice" and not g["connected"] and g["spend"] and "launch" in g["gated_ops"]
+    assert g["mode"] == "setup" and not g["connected"] and g["spend"] and "launch" in g["gated_ops"]   # real workspace: nothing simulated by default
+    assert "NOT CONNECTED" in g["mode_label"] and not g["practice_on"]
     assert {f["id"] for f in g["fields"]} >= {"developer_token", "refresh_token", "customer_id"} and not any(f["set"] for f in g["fields"])
     assert c.post(P + "/areas/google_ads/live", json={"on": True}).status_code in (400, 409)   # can't go live unconnected
+    p = c.post(P + "/areas/google_ads/practice", json={"on": True}).json()                       # explicit, labelled opt-in
+    assert p["mode"] == "practice" and p["practice_on"] and "PRACTICE" in p["mode_label"]
 
 def test_connect_checks_never_echoes_secrets_and_blank_keeps(app, net):
     net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"})
@@ -50,6 +53,7 @@ def test_connect_checks_never_echoes_secrets_and_blank_keeps(app, net):
 
 def test_one_tap_approval_over_http(app, net):
     c, tid = owner(app)
+    assert c.post(P + "/areas/google_ads/practice", json={"on": True}).status_code == 200
     with tenancy.use(tid):
         a = hub.propose("google_ads", "launch", LAUNCH, OWNER)
     assert c.get(P + f"/actions/{a['id']}").json()["status"] == "awaiting"

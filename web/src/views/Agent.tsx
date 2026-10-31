@@ -13,8 +13,10 @@ import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
+import { GoalCard } from "@/components/GoalCard";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
+import { AdResearchCard } from "@/components/AdResearchCard";
 import { cn } from "@/lib/utils";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -713,12 +715,14 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "ex_connect") return <ExConnectCard c={c} />;
   if (c.kind === "ex_action") return <ExActionCard c={c} />;
   if (c.kind === "ex_table") return <ExTableCard c={c} />;
+  if (c.kind === "goal") return <GoalCard c={c} />;
   if (c.kind === "crm") return <CrmCard c={c} />;
   if (c.kind === "plan") return <PlanCard c={c} />;
   if (c.kind === "approvals") return <ApprovalsCard c={c} />;
   if (c.kind === "transcript") return <TranscriptCard c={c} />;
   if (c.kind === "assistant") return <AssistantCard c={c} onReply={onReply} />;
   if (c.kind === "numbers") return <NumbersCard c={c} />;
+  if (c.kind === "ad_research") return <AdResearchCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
@@ -757,7 +761,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     const items = (c.items as Record<string, string | number>[]) ?? [];
     return (
       <div className={cn(shell, "px-0 py-0")}>
-        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{items.length} prospects</p><span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.label)}</span></div>
+        <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3"><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{items.length} {String(c.noun ?? "prospects")}</p><span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.label)}</span></div>
         <div className="max-h-[420px] overflow-auto border-t border-border/70"><table className="w-full text-left text-[12.5px]"><thead className="sticky top-0 bg-card text-muted-foreground"><tr><th className="px-5 py-2 font-medium">Name</th><th className="px-2 py-2 font-medium">Niche</th><th className="px-2 py-2 font-medium">Platform</th><th className="px-5 py-2 text-right font-medium">Fit</th></tr></thead>
           <tbody>{items.map((r, i) => <tr key={i} className="border-t border-border/60"><td className="px-5 py-2">{r.url ? <a href={String(r.url)} target="_blank" rel="noreferrer" className="underline decoration-rule underline-offset-2">{String(r.name ?? r.handle)}</a> : String(r.name ?? r.handle)}</td><td className="px-2 py-2 text-muted-foreground">{String(r.niche ?? "")}</td><td className="px-2 py-2 text-muted-foreground">{String(r.platform ?? "")}</td><td className="px-5 py-2 text-right tabular-nums">{String(r.fit ?? "")}</td></tr>)}</tbody></table></div>
       </div>

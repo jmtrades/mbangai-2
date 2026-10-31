@@ -31,8 +31,11 @@ def _owner_scope():
     return str(Path(db.DB).resolve())
 def get(cid):
     c = _load().get(cid)
-    if c and c.get("scope", _owner_scope()) != _scope(): return None
-    return c
+    if not c: return None
+    if "scope" not in c:   # saved before scoping (owner or pitch-demo workspace): never visible to a client workspace
+        from . import tenancy
+        return None if tenancy.is_client() else c
+    return c if c["scope"] == _scope() else None
 
 def _clean(t, n=160):
     from . import mbang, agent

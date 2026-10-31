@@ -344,6 +344,15 @@ def pending_domains():
         if m.get("tenant") == _tid() and (m.get("domain") or {}).get("status") == "pending": out.append(m)
     return out
 
+def landing_url(user):
+    """Where ads should send people when the request names no link: the user's newest PUBLISHED funnel (never a placeholder)."""
+    try:
+        for s in mine(user):
+            u = (s.get("published") or {}).get("url") or ""
+            if u.startswith("https://"): return u
+    except Exception: pass
+    return ""
+
 def publish_hosted(slug, user, base):
     """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away)."""
     m = _own(slug, user)

@@ -9,6 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    from . import goals as _goals
+    g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
+    if g: return g
     from . import agent_ops, agent_meta
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
@@ -19,6 +22,9 @@ def fast_plan(text, tid, user):
     if fp: return fp
     # "build me a vsl funnel then publish it": a funnel build (it publishes itself), not an ad launch
     building_site = re.search(r"\b(?:build|make|create)\b", t, re.I) and re.search(r"\b(?:funnel|landing page|vsl|website|site)\b", t, re.I) and not re.search(r"\b(?:ads?|campaign)\b", t, re.I)
+    from . import agent_research_ads as _ara            # w3: "research winning ads in my niche" / "make ads based on what's working"
+    ar = None if building_site else _ara.fast(t, tid, user)
+    if ar: return ar
     mt = None if building_site else agent_meta.fast(t, tid, user)
     if mt: return mt
     ex = agent_exec.fast(t, tid, user)

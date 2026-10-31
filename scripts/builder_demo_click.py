@@ -24,9 +24,10 @@ def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_a
         # 1. sign in to the pitch demo as Owner
         pg.goto(base + "/"); pg.get_by_role("button", name=re.compile("Pitch demo")).click()
         pg.get_by_role("button", name="Owner", exact=True).click()
-        pg.wait_for_selector('a[href="#/builder"]', timeout=20000); step("signed in to the pitch demo as Owner")
-        # 2. open AI departments
-        pg.click('a[href="#/builder"]'); pg.wait_for_selector('[data-testid="builder-generate"]', timeout=20000)
+        pg.wait_for_function("() => !document.querySelector('button') || ![...document.querySelectorAll('button')].some(b => /Pitch demo/.test(b.textContent))", timeout=20000)
+        step("signed in to the pitch demo as Owner")
+        # 2. open AI departments (the chat is the landing screen since the chat-first redesign, so go by route)
+        pg.evaluate("location.hash = '#/builder'"); pg.wait_for_selector('[data-testid="builder-generate"]', timeout=20000)
         if pg.locator('[data-testid="builder-start-over"]').count(): pg.click('[data-testid="builder-start-over"]')
         assert pg.get_by_text("Build a business's AI team").count(), "builder page title missing"
         shot("1_pick"); step("AI departments page open")
@@ -60,7 +61,7 @@ def click_through(base, preset="physio", agent="dm_setter", shots=None, expect_a
         pg.wait_for_timeout(1500); q = pg.inner_text("main")
         shot("4_queue"); step("approval queue open")
         # 7. back and start over (resets the builder demo)
-        pg.click('a[href="#/builder"]'); pg.wait_for_selector('[data-testid="builder-generate"], [data-testid="builder-start-over"]', timeout=20000)
+        pg.evaluate("location.hash = '#/builder'"); pg.wait_for_selector('[data-testid="builder-generate"], [data-testid="builder-start-over"]', timeout=20000)
         text = pg.inner_text("body")
         b.close()
     for m in BANNED.finditer(summ + di + res + plan + q + text): problems.append(f"banned name on screen: {m.group(0)}")

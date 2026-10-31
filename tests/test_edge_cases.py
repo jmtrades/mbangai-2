@@ -22,6 +22,7 @@ def _qstatus(qid): return db.q("SELECT status FROM queue WHERE id=?", (qid,), on
 
 def test_expired_approval_closes_action_and_queue_card(app, net):
     c, tid = owner(app)
+    assert c.post("/api/mbang/exec/areas/google_ads/practice", json={"on": True}).status_code == 200   # labelled practice opt-in (setup mode otherwise)
     with tenancy.use(tid):
         a = hub.propose("google_ads", "launch", LAUNCH, OWNER); qid = db.q("SELECT qid FROM ex_actions WHERE id=?", (a["id"],), one=True)["qid"]
         assert a["status"] == "awaiting" and qid and _qstatus(qid) == "pending"
@@ -33,6 +34,7 @@ def test_expired_approval_closes_action_and_queue_card(app, net):
 
 def test_client_workspace_suspended_mid_project(app, net, boss):
     c, tid = owner(app)
+    assert c.post("/api/mbang/exec/areas/google_ads/practice", json={"on": True}).status_code == 200   # labelled practice opt-in (setup mode otherwise)
     with tenancy.use(tid):
         a = hub.propose("google_ads", "launch", LAUNCH, OWNER)
         b = hub.propose("google_ads", "launch", {**LAUNCH, "name": "second"}, OWNER)

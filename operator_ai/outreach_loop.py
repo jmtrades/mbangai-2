@@ -51,6 +51,8 @@ STAGES = ("new", "opener_queued", "opener_sent", "followup_queued", "followup_se
 
 def init():
     c = db.conn(); c.executescript(SCHEMA); c.commit(); c.close()
+    from . import live_ops
+    if live_ops.no_fakes(): return   # fictional practice prospects exist only in the pitch demo database
     for p in PRACTICE_PROSPECTS:
         if not db.q("SELECT id FROM outreach_practice_prospects WHERE id=?", (p["id"],), one=True):
             db.x("INSERT INTO outreach_practice_prospects(id,brand,niche,offer,signal,fit,created,demo) VALUES(?,?,?,?,?,?,?,1)",
@@ -64,6 +66,11 @@ def _demo():
 
 def practice_prospects():
     init()
+    from . import live_ops
+    if live_ops.no_fakes():
+        rows = db.q("SELECT * FROM outreach_practice_prospects WHERE coalesce(demo,0)=0 ORDER BY id")
+        return {"prospects": rows, "note": "No sample prospects here. Add a real brand you found (the prospect finder researches public pages "
+                "and cites them). Nothing is sent without your approval.", "go_live": GO_LIVE_IG, "empty": not rows}
     rows = db.q("SELECT * FROM outreach_practice_prospects ORDER BY id")
     return {"prospects": rows, "note": "Fictional practice prospects only. ICP: established high-ticket info/coaching. Nothing is sent.",
             "go_live": GO_LIVE_IG}
@@ -225,6 +232,9 @@ def start(brief=None, by="owner", queue_followups=True):
     if not prospect:
         # Allow custom brand for practice; fall back to first practice prospect
         brand = (brief.get("brand") or "").strip()
+        from . import live_ops
+        if not brand and live_ops.no_fakes():
+            raise ValueError("Name the real brand to write to (and what you saw on their page). Sample prospects only exist in the demo.")
         if not brand and PRACTICE_PROSPECTS:
             prospect = PRACTICE_PROSPECTS[0]
             brand = prospect["brand"]; pid = prospect["id"]

@@ -86,17 +86,18 @@ def crm_write(user, name, stage="new", note="", when=None, email="", phone="", s
         qid = ghl.propose("create_contact", {"first": first, "last": last, "email": email, "phone": phone}, by or user["username"], why=f"From chat: {note}"[:300])["queue_id"]
         return {"mode": "live", "queued": True, "queue_id": qid, "name": name, "stage": names.get(stage_id, stage)}
     found = next((c for c in a.contacts(name, 5) if f"{c['firstName']} {c['lastName']}".strip().lower() == name.lower()), None)
-    cid = found["id"] if found else a.create_contact(first, last, email, phone, ["DEMO", "added in chat"])["id"]
+    real_local = getattr(a, "real", False)
+    cid = found["id"] if found else a.create_contact(first, last, email, phone, ["added in chat"] if real_local else ["DEMO", "added in chat"])["id"]
     opp = db.q("SELECT id FROM ghl_opps WHERE contact_id=? ORDER BY updated DESC LIMIT 1", (cid,), one=True)
     appt = None
     if when is not None:
         end = when + timedelta(minutes=30)
-        appt = a.book(ghl.CAL["id"], cid, when.isoformat(), end.isoformat(), f"Strategy call: {name} (DEMO)")
+        appt = a.book(ghl.CAL["id"], cid, when.isoformat(), end.isoformat(), f"Strategy call: {name}" + ("" if real_local else " (DEMO)"))
     if opp: a.move_stage(opp["id"], stage_id)
     if note: a.add_note(cid, note)
-    try: db.audit(by or user["username"], "crm_chat_write", cid, f"{stage} (mock)")
+    try: db.audit(by or user["username"], "crm_chat_write", cid, f"{stage} ({'local' if real_local else 'mock'})")
     except Exception: pass
-    return {"mode": "mock", "queued": False, "contact_id": cid, "existing": bool(found), "name": name, "stage": names.get(stage_id, stage),
+    return {"mode": "local" if real_local else "mock", "queued": False, "contact_id": cid, "existing": bool(found), "name": name, "stage": names.get(stage_id, stage),
             "when": when.strftime("%a %d %b, %H:%M") if when else None, "appt": (appt or {}).get("id"), "note": note}
 
 def t_crm(turn, sid, c, user):
@@ -115,13 +116,18 @@ def t_crm(turn, sid, c, user):
         turn.emit({"t": "card", "kind": "crm", **r, "label": "LIVE GoHighLevel: nothing is written until you approve it in the queue."})
         turn.say(f"{p['name']} is ready to go into your real GoHighLevel as **{r['stage']}**. It's in your approval queue; nothing changes in GHL until you approve it.")
         return {"tool": "crm", "final": True}
-    turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done", detail="DEMO pipeline inside the app")
-    turn.emit({"t": "card", "kind": "crm", **r, "label": "DEMO pipeline (in-app practice CRM). Nothing outside the app changed.",
+    local = r["mode"] == "local"
+    where = "your local pipeline in MBang AI" if local else "the DEMO pipeline"
+    turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done",
+              detail="Local pipeline inside the app (GHL not connected)" if local else "DEMO pipeline inside the app")
+    turn.emit({"t": "card", "kind": "crm", **r, "label": ("Local pipeline inside MBang AI (your real lead, stored here). GoHighLevel isn't connected, so nothing outside the app changed."
+                                                          if local else "DEMO pipeline (in-app practice CRM). Nothing outside the app changed."),
                "switch_on": "To write to your real GoHighLevel: switch on live GHL in Settings and add your GHL token and location ID. Every live change then waits for your approval."})
-    turn.say(f"Done. **{p['name']}** is {'updated' if r['existing'] else 'added'} in the DEMO pipeline as **{r['stage']}**"
-             + (f", with a 30-minute strategy call on {r['when']} (UK time) on the practice calendar" if r.get("when") else "")
+    turn.say(f"Done. **{p['name']}** is {'updated' if r['existing'] else 'added'} in {where} as **{r['stage']}**"
+             + (f", with a 30-minute strategy call on {r['when']} (UK time) on the {'local' if local else 'practice'} calendar" if r.get("when") else "")
              + (". I saved your note on the contact." if r.get("note") else ".")
-             + " This is the app's practice CRM. Your real GoHighLevel isn't connected, so nothing outside the app changed and no invite was sent.")
+             + (" GoHighLevel isn't connected yet, so it's stored in the app only; nothing outside the app changed and no invite was sent." if local
+                else " This is the app's practice CRM. Your real GoHighLevel isn't connected, so nothing outside the app changed and no invite was sent."))
     turn.emit({"t": "suggest", "items": ["Show my pipeline", f"Write a confirmation message for {p['name'].split()[0]}", "Write the call prep for this lead"]})
     return {"tool": "crm", "final": True}
 

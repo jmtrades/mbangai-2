@@ -17,12 +17,13 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
-  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; gated_ops: string[]; conn_label: string;
+  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; conn_label: string;
   oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null } | null }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
   result: Any | null; error: { message?: string; fix?: string } | null; calls: { method: string; url: string }[]; auto?: boolean }
 
 export function ModeTag({ mode }: { mode?: string }) {
+  if (mode === "setup") return <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">NOT RUNNING · connect it first</span>;
   return mode === "live"
     ? <span className="rounded-full bg-bad/10 px-2 py-0.5 text-[11px] font-medium text-bad">LIVE · real account</span>
     : <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">PRACTICE · simulated, nothing sent or spent</span>;
@@ -85,9 +86,14 @@ export function ExConnectCard({ c }: { c: Any }) {
               <button type="submit" className={primary} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Save and check</button>
             </form>
           )}
+          {!a.connected && (a.mode === "setup" || a.practice_on) && (
+            <label className="flex items-center justify-between gap-3 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="ex-practice"><span><span className="font-medium">Practice mode (optional)</span>
+              <span className="block text-[12px] text-muted-foreground">Until it's connected nothing runs. Turn this on to rehearse with a labelled simulator: simulated results, nothing sent or spent.</span></span>
+              <input type="checkbox" checked={!!a.practice_on} disabled={!!busy} onChange={(e) => run("practice", async () => setA(await api<Area>(`${E}/areas/${a.id}/practice`, { on: e.target.checked })))} /></label>
+          )}
           {a.connected && (
             <label className="flex items-center justify-between gap-3 rounded-[12px] border border-border px-4 py-3 text-[13px]"><span><span className="font-medium">Run for real</span>
-              <span className="block text-[12px] text-muted-foreground">Off = the practice simulator. Even when on, sends, spend and posts still ask you first.</span></span>
+              <span className="block text-[12px] text-muted-foreground">{a.practice_on ? "Off = the practice simulator." : "Off = nothing runs."} Even when on, sends, spend and posts still ask you first.</span></span>
               <input type="checkbox" checked={a.live_on} disabled={!!busy} onChange={(e) => run("live", async () => setA(await api<Area>(`${E}/areas/${a.id}/live`, { on: e.target.checked })))} /></label>
           )}
           <div className="grid gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px]">
@@ -147,7 +153,7 @@ export function ExActionCard({ c }: { c: Any }) {
       {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]"><p className="font-medium">{x.error.message}</p>{x.error.fix && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
       {x.status === "done" && res.length > 0 && (
         <dl className="mt-3 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">{res.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd className="break-all">{cell(k, v)}</dd></React.Fragment>)}</dl>)}
-      {x.calls?.length > 0 && <details className="mt-2 text-[12px] text-muted-foreground"><summary className="cursor-pointer">{x.calls.length} API call{x.calls.length === 1 ? "" : "s"}{x.mode === "live" ? "" : " (simulated)"}</summary>
+      {x.calls?.length > 0 && <details className="mt-2 text-[12px] text-muted-foreground"><summary className="cursor-pointer">{x.calls.length} API call{x.calls.length === 1 ? "" : "s"}{x.mode === "live" ? "" : x.mode === "setup" ? " (not run)" : " (simulated)"}</summary>
         <ul className="mt-1 grid gap-0.5">{x.calls.map((k, i) => <li key={i} className="break-all font-mono text-[11px]">{k.method} {k.url}</li>)}</ul></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
     </div>
@@ -158,7 +164,7 @@ export function ExTableCard({ c }: { c: Any }) {
   const cols = (c.cols as [string, string][]) || []; const rows = (c.rows as Any[]) || [];
   return (
     <div className={shell} data-testid="ex-table">
-      <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p><ModeTag mode={String(c.mode)} /></div>
+      <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p>{c.tag ? <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.tag)}</span> : <ModeTag mode={String(c.mode)} />}</div>
       <div className="mt-3 overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-left text-muted-foreground">{cols.map(([k, l]) => <th key={k} className="whitespace-nowrap py-1 pr-3 font-medium">{l}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border">{cols.map(([k]) => <td key={k} className={k === "verdict" ? "py-1.5 pr-3 font-medium" : "whitespace-nowrap py-1.5 pr-3"}>{cell(k, r[k])}</td>)}</tr>)}</tbody></table></div>
       {!rows.length && <p className="mt-2 text-[13px] text-muted-foreground">Nothing yet.</p>}

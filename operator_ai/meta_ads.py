@@ -147,6 +147,7 @@ def _store_token(tok, sec, source, by, transport):
     connections.save("meta_ads", {"access_token": tok, "app_secret": connections.platform_ref("OPERATOR_META_APP_SECRET") if plat else sec,
                                   "token_source": source}, by, platform=plat)
     db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
+    if me.get("id"): settings.put("meta_user_id", str(me["id"]), by)   # app-scoped id: lets Meta's data-deletion callback find this workspace
     if source == "oauth":   # the same login also connects Instagram + Facebook posting: first Page's token (pick another Page in the card)
         try:
             pages = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).request("GET", "me/accounts", op="pages",
@@ -233,6 +234,9 @@ def _currency(m):
     if m == "practice": return "GBP"
     return settings.get("meta_currency", "GBP") or "GBP"
 
+def _sites():
+    from . import sites; return sites
+
 def build_spec(user, text, creatives, profile=None):
     """creatives: [{kind:image|video, path, thumb?, headline, text, cta, preview_url, job}] -> a full launch spec. Makes no calls."""
     p = (profile or {}); r = parse_request(text); m = mode(); cur = _currency(m)
@@ -244,7 +248,7 @@ def build_spec(user, text, creatives, profile=None):
     while n > 1 and daily / n < 5: n -= 1        # keep each ad set at >= 5/day so it can actually learn
     cr = cr[:n]
     per = round(daily / n, 2)
-    link = r.get("link") or p.get("website") or ""
+    link = r.get("link") or p.get("website") or _sites().landing_url(user) or ""
     if m == "practice" and not link: link = "https://example.com/your-landing-page"
     biz = (p.get("business_name") or "My business")[:40]
     lead = bool(pixel)

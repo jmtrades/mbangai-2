@@ -189,7 +189,7 @@ def tool_doc(owner):
 
 def _ops_doc():
     try:
-        from . import agent_ops, agent_meta, agent_exec; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC
+        from . import agent_ops, agent_meta, agent_exec, agent_research_ads; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC + "\n" + agent_research_ads.TOOL_DOC
     except Exception: return ""
 
 def _hist(tid, limit=10):
@@ -405,7 +405,9 @@ def plan(text, tid, user):
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     cg = _claim_guard(t0, owner)
     if cg: return cg
-    from . import agent_plus
+    from . import agent_plus, agent_web
+    wp = agent_web.fast(text, tid, user)
+    if wp: return wp
     fp = agent_plus.fast_plan(text, tid, user)
     if fp: return fp
     if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
@@ -994,6 +996,10 @@ def _register_plus():
     try:
         from . import agent_exec
         if hasattr(agent_exec, "register"): agent_exec.register()
+    except ImportError: pass
+    try:
+        from . import agent_web   # w5: guarded browser, cited research, prospects, hiring
+        if hasattr(agent_web, "register"): agent_web.register()
     except ImportError: pass
 
 def _question(self, text, options):
