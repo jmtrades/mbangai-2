@@ -111,7 +111,8 @@ def client_tenant_for(tok):
     return t if t and t.get("kind") == "client" and t.get("status") == "active" else None
 
 import re as _re
-_NAME_NET = [(_re.compile(r"\bM[\s-]?Bang(?:'s)?\b", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),
+_NAME_NET = [(_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "programme"),   # internal ids like mbang_ai (no word break before "_")
+             (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 def client_scrub_text(s):
