@@ -125,7 +125,7 @@ def t_prospect_find(turn, sid, c, user):
     turn.step(sid, label=f"Saving {len(rows)} to the CRM and drafting openers", status="running")
     saved = pf.save(rows, user, pitch=str(c.get("pitch") or ""))
     turn.emit({"t": "card", "kind": "leads", "label": pf.LABEL, "generated": "live public search",
-               "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe((r.get("reasons") or "")[:90]), "platform": r["platform"], "fit": r["fit"]} for r in saved]})
+               "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe(_pub_line(r))[:140], "platform": r["platform"], "fit": r["fit"]} for r in saved]})
     q = [r["queue_id"] for r in saved if r.get("queue_id")]
     turn.step(sid, label=f"{len(saved)} prospects scored and saved; {len(q)} opener drafts waiting in Approvals", status="done", detail=pf.LABEL)
     top = saved[0]
@@ -166,6 +166,14 @@ def t_hire(turn, sid, c, user):
              f"{'I also found ' + str(len(cands)) + ' public freelancer profiles to look at (not contacted). ' if cands else ''}"
              "When applications come in, paste them here and say \"screen these applicants\". I'll score each one against the rubric with evidence notes.")
     return {"tool": "hire", "role": jd["title"], "queue_id": qid, "candidates": len(cands), "final": True}
+
+def _pub_line(r):
+    """Fit reasons plus what the public page showed (counts, link-in-bio), read without login."""
+    bits = [(r.get("reasons") or "")[:80]]
+    pc = r.get("public_counts") or {}
+    bits += [f"{v:,} {k}" for k, v in list(pc.items())[:2]]
+    if r.get("links"): bits.append("link: " + re.sub(r"^https?://(www\.)?", "", r["links"][0])[:40])
+    return " · ".join(b for b in bits if b)
 
 def t_screen(turn, sid, c, user):
     from . import hiring, settings
