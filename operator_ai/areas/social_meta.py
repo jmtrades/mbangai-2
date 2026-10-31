@@ -1,0 +1,196 @@
+"""Instagram + Facebook Page: publish posts (FB /feed or /photos; IG /media container -> status FINISHED -> /media_publish),
+read the DM inbox (/conversations, Messenger + Instagram) and reply (/messages, messaging_type RESPONSE, only inside Meta's 24-hour window).
+Posts and DM replies are one-tap approved (or covered by standing permission). DM replies carry a short AI-assistance note.
+Needs a Page access token (pages_manage_posts, pages_read_engagement, pages_messaging; instagram_basic, instagram_content_publish,
+instagram_manage_messages) and the Page id; the IG professional account id is read from the Page."""
+import re, time, uuid
+from .. import connections, exec_hub as hub
+
+G = "https://graph.facebook.com/v20.0"
+F = connections.F
+DM_NOTE = "\n\n(Sent with help from an AI assistant.)"
+WINDOW = 24 * 3600
+
+def _t(c):
+    h = hub.Http("social_meta", "live")
+    j = g(h, c, "GET", c["page_id"], params={"fields": "name,instagram_business_account"})
+    ig = (j.get("instagram_business_account") or {}).get("id")
+    return True, f"Page '{j.get('name')}' reachable" + (f", Instagram account {ig} linked" if ig else ", no Instagram account linked")
+
+connections.CONN.setdefault("social_meta", dict(
+    label="Instagram + Facebook Page (posts and DMs)", rows=[], login="Facebook Page admin (with the Instagram professional account linked to the Page)",
+    how="In Meta for Developers, add Facebook Login for Business to your app, request pages_manage_posts, pages_read_engagement, pages_messaging, "
+        "instagram_basic, instagram_content_publish and instagram_manage_messages, then generate a long-lived Page access token for your Page. "
+        "Page id is under Page > About. Instagram must be a Business/Creator account linked to that Page. Every post and DM reply still waits for your tap.",
+    fields=[F("page_access_token", "Page access token"), F("page_id", "Facebook Page id", False), F("ig_user_id", "Instagram account id (optional, read from the Page)", False, False)],
+    test=_t))
+
+def g(h, c, method, path, params=None, body=None):
+    live = h.mode == "live"; p = dict(params or {})
+    if live: p["access_token"] = c.get("page_access_token") or ""
+    get = method == "GET"
+    try: return h.req(method, f"{G}/{path}", params=p if get else None, data=None if get else {**(body or {}), **({"access_token": p["access_token"]} if live else {})}) or {}
+    except hub.ExError as e:
+        if e.code == 400 and re.search(r"access token|session has expired|OAuth", str(e), re.I):
+            raise hub.ExError("Meta rejected the Page token (expired or revoked).", "Generate a new long-lived Page token and paste it on the Instagram + Facebook card.", "auth", 190)
+        if e.code == 400 and re.search(r"outside of allowed window|24 ?hour", str(e), re.I):
+            raise hub.ExError("That person last messaged more than 24 hours ago, so Meta won't allow a reply now.", "Reply from the Inbox app with a human agent tag, or wait for them to message again.", "window", 10)
+        raise
+
+def _page(ctx): return ctx["conn"].get("page_id") if ctx["mode"] == "live" else "100000000000001"
+def _ig(h, ctx):
+    if ctx["mode"] != "live": return "17840000000000001"
+    c = ctx["conn"]
+    if c.get("ig_user_id"): return c["ig_user_id"]
+    ig = (g(h, c, "GET", c["page_id"], params={"fields": "instagram_business_account"}).get("instagram_business_account") or {}).get("id")
+    if not ig: raise hub.ExError("No Instagram professional account is linked to this Page.", "Link it in Meta Business Suite > Settings > Linked accounts.", "setup")
+    return ig
+
+def validate_post(p):
+    errs = []; net = p.get("network") or "facebook"; text = str(p.get("caption") or p.get("message") or "").strip()
+    if net not in ("facebook", "instagram"): errs.append("Network must be facebook or instagram.")
+    if not text: errs.append("Add the post text.")
+    if net == "instagram":
+        if not str(p.get("image_url", "")).startswith("https://"): errs.append("Instagram posts need a photo: give an https link to a JPEG.")
+        if len(text) > 2200: errs.append("Instagram captions max out at 2,200 characters.")
+        if len(re.findall(r"#\w+", text)) > 30: errs.append("Instagram allows at most 30 hashtags.")
+    if re.search(r"\b(?:guarantee\w*|get rich|risk[- ]free|only \d+ (?:spots|places) left)\b", text, re.I): errs.append("Remove guarantees, 'risk-free' or scarcity wording.")
+    if p.get("link") and not str(p["link"]).startswith("https://"): errs.append("Links must be https://.")
+    return errs
+
+def run_post(h, p, ctx):
+    errs = validate_post(p)
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    c = ctx["conn"]; text = (p.get("caption") or p.get("message")).strip()
+    sched = {"published": "false", "scheduled_publish_time": int(p["publish_at"])} if p.get("publish_at") else {}
+    if p.get("network", "facebook") == "facebook":
+        if p.get("image_url"): j = g(h, c, "POST", f"{_page(ctx)}/photos", body={"url": p["image_url"], "caption": text, **sched})
+        else: j = g(h, c, "POST", f"{_page(ctx)}/feed", body={"message": text, **({"link": p["link"]} if p.get("link") else {}), **sched})
+        return {"network": "facebook", "post_id": j.get("post_id") or j.get("id"), "scheduled_for": p.get("publish_at")}
+    ig = _ig(h, ctx)
+    cid = g(h, c, "POST", f"{ig}/media", body={"image_url": p["image_url"], "caption": text}).get("id")
+    for i in range(6):
+        st = g(h, c, "GET", cid, params={"fields": "status_code"}).get("status_code")
+        if st == "FINISHED": break
+        if st == "ERROR": raise hub.ExError("Instagram couldn't process that image.", "Use a JPEG under 8MB, 4:5 to 1.91:1, on a public https link.", "invalid")
+        hub.SLEEP(2)
+    else: raise hub.ExError("Instagram is still processing the image.", "Try again in a minute; nothing was published.", "provider", retry=True)
+    mid = g(h, c, "POST", f"{ig}/media_publish", body={"creation_id": cid}).get("id")
+    return {"network": "instagram", "media_id": mid}
+
+def run_inbox(h, p, ctx):
+    out = []
+    for plat in ("messenger", "instagram"):
+        j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(1){message,from,created_time}", "limit": 25})
+        for cv in j.get("data", []):
+            m = ((cv.get("messages") or {}).get("data") or [{}])[0]; frm = m.get("from") or {}
+            if str(frm.get("id")) == str(_page(ctx)) or not frm.get("id"): continue           # we spoke last: nothing to answer
+            if any(o["recipient_id"] == frm.get("id") for o in out): continue
+            ts = _ts(m.get("created_time"))
+            out.append({"platform": plat, "recipient_id": frm.get("id"), "name": frm.get("name") or frm.get("username") or "?", "last_message": (m.get("message") or "")[:300],
+                        "last_user_at": ts, "can_reply": (time.time() - ts) < WINDOW})
+    return {"unanswered": out}
+
+def _ts(s):
+    try:
+        import datetime as dt; return dt.datetime.strptime(s, "%Y-%m-%dT%H:%M:%S%z").timestamp()
+    except Exception: return 0.0
+
+def run_reply(h, p, ctx):
+    done, skipped = [], []
+    for r in p.get("replies") or []:
+        if time.time() - float(r.get("last_user_at") or 0) >= WINDOW: skipped.append({"name": r.get("name"), "why": "outside Meta's 24-hour reply window"}); continue
+        text = str(r.get("text") or "").strip()
+        if not text: skipped.append({"name": r.get("name"), "why": "empty reply"}); continue
+        j = g(h, ctx["conn"], "POST", f"{_page(ctx)}/messages", body={"recipient": f'{{"id":"{r["recipient_id"]}"}}', "messaging_type": "RESPONSE",
+                                                                       "message": f'{{"text":{__import__("json").dumps(text + DM_NOTE)}}}'})
+        done.append({"name": r.get("name"), "message_id": j.get("message_id")})
+    return {"sent": len(done), "skipped": skipped, "replies": done}
+
+def practice(method, url, body):
+    if url.endswith("/conversations"):
+        now = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(time.time() - 3600)); old = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(time.time() - 3 * 86400))
+        return {"data": [{"id": "t1", "messages": {"data": [{"message": "Hi, what time is the Saturday class?", "from": {"id": "9001", "name": "Demo: Sam"}, "created_time": now}]}},
+                         {"id": "t2", "messages": {"data": [{"message": "Do you do gift vouchers?", "from": {"id": "9002", "name": "Demo: Jo"}, "created_time": old}]}}]}
+    if url.endswith("/media"): return {"id": f"c{uuid.uuid4().hex[:8]}"}
+    if method == "GET": return {"status_code": "FINISHED"}
+    if url.endswith("/messages"): return {"recipient_id": "x", "message_id": f"m_{uuid.uuid4().hex[:8]}"}
+    if url.endswith("/media_publish"): return {"id": f"ig_{uuid.uuid4().hex[:8]}"}
+    return {"id": f"p_{uuid.uuid4().hex[:8]}", "post_id": f"100000000000001_{uuid.uuid4().hex[:8]}"}
+
+hub.area("social_meta", "Instagram + Facebook", "social_meta", {
+    "post": {"gate": "post", "run": run_post, "describe": lambda p: f"Publish to {p.get('network', 'facebook').title()}: \"{str(p.get('caption') or p.get('message') or '')[:80]}\"" + (" (scheduled)" if p.get("publish_at") else "")},
+    "inbox": {"gate": None, "run": run_inbox, "describe": lambda p: "Read unanswered Messenger + Instagram DMs"},
+    "reply": {"gate": "send", "run": run_reply, "describe": lambda p: f"Reply to {len(p.get('replies', []))} DM(s): " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
+}, practice, live_note="Meta has no posting sandbox: use a test Page you own first. Practice mode publishes nothing.", test=_t)
+
+# ------------------------------------------------------------------ chat
+def chat(X):
+    import json
+    NET = r"(?:instagram|insta|ig|facebook|fb)"
+    R_POST = re.compile(r"\b(?:post|publish|share|put)\b[^.?!\n]{0,40}\b(?:on|to)\s+(?:my |our |the )?" + NET + r"\b", re.I)
+    R_INBOX = re.compile(r"\b(?:check|read|show|any|what)\b[^.?!\n]{0,25}\b(?:dms?|messages|inbox)\b", re.I)
+    R_REPLY = re.compile(r"\b(?:reply|respond|answer)\b[^.?!\n]{0,25}\b(?:dms?|messages|inbox)\b", re.I)
+    SOCIAL = re.compile(r"\b(?:instagram|insta|ig|facebook|fb|dms?|messenger)\b", re.I)
+
+    def _llm(sys, user, default):
+        try:
+            from .. import llm
+            if llm.available():
+                r = llm.chat(sys, user, json_mode=True, max_tokens=700); r = r[0] if isinstance(r, tuple) else r
+                return json.loads(r) if isinstance(r, str) else r
+        except Exception: pass
+        return default
+
+    def t_post(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Posting"): return {"tool": "social_post", "final": True}
+        t = turn.user_text; net = "instagram" if re.search(r"\b(?:instagram|insta|ig)\b", t, re.I) else "facebook"
+        img = (re.findall(r"https://\S+\.(?:jpe?g|png)\b\S*", t, re.I) or [None])[0]
+        given = t.split(":", 1)[1].strip() if ":" in t.split("https://")[0] else ""
+        given = re.sub(r"https://\S+", "", given).strip()
+        if not given:
+            p0 = X._profile(user); given = _llm("Write one honest social post caption as JSON {caption}. No income claims, guarantees, urgency or scarcity. Max 3 hashtags.",
+                                               json.dumps({"business": p0.get("business_name"), "request": t[:300]}), {}).get("caption") or ""
+        p = {"network": net, "caption": given, **({"image_url": img} if img else {})}
+        errs = validate_post(p)
+        if errs:
+            turn.step(sid, label="Post needs a fix first", status="blocked", detail=errs[0])
+            turn.say(" ".join(errs) + " e.g. 'post to instagram: Saturday class is back at 10am https://…/photo.jpg'"); return {"tool": "social_post", "final": True}
+        a = X.propose_and_report(turn, sid, user, "social_meta", "post", p, f"{net.title()} post", lambda a: f"Posted under your standing permission. {X.mode_line('social_meta')}")
+        return {"tool": "social_post", "status": a["status"], "final": True}
+
+    def _inbox(turn, sid, user):
+        a = hub.propose("social_meta", "inbox", {}, user, turn.tid)
+        if a["status"] != "done": turn.say((a.get("error") or {}).get("message") or "Couldn't read the inbox."); return None
+        rows = a["result"]["unanswered"]
+        X.table_card(turn, "social_meta", "Unanswered DMs", [["from", "From"], ["where", "Where"], ["message", "Message"], ["can_reply", "Can reply"]],
+                     [{"from": r["name"], "where": r["platform"], "message": r["last_message"], "can_reply": "yes" if r["can_reply"] else "no (over 24h)"} for r in rows], X.mode_line("social_meta"))
+        return rows
+
+    def t_inbox(turn, sid, c, user):
+        rows = _inbox(turn, sid, user)
+        if rows is None: return {"tool": "social_inbox", "final": True}
+        turn.step(sid, label=f"{len(rows)} unanswered DM(s)", status="done")
+        turn.say(f"{len(rows)} unanswered. Say 'reply to my DMs' and I'll draft answers for you to approve. {X.mode_line('social_meta')}" if rows else "No unanswered DMs.")
+        return {"tool": "social_inbox", "final": True}
+
+    def t_reply(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Replying to DMs"): return {"tool": "social_reply", "final": True}
+        rows = [r for r in (_inbox(turn, sid, user) or []) if r["can_reply"]]
+        if not rows: turn.say("Nothing I can reply to right now (none unanswered inside Meta's 24-hour window)."); return {"tool": "social_reply", "final": True}
+        biz = X._profile(user).get("business_name") or "us"
+        dr = _llm("For each DM write a short, friendly, honest reply as JSON {replies:[{id,text}]}. Never invent prices, times or facts you weren't given: offer to confirm instead.",
+                  json.dumps({"business": biz, "dms": [{"id": r["recipient_id"], "message": r["last_message"]} for r in rows]}), {}).get("replies") or []
+        by = {str(d.get("id")): d.get("text") for d in dr if isinstance(d, dict)}
+        reps = [{**{k: r[k] for k in ("platform", "recipient_id", "name", "last_user_at")},
+                 "text": by.get(str(r["recipient_id"])) or f"Thanks for your message! I'll check and get back to you shortly. – {biz}"} for r in rows]
+        a = X.propose_and_report(turn, sid, user, "social_meta", "reply", {"replies": reps}, "DM replies", lambda a: f"Replied under your standing permission. {X.mode_line('social_meta')}")
+        return {"tool": "social_reply", "status": a["status"], "final": True}
+
+    def fast(t, tid, user):
+        go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
+        if R_POST.search(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I): return go("social_post")
+        if SOCIAL.search(t) and R_REPLY.search(t): return go("social_reply")
+        if SOCIAL.search(t) and R_INBOX.search(t): return go("social_inbox")
+    X.add_area_chat({"social_post": t_post, "social_inbox": t_inbox, "social_reply": t_reply}, "Instagram + Facebook", fast,
+                    "- social_post: publish one Instagram/Facebook post now (one-tap). social_inbox: list unanswered IG/FB DMs. social_reply: draft replies to unanswered DMs for approval. args: none")
