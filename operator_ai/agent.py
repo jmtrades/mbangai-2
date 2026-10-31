@@ -189,7 +189,7 @@ def tool_doc(owner):
 
 def _ops_doc():
     try:
-        from . import agent_ops, agent_meta, agent_exec; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC
+        from . import agent_ops, agent_meta, agent_exec, agent_research_ads; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC + "\n" + agent_research_ads.TOOL_DOC
     except Exception: return ""
 
 def _hist(tid, limit=10):

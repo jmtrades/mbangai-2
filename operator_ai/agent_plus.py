@@ -19,6 +19,9 @@ def fast_plan(text, tid, user):
     if fp: return fp
     # "build me a vsl funnel then publish it": a funnel build (it publishes itself), not an ad launch
     building_site = re.search(r"\b(?:build|make|create)\b", t, re.I) and re.search(r"\b(?:funnel|landing page|vsl|website|site)\b", t, re.I) and not re.search(r"\b(?:ads?|campaign)\b", t, re.I)
+    from . import agent_research_ads as _ara            # w3: "research winning ads in my niche" / "make ads based on what's working"
+    ar = None if building_site else _ara.fast(t, tid, user)
+    if ar: return ar
     mt = None if building_site else agent_meta.fast(t, tid, user)
     if mt: return mt
     ex = agent_exec.fast(t, tid, user)
