@@ -121,13 +121,15 @@ def _t_hosting(c):
 
 F = lambda i, label, secret=True, required=True: {"id": i, "label": label, "secret": secret, "required": required}
 CONN = {
- "meta_ads": dict(label="Meta Ads (read-only insights)", rows=[10, 20], login="Meta Business Manager admin login",
+ "meta_ads": dict(label="Meta Ads (run ads: launch, monitor, pause, scale)", rows=[10, 20], login="Meta Business Manager admin login",
                   how="Business Settings > System users > add a system user, assign the ad account, generate a token with ads_read.",
-                  fields=[F("access_token", "System-user access token (ads_read; ads_management for paused proposals; leads_retrieval for lead ads)"),
+                  fields=[F("access_token", "System-user or Facebook Login access token (ads_management + ads_read; pages_manage_ads for the Page; leads_retrieval for lead ads)"),
                           F("ad_account_id", "Ad account id (act_...)", False),
                           F("app_secret", "Meta app secret (signs webhooks + appsecret_proof)", True, False),
                           F("verify_token", "Webhook verify token (you choose it)", True, False),
-                          F("page_id", "Facebook Page id that owns the lead forms", False, False)], test=_t_meta),
+                          F("page_id", "Facebook Page id the ads run from", False, False),
+                          F("pixel_id", "Meta pixel / dataset id for the conversion event", False, False),
+                          F("token_source", "How the token was added (oauth / manual)", False, False)], test=_t_meta),
  "google_calendar": dict(label="Google Calendar (bookings + invites)", rows=[22], login="Google account that owns the booking calendar",
                   how="Google Cloud project > OAuth client (Web) with calendar.events + calendar.freebusy; consent once to get a refresh token. "
                       "Invites only go out after an approval tap.",

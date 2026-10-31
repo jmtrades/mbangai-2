@@ -1,0 +1,542 @@
+"""Run ads in the workspace's Meta account: connect, plan, approve, launch, monitor, pause, scale.
+
+Safety model (enforced here, not in the UI):
+- Two modes. PRACTICE (default): a simulated Meta account inside the app (meta_graph.PracticeGraph), no network, no money.
+  LIVE: only when this tenant has a token, a selected ad account, the owner switch live_meta_enabled ON and the account on
+  the allowlist (live.meta.gates). Every card says which mode it is.
+- Anything that can spend (launch, resume, raising a budget) is an *action* that waits for the workspace owner's one-tap
+  approval, with the spend summary (daily budget, max total, end date) on the card and in the approval queue.
+- Pausing is always allowed and runs at once.
+- Optional standing spend cap (meta_auto_cap, OFF by default): with it on, the daily check pauses losers and scales winners by
+  at most 20% a day on its own, as long as the account's total daily budget stays at or under the cap.
+- Every object is created PAUSED first, then switched ACTIVE only after the whole structure exists; a failure part-way
+  deletes what was created. Ads always end on a date, so the most a launch can spend is fixed up front.
+Method (MBang's knowledge base): ABO "Thunder Dome" (one ad per ad set, budget on the ad set, CBO off), give an ad set at least
+one target cost-per-result of spend before judging it, never switch off something profitable, CTR under 2% means rotate the
+creative within 72h, scale by at most 20% a day."""
+from __future__ import annotations
+import contextvars, datetime as dt, json, os, re, secrets, threading, time, urllib.parse
+from . import db, settings
+from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
+from . import meta_graph
+
+SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads"]
+SYNC = False                     # tests: run approved launches inline
+MAX_SCALE = 0.20
+APPROVAL_TTL = 48 * 3600
+KB = {"judge": "sop:thunderdome (let an ad set spend at least your cost per result before pulling the plug)",
+      "keep": "sop:if_this_then_that (never turn off something that is profitable)",
+      "ctr": "sop:if_this_then_that (good CTR is over 2%; under 2%, rotate new creatives every 72 hours)",
+      "scale": "sop:if_this_then_that (scaling over 10-30% a day spikes CPA; scale 10-20% a day)",
+      "abo": "sop:thunderdome (ABO: budget on the ad set, CBO and Advantage+ campaign budget off, one ad per ad set)"}
+
+SCHEMA = ["""CREATE TABLE IF NOT EXISTS meta_actions(id TEXT PRIMARY KEY, kind TEXT, status TEXT, mode TEXT, account TEXT, spec TEXT, summary TEXT,
+             created REAL, by TEXT, thread_id INTEGER, decided REAL, decided_by TEXT, progress TEXT, result TEXT, error TEXT, qid INTEGER, auto INTEGER DEFAULT 0)""",
+          """CREATE TABLE IF NOT EXISTS meta_campaigns(id INTEGER PRIMARY KEY, mode TEXT, account TEXT, campaign_id TEXT, name TEXT, objective TEXT,
+             currency TEXT, objects TEXT, status TEXT, created REAL, launched REAL, ends REAL, action_id TEXT)""",
+          "CREATE TABLE IF NOT EXISTS meta_budget_log(id INTEGER PRIMARY KEY, ts REAL, mode TEXT, adset_id TEXT, old INTEGER, new INTEGER, by TEXT, reason TEXT)",
+          "CREATE TABLE IF NOT EXISTS meta_oauth(state TEXT PRIMARY KEY, by TEXT, redirect TEXT, created REAL)"]
+def init():
+    meta_graph.init()
+    for s in SCHEMA: db.x(s)
+
+def _conn():
+    from . import connections
+    try: return connections.get("meta_ads")
+    except Exception: return {}
+
+def _tenant():
+    from . import tenancy
+    return str((tenancy.current() or {}).get("id") or "owner")
+
+# ------------------------------------------------------------------ mode + status
+def live_gates():
+    from .live import meta
+    c = _conn(); g = meta.gates(c.get("ad_account_id"))
+    reasons = list(g["reasons"])
+    if not c.get("ad_account_id"): reasons.append("no ad account selected")
+    if not c.get("page_id"): reasons.append("no Facebook Page selected")
+    return {"ok": not reasons, "reasons": reasons}
+
+def mode(): return "live" if live_gates()["ok"] else "practice"
+
+def graph(force_mode=None):
+    m = force_mode or mode()
+    if m == "practice": return practice_graph()
+    c = _conn()
+    acct = c.get("ad_account_id")
+    g = Graph(c["access_token"], c.get("app_secret"), account=acct, mode="live", tenant=_tenant())
+    g.currency = settings.get("meta_currency", "GBP") or "GBP"
+    return g
+
+def page_pixel(m=None):
+    m = m or mode()
+    if m == "practice": return PRACTICE_PAGE["id"], PRACTICE_PIXEL["id"]
+    c = _conn(); return c.get("page_id"), c.get("pixel_id")
+
+def app_config():
+    i, s = os.environ.get("OPERATOR_META_APP_ID", ""), os.environ.get("OPERATOR_META_APP_SECRET", "")
+    return {"app_id": i, "has_secret": bool(s), "config_id": os.environ.get("OPERATOR_META_LOGIN_CONFIG_ID", ""), "ready": bool(i and s)}
+
+def status():
+    init(); c = _conn(); a = app_config(); g = live_gates()
+    cap = settings.get("meta_auto_cap", 0) or 0
+    return {"mode": mode(), "graph_version": VERSION, "oauth_ready": a["ready"], "login_for_business": bool(a["config_id"]),
+            "connected": bool(c.get("access_token")), "token_source": c.get("token_source") or ("manual" if c.get("access_token") else None),
+            "ad_account_id": c.get("ad_account_id"), "ad_account_name": settings.get("meta_account_name", None), "page_id": c.get("page_id"),
+            "page_name": settings.get("meta_page_name", None), "pixel_id": c.get("pixel_id"), "pixel_name": settings.get("meta_pixel_name", None),
+            "live_enabled": settings.get("live_meta_enabled", False) is True, "live_blockers": g["reasons"], "auto_cap": cap,
+            "currency": settings.get("meta_currency", "GBP"), "target_cpr": target_cpr(),
+            "setup_needed": [] if a["ready"] else ["OPERATOR_META_APP_ID", "OPERATOR_META_APP_SECRET"] + ([] if a["config_id"] else ["OPERATOR_META_LOGIN_CONFIG_ID (optional, Facebook Login for Business)"]),
+            "practice_label": "PRACTICE Meta account (simulated, no real money)"}
+
+def target_cpr():
+    v = settings.get("meta_target_cpr", None)
+    try: return float(v) if v else 30.0
+    except (TypeError, ValueError): return 30.0
+
+# ------------------------------------------------------------------ connect
+class SetupNeeded(Exception): pass
+
+def oauth_start(redirect_uri, by):
+    a = app_config()
+    if not a["ready"]: raise SetupNeeded("Meta app id/secret are not set on the server")
+    init(); st = secrets.token_urlsafe(24)
+    db.x("DELETE FROM meta_oauth WHERE created<?", (time.time() - 900,))
+    db.x("INSERT INTO meta_oauth(state,by,redirect,created) VALUES(?,?,?,?)", (st, by, redirect_uri, time.time()))
+    p = {"client_id": a["app_id"], "redirect_uri": redirect_uri, "state": st, "response_type": "code"}
+    if a["config_id"]: p["config_id"] = a["config_id"]
+    else: p["scope"] = ",".join(SCOPES)
+    db.audit(by, "meta_oauth_started", "meta", "Facebook Login for Business" if a["config_id"] else "scopes: " + ",".join(SCOPES))
+    return f"https://www.facebook.com/{VERSION}/dialog/oauth?" + urllib.parse.urlencode(p)
+
+def oauth_callback(code, state, by, transport=None):
+    init()
+    row = db.q("SELECT * FROM meta_oauth WHERE state=?", (state or "",), one=True)
+    if not row or time.time() - row["created"] > 900: raise MetaError("That Meta sign-in link expired or was already used.", fix="Start Connect Meta again.", kind="auth")
+    db.x("DELETE FROM meta_oauth WHERE state=?", (state,))
+    if not code: raise MetaError("Meta didn't return an authorisation code (sign-in cancelled?).", fix="Start Connect Meta again.", kind="auth")
+    sec = os.environ.get("OPERATOR_META_APP_SECRET", ""); app = os.environ.get("OPERATOR_META_APP_ID", "")
+    g = Graph("app", None, mode="oauth", transport=transport, tenant=_tenant())
+    g._auth = lambda: {}
+    short = g.request("GET", "oauth/access_token", op="oauth_exchange", params={"client_id": app, "client_secret": sec, "redirect_uri": row["redirect"], "code": code})
+    long = g.request("GET", "oauth/access_token", op="oauth_long_lived", params={"grant_type": "fb_exchange_token", "client_id": app, "client_secret": sec, "fb_exchange_token": short.get("access_token", "")})
+    tok = long.get("access_token") or short.get("access_token")
+    if not tok: raise MetaError("Meta didn't return a token.", fix="Start Connect Meta again.", kind="auth")
+    return _store_token(tok, sec, "oauth", by, transport)
+
+def save_token(token, app_secret, by, transport=None):
+    token = (token or "").strip(); app_secret = (app_secret or "").strip() or os.environ.get("OPERATOR_META_APP_SECRET", "")
+    if len(token) < 20: raise MetaError("That doesn't look like a Meta access token.", fix="Paste the full system-user token from Business Settings.", kind="auth")
+    if not app_secret: raise MetaError("The app secret is needed too (it signs every call with appsecret_proof).", fix="Paste the secret of the Meta app the token belongs to.", kind="auth")
+    return _store_token(token, app_secret, "manual", by, transport)
+
+def _store_token(tok, sec, source, by, transport):
+    from . import connections
+    me = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).me()        # validates the token before saving it
+    connections.save("meta_ads", {"access_token": tok, "app_secret": sec, "token_source": source}, by)
+    db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
+    return {"ok": True, "user": me.get("name"), "source": source}
+
+def assets(transport=None):
+    c = _conn()
+    if not c.get("access_token"):
+        g = practice_graph(); acc = g.ad_accounts(); return {"mode": "practice", "accounts": acc, "pages": g.pages(), "pixels": {a["id"]: g.pixels(a["id"]) for a in acc}}
+    g = Graph(c["access_token"], c.get("app_secret"), mode="connect", transport=transport, tenant=_tenant())
+    acc = g.ad_accounts()
+    px = {}
+    for a in acc[:25]:
+        try: px[a["id"]] = g.pixels(a["id"])
+        except MetaError: px[a["id"]] = []
+    return {"mode": "connect", "accounts": [{**a, "usable": a.get("account_status") == 1} for a in acc], "pages": g.pages(), "pixels": px}
+
+def select(account_id, page_id, pixel_id, by, names=None, currency=None):
+    from . import connections
+    from .live import meta
+    if not re.fullmatch(r"act_\d+", account_id or ""): raise ValueError("ad account id must look like act_123")
+    connections.save("meta_ads", {"ad_account_id": account_id, "page_id": page_id or "", "pixel_id": pixel_id or ""}, by)
+    al = list(settings.get("meta_allowlist", []) or [])
+    if account_id not in al: settings.put("meta_allowlist", al + [account_id], by)
+    n = names or {}
+    for k in ("account", "page", "pixel"): settings.put(f"meta_{k}_name", n.get(k), by)
+    if currency: settings.put("meta_currency", currency, by)
+    db.audit(by, "meta_assets_selected", account_id, f"page {page_id or '-'} pixel {pixel_id or '-'}")
+    return status()
+
+def set_live(on, by):
+    settings.put("live_meta_enabled", bool(on), by); return status()
+
+def set_auto_cap(amount, by):
+    v = max(0.0, float(amount or 0)); settings.put("meta_auto_cap", v, by)
+    db.audit(by, "meta_auto_cap", "meta", f"standing daily cap {v}" if v else "auto-optimise OFF"); return status()
+
+def disconnect(by):
+    from . import connections
+    connections.clear("meta_ads", by); settings.put("live_meta_enabled", False, by); return status()
+
+# ------------------------------------------------------------------ plan (no calls)
+CTA = [(r"\bapply\b", "APPLY_NOW"), (r"\bbook\b", "BOOK_NOW"), (r"\b(sign ?up|join|register)\b", "SIGN_UP"), (r"\bdownload\b", "DOWNLOAD"),
+       (r"\b(watch)\b", "WATCH_MORE"), (r"\b(contact|message)\b", "CONTACT_US")]
+COUNTRIES = {"uk": "GB", "united kingdom": "GB", "britain": "GB", "england": "GB", "us": "US", "usa": "US", "america": "US", "united states": "US",
+             "canada": "CA", "australia": "AU", "ireland": "IE", "new zealand": "NZ", "germany": "DE", "france": "FR", "spain": "ES", "netherlands": "NL"}
+
+def parse_request(text):
+    t = text or ""; out = {}
+    m = re.search(r"(?:£|\$|€|\b(?:gbp|usd|eur)\s*)\s?(\d{1,6}(?:\.\d{1,2})?)\s*(?:/|a|per|each)?\s*(day|daily|d\b)", t, re.I) or \
+        re.search(r"(\d{1,6}(?:\.\d{1,2})?)\s*(?:pounds|quid|dollars|euros|gbp|usd|eur)\s*(?:/|a|per)\s*day", t, re.I)
+    if m: out["daily"] = float(m.group(1))
+    m = re.search(r"\bfor\s+(\d{1,2})\s*(day|week)s?\b", t, re.I)
+    if m: out["days"] = int(m.group(1)) * (7 if m.group(2).lower() == "week" else 1)
+    m = re.search(r"\bages?\s*(\d{2})\s*(?:-|to|–)\s*(\d{2})", t, re.I)
+    if m: out["age"] = (max(18, int(m.group(1))), min(65, int(m.group(2))))
+    cs = []
+    for k, v in COUNTRIES.items():
+        if re.search(rf"\b(?:in|to|across|target(?:ing)?)\s+(?:the\s+)?{k}\b", t, re.I) and v not in cs: cs.append(v)
+    if cs: out["countries"] = cs
+    if re.search(r"\binstagram only\b|\bonly (?:on )?instagram\b", t, re.I): out["placements"] = ["instagram"]
+    elif re.search(r"\bfacebook only\b|\bonly (?:on )?facebook\b", t, re.I): out["placements"] = ["facebook"]
+    m = re.search(r"https?://[^\s)>\]]+", t)
+    if m: out["link"] = m.group(0).rstrip(".,")
+    return out
+
+def _currency(m):
+    if m == "practice": return "GBP"
+    return settings.get("meta_currency", "GBP") or "GBP"
+
+def build_spec(user, text, creatives, profile=None):
+    """creatives: [{kind:image|video, path, thumb?, headline, text, cta, preview_url, job}] -> a full launch spec. Makes no calls."""
+    p = (profile or {}); r = parse_request(text); m = mode(); cur = _currency(m)
+    page, pixel = page_pixel(m)
+    daily = r.get("daily") or float(settings.get("meta_default_daily", 20) or 20)
+    days = r.get("days") or 7
+    cr = [c for c in creatives if c.get("path")][:6]
+    n = max(1, len(cr))
+    while n > 1 and daily / n < 5: n -= 1        # keep each ad set at >= 5/day so it can actually learn
+    cr = cr[:n]
+    per = round(daily / n, 2)
+    link = r.get("link") or p.get("website") or ""
+    if m == "practice" and not link: link = "https://example.com/your-landing-page"
+    biz = (p.get("business_name") or "My business")[:40]
+    lead = bool(pixel)
+    spec = {"mode": m, "currency": cur, "daily_total": round(per * n, 2), "per_adset": per, "days": days, "link": link,
+            "countries": r.get("countries") or ["GB"], "age": list(r.get("age") or (25, 65)), "placements": r.get("placements") or "advantage",
+            "advantage_audience": True, "page_id": page, "pixel_id": pixel,
+            "objective": "OUTCOME_LEADS" if lead else "OUTCOME_TRAFFIC", "optimization_goal": "OFFSITE_CONVERSIONS" if lead else "LANDING_PAGE_VIEWS",
+            "event": "LEAD" if lead else None, "result_label": "leads" if lead else "landing page views",
+            "name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')}", "structure": "ABO Thunder Dome: one ad per ad set, budget on each ad set, CBO off",
+            "creatives": [{"kind": c.get("kind", "image"), "path": c["path"], "thumb": c.get("thumb"), "headline": (c.get("headline") or biz)[:40],
+                           "text": (c.get("text") or "")[:600], "cta": c.get("cta") or "LEARN_MORE", "preview_url": c.get("preview_url"), "job": c.get("job")} for c in cr]}
+    spec["problems"] = problems(spec)
+    return spec
+
+def cta_type(words):
+    for rx, t in CTA:
+        if re.search(rx, words or "", re.I): return t
+    return "LEARN_MORE"
+
+def problems(spec):
+    out = []
+    if not spec["creatives"]: out.append("No finished ad creative to run yet. Say 'make me an ad' first, or 'make me ads and run them'.")
+    if not spec.get("link") or not re.match(r"https://", spec["link"]): out.append("Needs your landing page link (https://...). Say 'run them to https://yoursite.com'.")
+    if not spec.get("page_id"): out.append("No Facebook Page selected in Connect Meta.")
+    if spec["per_adset"] < 1: out.append("Budget is below Meta's minimum (about 1 a day per ad set).")
+    if spec["days"] > 60: out.append("Keep the first run to 60 days or less.")
+    return out
+
+def summary(spec):
+    cur = spec["currency"]; start = dt.date.today(); end = start + dt.timedelta(days=spec["days"])
+    return {"daily": spec["daily_total"], "daily_txt": money(spec["daily_total"], cur) + "/day", "days": spec["days"], "end_date": end.isoformat(),
+            "end_txt": end.strftime("%a %d %b %Y"), "max_total": round(spec["daily_total"] * spec["days"], 2),
+            "max_total_txt": money(round(spec["daily_total"] * spec["days"], 2), cur), "adsets": len(spec["creatives"]), "per_adset_txt": money(spec["per_adset"], cur) + "/day",
+            "mode": spec["mode"], "currency": cur}
+
+# ------------------------------------------------------------------ actions (approval)
+_AL = threading.Lock()
+def _aid(): return "ma_" + secrets.token_hex(5)
+
+def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
+    init()
+    aid = _aid(); m = spec.get("mode") or mode()
+    acct = practice_account_id() if m == "practice" else _conn().get("ad_account_id")
+    db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+         (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), user.get("username") or user.get("email") or "owner", thread_id, "[]"))
+    title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"Raise Meta ad budget: {summ.get('change_txt', '')}",
+             "resume": "Resume paused Meta ads"}.get(kind, kind)
+    body = "\n".join(f"{k}: {v}" for k, v in [("Mode", "PRACTICE (simulated, no money)" if m == "practice" else "LIVE Meta ad account"),
+                                                ("Daily budget", summ.get("daily_txt")), ("Most it can spend", summ.get("max_total_txt")),
+                                                ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
+    try:
+        qid = db.enqueue(None, "meta_ads", f"meta-{kind}", "meta", acct or "", title, body, {"meta_action": aid, "prospect_facing": False}, demo=(m == "practice"))
+        db.x("UPDATE meta_actions SET qid=? WHERE id=?", (qid, aid))
+    except Exception: pass
+    db.audit("meta_ads", "meta_action_proposed", aid, f"{kind} {m} {json.dumps(summ)[:300]}")
+    return public(aid)
+
+def public(aid):
+    r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True)
+    if not r: return None
+    if r["status"] == "awaiting" and time.time() - r["created"] > APPROVAL_TTL:
+        db.x("UPDATE meta_actions SET status='expired' WHERE id=?", (aid,)); r["status"] = "expired"
+    spec = json.loads(r["spec"] or "{}")
+    for c in spec.get("creatives", []): c.pop("path", None); c.pop("thumb", None)
+    return {"id": r["id"], "kind": r["kind"], "status": r["status"], "mode": r["mode"], "spec": spec, "summary": json.loads(r["summary"] or "{}"),
+            "progress": json.loads(r["progress"] or "[]"), "result": json.loads(r["result"] or "null"), "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"],
+            "created": r["created"], "decided_by": r["decided_by"], "auto": bool(r["auto"])}
+
+def can_approve(user): return (user or {}).get("role") == "owner"
+
+def decide(aid, decision, user, wait=None):
+    """The owner's tap. Approve runs the action (in a worker thread unless SYNC/wait)."""
+    init()
+    if not can_approve(user): raise PermissionError("Only the account owner can approve spend.")
+    with _AL:
+        r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True)
+        if not r: raise KeyError(aid)
+        pub = public(aid)
+        if pub["status"] != "awaiting": return pub
+        new = "running" if decision == "approved" else "rejected"
+        db.x("UPDATE meta_actions SET status=?, decided=?, decided_by=? WHERE id=?", (new, time.time(), user.get("username") or "owner", aid))
+    db.audit(user.get("username") or "owner", f"meta_action_{decision}", aid, r["kind"])
+    if r["qid"]:
+        try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), user.get("username") or "owner", r["qid"]))
+        except Exception: pass
+    if decision != "approved": return public(aid)
+    if SYNC or wait: _run(aid)
+    else:
+        ctx = contextvars.copy_context(); threading.Thread(target=ctx.run, args=(_run, aid), daemon=True).start()
+    return public(aid)
+
+def on_queue_decision(item, decision, by="owner"):
+    """Approving/rejecting the meta-* item in the approval queue is the same tap as the card."""
+    meta = json.loads(item.get("meta") or "{}"); aid = meta.get("meta_action")
+    if aid:
+        try: decide(aid, decision, {"role": "owner", "username": by})
+        except (KeyError, PermissionError): pass
+
+def _progress(aid, label, status="done", detail=""):
+    r = db.q("SELECT progress FROM meta_actions WHERE id=?", (aid,), one=True); p = json.loads((r or {}).get("progress") or "[]")
+    p.append({"label": label, "status": status, "detail": detail, "ts": time.time()})
+    db.x("UPDATE meta_actions SET progress=? WHERE id=?", (json.dumps(p), aid))
+
+def _run(aid):
+    r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True); spec = json.loads(r["spec"])
+    try:
+        if r["mode"] == "live" and mode() != "live": raise MetaError("Live Meta was switched off after this was proposed, so nothing was sent.", fix="Switch it back on and propose again.", kind="gate")
+        res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume}[r["kind"]](aid, spec, r["mode"])
+        db.x("UPDATE meta_actions SET status='done', result=? WHERE id=?", (json.dumps(res), aid))
+        db.audit("meta_ads", "meta_action_done", aid, json.dumps(res)[:400])
+    except MetaError as e:
+        _progress(aid, "Stopped: " + str(e), "failed", e.fix)
+        db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=?", (json.dumps(e.public()), aid))
+        db.audit("meta_ads", "meta_action_failed", aid, f"{e.kind} code={e.code} trace={e.fbtrace}")
+    except Exception as e:
+        _progress(aid, "Stopped: unexpected error", "failed", type(e).__name__)
+        db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=?", (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing was left running. Try again."}), aid))
+        db.audit("meta_ads", "meta_action_failed", aid, type(e).__name__)
+
+def _targeting(spec):
+    t = {"geo_locations": {"countries": spec["countries"]}, "age_min": int(spec["age"][0]), "age_max": int(spec["age"][1]),
+         "targeting_automation": {"advantage_audience": 1 if spec.get("advantage_audience", True) else 0}}
+    pl = spec.get("placements")
+    if isinstance(pl, list) and pl:          # manual placements (v26: no Instagram Explore feed / Messenger Stories)
+        t["publisher_platforms"] = pl
+        if "facebook" in pl: t["facebook_positions"] = ["feed", "story", "facebook_reels"]
+        if "instagram" in pl: t["instagram_positions"] = ["stream", "story", "reels"]
+    return t
+
+def execute_launch(aid, spec, m):
+    g = graph(m); cur = g.currency if m == "live" else "GBP"; tag = aid[-6:]
+    page, pixel = spec["page_id"], spec.get("pixel_id")
+    made = []                                # (kind, id) for rollback
+    try:
+        _progress(aid, f"Uploading {len(spec['creatives'])} creative(s) to the ad account")
+        assets_ = []
+        for i, c in enumerate(spec["creatives"]):
+            if c["kind"] == "video":
+                v = g.upload_video(c["path"], idem=f"{aid}-v{i}")
+                th = g.upload_image(c["thumb"], idem=f"{aid}-t{i}") if c.get("thumb") else None
+                if not th: raise MetaError("A video ad needs a thumbnail image.", fix="Re-render the video so a thumbnail can be cut from it.", kind="upload")
+                assets_.append({"video_id": v["id"], "hash": th["hash"]})
+            else: assets_.append({"hash": g.upload_image(c["path"], idem=f"{aid}-i{i}")["hash"]})
+        _progress(aid, "Creating the campaign (paused)")
+        camp = g.create("campaigns", {"name": f"{spec['name']} [{tag}]", "objective": spec["objective"], "status": "PAUSED", "special_ad_categories": [],
+                                      "buying_type": "AUCTION", "is_adset_budget_sharing_enabled": False}, idem=f"{aid}-c")
+        made.append(("campaign", camp["id"]))
+        start = dt.datetime.now(dt.timezone.utc).replace(microsecond=0) + dt.timedelta(minutes=5)
+        end = start + dt.timedelta(days=int(spec["days"]))
+        objs = []
+        for i, (c, a) in enumerate(zip(spec["creatives"], assets_)):
+            _progress(aid, f"Ad set {i + 1}: {money(spec['per_adset'], cur)}/day, {'Advantage+ audience' if spec.get('advantage_audience', True) else 'set audience'}, "
+                           f"{'Advantage+ placements' if not isinstance(spec.get('placements'), list) else ' + '.join(spec['placements'])}")
+            d = {"name": f"{spec['name']} · Test {i + 1} [{tag}]", "campaign_id": camp["id"], "daily_budget": minor(spec["per_adset"], cur), "billing_event": "IMPRESSIONS",
+                 "optimization_goal": spec["optimization_goal"], "bid_strategy": "LOWEST_COST_WITHOUT_CAP", "targeting": _targeting(spec),
+                 "start_time": start.isoformat(), "end_time": end.isoformat(), "status": "PAUSED"}
+            if spec["optimization_goal"] == "OFFSITE_CONVERSIONS": d["promoted_object"] = {"pixel_id": pixel, "custom_event_type": spec.get("event") or "LEAD"}
+            if spec.get("_practice_q") is not None: d["targeting"]["_practice_q"] = spec["_practice_q"][i % len(spec["_practice_q"])]
+            s = g.create("adsets", d, idem=f"{aid}-s{i}"); made.append(("adset", s["id"]))
+            if c["kind"] == "video":
+                story = {"page_id": page, "video_data": {"video_id": a["video_id"], "image_hash": a["hash"], "title": c["headline"], "message": c["text"],
+                                                          "call_to_action": {"type": c["cta"], "value": {"link": spec["link"]}}}}
+            else:
+                story = {"page_id": page, "link_data": {"image_hash": a["hash"], "link": spec["link"], "message": c["text"], "name": c["headline"],
+                                                         "call_to_action": {"type": c["cta"], "value": {"link": spec["link"]}}}}
+            cr = g.create("adcreatives", {"name": f"{spec['name']} · Creative {i + 1} [{tag}]", "object_story_spec": story}, idem=f"{aid}-k{i}")
+            ad = g.create("ads", {"name": f"{spec['name']} · Ad {i + 1} [{tag}]", "adset_id": s["id"], "creative": {"creative_id": cr["id"]}, "status": "PAUSED"}, idem=f"{aid}-a{i}")
+            made.append(("ad", ad["id"]))
+            objs.append({"adset_id": s["id"], "ad_id": ad["id"], "creative_id": cr["id"], "headline": c["headline"], "preview_url": c.get("preview_url"), "daily_budget": spec["per_adset"]})
+        _progress(aid, "Everything created paused. Switching it on")
+        for o in objs:
+            g.update(o["ad_id"], "activate_ad", status="ACTIVE"); g.update(o["adset_id"], "activate_adset", status="ACTIVE")
+        g.update(camp["id"], "activate_campaign", status="ACTIVE")
+        chk = g.get(camp["id"], op="verify_campaign", fields="id,status,effective_status")
+        if chk.get("status") != "ACTIVE": raise MetaError("Meta didn't confirm the campaign is on.", fix="Open Ads Manager to check it; nothing else was changed.", kind="verify")
+        _progress(aid, "Live: Meta confirmed the campaign is ACTIVE" + (" (practice account)" if m == "practice" else ""))
+    except MetaError:
+        for kind, oid in reversed(made):
+            try: g.update(oid, f"rollback_{kind}", status="DELETED")
+            except MetaError: pass
+        if made: _progress(aid, f"Rolled back: deleted the {len(made)} object(s) created before the error, so nothing is left running", "done")
+        raise
+    db.x("INSERT INTO meta_campaigns(mode,account,campaign_id,name,objective,currency,objects,status,created,launched,ends,action_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+         (m, g.account, camp["id"], spec["name"], spec["objective"], cur, json.dumps(objs), "ACTIVE", time.time(), time.time(), end.timestamp(), aid))
+    return {"campaign_id": camp["id"], "adsets": objs, "ends": end.isoformat(), "max_total": round(spec["daily_total"] * spec["days"], 2)}
+
+# ------------------------------------------------------------------ monitor
+def campaigns(m=None):
+    init(); m = m or mode()
+    return db.q("SELECT * FROM meta_campaigns WHERE mode=? AND status!='DELETED' ORDER BY id DESC", (m,))
+
+def _num(x):
+    try: return float(x)
+    except (TypeError, ValueError): return 0.0
+
+def performance(m=None):
+    """Insights for every ad set this app launched, with a verdict per ad set from the KB rules."""
+    m = m or mode(); cs = campaigns(m)
+    if not cs: return {"mode": m, "rows": [], "campaigns": [], "target": target_cpr()}
+    g = graph(m); rows, camps = [], []
+    for c in cs[:10]:
+        st = g.get(c["campaign_id"], op="campaign_status", fields="id,name,status,effective_status")
+        ins = {r["adset_id"]: r for r in g.paged(f"{c['campaign_id']}/insights", op="insights", level="adset", date_preset="maximum",
+                                                 fields="adset_id,adset_name,spend,impressions,clicks,inline_link_clicks,actions,frequency")}
+        lead = c["objective"] == "OUTCOME_LEADS"
+        camps.append({"campaign_id": c["campaign_id"], "name": c["name"], "status": st.get("effective_status") or st.get("status"), "ends": c["ends"]})
+        for o in json.loads(c["objects"] or "[]"):
+            s = g.get(o["adset_id"], op="adset_status", fields="id,status,effective_status,daily_budget")
+            i = ins.get(o["adset_id"], {})
+            spend = _num(i.get("spend")); impr = int(_num(i.get("impressions"))); lc = int(_num(i.get("inline_link_clicks")))
+            res = int(sum(_num(a.get("value")) for a in i.get("actions") or [] if a.get("action_type") in (("lead", "offsite_conversion.fb_pixel_lead") if lead else ("landing_page_view",))))
+            if not lead and not res: res = lc
+            row = {"campaign_id": c["campaign_id"], "adset_id": o["adset_id"], "name": o.get("headline") or i.get("adset_name"), "preview_url": o.get("preview_url"),
+                   "status": s.get("effective_status") or s.get("status"), "daily_budget": major(s.get("daily_budget"), c["currency"]), "spend": round(spend, 2),
+                   "impressions": impr, "ctr": round(lc / impr * 100, 2) if impr else 0.0, "results": res, "result_label": "leads" if lead else "landing page views",
+                   "cpr": round(spend / res, 2) if res else None, "currency": c["currency"], "frequency": _num(i.get("frequency"))}
+            row.update(verdict(row, target_cpr() if lead else float(settings.get("meta_target_cpc", 1.5) or 1.5)))
+            rows.append(row)
+    tot = {"spend": round(sum(r["spend"] for r in rows), 2), "results": sum(r["results"] for r in rows), "daily": round(sum(r["daily_budget"] or 0 for r in rows if r["status"] == "ACTIVE"), 2)}
+    tot["cpr"] = round(tot["spend"] / tot["results"], 2) if tot["results"] else None
+    return {"mode": m, "rows": rows, "campaigns": camps, "totals": tot, "target": target_cpr(), "currency": rows[0]["currency"] if rows else _currency(m)}
+
+def verdict(r, target):
+    if r["status"] != "ACTIVE": return {"verdict": "paused", "why": "Not running.", "kb": ""}
+    if r["spend"] < target: return {"verdict": "learning", "why": f"Spent {money(r['spend'], r['currency'])} of the {money(target, r['currency'])} it needs before it's judged.", "kb": KB["judge"]}
+    if r["results"] == 0: return {"verdict": "loser", "why": f"No {r['result_label']} after {money(r['spend'], r['currency'])} (target {money(target, r['currency'])} each).", "kb": KB["judge"]}
+    if r["cpr"] > 2 * target and r["spend"] >= 2 * target:
+        return {"verdict": "loser", "why": f"{money(r['cpr'], r['currency'])} per result, over twice the {money(target, r['currency'])} target.", "kb": KB["judge"]}
+    if r["cpr"] <= target and r["ctr"] >= 2: return {"verdict": "winner", "why": f"{money(r['cpr'], r['currency'])} per result, under target, CTR {r['ctr']}%.", "kb": KB["scale"]}
+    if r["cpr"] <= target: return {"verdict": "keep", "why": f"Profitable at {money(r['cpr'], r['currency'])}, but CTR {r['ctr']}% is under 2%: refresh the creative within 72h, don't turn it off.", "kb": KB["keep"]}
+    if r["ctr"] < 2: return {"verdict": "rotate", "why": f"CTR {r['ctr']}% is under 2%: rotate in a new creative within 72 hours.", "kb": KB["ctr"]}
+    return {"verdict": "hold", "why": f"{money(r['cpr'], r['currency'])} per result, above target but not yet a loser. Watching.", "kb": KB["judge"]}
+
+# ------------------------------------------------------------------ act
+def pause(adset_ids, by, reason="owner asked", m=None):
+    """Always allowed: stops spend, never increases it."""
+    m = m or mode(); g = graph(m); done = []
+    for a in adset_ids:
+        g.update(a, "pause_adset", status="PAUSED"); done.append(a)
+        db.audit(by, "meta_paused", a, f"{m}: {reason}")
+    return done
+
+def pause_losers(by, perf=None, auto=False):
+    p = perf or performance(); losers = [r for r in p["rows"] if r["verdict"] == "loser"]
+    active = [r for r in p["rows"] if r["status"] == "ACTIVE"]
+    if losers and len(losers) == len(active) and not auto:     # pausing everything is fine, but say so
+        pass
+    done = pause([r["adset_id"] for r in losers], by, "rule: loser (" + KB["judge"] + ")", p["mode"])
+    return {"paused": [r for r in losers if r["adset_id"] in done], "mode": p["mode"]}
+
+def _scaled_24h(adset_id, m):
+    r = db.q("SELECT old FROM meta_budget_log WHERE mode=? AND adset_id=? AND ts>? AND new>old ORDER BY ts ASC LIMIT 1", (m, adset_id, time.time() - 86400), one=True)
+    return r["old"] if r else None
+
+def scale_plan(perf=None, pct=MAX_SCALE):
+    p = perf or performance(); m = p["mode"]; items = []
+    pct = min(MAX_SCALE, max(0.01, pct))
+    for r in p["rows"]:
+        if r["verdict"] != "winner" or not r["daily_budget"]: continue
+        cur_minor = minor(r["daily_budget"], r["currency"]); base = _scaled_24h(r["adset_id"], m) or cur_minor
+        ceiling = int(base * (1 + MAX_SCALE)); new = min(int(round(cur_minor * (1 + pct))), ceiling)
+        if new <= cur_minor:
+            items.append({**_pick(r), "skip": "Already raised by 20% in the last 24 hours."}); continue
+        items.append({**_pick(r), "old": r["daily_budget"], "new": major(new, r["currency"]), "old_minor": cur_minor, "new_minor": new})
+    go = [i for i in items if "new" in i]
+    total_now = p.get("totals", {}).get("daily", 0) or 0
+    total_after = round(total_now + sum(i["new"] - i["old"] for i in go), 2)
+    return {"mode": m, "items": items, "go": go, "total_now": total_now, "total_after": total_after, "currency": p.get("currency", "GBP")}
+
+def _pick(r): return {k: r[k] for k in ("adset_id", "campaign_id", "name", "cpr", "ctr", "currency", "daily_budget")}
+
+def scale_summary(plan):
+    cur = plan["currency"]
+    ends = [c["ends"] for c in campaigns(plan["mode"]) if c.get("ends")]
+    left = max(1, int((max(ends) - time.time()) / 86400 + .999)) if ends else 7
+    end_txt = time.strftime("%a %d %b %Y", time.localtime(max(ends))) if ends else ""
+    ch = "; ".join(f"{i['name']}: {money(i['old'], cur)} → {money(i['new'], cur)}/day" for i in plan["go"])
+    return {"daily": plan["total_after"], "daily_txt": money(plan["total_after"], cur) + "/day", "was_txt": money(plan["total_now"], cur) + "/day", "days": left,
+            "max_total": round(plan["total_after"] * left, 2), "max_total_txt": money(round(plan["total_after"] * left, 2), cur), "end_txt": end_txt, "change_txt": ch,
+            "mode": plan["mode"], "currency": cur}
+
+def scale_winners(user, thread_id=None, perf=None, pct=MAX_SCALE, auto=False):
+    plan = scale_plan(perf, pct)
+    if not plan["go"]: return {"status": "nothing", "plan": plan}
+    cap = float(settings.get("meta_auto_cap", 0) or 0)
+    spec = {"mode": plan["mode"], "items": plan["go"]}
+    if cap and plan["total_after"] <= cap:
+        aid = _aid()
+        db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)",
+             (aid, "scale", "running", plan["mode"], "", json.dumps(spec), json.dumps(scale_summary(plan)), time.time(), "auto-optimise", thread_id, "[]"))
+        db.audit("meta_ads", "meta_auto_scale", aid, f"under standing cap {cap}: total after {plan['total_after']}")
+        _run(aid); return {"status": "auto", "action": public(aid), "plan": plan}
+    return {"status": "approval", "action": propose("scale", spec, scale_summary(plan), user, thread_id), "plan": plan, "cap": cap}
+
+def execute_scale(aid, spec, m):
+    g = graph(m); out = []
+    for i in spec["items"]:
+        cur = g.get(i["adset_id"], op="adset_budget", fields="id,daily_budget,status")
+        now_minor = int(cur.get("daily_budget") or 0)
+        if now_minor != i["old_minor"]:
+            _progress(aid, f"{i['name']}: budget changed since the proposal, skipped", "done"); continue
+        g.update(i["adset_id"], "scale_adset", daily_budget=i["new_minor"])
+        db.x("INSERT INTO meta_budget_log(ts,mode,adset_id,old,new,by,reason) VALUES(?,?,?,?,?,?,?)", (time.time(), m, i["adset_id"], i["old_minor"], i["new_minor"], aid, KB["scale"]))
+        _progress(aid, f"{i['name']}: {money(i['old'], i['currency'])} → {money(i['new'], i['currency'])}/day"); out.append(i["adset_id"])
+    return {"scaled": out}
+
+def execute_resume(aid, spec, m):
+    g = graph(m)
+    for a in spec["adset_ids"]: g.update(a, "resume_adset", status="ACTIVE")
+    _progress(aid, f"Resumed {len(spec['adset_ids'])} ad set(s)"); return {"resumed": spec["adset_ids"]}
+
+def daily_check(user, thread_id=None):
+    """The scheduled optimisation pass. With no standing cap: reports and proposes (pause card + scale approval).
+    With a cap: pauses losers and scales winners within the cap by itself."""
+    p = performance(); cap = float(settings.get("meta_auto_cap", 0) or 0)
+    out = {"perf": p, "auto": bool(cap), "paused": [], "scale": None}
+    if not p["rows"]: return out
+    if cap: out["paused"] = pause_losers("auto-optimise", p, auto=True)["paused"]
+    if out["paused"]: p = performance()
+    out["scale"] = scale_winners(user, thread_id, p, auto=bool(cap)); out["perf"] = p
+    db.audit("meta_ads", "meta_daily_check", p["mode"], f"rows={len(p['rows'])} paused={len(out['paused'])} scale={out['scale']['status']}")
+    return out
+
+def calls(limit=50):
+    init(); return db.q("SELECT ts,mode,op,method,path,status,code,fbtrace,ms,attempt,idem,result_id,error FROM meta_calls ORDER BY id DESC LIMIT ?", (limit,))
