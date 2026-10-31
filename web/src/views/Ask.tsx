@@ -107,7 +107,7 @@ function AskHome({ me, go, brand }: { me: Me; go: (k: string) => void; brand: st
         </section>
         <aside aria-label="Recent deliverables" className="min-w-0">
           <div className="mb-4 flex items-baseline justify-between"><p className="eyebrow">Recent deliverables</p><button className="text-[12.5px] text-muted-foreground hover:text-foreground" onClick={() => go("deliverables")}>Library <ArrowRight size={12} className="inline" aria-hidden /></button></div>
-          {!recent ? <Skeleton className="h-40" /> : recent.length ? <ul className="grid gap-1">{recent.map((r) => (
+          {!recent ? <Skeleton className="h-40" /> : recent.length ? <ul className="grid grid-cols-[minmax(0,1fr)] gap-1">{recent.map((r) => (
             <li key={r.id}><a href={`#/deliverables?id=${r.id}`} className="block rounded-[10px] px-3 py-2.5 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]"><span className="block truncate text-[13.5px] font-medium">{r.title}</span><span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">{r.demo ? <Demo /> : null}{r.stage} · {new Date(r.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></a></li>))}</ul>
             : <p className="rounded-[12px] border border-dashed border-rule px-4 py-6 text-center text-[13px] text-muted-foreground">Nothing yet. Everything {brand} makes is saved here, ready to copy or export.</p>}
         </aside>
