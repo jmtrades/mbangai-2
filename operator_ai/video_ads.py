@@ -1,0 +1,471 @@
+"""Video ad pipeline: one raw video in chat -> transcribed with word timestamps -> the strongest hook moments -> auto-edited
+variants (hook-first cuts, 9:16 / 1:1 / 4:5 crops, burned-in captions, fillers + dead air removed, 15/30/60s lengths, on-screen
+hook text, a thumbnail) -> guarded copy per variant -> an A/B hook test queued behind the owner's one-tap approval (practice
+account unless the owner connected Meta and switched live on).
+
+Everything heavy runs under `nice -n 15` with a couple of ffmpeg threads, one render at a time, so a live demo on the same box
+stays smooth. Files stay in the workspace's own folder; nothing is uploaded anywhere until the launch is approved."""
+import contextvars, json, math, os, re, secrets, shutil, subprocess, tempfile, threading, time
+from pathlib import Path
+from . import config
+
+NICE = ["nice", "-n", "15"]
+THREADS = os.environ.get("OPERATOR_FFMPEG_THREADS", "2")
+MIN_SECS = 3.0
+MAX_SECS = 15 * 60                       # longer sources: the first 15 minutes are used (and the card says so)
+MAX_BYTES = 1024 * 1024 * 1024           # 1 GB upload cap (the audio sent to speech-to-text is a small mp3, not the video)
+VIDEO_EXT = {"mp4", "mov", "m4v", "mkv", "webm", "avi"}
+ASPECTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350)}
+LENGTHS = (15, 30, 60)
+FILLERS = {"um", "uh", "er", "erm", "ah", "uhm", "umm", "hmm", "mm", "uhh"}
+GAP_KEEP = 0.35                          # pauses longer than this are cut (dead air)
+PAD = 0.06
+FONT_NAME = "DejaVu Sans"
+RENDER_LOCK = threading.Semaphore(1)     # one render on the box at a time
+_JOBS = {}
+
+class VideoError(Exception):
+    def __init__(self, msg, fix="", kind="error"):
+        super().__init__(msg); self.msg, self.fix, self.kind = msg, fix, kind
+
+def _run(cmd, timeout=600):
+    return subprocess.run(NICE + cmd, capture_output=True, timeout=timeout)
+
+def _ff(args, timeout=900):
+    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args], timeout)
+    if r.returncode != 0: raise VideoError("The video edit failed.", "Try a different export of the video (H.264 MP4).", "render") from RuntimeError(r.stderr.decode("utf-8", "replace")[-600:])
+    return r
+
+# ------------------------------------------------------------------ probe
+def probe(path):
+    """Streams, duration, size; raises VideoError for the cases the chat explains (not a video, damaged, too short)."""
+    p = Path(path)
+    if not p.exists() or p.stat().st_size < 1000: raise VideoError("That file is empty or didn't finish uploading.", "Upload it again.", "empty")
+    r = _run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(p)], 60)
+    try: j = json.loads(r.stdout or b"{}")
+    except Exception: j = {}
+    streams = j.get("streams") or []
+    v = next((s for s in streams if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")), None)
+    a = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    if r.returncode != 0 or not j.get("format"):
+        raise VideoError("I can't read that file as a video. It may be damaged or an unusual format.", "Export it again as an MP4 (H.264) or MOV and re-upload.", "format")
+    if not v:
+        raise VideoError("That file has no picture, only sound." if a else "That file has no video in it.",
+                         "Attach the video itself (MP4 or MOV). For a voice-only recording, ask me to review the call instead.", "no_video")
+    try: dur = float(j["format"].get("duration") or v.get("duration") or 0)
+    except Exception: dur = 0.0
+    if dur <= 0: raise VideoError("That video has no length I can read. It may be damaged.", "Export it again as an MP4 and re-upload.", "format")
+    if dur < MIN_SECS: raise VideoError(f"That clip is only {dur:.1f}s, too short to cut into ads.", "Upload a clip of at least 5 seconds (15-90s of you talking works best).", "too_short")
+    w, h = int(v.get("width") or 0), int(v.get("height") or 0)
+    rot = 0
+    for sd in v.get("side_data_list") or []:
+        if "rotation" in sd: rot = int(float(sd["rotation"]))
+    rot = int((v.get("tags") or {}).get("rotate") or rot)
+    if abs(rot) % 180 == 90: w, h = h, w
+    return {"duration": round(dur, 3), "width": w, "height": h, "has_audio": bool(a), "vcodec": v.get("codec_name"),
+            "bytes": p.stat().st_size, "trimmed": dur > MAX_SECS, "used": round(min(dur, MAX_SECS), 3)}
+
+def audio_stats(path, secs=None):
+    """Mean/max loudness (dB). Quiet = no usable sound; loud but wordless = music."""
+    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-threads", THREADS, "-i", str(path), "-t", str(int(secs or MAX_SECS)), "-vn", "-af", "volumedetect", "-f", "null", "-"], 300)
+    t = r.stderr.decode("utf-8", "replace")
+    def g(k):
+        m = re.search(rf"{k}:\s*(-?[\d.]+|-inf) dB", t)
+        return -99.0 if not m or m.group(1) == "-inf" else float(m.group(1))
+    return {"mean": g("mean_volume"), "max": g("max_volume")}
+
+def scene_changes(path, secs):
+    """Timestamps of visual cuts (low-res pass), used to pick hook starts when there is no speech."""
+    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-threads", THREADS, "-t", str(int(secs)), "-i", str(path), "-an",
+              "-vf", "scale=240:-2,select='gt(scene,0.30)',showinfo", "-f", "null", "-"], 300)
+    return sorted({round(float(m), 2) for m in re.findall(r"pts_time:([\d.]+)", r.stderr.decode("utf-8", "replace"))})
+
+# ------------------------------------------------------------------ transcribe (word timestamps)
+def _extract_audio(path, secs):
+    d = tempfile.mkdtemp(prefix="va-"); out = Path(d) / "a.mp3"
+    _ff(["-threads", THREADS, "-i", str(path), "-t", str(int(math.ceil(secs))), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", str(out)], 600)
+    return out
+
+def xai_words(mp3_path):
+    """xAI speech-to-text with word timings; fillers kept (filler_words=true) so the editor can cut them."""
+    import httpx
+    from . import llm, voice
+    if not voice.available(): raise VideoError("Speech-to-text isn't connected right now.", "I'll cut on pauses instead; captions need it back on.", "stt_off")
+    if voice._usage().get("stt_s", 0) >= voice.STT_DAILY_S: raise VideoError("Today's speech-to-text allowance is used up.", "Try again tomorrow, or I can cut on pauses only.", "stt_cap")
+    with open(mp3_path, "rb") as f:
+        r = httpx.post(f"{voice.BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=600,
+                       data={"model": "grok-voice-transcribe-2.0", "language": "en", "filler_words": "true"}, files={"file": ("audio.mp3", f, "audio/mpeg")})
+    if r.status_code >= 400: raise VideoError("Speech-to-text hit a snag.", "Try again in a minute.", "stt_failed")
+    j = r.json(); voice._bump(stt_s=float(j.get("duration") or 0), stt_n=1)
+    words = [{"w": str(w.get("text") or w.get("word") or "").strip(), "s": float(w.get("start") or 0), "e": float(w.get("end") or 0)}
+             for w in (j.get("words") or []) if str(w.get("text") or w.get("word") or "").strip()]
+    return {"text": (j.get("text") or "").strip(), "words": words, "duration": j.get("duration")}
+
+STT = None   # tests inject a fake: fn(mp3_path) -> {"text", "words"}
+
+def transcribe(path, info, cache=None):
+    """{"text","words":[{w,s,e}],"source"}; cached beside the upload so a re-cut never pays for speech-to-text twice."""
+    if cache and Path(cache).exists():
+        try: return json.loads(Path(cache).read_text())
+        except Exception: pass
+    if not info.get("has_audio"): out = {"text": "", "words": [], "source": "no_audio"}
+    else:
+        mp3 = _extract_audio(path, info["used"])
+        try: out = {**(STT or xai_words)(str(mp3)), "source": "stt"}
+        finally: shutil.rmtree(mp3.parent, ignore_errors=True)
+        out["words"] = [w for w in out.get("words") or [] if w["e"] > w["s"] and w["s"] < info["used"]]
+    if cache: Path(cache).write_text(json.dumps(out))
+    return out
+
+def plain_text(words): return re.sub(r"\s+", " ", " ".join(w["w"] for w in words if _norm(w["w"]) not in FILLERS)).strip()
+
+# ------------------------------------------------------------------ speech kind + sentences
+def classify(info, tr, path):
+    """speech | music | silent: decides between a captioned hook cut and a music cut with on-screen hook text."""
+    n, dur = len(tr.get("words") or []), info["used"]
+    if not info.get("has_audio"): return "silent"
+    if n >= max(4, dur * 0.4): return "speech"
+    lv = audio_stats(path, dur)
+    if lv["max"] < -45 or lv["mean"] < -55: return "silent"
+    return "music" if n < max(4, dur * 0.4) else "speech"
+
+def _norm(w): return re.sub(r"[^a-z0-9']", "", (w or "").lower())
+
+def sentences(words, gap=0.7):
+    out, cur = [], []
+    for i, w in enumerate(words):
+        cur.append(w)
+        nxt = words[i + 1] if i + 1 < len(words) else None
+        end = re.search(r"[.?!]['\"]?$", w["w"]) or nxt is None or (nxt["s"] - w["e"]) > gap
+        if end or len(cur) >= 40:
+            spoken = [x for x in cur if _norm(x["w"]) not in FILLERS]
+            if spoken:
+                txt = re.sub(r"\s+", " ", " ".join(x["w"] for x in spoken)).strip()
+                out.append({"i": len(out), "s": spoken[0]["s"], "e": spoken[-1]["e"], "text": txt, "words": cur})
+            cur = []
+    return out
+
+# ------------------------------------------------------------------ hooks
+INTERRUPT = re.compile(r"^(?:stop|here'?s|the truth|the (?:biggest|real|number one|#1)|most (?:people|coaches)|why|what if|imagine|nobody|no one|"
+                       r"if you|you(?:'re| are)|don'?t|never|forget|this is|i was|i used to|the mistake|the secret|want to|ever)\b", re.I)
+CONTRAST = re.compile(r"\b(?:but|instead|without|actually|wrong|mistake|myth|truth|nobody|never|stop)\b", re.I)
+BANNED = re.compile(r"(?:£|\$|€)\s?\d|\b\d+\s?(?:k|grand|figures?)\b|\b(?:guarantee|guaranteed|get rich|quit your job|passive income|overnight)\b", re.I)
+
+def score(sent, n_total):
+    t, words = sent["text"], len(sent["text"].split())
+    s, why = 0.0, []
+    if t.rstrip().endswith("?"): s += 3; why.append("asks a question the viewer wants answered")
+    if re.search(r"\byou(?:r|'re|'ll)?\b", t, re.I): s += 2; why.append("speaks straight to the viewer")
+    if INTERRUPT.search(t): s += 2; why.append("opens with a pattern-interrupt")
+    if CONTRAST.search(t): s += 1; why.append("sets up a contrast or myth")
+    if re.search(r"\b\d+\b|\b(?:three|five|seven|one|two)\b", t, re.I): s += 1; why.append("promises something specific")
+    if 4 <= words <= 16: s += 2; why.append(f"short enough to land in {max(1, round(sent['e'] - sent['s']))}s")
+    elif words < 4: s -= 2
+    else: s -= min(3, (words - 16) / 4)
+    if n_total and sent["i"] <= max(1, n_total // 5): s += 0.5
+    return round(s, 2), why
+
+def find_hooks(sents, k=5):
+    """3-5 non-overlapping hook moments with the reason each was chosen; income/guarantee lines never become hooks."""
+    from .creative_cut import _clean
+    ranked, skipped = [], []
+    for st in sents:
+        if BANNED.search(st["text"]): skipped.append({"text": st["text"][:120], "why": "skipped: sounds like an income or results claim"}); continue
+        sc, why = score(st, len(sents))
+        ranked.append({**{x: st[x] for x in ("i", "s", "e", "text")}, "score": sc, "why": why})
+    ranked.sort(key=lambda h: (-h["score"], h["s"]))
+    picks = ranked[:k]
+    if _llm_ok() and len(ranked) > 3: picks = _llm_rerank(ranked[:12], k) or picks
+    for n, h in enumerate(picks, 1):
+        h["n"] = n; h["overlay"] = _clean(_overlay(h["text"]), 60)
+        h["reason"] = h.get("reason") or ("Chosen because it " + _join(h["why"][:3]) + "." if h["why"] else "Chosen as the clearest opening line in the video.")
+    return picks, skipped
+
+def _join(xs): return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+def _overlay(t):
+    w = re.sub(r"[\"“”]", "", t).split()
+    return " ".join(w[:7]).rstrip(",;:") + ("…" if len(w) > 7 else "")
+
+def _llm_ok():
+    from . import llm
+    try: return (llm.available() or llm._proxied()) and not config.DISABLE_LLM
+    except Exception: return False
+
+def _llm_rerank(cands, k):
+    from . import llm
+    lines = "\n".join(f"{c['i']}: {c['text']}" for c in cands)
+    try:
+        j = llm.chat("You pick hook lines for short-form video ads (Reels/TikTok). The hook is the first 2-3 seconds. Prefer lines that stop the scroll: a question, a bold "
+                     "contrarian statement, a specific promise, speaking to 'you'. Never pick income claims, guarantees or testimonials. Return JSON "
+                     '{"picks":[{"i":<sentence id>,"reason":"<one sentence, plain English, why this stops the scroll>"}]} with 3 to 5 picks, best first.',
+                     f"Candidate lines (id: text):\n{lines}", json_mode=True, max_tokens=500, temperature=0.2)
+        j = json.loads(j) if isinstance(j, str) else j
+        by = {c["i"]: c for c in cands}; out = []
+        for p in (j.get("picks") or [])[:k]:
+            c = by.get(int(p.get("i", -1)))
+            if c and c not in out: out.append({**c, "reason": str(p.get("reason") or "")[:200] or None})
+        return out if len(out) >= min(3, len(cands)) else None
+    except Exception: return None
+
+# ------------------------------------------------------------------ edit plan
+def _spans(words, lo=None, hi=None):
+    """Kept spans for a run of words: fillers dropped, pauses over GAP_KEEP cut."""
+    ws = [w for w in words if _norm(w["w"]) not in FILLERS]
+    spans = []
+    for w in ws:
+        s, e = max(0.0, w["s"] - PAD), w["e"] + PAD
+        if spans and s - spans[-1][1] <= GAP_KEEP - 2 * PAD: spans[-1][1] = max(spans[-1][1], e); spans[-1][2].append(w)
+        else: spans.append([s, e, [w]])
+    return spans
+
+def plan(hook, sents, target, src_dur):
+    """Hook sentence first, then the rest in order until the target length; returns clips + remapped caption words."""
+    order = [hook["i"]] + [s["i"] for s in sents if s["i"] != hook["i"] and s["s"] >= hook["e"] - 0.05] + [s["i"] for s in sents if s["e"] <= hook["s"] + 0.05]
+    clips, cap, t = [], [], 0.0
+    for idx in order:
+        st = sents[idx]; sp = _spans(st["words"])
+        if not sp: continue
+        ln = sum(e - s for s, e, _ in sp)
+        if clips and t + ln > target + 1.0: 
+            if t >= target * 0.8: break
+            continue
+        for s, e, ws in sp:
+            e = min(e, src_dur)
+            for w in ws:
+                cap.append({"w": w["w"], "s": round(t + max(0, w["s"] - s), 3), "e": round(t + min(e, w["e"]) - s, 3)})
+            clips.append((round(s, 3), round(e, 3))); t += e - s
+    return {"clips": clips, "duration": round(t, 2), "captions": cap}
+
+def music_plan(start, target, src_dur):
+    e = min(src_dur, start + target)
+    return {"clips": [(round(start, 3), round(e, 3))], "duration": round(e - start, 2), "captions": []}
+
+def matrix(hooks, speech_secs, kind):
+    """Default renders: every hook at its best length in 9:16; the top hook also in 1:1 + 4:5 and at the other lengths. ~9 renders."""
+    fits = [L for L in LENGTHS if speech_secs >= L * 0.8] or [0]          # 0 = the full (short) cut
+    best = 30 if 30 in fits else max(fits)
+    out = [(h["n"], "9:16", best) for h in hooks]
+    top = hooks[0]["n"] if hooks else None
+    if top is not None:
+        out += [(top, "1:1", best), (top, "4:5", best)]
+        out += [(top, "9:16", L) for L in fits if L != best]
+    seen, res = set(), []
+    for x in out:
+        if x not in seen: seen.add(x); res.append(x)
+    return res
+
+# ------------------------------------------------------------------ render
+def _ass_time(t):
+    t = max(0.0, t); h, r = divmod(t, 3600); m, s = divmod(r, 60)
+    return f"{int(h)}:{int(m):02d}:{s:05.2f}"
+
+def _ass_esc(t): return re.sub(r"[{}\\]", "", t).replace("\n", " ")
+
+def ass(captions, overlay, W, H, dur):
+    """Captions in 2-3 word chunks at the lower third (clear of the Reels UI) + the hook text up top for the first 2.5s."""
+    fs, hs = int(W * 0.068), int(W * 0.062)
+    head = (f"[Script Info]\nScriptType: v4.00+\nPlayResX: {W}\nPlayResY: {H}\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: Cap,{FONT_NAME},{fs},&H00FFFFFF,&H000000FF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,{max(3, fs // 12)},2,2,60,60,{int(H * 0.24)},1\n"
+            f"Style: Hook,{FONT_NAME},{hs},&H00111111,&H000000FF,&H00FFFFFF,&H00FFFFFF,-1,0,0,0,100,100,0,0,3,{max(10, hs // 4)},0,8,70,70,{int(H * 0.11)},1\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+    ev, chunk = [], []
+    def flush():
+        if chunk:
+            txt = _ass_esc(" ".join(w["w"] for w in chunk)).upper()
+            ev.append(f"Dialogue: 0,{_ass_time(chunk[0]['s'])},{_ass_time(max(chunk[-1]['e'], chunk[0]['s'] + 0.3))},Cap,,0,0,0,,{txt}")
+            chunk.clear()
+    for w in captions:
+        if chunk and (len(chunk) >= 3 or w["s"] - chunk[0]["s"] > 1.3 or re.search(r"[.?!,]$", chunk[-1]["w"])): flush()
+        chunk.append(w)
+    flush()
+    if overlay: ev.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(min(2.5, dur))},Hook,,0,0,0,,{_ass_esc(overlay)}")
+    return head + "\n".join(ev) + "\n"
+
+def render(src, info, p, aspect, out_mp4, overlay=None, captions=True):
+    W, H = ASPECTS[aspect]; clips = p["clips"]
+    with tempfile.TemporaryDirectory(prefix="va-r-") as d:
+        sub = Path(d) / "c.ass"; sub.write_text(ass(p["captions"] if captions else [], overlay, W, H, p["duration"]), encoding="utf-8")
+        fc, cat = [], ""
+        for i, (s, e) in enumerate(clips):
+            fc.append(f"[0:v]trim={s}:{e},setpts=PTS-STARTPTS[v{i}]")
+            if info.get("has_audio"):
+                dd = max(0.02, e - s - 0.02)
+                fc.append(f"[0:a]atrim={s}:{e},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st={dd:.3f}:d=0.015[a{i}]")
+                cat += f"[v{i}][a{i}]"
+            else: cat += f"[v{i}]"
+        n = len(clips); has_a = info.get("has_audio")
+        fc.append(f"{cat}concat=n={n}:v=1:a={1 if has_a else 0}[vc]" + ("[ac]" if has_a else ""))
+        fc.append(f"[vc]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,subtitles=filename={sub}:fontsdir=/usr/share/fonts/truetype/dejavu[vo]")
+        if has_a: args = ["-threads", THREADS, "-i", str(src), "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "[ac]", "-c:a", "aac", "-b:a", "128k", "-ar", "44100"]
+        else: args = ["-threads", THREADS, "-i", str(src), "-f", "lavfi", "-t", str(p["duration"]), "-i", "anullsrc=r=44100:cl=stereo",
+                      "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "1:a", "-c:a", "aac", "-shortest"]
+        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", THREADS, str(out_mp4)]
+        _ff(args, 1200)
+    return out_mp4
+
+def thumbnail(mp4, out_jpg, at=0.6):
+    _ff(["-ss", str(at), "-i", str(mp4), "-frames:v", "1", "-q:v", "3", str(out_jpg)], 120)
+    return out_jpg
+
+# ------------------------------------------------------------------ copy
+CTA = "Learn More"
+def copy_for(hook, profile, n):
+    from .creative_cut import _clean
+    offer = (profile or {}).get("offer") or "the free training"
+    base = {"headline": _clean(_overlay(hook["text"]).rstrip("…"), 40) or "Watch this first",
+            "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
+    if _llm_ok():
+        from . import llm
+        try:
+            j = llm.chat("You write Meta video ad copy for a UK coaching business. Plain, honest, no hype. NEVER: income or earnings claims, guarantees, "
+                         "testimonials, before/after, fake urgency, made-up numbers or people. Return JSON {\"headline\":<=40 chars,\"text\":<=200 chars,\"cta\":one of "
+                         "Learn More|Sign Up|Book Now|Get Offer|Watch More}.",
+                         f"Hook line spoken in the first seconds: {hook['text']}\nOffer: {offer}\nVariant {n}.", json_mode=True, max_tokens=220, temperature=0.5)
+            j = json.loads(j) if isinstance(j, str) else j
+            h, t = _clean(j.get("headline"), 40), _clean(j.get("text"), 220)
+            if h and t: base = {"headline": h, "text": t, "cta": j.get("cta") if j.get("cta") in ("Learn More", "Sign Up", "Book Now", "Get Offer", "Watch More") else CTA, "source": "ai"}
+        except Exception: pass
+    return base
+
+# ------------------------------------------------------------------ packages (one per uploaded video)
+def _root(user):
+    from .agent_memory import scope_dir
+    d = scope_dir("video_ads") / re.sub(r"[^a-zA-Z0-9_.-]", "_", user)[:60]; d.mkdir(parents=True, exist_ok=True); return d
+
+def _pdir(user, pid):
+    if not re.fullmatch(r"va[a-f0-9]{10}", pid or ""): return None
+    return _root(user) / pid
+
+def get(user, pid):
+    d = _pdir(user, pid)
+    if not d or not (d / "pkg.json").exists(): return None
+    try: return json.loads((d / "pkg.json").read_text())
+    except Exception: return None
+
+def _save(pkg):
+    d = _pdir(pkg["user"], pkg["id"]); d.mkdir(parents=True, exist_ok=True)
+    tmp = d / "pkg.json.tmp"; tmp.write_text(json.dumps(pkg)); tmp.replace(d / "pkg.json")
+
+def file(user, pid, name):
+    d = _pdir(user, pid)
+    if not d or not re.fullmatch(r"[a-z0-9_-]{1,40}\.(?:mp4|jpg)", name or ""): return None
+    p = d / name; return p if p.exists() else None
+
+def latest(user, thread_id=None):
+    best = None
+    for d in _root(user).glob("va*/pkg.json"):
+        try: p = json.loads(d.read_text())
+        except Exception: continue
+        if thread_id is not None and p.get("thread_id") != thread_id: continue
+        if not best or p["created"] > best["created"]: best = p
+    return best
+
+def public(pkg):
+    if not pkg: return None
+    base = f"/api/assistant/agent/video_ads/{pkg['id']}/files/"
+    vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text") if k in v},
+           "url": base + v["file"] if v.get("status") == "done" else None, "thumb": base + v["thumb"] if v.get("thumb") and v.get("status") == "done" else None,
+           "error": v.get("error")} for v in pkg.get("variants", [])]
+    return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch")} | {
+        "variants": vs, "done": sum(1 for v in vs if v["status"] == "done"), "total": len(vs), "demo": pkg.get("demo", False)}
+
+def create(user, upload, path, thread_id=None, demo=False):
+    pid = "va" + secrets.token_hex(5)
+    pkg = {"id": pid, "user": user, "thread_id": thread_id, "upload": upload.get("id"), "name": upload.get("name"), "src": str(path), "status": "analysing",
+           "stage": "Reading the video", "created": time.time(), "variants": [], "hooks": [], "skipped": [], "warnings": [], "demo": bool(demo)}
+    _save(pkg); return pkg
+
+def analyse(pkg, profile=None, words_cache=None):
+    """Probe + transcribe + hooks + the variant list (fast part, run inside the chat turn). Raises VideoError for the explained cases."""
+    src = pkg["src"]
+    try:
+        info = probe(src); pkg["source"] = info
+        if info["trimmed"]: pkg["warnings"].append(f"The video is {round(info['duration'] / 60)} minutes long; I used the first 15 minutes.")
+        if not info["has_audio"]: pkg["warnings"].append("The video has no sound, so there are no captions; the hook is on-screen text.")
+        pkg["stage"] = "Transcribing with word timings"; _save(pkg)
+        try: tr = transcribe(src, info, words_cache)
+        except VideoError as e:
+            if e.kind not in ("stt_off", "stt_cap", "stt_failed"): raise
+            tr = {"text": "", "words": [], "source": "none"}; pkg["warnings"].append(f"{e.msg} {e.fix}")
+        kind = ("music" if info["has_audio"] else "silent") if tr.get("source") == "none" else classify(info, tr, src)
+        pkg["kind"], pkg["words"] = kind, len(tr.get("words") or [])
+        pkg["stage"] = "Finding the strongest hooks"; _save(pkg)
+        if kind == "speech":
+            sents = sentences(tr["words"]); hooks, skipped = find_hooks(sents)
+            if len(hooks) < 3 and len(sents) >= 1 and not pkg["warnings"]: pkg["warnings"].append(f"Only {len(hooks)} clear opening line{'s' if len(hooks) != 1 else ''} in this clip, so fewer hook variants.")
+            speech_secs = sum(e - s for st in sents for s, e, _ in _spans(st["words"]))
+            pkg["skipped"] = skipped
+            if not hooks: raise VideoError("Every line in this video reads like an income or results claim, so I won't build ads from it.", "Record a version that teaches or asks a question instead.", "claims")
+        else:
+            pkg["warnings"].append("No speech found (it sounds like music)." if kind == "music" else "No usable sound found.")
+            pkg["warnings"].append("I cut on the visual changes and put the hook on screen as text instead of captions.")
+            sc = [t for t in scene_changes(src, info["used"]) if t < info["used"] - 3][:8]
+            starts = sorted({0.0, *sc})[:4]
+            hooks = [{"n": n, "i": -1, "s": s, "e": s + 2.5, "text": "", "score": 0, "why": [], "music": True,
+                      "overlay": None, "reason": "Opens on the first frame." if s == 0 else f"Opens on a visual change at {s:.1f}s, which grabs attention in the feed."}
+                     for n, s in enumerate(starts, 1)]
+            from .creative_cut import _clean
+            ovl = ["Watch this before you scroll", "Here's what most people miss", "This changed how I work", "Save this for later"]
+            for h, o in zip(hooks, ovl): h["overlay"] = _clean(o, 60); h["text"] = h["overlay"]
+            sents, speech_secs = [], info["used"]
+        pkg["speech_secs"] = round(speech_secs, 1)
+        pkg["hooks"] = [{k: h.get(k) for k in ("n", "s", "e", "text", "overlay", "reason", "score", "music")} for h in hooks]
+        variants = []
+        for hn, aspect, L in matrix(hooks, speech_secs, kind):
+            h = next(x for x in hooks if x["n"] == hn)
+            p = plan(h, sents, L or 999, info["used"]) if kind == "speech" else music_plan(h["s"], L or info["used"], info["used"])
+            if not p["clips"] or p["duration"] < 2: continue
+            key = f"h{hn}-{aspect.replace(':', 'x')}-{L or 'full'}"
+            variants.append({"key": key, "hook": hn, "aspect": aspect, "length": L or round(p["duration"]), "duration": p["duration"], "plan": p, "status": "queued",
+                             "file": key + ".mp4", "thumb": key + ".jpg", "hook_text": h["overlay"], "reason": h["reason"], "copy": copy_for(h, profile, hn)})
+        pkg["variants"] = variants; pkg["status"] = "rendering"; pkg["stage"] = f"Editing {len(variants)} variants"
+        _save(pkg); return pkg
+    except VideoError as e:
+        pkg.update(status="failed", error=e.msg, fix=e.fix, error_kind=e.kind, stage="Stopped"); _save(pkg); raise
+
+def render_all(user, pid, only=None):
+    """Background: render each queued variant (one at a time on the box) and save progress after each so the card fills in."""
+    pkg = get(user, pid)
+    if not pkg: return None
+    info = pkg["source"]; d = _pdir(user, pid)
+    with RENDER_LOCK:
+        for v in pkg["variants"]:
+            if v["status"] == "done" or (only and v["key"] not in only): continue
+            v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
+            try:
+                render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
+                thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
+                v["status"] = "done"
+            except Exception as e:
+                v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
+            _save(pkg)
+    ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
+    pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")
+    if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
+    pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"; _save(pkg)
+    return pkg
+
+def start_render(user, pid):
+    ctx = contextvars.copy_context()
+    t = threading.Thread(target=lambda: ctx.run(_safe_render, user, pid), daemon=True, name=f"video-ads-{pid}")
+    _JOBS[pid] = t; t.start(); return t
+
+def _safe_render(user, pid):
+    try: render_all(user, pid)
+    except Exception:
+        p = get(user, pid)
+        if p: p.update(status="failed", error="The edit stopped unexpectedly.", fix="Ask me to cut it again."); _save(p)
+
+# ------------------------------------------------------------------ A/B hook test (Meta, behind the approval gate)
+def launch_creatives(pkg, aspect="9:16", limit=5):
+    """One ad per hook (the A/B test): the best-length cut of each hook in the chosen crop."""
+    d = _pdir(pkg["user"], pkg["id"]); seen, out = set(), []
+    for v in pkg["variants"]:
+        if v["status"] != "done" or v["aspect"] != aspect or v["hook"] in seen: continue
+        seen.add(v["hook"])
+        out.append({"kind": "video", "path": str(d / v["file"]), "thumb": str(d / v["thumb"]), "headline": v["copy"]["headline"], "text": v["copy"]["text"],
+                    "cta": v["copy"]["cta"], "preview_url": f"/api/assistant/agent/video_ads/{pkg['id']}/files/{v['thumb']}", "job": f"{pkg['id']}:{v['key']}",
+                    "hook": v["hook"], "hook_text": v.get("hook_text")})
+        if len(out) >= limit: break
+    return out
