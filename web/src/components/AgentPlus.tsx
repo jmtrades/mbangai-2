@@ -238,7 +238,10 @@ export function NumbersCard({ c }: { c: Any }) {
   const tiles = (c.tiles as { label: string; value: string | number; hint: string }[]) ?? [];
   return (
     <div className={shell}>
-      <p className={eyebrow}>Your numbers · last 7 days</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className={eyebrow}>Your numbers · last 7 days</p>
+        {c.demo ? <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Demo data</span> : null}
+      </div>
       <div className={cn("mt-2.5 grid gap-2", tiles.length > 4 ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4")}>
         {tiles.map((t, i) => (
           <div key={i} className={cn("rounded-[12px] bg-background px-3 py-2.5", i === 0 && tiles.length > 4 && "col-span-2 sm:col-span-1")}>
@@ -247,6 +250,7 @@ export function NumbersCard({ c }: { c: Any }) {
             <p className="mt-1 truncate text-[11px] text-muted-foreground">{t.hint}</p>
           </div>))}
       </div>
+      {Number(c.excluded) > 0 ? <p className="mt-2 text-[11.5px] text-muted-foreground">Real work only: {String(c.excluded)} test or scheduled chat{Number(c.excluded) === 1 ? "" : "s"} left out.</p> : null}
       {c.constraint ? <p className="mt-2.5 text-[12px] text-muted-foreground">Your one constraint right now: <span className="text-foreground">{String(c.constraint)}</span></p> : null}
     </div>
   );
@@ -314,7 +318,7 @@ export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folde
               <FolderI />{f === "general" ? "All chats" : f}{(t.project || "general") === f && <Check size={12} className="ml-auto text-ok" />}
             </button>))}
           <div className="my-1 h-px bg-border" />
-          <button className={cn(item, "text-foreground/80")} onClick={del}><Trash2 size={13} /> Delete chat</button>
+          <button className={cn(item, "text-foreground/80")} onClick={del}><Trash2 size={13} /> Archive chat</button>
         </div>
       )}
     </div>
@@ -507,6 +511,93 @@ export function Checklist({ onPick }: { onPick: (t: string) => void }) {
             <span className="min-w-0"><span className={cn("block text-[13px] font-medium", s.done && "line-through decoration-foreground/30")}>{s.title}</span><span className="block text-[11.5px] leading-[1.4] text-muted-foreground">{s.hint}</span></span>
           </button>
         </li>))}</ul>
+    </div>
+  );
+}
+
+/* ---------- chat list: Today / Yesterday / Earlier, multi-select bulk archive with undo, archived view ---------- */
+function dayGroup(t: number): "Today" | "Yesterday" | "Earlier" {
+  const d = new Date(t * 1000), n = new Date();
+  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 1000;
+  if (d.getTime() / 1000 >= start) return "Today";
+  if (d.getTime() / 1000 >= start - 86400) return "Yesterday";
+  return "Earlier";
+}
+export function ChatList({ threads, heading, emptyText, renderItem, onChanged }: {
+  threads: ThreadRowT[] | null; heading: string; emptyText: string; renderItem: (t: ThreadRowT) => React.ReactNode; onChanged: () => void;
+}) {
+  const [sel, setSel] = React.useState<Set<number> | null>(null);
+  const [undo, setUndo] = React.useState<{ ids: number[]; label: string } | null>(null);
+  const [arch, setArch] = React.useState<ThreadRowT[] | null>(null);
+  const timer = React.useRef<number | undefined>(undefined);
+  const head = "px-3 pt-4 pb-1.5 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase";
+  const flashUndo = (ids: number[], label: string) => { setUndo({ ids, label }); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setUndo(null), 12000); };
+  const archive = async (ids: number[]) => {
+    if (!ids.length) return;
+    try { const r = await api<{ archived: number[] }>(`${AG}/threads/archive`, { ids }); setSel(null); flashUndo(r.archived, `Archived ${r.archived.length} chat${r.archived.length === 1 ? "" : "s"}`); onChanged(); } catch { /* list stays as it was */ }
+  };
+  const restore = async (ids: number[]) => {
+    try { await api(`${AG}/threads/unarchive`, { ids }); setUndo(null); onChanged(); if (arch) setArch(arch.filter((t) => !ids.includes(t.id))); } catch { /* quiet */ }
+  };
+  const openArchived = () => { setArch([]); api<{ items: ThreadRowT[] }>(`${AG}/archived-threads`).then((r) => setArch(r.items)).catch(() => setArch([])); };
+  const toggle = (id: number) => setSel((s) => { const n = new Set(s ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const list = threads ?? [];
+  const groups = (["Today", "Yesterday", "Earlier"] as const).map((g) => ({ g, items: list.filter((t) => dayGroup(t.updated) === g) })).filter((x) => x.items.length);
+  const chip = "rounded-full px-2 py-0.5 text-[11px] text-sidebar-muted transition hover:bg-white/[0.08] hover:text-sidebar-foreground";
+
+  if (arch) return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center px-6 pt-4 pb-2">
+        <p className="text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">Archived</p>
+        <button className={cn(chip, "ml-auto")} onClick={() => setArch(null)}>Back to chats</button>
+      </div>
+      <nav aria-label="Archived chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        {arch.length === 0 ? <p className="px-3 py-2 text-[12.5px] text-sidebar-muted">Nothing archived.</p> :
+          <>
+            <button className={cn(chip, "mx-2 mb-1")} onClick={() => restore(arch.map((t) => t.id))}>Restore all {arch.length}</button>
+            {arch.map((t) => (
+              <div key={t.id} className="flex items-center gap-2 rounded-[8px] px-3 py-2 hover:bg-white/[0.04]">
+                <span className="min-w-0 flex-1 truncate text-[13px] text-sidebar-foreground/70">{t.title || "New chat"}</span>
+                <button className={chip} onClick={() => restore([t.id])}>Restore</button>
+              </div>))}
+          </>}
+      </nav>
+    </div>
+  );
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center px-6 pt-4 pb-1">
+        <p className="text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">{heading}</p>
+        {list.length > 0 && (sel ? (
+          <span className="ml-auto flex items-center gap-1">
+            <button className={chip} onClick={() => setSel(sel.size === list.length ? new Set() : new Set(list.map((t) => t.id)))}>{sel.size === list.length ? "None" : "All"}</button>
+            <button className={cn(chip, sel.size ? "bg-white/[0.1] text-sidebar-foreground" : "opacity-50")} disabled={!sel.size} onClick={() => archive([...sel])}>Archive{sel.size ? ` ${sel.size}` : ""}</button>
+            <button className={chip} onClick={() => setSel(null)}>Done</button>
+          </span>
+        ) : <button className={cn(chip, "ml-auto")} onClick={() => setSel(new Set())} title="Select chats to archive">Select</button>)}
+      </div>
+      <nav aria-label="Chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
+        {threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
+          list.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">{emptyText}</p> :
+          groups.map(({ g, items }) => (
+            <div key={g}>
+              <p className={head}>{g}</p>
+              {items.map((t) => sel ? (
+                <label key={t.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded-[8px] px-3 py-2 hover:bg-white/[0.04]", sel.has(t.id) && "bg-white/[0.06]")}>
+                  <input type="checkbox" checked={sel.has(t.id)} onChange={() => toggle(t.id)} className="size-3.5 accent-[var(--color-signal,#e5484d)]" aria-label={`Select ${t.title}`} />
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-sidebar-foreground/85">{t.title || "New chat"}</span>
+                </label>
+              ) : <React.Fragment key={t.id}>{renderItem(t)}</React.Fragment>)}
+            </div>))}
+        <button className={cn(chip, "mx-2 mt-3")} onClick={openArchived}>Archived chats</button>
+      </nav>
+      {undo && (
+        <div role="status" className="mx-3 mb-2 flex items-center gap-2 rounded-[10px] border border-sidebar-border bg-white/[0.06] px-3 py-2 text-[12.5px] text-sidebar-foreground">
+          <span className="min-w-0 flex-1 truncate">{undo.label}</span>
+          <button className="font-semibold text-signal hover:underline" onClick={() => restore(undo.ids)}>Undo</button>
+        </div>
+      )}
     </div>
   );
 }

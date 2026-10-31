@@ -11,7 +11,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -217,14 +217,9 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         </button>
       </div>
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
-      <p className="px-6 pt-4 pb-2 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">{q ? "Results" : folder || "Chats"}</p>
-      <nav aria-label="Chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
-        {threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
-          threads.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">{q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}</p> :
-          threads.map((t) => (
-            <ThreadItem key={t.id} t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />
-          ))}
-      </nav>
+      <ChatList threads={threads} heading={q ? "Results" : folder || "Chats"} onChanged={refresh}
+        emptyText={q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}
+        renderItem={(t) => <ThreadItem t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>

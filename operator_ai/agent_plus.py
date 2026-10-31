@@ -54,7 +54,11 @@ def numbers(user):
     import json as _j, time as _t
     from . import db
     since = _t.time() - 7 * 86400
-    rows = db.q("SELECT m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE t.username=? AND t.source=? AND m.role='assistant' AND m.created>=?", (user["username"], agent.SOURCE, since))
+    from . import threads as _th
+    _th.init()
+    # real work only: test/sweep chats (threads.test=1) and automated scheduled runs are left out
+    REAL = " AND COALESCE(t.test,0)=0 AND COALESCE(t.title,'') NOT LIKE 'Scheduled:%'"
+    rows = db.q("SELECT m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE t.username=? AND t.source=? AND m.role='assistant' AND m.created>=?" + REAL, (user["username"], agent.SOURCE, since))
     built = creatives = answered = 0
     for r in rows:
         try: m = _j.loads(r["meta"] or "{}")
@@ -63,28 +67,30 @@ def numbers(user):
         evs = m.get("events") or []
         creatives += sum(1 for e in evs if e.get("t") == "card" and e.get("kind") in ("creative", "cut_plan"))
         answered += 1 if any(e.get("t") == "card" and e.get("kind") == "sources" for e in evs) else 0
-    chats = (db.q("SELECT COUNT(*) n FROM threads WHERE username=? AND source=? AND updated>=?", (user["username"], agent.SOURCE, since), one=True) or {"n": 0})["n"]
+    chats = (db.q("SELECT COUNT(*) n FROM threads t WHERE t.username=? AND t.source=? AND t.updated>=?" + REAL, (user["username"], agent.SOURCE, since), one=True) or {"n": 0})["n"]
+    try: auto = (db.q("SELECT COUNT(*) n FROM threads t WHERE t.username=? AND t.source=? AND t.updated>=? AND (COALESCE(t.test,0)=1 OR COALESCE(t.title,'') LIKE 'Scheduled:%')", (user["username"], agent.SOURCE, since), one=True) or {"n": 0})["n"]
+    except Exception: auto = 0
     try: pending = (db.q("SELECT COUNT(*) n FROM queue WHERE status='pending'", one=True) or {"n": 0})["n"]
     except Exception: pending = 0
     plan = SP.get(user["username"]); wk = SP.current_week(plan) if plan else None
     w = next((x for x in plan["weeks"] if x["week"] == wk), None) if plan else None
-    return {"chats": chats, "built": built, "creatives": creatives, "answered": answered, "pending": pending, "week": wk, "kpi": w, "constraint": plan["constraint"]["label"] if plan else None}
+    return {"demo": bool(db.is_demo_db()), "excluded": auto, "chats": chats, "built": built, "creatives": creatives, "answered": answered, "pending": pending, "week": wk, "kpi": w, "constraint": plan["constraint"]["label"] if plan else None}
 
 def t_numbers_summary(turn, sid, c, user):
     n = numbers(user)
-    turn.step(sid, label="Pulled this week's numbers", status="done", detail="Last 7 days in this workspace")
+    turn.step(sid, label="Pulled this week's numbers", status="done", detail="Last 7 days in this workspace" + (" (DEMO data)" if n["demo"] else "") + (f", {n['excluded']} test or scheduled chat{'s' if n['excluded'] != 1 else ''} left out" if n["excluded"] else ""))
     tiles = [{"label": "Built", "value": n["built"], "hint": "documents"}, {"label": "Creatives", "value": n["creatives"], "hint": "ad cuts and renders"},
              {"label": "Answers", "value": n["answered"], "hint": "sourced from the lessons"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
     kp = n["kpi"]
     if kp:
         fmt = (lambda v: f"£{v:,.0f}") if kp["unit"] == "£" else (lambda v: f"{v:g}%") if kp["unit"] == "%" else (lambda v: f"{v:g}")
         tiles.insert(0, {"label": f"Week {n['week']} · {kp['kpi']}", "value": fmt(kp["actual"]) if kp.get("actual") is not None else "not logged", "hint": f"target {fmt(kp['target'])}"})
-    lines = [f"Last 7 days: {n['built']} thing{'s' if n['built'] != 1 else ''} built, {n['creatives']} creative{'s' if n['creatives'] != 1 else ''}, {n['answered']} sourced answer{'s' if n['answered'] != 1 else ''}, across {n['chats']} chat{'s' if n['chats'] != 1 else ''}."]
+    lines = [("DEMO data, fictional workspace. " if n["demo"] else "") + f"Last 7 days: {n['built']} thing{'s' if n['built'] != 1 else ''} built, {n['creatives']} creative{'s' if n['creatives'] != 1 else ''}, {n['answered']} sourced answer{'s' if n['answered'] != 1 else ''}, across {n['chats']} chat{'s' if n['chats'] != 1 else ''}." + (f" That's your real work only; {n['excluded']} test or scheduled chat{'s are' if n['excluded'] != 1 else ' is'} left out." if n["excluded"] else "")]
     if kp: lines.append(f"Scaling plan week {n['week']} of 12: {kp['focus'].lower()}. " + (f"You logged {kp['actual']:g} against a target of {kp['target']:g}." if kp.get("actual") is not None else "This week's actual isn't logged yet; add it on the plan card."))
     else: lines.append("No scaling plan yet, so there's no weekly target to track. Say \"build my 90-day scaling plan\" and this summary starts tracking it.")
     if n["pending"]: lines.append(f"{n['pending']} draft{'s are' if n['pending'] != 1 else ' is'} waiting in your approval queue. Nothing goes out until you approve it.")
     turn.say(" ".join(lines))
-    turn.emit({"t": "card", "kind": "numbers", "tiles": tiles, "constraint": n["constraint"]})
+    turn.emit({"t": "card", "kind": "numbers", "tiles": tiles, "constraint": n["constraint"], "demo": n["demo"], "excluded": n["excluded"]})
     turn.emit({"t": "suggest", "items": (["Show my 90-day scaling plan"] if kp else ["Build my 90-day scaling plan"]) + ["Every Monday send me my numbers summary"]})
     return {"tool": "numbers_summary", "final": True}
 

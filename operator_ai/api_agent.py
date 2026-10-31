@@ -25,8 +25,8 @@ def threads_list(q: str = "", project: str = "", u=Depends(R("mbang"))):
     return {"items": agent.list_threads(u, q=q, project=project or None)}
 
 @router.post("/api/mbang/agent/threads")
-def threads_new(p: dict = Body(default={}), u=Depends(R("mbang"))):
-    tid = agent.new_thread(u)
+def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    tid = agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
     text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
     try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6]) if (isinstance(text, str) and text.strip()) or atts else None
     except ValueError as e: raise HTTPException(400, str(e))
@@ -36,6 +36,19 @@ def threads_new(p: dict = Body(default={}), u=Depends(R("mbang"))):
 def thread_get(tid: int, u=Depends(R("mbang"))):
     t = _t(tid, u)
     return {"id": t["id"], "title": t["title"], "messages": agent.thread_messages(tid)}
+
+@router.post("/api/mbang/agent/threads/archive")
+def threads_bulk_archive(p: dict = Body(...), u=Depends(R("mbang"))):
+    """Bulk archive (undo = /threads/unarchive with the same ids). Only the caller's own chats are touched."""
+    return {"archived": agent.set_archived(u, (p or {}).get("ids"), True)}
+
+@router.post("/api/mbang/agent/threads/unarchive")
+def threads_bulk_unarchive(p: dict = Body(...), u=Depends(R("mbang"))):
+    return {"restored": agent.set_archived(u, (p or {}).get("ids"), False)}
+
+@router.get("/api/mbang/agent/archived-threads")
+def threads_archived(u=Depends(R("mbang"))):
+    return {"items": agent.archived_threads(u)}
 
 @router.delete("/api/mbang/agent/threads/{tid}")
 def thread_archive(tid: int, u=Depends(R("mbang"))):

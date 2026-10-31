@@ -1089,8 +1089,22 @@ def smart_title(text, n=46):
     t = t.rstrip(" ,;:-")
     return (t[:1].upper() + t[1:]) if t else "New chat"
 
-def new_thread(user, title="New chat"):
-    threads.init(); return threads.create(user, title, "general", SOURCE)
+def new_thread(user, title="New chat", test=False):
+    threads.init(); tid = threads.create(user, title, "general", SOURCE)
+    if test: db.x("UPDATE threads SET test=1 WHERE id=?", (tid,))
+    return tid
+
+def set_archived(user, ids, on=True):
+    """Bulk archive / unarchive (undo) the caller's own agent chats. Returns the ids changed."""
+    threads.init(); ids = [int(i) for i in (ids or []) if str(i).isdigit()][:500]
+    if not ids: return []
+    mine = [r["id"] for r in db.q(f"SELECT id FROM threads WHERE source=? AND username=? AND id IN ({','.join('?' * len(ids))})", [SOURCE, user["username"], *ids])]
+    for i in mine: db.x("UPDATE threads SET archived=? WHERE id=?", (1 if on else 0, i))
+    return mine
+
+def archived_threads(user):
+    threads.init()
+    return db.q("SELECT id, title, project, created, updated FROM threads WHERE username=? AND source=? AND archived=1 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE))
 
 def list_threads(user, q="", project=None):
     threads.init()

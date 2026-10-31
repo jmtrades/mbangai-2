@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
+    try: db.x("ALTER TABLE threads ADD COLUMN test INTEGER DEFAULT 0")   # 1 = created by a test/sweep script: left out of the numbers summary
+    except Exception: pass
 
 def _dir():
     d = Path(config.DATA_DIR) / "uploads"; d.mkdir(parents=True, exist_ok=True); return d
