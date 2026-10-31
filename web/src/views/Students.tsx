@@ -1,4 +1,5 @@
-import { ov } from "@/lib/brand";
+import { ASK_FEATURE, ov } from "@/lib/brand";
+import { EmptyCanvas, GhostRows } from "@/components/EmptyCanvas";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
@@ -17,7 +18,7 @@ const coachName = (c: string | null) => (c ? c.replace(/_demo_?/, " ").replace(/
 const days = (iso: string | null) => (iso ? Math.round((Date.now() - new Date(iso + "T12:00:00").getTime()) / 86400000) : null);
 const plain = (name: string) => name.replace(/\s*\(DEMO\)$/, "");
 
-export default function Students({ me }: { me: Me; go: (k: string) => void }) {
+export default function Students({ me, go }: { me: Me; go: (k: string) => void }) {
   const { data, error, loading } = useAsync(() => api<{ total: number; rows: Student[] }>("/api/students?detail=1&limit=200"));
   const isCoach = me.user.role === "coach";
   const [mine, setMine] = React.useState(isCoach);
@@ -37,7 +38,7 @@ export default function Students({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Students" subtitle="Everyone in the programme, sorted by who needs attention first. Risk comes from the weekly check-ins: missed check-ins, low outreach, calls not showing, falling activity and low confidence." actions={<Demo title="Fictional students and check-ins" />} />
-      {error !== undefined ? <ErrorBox error={error} /> : (
+      {error !== undefined ? <ErrorBox error={error} /> : data && data.rows.length === 0 ? <StudentsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {isCoach && <Seg value={mine ? "mine" : "all"} onChange={(v) => setMine(v === "mine")} options={[["mine", "My students"], ["all", "Everyone"]]} />}
@@ -123,5 +124,22 @@ function Detail({ s }: { s: Student }) {
       ) : <p className="mt-4 border-t border-border pt-4 text-[13px] text-muted-foreground">No check-ins yet. The first one is due at the end of their first week.</p>}
       <p className="mt-3 text-[11.5px] text-muted-foreground">Last check-in {s.last_checkin ? ago(new Date(s.last_checkin + "T12:00:00").getTime() / 1000) : "not yet"}.</p>
     </Card>
+  );
+}
+
+function StudentsEmpty({ me, go }: { me: Me; go: (k: string) => void }) {
+  const has = (f: string) => me.features.includes(f);
+  return (
+    <EmptyCanvas eyebrow="Students"
+      title={ov("No students in yet. The moment someone joins, you'll see who's winning and who's about to drop.", "No students yet. When someone joins you'll see who is on track and who needs attention.")}
+      hint={ov("Every student lands here with their numbers and weekly check-ins, sorted so the ones slipping are at the top. You catch them before they quit, not after.", "Each student appears with their numbers and weekly check-ins, sorted so anyone slipping is at the top.")}
+      actions={[...(has("team") || has("settings") ? [{ label: "Invite your first student", onClick: () => go("team"), primary: true }] : []), ...(has("checkin") ? [{ label: "See the weekly check-in", onClick: () => go("checkin") }] : [])]}
+      steps={[
+        { title: "Invite them", body: "Send the invite link from Team. They get their own login and only see their own work." },
+        { title: "Weekly check-in", body: "Outreach, calls booked, calls shown, clients and confidence: two minutes a week." },
+        { title: "Risk flagged early", body: "Missed check-ins, low outreach or falling activity push them to the top with a reason." },
+      ]}
+      prompts={has(ASK_FEATURE) ? ["Write a weekly check-in form for my students", "How do I spot a student about to quit?", "Draft a nudge for a student who missed a check-in"] : []}
+      preview={<GhostRows cols={["Student", "Last check-in", "Outreach / wk", "Status"]} rows={[["Jordan M.", "12 d ago", "8", "High risk"], ["Chris P.", "3 d ago", "41", "Watch"], ["Dana W.", "Today", "96", "On track"], ["Lee S.", "Today", "120", "On track"]]} />} />
   );
 }

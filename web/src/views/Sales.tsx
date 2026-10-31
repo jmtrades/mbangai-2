@@ -1,10 +1,10 @@
-import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago, n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { LeadsEmpty } from "@/views/Leads";
 import { AiOffNote, EvidenceList, ExternalList, Pre, RunButton, RunLabel, Section, plain, type Evidence, type External } from "@/components/agent";
 
 interface Lead { id: number; name: string; source: string; message: string; answers: string; score: number | null; tier: string | null; status: string | null; created: number; demo: number }
@@ -44,6 +44,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Sales agent" subtitle="Scores each enquiry on your criteria, drafts a short reply in your voice and routes it: hot to closers, warm to setters, the rest to nurture. Replies wait for approval." actions={<Demo title="Fictional leads" />} />
+      {leads.data && !leads.data.total && !query && !q ? <LeadsEmpty me={me} go={go} sales /> : (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start p-0">
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -51,7 +52,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
               className="h-8 w-full max-w-[260px] rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} leads</span>
           </div>
-          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" hint={ov("They land here the moment someone enquires: forms, DMs, your CRM. Hook up a source in Connections and they start flowing.", "Enquiries appear here as they arrive from your forms, DMs or CRM. Connect a source in Connections.")} /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
+          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
             <ul className="max-h-[640px] divide-y divide-border overflow-y-auto">
               {rows.map((l) => {
                 const a = safe(l.answers);
@@ -82,7 +83,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <ErrorBox error={err} />}
           {cur && run === undefined ? <Card><Skeleton className="h-40" /></Card> : cur && run === null ? <Card><Empty title="Not run for this lead yet" hint="Run the sales agent to score it and draft a reply." /></Card> : run?.output ? <SalesView run={run} o={run.output} me={me} go={go} /> : null}
         </div>
-      </div>
+      </div>)}
     </>
   );
 }

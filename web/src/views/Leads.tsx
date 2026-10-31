@@ -1,4 +1,5 @@
-import { ov } from "@/lib/brand";
+import { ASK_FEATURE, ov } from "@/lib/brand";
+import { EmptyCanvas, GhostRows } from "@/components/EmptyCanvas";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
@@ -40,7 +41,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Leads" subtitle="Every enquiry, scored on your criteria and routed: hot to closers, warm to setters, the rest to nurture. Replies are drafted for approval; nothing is sent from here." actions={<Demo title="Fictional leads" />} />
-      {page.error !== undefined ? <ErrorBox error={page.error} /> : (
+      {page.error !== undefined ? <ErrorBox error={page.error} /> : page.data && total === 0 && !term ? <LeadsEmpty me={me} go={go} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[10px] bg-muted p-0.5">
@@ -121,5 +122,23 @@ function Detail({ l, drafts, canQueue, go }: { l: Lead; drafts: QItem[]; canQueu
         </div>
       )}
     </Card>
+  );
+}
+
+/** First-run Leads/Sales canvas. Ghost rows are a labelled example, not data. */
+export function LeadsEmpty({ me, go, sales }: { me: Me; go: (k: string) => void; sales?: boolean }) {
+  const has = (f: string) => me.features.includes(f);
+  return (
+    <EmptyCanvas eyebrow={sales ? "Sales agent" : "Leads"}
+      title={ov("Nothing in yet. Plug a source in and every enquiry lands here, already scored.", "No leads yet. Connect a source and every enquiry lands here, already scored.")}
+      hint={ov("Forms, DMs, your CRM: the second someone enquires they show up here, get a score on your criteria and a reply drafted in your voice. You approve it. Nothing goes out on its own.", "Forms, DMs or your CRM: each enquiry appears here, is scored on your criteria and gets a reply drafted for approval. Nothing is sent on its own.")}
+      actions={[...(has("settings") ? [{ label: "Connect a lead source", onClick: () => go("settings"), primary: true }] : []), ...(has("queue") ? [{ label: "Open approval queue", onClick: () => go("queue") }] : [])]}
+      steps={[
+        { title: "Connect a source", body: "Your form, DM inbox or CRM in Settings → Connections. Read-only until you say otherwise." },
+        { title: "Scored and routed", body: "Hot goes to a closer, warm to a setter, the rest to nurture, on the criteria you set." },
+        { title: sales ? "Reply, script and brief drafted" : "Reply drafted for approval", body: sales ? "A short reply, a setter script and a pre-call brief, all waiting in the approval queue." : "A short reply in your voice waits in the approval queue. You send it, or it never goes." },
+      ]}
+      prompts={has(ASK_FEATURE) ? ["Write the 5 questions I should ask every new lead", "Draft a DM reply for a warm lead", "What makes a lead hot vs warm?"] : []}
+      preview={<GhostRows cols={["Lead", "Source", "Score", "Routed to"]} rows={[["Sam R.", "Form", "86 · hot", "Closer"], ["Priya K.", "Instagram DM", "64 · warm", "Setter"], ["Tom B.", "CRM", "31 · cold", "Nurture"], ["Ana L.", "Form", "New", "Not routed yet"]]} />} />
   );
 }
