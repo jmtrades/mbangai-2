@@ -158,7 +158,7 @@ export function ExTableCard({ c }: { c: Any }) {
   const cols = (c.cols as [string, string][]) || []; const rows = (c.rows as Any[]) || [];
   return (
     <div className={shell} data-testid="ex-table">
-      <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p><ModeTag mode={String(c.mode)} /></div>
+      <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{String(c.title || "Results")}</p>{c.tag ? <span className="rounded-full bg-warn/10 px-2 py-0.5 text-[11px] font-medium text-warn">{String(c.tag)}</span> : <ModeTag mode={String(c.mode)} />}</div>
       <div className="mt-3 overflow-x-auto"><table className="w-full text-[12.5px]"><thead><tr className="text-left text-muted-foreground">{cols.map(([k, l]) => <th key={k} className="whitespace-nowrap py-1 pr-3 font-medium">{l}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i} className="border-t border-border">{cols.map(([k]) => <td key={k} className={k === "verdict" ? "py-1.5 pr-3 font-medium" : "whitespace-nowrap py-1.5 pr-3"}>{cell(k, r[k])}</td>)}</tr>)}</tbody></table></div>
       {!rows.length && <p className="mt-2 text-[13px] text-muted-foreground">Nothing yet.</p>}
