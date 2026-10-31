@@ -262,7 +262,7 @@ def t_plan_goal(turn, sid, c, user):
                     except Exception: pass
                 bits = [d["title"] for d in r.get("deliverables") or []][:2]
                 if r.get("site_url") or r.get("site"): bits.append("page live in preview")
-                if r.get("queued"): bits.append(f"{r['queued']} drafts in the queue")
+                if r.get("queued"): bits.append(f"{r['queued']} draft{'s' if r['queued'] != 1 else ''} in the approval queue")
                 return mark(s, "done" if r.get("deliverables") else "blocked", ", ".join(bits) or "nothing came back")
             if s["tool"] == "creative":
                 turn.step(sub, label="Ad studio", tool="creative", status="running")
