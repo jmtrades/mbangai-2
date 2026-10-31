@@ -96,7 +96,7 @@ def copy_for(kind, md, prof, lock, title):
     if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48:
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
-        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or "Your programme"
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _signup_name() or "Your programme"
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
     def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
@@ -282,6 +282,13 @@ def when_label(w):
     return f"{w.strftime('%A')} {w.day} {w.strftime('%B')} · {tm} UK time"
 
 # ---------------- build / store ----------------
+def _signup_name():
+    """The business name the workspace owner typed at sign-up (settings 'business'), read in the CURRENT tenant only. Never invented."""
+    try:
+        from . import settings
+        return _clean(str((settings.get("business") or {}).get("name") or ""), 48)
+    except Exception: return ""
+
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
     kind = kind if kind in PAGES else "webinar"
     try:
