@@ -1,0 +1,352 @@
+"""Headless browser service (w5): the one way every agent, swarm worker and chat tool opens the public web.
+
+Guarantees (each one is tested in tests/test_browser_service.py):
+- SSRF guard on EVERY hop: http(s) on 80/443 only, no credentials in URLs, no raw IPs, no internal names (localhost, *.local, *.internal,
+  metadata.google.internal, ...), no wildcard-DNS names that embed a private IP (127.0.0.1.nip.io, 10-0-0-1.sslip.io), and the resolved
+  address must be public (cloud metadata 169.254.169.254 / fd00:ec2::254 / 100.100.100.200, loopback, RFC1918, CGNAT, link-local,
+  multicast and reserved ranges are refused). Redirects are re-checked: plain fetches follow redirects by hand (max 5), and inside
+  Chrome every request (documents, sub-resources AND each redirect hop) goes through a route that fetches with redirects disabled,
+  checks the Location, and only then lets the browser follow it.
+- Per-tenant isolation: every session gets a brand-new incognito browser context (no cookies, storage, service workers, downloads,
+  permissions or logins) that is closed when the session ends and is never shared between tenants or jobs. Screenshots are written to
+  the tenant's own folder (agent_memory.scope_dir) and served only to that tenant.
+- Budgets: per-page timeout, per-session deadline and page cap, per-tenant daily page budget (setting browser_daily_pages, default 300),
+  a global cap on concurrent browsers and one browser at a time per tenant. Every page is metered (browser_usage table + audit log).
+- Polite: robots.txt is honoured for our user agent, one request per host every ~1.5 s, read-only (no form posts, no clicks, no logins,
+  never a bot-check bypass: a captcha / login wall is reported as such and the page is skipped).
+Public API (also exposed as clean tool functions in web_tools.py): guard_url, fetch, robots_allowed, Session, read_page, usage_today."""
+from __future__ import annotations
+import contextvars, hashlib, html as _html, ipaddress, os, re, socket, threading, time, urllib.parse, urllib.robotparser
+from pathlib import Path
+from . import config
+
+CHROME = "/usr/bin/google-chrome"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+ROBOTS_UA = "MBangAI-reader"
+MAX_BYTES = 2_000_000
+MAX_TEXT = 20000
+MAX_REDIRECTS = 5
+PAGE_TIMEOUT_S = 20
+SESSION_DEADLINE_S = 120
+SESSION_PAGES = 12
+DAILY_PAGES = 300
+GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "2"))
+HOST_GAP_S = 1.5
+FAKE_IP = ipaddress.ip_network("198.18.0.0/15")   # the box's egress tunnel answers DNS with addresses here; it resolves for real outside
+
+BLOCKED_NETS = [ipaddress.ip_network(n) for n in (
+    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24",
+    "192.168.0.0/16", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "240.0.0.0/4", "255.255.255.255/32",
+    "::/128", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8", "64:ff9b::/96", "100::/64", "2001:db8::/32", "fd00:ec2::/32")]
+METADATA_IPS = {"169.254.169.254", "169.254.170.2", "100.100.100.200", "fd00:ec2::254", "192.0.0.192"}
+BLOCKED_HOSTS = re.compile(r"(?:^|\.)(?:localhost|local|internal|intranet|lan|home|corp|localdomain|home\.arpa|in-addr\.arpa|ip6\.arpa)$"
+                           r"|^(?:metadata|metadata\.google\.internal|instance-data|kubernetes(?:\.default)?(?:\.svc)?)$|(?:^|\.)localtest\.me$", re.I)
+WILDCARD_DNS = re.compile(r"(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|traefik\.me|lvh\.me|vcap\.me|localhost\.run)$", re.I)
+EMBEDDED_V4 = re.compile(r"(?<![\d])(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})(?![\d])")
+ALLOW_TEST_HOSTS: set[str] = set()   # tests only: hostnames served by a local fixture server
+
+class BrowseError(Exception):
+    def __init__(self, msg, kind="blocked"):
+        super().__init__(msg); self.kind = kind
+
+# ------------------------------------------------------------------ SSRF guard
+def ip_blocked(ip) -> bool:
+    ip = ipaddress.ip_address(str(ip).split("%")[0].strip("[]"))
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped: ip = ip.ipv4_mapped
+    if str(ip) in METADATA_IPS: return True
+    if any(ip in n for n in BLOCKED_NETS if n.version == ip.version): return True
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified
+
+def _tunnel(): return bool(os.environ.get("SAND_EGRESS_TUNNEL_PROXY_ADDR"))
+
+def _resolve(host):
+    try: return {i[4][0] for i in socket.getaddrinfo(host, None)}
+    except Exception: raise BrowseError("That address doesn't resolve.", "dns")
+
+def guard_url(url, resolve=True):
+    """Raise BrowseError unless the URL is a public http(s) page. Returns the parsed URL."""
+    raw = (url or "").strip()
+    if any(ch in raw for ch in "\r\n\t\x00\\"): raise BrowseError("That link has characters I won't open.")
+    try: u = urllib.parse.urlsplit(raw)
+    except ValueError: raise BrowseError("That isn't a valid link.")
+    if u.scheme not in ("http", "https") or not u.hostname: raise BrowseError("I only open http(s) web pages.")
+    if u.username is not None or u.password is not None: raise BrowseError("Links with a username or password in them are refused.")
+    try: port = u.port
+    except ValueError: raise BrowseError("That link has an invalid port.")
+    host = u.hostname.rstrip(".").lower()
+    if f"{host}:{port}" in ALLOW_TEST_HOSTS: return u
+    if port not in (None, 80, 443): raise BrowseError("I only open pages on the normal web ports (80/443).")
+    try:
+        ipaddress.ip_address(host.strip("[]")); raise BrowseError("Raw IP addresses are refused; use the site's name.")
+    except ValueError: pass
+    if re.fullmatch(r"(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}", host, re.I): raise BrowseError("Raw IP addresses are refused; use the site's name.")
+    if "." not in host or BLOCKED_HOSTS.search(host): raise BrowseError("Internal or private hostnames are refused.")
+    if WILDCARD_DNS.search(host):
+        m = EMBEDDED_V4.search(host)
+        if not m or ip_blocked(".".join(m.groups())): raise BrowseError("That hostname points at a private address, so it's refused.")
+    if resolve:
+        ips = _resolve(host)
+        fake = [i for i in ips if ipaddress.ip_address(i.split("%")[0]) in FAKE_IP]
+        if fake and _tunnel() and len(fake) == len(ips): return u   # egress tunnel: real resolution happens outside the box
+        if not ips or any(ip_blocked(i) for i in ips): raise BrowseError("That site resolves to a private or internal address, so it's refused.")
+    return u
+
+def safe(url) -> bool:
+    try: guard_url(url); return True
+    except BrowseError: return False
+
+# ------------------------------------------------------------------ politeness: robots + per-host rate limit
+_ROBOTS: dict[str, tuple[float, object]] = {}
+_HOST_LAST: dict[str, float] = {}
+_HL = threading.Lock()
+
+def _pace(host):
+    with _HL:
+        now = time.time(); wait = _HOST_LAST.get(host, 0) + HOST_GAP_S - now
+        _HOST_LAST[host] = max(now, _HOST_LAST.get(host, 0) + HOST_GAP_S)
+    if wait > 0: time.sleep(min(wait, HOST_GAP_S * 4))
+
+def robots_allowed(url) -> bool:
+    u = urllib.parse.urlsplit(url); base = f"{u.scheme}://{u.netloc}"
+    hit = _ROBOTS.get(base)
+    if not hit or time.time() - hit[0] > 3600:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            r = _get(base + "/robots.txt", check_robots=False, max_bytes=300_000, timeout=8)
+            if r["status"] in (401, 403): rp.disallow_all = True
+            elif r["status"] >= 400: rp.allow_all = True
+            else: rp.parse(r["text"].splitlines())
+        except BrowseError: rp.allow_all = True        # unreachable robots.txt = no rules published
+        _ROBOTS[base] = hit = (time.time(), rp)
+    rp = hit[1]
+    return rp.can_fetch(ROBOTS_UA, url) and rp.can_fetch("*", url) if not getattr(rp, "allow_all", False) else True
+
+# ------------------------------------------------------------------ plain fetch (no JS), redirects followed by hand
+def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/html,application/xhtml+xml,*/*;q=0.5"):
+    import httpx
+    cur = url
+    for hop in range(MAX_REDIRECTS + 1):
+        u = guard_url(cur)
+        if check_robots and not robots_allowed(cur): raise BrowseError(f"{u.hostname}'s robots.txt asks bots not to read that page, so I skipped it.", "robots")
+        _pace(u.hostname)
+        try:
+            with httpx.Client(follow_redirects=False, timeout=timeout, headers={"User-Agent": UA, "Accept": accept, "Accept-Language": "en"}) as c:
+                with c.stream("GET", cur) as r:
+                    if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
+                        cur = urllib.parse.urljoin(cur, r.headers["location"]); continue
+                    body = b""
+                    for chunk in r.iter_bytes():
+                        body += chunk
+                        if len(body) >= max_bytes: break
+                    return {"url": url, "final_url": cur, "status": r.status_code, "headers": dict(r.headers), "text": body[:max_bytes].decode(r.encoding or "utf-8", "replace"), "hops": hop}
+        except BrowseError: raise
+        except Exception as e: raise BrowseError("That page didn't answer.", "network") from e
+    raise BrowseError("Too many redirects.", "redirects")
+
+def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12):
+    """Guarded, metered, robots-respecting GET without a browser. -> {final_url, status, title, text, meta, links}."""
+    _charge(tenant, 1)
+    t0 = time.time()
+    r = _get(url, max_bytes=max_bytes, timeout=timeout)
+    title, text, meta, links = parse_html(r["text"], r["final_url"])
+    _meter(tenant, "fetch", r["final_url"], int((time.time() - t0) * 1000))
+    return {"url": url, "final_url": r["final_url"], "status": r["status"], "title": title, "text": text[:MAX_TEXT], "meta": meta, "links": links, "hops": r["hops"],
+            "wall": wall_kind(title, text, r["final_url"])}
+
+def parse_html(htm, base=""):
+    t = re.search(r"<title[^>]*>(.*?)</title>", htm or "", re.S | re.I)
+    meta = {}
+    for m in re.finditer(r"<meta\s+[^>]*>", htm or "", re.I):
+        tag = m.group(0)
+        k = re.search(r'(?:property|name)\s*=\s*["\']([^"\']+)["\']', tag, re.I); v = re.search(r'content\s*=\s*["\']([^"\']*)["\']', tag, re.I)
+        if k and v and k.group(1).lower() in ("description", "og:description", "og:title", "og:url", "og:type", "twitter:description", "twitter:title", "og:site_name", "keywords"):
+            meta[k.group(1).lower()] = _html.unescape(v.group(1)).strip()[:600]
+    links = []
+    for m in re.finditer(r'<a\s[^>]*href\s*=\s*["\']([^"\'#]+)["\'][^>]*>(.*?)</a>', htm or "", re.I | re.S):
+        href = urllib.parse.urljoin(base, _html.unescape(m.group(1)))
+        if href.startswith("http"): links.append([re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()[:80], href])
+        if len(links) >= 80: break
+    body = re.sub(r"(?is)<(script|style|noscript|svg|template)[^>]*>.*?</\1>", " ", htm or "")
+    body = re.sub(r"(?i)<(br|/p|/h\d|/li|/div|/tr|/section)[^>]*>", "\n", body); body = re.sub(r"<[^>]+>", " ", body)
+    body = re.sub(r"[ \t]+", " ", _html.unescape(body)); body = re.sub(r"\n\s*\n+", "\n", body).strip()
+    return (_html.unescape(t.group(1)).strip()[:200] if t else ""), body, meta, links
+
+WALL = re.compile(r"\b(?:log ?in to (?:see|continue|view)|sign ?in to (?:continue|see|view)|verify you are human|are you a robot|captcha|unusual traffic|"
+                  r"checking your browser|enable javascript and cookies|access denied|just a moment\.\.\.)\b", re.I)
+def wall_kind(title, text, url=""):
+    """A login wall or bot check is reported, never bypassed."""
+    blob = f"{title}\n{(text or '')[:3000]}"
+    if re.search(r"captcha|verify you are human|are you a robot|unusual traffic|checking your browser|just a moment", blob, re.I): return "bot_check"
+    if WALL.search(blob) or re.search(r"/(?:accounts/)?login|/signin|authwall", url or "", re.I): return "login_wall"
+    return None
+
+# ------------------------------------------------------------------ metering + budgets (per tenant database)
+def _tenant_key(tenant=None):
+    if tenant: return str(tenant)
+    try:
+        from . import tenancy; t = tenancy.current(); return (t or {}).get("id") if isinstance(t, dict) else (t or "owner")
+    except Exception: return "owner"
+
+def _init_usage():
+    from . import db
+    db.x("CREATE TABLE IF NOT EXISTS browser_usage(id INTEGER PRIMARY KEY, ts REAL, day TEXT, tenant TEXT, kind TEXT, url TEXT, ms INTEGER)")
+
+def usage_today(tenant=None):
+    from . import db
+    _init_usage(); day = time.strftime("%Y-%m-%d", time.gmtime())
+    r = db.q("SELECT COUNT(*) n, COALESCE(SUM(ms),0) ms FROM browser_usage WHERE day=? AND tenant=?", (day, _tenant_key(tenant)), one=True)
+    return {"pages": r["n"], "ms": r["ms"], "budget": daily_budget(), "day": day}
+
+def daily_budget():
+    try:
+        from . import settings; return int(settings.get("browser_daily_pages", DAILY_PAGES) or DAILY_PAGES)
+    except Exception: return DAILY_PAGES
+
+def _charge(tenant, n):
+    u = usage_today(tenant)
+    if u["pages"] + n > u["budget"]:
+        raise BrowseError(f"Today's page budget for this workspace is used up ({u['budget']} pages). It resets at midnight UTC, or the owner can raise it in Settings.", "budget")
+
+def _meter(tenant, kind, url, ms):
+    from . import db
+    _init_usage()
+    db.x("INSERT INTO browser_usage(ts,day,tenant,kind,url,ms) VALUES(?,?,?,?,?,?)", (time.time(), time.strftime("%Y-%m-%d", time.gmtime()), _tenant_key(tenant), kind, (url or "")[:300], ms))
+    try: db.audit("browser", f"browser_{kind}", (urllib.parse.urlsplit(url).hostname or "")[:120], f"{ms}ms")
+    except Exception: pass
+    try:
+        from . import usage   # enterprise metering (another worker); optional
+        if hasattr(usage, "record"): usage.record("browser_page", 1, meta={"kind": kind})
+    except Exception: pass
+
+# ------------------------------------------------------------------ the browser session
+_GLOBAL = threading.BoundedSemaphore(max(1, GLOBAL_BROWSERS))
+_TENANT_LOCKS: dict[str, threading.Lock] = {}
+_TL = threading.Lock()
+
+def shots_dir():
+    from .agent_memory import scope_dir
+    return scope_dir("agent_shots")
+
+class Session:
+    """with Session(tenant, max_pages=6) as s: page = s.read(url, shots=True)
+    One fresh incognito context per session, closed on exit. Never shared across tenants or jobs."""
+    def __init__(self, tenant=None, max_pages=SESSION_PAGES, deadline_s=SESSION_DEADLINE_S, page_timeout_s=PAGE_TIMEOUT_S, viewport=(1366, 900)):
+        self.tenant = _tenant_key(tenant); self.max_pages, self.deadline_s, self.page_timeout_s = max_pages, deadline_s, page_timeout_s
+        self.viewport = viewport; self.pages = 0; self.blocked: list[str] = []; self._pw = self._b = self._ctx = None
+        self.context_id = hashlib.sha1(f"{self.tenant}{time.time()}{os.getpid()}{id(self)}".encode()).hexdigest()[:12]
+
+    def __enter__(self):
+        with _TL: lk = _TENANT_LOCKS.setdefault(self.tenant, threading.Lock())
+        if not lk.acquire(timeout=90): raise BrowseError("This workspace's browser is busy with another job. Try again in a minute.", "busy")
+        self._tlock = lk
+        if not _GLOBAL.acquire(timeout=90):
+            lk.release(); raise BrowseError("All browsers are busy right now. Try again in a minute.", "busy")
+        self.t0 = time.time()
+        try:
+            from playwright.sync_api import sync_playwright
+            self._pw = sync_playwright().start()
+            self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True,
+                                               args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
+                                                     "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256"])
+            self._ctx = self._b.new_context(viewport={"width": self.viewport[0], "height": self.viewport[1]}, user_agent=UA, accept_downloads=False,
+                                            java_script_enabled=True, service_workers="block", permissions=[], ignore_https_errors=False)
+            self._ctx.set_default_timeout(self.page_timeout_s * 1000)
+            self._ctx.route("**/*", self._route)
+        except Exception:
+            self._close(); raise
+        return self
+
+    def __exit__(self, *a): self._close()
+
+    def _close(self):
+        for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
+            try: f()
+            except Exception: pass
+        self._ctx = self._b = self._pw = None
+        try: _GLOBAL.release()
+        except ValueError: pass
+        try: self._tlock.release()
+        except Exception: pass
+
+    def _route(self, route):
+        req = route.request; url = req.url
+        try:
+            sch = urllib.parse.urlsplit(url).scheme
+            if sch in ("data", "blob"): return route.continue_()
+            if req.is_navigation_request() and req.method not in ("GET", "HEAD"): self.blocked.append(url[:200]); return route.abort()
+            guard_url(url)
+            if req.resource_type in ("media", "websocket", "eventsource", "manifest", "other") and not req.is_navigation_request(): return route.abort()
+            resp = route.fetch(max_redirects=0, timeout=self.page_timeout_s * 1000)
+            loc = resp.headers.get("location")
+            if 300 <= resp.status < 400 and loc:
+                nxt = urllib.parse.urljoin(url, loc)
+                try: guard_url(nxt)                           # the redirect hop is checked before the browser may follow it
+                except BrowseError: self.blocked.append(nxt[:200]); raise
+            return route.fulfill(response=resp)
+        except BrowseError:
+            self.blocked.append(url[:200])
+            try: return route.abort("blockedbyclient")
+            except Exception: return None
+        except Exception:
+            try: return route.abort()
+            except Exception: return None
+
+    def read(self, url, shots=True, phone=True, wait_ms=900):
+        """-> {url, final_url, title, text, words, links, meta, videos, forms, shots{desk,phone}, wall, ms}"""
+        if self.pages >= self.max_pages: raise BrowseError(f"This job's page budget ({self.max_pages} pages) is used up.", "budget")
+        if time.time() - self.t0 > self.deadline_s: raise BrowseError("This job ran out of time.", "deadline")
+        guard_url(url)
+        if not robots_allowed(url): raise BrowseError(f"{urllib.parse.urlsplit(url).hostname}'s robots.txt asks bots not to read that page, so I skipped it.", "robots")
+        _charge(self.tenant, 1); self.pages += 1
+        t0 = time.time(); _pace(urllib.parse.urlsplit(url).hostname or "")
+        pg = self._ctx.new_page()
+        pg.on("popup", lambda p: p.close())
+        try:
+            try: pg.goto(url, wait_until="domcontentloaded", timeout=self.page_timeout_s * 1000)
+            except Exception as e:
+                if "Timeout" not in str(e): raise BrowseError("That page didn't load.", "network")
+            try: pg.wait_for_load_state("networkidle", timeout=5000)
+            except Exception: pass
+            pg.wait_for_timeout(wait_ms)
+            final = pg.url
+            if not safe(final): raise BrowseError("That page redirected somewhere I won't open.", "redirect")
+            title = (pg.title() or "")[:200]
+            text = re.sub(r"\n\s*\n+", "\n", pg.evaluate("() => (document.body && document.body.innerText) || ''")[:MAX_TEXT]).strip()
+            links = pg.evaluate("() => Array.from(document.querySelectorAll('a[href]')).slice(0, 500).map(a => [a.innerText.trim().slice(0, 80), a.href]).filter(x => x[1].startsWith('http')).slice(0, 80)")
+            meta = pg.evaluate("() => Object.fromEntries(Array.from(document.querySelectorAll('meta[name],meta[property]')).map(m => [(m.getAttribute('property')||m.getAttribute('name')||'').toLowerCase(), (m.getAttribute('content')||'').slice(0,600)]).filter(x => /^(description|og:|twitter:|keywords)/.test(x[0])))")
+            vids = pg.evaluate("() => document.querySelectorAll('video, iframe[src*=youtube], iframe[src*=vimeo], iframe[src*=wistia], iframe[src*=loom], iframe[src*=vidalytics]').length")
+            forms = pg.evaluate("() => document.querySelectorAll('form, input[type=email]').length")
+            out = {"url": url, "final_url": final, "title": title, "text": text, "words": len(text.split()), "links": links, "meta": meta, "videos": vids, "forms": forms,
+                   "wall": wall_kind(title, text, final), "context": self.context_id, "tenant": self.tenant}
+            if shots:
+                key = hashlib.sha1(f"{self.tenant}{final}{time.time()}".encode()).hexdigest()[:16]
+                pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
+                out["shots"] = {"desk": f"/api/assistant/agent/shots/{key}_desk.jpg"}
+                if phone:
+                    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(600)
+                    pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
+                    out["shots"]["phone"] = f"/api/assistant/agent/shots/{key}_phone.jpg"
+            return out
+        except BrowseError: raise
+        except Exception as e: raise BrowseError("I couldn't open that page just now.", "error") from e
+        finally:
+            ms = int((time.time() - t0) * 1000)
+            try: pg.close()
+            except Exception: pass
+            try: _meter(self.tenant, "page", url, ms)
+            except Exception: pass
+            if "out" in locals(): out["ms"] = ms
+
+def read_page(url, tenant=None, shots=True, phone=True, timeout_s=PAGE_TIMEOUT_S):
+    """One page in its own isolated session."""
+    with Session(tenant, max_pages=1, page_timeout_s=timeout_s) as s: return s.read(url, shots=shots, phone=phone)
+
+def run_in_thread(fn, *a, **kw):
+    """Playwright's sync API refuses to run inside an asyncio loop; tool callers from async code use this (keeps the tenant context)."""
+    ctx = contextvars.copy_context(); box = {}
+    def target():
+        try: box["v"] = ctx.run(fn, *a, **kw)
+        except BaseException as e: box["e"] = e
+    th = threading.Thread(target=target, daemon=True); th.start(); th.join()
+    if "e" in box: raise box["e"]
+    return box["v"]
