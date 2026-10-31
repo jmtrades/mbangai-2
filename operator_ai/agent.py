@@ -711,7 +711,7 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
         return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
-    while time.time() - t0 < (28 if inh and kind == "image" else 20):   # keep the turn short; the card keeps polling and the watcher saves the finished file
+    while time.time() - t0 < (28 if inh and kind == "image" else 80 if inh else 20):   # keep the turn short; the card keeps polling and the watcher saves the finished file
         time.sleep(3); j2 = creative_jobs.get(j["id"]) or j
         if j2.get("stage") != j.get("stage") or j2.get("status") != j.get("status"): turn.emit({**card, "job": j2}, save=False)
         j = j2
@@ -938,7 +938,7 @@ def _wrap(turn, results, locked=None):
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
               + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
-              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
+              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")

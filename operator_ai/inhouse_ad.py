@@ -19,12 +19,14 @@ CHROME = "/usr/bin/google-chrome"
 SIZES = {"1:1": (1080, 1080), "4:5": (1080, 1350), "9:16": (1080, 1920)}
 LAYOUTS = ("bold", "editorial", "checklist", "hook")
 LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card"}
-_CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(mo|month|year|yr|week))?|"
+_CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
                      r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
+_SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\barse\b", re.I)
 
 def clean(s, n=200):
-    s = _NAMES.sub("", _CLAIMS.sub("", str(s or "")))
+    s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub("", str(s or ""))))
+    s = re.sub(r"\b(No|no)\s*([.!?]|$)", "", s)
     s = re.sub(r"\s+", " ", s).strip(" -–,.;:") if s else ""
     return s[:n].strip()
 
@@ -60,7 +62,7 @@ def write_copy(kind, req, context, offer, niche):
     from . import llm
     if not (llm.available() or llm._proxied()): return base, False
     sysm = ("You write the copy for ONE paid-social ad for a coaching/consulting offer, in a direct, plain-spoken, no-fluff style: short punchy lines, "
-            "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no income figures or money amounts, no results, "
+            "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no swearing, no income figures or money amounts, no results, "
             "no testimonials, no guarantees, no scarcity or countdowns, no real person's name, no emoji. Return JSON: "
             '{"eyebrow": "who it is for, max 5 words", "headline": "max 9 words, the hook", "highlight": "ONE word from the headline to colour", '
             '"sub": "max 16 words, what they get", "bullets": ["3 items, max 6 words each"], "cta": "max 4 words", "offer": "offer name", '
