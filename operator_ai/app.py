@@ -563,7 +563,7 @@ def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=10
 @app.post("/api/checkin")
 def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
     sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
-    if not sid: raise HTTPException(400, "student_id required")
+    if not sid: raise HTTPException(400, "Your account isn't linked to a student record yet. Ask your coach to link it, then check in." if u["role"] == "student" else "student_id required")
     import datetime as dt
     vals = [V.i(p, k, 0, lo=0, hi=1_000_000) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
     if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")
@@ -577,6 +577,9 @@ def my_checkins(student_id: int = 0, u=Depends(R("checkin"))):
     """Recent check-ins + current risk. Students: their own only (student_id ignored). Owner/coach: any DEMO student."""
     sid = u.get("student_id") if u["role"] == "student" else student_id
     s = db.q("SELECT id,name,niche,goal,joined,coach,demo FROM students WHERE id=?", (sid,), one=True) if sid else None
+    if not s and u["role"] == "student":   # account not linked to a student record (yet): an empty week, not an error screen
+        return {"student": {"id": 0, "name": u.get("display") or u["username"], "niche": "", "goal": "", "joined": "", "coach": None, "demo": 0},
+                "checkins": [], "risk": {"risk": 0, "level": "low", "flags": [], "trend": "flat"}, "unlinked": True}
     if not s: raise HTTPException(404, "student not found")
     cks = db.q("SELECT week,outreach,calls_booked,calls_shown,clients,mood,blockers FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC LIMIT 8", (sid,))
     full = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)

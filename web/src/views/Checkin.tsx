@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Ske
 import { plain } from "@/components/agent";
 
 interface Ck { week: string; outreach: number; calls_booked: number; calls_shown: number; clients: number; mood: number; blockers: string | null }
-interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] } }
+interface Mine { student: { id: number; name: string; niche: string; goal: string; coach: string | null }; checkins: Ck[]; risk: { risk: number; level: "high" | "medium" | "low"; flags: string[] }; unlinked?: boolean }
 const LEVEL = { high: ["High risk", "bad"], medium: ["Watch", "warn"], low: ["On track", "ok"] } as const;
 const FIELDS: [keyof Ck, string, string][] = [["outreach", "Outreach messages sent", "this week"], ["calls_booked", "Calls booked", ""], ["calls_shown", "Calls that showed", "can't be more than booked"], ["clients", "New clients", ""]];
 
@@ -53,7 +53,8 @@ export default function Checkin({ me }: { me: Me; go: (k: string) => void }) {
             <label className="grid gap-1 text-[12px] font-medium text-muted-foreground">What's in the way?
               <textarea value={f.blockers ?? ""} onChange={(e) => setF({ ...f, blockers: e.target.value })} className="min-h-[72px] rounded-[12px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             </label>
-            <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy || (!student && !sid)}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
+            <div className="flex items-center gap-2"><Button type="submit" variant="primary" disabled={busy || (!student && !sid) || !!mine.data?.unlinked}>{busy ? "Sending…" : "Submit check-in"}</Button><Demo /></div>
+            {mine.data?.unlinked && <p className="text-[12px] text-muted-foreground">Your account isn't linked to a student record yet. Ask your coach to link it, then check in here.</p>}
           </form>
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
           {done && <p className="mt-3 text-[13px]">Saved. Risk now <span className="tabular-nums">{done.risk}</span> <Badge tone={LEVEL[done.level][1]}>{LEVEL[done.level][0]}</Badge></p>}
