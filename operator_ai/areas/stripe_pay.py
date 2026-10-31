@@ -102,6 +102,9 @@ def chat(X):
         amt, cur = parse_amount(turn.user_text)
         m = re.search(r"\bfor\s+(?:my\s+|the\s+|a\s+|an\s+)?['\"]?(.{2,60}?)['\"]?\s+(?:at|for|priced|costing|@)\s+[£$€\d]", turn.user_text, re.I)
         name = m.group(1).strip() if m else ""
+        if not name:   # "payment link for £97 called Strategy Session" / "… named …"
+            m2 = re.search(r"\b(?:called|named|titled|for)\s+['\"]?([A-Za-z][^'\"?!.\n£$€]{1,60}?)['\"]?\s*(?:$|[.?!,]|\b(?:at|for|priced|costing)\b)", turn.user_text, re.I)
+            name = m2.group(1).strip() if m2 else ""
         if not (amt and name): turn.say("Tell me the product and price, e.g. 'make a payment link for Coaching Call at £150' (add 'a month' for a subscription)."); return {"tool": "stripe_link", "final": True}
         iv = (re.search(r"\b(?:a|per|/|each)\s?(month|year|week)\b|\b(monthly|yearly|weekly)\b", turn.user_text, re.I) or [None])
         interval = None

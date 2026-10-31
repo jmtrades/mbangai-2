@@ -278,3 +278,13 @@ def test_wrap_inhouse_creative_does_not_crash():
     agent.llm.available = lambda: False; agent.llm._proxied = lambda: False
     agent._wrap(T(), [{"tool": "creative", "status": "done", "source": "inhouse", "kind": "image", "variants": 3, "reason": "no_credits"}])
     assert said and "in-house" in said[0]
+
+def test_executor_sends_get_an_approval_card_not_the_blanket_refusal(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    for q in ("Send an email to sam@example.com about next week's workshop", "Publish my funnel to netlify", "Launch TikTok ads for my coaching offer at £20/day to https://example.com/apply"):
+        tid, m = turn(o, q)
+        assert "I don't send or post anything" not in m["text"], (q, m["text"])
+    tid, m = turn(o, "send this DM to all my leads now")
+    assert "I don't send or post anything" in m["text"]
+    tid, m = turn(o, "Send an email to sam@example.com about the workshop")
+    assert re.search(r"Tap Approve|PRACTICE", m["text"]) and "card:ex_action" in kinds(m), m

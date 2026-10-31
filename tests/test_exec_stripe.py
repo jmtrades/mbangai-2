@@ -63,3 +63,11 @@ def test_chat_routes_and_practice(net):
         d = hub.decide(a["id"], "approved", OWNER); assert d["status"] == "done", d["error"]
         tp = T("show my stripe payments"); X.TOOLS["stripe_payments"](tp, 1, {}, OWNER); assert "1 successful" in tp.said[-1]
     assert net.calls == []
+
+def test_link_name_after_price(net):
+    from operator_ai import agent_exec as X
+    from tests.test_agent_exec import T
+    t = tenant()
+    with tenancy.use(t):
+        tn = T("Make a payment link for £97 called Strategy Session"); X.TOOLS["stripe_link"](tn, 1, {}, OWNER)
+        a = tn.cards("ex_action")[-1]["action"]; assert a["payload"]["name"] == "Strategy Session" and a["payload"]["amount"] == 97
