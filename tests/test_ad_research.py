@@ -224,3 +224,25 @@ def test_brief_context_uses_cache_only(monkeypatch):
     _res()
     ctx = ARA.brief_context()
     assert ctx.startswith("WHAT'S WINNING") and "never the words" in ctx
+
+
+def test_research_before_writing_is_research_only_and_niche_is_clean():
+    u = {"username": "owner", "role": "owner"}
+    plan, _ = ARA.fast("Research winning ads for business coaches before we write anything", 1, u)
+    assert plan["calls"][0]["tool"] == "ad_research"
+    niche, *_ = ARA._niche_offer(u, "Research winning ads for business coaches before we write anything")
+    assert niche == "business coaches"
+
+def test_principles_drop_transcript_filler():
+    assert not AR._principle_ok("So when I was talking about this year, especially the first two ones, it's pretty easy, it's literally the ad creative.")
+    assert not AR._principle_ok("What is it that is not really getting these people to click on this ad on this link?")
+    assert AR._principle_ok("Call out the exact person in the first line of the ad so the right people stop scrolling.")
+
+def test_landing_pages_deduped_by_domain():
+    calls = []
+    res = AR.research("business coach", "Offer", "GB", use_cache=False, reader=fake_reader(calls=calls), searcher=lambda q: [])
+    assert sum(1 for w in res["winners"] if w.get("domain")) >= 2
+    lp = [u for u in calls if "facebook.com" not in u and "tiktok.com" not in u]
+    assert lp
+    hosts = [u.split("//")[-1].split("/")[0] for u in lp]
+    assert len(hosts) == len(set(hosts))

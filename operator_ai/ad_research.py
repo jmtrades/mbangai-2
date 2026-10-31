@@ -346,7 +346,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
     # 3) competitor landing pages: the winners' domains first, then a public search
     urls = []
     for w in ws:
-        if w.get("domain") and not _SKIP_HOSTS.search(w["domain"] + ".") and "whatsapp" not in w["domain"]:
+        if w.get("domain") and not _SKIP_HOSTS.search(w["domain"] + ".") and "whatsapp" not in w["domain"] and all(w["domain"].lower() not in u.lower() for u, _ in urls):
             urls.append((f"https://{w['domain']}", w["advertiser"]))
     if len(urls) < 2 and left() > 25:
         try:
@@ -390,6 +390,12 @@ NEUTRAL_PRINCIPLES = ["Call out who it's for in the first line, so the right per
                       "Lead with the reader's problem in their own words, not with your credentials.",
                       "Give a reason to act now that is true (a free training they can watch today), never fake scarcity.",
                       "Test several hooks on the same body: the hook decides most of the result."]
+_CHATTY = re.compile(r"^(?:so|and|but|um|uh|okay|ok|yeah|right|like|now|well|that'?s why|what is it|when i|i was|i'm|we were)\b|\?$|\b(?:i was|i'm|i think|you know|kind of|sort of|pretty easy|literally)\b", re.I)
+def _principle_ok(x):
+    """A usable principle: a self-contained, declarative or imperative sentence about ads, not spoken filler from a transcript."""
+    x = x.strip()
+    return 50 < len(x) < 200 and bool(re.search(r"\b(?:hook|ads?|angle|offer|creative|call[- ]out)\b", x, re.I)) and not _CHATTY.search(x) and x[:1].isupper()
+
 def principles(user=None, k=3):
     from .agent import client
     if client(): return [{"text": p, "source": "Ad principles"} for p in NEUTRAL_PRINCIPLES[:4]]
@@ -401,7 +407,7 @@ def principles(user=None, k=3):
             ch = h["chunk"] if isinstance(h, dict) else h[1] if isinstance(h, tuple) else h
             if getattr(ch, "corpus", "course") not in ("course", "sop", "sops") and getattr(ch, "kind", "") not in ("transcript", "sop"): continue
             s = re.sub(r"\s+", " ", ch.text).strip()
-            sent = next((x for x in re.split(r"(?<=[.!?])\s+", s) if 50 < len(x) < 220 and re.search(r"\b(?:hook|ad|ads|angle|offer|creative|call out)\b", x, re.I)), "")
+            sent = next((x for x in re.split(r"(?<=[.!?])\s+", s) if _principle_ok(x)), "")
             if sent: out.append({"text": sent, "source": ch.title[:80], "ref": ch.id})
             if len(out) >= k: break
         return out or [{"text": p, "source": "Programme method"} for p in NEUTRAL_PRINCIPLES[:3]]
