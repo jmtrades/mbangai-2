@@ -9,9 +9,81 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    from . import agent_schedules as AS
+    if AS.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedules"}]}, "fast"
+    if len(t) < 400 and AS.parse(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedule"}]}, "fast"
+    if NUMBERS.match(t): return {"action": "tools", "say": "", "calls": [{"tool": "numbers_summary"}]}, "fast"
     if SCALING.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "scaling_plan"}]}, "fast"
     if quick_question(t, tid): return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"}]}, "quick"
     return None
+
+NUMBERS = re.compile(r"^\s*(?:(?:send|show|give) me\s+)?(?:my\s+)?(?:weekly\s+|daily\s+|monthly\s+)?(?:numbers|kpis?|metrics|stats|scorecard)(?:\s+(?:summary|report|update))?\s*[.!]?\s*$", re.I)
+
+# ---------------- schedules (in-app only) + numbers summary ----------------
+def t_schedule(turn, sid, c, user):
+    from . import agent_schedules as AS
+    p = AS.parse(turn.user_text)
+    s = AS.create(user, p, turn.tid)
+    from . import db
+    try: db.x("UPDATE threads SET title=? WHERE id=?", (f"Scheduled: {s['title']}"[:80], turn.tid))
+    except Exception: pass
+    turn.step(sid, label=f"Scheduled: {s['title']}", status="done", detail=AS.label(s))
+    nxt = AS.datetime.fromtimestamp(s["next_run"], AS.TZ).strftime("%A %d %b at %H:%M") if s.get("next_run") else "not set"
+    turn.say(f"Done. **{s['title']}**, {AS.label(s).replace(' (UK time)', '')}, UK time. First one lands {nxt}, right here in this chat, with a ping on the bell."
+             + (" I only deliver inside the app; I don't email, text or message anyone, so you'll find it here." if p.get("outside_asked") else "")
+             + " Press Run now on the card to see one straight away.")
+    turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})
+    turn.emit({"t": "suggest", "items": ["Show my schedules", "Every Friday at 4pm give me 3 hook ideas", "My numbers summary"]})
+    return {"tool": "schedule", "final": True}
+
+def t_schedules(turn, sid, c, user):
+    from . import agent_schedules as AS
+    xs = AS.items(user["username"])
+    turn.step(sid, label=f"{len(xs)} schedule{'s' if len(xs) != 1 else ''}", status="done")
+    if not xs:
+        turn.say("No schedules yet. Try \"Every Monday send me my numbers summary\" or \"Weekdays at 8am remind me to send my DMs\". They arrive here in the app, never by email.")
+        return {"tool": "schedules", "final": True}
+    turn.say(f"You have {len(xs)} schedule{'s' if len(xs) != 1 else ''}. Each shows its next run and the last few runs; pause, run now or delete from the card.")
+    for s in xs[-8:]: turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})
+    return {"tool": "schedules", "final": True}
+
+def numbers(user):
+    import json as _j, time as _t
+    from . import db
+    since = _t.time() - 7 * 86400
+    rows = db.q("SELECT m.meta FROM messages m JOIN threads t ON t.id=m.thread_id WHERE t.username=? AND t.source=? AND m.role='assistant' AND m.created>=?", (user["username"], agent.SOURCE, since))
+    built = creatives = answered = 0
+    for r in rows:
+        try: m = _j.loads(r["meta"] or "{}")
+        except Exception: continue
+        built += len(m.get("deliverables") or [])
+        evs = m.get("events") or []
+        creatives += sum(1 for e in evs if e.get("t") == "card" and e.get("kind") in ("creative", "cut_plan"))
+        answered += 1 if any(e.get("t") == "card" and e.get("kind") == "sources" for e in evs) else 0
+    chats = (db.q("SELECT COUNT(*) n FROM threads WHERE username=? AND source=? AND updated>=?", (user["username"], agent.SOURCE, since), one=True) or {"n": 0})["n"]
+    try: pending = (db.q("SELECT COUNT(*) n FROM queue WHERE status='pending'", one=True) or {"n": 0})["n"]
+    except Exception: pending = 0
+    plan = SP.get(user["username"]); wk = SP.current_week(plan) if plan else None
+    w = next((x for x in plan["weeks"] if x["week"] == wk), None) if plan else None
+    return {"chats": chats, "built": built, "creatives": creatives, "answered": answered, "pending": pending, "week": wk, "kpi": w, "constraint": plan["constraint"]["label"] if plan else None}
+
+def t_numbers_summary(turn, sid, c, user):
+    n = numbers(user)
+    turn.step(sid, label="Pulled this week's numbers", status="done", detail="Last 7 days in this workspace")
+    tiles = [{"label": "Built", "value": n["built"], "hint": "documents"}, {"label": "Creatives", "value": n["creatives"], "hint": "ad cuts and renders"},
+             {"label": "Answers", "value": n["answered"], "hint": "sourced from the lessons"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
+    kp = n["kpi"]
+    if kp:
+        fmt = (lambda v: f"£{v:,.0f}") if kp["unit"] == "£" else (lambda v: f"{v:g}%") if kp["unit"] == "%" else (lambda v: f"{v:g}")
+        tiles.insert(0, {"label": f"Week {n['week']} · {kp['kpi']}", "value": fmt(kp["actual"]) if kp.get("actual") is not None else "not logged", "hint": f"target {fmt(kp['target'])}"})
+    lines = [f"Last 7 days: {n['built']} thing{'s' if n['built'] != 1 else ''} built, {n['creatives']} creative{'s' if n['creatives'] != 1 else ''}, {n['answered']} sourced answer{'s' if n['answered'] != 1 else ''}, across {n['chats']} chat{'s' if n['chats'] != 1 else ''}."]
+    if kp: lines.append(f"Scaling plan week {n['week']} of 12: {kp['focus'].lower()}. " + (f"You logged {kp['actual']:g} against a target of {kp['target']:g}." if kp.get("actual") is not None else "This week's actual isn't logged yet; add it on the plan card."))
+    else: lines.append("No scaling plan yet, so there's no weekly target to track. Say \"build my 90-day scaling plan\" and this summary starts tracking it.")
+    if n["pending"]: lines.append(f"{n['pending']} draft{'s are' if n['pending'] != 1 else ' is'} waiting in your approval queue. Nothing goes out until you approve it.")
+    turn.say(" ".join(lines))
+    turn.emit({"t": "card", "kind": "numbers", "tiles": tiles, "constraint": n["constraint"]})
+    turn.emit({"t": "suggest", "items": (["Show my 90-day scaling plan"] if kp else ["Build my 90-day scaling plan"]) + ["Every Monday send me my numbers summary"]})
+    return {"tool": "numbers_summary", "final": True}
 
 # ---------------- speed: short questions skip the planner and stream a grounded answer ----------------
 QWORD = re.compile(r"^\s*(?:what|what's|whats|how|how's|why|when|where|which|who|should|is|are|do|does|can|could|would|will|any tips|tips? (?:on|for)|best way)\b", re.I)
@@ -149,6 +221,9 @@ def t_scaling_plan(turn, sid, c, user):
     return {"tool": "scaling_plan", "constraint": con["key"], "final": True}
 
 def register():
+    agent.TOOLS["schedule"] = t_schedule; agent.LABELS["schedule"] = "Setting up the schedule"
+    agent.TOOLS["schedules"] = t_schedules; agent.LABELS["schedules"] = "Your schedules"
+    agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"
     agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Answering from the lessons"
     agent.TOOLS["scaling_plan"] = t_scaling_plan; agent.LABELS["scaling_plan"] = "Scaling plan"
 

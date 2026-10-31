@@ -1,6 +1,6 @@
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
-import { Check, Clapperboard, Copy, Loader2, Mic, Play, Sparkles } from "lucide-react";
+import { CalendarClock, Check, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -180,5 +180,74 @@ export function ScalingWelcome({ onPick }: { onPick: (t: string) => void }) {
       </span>
       <span className="hidden text-[12.5px] font-medium sm:block">{has ? "Open" : "Build it"} →</span>
     </button>
+  );
+}
+
+/* ---------- schedules (in-app only) ---------- */
+interface Run { at: number; status: string; thread_id?: number; manual?: boolean }
+interface Sched { id: string; title: string; kind: string; prompt: string; label: string; active: boolean; next_run: number | null; thread_id?: number; runs: Run[] }
+const when = (t: number) => new Date(t * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+export const ago = (t: number) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`; };
+
+export function ScheduleCard({ c }: { c: Any }) {
+  const [s, setS] = React.useState<Sched | null>(c.schedule as Sched);
+  const [busy, setBusy] = React.useState(""); const [note, setNote] = React.useState("");
+  const act = async (k: string, f: () => Promise<{ schedule?: Sched } | unknown>) => {
+    setBusy(k); setNote("");
+    try { const r = (await f()) as { schedule?: Sched; deleted?: string }; if (r?.deleted) setS(null); else if (r?.schedule) setS(r.schedule); if (k === "run") setNote("Running now. It lands in its own chat; the bell pings when it's ready."); }
+    catch (e) { setNote(e instanceof ApiError ? e.message : "That didn't go through. Try again in a moment."); }
+    finally { setBusy(""); }
+  };
+  if (!s) return <div className={cn(shell, "text-[13px] text-muted-foreground")}>Schedule deleted. Nothing else will run.</div>;
+  return (
+    <div className={shell}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className={eyebrow}>Schedule · in-app only</p>
+          <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">{s.title}</p>
+          <p className="mt-0.5 text-[12.5px] text-muted-foreground">{s.label}</p></div>
+        <CalendarClock size={20} className="mt-1 shrink-0 text-foreground/40" />
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-[12px] bg-background px-3.5 py-2.5"><p className="text-[11px] text-muted-foreground">Next run</p>
+          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{s.active && s.next_run ? when(s.next_run) : "Paused"}</p></div>
+        <div className="rounded-[12px] bg-background px-3.5 py-2.5"><p className="text-[11px] text-muted-foreground">Recent runs</p>
+          {s.runs.length === 0 ? <p className="mt-0.5 text-[13px] text-muted-foreground">None yet</p> :
+            <ul className="mt-0.5 grid gap-0.5">{s.runs.slice(0, 3).map((r, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 text-[12.5px]">
+                <a className="truncate hover:underline" href={r.thread_id ? `#/agent?t=${r.thread_id}` : undefined}>{when(r.at)}{r.manual ? " · run now" : ""}</a>
+                <span className={cn("shrink-0", r.status === "done" ? "text-ok" : r.status === "error" ? "text-muted-foreground" : "text-signal")}>{r.status === "done" ? "Ready" : r.status === "running" ? "Working" : r.status === "skipped" ? "Skipped" : "Not finished"}</span>
+              </li>))}</ul>}
+        </div>
+      </div>
+      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Arrives in its own chat here, with a ping on the bell. Never emailed, texted or posted.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={!!busy} onClick={() => act("run", () => api(`/api/mbang/agent/schedules/${s.id}/run`, {}))}
+          className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background disabled:opacity-60">{busy === "run" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}Run now</button>
+        <button type="button" disabled={!!busy} onClick={() => act("pause", () => send("PATCH", `/api/mbang/agent/schedules/${s.id}`, { active: !s.active }))}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[12.5px] disabled:opacity-60">{s.active ? <Pause size={13} /> : <Play size={13} />}{s.active ? "Pause" : "Resume"}</button>
+        <button type="button" disabled={!!busy} onClick={() => act("del", () => send("DELETE", `/api/mbang/agent/schedules/${s.id}`))}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] text-muted-foreground hover:text-foreground disabled:opacity-60"><Trash2 size={13} />Delete</button>
+        {s.thread_id && <a href={`#/agent?t=${s.thread_id}`} className="ml-auto text-[12.5px] text-muted-foreground hover:text-foreground">Open its chat →</a>}
+      </div>
+      {note && <p className="mt-2 text-[12px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+export function NumbersCard({ c }: { c: Any }) {
+  const tiles = (c.tiles as { label: string; value: string | number; hint: string }[]) ?? [];
+  return (
+    <div className={shell}>
+      <p className={eyebrow}>Your numbers · last 7 days</p>
+      <div className={cn("mt-2.5 grid gap-2", tiles.length > 4 ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4")}>
+        {tiles.map((t, i) => (
+          <div key={i} className={cn("rounded-[12px] bg-background px-3 py-2.5", i === 0 && tiles.length > 4 && "col-span-2 sm:col-span-1")}>
+            <p className="truncate text-[11px] text-muted-foreground" title={t.label}>{t.label}</p>
+            <p className="font-display mt-0.5 text-[22px] leading-none tabular-nums">{t.value}</p>
+            <p className="mt-1 truncate text-[11px] text-muted-foreground">{t.hint}</p>
+          </div>))}
+      </div>
+      {c.constraint ? <p className="mt-2.5 text-[12px] text-muted-foreground">Your one constraint right now: <span className="text-foreground">{String(c.constraint)}</span></p> : null}
+    </div>
   );
 }

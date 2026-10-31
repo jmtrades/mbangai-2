@@ -1,0 +1,162 @@
+"""Schedules made from chat ("every Monday send me my numbers summary"). IN-APP ONLY: each run posts into the schedule's own chat
+thread and drops a notification on the bell. Nothing is emailed, texted or posted anywhere. Stored per workspace (agent_memory.scope_dir),
+so a buyer's schedules live beside that buyer's own database. The ticker walks the owner databases and each active client workspace."""
+import json, re, threading, time, uuid, traceback, contextvars
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from . import agent_memory, db
+
+TZ = ZoneInfo("Europe/London")
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+SCHEDULE = re.compile(r"\b(?:every|each)\s+(?:day|weekday|morning|evening|week|month|" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)\b|\b(?:daily|weekly|monthly)\s+(?:summary|report|digest|reminder|check[- ]?in|numbers)\b|"
+                      r"\b(?:remind me|send me|give me|show me|email me|text me)\b[^.?!\n]{0,60}\b(?:every|each|daily|weekly|monthly|weekdays)\b|"
+                      r"^\s*(?:on\s+)?(?:weekdays|daily|weekly|monthly|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\b[^.?!\n]{0,40}\b(?:remind me|send me|give me|show me)\b", re.I)
+VERB = re.compile(r"\b(?:send|give|show|remind|email|text|make|write|run|post|create|build|schedule|draft|check|review|summari[sz]e|report|set up)\b", re.I)
+LIST = re.compile(r"^\s*(?:show|list|what are|see)\s+(?:me\s+)?(?:my\s+|all\s+(?:my\s+)?)?(?:schedules|scheduled (?:reports|messages|things)|recurring (?:reports|messages)|reminders)\b", re.I)
+OUTSIDE = re.compile(r"\b(?:email|e-mail|text|sms|whatsapp|telegram|slack|dm)\s+(?:me|it|them)\b|\bto my (?:inbox|phone|email)\b", re.I)
+
+def _file(user): return agent_memory.scope_dir("schedules") / (re.sub(r"[^a-zA-Z0-9_.-]", "_", user)[:60] + ".json")
+def items(user):
+    try: return json.loads(_file(user).read_text())
+    except Exception: return []
+def _save(user, xs): _file(user).write_text(json.dumps(xs, indent=1, default=str))
+
+def parse(text):
+    """Cadence + what to run. Returns None when it isn't a schedule request."""
+    t = (text or "").strip()
+    if not SCHEDULE.search(t) or not VERB.search(t): return None
+    if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
+    low = t.lower()
+    freq, dow, dom = "weekly", 0, 1
+    m = re.search(r"\b(" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?\b", low)
+    if re.search(r"\bweekdays?\b|every weekday", low): freq = "weekdays"
+    elif m: freq, dow = "weekly", [d[:3] for d in DAYS].index(m.group(1)[:3])
+    elif re.search(r"\b(?:every|each)\s+(?:day|morning|evening)\b|\bdaily\b", low): freq = "daily"
+    elif re.search(r"\b(?:every|each)\s+month\b|\bmonthly\b", low): freq = "monthly"
+    hh, mm = (8, 0) if "morning" in low else (18, 0) if "evening" in low else (9, 0)
+    tm = re.search(r"\bat\s+(\d{1,2})(?::|\.)?(\d{2})?\s*(am|pm)?\b", low) or re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low)
+    if tm:
+        hh = int(tm.group(1)) % 24; mm = int(tm.group(2) or 0) % 60
+        if tm.group(3) == "pm" and hh < 12: hh += 12
+        if tm.group(3) == "am" and hh == 12: hh = 0
+    what = re.split(r"\b(?:send me|give me|show me|remind me(?: to)?|email me|text me|post me|write me|make me|draft me|tell me)\b", t, maxsplit=1, flags=re.I)
+    body = what[1] if len(what) > 1 else t
+    body = SCHEDULE.sub(" ", body)
+    body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b", " ", body, flags=re.I)
+    body = re.sub(r"\s+", " ", body).strip(" ,.:;-")
+    if re.search(r"\bnumbers?\b|\bkpis?\b|\bmetrics\b|\bstats\b|\bscorecard\b|\bsummary\b", low): kind, title, prompt = "numbers", "Numbers summary", "My numbers summary"
+    elif re.search(r"\bscaling plan\b|\bcheck[- ]?in\b", low): kind, title, prompt = "scaling", "Scaling plan check-in", "Show my 90-day scaling plan"
+    elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
+    else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
+    if kind == "prompt" and len(prompt.split()) < 2: return None
+    return {"freq": freq, "dow": dow, "dom": dom, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt, "outside_asked": bool(OUTSIDE.search(t))}
+
+def label(s):
+    at = f"{s['hour']:02d}:{s['minute']:02d}"
+    return {"daily": f"Every day at {at}", "weekdays": f"Weekdays at {at}", "monthly": f"1st of each month at {at}"}.get(s["freq"], f"Every {DAYS[s['dow']].title()} at {at}") + " (UK time)"
+
+def next_run(s, after=None):
+    now = datetime.fromtimestamp(after or time.time(), TZ)
+    c = now.replace(hour=s["hour"], minute=s["minute"], second=0, microsecond=0)
+    for _ in range(400):
+        ok = c > now and (s["freq"] == "daily" or (s["freq"] == "weekdays" and c.weekday() < 5) or (s["freq"] == "weekly" and c.weekday() == s["dow"]) or (s["freq"] == "monthly" and c.day == s.get("dom", 1)))
+        if ok: return c.timestamp()
+        c += timedelta(days=1)
+    return None
+
+def _ctx():
+    from . import tenancy
+    t = tenancy.current() if tenancy.is_client() else None
+    return {"tenant": t["id"] if t else None, "db": None if t else str(db.path())}
+
+def create(user, parsed, thread_id):
+    s = {"id": uuid.uuid4().hex[:10], **{k: v for k, v in parsed.items() if k != "outside_asked"}, "user": user["username"], "role": user.get("role"),
+         "thread_id": thread_id, "active": True, "created": time.time(), "runs": [], "ctx": _ctx(), "delivery": "in-app"}
+    s["next_run"] = next_run(s)
+    xs = items(user["username"]); xs.append(s); _save(user["username"], xs[-30:]); return s
+
+def get(user, sid): return next((x for x in items(user) if x["id"] == sid), None)
+def update(user, sid, **kw):
+    xs = items(user); s = next((x for x in xs if x["id"] == sid), None)
+    if not s: raise KeyError(sid)
+    if "active" in kw:
+        s["active"] = bool(kw["active"])
+        if s["active"]: s["next_run"] = next_run(s)
+    _save(user, xs); return s
+def delete(user, sid):
+    xs = items(user); n = len(xs); _save(user, [x for x in xs if x["id"] != sid]); return n != len(items(user))
+
+def public(s):
+    runs = []
+    for r in (s.get("runs") or [])[-5:][::-1]:
+        st = r.get("status") or "done"
+        try:
+            row = db.q("SELECT meta FROM messages WHERE id=?", (r.get("message_id"),), one=True)
+            if row: st = json.loads(row["meta"] or "{}").get("status") or st
+        except Exception: pass
+        runs.append({"at": r["at"], "status": st, "thread_id": r.get("thread_id"), "message_id": r.get("message_id"), "manual": r.get("manual", False)})
+    return {"id": s["id"], "title": s["title"], "kind": s["kind"], "prompt": s["prompt"], "label": label(s), "active": s["active"],
+            "next_run": s.get("next_run") if s["active"] else None, "thread_id": s.get("thread_id"), "runs": runs, "delivery": "in-app"}
+
+def run(user_row, sid, manual=False, now=None):
+    """Post the scheduled prompt into its own thread (normal agent turn) and notify on the bell. Returns the message id."""
+    from . import agent, notifications
+    xs = items(user_row["username"]); s = next((x for x in xs if x["id"] == sid), None)
+    if not s: raise KeyError(sid)
+    tid = s.get("thread_id")
+    try: agent.get_thread(tid, user_row)
+    except Exception:
+        tid = agent.new_thread(user_row); s["thread_id"] = tid
+    try: db.x("UPDATE threads SET title=?, archived=0 WHERE id=?", (f"Scheduled: {s['title']}"[:80], tid))
+    except Exception: pass
+    text = f"Reminder: {s['prompt']}" if s["kind"] == "reminder" else s["prompt"]
+    try: mid = agent.post(tid, user_row, text)
+    except ValueError: mid = None   # the thread is still busy with the last run: skip, try next time
+    s["runs"] = (s.get("runs") or [])[-19:] + [{"at": time.time(), "thread_id": tid, "message_id": mid, "status": "running" if mid else "skipped", "manual": manual}]
+    if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None   # a manual "Run now" keeps the next slot
+    _save(user_row["username"], xs)
+    if mid: notifications.add(user_row["username"], f"{s['title']} is ready", f"#/agent?t={tid}", kind="schedule")
+    return mid
+
+# ---------------- ticker ----------------
+_started = False
+def _contexts():
+    from . import tenancy
+    for p in db.each(): yield ("db", p)
+    try:
+        for t in tenancy.all_tenants():
+            if t.get("kind") != "owner" and t.get("status") == "active" and not t.get("legacy"): yield ("tenant", t)
+    except Exception: pass
+
+def tick(now=None):
+    """Run every due schedule in every workspace. Returns how many ran."""
+    from . import tenancy
+    now = now or time.time(); ran = 0
+    for kind, c in _contexts():
+        try:
+            cm = db.use(c) if kind == "db" else tenancy.use(c)
+            with cm:
+                d = agent_memory.scope_dir("schedules")
+                for f in d.glob("*.json"):
+                    try: xs = json.loads(f.read_text())
+                    except Exception: continue
+                    for s in xs:
+                        if s.get("active") and s.get("next_run") and s["next_run"] <= now:
+                            u = db.q("SELECT * FROM users WHERE username=?", (s["user"],), one=True)
+                            if not u: continue
+                            ctx = contextvars.copy_context()
+                            ctx.run(run, dict(u), s["id"], False, now); ran += 1
+        except Exception:
+            traceback.print_exc()
+    return ran
+
+def start(every=30):
+    global _started
+    if _started: return
+    _started = True
+    def loop():
+        while True:
+            time.sleep(every)
+            try: tick()
+            except Exception: traceback.print_exc()
+    threading.Thread(target=loop, daemon=True, name="agent-schedules").start()

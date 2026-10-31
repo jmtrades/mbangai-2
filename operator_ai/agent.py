@@ -743,6 +743,12 @@ def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
 Turn.question = _question
 
+def _self_schedule(text):
+    """'Email me my numbers every Monday' is a schedule for the user themself, delivered in-app; anything aimed at someone else stays blocked."""
+    from . import agent_schedules
+    return bool(agent_schedules.parse(text)) and not re.search(r"\b(?:email|e-mail|send|text|dm|message|post|whatsapp)\s+(?!me\b|my\b)(?:to\s+)?(?:the|my|our|all|every|him|her|them|\w+@|[A-Z]\w+)", text) \
+        and not re.search(r"\b(?:to|for)\s+(?:my\s+)?(?:team|students|leads|clients|list|audience|followers|everyone)\b|@", text, re.I)
+
 # ---------------- the turn ----------------
 def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
@@ -752,7 +758,7 @@ def run_turn(tid, mid, user, text):
             turn.say("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not him, and I'm not a person. I learn from his lessons, SOPs and "
                      "call breakdowns, and I cite the lesson when I use one. Nothing I write goes out without your approval. What do you want built first?"
                      if not client() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
-        if SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0]):
+        if (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
         mem = _memory_turn(turn, text, user)

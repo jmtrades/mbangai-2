@@ -10,7 +10,7 @@ import { api, ApiError, send, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { CutPlanCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { CutPlanCard, NumbersCard, ScheduleCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -624,6 +624,8 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
+  if (c.kind === "schedule") return <ScheduleCard c={c} />;
+  if (c.kind === "numbers") return <NumbersCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;

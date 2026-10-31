@@ -41,6 +41,8 @@ def _start():
     except Exception as e: print("client workspace init:", type(e).__name__, e)
     index.get_index()
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+    if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
+        from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
     def warm():
         try:

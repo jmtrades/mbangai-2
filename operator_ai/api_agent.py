@@ -189,3 +189,42 @@ def scaling_week(week: int, p: dict = Body(...), u=Depends(R("mbang"))):
     except LookupError: raise HTTPException(404, "No plan yet. Ask me for your 90-day scaling plan.")
     except ValueError as e: raise HTTPException(400, str(e))
     return {"plan": pl, "week": SP.current_week(pl)}
+
+# ---------------- schedules (in-app only) + notification bell ----------------
+@router.get("/api/mbang/agent/schedules")
+def schedules_list(u=Depends(R("mbang"))):
+    from . import agent_schedules as AS
+    return {"items": [AS.public(s) for s in AS.items(u["username"])][::-1]}
+
+@router.patch("/api/mbang/agent/schedules/{sid}")
+def schedules_patch(sid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import agent_schedules as AS
+    try: s = AS.update(u["username"], sid, **({"active": bool(p["active"])} if "active" in p else {}))
+    except KeyError: raise HTTPException(404, "not found")
+    return {"schedule": AS.public(s)}
+
+@router.delete("/api/mbang/agent/schedules/{sid}")
+def schedules_delete(sid: str, u=Depends(R("mbang"))):
+    from . import agent_schedules as AS
+    if not AS.get(u["username"], sid): raise HTTPException(404, "not found")
+    AS.delete(u["username"], sid); return {"deleted": sid}
+
+@router.post("/api/mbang/agent/schedules/{sid}/run")
+def schedules_run(sid: str, u=Depends(R("mbang"))):
+    from . import agent_schedules as AS
+    if not AS.get(u["username"], sid): raise HTTPException(404, "not found")
+    mid = AS.run(dict(u), sid, manual=True)
+    if not mid: raise HTTPException(409, "The last run is still working. Give it a moment.")
+    return {"message_id": mid, "schedule": AS.public(AS.get(u["username"], sid))}
+
+@router.get("/api/mbang/agent/notifications")
+def notes_list(u=Depends(R("mbang"))):
+    from . import notifications
+    return notifications.listing(u["username"])
+
+@router.post("/api/mbang/agent/notifications/read")
+def notes_read(p: dict = Body(default={}), u=Depends(R("mbang"))):
+    from . import notifications
+    ids = p.get("ids") if isinstance(p.get("ids"), list) else None
+    return {"unread": notifications.mark_read(u["username"], [str(i) for i in ids] if ids is not None else None)}
+
