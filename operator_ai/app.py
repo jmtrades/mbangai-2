@@ -180,7 +180,9 @@ app.include_router(_oauth.router)   # one-click OAuth connect for every executor
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
 from . import sites as _sites
-app.include_router(_sites.router)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
+app.include_router(_sites.router)
+from . import legal as _legal
+app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):

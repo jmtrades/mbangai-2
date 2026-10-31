@@ -144,6 +144,7 @@ def _store_token(tok, sec, source, by, transport):
     me = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).me()        # validates the token before saving it
     connections.save("meta_ads", {"access_token": tok, "app_secret": sec, "token_source": source}, by)
     db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
+    if me.get("id"): settings.put("meta_user_id", str(me["id"]), by)   # app-scoped id: lets Meta's data-deletion callback find this workspace
     if source == "oauth":   # the same login also connects Instagram + Facebook posting: first Page's token (pick another Page in the card)
         try:
             pages = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).request("GET", "me/accounts", op="pages",
