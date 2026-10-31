@@ -725,8 +725,11 @@ def _demo_numbers():
     t = tenancy.current()
     return not tenancy.is_client() or (t or {}).get("id") == "sample-studio"
 def _scores():
-    c = _DASH.setdefault(str(db.path()), {"t": 0, "sc": None})
-    if time.time() - c["t"] > 5: c["sc"], c["t"] = accountability.score_all(), time.time()
+    c = _DASH.setdefault(str(db.path()), {"t": 0, "sc": None, "fp": None})
+    # the cache also follows a cheap fingerprint of the roster and check-ins, so a new student or check-in shows at once (never a stale 0)
+    f = db.q("SELECT (SELECT COUNT(*) FROM students) s, (SELECT MAX(id) FROM students) ms, (SELECT COUNT(*) FROM checkins) c, (SELECT MAX(id) FROM checkins) mc", one=True)
+    fp = (f["s"], f["ms"], f["c"], f["mc"])
+    if time.time() - c["t"] > 5 or c.get("fp") != fp: c["sc"], c["t"], c["fp"] = accountability.score_all(), time.time(), fp
     return c["sc"] or []
 @app.get("/api/accountability/summary")
 def acc_summary(u=Depends(R("accountability"))):
