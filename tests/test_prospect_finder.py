@@ -66,3 +66,26 @@ def test_save_crm_and_queue_never_sent():
     saved = pf.recent(); assert any(s["handle"] == "dadcoach_sam" and s["label"].startswith("REAL") for s in saved)
     pf.save(rows, USER, run="t-pf2", queue=False)   # idempotent on url
     assert len([s for s in pf.recent(50) if s["handle"] == "dadcoach_sam"]) == 1
+
+def test_enrich_reads_public_fields(monkeypatch):
+    from operator_ai import browser_service as bs
+    htm = """<html><head><title>Dad Strong (@dadstrong) • Instagram photos and videos</title>
+    <meta property="og:title" content="Dad Strong (@dadstrong) • Instagram photos and videos">
+    <meta property="og:description" content="12.5K Followers, 310 Following, 820 Posts - Fitness for busy dads. Email dad@strong.com">
+    </head><body><a href="https://linktr.ee/dadstrong">link</a><a href="https://www.youtube.com/@dadstrong">yt</a>
+    <a href="https://www.instagram.com/explore/">x</a><a href="mailto:a@b.com">m</a></body></html>"""
+    def fake_fetch(url, *a, **k):
+        t, body, meta, links = bs.parse_html(htm, url)
+        return {"url": url, "final_url": url, "status": 200, "title": t, "text": body, "meta": meta, "links": links}
+    monkeypatch.setattr(bs, "fetch", fake_fetch)
+    c = pf.enrich({"url": "https://www.instagram.com/dadstrong/", "handle": "dadstrong"})
+    assert c["verified"] and c["display_name"] == "Dad Strong"
+    assert c["public_counts"] == {"followers": 12500, "following": 310, "posts": 820} and c["followers"] == 12500
+    assert c["links"] == ["https://linktr.ee/dadstrong"] and c["other_socials"] == ["https://www.youtube.com/@dadstrong"]
+    assert "dad@strong.com" not in c["bio"] and c["read_note"] == "public page only, no login"
+
+def test_enrich_login_wall_reads_nothing(monkeypatch):
+    from operator_ai import browser_service as bs
+    monkeypatch.setattr(bs, "fetch", lambda url, *a, **k: {"title": "Instagram", "text": "Log in", "meta": {"og:title": "Instagram"}, "links": []})
+    c = pf.enrich({"url": "https://www.instagram.com/dadstrong/", "handle": "dadstrong"})
+    assert c["verified"] is False and "display_name" not in c and "not bypassed" in c["enrich_note"]

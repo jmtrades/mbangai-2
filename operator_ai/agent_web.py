@@ -125,7 +125,7 @@ def t_prospect_find(turn, sid, c, user):
     turn.step(sid, label=f"Saving {len(rows)} to the CRM and drafting openers", status="running")
     saved = pf.save(rows, user, pitch=str(c.get("pitch") or ""))
     turn.emit({"t": "card", "kind": "leads", "label": pf.LABEL, "generated": "live public search",
-               "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe((r.get("reasons") or "")[:90]), "platform": r["platform"], "fit": r["fit"]} for r in saved]})
+               "items": [{"name": A.safe(r["name"]), "handle": r.get("handle"), "url": r["url"], "niche": A.safe(_pub_line(r))[:140], "platform": r["platform"], "fit": r["fit"]} for r in saved]})
     q = [r["queue_id"] for r in saved if r.get("queue_id")]
     turn.step(sid, label=f"{len(saved)} prospects scored and saved; {len(q)} opener drafts waiting in Approvals", status="done", detail=pf.LABEL)
     top = saved[0]
@@ -167,6 +167,14 @@ def t_hire(turn, sid, c, user):
              "When applications come in, paste them here and say \"screen these applicants\". I'll score each one against the rubric with evidence notes.")
     return {"tool": "hire", "role": jd["title"], "queue_id": qid, "candidates": len(cands), "final": True}
 
+def _pub_line(r):
+    """Fit reasons plus what the public page showed (counts, link-in-bio), read without login."""
+    bits = [(r.get("reasons") or "")[:80]]
+    pc = r.get("public_counts") or {}
+    bits += [f"{v:,} {k}" for k, v in list(pc.items())[:2]]
+    if r.get("links"): bits.append("link: " + re.sub(r"^https?://(www\.)?", "", r["links"][0])[:40])
+    return " · ".join(b for b in bits if b)
+
 def t_screen(turn, sid, c, user):
     from . import hiring, settings
     A = _agent()
@@ -184,7 +192,8 @@ def t_screen(turn, sid, c, user):
     turn.emit({"t": "card", "kind": "ex_table", "title": f"Applicant screen · {label}", "tag": "FIRST PASS · you decide",
                "cols": [["name", "Applicant"], ["score", "Score"], ["summary", "Notes"]] + [[f"c{i}", r["criterion"]] for i, r in enumerate(rubric)],
                "rows": [{"name": A.safe(x["name"]), "score": x["score"], "summary": A.safe(x["summary"]), **{f"c{i}": f"{cr['score']}/5" for i, cr in enumerate(x["criteria"])}} for x in res],
-               "note": "Scores come only from what each person sent. Nobody is auto-rejected, and gaps are questions for the interview."})
+               "note": ("AI read each application, and every AI score is backed by a word-for-word quote (checked). " if any(x.get("method") == "ai_evidence" for x in res) else "Keyword match on the rubric (AI pass off). ")
+                       + "Scores come only from what each person sent. Nobody is auto-rejected, and gaps are questions for the interview."})
     turn.step(sid, label=f"{len(res)} applicants scored", status="done")
     lines = [f"{i+1}. {A.safe(x['name'])}: {x['score']}/100. {A.safe(x['summary'])}" for i, x in enumerate(res)]
     turn.say("First-pass ranking (you make the call):\n" + "\n".join(lines))

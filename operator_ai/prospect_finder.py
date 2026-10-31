@@ -96,14 +96,59 @@ def enrich(c, session=None):
     if p.get("wall"):
         c["verified"] = False; c["enrich_note"] = f"{p['wall']} (not bypassed)"; return c
     meta = p.get("meta") or {}
-    bio = meta.get("og:description") or meta.get("description") or p.get("text", "")[:300]
-    c["bio"] = bio[:400]; c["page_title"] = p.get("title", "")[:200]; c["verified"] = True
-    if c.get("followers") is None: c["followers"] = parse_count(bio)
+    bio = meta.get("og:description") or meta.get("description") or meta.get("twitter:description") or p.get("text", "")[:300]
+    c["bio"] = _PRIV.sub("[removed]", bio)[:400]; c["page_title"] = p.get("title", "")[:200]; c["verified"] = True
+    c.update(public_fields(p, c["url"], bio))
+    if c.get("followers") is None: c["followers"] = c.get("public_counts", {}).get("followers") or c.get("public_counts", {}).get("subscribers") or parse_count(bio)
     if not c.get("offer"):
         for l in p.get("links") or []:
             href = l["url"] if isinstance(l, dict) else (l[1] if isinstance(l, (list, tuple)) else l)
             if OFFER.search(href): c["offer"] = href[:200]; break
     return c
+
+COUNT = re.compile(r"([\d][\d.,]*)\s*([KkMmBb])?\+?\s*(followers|following|subscribers|likes|posts|videos|members|students|reviews)\b", re.I)
+SOCIAL_HOSTS = re.compile(r"(?:^|\.)(?:instagram|tiktok|youtube|youtu|facebook|fb|x|twitter|threads|linkedin|pinterest|snapchat)\.(?:com|net|be)$", re.I)
+NOISE_HOSTS = re.compile(r"(?:^|\.)(?:google|apple|gstatic|cloudflare|w3|schema|cdninstagram|fbcdn|ytimg|ggpht|tiktokcdn\w*|twimg|doubleclick)\.", re.I)
+def _priv():
+    from .prospect_scan import _PRIVATE
+    return _PRIVATE
+_PRIV = _priv()
+
+def _num(v, unit):
+    try: x = float(v.replace(",", ""))
+    except ValueError: return None
+    return int(x * {"k": 1e3, "m": 1e6, "b": 1e9}.get((unit or "").lower(), 1))
+
+def public_fields(p, url, bio=""):
+    """Extra fields a public page already shows without login: display name, counts in its meta/visible header, category/keywords,
+    and outbound links (link-in-bio, own site, other socials). Read from the page we already fetched; no extra requests, emails/phones stripped."""
+    meta = p.get("meta") or {}; out, read = {}, []
+    nm = meta.get("og:title") or meta.get("twitter:title") or ""
+    nm = re.sub(r"\s*[(\[]@?[\w.]+[)\]]|\s*[•|·\-–]\s*(?:Instagram|TikTok|YouTube|Facebook|X|Twitter|Threads)\b.*$|\s+on (?:Instagram|TikTok|X)\b.*$", "", nm).strip(" |-•")
+    if nm: out["display_name"] = _PRIV.sub("[removed]", nm)[:80]; read.append("display name")
+    counts = {}
+    for src in (bio or "", meta.get("description") or "", (p.get("text") or "")[:1500]):
+        for m in COUNT.finditer(src):
+            k = m.group(3).lower(); v = _num(m.group(1), m.group(2))
+            if v is not None and k not in counts: counts[k] = v
+    if counts: out["public_counts"] = counts; read.append("counts (" + ", ".join(counts) + ")")
+    kw = meta.get("keywords") or meta.get("og:type") or ""
+    if kw and kw.lower() not in ("website", "profile", "article"): out["category"] = kw[:120]; read.append("category")
+    host = (urllib.parse.urlsplit(url).hostname or "").lower().removeprefix("www.")
+    ext, socials = [], []
+    for l in p.get("links") or []:
+        href = l["url"] if isinstance(l, dict) else (l[1] if isinstance(l, (list, tuple)) else l)
+        if not isinstance(href, str) or not href.startswith("http") or "mailto:" in href: continue
+        h = (urllib.parse.urlsplit(href).hostname or "").lower().removeprefix("www.")
+        if not h or h == host or h.endswith("." + host) or NOISE_HOSTS.search(h): continue
+        if href.startswith(("https://l.instagram.com", "https://www.youtube.com/redirect")): continue
+        if SOCIAL_HOSTS.search(h):
+            if h.split(".")[-2] not in host and href not in socials and len(socials) < 5: socials.append(href[:200])
+        elif href not in ext and len(ext) < 5: ext.append(href[:200])
+    if ext: out["links"] = ext; out.setdefault("website", ext[0]); read.append("links")
+    if socials: out["other_socials"] = socials; read.append("other socials")
+    out["fields_read"] = read; out["read_note"] = "public page only, no login"
+    return out
 
 def _ensure():
     db.x("""CREATE TABLE IF NOT EXISTS w5_prospects(id INTEGER PRIMARY KEY, ts REAL, run TEXT, platform TEXT, handle TEXT, name TEXT, url TEXT UNIQUE,
