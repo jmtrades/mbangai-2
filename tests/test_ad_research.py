@@ -266,3 +266,12 @@ def test_principles_drop_more_filler():
               "That’s why you need a systematic approach to test multiple creative variables at once.",
               "If you start being below like 1.7, let's say 1.5, then you might have a problem with the ad creative itself."):
         assert not AR._principle_ok(s)
+
+
+def test_adlib_dates_in_uk_order():
+    txt = META["text"]
+    uk = re.sub(r"([A-Z][a-z]{2}) (\d{1,2}), (\d{4})", r"\2 \1 \3", txt)
+    assert uk != txt
+    a, b = AR.parse_adlib(txt, datetime.date(2026, 10, 31)), AR.parse_adlib(uk, datetime.date(2026, 10, 31))
+    assert [x["days"] for x in a] == [x["days"] for x in b] and any(x["days"] for x in b)
+    assert AR._dates("14 May 2025 - 2 Jun 2025") == [datetime.date(2025, 5, 14), datetime.date(2025, 6, 2)]

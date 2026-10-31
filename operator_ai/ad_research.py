@@ -40,6 +40,18 @@ def _date(s):
     try: return _dt.date(int(m.group(3)), mon, int(m.group(2))) if mon else None
     except ValueError: return None
 
+_DATE_ANY = re.compile(r"([A-Z][a-z]{2,8})\.?\s+(\d{1,2}),?\s+(\d{4})|(\d{1,2})\s+([A-Z][a-z]{2,8})\.?,?\s+(\d{4})")
+def _dates(l):
+    """Every date in a line, US ('May 14, 2025') or UK ('14 May 2025') order: the GB page renders either way."""
+    out = []
+    for m in _DATE_ANY.finditer(l or ""):
+        mon, day, yr = (m.group(1), m.group(2), m.group(3)) if m.group(1) else (m.group(5), m.group(4), m.group(6))
+        k = _MON.get(mon[:3].lower())
+        try:
+            if k: out.append(_dt.date(int(yr), k, int(day)))
+        except ValueError: pass
+    return out
+
 def _clean_line(s): return re.sub(r"[\u200b\u200e\u200f\ufeff]", "", s or "").strip()
 
 def parse_adlib(text, today=None):
@@ -56,10 +68,11 @@ def parse_adlib(text, today=None):
         status = lines[i - 1].lower() if i > 0 and lines[i - 1].lower() in ("active", "inactive") else "active"
         started = ended = None; multi = False; copies = 1
         for l in blk[1:8]:
-            if l.lower().startswith("started running on") or re.match(r"^" + _DATE + r"\s*[-–]\s*" + _DATE, l):
-                ds = re.findall(_DATE, l)
-                if ds: started = _date(" ".join(ds[0][:1]) + f" {ds[0][1]}, {ds[0][2]}")
-                if len(ds) > 1: ended = _date(f"{ds[1][0]} {ds[1][1]}, {ds[1][2]}")
+            ds = _dates(l)
+            if ds and (l.lower().startswith("started running") or len(ds) > 1 and re.search(r"[-–]", l)):
+                started = ds[0]
+                if len(ds) > 1: ended = ds[1]
+                break
         if any(l.lower() == "this ad has multiple versions" for l in blk): multi = True
         for l in blk:
             m = re.match(r"^(\d+)\s+ads? use this creative and text", l, re.I)
