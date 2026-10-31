@@ -37,7 +37,7 @@ const b64 = (blob: Blob) => new Promise<string>((ok, bad) => { const r = new Fil
 export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void }) {
   const home = useAsync(() => api<Home>("/api/voice/agent"), []);
   const [tab, setTab] = React.useState<"talk" | "phone" | "clone">("talk");
-  const owner = me.user.role === "owner";
+  const owner = me.user.role === "owner" && !me.tenant;   // voice cloning is the operator's own consent flow; not offered in client workspaces
   const items: [string, string][] = [["talk", "Talk to it (browser)"], ["phone", "Phone line (Twilio)"], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
   const h = home.data;
   return (

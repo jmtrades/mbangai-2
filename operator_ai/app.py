@@ -92,8 +92,11 @@ CLIENT_ALLOW = ("/api/me", "/api/auth/logout", "/api/config", "/api/door", "/api
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang")
 CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
+import re as _re0
+_re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
 def client_path_ok(path):
     if path.startswith("/api/channels/") and path.endswith("/simulate"): return True
+    if _re_ch.fullmatch(path): return True   # the tenant's own simulated channel threads + link codes (tenant DB only)
     if path == "/preview" or path.startswith("/preview/"): return True   # the built web UI (static files only; lazy chunks load after sign-in)
     if any(path == d or path.startswith(d + "/") for d in CLIENT_DENY): return False
     return any(path == a or path.startswith(a + "/") or path.startswith(a + "?") for a in CLIENT_ALLOW)

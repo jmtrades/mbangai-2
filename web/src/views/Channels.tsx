@@ -24,7 +24,7 @@ const META: Record<Exclude<Ch, "phone">, { label: string; who: string; whoDefaul
     chips: ["how do I raise my show rate", "/checkin outreach=40 booked=3 shown=2", "/help"] },
 };
 
-export default function Channels({ go }: { me: Me; go: (k: string) => void }) {
+export default function Channels({ me, go }: { me: Me; go: (k: string) => void }) {
   const st = useAsync(() => api<Status>("/api/channels/status"), []);
   const [ch, setCh] = React.useState<Ch>("telegram");
   return (
@@ -33,7 +33,7 @@ export default function Channels({ go }: { me: Me; go: (k: string) => void }) {
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       <Tabs className="mb-4" value={ch} onChange={setCh} items={[["telegram", "Telegram"], ["slack", "Slack"], ["email", "Email"], ["sms", "SMS"], ["phone", "Phone call"]]} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {ch === "phone" ? <PhoneSim onDone={st.reload} /> : <Simulator key={ch} ch={ch} onSent={st.reload} />}
+        {ch === "phone" ? <PhoneSim onDone={st.reload} /> : <Simulator key={ch} ch={ch} onSent={st.reload} canMembers={me.features.includes("console")} />}
         <Card>
           <CardHeader title="Status" subtitle="Linked members per channel. Calls use the member's linked SMS number." />
           <ul className="grid gap-2 text-[13px]">
@@ -52,8 +52,8 @@ export default function Channels({ go }: { me: Me; go: (k: string) => void }) {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function LinkBox({ ch, onCode }: { ch: Exclude<Ch, "phone">; onCode: (c: string) => void }) {
-  const students = useAsync(() => api<{ members: Student[] }>("/api/owner/members").then((r) => r.members).catch(() => [] as Student[]), []);
+function LinkBox({ ch, onCode, canMembers }: { ch: Exclude<Ch, "phone">; onCode: (c: string) => void; canMembers: boolean }) {
+  const students = useAsync(() => (canMembers ? api<{ members: Student[] }>("/api/owner/members").then((r) => r.members).catch(() => [] as Student[]) : Promise.resolve([] as Student[])), []);
   const [who, setWho] = React.useState(""); const [code, setCode] = React.useState(""); const [err, setErr] = React.useState<unknown>();
   const make = async () => { setErr(undefined); try { const c = (await api<{ code: string }>(`/api/channels/${ch}/link`, { username: who || undefined })).code; setCode(c); } catch (e) { setErr(e); } };
   return (
@@ -69,7 +69,7 @@ function LinkBox({ ch, onCode }: { ch: Exclude<Ch, "phone">; onCode: (c: string)
   );
 }
 
-function Simulator({ ch, onSent }: { ch: Exclude<Ch, "phone">; onSent: () => void }) {
+function Simulator({ ch, onSent, canMembers }: { ch: Exclude<Ch, "phone">; onSent: () => void; canMembers: boolean }) {
   const m = META[ch];
   const [group, setGroup] = React.useState(false); const [who, setWho] = React.useState(m.whoDefault); const [subject, setSubject] = React.useState("Question");
   const [text, setText] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
@@ -94,7 +94,7 @@ function Simulator({ ch, onSent }: { ch: Exclude<Ch, "phone">; onSent: () => voi
         <Field label={m.who}><Input value={who} onChange={(e) => setWho(e.target.value)} /></Field>
         {ch === "email" && <Field label="Subject"><Input value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>}
       </div>
-      <LinkBox ch={ch} onCode={send} />
+      <LinkBox ch={ch} onCode={send} canMembers={canMembers} />
       <ol className="mt-3 grid flex-1 content-start gap-2">
         {list.map((x) => (
           <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
