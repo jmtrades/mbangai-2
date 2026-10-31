@@ -89,8 +89,12 @@ def copy_for(kind, md, prof, lock, title):
     rb = _rules_copy(kind, md, prof, lock, title)
     for k, v in rb.items():   # anything the scrub emptied falls back to the rules copy
         if isinstance(v, str) and not out.get(k): out[k] = _clean(v, 240)
-    if not out.get("brand") or out["brand"].lower() in ("the programme", "programme") or re.search(r"\b(?:webinar|script|funnel|vsl|package|landing page)\b", out["brand"], re.I):
-        out["brand"] = ("" if re.search(r"webinar|plan|script|funnel|vsl|package|landing|page", title or "", re.I) else _clean(re.split(r"[:|–—]", title or "")[0], 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
+    def _generic(b):   # "Webinar plan & script", "VSL Landing Page Map": a document label, not a name; "The Done-For-You Webinar System" is a real name
+        rest = re.sub(r"\b(?:the|a|an|your|my|full|webinar|plan|script|funnel|vsl|video|sales|letter|package|landing|page|map|deck|outline|and|for|of|programme|program)\b|[&+:|–—-]", " ", b or "", flags=re.I)
+        return len(rest.split()) < 2
+    if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48:
+        t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
+        out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
         or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or "Your programme"
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
