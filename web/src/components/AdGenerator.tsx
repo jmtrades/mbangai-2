@@ -1,3 +1,4 @@
+import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader } from "@/components/ui";
@@ -15,14 +16,14 @@ export default function AdGenerator() {
   const [note, setNote] = React.useState<string | null>(null);
   const [configured, setConfigured] = React.useState<boolean | null>(null);
   React.useEffect(() => {
-    api<{ configured: boolean; jobs: Job[] }>("/api/mbang/creatives/live").then((r) => { setConfigured(r.configured); setJobs(r.jobs ?? []); }).catch(() => setConfigured(null));
+    api<{ configured: boolean; jobs: Job[] }>(`${ASK_API}/creatives/live`).then((r) => { setConfigured(r.configured); setJobs(r.jobs ?? []); }).catch(() => setConfigured(null));
   }, []);
   // poll every live job
   React.useEffect(() => {
     const live = jobs.filter((j) => LIVE.includes(j.status));
     if (!live.length) return;
     const t = window.setTimeout(async () => {
-      const next = await Promise.all(live.map((j) => api<Job>(`/api/mbang/creatives/jobs/${j.id}`).catch(() => j)));
+      const next = await Promise.all(live.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
       setJobs((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
     }, 3000);
     return () => window.clearTimeout(t);
@@ -30,7 +31,7 @@ export default function AdGenerator() {
   const go = async (kind: "image" | "video") => {
     setNote(null);
     try {
-      const j = await api<Job>("/api/mbang/creatives/generate", { kind, aspect: aspect[kind], prompt: brief });
+      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief });
       setJobs((cur) => [j, ...cur].slice(0, 8));
     } catch (e) { setNote(e instanceof Error && e.message ? e.message : FALLBACK); }
   };

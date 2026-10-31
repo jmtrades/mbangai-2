@@ -1,3 +1,4 @@
+import { ASK_API } from "@/lib/brand";
 /* Chat extras: voice (push-to-talk + hands-free conversation, spoken replies in a neutral stock voice), attachments, and the
    page / web-research / memory / suggestion cards. Everything degrades quietly: no mic or no voice service -> the button explains, typing still works. */
 import * as React from "react";
@@ -5,7 +6,7 @@ import { AudioLines, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const A = "/api/mbang/agent";
+const A = `${ASK_API}/agent`;
 type Ev = { t: string; [k: string]: unknown };
 
 /* ---------------- speaking replies ---------------- */

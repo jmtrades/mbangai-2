@@ -1,4 +1,4 @@
-import { ov } from "@/lib/brand";
+import { ov, ASK_API, brandFor } from "@/lib/brand";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
 import * as React from "react";
@@ -16,7 +16,7 @@ import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
-const A = "/api/mbang/agent";
+const A = `${ASK_API}/agent`;
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
 interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
@@ -121,7 +121,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
-  const brand = hello?.brand ?? (ws ? "Operator" : "MBang AI");
+  const brand = hello?.brand ?? brandFor(ws);
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const refresh = React.useCallback(() => {
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
@@ -277,7 +277,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         </div>
 
         {!empty && !showLib && !share && (
-          <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 sm:px-6">
+          <div className="shrink-0 bg-background px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
               {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
               {composerFor(false)}
@@ -495,7 +495,7 @@ function DeliverableCard({ d }: { d: Ev }) {
   const [open, setOpen] = React.useState(false);
   const [full, setFull] = React.useState<string | null>(null);
   const id = Number(d.id);
-  const base = `/api/mbang/deliverables/${id}`;
+  const base = `${ASK_API}/deliverables/${id}`;
   const toggle = async () => {
     if (!open && full === null) { try { const r = await api<{ markdown: string }>(base); setFull(r.markdown ?? ""); } catch { setFull(String(d.preview ?? "")); } }
     setOpen(!open);
@@ -568,7 +568,7 @@ function useJob(initial: Job) {
     if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
     let fails = 0;
     const t = window.setInterval(async () => {
-      try { const n = await api<Job>(`/api/mbang/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
+      try { const n = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
     }, 4000);
     return () => clearInterval(t);
   }, [job?.id, job?.status]);
@@ -588,7 +588,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
   const again = async () => {
     const base = jobs[0]; setBusy(true); setErr(null);
     const last = jobs[jobs.length - 1];
-    try { const n = await api<Job>("/api/mbang/creatives/generate", { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
+    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
     catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Generating spends Higgsfield credits, so it's owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
     finally { setBusy(false); }
   };
@@ -771,7 +771,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
                   <button onClick={() => open(x.thread_id)} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">Open chat</button>
-                  {x.type === "doc" ? <><a href={`/api/mbang/deliverables/${x.id}/print`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Print / PDF</a>{x.deck ? <a href={`/api/mbang/deliverables/${x.id}/deck.pptx`} className="text-muted-foreground hover:text-foreground">Slides</a> : null}</>
+                  {x.type === "doc" ? <><a href={`${ASK_API}/deliverables/${x.id}/print`} target="_blank" rel="noreferrer" className="text-muted-foreground hover:text-foreground">Print / PDF</a>{x.deck ? <a href={`${ASK_API}/deliverables/${x.id}/deck.pptx`} className="text-muted-foreground hover:text-foreground">Slides</a> : null}</>
                     : x.status === "done" && x.url ? <a href={x.url} download className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> Download</a> : null}
                 </div>
               </div>

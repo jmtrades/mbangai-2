@@ -80,7 +80,7 @@ def save(user, name, data: bytes, content_type=""):
     text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
     meta = {"id": fid, "name": name, "ext": ext, "kind": kind, "bytes": len(data), "words": len(text.split()), "note": note, "created": time.time()}
     (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
-    return {**meta, "preview": f"/api/mbang/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
+    return {**meta, "preview": f"/api/assistant/agent/uploads/{fid}" if ext in IMG_EXT else None, "excerpt": text[:280]}
 
 def load(user, fid):
     if not re.fullmatch(r"\d{8}[a-f0-9]{10}", fid or ""): return None

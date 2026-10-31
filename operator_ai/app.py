@@ -735,3 +735,14 @@ def preview(path: str = ""):
     if "/assets/" in str(f): h["Cache-Control"] = "public, max-age=31536000, immutable"
     elif "/media/" in str(f): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
     return FileResponse(f, headers=h)
+
+# Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).
+# Registered last, so it runs first: the path is rewritten before the tenant/allow-list checks, which keep working on /api/mbang.
+ASSIST_ROOT = "/api/assistant"
+@app.middleware("http")
+async def _assist_alias(request: Request, call_next):
+    p = request.scope.get("path", "")
+    if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
+        np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
+        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
+    return await call_next(request)

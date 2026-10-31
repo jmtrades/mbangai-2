@@ -85,7 +85,7 @@ def read(url, shots=True, timeout_s=25):
                     pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
                     pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(700)
                     pg.screenshot(path=str(shots_dir() / f"{key}_phone.jpg"), type="jpeg", quality=70)
-                    out["shots"] = {"desk": f"/api/mbang/agent/shots/{key}_desk.jpg", "phone": f"/api/mbang/agent/shots/{key}_phone.jpg"}
+                    out["shots"] = {"desk": f"/api/assistant/agent/shots/{key}_desk.jpg", "phone": f"/api/assistant/agent/shots/{key}_phone.jpg"}
             finally:
                 b.close()
     except BrowseError: raise

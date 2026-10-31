@@ -49,8 +49,8 @@ def public(j):
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
             "source", "reason", "spec", "layout")
     out = {k: j.get(k) for k in keep if k in j}
-    if j.get("file"): out["url"] = f"/api/mbang/creatives/{j['file']}"
-    if j.get("variants"): out["variants"] = [{**v, "url": f"/api/mbang/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
+    if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
+    if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
 

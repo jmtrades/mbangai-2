@@ -1,3 +1,4 @@
+import { ASK_API } from "@/lib/brand";
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
 import { Bot, CalendarClock, Check, Circle, X, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
@@ -24,12 +25,12 @@ export function CutPlanCard({ c, owner, onReply }: { c: Any; owner: boolean; onR
   const p = cut.plan;
   React.useEffect(() => {
     if (cut.status !== "rendering") return;
-    const t = setInterval(() => api<Cut>(`/api/mbang/agent/cuts/${cut.id}`).then(setCut).catch(() => null), 5000);
+    const t = setInterval(() => api<Cut>(`${ASK_API}/agent/cuts/${cut.id}`).then(setCut).catch(() => null), 5000);
     return () => clearInterval(t);
   }, [cut.status, cut.id]);
   const render = async () => {
     setErr("");
-    try { setCut(await api<Cut>(`/api/mbang/agent/cuts/${cut.id}/render`, {})); } catch (e) { setErr(e instanceof ApiError ? e.message : "That didn't start. Try again in a moment."); }
+    try { setCut(await api<Cut>(`${ASK_API}/agent/cuts/${cut.id}/render`, {})); } catch (e) { setErr(e instanceof ApiError ? e.message : "That didn't start. Try again in a moment."); }
   };
   const per = Number(c.credits_per_shot ?? 0);
   let t0 = 0;
@@ -115,10 +116,10 @@ export function ScalingPlanCard({ c }: { c: Any }) {
   const [p, setP] = React.useState<Plan>(c.plan as Plan);
   const [week, setWeek] = React.useState<number>(1);
   const [err, setErr] = React.useState("");
-  React.useEffect(() => { api<{ plan: Plan | null; week: number | null }>("/api/mbang/agent/scaling-plan").then((r) => { if (r.plan) { setP(r.plan); setWeek(r.week ?? 1); } }).catch(() => null); }, []);
+  React.useEffect(() => { api<{ plan: Plan | null; week: number | null }>(`${ASK_API}/agent/scaling-plan`).then((r) => { if (r.plan) { setP(r.plan); setWeek(r.week ?? 1); } }).catch(() => null); }, []);
   const save = async (w: number, body: Record<string, unknown>) => {
     setErr("");
-    try { const r = await sendJson<{ plan: Plan }>(`/api/mbang/agent/scaling-plan/weeks/${w}`, body); setP(r.plan); } catch (e) { setErr(e instanceof ApiError ? e.message : "Couldn't save that. Try again."); }
+    try { const r = await sendJson<{ plan: Plan }>(`${ASK_API}/agent/scaling-plan/weeks/${w}`, body); setP(r.plan); } catch (e) { setErr(e instanceof ApiError ? e.message : "Couldn't save that. Try again."); }
   };
   const max = Math.max(1, ...p.levers.map((l) => l.uplift));
   return (
@@ -166,12 +167,12 @@ const sendJson = <T,>(url: string, body: unknown) => send<T>("PUT", url, body);
 /* ---------- home: the scaling-plan welcome card ---------- */
 export function ScalingWelcome({ onPick }: { onPick: (t: string) => void }) {
   const [s, setS] = React.useState<{ plan: Plan | null; week: number | null } | null>(null);
-  React.useEffect(() => { api<{ plan: Plan | null; week: number | null }>("/api/mbang/agent/scaling-plan").then(setS).catch(() => setS({ plan: null, week: null })); }, []);
+  React.useEffect(() => { api<{ plan: Plan | null; week: number | null }>(`${ASK_API}/agent/scaling-plan`).then(setS).catch(() => setS({ plan: null, week: null })); }, []);
   const has = !!s?.plan;
   const wk = has ? s!.plan!.weeks.find((w) => w.week === s!.week) : undefined;
   return (
     <button type="button" onClick={() => onPick(has ? "Show my 90-day scaling plan" : "Build my 90-day scaling plan")}
-      className="group relative mt-8 flex w-full items-center gap-4 overflow-hidden rounded-[18px] border border-foreground/10 bg-gradient-to-br from-primary-soft via-card to-card px-5 py-4 text-left transition hover:-translate-y-px hover:shadow-[0_14px_36px_-18px_rgba(23,22,15,0.35)]">
+      className="group relative mt-8 flex w-full items-center gap-4 overflow-hidden rounded-[18px] border border-foreground/10 bg-primary-soft px-5 py-4 text-left transition hover:-translate-y-px hover:shadow-[0_14px_36px_-18px_rgba(23,22,15,0.35)]">
       <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-foreground text-background"><Sparkles size={18} /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">{has ? `Week ${s!.week} of 12` : "Start here"}</span>
@@ -221,11 +222,11 @@ export function ScheduleCard({ c }: { c: Any }) {
       </div>
       <p className="mt-2.5 text-[11.5px] text-muted-foreground">Arrives in its own chat here, with a ping on the bell. Never emailed, texted or posted.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button type="button" disabled={!!busy} onClick={() => act("run", () => api(`/api/mbang/agent/schedules/${s.id}/run`, {}))}
+        <button type="button" disabled={!!busy} onClick={() => act("run", () => api(`${ASK_API}/agent/schedules/${s.id}/run`, {}))}
           className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background disabled:opacity-60">{busy === "run" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}Run now</button>
-        <button type="button" disabled={!!busy} onClick={() => act("pause", () => send("PATCH", `/api/mbang/agent/schedules/${s.id}`, { active: !s.active }))}
+        <button type="button" disabled={!!busy} onClick={() => act("pause", () => send("PATCH", `${ASK_API}/agent/schedules/${s.id}`, { active: !s.active }))}
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-[12.5px] disabled:opacity-60">{s.active ? <Pause size={13} /> : <Play size={13} />}{s.active ? "Pause" : "Resume"}</button>
-        <button type="button" disabled={!!busy} onClick={() => act("del", () => send("DELETE", `/api/mbang/agent/schedules/${s.id}`))}
+        <button type="button" disabled={!!busy} onClick={() => act("del", () => send("DELETE", `${ASK_API}/agent/schedules/${s.id}`))}
           className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] text-muted-foreground hover:text-foreground disabled:opacity-60"><Trash2 size={13} />Delete</button>
         {s.thread_id && <a href={`#/agent?t=${s.thread_id}`} className="ml-auto text-[12.5px] text-muted-foreground hover:text-foreground">Open its chat →</a>}
       </div>
@@ -258,7 +259,7 @@ export function NumbersCard({ c }: { c: Any }) {
 
 /* ---------- chat list: one row with rename / folder / share / delete ---------- */
 export interface ThreadRowT { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
-const AG = "/api/mbang/agent";
+const AG = `${ASK_API}/agent`;
 function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void, active: boolean) {
   React.useEffect(() => {
     if (!active) return;
@@ -444,10 +445,10 @@ export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
   if (!a) return <div className={cn(shell, "text-[13px] text-muted-foreground")}>Assistant deleted.</div>;
   const rename = async () => {
     setNote("");
-    try { const r = (await send("PATCH", `/api/mbang/agent/assistants/${a.id}`, { name: nm })) as Helper; setA(r); setEdit(false); }
+    try { const r = (await send("PATCH", `${ASK_API}/agent/assistants/${a.id}`, { name: nm })) as Helper; setA(r); setEdit(false); }
     catch (e) { setNote(e instanceof ApiError ? e.message : "That didn't save. Try again in a moment."); }
   };
-  const del = async () => { try { await send("DELETE", `/api/mbang/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
+  const del = async () => { try { await send("DELETE", `${ASK_API}/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
   return (
     <div className={shell}>
       <div className="flex items-start justify-between gap-3">
@@ -475,7 +476,7 @@ export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
 
 export function AssistantChips({ onPick }: { onPick: (t: string) => void }) {
   const [xs, setXs] = React.useState<Helper[]>([]);
-  React.useEffect(() => { api<{ items: Helper[] }>("/api/mbang/agent/assistants").then((r) => setXs(r.items ?? [])).catch(() => setXs([])); }, []);
+  React.useEffect(() => { api<{ items: Helper[] }>(`${ASK_API}/agent/assistants`).then((r) => setXs(r.items ?? [])).catch(() => setXs([])); }, []);
   if (!xs.length) return null;
   return (
     <div className="mt-5 flex flex-wrap items-center gap-1.5 text-[12px]">
@@ -491,7 +492,7 @@ type Step = { id: string; title: string; hint: string; done: boolean; prompt?: s
 export function Checklist({ onPick }: { onPick: (t: string) => void }) {
   const [d, setD] = React.useState<{ steps: Step[]; done: number; total: number } | null>(null);
   const [hide, setHide] = React.useState(() => { try { return localStorage.getItem("agent_checklist_hidden") === "1"; } catch { return false; } });
-  React.useEffect(() => { if (!hide) api<{ steps: Step[]; done: number; total: number }>("/api/mbang/agent/checklist").then(setD).catch(() => setD(null)); }, [hide]);
+  React.useEffect(() => { if (!hide) api<{ steps: Step[]; done: number; total: number }>(`${ASK_API}/agent/checklist`).then(setD).catch(() => setD(null)); }, [hide]);
   if (hide || !d || d.done >= d.total) return null;
   const pct = Math.round((d.done / d.total) * 100);
   return (

@@ -1,3 +1,4 @@
+import { ASK_API } from "@/lib/brand";
 /* Owner versions of the client-workspace pages (Get started, Team, Plan and billing). The client pages read /api/tenant/*, which
    only exists inside a client workspace, so the owner used to fall back to Home. These read the owner's own data instead. */
 import * as React from "react";
@@ -28,7 +29,7 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const kb = useAsync(() => api<Corpus[]>("/api/owner/kb"), []);
   const con = useAsync(() => api<Conn[]>("/api/connectors"), []);
   const h = useAsync(() => api<Health>("/api/health"), []);
-  const dl = useAsync(() => api<{ items: { skill: string; practice?: boolean }[] }>("/api/mbang/deliverables"), []);
+  const dl = useAsync(() => api<{ items: { skill: string; practice?: boolean }[] }>(`${ASK_API}/deliverables`), []);
   const built = (dl.data?.items ?? []).filter((x) => !x.practice && (x.skill === "webinar" || x.skill === "ads")).length;
   const p = prof.data; const d = (p?.data ?? {}) as Record<string, unknown>;
   const personal = ["business_name", "niche", "offer", "price", "tone"].filter((k) => d[k] != null && d[k] !== "").length;

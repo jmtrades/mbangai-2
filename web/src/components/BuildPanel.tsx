@@ -1,4 +1,5 @@
-/* One-click full build (Webinar / Make ads / Fulfilment): starts /api/mbang/ask with a fixed skill, streams the run's notes as each part
+import { ASK_API } from "@/lib/brand";
+/* One-click full build (Webinar / Make ads / Fulfilment): starts the ask API with a fixed skill, streams the run's notes as each part
    lands, then shows the finished deliverable inline with its downloads. Never a blank screen: every state has a visible message. */
 import * as React from "react";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
@@ -22,22 +23,22 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
   React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [busy]);
   React.useEffect(() => {   // show the latest one already built so the tab is never empty
     setDoc(null);   // with `match` (e.g. a client name) only a deliverable built for that one is shown
-    api<{ items: { id: number; request?: string; title?: string }[] }>(`/api/mbang/deliverables?skill=${skill}`).then((r) => {
+    api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?skill=${skill}`).then((r) => {
       const m = match?.toLowerCase(); const it = m ? r.items.find((x) => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
-      return it && api<Deliverable>(`/api/mbang/deliverables/${it.id}`).then(setDoc);
+      return it && api<Deliverable>(`${ASK_API}/deliverables/${it.id}`).then(setDoc);
     }).catch(() => null);
   }, [skill, match]);
   const go = async () => {
     setBusy(true); setMsg(null); setRun(null);
     try {
-      const { run_id } = await api<{ run_id: number }>("/api/mbang/ask", { text: text.trim() || defaultText, skills: [skill] });
+      const { run_id } = await api<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill] });
       for (;;) {
         await new Promise((z) => setTimeout(z, 900));
         let r: RunD; try { r = await api<RunD>(`/api/runs/${run_id}`); } catch { continue; }
         setRun(r);
         if (r.status !== "running") {
           const id = r.output?.deliverables?.[0]?.id;
-          if (id) { const d = await api<Deliverable>(`/api/mbang/deliverables/${id}`); setDoc(d); onDone?.(d); }
+          if (id) { const d = await api<Deliverable>(`${ASK_API}/deliverables/${id}`); setDoc(d); onDone?.(d); }
           else setMsg("The build didn't finish this time. Nothing was lost; press the button again.");
           break;
         }
@@ -67,10 +68,10 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
         <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
           actions={<Badge tone="ok">{m.full_build ? "Full build" : "Draft"}</Badge>} />
         <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
-          {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`/api/mbang/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
-          {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`/api/mbang/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
-          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`/api/mbang/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
-          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`/api/mbang/deliverables/${doc.id}/print`}>Print / PDF</a>
+          {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`${ASK_API}/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
+          {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
+          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
+          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/print`}>Print / PDF</a>
         </div>
         {extra?.(doc)}
         <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
@@ -83,12 +84,12 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
 export function AdCards({ did }: { did: number }) {
   const [items, setItems] = React.useState<AdItem[] | null>(null); const [jobs, setJobs] = React.useState<Record<number, Job>>({});
   const [configured, setConfigured] = React.useState<boolean | null>(null);
-  React.useEffect(() => { api<{ items: AdItem[] }>(`/api/mbang/deliverables/${did}/ads`).then((r) => setItems(r.items)).catch(() => setItems([])); }, [did]);
-  React.useEffect(() => { api<{ configured: boolean }>("/api/mbang/creatives/live").then((r) => setConfigured(r.configured)).catch(() => setConfigured(null)); }, []);
+  React.useEffect(() => { api<{ items: AdItem[] }>(`${ASK_API}/deliverables/${did}/ads`).then((r) => setItems(r.items)).catch(() => setItems([])); }, [did]);
+  React.useEffect(() => { api<{ configured: boolean }>(`${ASK_API}/creatives/live`).then((r) => setConfigured(r.configured)).catch(() => setConfigured(null)); }, []);
   React.useEffect(() => {
     const live = Object.entries(jobs).filter(([, j]) => LIVE.includes(j.status)); if (!live.length) return;
     const t = setTimeout(async () => {
-      const next = await Promise.all(live.map(([k, j]) => api<Job>(`/api/mbang/creatives/jobs/${j.id}`).then((n) => [k, n] as const).catch(() => [k, j] as const)));
+      const next = await Promise.all(live.map(([k, j]) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).then((n) => [k, n] as const).catch(() => [k, j] as const)));
       setJobs((c) => ({ ...c, ...Object.fromEntries(next) }));
     }, 3000); return () => clearTimeout(t);
   }, [jobs]);
@@ -96,7 +97,7 @@ export function AdCards({ did }: { did: number }) {
   const gen = async (i: number, a: AdItem) => {
     const kind = a.kind === "video" ? "video" : "image"; const aspect = kind === "video" ? "9:16" : (["1:1", "9:16", "16:9"].includes(a.aspect) ? a.aspect : a.aspect === "4:5" ? "1:1" : "16:9");
     setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "queued", stage: "Starting…" } }));
-    try { const j = await api<Job>("/api/mbang/creatives/generate", { kind, aspect, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
+    try { const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
     catch (e) { setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "failed", message: e instanceof Error && e.message ? e.message : SOFT } })); }
   };
   return (

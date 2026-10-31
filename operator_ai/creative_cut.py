@@ -189,5 +189,5 @@ def _wait_job(j, limit=1800):
 def public(c):
     if not c: return None
     out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created")}
-    if c.get("file"): out["url"] = f"/api/mbang/creatives/{c['file']}"
+    if c.get("file"): out["url"] = f"/api/assistant/creatives/{c['file']}"
     return out
