@@ -9,7 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
-    from . import agent_ops
+    from . import agent_ops, agent_meta
+    mt = agent_meta.fast(t, tid, user)
+    if mt: return mt
     ops = agent_ops.fast(t, tid, user)
     if ops: return ops
     from . import agent_schedules as AS, agent_assistants as AA

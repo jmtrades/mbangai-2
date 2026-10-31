@@ -261,8 +261,9 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     for d in dls:
         md = mbang.deliverable(d["id"])["markdown"]
         assert "Home Reset Protocol" in md and "Destroyer" not in md and "Dad Reset System" not in md, (d["skill"], md)
-    assert "Destroyer" not in mbang.deliverable(dls[1]["id"])["title"]
-    assert "Angle 1: Failed Plans Trap" in mbang.deliverable(dls[2]["id"])["markdown"]   # angle names are not the mechanism: never renamed
+    by = {d["skill"]: d for d in dls}   # webinar/ads/outreach build in parallel, so look them up by skill, not position
+    assert "Destroyer" not in mbang.deliverable(by["webinar"]["id"])["title"]
+    assert "Angle 1: Failed Plans Trap" in mbang.deliverable(by["ads"]["id"])["markdown"]   # angle names are not the mechanism: never renamed
     assert '"Home Reset Protocol"' in m["text"] and "Destroyer" not in m["text"]
     steps = [e for e in evs if e["t"] == "step"]
     assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]

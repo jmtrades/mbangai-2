@@ -1,0 +1,351 @@
+"""Agent tools that run Meta ads end to end (31 Oct): connect, launch (with a one-tap spend approval), monitor, pause losers,
+scale winners by at most 20% a day, the daily optimisation check and its schedule, and 'make me ads and run them'.
+All Graph work is in meta_ads/meta_graph. Without a connected, switched-on live account everything runs on the labelled
+PRACTICE Meta account (simulated, no real money). Nothing spends without the owner's approval unless the owner set a standing cap."""
+import re, time, json, subprocess, traceback
+from pathlib import Path
+from . import agent, db
+
+NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:the )?(?:best|a good)|why|when should|is it worth|explain)\b", re.I)
+OTHER_CHANNEL = re.compile(r"\b(?:email|e-mail|outreach|dm|dms|webinar|sms|cold|newsletter|linkedin|tiktok|google ads?|youtube ads?)\b", re.I)
+ADS = r"(?:meta |facebook |fb |instagram |ig )?(?:ads?|creatives?|campaigns?|ad sets?)"
+MAKE_RUN = re.compile(r"\b(?:make|create|generate|build|design|do)\b[^.?!\n]{0,50}\b(?:ads?|creatives?)\b[^.?!\n]{0,60}\b(?:run|launch|publish|go live|put (?:them|it) live|live on (?:meta|facebook|instagram)|spend)\b", re.I)
+LAUNCH = re.compile(r"\b(?:launch|run|publish|start|activate|go live with|push live|put live|turn on)\b[^.?!\n]{0,25}\b(?:these|those|this|the|my|them|it|new|an?)?\s*" + ADS + r"\b|"
+                    r"\b(?:launch|run|publish|start)\s+(?:them|it|these|those)\b|\b(?:launch|run)\b[^.?!\n]{0,30}\b(?:on|in) (?:meta|facebook|instagram)\b|"
+                    r"\brun (?:this|a|the|my|it)\b[^.?!\n]{0,20}\bat\s*[£$€]\s?\d", re.I)
+PERF = re.compile(r"\bhow (?:are|is|'re|'s)\s+(?:my|the|our)\s+" + ADS + r"\b|\b(?:ads?|campaign|ad set)s? (?:performance|results|stats|numbers|report)\b|"
+                  r"\b(?:show|check|see)\s+(?:me\s+)?(?:my|the|our)\s+(?:live\s+)?(?:meta |facebook )?(?:ads?|campaigns?)(?:\s+(?:performance|results|stats))?\s*[?.!]?\s*$|"
+                  r"\bstatus of (?:my|the) (?:meta )?(?:launch|campaign|ads?)\b", re.I)
+PAUSE = re.compile(r"\b(?:pause|kill|turn off|switch off|stop)\b[^.?!\n]{0,30}\b(?:losers?|losing|worst|underperform\w*|bad ones|ads?|ad sets?|campaigns?|everything)\b", re.I)
+PAUSE_ALL = re.compile(r"\b(?:pause|stop|turn off|kill)\b[^.?!\n]{0,15}\b(?:everything|all(?: (?:my|the))? (?:ads?|campaigns?|ad sets?)|(?:my|the) (?:whole )?campaigns?)\b", re.I)
+SCALE = re.compile(r"\bscale\b[^.?!\n]{0,30}\b(?:winners?|winning|best|ads?|ad sets?|campaigns?|it|up)\b|\b(?:increase|raise|boost|bump)\b[^.?!\n]{0,25}\b(?:ad )?(?:budget|spend)\b", re.I)
+DAILY = re.compile(r"^\s*(?:please\s+)?(?:run|do)\b[^.?!\n]{0,10}\b(?:my\s+|the\s+)?daily (?:meta )?ads? (?:check|optimi[sz]ation)|\boptimi[sz]e my (?:meta |facebook )?ads\b(?![^.?!\n]{0,30}\b(?:every|daily)\b)", re.I)
+SCHED = re.compile(r"\b(?:every (?:day|morning)|daily|each day)\b[^.?!\n]{0,40}\b(?:check|optimi[sz]e|review|watch|manage)\b[^.?!\n]{0,20}\bads?\b|"
+                   r"\b(?:check|optimi[sz]e|watch|manage|review)\b[^.?!\n]{0,25}\bads?\b[^.?!\n]{0,25}\b(?:every (?:day|morning)|daily|each day)\b|"
+                   r"\b(?:schedule|set up|turn on)\b[^.?!\n]{0,10}\b(?:a |the )?daily (?:meta )?(?:ads? )?(?:check|optimi[sz]ation)\b", re.I)
+CONNECT = re.compile(r"\bconnect\b[^.?!\n]{0,20}\b(?:meta|facebook|fb|instagram|ad account)\b|\b(?:meta|facebook) (?:ads )?(?:connection|login|setup|settings|account)\b(?![^.?!\n]{0,20}\b(?:doing|performing)\b)", re.I)
+CAP = re.compile(r"\b(?:auto[- ]?(?:optimi[sz]\w*|pilot)|standing|spend|budget) cap\b|\bauto[- ]?optimi[sz]\w*\b[^.?!\n]{0,30}\b(?:under|below|up to|off|on)\b", re.I)
+
+def fast(text, tid, user):
+    t = (text or "").strip()
+    if not t or "[Attached " in t or len(t) > 600: return None
+    if user.get("role") not in ("owner", "coach"): return None
+    def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"
+    if CAP.search(t): return go("meta_cap")
+    if CONNECT.search(t) and not PERF.search(t): return go("meta_connect")
+    if DAILY.search(t): return go("meta_daily")
+    if SCHED.search(t): return go("meta_schedule")
+    if OTHER_CHANNEL.search(t) and not re.search(r"\b(?:meta|facebook|instagram)\b", t, re.I): return None
+    if MAKE_RUN.search(t) and not NOT_ASK.search(t): return go("meta_make_run")
+    if PAUSE.search(t) and not NOT_ASK.search(t): return go("meta_pause")
+    if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
+    if PERF.search(t): return go("meta_perf")
+    if LAUNCH.search(t) and not NOT_ASK.search(t): return go("meta_launch")
+    return None
+
+def _ma():
+    from . import meta_ads; meta_ads.init(); return meta_ads
+
+def _st(ma):
+    s = ma.status(); return {k: v for k, v in s.items()}
+
+def _who(user): return user.get("username") or "owner"
+
+def _guard(turn, sid, user, what):
+    if user.get("role") not in ("owner", "coach"):
+        turn.step(sid, label=f"{what} is for the workspace owner", status="blocked")
+        turn.say("Running ads touches the workspace's Meta account and money, so it's for the owner (and coaches can prepare it).")
+        return False
+    return True
+
+def _mode_line(ma):
+    s = ma.status()
+    if s["mode"] == "practice":
+        why = "Meta isn't connected yet" if not s["connected"] else ("live is switched off" if not s["live_enabled"] else "; ".join(s["live_blockers"][:2]) or "setup isn't finished")
+        return f"This runs on the PRACTICE Meta account (simulated, no real money), because {why}. Say 'connect Meta' to run it for real."
+    return f"This runs on your live Meta ad account {s.get('ad_account_name') or s.get('ad_account_id')}."
+
+# ---------------- creatives for a launch ----------------
+def _thread_jobs(tid):
+    ids, seen = [], set()
+    try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 40", (tid,))
+    except Exception: rows = []
+    for r in rows:
+        try: evs = json.loads(r["meta"] or "{}").get("events") or []
+        except Exception: continue
+        for e in reversed(evs):
+            j = (e.get("job") or {}) if e.get("kind") == "creative" else {}
+            if j.get("id") and j["id"] not in seen: seen.add(j["id"]); ids.append((j["id"], e.get("headline") or "", e.get("angle") or ""))
+    return ids
+
+def _recent_jobs(user, hours=24):
+    from . import creative_jobs
+    try: raw = creative_jobs._load()
+    except Exception: return []
+    xs = [j for j in raw.values() if j.get("user") == user.get("username") and j.get("status") == "done" and time.time() - j.get("created", 0) < hours * 3600]
+    return [(j["id"], "", "") for j in sorted(xs, key=lambda j: -j.get("created", 0))[:4]]
+
+def _thumb(path):
+    out = path.with_name(path.stem + "_thumb.jpg")
+    if out.exists(): return out
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1", "-i", str(path), "-frames:v", "1", "-q:v", "3", str(out)], timeout=40, check=True)
+        return out if out.exists() else None
+    except Exception: return None
+
+def creative_inputs(tid, user, job_ids=None, limit=4):
+    """Finished ad creatives -> launch inputs. Thread creatives first (newest), then the user's finished jobs from the last day."""
+    from . import creative_jobs, creatives
+    ma = _ma(); out = []
+    cands = [(j, "", "") for j in job_ids] if job_ids else (_thread_jobs(tid) or _recent_jobs(user))
+    for jid, head, angle in cands:
+        j = creative_jobs.get(jid)
+        if not j or j.get("status") != "done" or not j.get("file"): continue
+        f = j["file"]
+        for v in j.get("variants") or []:
+            if j["kind"] == "image" and v.get("aspect") in ("1:1", "4:5") and v.get("file"): f = v["file"]; break
+        p = Path(creatives.ROOT) / f
+        if not p.exists(): continue
+        cp = j.get("copy") or {}
+        head = cp.get("headline") or head or ""
+        text = "\n\n".join(x for x in [cp.get("sub") or angle, (" · ".join(cp.get("bullets") or [])[:200] if cp.get("bullets") else ""), cp.get("cta") or ""] if x)
+        thumb = _thumb(p) if j["kind"] == "video" else None
+        if j["kind"] == "video" and not thumb: continue
+        out.append({"kind": j["kind"], "path": str(p), "thumb": str(thumb) if thumb else None, "headline": head, "text": text or head,
+                    "cta": ma.cta_type(f"{cp.get('cta') or ''} {head}"), "preview_url": f"/api/assistant/creatives/{f}", "job": jid})
+        if len(out) >= limit: break
+    return out
+
+# ---------------- tools ----------------
+def t_meta_connect(turn, sid, c, user):
+    ma = _ma(); s = ma.status()
+    turn.step(sid, label="Meta connection", status="done", detail=("Live: " + (s.get("ad_account_name") or s.get("ad_account_id") or "")) if s["mode"] == "live" else s["practice_label"])
+    turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": user.get("role") == "owner"})
+    if not s["oauth_ready"]:
+        turn.say("Facebook Login isn't set up on this server yet (the Meta app id and secret are missing), so the card shows exactly what's needed. "
+                 "You can still paste a system-user token, or keep testing on the practice account.")
+    elif not s["connected"]: turn.say("Tap 'Continue with Facebook' to connect, then pick the ad account, Page and pixel. Live spend stays off until you switch it on.")
+    else: turn.say("Connected. Pick the ad account, Page and pixel on the card. Live spend stays off until you switch it on, and every launch still asks you first.")
+    return {"tool": "meta_connect", "final": True}
+
+def _propose_launch(turn, sid, user, text, crs):
+    ma = _ma()
+    from . import workers
+    try: prof = workers.get_profile(user["username"])["data"] or {}
+    except Exception: prof = {}
+    spec = ma.build_spec(user, text, crs, prof); summ = ma.summary(spec)
+    if spec["problems"]:
+        turn.step(sid, label="Launch plan needs a fix first", status="blocked", detail=spec["problems"][0][:160])
+        pub = {"id": None, "kind": "launch", "status": "draft", "mode": spec["mode"], "spec": {**spec, "creatives": [{k: v for k, v in x.items() if k not in ("path", "thumb")} for x in spec["creatives"]]}, "summary": summ, "progress": []}
+        turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": spec["problems"], "can_approve": False, "status": ma.status()})
+        turn.say("Before I can launch: " + " ".join(spec["problems"]))
+        sug = ["Make me ads and run them"] if not spec["creatives"] else []
+        if any("link" in p for p in spec["problems"]): sug.append("Run them to https://")
+        turn.emit({"t": "suggest", "items": sug + ["Connect Meta"]})
+        return {"tool": "meta_launch", "status": "needs_fix", "problems": spec["problems"], "final": True}
+    pub = ma.propose("launch", spec, summ, user, turn.tid)
+    turn.step(sid, label=f"Launch plan ready: {summ['daily_txt']}, {summ['days']} days, most it can spend {summ['max_total_txt']}", status="done",
+              detail=f"{summ['adsets']} ad set(s), one ad each · ends {summ['end_txt']}")
+    turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
+    turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
+             f"ending {summ['end_txt']}, so the most it can ever spend is {summ['max_total_txt']}. {who} and I'll upload the creatives, build the campaign paused, "
+             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}")
+    return {"tool": "meta_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
+
+def t_meta_launch(turn, sid, c, user):
+    if not _guard(turn, sid, user, "Launching ads"): return {"tool": "meta_launch", "status": "not_allowed", "final": True}
+    turn.step(sid, label="Collecting your finished ad creatives", status="running")
+    crs = creative_inputs(turn.tid, user)
+    return _propose_launch(turn, sid, user, turn.user_text, crs)
+
+def t_meta_make_run(turn, sid, c, user):
+    """'Make me ads and run them': generate creatives, wait for them, then put a launch on one-tap approval."""
+    if not _guard(turn, sid, user, "Launching ads"): return {"tool": "meta_make_run", "status": "not_allowed", "final": True}
+    from . import creative_jobs
+    text = turn.user_text or ""
+    kind = "video" if re.search(r"\bvideos?\b", text, re.I) else "image"
+    n = 1 if kind == "video" or not re.search(r"\b(?:ads|creatives|a few|some|two|2|three|3|couple)\b", text, re.I) else 2
+    brief = re.split(r"\b(?:and|then)\s+(?:run|launch|publish|put)\b", text, maxsplit=1, flags=re.I)[0]
+    jobs = []
+    for i in range(n):
+        r = agent.t_creative(turn, f"{sid}c{i}", {"kind": kind, "prompt": brief + ("" if i == 0 else " (a different angle from the first one)")}, user)
+        if r.get("status") in ("not_allowed", "needs_key", "cap", "busy"):
+            turn.step(sid, label="Couldn't make the creative", status="blocked", detail=str(r.get("message") or r.get("status"))[:160])
+            return {"tool": "meta_make_run", "status": r.get("status"), "final": True}
+        jobs.append(r)
+    turn.step(sid, label="Waiting for the creatives to finish before building the launch", status="running")
+    t0 = time.time(); crs = []
+    while time.time() - t0 < 240:
+        crs = creative_inputs(turn.tid, user, limit=n)
+        if len(crs) >= n or (crs and time.time() - t0 > 120): break
+        ids = [j[0] for j in _thread_jobs(turn.tid)][:n]
+        if ids and all((creative_jobs.get(i) or {}).get("status") not in agent.LIVE_JOB for i in ids) and not crs: break
+        time.sleep(4)
+    if not crs:
+        turn.step(sid, label="The creatives aren't ready yet", status="blocked", detail="Say 'launch these ads' when they land and I'll pick them up")
+        turn.say("The ads are still rendering. When they land here, say 'launch these ads' and I'll build the launch from them.")
+        turn.emit({"t": "suggest", "items": ["Launch these ads", "Launch these ads at £20/day"]})
+        return {"tool": "meta_make_run", "status": "rendering", "final": True}
+    turn.step(sid, label=f"{len(crs)} creative{'s' if len(crs) != 1 else ''} ready", status="done")
+    return _propose_launch(turn, f"{sid}l", user, text, crs)
+
+def _perf_card(turn, ma, p, user, note=""):
+    turn.emit({"t": "card", "kind": "meta_perf", "perf": p, "status": ma.status(), "can_act": user.get("role") in ("owner", "coach"), "can_approve": ma.can_approve(user), "note": note})
+
+def t_meta_perf(turn, sid, c, user):
+    if not _guard(turn, sid, user, "Ad results"): return {"tool": "meta_perf", "final": True}
+    ma = _ma(); turn.step(sid, label="Pulling results from Meta", status="running")
+    try: p = ma.performance()
+    except Exception as e: return _fail(turn, sid, "meta_perf", e)
+    if not p["rows"]:
+        turn.step(sid, label="No campaigns launched from here yet", status="done")
+        turn.say("Nothing is running from here yet. Make some ads and say 'launch these ads', or 'make me ads and run them at £20/day'. " + _mode_line(ma))
+        turn.emit({"t": "suggest", "items": ["Make me ads and run them at £20/day", "Connect Meta"]})
+        return {"tool": "meta_perf", "rows": 0, "final": True}
+    t = p["totals"]; cur = p["currency"]
+    from .meta_graph import money
+    turn.step(sid, label=f"{len(p['rows'])} ad set(s): {money(t['spend'], cur)} spent, {t['results']} {p['rows'][0]['result_label']}", status="done",
+              detail=f"Cost per result {money(t['cpr'], cur) if t['cpr'] else 'n/a'} · target {money(p['target'], cur)}")
+    _perf_card(turn, ma, p, user)
+    v = {}
+    for r in p["rows"]: v[r["verdict"]] = v.get(r["verdict"], 0) + 1
+    bits = [f"{n} {k}" for k, n in v.items()]
+    turn.say(f"So far: {money(t['spend'], cur)} spent for {t['results']} {p['rows'][0]['result_label']}" + (f" at {money(t['cpr'], cur)} each" if t["cpr"] else "") +
+             f". Verdicts by the course rules: {', '.join(bits)}." + (" " + _mode_line(ma) if p["mode"] == "practice" else ""))
+    sug = (["Pause the losers"] if v.get("loser") else []) + (["Scale the winner"] if v.get("winner") else []) + ["Check my ads every day"]
+    turn.emit({"t": "suggest", "items": sug})
+    return {"tool": "meta_perf", "rows": len(p["rows"]), "verdicts": v, "final": True}
+
+def _fail(turn, sid, tool, e):
+    from .meta_graph import MetaError
+    if isinstance(e, MetaError):
+        pe = e.public(); turn.step(sid, label=pe.get("title") or "Meta said no", status="blocked", detail=(pe.get("fix") or pe.get("message") or "")[:200])
+        turn.say(f"Meta returned an error: {pe.get('message')}. {pe.get('fix') or ''}".strip())
+    else:
+        traceback.print_exc(); turn.step(sid, label="Couldn't reach Meta", status="blocked", detail=str(e)[:160])
+        turn.say("That didn't go through. Nothing changed. Try again in a minute.")
+    return {"tool": tool, "status": "error", "final": True}
+
+def t_meta_pause(turn, sid, c, user):
+    if not _guard(turn, sid, user, "Pausing ads"): return {"tool": "meta_pause", "final": True}
+    ma = _ma(); turn.step(sid, label="Checking which ad sets to pause", status="running")
+    try:
+        p = ma.performance()
+        if not p["rows"]:
+            turn.step(sid, label="Nothing is running", status="done"); turn.say("There's nothing running from here to pause."); return {"tool": "meta_pause", "paused": 0, "final": True}
+        if PAUSE_ALL.search(turn.user_text or ""):
+            ids = [r["adset_id"] for r in p["rows"] if r["status"] == "ACTIVE"]
+            done = ma.pause(ids, _who(user), "owner asked to pause everything", p["mode"]); label = f"Paused all {len(done)} active ad set(s)"
+        else:
+            done = [r["adset_id"] for r in ma.pause_losers(_who(user), p)["paused"]]
+            label = f"Paused {len(done)} loser{'s' if len(done) != 1 else ''}" if done else "No losers to pause yet"
+        p2 = ma.performance()
+    except Exception as e: return _fail(turn, sid, "meta_pause", e)
+    turn.step(sid, label=label, status="done", detail="Pausing only ever lowers spend, so it runs straight away")
+    _perf_card(turn, ma, p2, user)
+    if done: turn.say(f"{label}. Pausing never needs approval because it can only lower spend. Rule used: {ma.KB['judge']}.")
+    else: turn.say("Nothing qualifies as a loser yet: each ad set has to spend at least your target cost per result before it's judged, and profitable ads stay on.")
+    return {"tool": "meta_pause", "paused": len(done), "final": True}
+
+def t_meta_scale(turn, sid, c, user):
+    if not _guard(turn, sid, user, "Scaling ads"): return {"tool": "meta_scale", "final": True}
+    ma = _ma(); turn.step(sid, label="Finding winners and working out a safe raise (max 20% a day)", status="running")
+    m = re.search(r"\b(\d{1,2})\s*%", turn.user_text or ""); pct = min(0.20, int(m.group(1)) / 100) if m else 0.20
+    try: out = ma.scale_winners(user, turn.tid, pct=pct)
+    except Exception as e: return _fail(turn, sid, "meta_scale", e)
+    plan = out["plan"]; asked = int(m.group(1)) if m else None
+    cl = f" You asked for {asked}%; the rule caps it at 20% a day." if asked and asked > 20 else ""
+    if out["status"] == "nothing":
+        sk = [i for i in plan["items"] if i.get("skip")]
+        turn.step(sid, label="No winner to scale right now" if not sk else "Already raised in the last 24 hours", status="done")
+        turn.say(("Already raised by the 20% daily maximum in the last 24 hours. Try again tomorrow." if sk else
+                  "No ad set qualifies as a winner yet (under target cost per result with CTR over 2%). I won't raise spend on a guess.") + cl)
+        return {"tool": "meta_scale", "status": "nothing", "final": True}
+    if out["status"] == "auto":
+        a = out["action"]; turn.step(sid, label=f"Raised within your standing cap: {a['summary']['change_txt']}", status="done")
+        turn.emit({"t": "card", "kind": "meta_status", "action": a, "status": ma.status()})
+        turn.say(f"Done automatically because the new total ({a['summary']['daily_txt']}) is within your standing cap.{cl}")
+        return {"tool": "meta_scale", "status": "auto", "final": True}
+    a = out["action"]; s = a["summary"]
+    turn.step(sid, label=f"Raise ready for approval: {s['was_txt']} → {s['daily_txt']}", status="done", detail=s["change_txt"][:200])
+    turn.emit({"t": "card", "kind": "meta_preview", "action": a, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    turn.say(f"Raising spend needs your tap: {s['change_txt']}. New total {s['daily_txt']} (was {s['was_txt']}); the most it can spend to the end date is {s['max_total_txt']}.{cl}")
+    return {"tool": "meta_scale", "status": "awaiting_approval", "action": a["id"], "final": True}
+
+def t_meta_daily(turn, sid, c, user):
+    if not _guard(turn, sid, user, "The ads check"): return {"tool": "meta_daily", "final": True}
+    ma = _ma(); turn.step(sid, label="Daily ads check: results, losers, winners", status="running")
+    try: out = ma.daily_check(user, turn.tid)
+    except Exception as e: return _fail(turn, sid, "meta_daily", e)
+    p = out["perf"]
+    if not p["rows"]:
+        turn.step(sid, label="Nothing running yet", status="done"); turn.say("Daily check: nothing is running from here yet, so there's nothing to optimise.")
+        return {"tool": "meta_daily", "rows": 0, "final": True}
+    losers = [r for r in p["rows"] if r["verdict"] == "loser"]
+    turn.step(sid, label=f"Checked {len(p['rows'])} ad set(s)", status="done",
+              detail=("Auto mode (standing cap on)" if out["auto"] else "Proposals only: auto-optimise is off"))
+    _perf_card(turn, ma, p, user, note="daily")
+    sc = out.get("scale") or {}
+    if sc.get("status") == "approval": turn.emit({"t": "card", "kind": "meta_preview", "action": sc["action"], "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    if sc.get("status") == "auto": turn.emit({"t": "card", "kind": "meta_status", "action": sc["action"], "status": ma.status()})
+    msg = []
+    if out["paused"]: msg.append(f"paused {len(out['paused'])} loser(s) automatically")
+    elif losers: msg.append(f"{len(losers)} loser(s) to pause: tap 'Pause losers' (pausing is always allowed)")
+    if sc.get("status") == "approval": msg.append("a winner is ready to scale by up to 20%, waiting for your approval")
+    elif sc.get("status") == "auto": msg.append("scaled the winner within your standing cap")
+    turn.say("Daily check: " + ("; ".join(msg) if msg else "nothing to change today, everything is learning or on track") + ".")
+    return {"tool": "meta_daily", "rows": len(p["rows"]), "final": True}
+
+def t_meta_schedule(turn, sid, c, user):
+    from . import agent_schedules as AS
+    xs = [s for s in AS.items(user["username"]) if s.get("prompt") == "Run my daily Meta ads check" and s.get("active")]
+    if xs: s = xs[-1]
+    else:
+        hh = 9; m = re.search(r"\bat\s+(\d{1,2})\s*(am|pm)?\b", turn.user_text or "", re.I)
+        if m: hh = int(m.group(1)) % 12 + (12 if (m.group(2) or "").lower() == "pm" else 0) if m.group(2) else int(m.group(1)) % 24
+        s = AS.create(user, {"freq": "daily", "dow": 0, "dom": 1, "hour": hh, "minute": 0, "kind": "prompt", "title": "Daily Meta ads check", "prompt": "Run my daily Meta ads check"}, turn.tid)
+    cap = _ma().status()["auto_cap"]
+    turn.step(sid, label=f"Daily ads check: {AS.label(s)}", status="done")
+    turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})
+    turn.say(f"Every day I'll pull the results, pause losers and line up a ≤20% raise for winners. " +
+             ("Your standing cap is on, so changes within it happen by themselves." if cap else
+              "Auto-optimise is off (the default), so I'll show you what to pause and ask before raising anything. Say 'set my auto-optimise cap to £100/day' to let it act within a cap."))
+    return {"tool": "meta_schedule", "final": True}
+
+def t_meta_cap(turn, sid, c, user):
+    ma = _ma(); t = turn.user_text or ""
+    if user.get("role") != "owner":
+        turn.step(sid, label="Only the owner can set a spend cap", status="blocked"); turn.say("Only the workspace owner can set the standing spend cap."); return {"tool": "meta_cap", "final": True}
+    off = re.search(r"\b(?:off|remove|disable|turn off|no cap|clear)\b", t, re.I)
+    m = re.search(r"[£$€]\s?(\d{1,6}(?:\.\d{1,2})?)|(\d{1,6}(?:\.\d{1,2})?)\s*(?:pounds|gbp|a day|/day|per day)", t, re.I)
+    if off or not m:
+        if off: ma.set_auto_cap(0, _who(user))
+        s = ma.status()
+        turn.step(sid, label="Auto-optimise is off" if not s["auto_cap"] else f"Standing cap: {s['auto_cap']}/day", status="done")
+        turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
+        turn.say("Auto-optimise is off: I'll pause losers when you ask and every raise needs your tap." if not s["auto_cap"] else
+                 "Say a number to change it, like 'set my auto-optimise cap to £100/day', or 'turn auto-optimise off'.")
+        return {"tool": "meta_cap", "final": True}
+    amt = float(m.group(1) or m.group(2)); ma.set_auto_cap(amt, _who(user)); s = ma.status()
+    from .meta_graph import money
+    turn.step(sid, label=f"Standing cap set: {money(amt, s['currency'])}/day", status="done")
+    turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
+    turn.say(f"Set. While total daily spend stays at or under {money(amt, s['currency'])}/day, the daily check pauses losers and raises winners (max 20% a day) by itself. "
+             "Launches and anything that would go over the cap still ask you first.")
+    return {"tool": "meta_cap", "final": True}
+
+TOOL_DOC = """- meta_launch: put the finished ad creatives in this chat on a one-tap spend approval and, once approved, run them on Meta (upload, campaign, ad sets, ads, launch). Use for "launch these ads", "run this campaign at £50/day". args: none
+- meta_make_run: make ad creatives then launch them on Meta (one approval). Use for "make me ads and run them". args: none
+- meta_perf: live Meta ad results with a verdict per ad set. "how are my ads doing". args: none
+- meta_pause: pause losing ad sets now (always allowed). "pause the losers". args: none
+- meta_scale: raise winners' budgets by at most 20%/day (needs approval unless under the owner's standing cap). "scale the winner". args: none
+- meta_daily: run the daily Meta optimisation check now. meta_schedule: schedule it daily. meta_connect: connect Meta / pick ad account, Page, pixel. meta_cap: set or clear the standing auto-optimise spend cap. args: none"""
+
+def register():
+    agent.TOOLS.update({"meta_connect": t_meta_connect, "meta_launch": t_meta_launch, "meta_make_run": t_meta_make_run, "meta_perf": t_meta_perf,
+                        "meta_pause": t_meta_pause, "meta_scale": t_meta_scale, "meta_daily": t_meta_daily, "meta_schedule": t_meta_schedule, "meta_cap": t_meta_cap})
+    agent.LABELS.update({"meta_connect": "Meta", "meta_launch": "Meta launch", "meta_make_run": "Meta launch", "meta_perf": "Meta results", "meta_pause": "Meta",
+                         "meta_scale": "Meta", "meta_daily": "Meta daily check", "meta_schedule": "Schedule", "meta_cap": "Meta"})
+
+register()
