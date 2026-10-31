@@ -12,6 +12,8 @@ def _mocks(monkeypatch):
     monkeypatch.setattr(goals, "_search", lambda q, n=5: [{"title": f"R {q}", "url": f"https://ex.org/{abs(hash(q)) % 999}", "snippet": "s"}])
     monkeypatch.setattr(prospect_scan, "match", lambda t, n=12: (ROWS[:n], "2026-10-30"))
     monkeypatch.setattr(goals, "BACKOFF", lambda t: 0)
+    def _no_browser(name, user, **a): raise RuntimeError("no browser in tests")
+    monkeypatch.setattr(goals, "_web", _no_browser)   # legacy path: plain search + verified snapshot; the browser path has its own test
     goals._INFLIGHT.clear()
 
 def _st(r): return {s["tool"]: s["status"] for s in r["steps"]}
@@ -147,3 +149,48 @@ def test_usage_counts_survive_parallel_steps():
     with tenancy.use(t):
         r = goals.drive(goals.start(OWNER, "get me clients from fitness coaches")["id"])
         assert r["used"]["steps"] == sum(1 for s in r["steps"] if s["status"] in ("done", "waiting_approval"))
+
+
+def _fake_web(calls):
+    def f(name, user, **a):
+        calls.append((name, a))
+        if name == "research":
+            return {"summary": "Coaches charge per programme [1].", "sources": [{"n": 1, "title": "Pricing study", "url": "https://ex.org/p", "snippet": "s", "text": "t"}], "_secs": 2.5}
+        if name == "find_prospects":
+            assert a["save"] is False
+            return {"rows": [{"label": "public", "platform": "instagram", "handle": "@fitjo", "name": "Fit Jo", "url": "https://instagram.com/fitjo",
+                              "followers": 9000, "offer": "coaching", "fit": 80, "reasons": ["posts client wins"]}], "sent": 0, "_secs": 1.0}
+        if name == "draft_job":
+            assert a["queue_listing"] is False
+            return {"title": "Video Editor (Contract)", "text": "We need a video editor...", "rubric": ["Portfolio of short-form edits", "Turnaround"], "family": "creative", "posted": False}
+        if name == "find_candidates":
+            return {"rows": [{"name": "Ed Cutter", "url": "https://contra.com/ed", "source": "contra", "fit": 70, "why": "short-form reels", "contacted": False}], "contacted": 0, "_secs": 1.5}
+        raise KeyError(name)
+    return f
+
+def test_goal_runner_uses_web_tools_when_available(monkeypatch):
+    calls = []; monkeypatch.setattr(goals, "_web", _fake_web(calls))
+    t = tenant()
+    with tenancy.use(t):
+        r = goals.drive(goals.start(OWNER, "Get me 3 booked calls from fitness coaches")["id"])
+        b = goals.board(r["id"])
+        assert [c[0] for c in calls if c[0] in ("research", "find_prospects")] and b["sources"][0]["url"] == "https://ex.org/p"
+        assert b["research_summary"].startswith("Coaches") and b["prospects"][0]["name"] == "Fit Jo"
+        assert "posts client wins" in b["prospects"][0]["observation"] and r["used"]["browser_secs"] >= 3.5
+
+def test_hiring_goal_drafts_job_finds_candidates_and_waits_for_approval(monkeypatch):
+    calls = []; monkeypatch.setattr(goals, "_web", _fake_web(calls))
+    assert goals.classify("Hire me a video editor for my reels") == "hiring"
+    t = tenant()
+    with tenancy.use(t):
+        threads.init(); th = threads.create(OWNER, "goal")
+        r = goals.start(OWNER, "Hire me a video editor for my reels", thread_id=th)
+        assert r["kind"] == "hiring" and [s["tool"] for s in r["steps"]] == ["brief", "draft_job", "find_candidates", "queue_listing", "report"]
+        r = goals.drive(r["id"]); st = _st(r)
+        assert goals.board(r["id"], "role") == "video editor"
+        assert st["draft_job"] == st["find_candidates"] == "done" and st["queue_listing"] == "waiting_approval"
+        assert len(r["approvals"]) == 1 and "recruiter" in {x["role"] for x in r["team"]}
+        db.decide(r["approvals"][0]["id"], "approved", "boss"); db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=?", (r["id"],))
+        r = goals.drive(r["id"]); assert r["status"] == "done"
+        md = r["report"]["markdown"]
+        assert "Video Editor" in md and "Ed Cutter" in md and "nobody contacted" in md and "Nothing was sent" in md

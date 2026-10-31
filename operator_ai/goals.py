@@ -25,7 +25,7 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS goal_steps_run ON goal_steps(run_id, status)",
 ]
 ROLES = {"strategist": "Strategist", "researcher": "Researcher", "prospector": "Prospector", "reviewer": "Reviewer",
-         "copywriter": "Copywriter", "setter": "Setter", "followup": "Follow-up", "reporter": "Reporter"}
+         "copywriter": "Copywriter", "setter": "Setter", "followup": "Follow-up", "reporter": "Reporter", "recruiter": "Recruiter"}
 DEFAULT_BUDGET = {"max_secs": 3600 * 24 * 7, "active_secs": 900, "max_steps": 40, "browser_secs": 300, "ai_tokens": 0, "prospects": 10,
                   "followup_after_h": 48, "approval_ttl_h": 72}
 ACTIVE = ("queued", "running", "waiting_approval", "paused")
@@ -62,10 +62,12 @@ def max_active_runs():
 # ---------------- planning ----------------
 R_CLIENTS = re.compile(r"\b(?:clients?|customers?|booked calls?|calls? booked|sales calls?|prospects?|leads?|outreach|appointments?)\b", re.I)
 R_RESEARCH = re.compile(r"\b(?:research|market|competitors?|landscape|look into|find out)\b", re.I)
+R_HIRE = re.compile(r"\b(?:hire|hiring|recruit(?:ing|er)?|applicants?|candidates?|job (?:post|ad|listing|description))\b", re.I)
 R_REVIEW = re.compile(r"\b(?:review|audit|critique|check)\b[^.?!]{0,30}\b(?:marketing|funnel|ads?|pages?|vsl|everything)\b", re.I)
 
 def classify(goal):
     g = goal or ""
+    if R_HIRE.search(g): return "hiring"
     if R_CLIENTS.search(g): return "clients"
     if R_REVIEW.search(g): return "review"
     if R_RESEARCH.search(g): return "research"
@@ -85,6 +87,12 @@ def plan(goal, kind):
         return [("strategist", "brief", "Turn the goal into research questions", []),
                 ("researcher", "research", "Search the web from several angles, read and cite", [0]),
                 ("reporter", "report", "Write the report with sources", [1])]
+    if kind == "hiring":
+        return [("strategist", "brief", "Pin down the role and what good looks like", []),
+                ("recruiter", "draft_job", "Draft the job description and scoring rubric", [0]),
+                ("recruiter", "find_candidates", "Find public freelancer/portfolio profiles that fit (nobody contacted)", [1]),
+                ("setter", "queue_listing", "Put the job post on approval (you post it yourself)", [1]),
+                ("reporter", "report", "One report: the job post, the rubric and the shortlist", [2, 3])]
     if kind == "review":
         return [("strategist", "brief", "Work out what to review", []),
                 ("reviewer", "review_funnel", "Review the newest funnel against the checklist", [0]),
@@ -195,16 +203,44 @@ def _user(username):
 
 def tool_brief(run, step):
     p = _prof(run["username"]); icp = _icp_from(run["goal"], p)
+    if run.get("kind") == "hiring":
+        role = _role_from(run["goal"]); post(run["id"], "strategist", "role", role)
+        n = re.search(r"\b(\d{1,2})\b", run["goal"] or ""); post(run["id"], "strategist", "candidate_count", max(1, min(15, int(n.group(1)))) if n else 8)
+        return {"role": role, "business": (p.get("business_name") or "")[:80]}
     qs = [f"{icp['who']} biggest problems", f"where do {icp['who']} find help online", f"{icp['who']} coaching programmes"]
     out = {"icp": icp, "questions": qs, "profile_fields": sorted(k for k, v in p.items() if v)[:12]}
     post(run["id"], "strategist", "icp", icp); post(run["id"], "strategist", "questions", qs)
     return out
+
+def _web(name, user, **a):
+    """w5 web tools (guarded headless browser, robots.txt, pacing, per-tenant page budget). Read-only on the web."""
+    from . import web_tools
+    return web_tools.call(name, user, **a)
+
+def _role_from(goal):
+    m = re.search(r"\b(?:hire|hiring|recruit(?:ing)?|find)\s+(?:me\s+)?(?:an?\s+|some\s+|\d+\s+)?((?:[a-z][\w/-]*\s?){1,4}?)(?:\s+(?:for|to|who|that|in|on|by)\b|[.,!?]|$)", goal or "", re.I)
+    role = re.sub(r"\b(?:candidates?|applicants?|people|someone|person)\b", "", m.group(1) if m else "", flags=re.I).strip()
+    return role[:60] or "assistant"
 
 def _search(q, n=5):
     from . import browse
     return browse.search(q, n)
 
 def tool_research(run, step):
+    try:
+        r = _web("research", _user(run["username"]), goal=run["goal"], max_sources=4, shots=False)
+        src = [{"title": (x.get("title") or "")[:160], "url": x["url"], "snippet": (x.get("snippet") or x.get("text") or "")[:300], "query": run["goal"]}
+               for x in r.get("sources") or [] if x.get("url")]
+        _bump(run["id"], browser_secs=float(r.get("_secs") or 0))
+        if src:
+            post(run["id"], "researcher", "sources", src[:20])
+            if r.get("summary"): post(run["id"], "researcher", "research_summary", str(r["summary"])[:4000])
+            return {"sources": len(src), "mode": r.get("mode") or "browser", "summary": bool(r.get("summary"))}
+    except Exception as e:
+        post(run["id"], "researcher", "browser_note", f"Headless research unavailable ({str(e)[:80]}); used plain web search.")
+    return _research_search(run, step)
+
+def _research_search(run, step):
     qs = board(run["id"], "questions") or [run["goal"]]
     seen, sources, errors = set(), [], []
     for q in qs[:4]:
@@ -224,7 +260,17 @@ def tool_prospects(run, step):
     from . import prospect_scan
     icp = board(run["id"], "icp") or {}
     n = icp.get("count") or _j(run["budget"]).get("prospects", 10)
-    rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n)
+    rows, gen = [], None
+    try:
+        w = _web("find_prospects", _user(run["username"]), niche=icp.get("who") or run["goal"], limit=int(n), save=False)
+        _bump(run["id"], browser_secs=float(w.get("_secs") or 0))
+        rows = [{"name": r.get("name") or r.get("handle"), "handle": r.get("handle"), "platform": r.get("platform"), "url": r.get("url"),
+                 "niche": icp.get("who"), "followers": r.get("followers"), "offer": r.get("offer"),
+                 "fit": "; ".join(r.get("reasons") or []) if isinstance(r.get("reasons"), list) else (r.get("reasons") or "")} for r in w.get("rows") or []]
+        gen = "live public search (headless browser)" if rows else None
+    except Exception as e:
+        post(run["id"], "prospector", "browser_note", f"Live prospect search unavailable ({str(e)[:80]}); used the verified snapshot.")
+    if not rows: rows, gen = prospect_scan.match(f"{icp.get('who', '')} {run['goal']}", n)
     saved = []
     for r in rows:
         name = (r.get("name") or r.get("handle") or "")[:120]
@@ -270,6 +316,26 @@ def tool_review_ads(run, step):
     if len(sp.get("creatives") or []) < 3: fixes.append("Fewer than 3 creatives: test more angles")
     out = {"launch": sp.get("name"), "status": r["status"], "mode": r["mode"], "fixes": fixes}
     post(run["id"], "reviewer", "ads_review", out); return out
+
+def tool_draft_job(run, step):
+    p = _prof(run["username"]); role = board(run["id"], "role") or _role_from(run["goal"])
+    jd = _web("draft_job", _user(run["username"]), role=role, company=(p.get("business_name") or "[your business]")[:80], queue_listing=False)
+    keep = {k: jd.get(k) for k in ("title", "text", "rubric", "family")}
+    post(run["id"], "recruiter", "job", keep)
+    return {"title": keep["title"], "rubric_items": len(keep.get("rubric") or []), "posted": False}
+
+def tool_find_candidates(run, step):
+    job = board(run["id"], "job") or {}; n = board(run["id"], "candidate_count") or 8
+    r = _web("find_candidates", _user(run["username"]), role=job.get("title") or board(run["id"], "role") or "assistant", limit=int(n))
+    _bump(run["id"], browser_secs=float(r.get("_secs") or 0))
+    rows = [{k: x.get(k) for k in ("name", "url", "source", "fit", "why")} for x in r.get("rows") or []]
+    post(run["id"], "recruiter", "candidates", rows)
+    return {"found": len(rows), "note": "Public profiles only. Nobody contacted."}
+
+def tool_queue_listing(run, step):
+    job = board(run["id"], "job") or {}
+    items = [{"name": job.get("title") or "Job post", "body": job.get("text") or "", "platform": "job board"}] if job.get("text") else []
+    return _queue_wait(run, step, items, "job post (you post it)")
 
 def tool_openers(run, step):
     from . import outreach_loop
@@ -330,6 +396,13 @@ def tool_report(run, step):
             return "scheduled for " + time.strftime("%a %d %b %H:%M", time.localtime(o["due"])) + " (they'll land in your approval queue)"
         return {"waiting_approval": "waiting for your approval", "done": "done", "failed": "failed", "skipped": "skipped", "queued": "not started"}.get(s["status"], s["status"])
     lines += ["## What the team did"] + [f"- {ROLES.get(s['role'], s['role'])}: {s['label']} — {_state(s)}" + (f" ({(s['error'] or '')[:100]})" if s["error"] else "") for s in steps if s["label"] != step["label"]]
+    if b.get("research_summary"):
+        lines += ["", "## Summary", str(b["research_summary"])]
+    if b.get("job"):
+        jb = b["job"]; lines += ["", f"## Job post draft: {jb.get('title') or ''}", "(on your approval queue; you post it yourself)"]
+        if jb.get("rubric"): lines += ["", "Scoring rubric:"] + [f"- {x if isinstance(x, str) else (x.get('criterion') or x.get('name') or json.dumps(x))}" for x in jb["rubric"][:8]]
+    if b.get("candidates") is not None:
+        lines += ["", "## Candidates (public profiles, nobody contacted)"] + ([f"- {c.get('name') or '-'} · {c.get('source') or ''} · {c.get('url') or ''}" + (f" — {c['why']}" if c.get("why") else "") for c in b["candidates"][:15]] or ["- None found this run."])
     if b.get("sources"):
         lines += ["", "## Sources"] + [f"- [{x['title'] or x['url']}]({x['url']})" for x in b["sources"][:10]]
     if b.get("prospects"):
@@ -356,7 +429,8 @@ def tool_report(run, step):
     return {"chars": len(rep["markdown"])}
 
 TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prospects, "review_funnel": tool_review_funnel,
-         "review_ads": tool_review_ads, "openers": tool_openers, "queue_openers": tool_queue_openers, "followups": tool_followups, "report": tool_report}
+         "review_ads": tool_review_ads, "openers": tool_openers, "queue_openers": tool_queue_openers, "followups": tool_followups, "report": tool_report,
+         "draft_job": tool_draft_job, "find_candidates": tool_find_candidates, "queue_listing": tool_queue_listing}
 
 # ---------------- orchestrator ----------------
 def _finish_if_done(rid):
