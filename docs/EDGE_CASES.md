@@ -66,3 +66,12 @@ Legend: ✅ handled (test), ☑ handled (code read), 🆕 new in W6, ⚠ gap, �
 4. Hard delete and export of client data (about 1 day).
 5. Cleaning up partially created ad objects, as a separately approved action (about 1 day).
 6. A shared rate limiter for multi-process deployments (about 0.5 day).
+
+## Credits billing (W6, see docs/CREDITS.md)
+| Case | Handling | Test |
+|---|---|---|
+| Out of credits mid-action | 402 `out_of_credits` + top-up button; exec hub kind `credits`; chat falls back (labelled); free actions continue | test_credits |
+| Duplicate / replayed top-up webhook | credited once (event id + order status) | test_credits |
+| Webhook names another workspace | refused (order/tenant/session must match) | test_credits |
+| Live Stripe key without opt-in | `blocked`, Stripe never called | test_credits |
+| Credit pack refunded | **GAP**: no automatic claw-back; owner uses negative grant | — |
