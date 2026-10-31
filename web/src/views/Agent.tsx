@@ -15,6 +15,7 @@ import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/Meta
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
+import { AdResearchCard } from "@/components/AdResearchCard";
 import { cn } from "@/lib/utils";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -719,6 +720,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "transcript") return <TranscriptCard c={c} />;
   if (c.kind === "assistant") return <AssistantCard c={c} onReply={onReply} />;
   if (c.kind === "numbers") return <NumbersCard c={c} />;
+  if (c.kind === "ad_research") return <AdResearchCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
