@@ -20,6 +20,8 @@ def all_usage(days: int = 7, u=Depends(R("usage_admin"))):
     out = [{"tenant": "owner", "name": "Owner workspace", "kind": "owner", **usage.summary(days)}]
     for t in tenancy.all_tenants():
         if t.get("legacy"): continue
+        if t.get("status") != "active":
+            out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status")}); continue
         try:
             with tenancy.use(t): out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), **usage.summary(days)})
         except Exception as e: out.append({"tenant": t["id"], "error": type(e).__name__})
@@ -48,3 +50,38 @@ def set_limits(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     t = tenancy.get(tid)
     if not t: raise HTTPException(404, "no such workspace")
     with tenancy.use(t): return {"tenant": tid, "limits": apply()}
+
+
+# ------------------------------------------------------------------ client workspaces: list, suspend (client removed mid-project), resume
+@router.get("/api/owner/workspaces")
+def workspaces(u=Depends(R("usage_admin"))):
+    _owner_only()
+    return {"workspaces": [{"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created")}
+                           for t in tenancy.all_tenants() if t.get("kind") == "client"]}
+
+@router.post("/api/owner/workspaces/{tid}/suspend")
+def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
+    """Client removed / paused mid-project. In that workspace: every pending approval is cancelled (its queue card too), every session is
+    signed out; then the workspace is suspended, so its schedules stop and nothing approved later can run. Data is kept (resume restores it)."""
+    _owner_only()
+    from . import db, exec_hub
+    t = tenancy.get(tid)
+    if not t or t.get("kind") != "client": raise HTTPException(404, "no such client workspace")
+    if t.get("status") != "active": return {"id": tid, "status": t.get("status"), "cancelled_approvals": 0, "already": True}
+    with tenancy.use(t):
+        n = exec_hub.cancel_awaiting("cancelled")
+        try: db.x("DELETE FROM sessions")
+        except Exception: pass
+        db.audit(u["username"], "workspace_suspended", f"tenant:{tid}", f"cancelled approvals={n}")
+    tenancy.suspend(tid, u["username"]); usage._cache.clear()
+    return {"id": tid, "status": "suspended", "cancelled_approvals": n}
+
+@router.post("/api/owner/workspaces/{tid}/resume")
+def resume_workspace(tid: str, u=Depends(R("usage_admin"))):
+    _owner_only()
+    t = tenancy.get(tid)
+    if not t or t.get("kind") != "client": raise HTTPException(404, "no such client workspace")
+    t = tenancy.resume(tid, u["username"])
+    from . import db
+    with tenancy.use(t): db.audit(u["username"], "workspace_resumed", f"tenant:{tid}", "cancelled approvals stay cancelled: ask again")
+    return {"id": tid, "status": t.get("status")}

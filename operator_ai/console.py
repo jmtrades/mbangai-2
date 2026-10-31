@@ -162,7 +162,7 @@ def payment_webhook(body: bytes, signature: str, stripe_signature: str = ""):
         verify_stripe(body, stripe_signature, sec)
     elif not signature or not hmac.compare_digest(sign(body), signature): raise PermissionError("bad signature")
     ev = json.loads(body); typ = ev.get("type"); obj = (ev.get("data") or {}).get("object") or {}
-    email = (obj.get("customer_email") or obj.get("email") or (obj.get("customer_details") or {}).get("email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
+    email = (obj.get("customer_email") or obj.get("email") or (obj.get("customer_details") or {}).get("email") or (obj.get("billing_details") or {}).get("email") or obj.get("receipt_email") or "").strip().lower(); name = scrub(obj.get("customer_name") or email.split("@")[0] or "Member")
     if not email: raise ValueError("event has no customer email")
     db.x("CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY, event_id TEXT UNIQUE, type TEXT, email TEXT, product TEXT, amount INTEGER, created REAL, result TEXT)")
     if db.q("SELECT id FROM payment_events WHERE event_id=?", (ev.get("id"),), one=True): return {"duplicate": True}
@@ -182,6 +182,9 @@ def payment_webhook(body: bytes, signature: str, stripe_signature: str = ""):
             _d.enqueue(None, "members", "welcome", "email (draft)", email, "Your access", f"Hi {name.split()[0]},\n\nYou're in. Sign in at the app with this email and your one-time code: {code}\n\n{owner_name()}",
                        {"invite": True, "prospect_facing": False}, not real)
             res = {"member": email, "student_id": sid, "onboarding": "started", "welcome": "drafted (not sent)"}
+    elif typ == "charge.refunded" and obj.get("refunded") is False:
+        # Partial refund (Stripe sets refunded=true only when the whole charge is refunded): the member keeps access; the owner decides.
+        res = {"member": email, "partial_refund": int(obj.get("amount_refunded") or 0), "access": "kept"}
     elif typ in ("customer.subscription.deleted", "charge.refunded"):
         u = db.q("SELECT id FROM users WHERE username=?", (email,), one=True)
         if u:
