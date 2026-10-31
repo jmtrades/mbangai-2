@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import { ASK_FEATURE } from "@/lib/brand";
 /* Student portal home (22 Oct): this week at a glance. Their own check-ins only (GET /api/checkin ignores ids for students),
    the stage to work on, the three things to do next, and their recent questions. No programme or source names. */
@@ -14,11 +15,11 @@ interface RunRow { id: number; title: string; started: number }
 
 function focus(c?: Ck) {
   if (!c) return { stage: "Getting started", tip: "Send your first check-in so the plan can point at the right stage.", go: "checkin" };
-  if (c.outreach < 50) return { stage: "Volume", tip: "Outreach is under 50 a week. Block a daily slot and send to warm contacts first.", go: "coach" };
-  if (!c.calls_booked) return { stage: "Conversations to calls", tip: "Messages go out but nothing books. Earn a small yes before offering a call.", go: "reviewer" };
-  if (c.calls_booked && c.calls_shown / c.calls_booked < 0.65) return { stage: "Show rate", tip: "Fewer than 65% of booked calls show. Add a short video after booking and a text reminder.", go: "coach" };
-  if (!c.clients) return { stage: "Closing", tip: "Calls show but don't close yet. Bring one call to your coach and practise the objection that came up.", go: "coach" };
-  return { stage: "Keep the rhythm", tip: "Your numbers are moving. Change one thing at a time and keep logging.", go: "checkin" };
+  if (c.outreach < 50) return { stage: "Volume", tip: ov("Under 50 outreach a week. That's your bottleneck. Block a daily slot and hit warm contacts first.", "Outreach is under 50 a week. Block a daily slot and send to warm contacts first."), go: "coach" };
+  if (!c.calls_booked) return { stage: "Conversations to calls", tip: ov("Messages go out, nothing books. Get a small yes before you offer the call.", "Messages go out but nothing books. Earn a small yes before offering a call."), go: "reviewer" };
+  if (c.calls_booked && c.calls_shown / c.calls_booked < 0.65) return { stage: "Show rate", tip: ov("Under 65% of booked calls show. Short video after booking plus a text reminder. Every single time.", "Fewer than 65% of booked calls show. Add a short video after booking and a text reminder."), go: "coach" };
+  if (!c.clients) return { stage: "Closing", tip: ov("Calls show, nothing closes. Take one call to your coach and drill the objection that came up.", "Calls show but don't close yet. Bring one call to your coach and practise the objection that came up."), go: "coach" };
+  return { stage: "Keep the rhythm", tip: ov("Numbers are moving. Change one thing at a time and keep logging. That's the game.", "Your numbers are moving. Change one thing at a time and keep logging."), go: "checkin" };
 }
 
 export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {

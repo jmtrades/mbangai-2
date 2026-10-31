@@ -347,4 +347,12 @@ def checklist(u=Depends(R("mbang"))):
         {"id": "schedule", "title": "Set a weekly report", "hint": "Lands here in its own chat. Never emailed.", "done": bool(AS.items(me)), "prompt": "Every Monday at 8am send me my numbers summary"},
         {"id": "ads", "title": "Connect an ad account", "hint": "Read-only. Needs a key in Settings first; until then it uses your uploads.", "done": bool(ads), "href": "#/settings"},
     ]
+    if not agent.client():   # owner instance: the coach's direct voice (still the AI assistant talking)
+        OWN = {"profile": ("Tell me about your business", "Niche, offer, price. Then every answer fits you."),
+               "upload": ("Drop in one asset", "A call, a script or your current ad. I'll tell you what's leaking."),
+               "launch": ("Build your first launch piece", "Webinar, ads or emails. From your offer, in minutes."),
+               "assistant": ("Make your own assistant", "One sentence: what it does for you. Done."),
+               "schedule": ("Get your numbers every week", "Lands here in its own chat every Monday. Never emailed."),
+               "ads": ("Connect your ad account", "Read-only. Add the key in Settings; until then I use your uploads.")}
+        for s in steps: s["title"], s["hint"] = OWN.get(s["id"], (s["title"], s["hint"]))
     return {"steps": steps, "done": sum(s["done"] for s in steps), "total": len(steps)}

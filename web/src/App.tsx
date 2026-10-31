@@ -1,4 +1,5 @@
 import * as React from "react";
+import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext } from "@/components/ui";
@@ -240,6 +241,7 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
+  setOwnerVoice(!me.tenant);
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
     {cur?.key === "agent"

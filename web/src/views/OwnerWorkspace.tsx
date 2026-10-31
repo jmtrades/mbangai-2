@@ -36,16 +36,16 @@ export function OwnerSetup({ go }: { me: Me; go: (k: string) => void }) {
   const conns = (con.data ?? []).filter((c) => c.connected).length;
   const steps = [
     { done: personal === 5, title: "Personalise your builds", hint: `${personal} of 5 filled (business name, niche, offer, price, tone). Below.`, action: "Edit below", go: () => document.getElementById("personalise")?.scrollIntoView({ behavior: "smooth" }) },
-    { done: !!p && p.filled >= Math.ceil(p.total * 0.6), title: "Fill in the business profile", hint: p ? `${p.filled} of ${p.total} fields. Numbers make the forecasts real.` : "…", action: "Open profile", go: () => go("profile") },
+    { done: !!p && p.filled >= Math.ceil(p.total * 0.6), title: "Fill in the business profile", hint: p ? `${p.filled} of ${p.total} fields. Real numbers, real math, real forecasts.` : "…", action: "Open profile", go: () => go("profile") },
     { done: docs > 0, title: "Load your knowledge", hint: `${n(docs)} documents live across ${(kb.data ?? []).filter((c) => c.enabled).length} sources. Answers cite them.`, action: "Your knowledge", go: () => go("kbimport") },
     { done: conns > 0, title: "Connect your tools (read-only first)", hint: `${conns} of ${(con.data ?? []).length} connected. Meta, CRM and calendar unlock live numbers.`, action: "Connections", go: () => go("channels") },
     { done: h.data?.llm === "available", title: "AI is on", hint: h.data ? `${h.data.ai.label} · ${h.data.model}` : "…", action: "Settings", go: () => go("settings") },
-    { done: built > 0, title: "Build your first full deliverable", hint: built ? `${built} webinar or ad package${built === 1 ? "" : "s"} built. Build another any time.` : "A webinar (script + slides + emails) or an ad package, in about a minute.", action: "Build my webinar", go: () => go("webinar") },
+    { done: built > 0, title: "Build your first full deliverable", hint: built ? `${built} webinar or ad package${built === 1 ? "" : "s"} built. Build another any time.` : "A webinar (script, slides, emails) or an ad package. About a minute.", action: "Build my webinar", go: () => go("webinar") },
   ];
   const doneN = steps.filter((s) => s.done).length;
   return (
     <>
-      <PageHeader eyebrow="Workspace" title="Get started" subtitle="Set this up once and every build is written for your business." actions={<Badge tone={doneN === steps.length ? "ok" : "neutral"}>{doneN} of {steps.length} done</Badge>} />
+      <PageHeader eyebrow="Workspace" title="Get started" subtitle="Set it up once. Every build after that is written for your business." actions={<Badge tone={doneN === steps.length ? "ok" : "neutral"}>{doneN} of {steps.length} done</Badge>} />
       <div className="grid max-w-[880px] gap-4">
         <Card>{prof.loading && !p ? <Skeleton className="h-40" /> : <ul>{steps.map((s) => <Row key={s.title} {...s} />)}</ul>}</Card>
         <div id="personalise"><PersonaliseCard onSaved={() => setTick((t) => t + 1)} /></div>

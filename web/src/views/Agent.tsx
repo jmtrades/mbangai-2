@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
 import * as React from "react";
@@ -23,12 +24,12 @@ interface Hello { brand: string; disclosure: string; client: boolean; user: stri
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
   { icon: Clapperboard, title: "Make me a video ad", hint: "Script, then a real rendered vertical video", text: "Create a video ad for my offer" },
-  { icon: Flame, title: "Run my whole launch", hint: "Offer, webinar, ads and outreach in one go", text: "Run my whole launch" },
+  { icon: Flame, title: "Run my whole launch", get hint() { return ov("Offer, webinar, ads, outreach. One go.", "Offer, webinar, ads and outreach in one go"); }, text: "Run my whole launch" },
   { icon: MonitorPlay, title: "Build my webinar", hint: "Full deck, script and follow-ups", text: "Build my webinar" },
   { icon: Globe, title: "Review my landing page", hint: "I open it, screenshot it and score it", text: "Review my landing page: " },
-  { icon: PhoneCall, title: "Review my sales call", hint: "Attach the recording or paste the transcript", text: "Review my sales call" },
+  { icon: PhoneCall, title: "Review my sales call", get hint() { return ov("Drop the recording. I find the leak.", "Attach the recording or paste the transcript"); }, text: "Review my sales call" },
   { icon: Megaphone, title: "Make me ads", hint: "Hooks, scripts and an image ad", text: "Make me ads for my offer" },
-  { icon: Gauge, title: "Find my bottleneck", hint: "What to fix first in the business", text: "What's the bottleneck in my business right now?" },
+  { icon: Gauge, title: "Find my bottleneck", get hint() { return ov("Do the math, then fix the ONE thing", "What to fix first in the business"); }, text: "What's the bottleneck in my business right now?" },
   { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
   { icon: Users, title: "Find 20 leads", hint: "Ranked from public sources", text: "Find 20 leads for my offer", owner: true },
 ];
@@ -91,7 +92,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
       setMsgs(r.messages);
       const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
       if (run) attach(t, run.id);
-    } catch (e) { setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : "Couldn't open that chat. Try again in a moment."); }
+    } catch (e) { setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
   }, [attach]);
 
   React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else setMsgs([]); return stop; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -292,8 +293,8 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
     <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-10 sm:px-6">
       <div className="page-enter">
         <p className="flex items-center gap-2 text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase"><Sparkles size={13} className="text-signal" /> {brand}</p>
-        <h1 className="font-display mt-4 text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[58px]">{hi}.<br /><span className="text-muted-foreground">What are we building?</span></h1>
-        <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.</p>
+        <h1 className="font-display mt-4 text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[58px]">{hi}.<br /><span className="text-muted-foreground">{ov("What are we fixing today?", "What are we building?")}</span></h1>
+        <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">{ov("Tell me the finished thing you want. I pick the tools, show you every step and hand it back right here. Then tell me what to change. Simple.", "Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.")}</p>
         <div className="mt-8">{composer}</div>
         {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
         {bits.length > 0 && (
@@ -314,7 +315,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             </button>
           ))}
         </div>
-        <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{hello?.disclosure} It never claims results it can't show, and anything outgoing waits in your approval queue.</p>
+        <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{hello?.disclosure} {ov("No made-up results, ever. Anything going out waits in your approval queue until you say go.", "It never claims results it can't show, and anything outgoing waits in your approval queue.")}</p>
       </div>
     </div>
   );
@@ -334,13 +335,13 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} aria-label="Message"
         onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
         onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); } }}
-        placeholder={drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? "Make me a video ad, build my webinar, review this page…" : "Reply, or ask for a change: “make the hook punchier”"}
+        placeholder={drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
         className={cn("block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
         <span className="flex min-w-0 items-center gap-1">
           {tools}
           <span className={cn("ml-1 min-w-0 truncate text-[11.5px]", status ? "text-signal" : "hidden text-muted-foreground sm:inline")} aria-live="polite">
-            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Working…</span> : <>Enter to send · drop files to attach</>}</span>
+            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
         <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
@@ -413,7 +414,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
         <p className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">{brand}<span className="rounded-full border border-border px-1.5 py-px text-[10px] font-normal tracking-wide uppercase">AI</span>
           {m.meta.assistant && <span className="rounded-full bg-primary-soft px-2 py-px text-[11px] font-medium text-foreground/80">@{m.meta.assistant}</span>}
 </p>
-        {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Thinking")} /></p>}
+        {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? ov("On it", "Thinking"))} /></p>}
         {parts}
         {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
         {!running && (text || anchors.length > 0 || m.meta.status === "stopped") && <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -582,7 +583,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
     const base = jobs[0]; setBusy(true); setErr(null);
     const last = jobs[jobs.length - 1];
     try { const n = await api<Job>("/api/mbang/creatives/generate", { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
-    catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Generating spends Higgsfield credits, so it's owner-only." : "Couldn't start another one just now. Try again in a moment."); }
+    catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Generating spends Higgsfield credits, so it's owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
     finally { setBusy(false); }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));

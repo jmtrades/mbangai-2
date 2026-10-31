@@ -12,3 +12,9 @@ export const OWNER_DOOR = {
 // Ask-anything orchestrator (operator_ai/api_mbang.py): API root and feature key live here so screens never spell the owner's name.
 export const ASK_API = "/api/mbang";
 export const ASK_FEATURE = "mbang";
+
+// Owner-voice copy: the owner instance speaks in the coach's direct style (still an AI assistant); buyer workspaces get the neutral line.
+// App sets this once from /api/me before rendering screens.
+let ownerVoice = true;
+export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };
+export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neutral);
