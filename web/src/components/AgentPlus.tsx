@@ -602,3 +602,91 @@ export function ChatList({ threads, heading, emptyText, renderItem, onChanged }:
     </div>
   );
 }
+
+/* agent8 (31 Oct): cards for the chat doing the job: a pipeline write, a live goal plan, what needs approval, a video transcript. */
+export function CrmCard({ c }: { c: Any }) {
+  const bulk = (c.bulk as string[] | undefined) ?? [];
+  const live = c.mode === "live";
+  return (
+    <div className={shell}>
+      <p className={eyebrow}>{live ? "GoHighLevel · waiting for your approval" : "Pipeline · DEMO practice CRM"}</p>
+      {bulk.length > 0 ? (
+        <>
+          <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">{bulk.length} lead{bulk.length === 1 ? "" : "s"} added as {String(c.stage)}</p>
+          <ul className="mt-2 grid gap-1 text-[13px]">{bulk.map((n) => <li key={n} className="flex items-center gap-2"><Check size={13} className="text-ok" />{n}</li>)}</ul>
+        </>
+      ) : (
+        <>
+          <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">{String(c.name)}</p>
+          <div className="mt-2 grid gap-1 text-[13px]">
+            <p><span className="text-muted-foreground">Stage: </span>{String(c.stage)}{c.existing ? " (updated)" : live ? "" : " (new contact)"}</p>
+            {Boolean(c.when) && <p><span className="text-muted-foreground">Strategy call: </span>{String(c.when)} UK time, 30 min, practice calendar. No invite sent.</p>}
+            {Boolean(c.note) && <p><span className="text-muted-foreground">Note saved: </span>{String(c.note)}</p>}
+          </div>
+        </>
+      )}
+      <p className="mt-3 text-[12px] text-muted-foreground">{String(c.label ?? "")}{c.switch_on ? ` ${String(c.switch_on)}` : ""}</p>
+      <a href={live ? "#/queue" : "#/crm"} className="mt-2 inline-block text-[12.5px] font-medium text-signal hover:underline">{live ? "Open the approval queue" : "Open the pipeline"}</a>
+    </div>
+  );
+}
+
+interface PStep { key: string; label: string; status: string; detail?: string }
+export function PlanCard({ c }: { c: Any }) {
+  const steps = (c.steps as PStep[]) ?? [];
+  const mx = c.maths as { clients: number; calls: number; booked: number; convos: number; per_day: number; close: number; show: number; reply: number } | null;
+  const done = steps.filter((s) => s.status === "done").length;
+  return (
+    <div className={shell}>
+      <div className="flex items-start justify-between gap-3">
+        <div><p className={eyebrow}>Plan · runs every step it can</p>
+          <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">{String(c.goal)}</p></div>
+        <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[12px] tabular-nums text-muted-foreground">{done}/{steps.length} done</span>
+      </div>
+      {mx && (
+        <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+          {[["clients", mx.clients], ["sales calls", mx.calls], ["booked", mx.booked], ["chats a day", mx.per_day]].map(([l, v]) => (
+            <div key={String(l)} className="rounded-[10px] bg-muted/60 px-2 py-2"><p className="font-display text-[18px] tabular-nums">{String(v)}</p><p className="text-[11px] text-muted-foreground">{String(l)}</p></div>
+          ))}
+        </div>
+      )}
+      {mx && <p className="mt-1.5 text-[11.5px] text-muted-foreground">Planning targets, not promises: {mx.close}% close, {mx.show}% show-up, {mx.reply}% of conversations book. Send your real rates to redo it.</p>}
+      <ol className="mt-3 grid gap-1.5">
+        {steps.map((s, i) => (
+          <li key={s.key} className="flex items-start gap-2 text-[13px]">
+            <span className="mt-0.5 shrink-0">{s.status === "done" ? <Check size={14} className="text-ok" /> : s.status === "running" ? <Loader2 size={14} className="animate-spin text-signal" /> : s.status === "blocked" || s.status === "skipped" ? <X size={14} className="text-muted-foreground" /> : <Circle size={14} className="text-muted-foreground/50" />}</span>
+            <span className="min-w-0"><span className={cn(s.status === "todo" && "text-muted-foreground")}>{i + 1}. {s.label}</span>
+              {s.detail && <span className="block text-[12px] text-muted-foreground">{s.detail}</span>}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function ApprovalsCard({ c }: { c: Any }) {
+  const items = (c.items as { what: string; state: string; needs: string; href?: string | null }[]) ?? [];
+  return (
+    <div className={shell}>
+      <p className={eyebrow}>Needs your OK · nothing has been sent, posted or spent</p>
+      <ul className="mt-2 grid gap-2.5">
+        {items.map((x) => (
+          <li key={x.what} className="text-[13px]"><p><span className="font-medium">{x.what}</span> <span className="text-muted-foreground">· {x.state}</span></p>
+            <p className="text-[12.5px] text-muted-foreground">{x.needs}{x.href && <> <a href={x.href} className="font-medium text-signal hover:underline">Open</a></>}</p></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function TranscriptCard({ c }: { c: Any }) {
+  const [open, setOpen] = React.useState(false);
+  const text = String(c.text ?? "");
+  return (
+    <div className={shell}>
+      <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Video transcript · {Math.round(Number(c.duration ?? 0))} s</p><CopyBtn text={text} /></div>
+      <p className={cn("mt-2 whitespace-pre-wrap text-[13px] leading-[1.55]", !open && "line-clamp-4")}>{text}</p>
+      <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[12px] text-muted-foreground hover:text-foreground">{open ? "Show less" : "Show the full transcript"}</button>
+    </div>
+  );
+}

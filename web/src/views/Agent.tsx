@@ -11,7 +11,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { SiteCard, PageThumb, type Site } from "@/components/SiteCard";
@@ -387,12 +387,15 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
   const creatives = new Map<string, Ev>();
   for (const e of evs) if (e.t === "card" && e.kind === "creative") creatives.set(String((e.job as { id?: string })?.id ?? "x"), e);
   const lastQ = [...evs].reverse().find((e) => e.t === "question");
+  const plans = new Map<string, Ev>(); const planFirst = new Map<string, Ev>();   // a plan card re-emits as steps tick; show the latest, where it first appeared
+  for (const e of evs) if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); plans.set(id, e); if (!planFirst.has(id)) planFirst.set(id, e); }
   evs.forEach((e, i) => {
     const k = `${e.t}-${i}`;
     if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
     else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} /> }); }
+    else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
   });
   const text = m.text;
@@ -697,6 +700,10 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;
+  if (c.kind === "crm") return <CrmCard c={c} />;
+  if (c.kind === "plan") return <PlanCard c={c} />;
+  if (c.kind === "approvals") return <ApprovalsCard c={c} />;
+  if (c.kind === "transcript") return <TranscriptCard c={c} />;
   if (c.kind === "assistant") return <AssistantCard c={c} onReply={onReply} />;
   if (c.kind === "numbers") return <NumbersCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
