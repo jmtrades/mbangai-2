@@ -235,7 +235,7 @@ export function MemoryCard({ c }: { c: Ev }) {
   const items = (c.items as string[]) ?? [];
   return (
     <div className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13px]">
-      <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Brain size={13} /> What I remember about your business</p>
+      <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Brain size={13} /> {(c.title as string) || "What I remember about your business"}</p>
       {items.length ? <ul className="mt-2 grid gap-1">{items.map((x, i) => <li key={i} className={cn("flex gap-2", x === c.added && "font-medium")}><span className="text-muted-foreground">·</span>{x}</li>)}</ul>
         : <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p>}
       <p className="mt-2 text-[11.5px] text-muted-foreground">Private to you. Used in everything I build, in every chat. Say “forget …” to remove one.</p>

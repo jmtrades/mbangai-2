@@ -497,7 +497,10 @@ def _enforce_lock(lock, dls):
 def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
+    from . import agent_memory
+    _mem = agent_memory.block(user["username"], q)
     hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
+    if _mem: hist = [{"role": "student", "text": _mem}] + hist
     out, rid = _tail(turn, sid, "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = safe(out.get("answer") or "")
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
@@ -895,6 +898,11 @@ def _memory_turn(turn, text, user):
     if m:
         n = agent_memory.forget(user["username"], m.group(1).strip() or None)
         turn.say(f"Done, forgot {n} note{'s' if n != 1 else ''}." if n else "There was nothing matching that in my memory."); return True
+    d = agent_memory.direct(user["username"], text)
+    if d:
+        ans, facts = d
+        turn.emit({"t": "card", "kind": "memory", "items": facts[:6], "title": "From your saved business info"})
+        turn.say(f"From your saved business info: {ans}.\n\nIt's already in everything I build for you. If it's changed, say \"remember my …\" and I'll update it."); return True
     if RECALL.search(text):
         it = [x["fact"] for x in agent_memory.items(user["username"])]
         prof = mbang._context(user["username"]).split("; also remember")[0]
@@ -990,6 +998,9 @@ def _wrap(turn, results, locked=None):
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
+    from . import agent_memory
+    _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
+    if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower(): turn.say(f"Every piece uses the same names: {_names_said(locked)}.")
 

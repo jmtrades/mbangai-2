@@ -40,3 +40,70 @@ def context(user, limit=600):
         if n + len(x["fact"]) > limit: break
         out.append(x["fact"]); n += len(x["fact"]) + 2
     return "; ".join(reversed(out))
+
+# ---- recall: saved facts are used in ANY chat when they're relevant (31 Oct) ----
+_STOP = set("a an the and or but of to in on at for with by from is are was were be been am do does did my our your me we i you it its this that these those "
+            "what whats which who how much many where when why can could would should will shall about around roughly approx approximately just really "
+            "tell know give show remind us there their them they he she his her have has had not no yes so if then than also".split())
+_SYN = {"leads": "lead", "closing": "close", "closes": "close", "closed": "close", "conversion": "convert", "converts": "convert", "converting": "convert",
+        "clients": "client", "customers": "client", "customer": "client", "students": "client", "prices": "price", "pricing": "price", "costs": "price", "cost": "price",
+        "sources": "source", "channels": "source", "channel": "source", "ads": "ad", "calls": "call", "booked": "book", "booking": "book", "bookings": "book",
+        "revenue": "revenue", "sales": "sale", "offers": "offer", "rates": "rate", "percentage": "rate", "audiences": "audience", "niches": "niche"}
+
+def _toks(s):
+    out = []
+    for w in re.findall(r"[a-z0-9%£$€]+", (s or "").lower().replace("what's", "what")):
+        w = _SYN.get(w, w)
+        if len(w) > 4 and w.endswith("s") and not w.endswith("ss"): w = w[:-1]
+        if w not in _STOP and len(w) > 1: out.append(w)
+    return out
+
+def _clauses(fact):
+    parts = [p.strip(" ,;.") for p in re.split(r";|,\s+(?=my |our |i |we )|\s+and\s+(?=my |our |i |we |the )", fact, flags=re.I)]
+    return [p for p in parts if len(p) > 3] or [fact]
+
+def relevant(user, text, k=4, min_hits=1):
+    """Saved facts that share real words with the message, best first. Each item: {'fact', 'hits', 'clauses': [best matching clause(s)]}."""
+    q = set(_toks(text))
+    if not q: return []
+    out = []
+    for x in items(user):
+        f = x["fact"]; hits = len(q & set(_toks(f)))
+        if hits < min_hits: continue
+        cl = sorted(((len(q & set(_toks(c))), c) for c in _clauses(f)), key=lambda t: -t[0])
+        best = [c for h, c in cl if h and h == cl[0][0]] or [f]
+        out.append({"fact": f, "hits": hits, "clauses": best, "at": x.get("at", 0)})
+    out.sort(key=lambda r: (-r["hits"], -r["at"]))
+    return out[:k]
+
+_YOU = [(r"\bmy\b", "your"), (r"\bMy\b", "Your"), (r"\bour\b", "your"), (r"\bOur\b", "Your"), (r"\bI'm\b", "you're"), (r"\bI am\b", "you are"),
+        (r"\bI've\b", "you've"), (r"\bI\b", "you"), (r"\bme\b", "you"), (r"\bwe're\b", "you're"), (r"\bwe\b", "you"), (r"\bWe\b", "You"), (r"\bmine\b", "yours")]
+def as_you(fact):
+    for a, b in _YOU: fact = re.sub(a, b, fact)
+    return fact
+
+ASK_MINE = re.compile(r"^\s*(?:(?:(?:whats|what|which|where|who)(?:'s|’s| is| are| was| were)?|how (?:much|many|big|long))\b.{0,40}?\b(?:my|our)\b|(?:do|did) (?:you|u) (?:know|remember)\b.{0,40}?\b(?:my|our)\b|(?:remind me|tell me)\b.{0,30}?\b(?:my|our)\b)", re.I)
+def direct(user, text):
+    """A short 'what's my X?' question that a saved fact answers outright. Returns (answer_sentence, facts) or None."""
+    t = (text or "").strip()
+    if len(t) > 140 or not ASK_MINE.search(t): return None
+    q = set(_toks(t))
+    rel = relevant(user, t, k=3, min_hits=1)
+    if not rel or not q: return None
+    top = rel[0]
+    # most of the question's content words must be covered (so 'what's my best ad angle?' doesn't get answered with the close rate)
+    if top["hits"] < max(1, round(len(q) * 0.6)): return None
+    lines = []
+    for r in rel:
+        if r["hits"] < top["hits"]: break
+        for c in r["clauses"]:
+            c = as_you(c)
+            if c not in lines: lines.append(c)
+    return "; ".join(lines[:3]), [r["fact"] for r in rel]
+
+def block(user, text, k=4):
+    """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none)."""
+    rel = relevant(user, text, k=k)
+    if not rel: return ""
+    return "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " + \
+           " | ".join(r["fact"] for r in rel)

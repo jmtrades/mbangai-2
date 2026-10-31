@@ -134,7 +134,9 @@ QUICK_SYS = ("\nAnswer the user's short question in the chat, ONLY from the numb
              "If the sources only partly answer it, say which part they don't cover in one sentence. Never speak as the course owner, never claim results, never invent examples, "
              "no headings, no sign-off, don't open with a filler word (Listen, Look, So). Open on the answer itself in one short line. "
              "If they ask what to say (an objection, a reply, a DM), give one suggested line to say, introduced with 'Say something like:' (it's your suggestion, not a quote). "
-             "End with one short line starting 'Your move today:' naming one concrete action.")
+             "End with one short line starting 'Your move today:' naming one concrete action. "
+             "If SAVED BUSINESS INFO is given and it bears on the question, use it to make the answer specific to them and flag it once as 'from your saved business info' "
+             "(those facts get no [S] ref; everything else still needs one).")
 
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
@@ -150,7 +152,8 @@ def t_quick_answer(turn, sid, c, user):
     turn.step(sid, label=f"Found {len(ev)} passages" + (" (cached)" if cached else ""), status="done", detail="Answering from the lessons")
     src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
     start = len(turn.text)
-    got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\nSOURCES:\n{src}", "", max_tokens=320, model=config.FAST_MODEL)
+    mem = agent_memory.block(user["username"], q)
+    got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
@@ -165,6 +168,8 @@ def t_quick_answer(turn, sid, c, user):
     used = set(used or []) or {e["ref"] for e in ev}
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     if cites: turn.emit({"t": "card", "kind": "sources", "items": [{**x, "title": agent.safe(x.get("title") or ""), "quote": agent.safe((x.get("quote") or "")[:400])} for x in cites], "covered": "yes"})
+    if mem and "saved business info" in ans.lower():
+        turn.emit({"t": "card", "kind": "memory", "title": "Used from your saved business info", "items": [r["fact"] for r in agent_memory.relevant(user["username"], q)]})
     return {"tool": "quick_answer", "answered": True, "sources": len(cites), "final": True}
 
 def _cites(query, k=3):
