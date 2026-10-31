@@ -158,7 +158,7 @@ def tool_doc(owner):
 - edit: change the latest deliverable in this chat (follow-ups like "make the hook punchier", "shorter", "add a guarantee section"). args: instruction
 - browse: open a public web page in a sandboxed read-only browser (no logins), screenshot it on desktop and phone, and summarise it. Use for "open/look at/check this page" with a URL and no ask to review. args: url
 - research: search the web and read the top results, then answer with sources. Use for "research X", "look up", "what are competitors doing", market questions that need current info. args: query
-- creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). Use for "make me a video ad", "image ad", "generate a creative",
+- creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). If Higgsfield has no credits, hits its daily limit or fails, it's built in-house automatically (designed static ad in 3 sizes and 4 layouts, or a 12-second 9:16 captioned motion ad) and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}"""
@@ -315,7 +315,7 @@ def plan(text, tid, user):
                 "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
-        return {"action": "tools", "say": f"On it. Writing the brief and generating a real ad {ck} on Higgsfield.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
+        return {"action": "tools", "say": f"On it. Writing the brief and making the ad {ck} now.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
     if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and not _latest_deliverable(tid) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
@@ -702,7 +702,7 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",
                   detail="Your copy, set in real type" + (": a 12-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
     else:
-        turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect})", status="running", detail=safe(brief.get("angle") or "")[:160])
+        turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
             "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
