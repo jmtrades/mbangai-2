@@ -16,6 +16,17 @@ def real():
     """True on the real owner's database (split mode). The demo database and legacy single-file tests keep the demo behaviour."""
     return db.split() and not db.is_demo_db()
 
+def no_fakes():
+    """True wherever fictional sample rows must never be seeded or shown: the real owner database and every non-legacy
+    tenant. Only the pitch demo database and the legacy single-file test mode keep the labelled practice fixtures."""
+    if real(): return True
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return bool(t and not t.get("legacy"))
+    except Exception:
+        return False
+
 def _d(s):
     try: return dt.datetime.fromisoformat(str(s)[:16].replace(" ", "T"))
     except ValueError: return None

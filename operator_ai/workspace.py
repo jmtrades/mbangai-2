@@ -24,17 +24,22 @@ def init():
             demo INTEGER DEFAULT 0, run_id INTEGER)""")
     db.x("""CREATE TABLE IF NOT EXISTS ws_runs(id INTEGER PRIMARY KEY, owner TEXT, goal TEXT, planner TEXT, plan TEXT, steps TEXT,
             answer TEXT, status TEXT, created REAL, ms INTEGER)""")
+    from . import live_ops
+    if live_ops.no_fakes(): return   # real databases start with no sample files; demo rows already there are hidden by files()
     if not db.q("SELECT id FROM ws_files WHERE owner='*' AND demo=1", one=True):
         for f, kind in (("demo_leads.csv", "table"), ("demo_onboarding.md", "doc")):
             db.x("INSERT INTO ws_files(owner,name,kind,text,created,demo) VALUES('*',?,?,?,?,1)", (f"DEMO {f}", kind, (FIX / f).read_text(), time.time()))
 
 # ------------------------------------------------------------------ files
+def _hide_demo():
+    from . import live_ops
+    return " AND coalesce(demo,0)=0" if live_ops.no_fakes() else ""
 def files(user):
     init()
-    return [dict(r) for r in db.q("SELECT id,owner,name,kind,length(text) AS size,created,demo,run_id FROM ws_files WHERE owner IN ('*',?) ORDER BY id DESC LIMIT 100",
+    return [dict(r) for r in db.q("SELECT id,owner,name,kind,length(text) AS size,created,demo,run_id FROM ws_files WHERE owner IN ('*',?)" + _hide_demo() + " ORDER BY id DESC LIMIT 100",
                                   (user["username"],))]
 def get_file(user, fid):
-    init(); r = db.q("SELECT * FROM ws_files WHERE id=? AND owner IN ('*',?)", (fid, user["username"]), one=True)
+    init(); r = db.q("SELECT * FROM ws_files WHERE id=? AND owner IN ('*',?)" + _hide_demo(), (fid, user["username"]), one=True)
     if not r: raise KeyError(fid)
     return dict(r)
 def upload(user, name, text):

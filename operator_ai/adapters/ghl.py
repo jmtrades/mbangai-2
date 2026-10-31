@@ -46,35 +46,48 @@ class MockGHL:
     mode = "mock"
     def __init__(self):
         for s in SCHEMA: db.x(s)
-        if not db.q("SELECT 1 FROM ghl_contacts LIMIT 1", one=True): self._seed()
+        from .. import live_ops
+        self.real = live_ops.no_fakes()
+        if not self.real and not db.q("SELECT 1 FROM ghl_contacts LIMIT 1", one=True): self._seed()   # fictional contacts: demo only
     def _seed(self):
         now = time.time()
         for i, (f, l, stage) in enumerate(DEMO):
             cid = f"demo_ct_{i+1:03d}"
             db.x("INSERT OR IGNORE INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,1)", (cid, f, l, f"{f.lower()}.{l.lower()}@example.com", f"+44770090{i:04d}"[:13], json.dumps(["DEMO"]), "DEMO seed", now - i * 3600))
             db.x("INSERT OR IGNORE INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", (f"demo_op_{i+1:03d}", cid, PIPE["id"], f"stg_{stage}", f"{f} {l} (DEMO)", 0, "open", now - i * 3600))
-    def verify(self): return {"ok": True, "mode": "mock", "location": "DEMO location (fictional)", "label": "DEMO data", "gates": gates()["reasons"]}
+    def verify(self):
+        if self.real:
+            return {"ok": False, "mode": "local", "location": None, "label": "GoHighLevel isn't connected: this is your own local pipeline inside MBang AI (no sample contacts)",
+                    "gates": gates()["reasons"], "fix": "Add the GHL Private Integration token + location id in Connections, then turn on live GHL."}
+        return {"ok": True, "mode": "mock", "location": "DEMO location (fictional)", "label": "DEMO data", "gates": gates()["reasons"]}
+    def _real_only(self): return " AND coalesce(c.demo,0)=0" if self.real else ""
     def contacts(self, query="", limit=50):
         q = f"%{(query or '').lower()}%"
-        rows = db.q("SELECT * FROM ghl_contacts WHERE lower(first||' '||last||' '||email) LIKE ? ORDER BY created DESC LIMIT ?", (q, limit))
+        rows = db.q("SELECT * FROM ghl_contacts c WHERE lower(first||' '||last||' '||email) LIKE ?" + self._real_only() + " ORDER BY created DESC LIMIT ?", (q, limit))
         return [self._ct(r) for r in rows]
     def _ct(self, r): return {"id": r["id"], "firstName": r["first"], "lastName": r["last"], "email": r["email"], "phone": r["phone"], "tags": json.loads(r["tags"] or "[]"), "source": r["source"]}
     def get_contact(self, cid):
-        r = db.q("SELECT * FROM ghl_contacts WHERE id=?", (cid,), one=True)
+        r = db.q("SELECT * FROM ghl_contacts c WHERE id=?" + self._real_only(), (cid,), one=True)
         if not r: raise KeyError(cid)
         return {**self._ct(r), "notes": db.q("SELECT body, created FROM ghl_notes WHERE contact_id=? ORDER BY id DESC", (cid,))}
-    def pipelines(self): return [PIPE]
+    def pipelines(self): return [{**PIPE, "name": "Sales pipeline (local, GHL not connected)"} if self.real else PIPE]
     def opportunities(self, pipeline_id=None):
-        rows = db.q("SELECT o.*, c.first, c.last FROM ghl_opps o LEFT JOIN ghl_contacts c ON c.id=o.contact_id WHERE o.pipeline_id=? ORDER BY o.updated DESC", (pipeline_id or PIPE["id"],))
+        rows = db.q("SELECT o.*, c.first, c.last FROM ghl_opps o LEFT JOIN ghl_contacts c ON c.id=o.contact_id WHERE o.pipeline_id=?"
+                    + (" AND c.id IS NOT NULL AND coalesce(c.demo,0)=0" if self.real else "") + " ORDER BY o.updated DESC", (pipeline_id or PIPE["id"],))
         names = {s["id"]: s["name"] for s in PIPE["stages"]}
         return [{"id": r["id"], "name": r["name"], "contactId": r["contact_id"], "pipelineStageId": r["stage_id"], "stage": names.get(r["stage_id"], r["stage_id"]), "status": r["status"]} for r in rows]
-    def calendars(self): return [CAL]
+    def calendars(self): return [{**CAL, "name": "Strategy call (30 min, local)"} if self.real else CAL]
     def free_slots(self, n=2, calendar_id=None):
         from ..live import gcal
         cal = gcal.LocalCalendar()
         return [{**s, "calendarId": calendar_id or CAL["id"]} for s in gcal.offer_slots(cal, n=n)]
     # ---- writes (called only by apply() after approval)
     def create_contact(self, first, last="", email="", phone="", tags=None):
+        if self.real:   # a real lead the owner typed in: stored as real data in the local pipeline, never tagged DEMO
+            cid = "local_ct_" + secrets.token_hex(4); tags = [t for t in (tags or []) if t != "DEMO"]
+            db.x("INSERT INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,0)", (cid, first, last, email, phone, json.dumps(tags), config.BRAND, time.time()))
+            db.x("INSERT INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", ("local_op_" + secrets.token_hex(4), cid, PIPE["id"], "stg_new", f"{first} {last}".strip(), 0, "open", time.time()))
+            return {"id": cid}
         cid = "demo_ct_" + secrets.token_hex(4)
         db.x("INSERT INTO ghl_contacts VALUES(?,?,?,?,?,?,?,?,1)", (cid, first, last, email, phone, json.dumps(tags or ["DEMO"]), config.BRAND, time.time()))
         db.x("INSERT INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", ("demo_op_" + secrets.token_hex(4), cid, PIPE["id"], "stg_new", f"{first} {last}".strip() + " (DEMO)", 0, "open", time.time()))
@@ -85,7 +98,7 @@ class MockGHL:
     def add_note(self, cid, body): return {"id": db.x("INSERT INTO ghl_notes(contact_id,body,created) VALUES(?,?,?)", (cid, body[:5000], time.time()))}
     def book(self, calendar_id, contact_id, start, end, title):
         from ..live import gcal
-        aid = "demo_ap_" + secrets.token_hex(4)
+        aid = ("local_ap_" if self.real else "demo_ap_") + secrets.token_hex(4)
         gcal.LocalCalendar().create_event(aid, title, "Booked via the GHL adapter (mock)", gcal._parse(start), gcal._parse(end), "Europe/London", contact_id or "")
         db.x("INSERT INTO ghl_appts VALUES(?,?,?,?,?,?,?,?)", (aid, calendar_id, contact_id, start, end, title, "confirmed", time.time()))
         if contact_id: db.x("UPDATE ghl_opps SET stage_id='stg_booked', updated=? WHERE contact_id=?", (time.time(), contact_id))
