@@ -159,6 +159,12 @@ def route_rules(text):
                 sc[s["key"]] = sc.get(s["key"], 0) + (2 if " " in k else 1)
     if re.search(r"bottleneck|not working|isn'?t working|aren'?t working|no (?:calls|sales|leads|bookings)|optimi[sz]e|why (?:is|are|isn)|stuck", t): sc["optimise"] = sc.get("optimise", 0) + 3
     if re.search(r"[£$€]\s?\d+\s*(?:/|a|per)\s*day|\b(?:meta|facebook|ad|ads) test\b|\bdaily budget\b|\btest budget\b", t): sc["media_buying"] = sc.get("media_buying", 0) + 3
+    # "build my webinar funnel for objection handling": the thing being BUILT wins over the topic words after it
+    bm = re.search(r"\b(?:build|make|create|set up|put together)\b (?:me |us |my |our |a |an |the |new |full |whole )*(webinar|masterclass|workshop|vsl|video sales letter|funnel|landing page|opt-?in page)\b", t)
+    if bm and not re.search(r"\band\b|,|\bplus\b|\bthen (?:write|make|build|create|do)\b", t):
+        w = bm.group(1)
+        k = "webinar" if w in ("webinar", "masterclass", "workshop") else "vsl" if w in ("vsl", "video sales letter") else "funnel"
+        sc[k] = sc.get(k, 0) + 4
     if not sc: return [], "none"
     # disambiguate the loosest keywords
     if "media_buying" in sc and "ads" in sc and not re.search(r"media|campaign|budget|scal|spend|structure|kill", t): sc.pop("media_buying")
