@@ -240,6 +240,22 @@ VOICE = ("VOICE: coach a growth operator the way the programme does: direct, pla
          "PERSONALISE: when THEIR BUSINESS gives a business name, niche, offer, price or tone, write for exactly that business and match that tone "
          "(keep the structure: claim, reason, example, then the move).")
 
+
+# Per-deliverable quality bar (agent6 output audit): what a demanding growth operator would reject.
+MUST = {
+    "vsl": "VSL: the first section starts with the spoken words of the hook. No coaching preamble or note to the operator inside the script. "
+           "Write for the ear: short spoken lines, stage directions in [brackets], a timing on every section, ONE call to action.",
+    "webinar": "WEBINAR: give the slide-by-slide script with the exact words, the offer stack and the close. Every slide has a purpose line.",
+    "ads": "ADS: at least 3 distinct angles, each NAMED, each with 3 hook variations, primary text, headline and CTA. The first line of each hook works with the sound off.",
+    "optimise": "BOTTLENECK: only use numbers the operator actually gave (saved info, uploads, connected data). If a stage's number is missing, say exactly "
+                "which number you need and label any other figure as an estimate. Name stages precisely: page to booked call = booking rate; booked to "
+                "attended = show rate; attended to won = close rate. Pick ONE bottleneck, give the fix, the test (what you change, for how long, what number "
+                "proves it worked) and what to ignore.",
+    "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak.",
+    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day.",
+    "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
+}
+
 def _prompt(skill, extra):
     secs = "; ".join(skill["sections"])
     return (tools.persona("coach") + "\n\n" + VOICE + "\n\n"
@@ -251,7 +267,7 @@ def _prompt(skill, extra):
             "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
             "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
             "cap or deadline; use a [real deadline] placeholder instead. British spelling. "
-            f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + extra +
+            f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + (MUST.get(skill["key"], "") + " ") + extra +
             "\nReturn JSON: {\"title\": short title, \"summary\": \"2-3 sentence plain-English summary in the coaching voice\", "
             "\"sections\": [{\"heading\": .., \"body\": \"markdown\"}], \"best_practice\": \"markdown bullets or empty\", \"next_steps\": [3 short imperative steps]"
             + (", \"outbound\": [{\"channel\": \"email|instagram_dm|linkedin|sms\", \"to\": \"placeholder recipient e.g. [prospect first name]\", \"subject\": .., \"body\": ..}] (max 3, these become DRAFTS for approval)" if skill.get("outbound") else "")

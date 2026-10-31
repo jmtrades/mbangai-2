@@ -340,6 +340,14 @@ def _claim_guard(text, owner):
            "Lead with the ICP's real pain and the real offer.")
     return {"action": "tools", "say": say, "calls": [{"tool": "build", "skill": "ads", "request": req}]}, "guard"
 
+
+_JARGON = re.compile(r"\b(?:run|use|call|fire|trigger)(?:ning)?\s+(?:the\s+)?[\w&/-]+\s+(?:skill|tool)\s+(?:on|for)\s+", re.I)
+def _no_jargon(t: str) -> str:
+    """Planner preambles must not leak internal tool/skill names ("I'll run the optimise skill on your funnel")."""
+    t = _JARGON.sub("look at ", t or "")
+    return re.sub(r"\b(?:the\s+)?(?:optimi[sz]e|build|quick_answer|coach|research)\s+(?:skill|tool)\b", "this", t, flags=re.I)
+
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
@@ -364,7 +372,7 @@ def plan(text, tid, user):
     if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and not _latest_deliverable(tid) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
-            names = " and ".join(mbang.BY[k]["title"].lower() for k in ks[:2])
+            names = " and ".join(re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), mbang.BY[k]["title"].lower()) for k in ks[:2])
             return {"action": "tools", "say": f"On it. Building your {names} from your profile now.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
@@ -834,7 +842,7 @@ def run_turn(tid, mid, user, text):
         p, how = _attachment_plan(turn) or plan(text, tid, user)
         turn.emit({"t": "plan", "how": how, "tools": [LABELS.get(c["tool"], c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
-                and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(safe(str(p["say"]))[:400])
+                and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
         if p["action"] == "reply":
             turn.say(safe(_unecho(str(p.get("reply") or ""), turn.user_text) or "Tell me what you want built and I'll get on it."))
             return turn.finish()
@@ -992,7 +1000,7 @@ def _wrap(turn, results, locked=None):
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
-              "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
+              "say what's ready and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
               + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):

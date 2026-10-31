@@ -13,13 +13,14 @@ def fast_plan(text, tid, user):
     if AA.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistants"}]}, "fast"
     if AA.wants(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistant_create"}]}, "fast"
     if AS.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedules"}]}, "fast"
+    if NUMBERS.match(t): return {"action": "tools", "say": "", "calls": [{"tool": "numbers_summary"}]}, "fast"   # one-off ("write my weekly numbers report") before schedules
     if len(t) < 400 and AS.parse(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedule"}]}, "fast"
     if NUMBERS.match(t): return {"action": "tools", "say": "", "calls": [{"tool": "numbers_summary"}]}, "fast"
     if SCALING.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "scaling_plan"}]}, "fast"
     if quick_question(t, tid): return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"}]}, "quick"
     return None
 
-NUMBERS = re.compile(r"^\s*(?:(?:send|show|give) me\s+)?(?:my\s+)?(?:weekly\s+|daily\s+|monthly\s+)?(?:numbers|kpis?|metrics|stats|scorecard)(?:\s+(?:summary|report|update))?\s*[.!]?\s*$", re.I)
+NUMBERS = re.compile(r"^\s*(?:(?:send|show|give|write|make|build|draft|pull|do) me\s+|(?:write|make|build|draft|pull|do|run|create)\s+)?(?:up\s+)?(?:my\s+|the\s+|a\s+)?(?:weekly\s+|daily\s+|monthly\s+)?(?:numbers|kpis?|metrics|stats|scorecard)(?:\s+(?:summary|report|update))?\s*[.!]?\s*$", re.I)
 
 # ---------------- schedules (in-app only) + numbers summary ----------------
 def t_schedule(turn, sid, c, user):
@@ -129,7 +130,7 @@ def retrieve(q):
         while len(_CACHE) > CACHE_MAX: _CACHE.popitem(last=False)
     return out, False
 
-QUICK_SYS = ("\nAnswer the user's short question in the chat, ONLY from the numbered SOURCES. After each claim put the source ref in square brackets, e.g. [S2]. "
+QUICK_SYS = ("Speak to the operator as 'you'; when a source talks about a prospect as 'him/her', say 'the prospect'. \nAnswer the user's short question in the chat, ONLY from the numbered SOURCES. After each claim put the source ref in square brackets, e.g. [S2]. "
              "3-6 short lines or a tight list, under 120 words, practical, plain words. Copy numbers exactly as the source states them and treat them as the speaker's claims. "
              "If the sources only partly answer it, say which part they don't cover in one sentence. Never speak as the course owner, never claim results, never invent examples, "
              "no headings, no sign-off, don't open with a filler word (Listen, Look, So). Open on the answer itself in one short line. "

@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 /* Ask the assistant: one request in, a plan with live steps, real deliverables out (saved to the library, exportable). */
 import * as React from "react";
 import { ASK_API } from "@/lib/brand";
@@ -89,7 +90,7 @@ function AskHome({ me, go, brand }: { me: Me; go: (k: string) => void; brand: st
   const first = (me.user.display || "").replace(/\s*\(DEMO\)/, "").split(" ")[0].replace(/^(Owner|Coach|Student|Admin)$/, "");
   return (
     <div>
-      <AskHero autoFocus title={first ? `What are we building today, ${first}?` : "What are we building today?"}
+      <AskHero autoFocus title={first ? ov(`What are we fixing today, ${first}?`, `What are we building today, ${first}?`) : ov("What are we fixing today?", "What are we building today?")}
         subtitle={`${brand} runs the whole growth-operator cycle: offer, ads, copy, VSL, funnel, webinar, media buying, outreach, sales calls, delivery and the numbers. Ask for the thing; it plans the steps, pulls the playbook, and hands you a cited draft.`} />
       <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label="What it can do">

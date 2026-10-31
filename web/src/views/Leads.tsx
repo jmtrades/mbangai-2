@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
@@ -42,7 +43,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
       {page.error !== undefined ? <ErrorBox error={page.error} /> : (
         <>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <div role="radiogroup" aria-label="Tier" className="border-l-2 border-rule pl-4 inline-flex p-0.5">
+            <div role="radiogroup" aria-label="Tier" className="inline-flex rounded-[10px] bg-muted p-0.5">
               {[["all", "All"], ["hot", "Hot"], ["warm", "Warm"], ["cold", "Cold"], ["unscored", "New"]].map(([k, l]) => (
                 <button key={k} role="radio" aria-checked={tier === k} onClick={() => setTier(k)}
                   className={cn("h-7 rounded-[8px] px-2.5 text-[12.5px]", tier === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>{l}</button>))}
@@ -53,7 +54,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
           </div>
           <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
             <Card className="overflow-hidden p-0">
-              {page.loading && !page.data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4"><Empty title="No leads match" /></div> : (
+              {page.loading && !page.data ? <div className="p-4"><Skeleton className="h-80" /></div> : rows.length === 0 ? <div className="p-4">{total === 0 && !term ? <Empty title="No leads yet" hint={ov("They land here the moment someone enquires: forms, DMs, your CRM. Hook up a source in Connections and they start flowing.", "Enquiries appear here as they arrive from your forms, DMs or CRM. Connect a source in Connections.")} /> : <Empty title="No leads match" hint="Try another tier or clear the search." />}</div> : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-left text-[13px]">
                     <thead><tr className="bg-[var(--color-bg-secondary)] text-[11.5px] text-muted-foreground">

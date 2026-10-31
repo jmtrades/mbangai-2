@@ -1,3 +1,4 @@
+import { ov } from "@/lib/brand";
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago, n } from "@/lib/format";
@@ -50,7 +51,7 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
               className="h-8 w-full max-w-[260px] rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <span className="text-[12px] whitespace-nowrap text-muted-foreground">{n(leads.data?.total)} leads</span>
           </div>
-          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4"><Empty title="No leads match" /></div> : (
+          {leads.error !== undefined ? <div className="p-4"><ErrorBox error={leads.error} /></div> : leads.loading && !leads.data ? <div className="p-4"><Skeleton className="h-40" /></div> : !rows.length ? <div className="p-4">{!query && !leads.data?.total ? <Empty title="No leads yet" hint={ov("They land here the moment someone enquires: forms, DMs, your CRM. Hook up a source in Connections and they start flowing.", "Enquiries appear here as they arrive from your forms, DMs or CRM. Connect a source in Connections.")} /> : <Empty title="No leads match" hint="Clear the search to see everyone." />}</div> : (
             <ul className="max-h-[640px] divide-y divide-border overflow-y-auto">
               {rows.map((l) => {
                 const a = safe(l.answers);
