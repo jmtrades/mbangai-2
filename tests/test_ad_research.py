@@ -275,3 +275,9 @@ def test_adlib_dates_in_uk_order():
     a, b = AR.parse_adlib(txt, datetime.date(2026, 10, 31)), AR.parse_adlib(uk, datetime.date(2026, 10, 31))
     assert [x["days"] for x in a] == [x["days"] for x in b] and any(x["days"] for x in b)
     assert AR._dates("14 May 2025 - 2 Jun 2025") == [datetime.date(2025, 5, 14), datetime.date(2025, 6, 2)]
+
+
+def test_off_niche_ads_dropped_when_enough_on_niche():
+    ws = AR.winners(AR.parse_adlib(META["text"], datetime.date(2026, 10, 31)), "business coaches")
+    assert len(ws) >= 3 and all(w["relevance"] > 0 for w in ws)
+    assert ws[0]["relevance"] >= max(w["relevance"] for w in ws)

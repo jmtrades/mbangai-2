@@ -199,14 +199,15 @@ def winners(ads, niche, n=5):
         g["advertiser_ads"] = adv[g["advertiser"].lower()]
         g["relevance"] = relevance(g, niche); g["score"] = round(score(g), 1)
         out.append(g)
-    out.sort(key=lambda g: (g["relevance"] > 0, g["score"]), reverse=True)
+    out.sort(key=lambda g: (min(g["relevance"], 2), g["score"]), reverse=True)   # a full niche match beats a one-word match, then longevity
     per, kept = {}, []
     for g in out:
         a = g["advertiser"].lower()
         if per.get(a, 0) >= 2: continue      # variety: at most 2 per advertiser
         per[a] = per.get(a, 0) + 1; kept.append(g)
         if len(kept) >= n: break
-    return kept
+    rel = [g for g in kept if g["relevance"] > 0]
+    return rel if len(rel) >= 3 else kept    # off-niche ads only pad a thin market, never crowd out on-niche ones
 
 def why(ad):
     r = []
