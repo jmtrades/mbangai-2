@@ -3,7 +3,7 @@ refresh token) or plain SMTP (STARTTLS 587 / SSL 465). Every send is one-tap app
 a sequence is approved once for all its steps and recipients, then the scheduler sends each step when it is due.
 Every email carries the AI disclosure, the sender's postal address and an unsubscribe line (+ List-Unsubscribe header).
 Replies of 'unsubscribe' / anyone on the suppression list are skipped forever. Max 50 recipients per action, each sent individually."""
-import base64, json, re, smtplib, time, uuid
+import base64, imaplib, json, re, smtplib, time, uuid
 from email.message import EmailMessage
 from email.utils import formataddr
 from .. import connections, db, exec_hub as hub, settings
@@ -13,6 +13,10 @@ SG = "https://api.sendgrid.com/v3/mail/send"
 GM = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 SMTP, SMTP_SSL = smtplib.SMTP, smtplib.SMTP_SSL          # patched in tests
+IMAP = imaplib.IMAP4_SSL
+UNSUB = re.compile(r"^\s*(?:unsubscribe|stop|remove me|take me off|opt[- ]?out|no more emails)\b", re.I | re.M)
+BOUNCE_FROM = re.compile(r"mailer-daemon|postmaster", re.I)
+CHECK_EVERY = 3600
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", re.I)
 SPAMMY = re.compile(r"\b(?:guarantee\w*|get rich|risk[- ]free|only \d+ (?:spots|places) left|act now|100% free)\b", re.I)
 MAX_TO = 50
@@ -41,7 +45,8 @@ connections.CONN.setdefault("email_send", dict(
             F("sendgrid_api_key", "SendGrid API key", True, False), F("client_id", "Google OAuth client id", False, False),
             F("client_secret", "Google OAuth client secret", True, False), F("refresh_token", "Gmail refresh token (gmail.send)", True, False),
             F("smtp_host", "SMTP host", False, False), F("smtp_port", "SMTP port (587 or 465)", False, False), F("smtp_user", "SMTP username", False, False),
-            F("smtp_password", "SMTP password / app password", True, False)],
+            F("smtp_password", "SMTP password / app password", True, False),
+            F("imap_host", "IMAP host (SMTP only: to catch unsubscribes and bounces)", False, False)],
     test=_t_email))
 
 def _gmail_headers(h, c):
@@ -145,6 +150,70 @@ def tick(now):
     if n: db.audit("exec_hub", "email_seq_sent", "email_send", f"{n} step emails")
     return n
 
+def _addrs(text): return {a.lower() for a in re.findall(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+", text or "")}
+
+def _sent_to():
+    _seq_init(); rows = db.q("SELECT DISTINCT lower(recipient) r FROM ex_email_seq")
+    out = {r["r"] for r in rows}
+    for a in db.q("SELECT payload FROM ex_actions WHERE area='email_send' AND op IN ('send','sequence') AND status='done'"):
+        out |= {x.lower() for x in (json.loads(a["payload"] or "{}").get("to") or [])}
+    return out
+
+def _classify(frm, subject, body, known):
+    """-> (email, why) or None. Unsubscribe replies from people we emailed; bounces name a recipient we emailed."""
+    f = (_addrs(frm) or {""}).pop()
+    if BOUNCE_FROM.search(frm or ""):
+        hit = sorted(_addrs(body + " " + subject) & known)
+        return (hit[0], "bounced") if hit else None
+    if UNSUB.search(body or "") or UNSUB.search(subject or "") or re.search(r"\bunsubscribe\b", subject or "", re.I): return (f, "asked to unsubscribe") if f else None
+    return None
+
+def run_replies(h, p, ctx):
+    c = ctx["conn"]; known = _sent_to(); found = []
+    prov = _prov(c) if ctx["mode"] == "live" else "sendgrid"
+    if prov == "sendgrid":
+        hd = {"Authorization": f"Bearer {c.get('sendgrid_api_key')}"} if ctx["mode"] == "live" else {}
+        since = int(time.time() - 8 * 86400)
+        for kind, why in (("bounces", "bounced"), ("unsubscribes", "unsubscribed"), ("spam_reports", "marked it as spam"), ("blocks", "blocked")):
+            for r in h.req("GET", f"https://api.sendgrid.com/v3/suppression/{kind}", headers=hd, params={"start_time": since}) or []:
+                if isinstance(r, dict) and r.get("email"): found.append((r["email"].lower(), why))
+    elif prov == "gmail":
+        hd = _gmail_headers(h, c)
+        lst = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages", headers=hd,
+                    params={"q": "newer_than:8d (unsubscribe OR stop OR \"remove me\" OR from:mailer-daemon OR from:postmaster)", "maxResults": 100})
+        for m in (lst or {}).get("messages", []):
+            j = h.req("GET", f"https://gmail.googleapis.com/gmail/v1/users/me/messages/{m['id']}", headers=hd, params={"format": "metadata", "metadataHeaders": ["From", "Subject"]})
+            hs = {x["name"].lower(): x["value"] for x in (j.get("payload") or {}).get("headers", [])}
+            r = _classify(hs.get("from", ""), hs.get("subject", ""), j.get("snippet", ""), known)
+            if r: found.append(r)
+    elif prov == "smtp" and c.get("imap_host"):
+        h.calls.append({"method": "IMAP", "url": f"imaps://{c['imap_host']}:993"})
+        try:
+            im = IMAP(c["imap_host"], 993); im.login(c.get("smtp_user") or c.get("from_email"), c.get("smtp_password") or ""); im.select("INBOX", readonly=True)
+            _, ids = im.search(None, "SINCE", time.strftime("%d-%b-%Y", time.gmtime(time.time() - 8 * 86400)))
+            import email as _em
+            for i in (ids[0].split() if ids and ids[0] else [])[-300:]:
+                _, d = im.fetch(i, "(BODY.PEEK[])"); msg = _em.message_from_bytes(d[0][1])
+                part = msg.get_body(("plain",)) if hasattr(msg, "get_body") else None
+                body = (part.get_content() if part else msg.get_payload(decode=True) or b"")
+                body = body.decode(errors="ignore") if isinstance(body, bytes) else str(body)
+                r = _classify(msg.get("From", ""), msg.get("Subject", ""), body[:4000], known)
+                if r: found.append(r)
+            im.logout()
+        except imaplib.IMAP4.error: raise hub.ExError("The IMAP server rejected the login.", "IMAP uses the same username/app password as SMTP; check them.", "auth")
+        except OSError as e: raise hub.ExError(f"Couldn't reach the IMAP server ({type(e).__name__}).", "Check the IMAP host (port 993).", "network", retry=True)
+    sup = suppressed(); new = {}
+    for e, why in found:
+        if e and e not in sup and e not in new: new[e] = why
+    if new: run_suppress(h, {"emails": list(new)}, ctx)
+    settings.put("ex_email_last_check", time.time(), "exec_hub")
+    return {"added": [{"email": e, "why": w} for e, w in new.items()], "checked": prov}
+
+def replies_tick(now):
+    if hub.mode("email_send") != "live" or now - float(settings.get("ex_email_last_check") or 0) < CHECK_EVERY: return 0
+    a = hub.propose("email_send", "replies", {}, {"role": "owner", "username": "scheduler"})
+    return len((a.get("result") or {}).get("added") or [])
+
 def run_suppress(h, p, ctx):
     cur = suppressed() | {x.strip().lower() for x in p.get("emails", []) if EMAIL.match(x.strip())}
     settings.put("ex_email_suppress", sorted(cur), "exec_hub"); _seq_init()
@@ -153,6 +222,7 @@ def run_suppress(h, p, ctx):
 
 def practice(method, url, body):
     if url == TOKEN_URL: return {"access_token": "practice"}
+    if "/suppression/" in url: return [{"email": "demo-unsub@example.com", "created": int(time.time())}] if url.endswith("unsubscribes") else []
     if url == GM: return {"id": f"gm-{uuid.uuid4().hex[:10]}", "labelIds": ["SENT"]}
     return {}
 
@@ -160,9 +230,11 @@ hub.area("email_send", "Email", "email_send", {
     "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {len(p.get('to', []))} recipient(s), one by one"},
     "sequence": {"gate": "send", "run": run_sequence,
                  "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {len(p.get('to', []))} recipient(s) (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
+    "replies": {"gate": None, "run": run_replies, "describe": lambda p: "Check for unsubscribe replies and bounces; add them to the do-not-email list"},
     "suppress": {"gate": None, "run": run_suppress, "describe": lambda p: f"Never email {', '.join(p.get('emails', [])[:3])} again"},
 }, practice, live_note="SendGrid, Gmail and SMTP have no send sandbox: practice mode sends nothing. Test live with your own address first.", test=_t_email)
-hub.TICKS.append(tick) if tick not in hub.TICKS else None
+for _f in (tick, replies_tick):
+    if _f not in hub.TICKS: hub.TICKS.append(_f)
 
 # ------------------------------------------------------------------ chat
 def chat(X):

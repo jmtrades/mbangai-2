@@ -76,11 +76,12 @@ def test_sequence_one_approval_then_tick(net):
     with tenancy.use(t):
         a = hub.propose("email_send", "sequence", {"to": MAIL["to"], "steps": steps}, OWNER); assert a["status"] == "awaiting" and "over 7 days" in a["summary"]["text"]
         d = hub.decide(a["id"], "approved", OWNER); assert d["result"] == {"sent_now": 2, "skipped_unsubscribed": 0, "queued_later": 4, "steps": 3}
-        assert len(net.calls) == 2 and hub.tick(time.time()) == 0
+        sends = lambda: [c for c in net.calls if c["url"].endswith("/mail/send")]
+        assert len(sends()) == 2 and EM.tick(time.time()) == 0
         hub.propose("email_send", "suppress", {"emails": ["jo@example.org"]}, OWNER)
-        assert hub.tick(time.time() + 3.1 * 86400) == 1 and net.calls[-1]["json"]["subject"] == "Following up"
+        assert EM.tick(time.time() + 3.1 * 86400) == 1 and sends()[-1]["json"]["subject"] == "Following up"
         hub.set_live("email_send", False, OWNER)
-        assert hub.tick(time.time() + 8 * 86400) == 0
+        assert hub.tick(time.time() + 8 * 86400) == 0          # full scheduler tick: live switched off -> stopped, no reply check
         st = {r["status"] for r in db.q("SELECT status FROM ex_email_seq")}; assert st == {"sent", "skipped", "stopped"}
 
 def test_coach_cannot_approve_and_standing(net):
@@ -104,3 +105,44 @@ def test_chat_routes_and_practice_send():
         a = tt.cards("ex_action")[0]["action"]; assert a["status"] == "awaiting" and a["payload"]["to"] == ["sam@example.com"] and "PRACTICE" in tt.said[-1]
         ts = T("start a follow-up sequence to sam@example.com"); X.TOOLS["email_sequence"](ts, 1, {}, OWNER)
         assert len(ts.cards("ex_action")[0]["action"]["payload"]["steps"]) == 3
+
+def test_sendgrid_suppressions_pulled_into_do_not_email(net):
+    net.on("GET", "/suppression/bounces", [{"email": "Bad@Example.com"}]); net.on("GET", "/suppression/unsubscribes", [{"email": "jo@example.org"}])
+    net.on("GET", "/suppression/spam_reports", []); net.on("GET", "/suppression/blocks", [])
+    t = tenant("email_send", SG, live=True)
+    with tenancy.use(t):
+        d = hub.propose("email_send", "replies", {}, OWNER); assert d["status"] == "done"
+        assert {x["email"]: x["why"] for x in d["result"]["added"]} == {"bad@example.com": "bounced", "jo@example.org": "unsubscribed"}
+        assert EM.suppressed() == {"bad@example.com", "jo@example.org"}
+    assert all(c["headers"]["Authorization"] == "Bearer SG.secret" and c["params"]["start_time"] > 0 for c in net.calls)
+
+def test_gmail_unsubscribe_reply_and_bounce(net):
+    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "at1"}); net.on("POST", "messages/send", {"id": "m1"})
+    net.on("GET", "/messages/r1", {"snippet": "Unsubscribe please", "payload": {"headers": [{"name": "From", "value": "Sam <sam@example.com>"}, {"name": "Subject", "value": "Re: Quick question"}]}})
+    net.on("GET", "/messages/r2", {"snippet": "Delivery to jo@example.org failed permanently", "payload": {"headers": [{"name": "From", "value": "Mail Delivery Subsystem <mailer-daemon@googlemail.com>"}, {"name": "Subject", "value": "Delivery Status Notification"}]}})
+    net.on("GET", "/messages/r3", {"snippet": "Sounds great, Tuesday works", "payload": {"headers": [{"name": "From", "value": "lee@example.com"}, {"name": "Subject", "value": "Re: hi"}]}})
+    net.on("GET", "/users/me/messages", {"messages": [{"id": "r1"}, {"id": "r2"}, {"id": "r3"}]})
+    t = tenant("email_send", GMAIL, live=True)
+    with tenancy.use(t):
+        hub.decide(hub.propose("email_send", "send", MAIL, OWNER)["id"], "approved", OWNER)
+        d = hub.propose("email_send", "replies", {}, OWNER)
+        assert sorted((x["email"], x["why"]) for x in d["result"]["added"]) == [("jo@example.org", "bounced"), ("sam@example.com", "asked to unsubscribe")]
+
+def test_imap_and_hourly_tick(net, monkeypatch):
+    import email.message as M
+    def mk(frm, subj, body):
+        m = M.EmailMessage(); m["From"] = frm; m["Subject"] = subj; m.set_content(body); return m.as_bytes()
+    msgs = [mk("sam@example.com", "Re: Quick question", "STOP\n\n> earlier"), mk("lee@example.com", "Re: hi", "yes please")]
+    class FakeIMAP:
+        def __init__(self, host, port): pass
+        def login(self, u, p): pass
+        def select(self, box, readonly=False): pass
+        def search(self, *a): return "OK", [b"1 2"]
+        def fetch(self, i, what): return "OK", [(b"x", msgs[int(i) - 1])]
+        def logout(self): pass
+    monkeypatch.setattr(EM, "IMAP", FakeIMAP)
+    t = tenant("email_send", {**SMTPC, "imap_host": "imap.acme.example"}, live=True)
+    with tenancy.use(t):
+        assert EM.replies_tick(time.time()) == 1 and EM.suppressed() == {"sam@example.com"}
+        assert EM.replies_tick(time.time() + 60) == 0          # hourly
+        hub.set_live("email_send", False, OWNER); assert EM.replies_tick(time.time() + 7200) == 0   # only for live senders
