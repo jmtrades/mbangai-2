@@ -5,6 +5,7 @@ def init_bound(full=True):
     from . import db, auth, evaluation, actions, jobs, api_v3, beyond, chain, api_v4 as v4
     db.init(); auth.init(); evaluation.init(); evaluation.backfill_fallback_share(); actions.init(); jobs.init(); api_v3.init()
     beyond.init(); v4.studio.init(); v4.drive_sync.init(); v4.departments.init(); chain.init()
+    __import__('operator_ai.goals', fromlist=['init']).init()
     if full: init_v5_bound()
 
 def init_v5_bound():

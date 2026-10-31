@@ -9,6 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    from . import goals as _goals
+    g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
+    if g: return g
     from . import agent_ops, agent_meta
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's

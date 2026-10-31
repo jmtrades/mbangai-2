@@ -43,6 +43,7 @@ def _start():
     with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
     if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
         from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
+        from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
     api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
     def warm():
         try:
@@ -173,6 +174,8 @@ from . import api_agent as _agent
 app.include_router(_agent.router)   # chat-first agent: threads, messages, SSE stream (agent.py)
 from . import api_meta as _meta
 app.include_router(_meta.router)   # Connect Meta + run ads (meta_ads.py): connect, select, approve, results, pause, scale
+from . import api_goals as _goals_api
+app.include_router(_goals_api.router)   # autonomous goal runs + swarm team board (goals.py)
 from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
 from . import api_oauth as _oauth

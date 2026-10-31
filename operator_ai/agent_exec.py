@@ -202,5 +202,7 @@ def _load_area_chat():
 
 def register():
     _load_area_chat(); agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
+    from . import goals as _g
+    agent.TOOLS.update(_g.TOOLS_CHAT); agent.LABELS.update({k: "Goal run" for k in _g.TOOLS_CHAT})
 
 register()
