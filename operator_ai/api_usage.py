@@ -70,6 +70,9 @@ def suspend_workspace(tid: str, u=Depends(R("usage_admin"))):
     if t.get("status") != "active": return {"id": tid, "status": t.get("status"), "cancelled_approvals": 0, "already": True}
     with tenancy.use(t):
         n = exec_hub.cancel_awaiting("cancelled")
+        try:
+            from . import meta_ads; n += meta_ads.cancel_awaiting("cancelled")
+        except Exception: pass
         try: db.x("DELETE FROM sessions")
         except Exception: pass
         db.audit(u["username"], "workspace_suspended", f"tenant:{tid}", f"cancelled approvals={n}")

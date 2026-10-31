@@ -307,12 +307,32 @@ def public(aid):
     r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True)
     if not r: return None
     if r["status"] == "awaiting" and time.time() - r["created"] > APPROVAL_TTL:
-        db.x("UPDATE meta_actions SET status='expired' WHERE id=?", (aid,)); r["status"] = "expired"
+        _close(r, "expired"); r["status"] = "expired"
     spec = json.loads(r["spec"] or "{}")
     for c in spec.get("creatives", []): c.pop("path", None); c.pop("thumb", None)
     return {"id": r["id"], "kind": r["kind"], "status": r["status"], "mode": r["mode"], "spec": spec, "summary": json.loads(r["summary"] or "{}"),
             "progress": json.loads(r["progress"] or "[]"), "result": json.loads(r["result"] or "null"), "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"],
             "created": r["created"], "decided_by": r["decided_by"], "auto": bool(r["auto"])}
+
+def _close(r, why):
+    """Awaiting -> expired/cancelled, and its approval-queue card with it (so nothing stale stays pending)."""
+    n = db.x("UPDATE meta_actions SET status=? WHERE id=? AND status='awaiting'", (why, r["id"]))
+    if r.get("qid"):
+        try: db.x("UPDATE queue SET status=?, decided=? WHERE id=? AND status='pending'", (why, time.time(), r["qid"]))
+        except Exception: pass
+    db.audit("meta_ads", f"meta_action_{why}", r["id"], r.get("kind") or "")
+    return n
+
+def expire_stale(now=None):
+    init(); now = now or time.time()
+    rows = db.q("SELECT * FROM meta_actions WHERE status='awaiting' AND created < ?", (now - APPROVAL_TTL,))
+    for r in rows: _close(r, "expired")
+    return len(rows)
+
+def cancel_awaiting(why="cancelled"):
+    init(); rows = db.q("SELECT * FROM meta_actions WHERE status='awaiting'")
+    for r in rows: _close(r, why)
+    return len(rows)
 
 def can_approve(user): return (user or {}).get("role") == "owner"
 
@@ -352,6 +372,10 @@ def _progress(aid, label, status="done", detail=""):
 def _run(aid):
     r = db.q("SELECT * FROM meta_actions WHERE id=?", (aid,), one=True); spec = json.loads(r["spec"])
     try:
+        from . import tenancy
+        t = tenancy.current()
+        if t and not t.get("legacy") and (tenancy.get(t["id"]) or {}).get("status") != "active":
+            raise MetaError("This workspace was suspended after the action was approved, so nothing was sent.", fix="Resume the workspace and propose again.", kind="gate")
         if r["mode"] == "live" and mode() != "live": raise MetaError("Live Meta was switched off after this was proposed, so nothing was sent.", fix="Switch it back on and propose again.", kind="gate")
         res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume}[r["kind"]](aid, spec, r["mode"])
         db.x("UPDATE meta_actions SET status='done', result=? WHERE id=?", (json.dumps(res), aid))

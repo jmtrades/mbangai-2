@@ -313,7 +313,10 @@ def settle_message(xid):
     except Exception as ex:
         db.audit("exec_hub", "settle_failed", xid, type(ex).__name__)
 
-TICKS = [lambda now: expire_stale(now)]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def _meta_expire(now):
+    from . import meta_ads
+    return meta_ads.expire_stale(now)
+TICKS = [lambda now: expire_stale(now), _meta_expire]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

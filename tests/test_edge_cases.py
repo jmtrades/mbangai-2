@@ -101,3 +101,21 @@ def test_refunds_partial_keeps_access_full_revokes_duplicates_ignored(app, monke
         r = _hook({"id": "evt_edge_full", "type": "charge.refunded", "data": {"object": {**ch, "refunded": True, "amount_refunded": 30000}}})
         assert r["access"] == "revoked"
         assert db.q("SELECT pw FROM users WHERE username=?", ("refund.demo@example.com",), one=True)["pw"] == "disabled$x"
+
+
+def test_meta_ads_expiry_and_suspend_cancel(app, boss):
+    from operator_ai import meta_ads
+    c, tid = owner(app)
+    with tenancy.use(tid):
+        sp = {"mode": "practice"}; summ = {"daily_txt": "£10 (PRACTICE)", "days": 3}
+        a = meta_ads.propose("launch", sp, summ, {"username": "boss"}); qa = db.q("SELECT qid FROM meta_actions WHERE id=?", (a["id"],), one=True)["qid"]
+        b = meta_ads.propose("launch", sp, summ, {"username": "boss"})
+        assert hub.tick(time.time() + meta_ads.APPROVAL_TTL + 60) >= 2         # scheduler tick expires both
+        assert meta_ads.public(a["id"])["status"] == "expired" and (not qa or _qstatus(qa) == "expired")
+        d = meta_ads.propose("launch", sp, summ, {"username": "boss"})
+    assert boss.post(f"/api/owner/workspaces/{tid}/suspend").json()["cancelled_approvals"] == 1
+    with tenancy.use({**tenancy.get(tid), "status": "active"}):
+        assert meta_ads.public(d["id"])["status"] == "cancelled"
+        db.x("UPDATE meta_actions SET status='running' WHERE id=?", (d["id"],)); meta_ads._run(d["id"])
+        x = meta_ads.public(d["id"]); assert x["status"] == "failed" and "suspended" in json.dumps(x["error"])
+    boss.post(f"/api/owner/workspaces/{tid}/resume")
