@@ -711,7 +711,10 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
         return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
-    while time.time() - t0 < (28 if inh and kind == "image" else 80 if inh else 20):   # keep the turn short; the card keeps polling and the watcher saves the finished file
+    def _lim():
+        ih = j.get("source") == "inhouse"
+        return 28 if ih and kind == "image" else 80 if ih else 20
+    while time.time() - t0 < _lim():   # keep the turn short; the card keeps polling and the watcher saves the finished file
         time.sleep(3); j2 = creative_jobs.get(j["id"]) or j
         if j2.get("stage") != j.get("stage") or j2.get("status") != j.get("status"): turn.emit({**card, "job": j2}, save=False)
         j = j2

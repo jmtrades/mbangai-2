@@ -22,7 +22,7 @@ LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Che
 _CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
                      r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
-_SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\barse\b", re.I)
+_SWEAR = re.compile(r"\b(bull)?sh[i1]t\w*|\bf[u*]ck\w*|\bcrap\b|\bdamn\b|\bbollocks\b|\b(half-)?arse[ds]?\b", re.I)
 
 def clean(s, n=200):
     s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub("", str(s or ""))))
