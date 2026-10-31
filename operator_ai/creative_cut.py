@@ -21,7 +21,18 @@ def _save_cut(c):
         d = _load(); d[c["id"]] = c; p = _store(); p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d, indent=1)); os.replace(tmp, p)
     return c
-def get(cid): return _load().get(cid)
+def _scope():
+    """Which workspace database is bound right now. Cuts live in one shared file, so each one records its workspace and
+    is invisible from any other (hard tenant isolation, W6 31 Oct). Cuts saved before this carry no scope: owner workspace."""
+    from . import db
+    return str(Path(db.path()).resolve())
+def _owner_scope():
+    from . import db
+    return str(Path(db.DB).resolve())
+def get(cid):
+    c = _load().get(cid)
+    if c and c.get("scope", _owner_scope()) != _scope(): return None
+    return c
 
 def _clean(t, n=160):
     from . import mbang, agent
@@ -90,7 +101,7 @@ def _fit(text, secs):
 
 def new_cut(plan_, user):
     cid = f"cut{int(time.time() * 1000)}"
-    return _save_cut({"id": cid, "user": user, "plan": plan_, "status": "planned", "created": time.time(), "jobs": [], "file": None, "message": ""})
+    return _save_cut({"id": cid, "user": user, "scope": _scope(), "plan": plan_, "status": "planned", "created": time.time(), "jobs": [], "file": None, "message": ""})
 
 # ------------------------------------------------------------------ stitching (ffmpeg, local, free)
 def _ff(args, timeout=240):

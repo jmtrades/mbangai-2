@@ -100,7 +100,8 @@ def creatives_job(jid: str, u=Depends(R("mbang"))):
 @router.get("/api/mbang/creatives/{name}")
 def creative_file(name: str, u=Depends(R("mbang"))):
     from . import creatives
-    p = creatives.path(name)
+    # Generated creatives live in the owner workspace's shared store; a client workspace never reads them (isolation, W6).
+    p = None if tenancy.is_client() else creatives.path(name)
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p)
 
