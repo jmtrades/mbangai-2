@@ -1,4 +1,4 @@
-"""w5 (D) prospects from public pages: parsing, scoring, PII stripping, DEMO labels, CRM save, opener queued (never sent)."""
+"""w5 (D) prospects from public pages: parsing, scoring, PII stripping, honest labels, CRM save, opener queued (never sent)."""
 import json, re, pytest
 from operator_ai import prospect_finder as pf, db
 
@@ -39,7 +39,7 @@ def test_find_ranks_cleans_and_labels():
     top = rows[0]; assert top["handle"] == "dadcoach_sam" and top["fit"] >= 60 and "matches niche" in top["reasons"]
     yoga = next(r for r in rows if r["handle"] == "yoga.gal"); assert yoga["fit"] < top["fit"] and "outside range" in yoga["reasons"]
     blob = json.dumps(rows)
-    assert "sam@example.com" not in blob and "7700 900123" not in blob and all(r["label"].startswith("DEMO DATA") for r in rows)
+    assert "sam@example.com" not in blob and "7700 900123" not in blob and all(r["label"].startswith("REAL public") for r in rows)
     assert "snippet only" in top["reasons"]   # honest: page not read
 
 def test_opener_public_facts_no_figures():
@@ -59,10 +59,10 @@ def test_save_crm_and_queue_never_sent():
     assert all(o["queue_id"] for o in out) and all((o["crm"] or {}).get("mode") == "mock" for o in out)
     for o in out:
         q = db.q("SELECT * FROM queue WHERE id=?", (o["queue_id"],), one=True)
-        assert q["status"] in ("pending", "blocked_guardrail") and q["demo"] == 1 and "not sent" in q["channel"] and q["subject"].startswith("[DRAFT]")
-        assert json.loads(q["meta"])["label"].startswith("DEMO DATA")
+        assert q["status"] in ("pending", "blocked_guardrail") and q["demo"] == 0 and "not sent" in q["channel"] and q["subject"].startswith("[DRAFT]")
+        assert json.loads(q["meta"])["label"].startswith("REAL public")
     assert db.q("SELECT status FROM queue WHERE id=?", (out[0]["queue_id"],), one=True)["status"] == "pending"
     assert not db.q("SELECT 1 FROM queue WHERE run_id='t-pf' AND status IN ('sent','approved')")
-    saved = pf.recent(); assert any(s["handle"] == "dadcoach_sam" and s["label"].startswith("DEMO") for s in saved)
+    saved = pf.recent(); assert any(s["handle"] == "dadcoach_sam" and s["label"].startswith("REAL") for s in saved)
     pf.save(rows, USER, run="t-pf2", queue=False)   # idempotent on url
     assert len([s for s in pf.recent(50) if s["handle"] == "dadcoach_sam"]) == 1

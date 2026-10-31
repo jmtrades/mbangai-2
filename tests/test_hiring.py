@@ -20,7 +20,7 @@ def test_rubric_refuses_protected_traits():
 def test_listing_is_a_draft_not_posted():
     qid = hiring.queue_listing(hiring.draft_jd("virtual assistant"), board="OnlineJobs.ph")
     q = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
-    assert q["status"] == "pending" and "not posted" in q["channel"] and q["subject"].startswith("[DRAFT]") and q["demo"] == 1
+    assert q["status"] == "pending" and "not posted" in q["channel"] and q["subject"].startswith("[DRAFT]") and q["demo"] == 0
 
 def test_screen_scores_with_evidence():
     jd = hiring.draft_jd("appointment setter")
@@ -39,4 +39,4 @@ def test_find_candidates_public_snippets_only():
             {"title": "Jobs", "url": "https://www.upwork.com/jobs/video", "snippet": ""},
             {"title": "LI", "url": "https://www.linkedin.com/in/someone", "snippet": "editor"}]
     r = hiring.find_candidates(jd, search=lambda q, n: hits)
-    assert len(r) == 1 and r[0]["fit"] > 0 and r[0]["label"].startswith("DEMO") and r[0]["contacted"] is False and "jo@example.com" not in json.dumps(r)
+    assert len(r) == 1 and r[0]["fit"] > 0 and r[0]["label"].startswith("REAL") and r[0]["contacted"] is False and "jo@example.com" not in json.dumps(r)

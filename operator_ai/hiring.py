@@ -3,7 +3,7 @@ for approval (never posted) -> screen applicants against the rubric with per-cri
 
 Fairness/safety: rubric criteria are job-related only (anything about age, gender, race, religion, disability, pregnancy, marital status,
 nationality, etc. is refused); screening is a first pass for a person to review, never an auto-reject; candidates found on the web are
-DEMO-labelled leads from public pages, contact details stripped, never contacted. LinkedIn pages are not fetched (its robots.txt disallows)."""
+Real public profiles, labelled, contact details stripped, never contacted. LinkedIn pages are not fetched (its robots.txt disallows)."""
 import csv
 import io
 import json
@@ -12,7 +12,7 @@ import time
 from . import browser_service as bs, db
 from .prospect_scan import clean
 
-LABEL = "DEMO DATA, public sources, not contacted"
+LABEL = "REAL public profiles from a live search · not contacted"
 PROTECTED = re.compile(r"\b(age|aged|young|old(?:er)?|gender|male|female|man|woman|men|women|race|racial|ethnic\w*|religio\w*|disab\w*|pregnan\w*|"
                        r"marital|married|single|nationality|native speaker|citizenship|sexual|orientation|veteran|caste|colou?r)\b", re.I)
 
@@ -101,7 +101,7 @@ def draft_jd(role, company="[your business]", location="Remote", employment="Con
 def queue_listing(jd, board="Upwork", run=None):
     """The listing is a DRAFT for approval; nothing is posted. The owner posts it (or approves a future live connector)."""
     return db.enqueue(run, "hiring", "job post (you post it)", f"{board} (draft, not posted)", board, f"[DRAFT] Job post: {jd['title']}"[:120], jd["text"],
-                      {"prospect_facing": False, "label": "DRAFT, not posted", "rubric": jd["rubric"]}, demo=True)
+                      {"prospect_facing": False, "label": "DRAFT, not posted", "rubric": jd["rubric"]})
 
 def _rate(text, rubric):
     t = " " + re.sub(r"\s+", " ", (text or "").lower()) + " "
@@ -149,7 +149,7 @@ def screen(applicants, rubric):
     return out
 
 def find_candidates(jd, limit=8, search=None, on_step=None):
-    """Public portfolio/freelancer pages via web search snippets. DEMO-labelled, contact details stripped, nobody contacted."""
+    """Public portfolio/freelancer pages via web search snippets. Labelled, contact details stripped, nobody contacted."""
     search = search or bs.search; step = on_step or (lambda *a: None)
     sites = SOURCES.get(jd["family"], ["site:upwork.com/freelancers", "site:contra.com"])
     seen, out = set(), []
