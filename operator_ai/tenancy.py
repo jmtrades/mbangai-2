@@ -127,6 +127,9 @@ def set_kb_scope(tid, scope, by="owner"):
 def suspend(tid, by="owner"):
     with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET status='suspended' WHERE id=?", (tid,)); c.commit()
     return get(tid)
+def resume(tid, by="owner"):
+    with _lock, contextlib.closing(_reg()) as c: c.execute("UPDATE tenants SET status='active' WHERE id=? AND status='suspended'", (tid,)); c.commit()
+    return get(tid)
 
 
 # ---------------------------------------------------------------- buyer accounts (registry side)

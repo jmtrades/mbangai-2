@@ -1,0 +1,83 @@
+"""Credits (W6). /api/credits*: the signed-in workspace's own balance, ledger and top-ups (clients included; top-ups need the workspace
+owner role). /api/owner/credits*: the platform owner's controls (plan allowances, pack prices, rates, per-workspace plan and
+adjustments). These are owner workspace only, and /api/owner/credits is not on the client allowlist."""
+from fastapi import APIRouter, Depends, HTTPException, Body, Request
+from . import auth, tenancy, credits, db
+from .api_usage import _owner_only
+
+router = APIRouter()
+R = auth.require
+
+def _client():
+    if not credits._charged(): raise HTTPException(400, "This workspace isn't charged credits.")
+
+@router.get("/api/credits")
+def my_credits(u=Depends(R("usage"))):
+    b = credits.balance()
+    if not b.get("charged"): return b
+    _client()
+    orders = db.q("SELECT id, pack, credits, price_minor, currency, mode, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
+    return {**b, "history": credits.history(50), "orders": orders, "payments": credits.stripe_mode(),
+            "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()}}
+
+@router.post("/api/credits/topup")
+def topup(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import oauth_connect
+    try: base = oauth_connect.public_base(request)
+    except Exception: base = ""
+    try: return credits.checkout(str(p.get("pack") or ""), u["username"], base or "http://127.0.0.1")
+    except ValueError as e: raise HTTPException(400, str(e))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.post("/api/credits/orders/{oid}/test-complete")
+def test_complete(oid: str, u=Depends(R("usage_admin"))):
+    """SETUP/TEST mode only: mark an order paid with no charge (labelled TEST in the ledger). It's refused in live mode."""
+    _client()
+    try: return credits.simulate_paid(oid, u["username"])
+    except KeyError: raise HTTPException(404, "no such order")
+    except PermissionError as e: raise HTTPException(403, str(e))
+
+# ------------------------------------------------------------------ platform owner
+@router.get("/api/owner/credits")
+def all_credits(u=Depends(R("usage_admin"))):
+    _owner_only(); out = []
+    for t in tenancy.all_tenants():
+        if t.get("legacy") or t.get("kind") != "client": continue
+        if t.get("status") != "active": out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}); continue
+        try:
+            with tenancy.use(t): b = credits.balance()
+            out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "status": "active",
+                        **{k: b.get(k) for k in ("plan", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}})
+        except Exception as e: out.append({"tenant": t["id"], "error": type(e).__name__})
+    return {"workspaces": out, "config": credits.public_config(), "payments": credits.stripe_mode(), "clock": "UTC"}
+
+@router.get("/api/owner/credits/config")
+def get_config(u=Depends(R("usage_admin"))):
+    _owner_only(); return credits.public_config()
+
+@router.post("/api/owner/credits/config")
+def set_config(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only()
+    try: return credits.set_config(p, u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+
+def _in_client(tid):
+    t = tenancy.get(tid)
+    if not t or t.get("kind") != "client": raise HTTPException(404, "no such client workspace")
+    if t.get("status") != "active": raise HTTPException(409, "workspace is suspended")
+    return t
+
+@router.post("/api/owner/credits/{tid}/plan")
+def set_plan(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only(); t = _in_client(tid)
+    with tenancy.use(t):
+        try: return credits.set_plan(str(p.get("plan") or ""), u["username"])
+        except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/owner/credits/{tid}/grant")
+def grant(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only(); t = _in_client(tid)
+    with tenancy.use(t):
+        try: return credits.grant(p.get("amount"), u["username"], str(p.get("why") or "")[:120])
+        except (ValueError, TypeError) as e: raise HTTPException(400, str(e) or "amount must be a number")

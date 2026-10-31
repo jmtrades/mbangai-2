@@ -126,11 +126,18 @@ def _oauth_info(aid):
 def all_status(): load_areas(); return [area_status(k) for k in AREAS if not AREAS[k].get("hidden")]
 
 # ------------------------------------------------------------------ HTTP (live) and simulator (practice)
+def _not_sent(e):
+    """True when the request provably never reached the provider (connect timeout / refused / DNS), so a retry can't duplicate it."""
+    import requests
+    if isinstance(e, requests.ConnectTimeout): return True
+    t = repr(e)
+    return any(k in t for k in ("NewConnectionError", "Failed to establish", "Name or service not known", "nodename nor servname", "Connection refused", "getaddrinfo"))
+
 class Http:
     """Live: real HTTPS with retries on 429/5xx and error mapping. Practice: the area simulator answers; nothing leaves the box.
     Both record each call (method, url, no headers) for the audit trail and the card."""
-    def __init__(self, aid, m):
-        self.aid, self.mode, self.calls = aid, m, []
+    def __init__(self, aid, m, action=None):
+        self.aid, self.mode, self.calls, self.action = aid, m, [], action
     def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
         self.calls.append({"method": method, "url": re.sub(r"/bot[^/]+/", "/bot***/", url.split("?")[0])})   # Telegram puts the token in the path
         if self.mode == "setup": raise SetupNeeded(self.aid)
@@ -138,11 +145,19 @@ class Http:
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
             return AREAS[self.aid]["practice"](method, url, body or {})
         import requests
-        last = None
+        last = None; write = method.upper() not in ("GET", "HEAD", "OPTIONS"); headers = dict(headers or {})
+        if write and self.action and "api.stripe.com" in url and "Idempotency-Key" not in headers:
+            headers["Idempotency-Key"] = f"{self.action}-{len(self.calls)}"     # Stripe drops a replay of the same write (edge case: duplicates)
         for i in range(4):
             try:
-                r = requests.request(method, url, headers=headers or {}, json=json_body, data=data, params=params, auth=auth, timeout=30)
+                r = requests.request(method, url, headers=headers, json=json_body, data=data, params=params, auth=auth, timeout=30)
+            except requests.ConnectionError as e:
+                if write and not _not_sent(e): raise self._unknown(e)     # e.g. connection reset after the body went out
+                last = ExError(f"Couldn't reach {AREAS[self.aid]['label']} ({type(e).__name__}).", "Try again in a minute.", "network", retry=True)
+                SLEEP(2 ** i); continue
             except requests.RequestException as e:
+                # The request may have reached the provider (read timeout): a blind retry could send / charge twice.
+                if write: raise self._unknown(e)
                 last = ExError(f"Couldn't reach {AREAS[self.aid]['label']} ({type(e).__name__}).", "Try again in a minute.", "network", retry=True)
                 SLEEP(2 ** i); continue
             if r.status_code in ok:
@@ -156,6 +171,10 @@ class Http:
                 ra = r.headers.get("Retry-After"); SLEEP(min(float(ra), 30) if (ra or "").isdigit() else 2 ** i); continue
             raise map_error(self.aid, r.status_code, j)
         raise last
+    def _unknown(self, e):
+        lab = AREAS[self.aid]["label"]
+        return ExError(f"{lab} didn't answer in time, so it's unknown whether this went through ({type(e).__name__}).",
+                       f"Check {lab} before trying again, so nothing is sent or charged twice.", "unknown")
 
 def _provider_msg(j):
     if not isinstance(j, dict): return ""
@@ -195,6 +214,7 @@ def propose(aid, op, payload, user, thread_id=None):
     if dup: return {**public(dup["id"]), "duplicate": True}
     from . import usage as _um
     try: _um.check("send")
+    except _um.OutOfCredits as e: raise ExError(str(e), e.fix, "credits", 402) from None
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
@@ -229,11 +249,40 @@ def public(xid):
     r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
     if not r: return None
     if r["status"] == "awaiting" and time.time() - r["created"] > APPROVAL_TTL:
-        db.x("UPDATE ex_actions SET status='expired' WHERE id=?", (xid,)); r["status"] = "expired"
+        _expire(r); r["status"] = "expired"
     return {"id": r["id"], "area": r["area"], "op": r["op"], "status": r["status"], "mode": r["mode"], "payload": json.loads(r["payload"] or "{}"),
             "summary": json.loads(r["summary"] or "{}"), "result": json.loads(r["result"] or "null"),
             "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"], "calls": json.loads(r["calls"] or "[]"),
             "auto": bool(r["auto"]), "created": r["created"], "decided_by": r["decided_by"]}
+
+def _workspace_active():
+    from . import tenancy
+    t = tenancy.current()
+    if not t or t.get("legacy"): return True
+    fresh = tenancy.get(t["id"]) or {}
+    return fresh.get("status") == "active"
+
+def _expire(r, why="expired"):
+    """An approval nobody tapped in time (or whose workspace/client went away) is closed on both the action and its queue card,
+    so a stale Approve button can never run it later."""
+    db.x("UPDATE ex_actions SET status=? WHERE id=? AND status='awaiting'", (why, r["id"]))
+    if r["qid"]:
+        try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (why, time.time(), "system", r["qid"]))
+        except Exception: pass
+    db.audit("exec_hub", f"ex_{why}", r["id"], f"{r['area']}.{r['op']}")
+
+def expire_stale(now=None):
+    """Scheduler sweep: close every awaiting approval older than APPROVAL_TTL. Returns how many."""
+    _init(); now = now or time.time()
+    rows = db.q("SELECT * FROM ex_actions WHERE status='awaiting' AND created<?", (now - APPROVAL_TTL,))
+    for r in rows: _expire(r)
+    return len(rows)
+
+def cancel_awaiting(why="cancelled"):
+    """Close every pending approval in this workspace (workspace suspended / client removed). Nothing runs."""
+    _init(); rows = db.q("SELECT * FROM ex_actions WHERE status='awaiting'")
+    for r in rows: _expire(r, why)
+    return len(rows)
 
 def decide(xid, decision, user, wait=None):
     _init()
@@ -262,8 +311,10 @@ def on_queue_decision(item, decision, by="owner"):
 def _run(xid):
     load_areas()
     r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True); aid, op = r["area"], r["op"]
-    h = Http(aid, r["mode"])
+    h = Http(aid, r["mode"], xid)
     try:
+        if not _workspace_active():
+            raise ExError("This workspace was suspended after the action was approved, so nothing was sent.", "Ask the account owner to resume the workspace.", "gate")
         if r["mode"] == "live" and mode(aid) != "live":
             raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
         ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
@@ -298,7 +349,10 @@ def settle_message(xid):
     except Exception as ex:
         db.audit("exec_hub", "settle_failed", xid, type(ex).__name__)
 
-TICKS = []            # area functions run by the scheduler in each workspace: fn(now) -> int
+def _meta_expire(now):
+    from . import meta_ads
+    return meta_ads.expire_stale(now)
+TICKS = [lambda now: expire_stale(now), _meta_expire]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

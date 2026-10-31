@@ -32,10 +32,16 @@ INTEGRATIONS = ("meta_ads", "google_calendar", "ghl", "whatsapp", "telegram", "s
 
 # ------------------------------------------------------------------ small helpers
 _RL, _RLL = {}, threading.Lock()
-def _limit(request, bucket, n, window=3600):
+def client_ip(request):
+    """The connecting IP. X-Forwarded-For is only believed from loopback (the public proxy, which strips any client-sent value and adds
+    the real one); a direct caller can't pick its own rate-limit bucket by sending the header."""
     ip = request.client.host if request.client else "?"
-    fwd = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    key = (bucket, fwd or ip); now = time.time()
+    if ip in ("127.0.0.1", "::1", "testclient"):
+        fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
+        if fwd: return fwd[:64]
+    return ip
+def _limit(request, bucket, n, window=3600):
+    key = (bucket, client_ip(request)); now = time.time()
     with _RLL:
         xs = [x for x in _RL.get(key, []) if now - x < window]
         if len(xs) >= n: raise HTTPException(429, "Too many attempts from this connection. Try again later.", headers={"Retry-After": str(int(window - (now - xs[0])) + 1)})
@@ -100,7 +106,7 @@ def signup_request(request: Request, p: dict = Body(...)):
     _limit(request, "request", 5)
     name, email, business, msg = _s(p, "name", 80), _s(p, "email", 120), _s(p, "business", 120), _s(p, "message", 1000)
     if not name or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email): raise HTTPException(400, "Enter your name and a valid email")
-    ip = hashlib.sha256((request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).encode()).hexdigest()[:16]
+    ip = hashlib.sha256(client_ip(request).encode()).hexdigest()[:16]
     tenancy.reg_exec("INSERT INTO access_requests(name,email,business,message,created,status,ip_hash) VALUES(?,?,?,?,?,?,?)",
                      (name, email, business, msg, time.time(), "new", ip), write=True)
     return {"ok": True, "message": "Thanks. Your request is saved for review; you'll get an invite code if it's approved. Nothing has been charged."}
