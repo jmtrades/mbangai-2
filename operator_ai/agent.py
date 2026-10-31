@@ -143,6 +143,9 @@ class Turn:
         return sum(len(e.get("items") or []) for e in self.events if e.get("t") == "card" and e.get("kind") == "sources")
 
     def finish(self, status="done"):
+        for ev in self.events:   # a page published this turn: its full public link is always in the reply, whatever the model wrote
+            u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
+            if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         self.text = safe(self.text)
         try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat

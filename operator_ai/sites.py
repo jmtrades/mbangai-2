@@ -278,6 +278,12 @@ def finish(m, h):
     if c.get("video"):
         h = _PLAYER.sub(f'<div class="player"><iframe src="{e(c["video"])}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen '
                         f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>', h, count=1)
+    elif m.get("published"):   # live page with no video yet: a clean "what happens next" card instead of an editor hint
+        steps = "".join(f'<li><span>{i}</span>{e(x)}</li>' for i, x in enumerate((c.get("how") or ["Apply", "We review it", "Book your call"])[:3], 1))
+        h = _PLAYER.sub(f'<div class="card nextcard"><div class="n">WHAT HAPPENS NEXT</div><ol>{steps}</ol></div>', h, count=1)
+        h = h.replace("</head>", "<style>.nextcard{padding:26px 26px 22px;margin-bottom:14px}.nextcard ol{list-style:none;margin-top:12px;display:grid;gap:12px}"
+                      ".nextcard li{display:flex;gap:12px;align-items:flex-start;font-weight:600}.nextcard li span{flex:none;width:28px;height:28px;border-radius:50%;"
+                      "background:var(--soft);color:var(--acc);display:grid;place-items:center;font-size:13px;font-weight:800}</style></head>", 1)
     if m.get("published"):
         h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
     return h
