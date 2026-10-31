@@ -32,14 +32,16 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
   const doneN = d.steps.filter((x) => x.done).length;
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Workspace" title="Get started" subtitle={`${doneN} of ${d.steps.length} steps done. Each step saves on its own and you can come back any time.`}
+      <PageHeader eyebrow="Workspace" title="Get started" subtitle={d.finished
+        ? (doneN === d.steps.length ? "All steps done. Change anything here any time." : `Setup's finished. ${doneN} of ${d.steps.length} steps filled in; the rest are optional, add them any time.`)
+        : `${doneN} of ${d.steps.length} steps done. Each step saves on its own and you can come back any time.`}
         actions={<><Demo title="Sample workspace: example data" />{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro}>Finish setup</Button>}</>} />
       {ro && <p className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Setup steps">{d.steps.map((x, i) => (
         <li key={x.key}><button type="button" onClick={() => setStep(x.key)} aria-current={x.key === cur ? "step" : undefined}
           className={`w-full rounded-[12px] px-3 py-2.5 text-left ring-1 ${x.key === cur ? "ring-2 ring-ring" : "ring-border"}`}>
           <span className="block text-[11.5px] text-muted-foreground">Step {i + 1}</span>
-          <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done && <Badge tone="ok">Done</Badge>}</span>
+          <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : null}</span>
         </button></li>))}</ol>
       {err !== undefined && <ErrorBox error={err} />}
       {cur === "business" && <Business d={d} ro={ro} onSave={(b) => save("business", b)} />}
