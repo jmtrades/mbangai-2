@@ -21,9 +21,9 @@ FAMILIES = {
     "setter": (r"setter|appointment|dm|inbound|outreach", "Appointment Setter",
                ["Reply to inbound DMs and comments within agreed hours", "Qualify leads with a short script and book calls on the calendar", "Keep the CRM up to date after every conversation", "Hand booked calls to the closer with clear notes"],
                ["Written English that is warm and clear", "Experience in DM setting, chat support or inside sales", "Comfortable with a CRM and a calendar tool"],
-               [C("DM / setting experience", 3, "setter", "setting", "appointment", "dm", "inside sales", "sdr", "bdr"), C("Written communication", 2, "written", "copy", "chat", "english", "communication"),
+               [C("DM / setting experience", 3, "setter", "setting", "appointment", "dm", "inside sales", "sdr", "bdr", "booked", "dials", "calls booked"), C("Written communication", 2, "written", "copy", "chat", "english", "communication"),
                 C("CRM & tools", 2, "crm", "gohighlevel", "ghl", "hubspot", "calendly", "close.com"), C("Coaching / info-product context", 2, "coach", "course", "info product", "high ticket", "high-ticket"),
-                C("Reliability & availability", 1, "full-time", "reliable", "availability", "hours", "consistent")]),
+                C("Reliability & availability", 1, "full-time", "reliable", "availability", "available", "hours", "consistent", "daily", "evenings", "weekends")]),
     "closer": (r"closer|sales|account exec|ae\b", "Sales Closer",
                ["Run booked sales calls with qualified leads", "Follow a consultative process and handle objections honestly", "Log outcomes and follow-ups in the CRM", "Give weekly feedback to marketing on lead quality"],
                ["Track record running sales calls (any industry)", "Clear, ethical, no-pressure style", "Comfortable with CRM and call notes"],
@@ -108,7 +108,7 @@ def _rate(text, rubric):
     rows, total, wsum = [], 0.0, 0
     for c in rubric:
         sig = [s for s in (c.get("signals") or []) if s]
-        hits = [s for s in sig if re.search(r"(?<![a-z])" + re.escape(s.lower()) + r"(?![a-z])", t)]
+        hits = [s for s in sig if re.search(r"(?<![a-z])" + re.escape(s.lower()) + r"(?:s|es|ing|ed|er|ers)?(?![a-z])", t)]
         sc = min(5, round(5 * len(hits) / max(1, min(3, len(sig))))) if sig else 0
         ev = ""
         if hits:
@@ -143,7 +143,7 @@ def screen(applicants, rubric):
         sc, rows = _rate(a["text"], rubric)
         gaps = [r["criterion"] for r in rows if r["score"] == 0]
         out.append(clean({"name": a["name"], "score": sc, "criteria": rows,
-                          "summary": f"Strongest: {max(rows, key=lambda r: r['score'] * r['weight'])['criterion']}. " + (f"Probe in interview: {', '.join(gaps[:3])}." if gaps else "Evidence on every criterion."),
+                          "summary": ("No job-related evidence in what they sent. " if sc == 0 else f"Strongest: {max(rows, key=lambda r: r['score'] * r['weight'])['criterion']}. ") + (f"Probe in interview: {', '.join(gaps[:3])}." if gaps else "Evidence on every criterion."),
                           "decision": "for you to review (first pass, not a rejection)"}))
     out.sort(key=lambda r: -r["score"])
     return out

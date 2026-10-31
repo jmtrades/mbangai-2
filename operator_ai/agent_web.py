@@ -104,7 +104,8 @@ def t_research(turn, sid, c, user):
     if src:
         refs = "\n".join(f"[{s['n']}] {A.safe(s['title'])[:100]} — {s['url']}" for s in src)
         turn.say(f"{A.safe(r['summary'])}\n\nSources:\n{refs}")
-    else: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
+    elif r["results"]: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
+    else: turn.say("The web search came back empty (the search engine may be rate-limiting, or nothing matched). Give it a minute and ask again, or paste a link and I'll read that page.")
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}
 
 def t_prospect_find(turn, sid, c, user):
