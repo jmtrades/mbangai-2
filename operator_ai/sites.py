@@ -90,7 +90,8 @@ def copy_for(kind, md, prof, lock, title):
     for k, v in rb.items():   # anything the scrub emptied falls back to the rules copy
         if isinstance(v, str) and not out.get(k): out[k] = _clean(v, 240)
     if not out.get("brand") or out["brand"].lower() in ("the programme", "programme") or re.search(r"\b(?:webinar|script|funnel|vsl|package|landing page)\b", out["brand"], re.I):
-        out["brand"] = ("" if re.search(r"webinar|plan|script|funnel|vsl|package|landing|page", title or "", re.I) else _clean(re.split(r"[:|–—]", title or "")[0], 60)) or _clean(str(prof.get("business_name") or ""), 60) or "Your programme"
+        out["brand"] = ("" if re.search(r"webinar|plan|script|funnel|vsl|package|landing|page", title or "", re.I) else _clean(re.split(r"[:|–—]", title or "")[0], 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or "Your programme"
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
     def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
@@ -99,6 +100,7 @@ def copy_for(kind, md, prof, lock, title):
         elif isinstance(v, list) and k != "faq": out[k] = [x for x in v if not _money.search(x)] or [_clean(x, 160) for x in rb.get(k, [])]
         elif k == "faq": out[k] = [x for x in v if not _money.search(x["q"] + " " + x["a"])] or rb["faq"]
     if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
+    if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = "Save my free seat"   # a free event: never "Get the system"
     for k in ("bullets", "for_who", "steps", "questions", "how"):
         if len(out.get(k) or []) < 2: out[k] = [_clean(x, 160) for x in _rules_copy(kind, md, prof, lock, title)[k]]
     return out, used_ai
