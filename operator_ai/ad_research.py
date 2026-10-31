@@ -238,8 +238,8 @@ _SKIP_HOSTS = re.compile(r"(?:facebook|instagram|youtube|tiktok|linkedin|twitter
 def parse_landing(r):
     text = (r or {}).get("text") or ""
     L = [x.strip() for x in text.split("\n") if x.strip()]
-    head = next((x for x in L if 4 <= len(x.split()) <= 18 and not re.search(r"cookie|menu|log ?in|sign in|privacy", x, re.I)), (r or {}).get("title", ""))
-    ctas = [x for x in L if len(x) <= 40 and re.match(r"^(?:watch|get|book|apply|register|join|start|claim|download|reserve|save my|yes)", x, re.I)]
+    head = next((x for x in L if 4 <= len(x.split()) <= 18 and not re.search(r"cookie|accept all|consent|menu|log ?in|sign ?in|sign up|privacy|skip to", x, re.I)), (r or {}).get("title", ""))
+    ctas = [x for x in L if len(x) <= 40 and re.match(r"^(?:watch|get|book|apply|register|join|start|claim|download|reserve|save my|yes)", x, re.I) and not re.search(r"\bapp\b|cookie", x, re.I)]
     return {"title": ((r or {}).get("title") or "")[:140], "headline": head[:160], "offer": _pick(OFFER_TYPES, text[:6000], "not clear"),
             "cta": ctas[0] if ctas else "", "words": len(text.split()), "has_video": bool((r or {}).get("videos")), "has_form": bool((r or {}).get("forms"))}
 
@@ -297,6 +297,14 @@ def _timed(fn, secs):
     if "e" in box: raise box["e"]
     return box.get("r")
 
+def _retry(fn, left):
+    """One quiet retry for a transient browser failure (e.g. Chrome failed to start under memory pressure); never retries a timeout."""
+    try: return fn()
+    except TimeoutError: raise
+    except Exception:
+        if left() < 25: raise
+        time.sleep(2); return fn()
+
 def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=110, reader=None, searcher=None, buyer=False):
     """Run the public sources with per-source timeouts. Never raises: each source reports ok / empty / blocked / timeout / error."""
     step = step or (lambda *a, **k: None)
@@ -312,7 +320,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
         url = META_URL.format(country=country, q=urllib.parse.quote(kw))
         step(f"Reading the Meta Ad Library for '{kw}' ({country}, active ads)", "running", url)
         try:
-            r = _timed(lambda: reader(url, True, 35), min(45, left()))
+            r = _retry(lambda: _timed(lambda: reader(url, True, 35), min(45, left())), left)
             text = (r or {}).get("text") or ""
             ads = parse_adlib(text)
             if not ads and BLOCK_HINT.search(text[:3000]):
@@ -335,7 +343,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
     if left() > 20:
         step("Checking TikTok Creative Center top ads (public preview)", "running", turl)
         try:
-            r = _timed(lambda: reader(turl, False, 30), min(40, left()))
+            r = _retry(lambda: _timed(lambda: reader(turl, False, 30), min(40, left())), left)
             cards = parse_tiktok((r or {}).get("text") or "")
             tt = [c for c in cards if tiktok_relevant(c, f"{niche} {offer}")]
             if not cards: sources.append(_src("TikTok Creative Center", "blocked" if BLOCK_HINT.search((r or {}).get("text", "")[:3000]) else "empty", "No public top-ad cards were shown.", turl))
@@ -390,10 +398,10 @@ NEUTRAL_PRINCIPLES = ["Call out who it's for in the first line, so the right per
                       "Lead with the reader's problem in their own words, not with your credentials.",
                       "Give a reason to act now that is true (a free training they can watch today), never fake scarcity.",
                       "Test several hooks on the same body: the hook decides most of the result."]
-_CHATTY = re.compile(r"^(?:so|and|but|um|uh|okay|ok|yeah|right|like|now|well|that'?s why|what is it|when i|i was|i'm|we were)\b|\?$|\b(?:i was|i'm|i think|you know|kind of|sort of|pretty easy|literally)\b", re.I)
+_CHATTY = re.compile(r"^(?:so|and|but|um|uh|okay|ok|yeah|right|like|now|well|that'?s why|what is it|when i|i was|i'm|we were)\b|\?$|\b(?:i was|i'm|i think|you know|kind of|sort of|pretty easy|literally|obviously|aka|let's say|like|that's why|you might)\b|^(?:if|obviously|that)\b|\d\.\d", re.I)
 def _principle_ok(x):
     """A usable principle: a self-contained, declarative or imperative sentence about ads, not spoken filler from a transcript."""
-    x = x.strip()
+    x = x.strip().replace("’", "'")
     return 50 < len(x) < 200 and bool(re.search(r"\b(?:hook|ads?|angle|offer|creative|call[- ]out)\b", x, re.I)) and not _CHATTY.search(x) and x[:1].isupper()
 
 def principles(user=None, k=3):

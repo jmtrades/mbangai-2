@@ -246,3 +246,23 @@ def test_landing_pages_deduped_by_domain():
     assert lp
     hosts = [u.split("//")[-1].split("/")[0] for u in lp]
     assert len(hosts) == len(set(hosts))
+
+def test_transient_browser_error_is_retried_once():
+    calls, n = [], {"i": 0}
+    base = fake_reader(calls=calls)
+    def flaky(url, shots, timeout_s):
+        if "facebook.com" in url and n["i"] == 0:
+            n["i"] += 1; raise RuntimeError("chrome failed to start")
+        return base(url, shots, timeout_s)
+    res = AR.research("business coach", "Offer", "GB", use_cache=False, reader=flaky, searcher=lambda q: [])
+    assert res["sources"][0]["status"] == "ok" and res["winners"]
+
+def test_landing_headline_skips_cookie_banners():
+    lp = AR.parse_landing({"title": "T", "text": "Keep Alison Free For All, Click Accept All\nGet App\nBecome a certified business coach in twelve weeks\nWatch the free class"})
+    assert lp["headline"].startswith("Become a certified") and lp["cta"] == "Watch the free class"
+
+def test_principles_drop_more_filler():
+    for s in ("Obviously you have ad scripts, aka the copy for the ads, but also like where is it filmed.",
+              "That’s why you need a systematic approach to test multiple creative variables at once.",
+              "If you start being below like 1.7, let's say 1.5, then you might have a problem with the ad creative itself."):
+        assert not AR._principle_ok(s)
