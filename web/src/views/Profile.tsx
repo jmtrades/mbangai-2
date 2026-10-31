@@ -24,7 +24,7 @@ export default function ProfileView({ me }: { me: Me; go: (k: string) => void })
   return (
     <>
       <PageHeader title="Business profile" subtitle={<>Your business in one place: offer, numbers, audience and goals. Every skill, worker and channel (web, Telegram, voice) reads it. {p.data.demo && <Demo className="ml-1 align-middle" />}</>}
-        actions={<div className="flex items-center gap-2"><Badge tone={filled >= total * 0.7 ? "ok" : "warn"}>{filled} of {total} filled</Badge>{pitch ? <Button size="sm" onClick={async () => { await api("/api/profile/demo", {}); p.reload(); }}>Load DEMO profile</Button> : <Button size="sm" onClick={fill}>Fill from my files</Button>}<Button size="sm" variant="primary" onClick={save}>Save</Button></div>} />
+        actions={<div className="flex items-center gap-2"><Badge tone={filled >= total * 0.7 ? "ok" : "warn"}>{filled} of {total} filled</Badge>{pitch ? <Button size="sm" onClick={async () => { await api("/api/profile/demo", {}); p.reload(); }}>Load DEMO profile</Button> : me.user.role === "owner" ? <Button size="sm" onClick={fill}>Fill from my files</Button> : null}<Button size="sm" variant="primary" onClick={save}>Save</Button></div>} />
       {me.user.role === "student" && <OnboardingSteps storageKey="onb-steps-student" />}
       {saved && <p className="mb-3 text-[12.5px] text-ok">{saved}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}

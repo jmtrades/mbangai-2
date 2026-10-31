@@ -47,7 +47,7 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
       <Tabs className="mb-4" value={tab} onChange={(v) => setTab(v as typeof tab)} items={items} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {tab === "talk" && <Talk modes={h?.modes ?? { coach: "Student coach" }} onTurn={home.reload} />}
-        {tab === "phone" && <PhoneLine gates={h?.phone.gates ?? []} />}
+        {tab === "phone" && <PhoneLine gates={h?.phone.gates ?? []} demo={!!h?.demo} />}
         {tab === "clone" && owner && <Clone />}
         <Card>
           <CardHeader title="Engine" subtitle="What runs each part of the call" />
@@ -136,7 +136,7 @@ function Talk({ modes, onTurn }: { modes: Record<string, string>; onTurn: () => 
 }
 
 interface Step { caller: string; twiml: string }
-function PhoneLine({ gates }: { gates: string[] }) {
+function PhoneLine({ gates, demo }: { gates: string[]; demo: boolean }) {
   const [said, setSaid] = React.useState("1\nI run a small agency and want more booked calls\nTwenty clients by summer\nMostly referrals right now\nI don't have a system for following up\nIn the next month\nJust me\nThe first one");
   const [res, setRes] = React.useState<{ steps: Step[]; label: string }>(); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
   const run = async () => { setBusy(true); setErr(undefined); setRes(undefined); try { setRes(await api("/api/voice/phone/simulate", { say: said.split("\n").filter((x) => x.trim()) })); } catch (e) { setErr(e); } finally { setBusy(false); } };
@@ -145,6 +145,7 @@ function PhoneLine({ gates }: { gates: string[] }) {
     <Card className="min-h-[540px]">
       <CardHeader title="Inbound phone line" subtitle="A caller rings the business number. The line says it's an AI, asks for consent, qualifies them and offers two real calendar slots. Here the call is simulated with signed Twilio webhooks through the same handlers a real call uses."
         actions={<GoLive>Live: {gates.length ? gates.join("; ") : "ready"}</GoLive>} />
+      {!demo ? <p className="rounded-[12px] border border-dashed border-rule px-4 py-6 text-[13px] text-muted-foreground">The call simulator runs in the demo workspace only. This workspace uses the real line{gates.length ? <>. Still to do before it answers calls: {gates.join("; ")}.</> : ", and it's ready."}</p> :
       <div className="grid gap-3">
         <Field label="What the caller says, one line per turn (1 = presses 1 to consent)"><TextArea rows={6} value={said} onChange={(e) => setSaid(e.target.value)} /></Field>
         <div><Button variant="primary" size="sm" onClick={run} disabled={busy}><PhoneCall size={14} />{busy ? "Calling…" : "Ring the line"}</Button></div>
@@ -156,7 +157,7 @@ function PhoneLine({ gates }: { gates: string[] }) {
             <details className="text-[11px] text-muted-foreground"><summary>TwiML</summary><pre className="whitespace-pre-wrap break-all">{s.twiml}</pre></details>
           </li>)}
         </ol>}
-      </div>
+      </div>}
     </Card>
   );
 }

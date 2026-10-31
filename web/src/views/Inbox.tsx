@@ -39,9 +39,11 @@ export default function Inbox({ me, go }: { me: Me; go: (k: string) => void }) {
             <ul className="grid gap-1 text-[13px]">{box.data.voice_calls.slice(0, 8).map((v) => <li key={v.id} className="flex justify-between gap-2 border-b border-border pb-1 last:border-0"><span>Call · {v.username}</span><span className="text-muted-foreground">{v.status}{v.recap_queue_id ? " · recap waiting for approval" : ""} · {when(v.started)}</span></li>)}</ul></Card>}
         </div>
         <div className="grid gap-4">
-          <WhatsAppSim onSent={box.reload} />
-          <ChannelSim onSent={box.reload} />
-          {!me.tenant && <WidgetCard onSent={box.reload} />}
+          {me.features.includes("channels") && <>
+            <WhatsAppSim onSent={box.reload} canMembers={me.features.includes("console")} />
+            <ChannelSim onSent={box.reload} />
+            {!me.tenant && <WidgetCard onSent={box.reload} />}
+          </>}
           <Card>
             <CardHeader title="Going live" subtitle="Each channel sends for real only when all three are true." />
             <ul className="grid gap-2 text-[12.5px]">{Object.entries(chans).map(([k, v]) => <li key={k} className="grid gap-1 border-b border-border pb-2 last:border-0">
@@ -108,10 +110,10 @@ function ChannelSim({ onSent }: { onSent: () => void }) {
   );
 }
 
-function WhatsAppSim({ onSent }: { onSent: () => void }) {
+function WhatsAppSim({ onSent, canMembers }: { onSent: () => void; canMembers: boolean }) {
   const [from, setFrom] = React.useState("+447700900456"); const [text, setText] = React.useState("¿Cómo consigo más clientes con mensajes directos?");
   const [err, setErr] = React.useState<unknown>(); const [ok, setOk] = React.useState<string>();
-  const members = useAsync(() => api<{ members: { username: string; display: string }[] }>("/api/owner/members").then((r) => r.members).catch(() => []), []);
+  const members = useAsync(() => canMembers ? api<{ members: { username: string; display: string }[] }>("/api/owner/members").then((r) => r.members).catch(() => []) : Promise.resolve([] as { username: string; display: string }[]), [canMembers]);
   const [who, setWho] = React.useState("");
   const send = async (t = text) => { setErr(undefined); setOk(undefined); try { await api("/api/channels/whatsapp/simulate", { from, text: t }); setOk("Received. The draft reply is in the inbox and the approval queue."); onSent(); } catch (e) { setErr(e); } };
   const link = async () => { setErr(undefined); try { const c = (await api<{ code: string }>("/api/channels/whatsapp/link", { username: who || undefined })).code; await send(`START ${c}`); setOk(`Linked with START ${c}. Now send a question.`); } catch (e) { setErr(e); } };
