@@ -392,7 +392,7 @@ def checkout(pack_id, username, base_url, transport=None):
                             "A live Stripe key is present, but live credit sales aren't switched on, so nothing was charged.")}
     import requests
     send = transport or requests.request
-    data = {"mode": "payment", "success_url": f"{base_url}/credits?order={oid}&paid=1", "cancel_url": f"{base_url}/credits?order={oid}&cancelled=1",
+    data = {"mode": "payment", "success_url": f"{base_url}/preview/#/credits?order={oid}&paid=1", "cancel_url": f"{base_url}/preview/#/credits?order={oid}&cancelled=1",
             "client_reference_id": oid, "metadata[credit_order]": oid, "metadata[tenant]": t["id"], "metadata[credits]": str(p["credits"]),
             "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": p["currency"],
             "line_items[0][price_data][unit_amount]": str(p["price_minor"]), "line_items[0][price_data][product_data][name]": f"MBang AI credits: {p['label']}"}
