@@ -147,7 +147,21 @@ def site_is_latest(tid, user):
 FIRST = []
 def first(t, tid, user):
     """Called before the Meta router: funnel follow-ups win when the funnel is the newest thing in this chat."""
-    if user.get("role") not in ("owner", "coach") or not FIRST or not site_is_latest(tid, user): return None
+    if not FIRST: return None   # any role: it is their own funnel (Netlify stays owner/coach-only inside the tools)
+    if not site_is_latest(tid, user):
+        # a fresh chat: 'publish my funnel online' still means their newest funnel, if they have one
+        if not (SITE_WORD.search(t) and re.search(r"\b(?:publish|live|online|domain|host)\b", t, re.I) and not re.search(r"\b(?:build|make|create|write|draft)\b", t, re.I)): return None
+        from .. import sites
+        try:
+            if not sites.mine(user):
+                if user.get("role") in ("owner", "coach"): return None   # the publish tool explains it in their words
+                return {"action": "reply", "reply": "There's no funnel in your workspace yet, so there's nothing to publish. Say \"build me a VSL funnel for <your offer>\" (or a webinar funnel) "
+                        "and I'll build the pages and put them on a live public link in one go."}, "funnel"
+        except Exception: return None
+        fp = FIRST[0](t, tid, user)
+        if fp: return fp
+        if re.search(r"\b(?:publish|live|online|host)\b", t, re.I): return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
+        return None
     return FIRST[0](t, tid, user)
 
 def chat(X):

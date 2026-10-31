@@ -17,7 +17,9 @@ def fast_plan(text, tid, user):
     from .areas import publish_site as _ps
     fp = _ps.first(t, tid, user) if len(t) <= 600 else None
     if fp: return fp
-    mt = agent_meta.fast(t, tid, user)
+    # "build me a vsl funnel then publish it": a funnel build (it publishes itself), not an ad launch
+    building_site = re.search(r"\b(?:build|make|create)\b", t, re.I) and re.search(r"\b(?:funnel|landing page|vsl|website|site)\b", t, re.I) and not re.search(r"\b(?:ads?|campaign)\b", t, re.I)
+    mt = None if building_site else agent_meta.fast(t, tid, user)
     if mt: return mt
     ex = agent_exec.fast(t, tid, user)
     if ex: return ex
