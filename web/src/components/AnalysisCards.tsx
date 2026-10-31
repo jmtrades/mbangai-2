@@ -85,7 +85,7 @@ export function AdsAnalysisCard({ c }: { c: Any }) {
 }
 
 interface Client { id: string; name: string; website?: string | null; status: string; research_status?: string | null; offer?: string | null; notes?: number;
-  profile?: Record<string, unknown>; sources?: string[] | string | null; history?: { at: number; kind: string; text: string }[] }
+  profile?: Record<string, unknown>; sources?: (string | { kind?: string; url?: string; title?: string; error?: string })[] | string | null; history?: { at: number; kind: string; text: string }[] }
 
 const part = (v: unknown): { user?: string; web?: string } => {
   if (!v) return {}; if (typeof v === "string") return { user: v };
@@ -101,7 +101,8 @@ function Profile({ cl: c0 }: { cl: Client }) {
   }, [cl.id, cl.research_status]);
   const p = cl.profile ?? {};
   const notes = Array.isArray(p.notes) ? (p.notes as { text?: string }[]).map((n) => typeof n === "string" ? n : n.text ?? "") : [];
-  const src = Array.isArray(cl.sources) ? cl.sources : typeof cl.sources === "string" && cl.sources ? (() => { try { return JSON.parse(cl.sources as string) as string[]; } catch { return []; } })() : [];
+  const raw = Array.isArray(cl.sources) ? cl.sources : typeof cl.sources === "string" && cl.sources ? (() => { try { return JSON.parse(cl.sources as string) as unknown[]; } catch { return []; } })() : [];
+  const src = (raw as (string | { kind?: string; url?: string; title?: string; error?: string })[]).map((x) => typeof x === "string" ? x : x.error ? `${x.kind ?? "source"} unavailable` : (x.url ?? x.title ?? x.kind ?? "")).filter(Boolean);
   return (
     <div className={shell} data-testid="client-profile">
       <div className="flex items-center justify-between gap-2"><p className={eyebrow}>Client profile{cl.status === "removed" ? " · removed" : ""}</p>
