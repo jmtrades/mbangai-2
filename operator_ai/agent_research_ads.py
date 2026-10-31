@@ -14,7 +14,8 @@ def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or NOT_ASK.search(t): return None
     if not RESEARCH.search(t): return None
-    tool = "research_ads" if MAKE.search(t) and re.search(r"\b(?:ads?|creatives?)\b", t, re.I) and user.get("role") in ("owner", "coach") else "ad_research"
+    mk = re.sub(r"\b(?:before|until|then)\s+(?:we|you|i|they|anyone)\b.*$", "", t, flags=re.I)   # "research ... before we write anything" is research only
+    tool = "research_ads" if MAKE.search(mk) and re.search(r"\b(?:ads?|creatives?)\b", t, re.I) and user.get("role") in ("owner", "coach") else "ad_research"
     return {"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast"
 
 def _niche_offer(user, text):
@@ -22,7 +23,7 @@ def _niche_offer(user, text):
     try: prof = workers.get_profile(user["username"])["data"] or {}
     except Exception: prof = {}
     niche = str(prof.get("niche") or prof.get("audience") or "").strip()
-    m = re.search(r"\b(?:for|in|among)\s+(?:the\s+|my\s+)?([a-z][\w '&-]{2,40}?)(?:\s+(?:niche|market|space|industry))?(?:[?.!,]|\s+(?:and|then|on|in the|uk|us)\b|$)", text or "", re.I)
+    m = re.search(r"\b(?:for|in|among)\s+(?:the\s+|my\s+)?([a-z][\w '&-]{2,40}?)(?:\s+(?:niche|market|space|industry))?(?:[?.!,;:]|\s+(?:and|then|on|in the|uk|us|before|after|so|that|to|with|who|which|because|first|please|right now|now)\b|$)", text or "", re.I)
     if m and not re.search(r"^(?:my|me|this|it|ads?|meta|facebook|tiktok|what)\b", m.group(1), re.I): niche = m.group(1).strip()
     offer = str(prof.get("offer") or prof.get("offer_name") or "").strip()
     country = "US" if re.search(r"\b(?:us|usa|united states|america)\b", text or "", re.I) else "GB"

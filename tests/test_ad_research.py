@@ -224,3 +224,45 @@ def test_brief_context_uses_cache_only(monkeypatch):
     _res()
     ctx = ARA.brief_context()
     assert ctx.startswith("WHAT'S WINNING") and "never the words" in ctx
+
+
+def test_research_before_writing_is_research_only_and_niche_is_clean():
+    u = {"username": "owner", "role": "owner"}
+    plan, _ = ARA.fast("Research winning ads for business coaches before we write anything", 1, u)
+    assert plan["calls"][0]["tool"] == "ad_research"
+    niche, *_ = ARA._niche_offer(u, "Research winning ads for business coaches before we write anything")
+    assert niche == "business coaches"
+
+def test_principles_drop_transcript_filler():
+    assert not AR._principle_ok("So when I was talking about this year, especially the first two ones, it's pretty easy, it's literally the ad creative.")
+    assert not AR._principle_ok("What is it that is not really getting these people to click on this ad on this link?")
+    assert AR._principle_ok("Call out the exact person in the first line of the ad so the right people stop scrolling.")
+
+def test_landing_pages_deduped_by_domain():
+    calls = []
+    res = AR.research("business coach", "Offer", "GB", use_cache=False, reader=fake_reader(calls=calls), searcher=lambda q: [])
+    assert sum(1 for w in res["winners"] if w.get("domain")) >= 2
+    lp = [u for u in calls if "facebook.com" not in u and "tiktok.com" not in u]
+    assert lp
+    hosts = [u.split("//")[-1].split("/")[0] for u in lp]
+    assert len(hosts) == len(set(hosts))
+
+def test_transient_browser_error_is_retried_once():
+    calls, n = [], {"i": 0}
+    base = fake_reader(calls=calls)
+    def flaky(url, shots, timeout_s):
+        if "facebook.com" in url and n["i"] == 0:
+            n["i"] += 1; raise RuntimeError("chrome failed to start")
+        return base(url, shots, timeout_s)
+    res = AR.research("business coach", "Offer", "GB", use_cache=False, reader=flaky, searcher=lambda q: [])
+    assert res["sources"][0]["status"] == "ok" and res["winners"]
+
+def test_landing_headline_skips_cookie_banners():
+    lp = AR.parse_landing({"title": "T", "text": "Keep Alison Free For All, Click Accept All\nGet App\nBecome a certified business coach in twelve weeks\nWatch the free class"})
+    assert lp["headline"].startswith("Become a certified") and lp["cta"] == "Watch the free class"
+
+def test_principles_drop_more_filler():
+    for s in ("Obviously you have ad scripts, aka the copy for the ads, but also like where is it filmed.",
+              "That’s why you need a systematic approach to test multiple creative variables at once.",
+              "If you start being below like 1.7, let's say 1.5, then you might have a problem with the ad creative itself."):
+        assert not AR._principle_ok(s)
