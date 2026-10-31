@@ -153,6 +153,9 @@ def fetch_transcript(url, max_secs=600):
         fs = list(Path(d).glob("v.*"))
         if r.returncode != 0 or not fs:
             err = (r.stderr or "").lower()
+            if "confirm you" in err and "bot" in err:
+                raise ValueError("YouTube is blocking automatic downloads from this server right now, so I can't pull that one. "
+                                 "Upload the video or audio file here (or share a Loom, Vimeo or direct .mp4 link) and I'll transcribe and review it.")
             raise ValueError("That video link didn't open: it may be private, deleted or need a login. Share a public link, or upload the video file here."
                              if any(x in err for x in ("404", "not found", "private", "login", "unavailable", "does not exist", "unable")) or not fs else "I couldn't pull that video. Upload the file here instead.")
         out = Path(d) / "a.mp3"
