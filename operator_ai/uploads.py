@@ -48,8 +48,41 @@ VISION_SYS = ("You read marketing images for a direct-response coach. Describe e
               "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
               "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
 
+MOVIE_EXT = {"mp4", "mov", "m4v", "mkv"}          # videos: streamed to disk (up to 1 GB) and transcribed with word timings for the ad editor
+
+def save_video(user, name, src_path):
+    """A video already streamed to a temp file: moved in, checked, transcribed with word timings (cached for the video ad editor)."""
+    from . import video_ads as VA
+    src = Path(src_path); size = src.stat().st_size if src.exists() else 0
+    if not size: raise UploadError("That file is empty.")
+    if size > VA.MAX_BYTES: src.unlink(missing_ok=True); raise UploadError("That video is over 1 GB. Export a shorter or smaller version (1080p H.264 is plenty) and try again.")
+    name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else "mp4"
+    fid = time.strftime("%Y%m%d") + secrets.token_hex(5)
+    path = _dir(user) / f"{fid}.{ext}"; os.replace(src, path) if src.parent == path.parent else (path.write_bytes(src.read_bytes()), src.unlink(missing_ok=True))
+    note, text = "", ""
+    try: info = VA.probe(path)
+    except VA.VideoError as e:
+        if e.kind != "no_video": path.unlink(missing_ok=True); raise UploadError(f"{e.msg} {e.fix}".strip()) from None
+        info = {"has_audio": True, "used": VA.MAX_SECS, "audio_only": True}
+    try:
+        tr = VA.transcribe(path, info, path.with_suffix(".words.json"))
+        text = VA.plain_text(tr.get("words") or []) or tr.get("text") or ""
+        if info.get("has_audio") is False: note = "Video saved. It has no sound, so there's nothing to transcribe."
+    except VA.VideoError as e: note = f"Video saved. {e.msg}"
+    except Exception: note = "Video saved, but I couldn't pull the words out of it."
+    if info.get("trimmed"): note = (note + " Only the first 15 minutes were transcribed.").strip()
+    text = re.sub(r"[ \t]+", " ", text or "").strip()[:MAX_TEXT]
+    meta = {"id": fid, "name": name, "ext": ext, "kind": "recording", "bytes": size, "words": len(text.split()), "note": note, "created": time.time(),
+            "secs": info.get("duration"), "video": not info.get("audio_only")}
+    (path.with_suffix(".json")).write_text(json.dumps({**meta, "text": text}))
+    return {**meta, "preview": None, "excerpt": text[:280]}
+
 def save(user, name, data: bytes, content_type=""):
     if not data: raise UploadError("That file is empty.")
+    _n = _safe_name(name)
+    if "." in _n and _n.rsplit(".", 1)[-1].lower() in MOVIE_EXT:
+        tmp = _dir(user) / f".in-{secrets.token_hex(6)}"; tmp.write_bytes(data)
+        return save_video(user, name, tmp)
     if len(data) > MAX_BYTES: raise UploadError("That file is over 40 MB. For long videos, upload the audio (or paste the transcript) instead.")
     name = _safe_name(name); ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     ct = (content_type or "").split(";")[0].lower()

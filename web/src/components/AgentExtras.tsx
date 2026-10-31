@@ -134,7 +134,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
 /* ---------------- attachments ---------------- */
 export interface Upload { id: string; name: string; ext: string; kind: string; bytes: number; words: number; note?: string; preview?: string | null; excerpt?: string }
 type Pending = Upload & { busy?: boolean; err?: string; key: string };
-export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov";
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.vtt,.srt,.html,.png,.jpg,.jpeg,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4,.mov,.m4v,.mkv";
 export function useAttachments() {
   const [items, setItems] = React.useState<Pending[]>([]);
   const add = React.useCallback(async (files: FileList | File[]) => {
@@ -142,7 +142,9 @@ export function useAttachments() {
       const key = `${f.name}-${f.size}-${Math.random()}`;
       setItems((xs) => [...xs, { key, id: "", name: f.name, ext: "", kind: f.type.startsWith("image/") ? "image" : f.type.startsWith("audio/") || f.type.startsWith("video/") ? "recording" : "doc", bytes: f.size, words: 0, busy: true }]);
       try {
-        if (f.size > 40 * 1024 * 1024) throw new Error("Over 40 MB. Upload the audio or paste the transcript instead.");
+        const isVideo = /\.(mp4|mov|m4v|mkv)$/i.test(f.name);
+        if (isVideo && f.size > 1024 * 1024 * 1024) throw new Error("Over 1 GB. Export a smaller version (1080p H.264 is plenty).");
+        if (!isVideo && f.size > 40 * 1024 * 1024) throw new Error("Over 40 MB. Upload the audio or paste the transcript instead.");
         const r = await fetch(`${A}/uploads?name=${encodeURIComponent(f.name)}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": f.type || "application/octet-stream" }, body: f });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Couldn't attach that file.");

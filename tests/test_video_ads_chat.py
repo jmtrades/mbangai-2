@@ -1,0 +1,113 @@
+"""Video ads in chat: routing (attached video + 'cut this into ads'), the tool emitting the card with hooks + reasons, big/odd uploads,
+and the A/B hook test on the PRACTICE Meta account: nothing uploaded before the tap, videos uploaded to the practice library after,
+one ad set per hook, failed upload rolls back, students blocked. Self-made DEMO clips only; speech-to-text is faked."""
+import json, os, shutil, subprocess, time, uuid, pytest, httpx
+from types import SimpleNamespace
+from operator_ai import tenancy, meta_ads, meta_graph, agent, agent_plus as AP, agent_video as AV, video_ads as VA, uploads
+from operator_ai.meta_graph import PracticeGraph
+from operator_ai.live import net
+from tests.test_video_ads import _mk, words_for
+
+OWNER = {"role": "owner", "username": "boss"}
+STUDENT = {"role": "student", "username": "stu"}
+
+class T:
+    def __init__(self, text, tid=1, atts=None):
+        self.user_text = self.raw_text = text; self.tid, self.events, self.said = tid, [], []; self.atts = atts or []
+        self.att_kinds = [a["kind"] for a in self.atts]
+    def step(self, sid, **kw): self.events.append({"t": "step", "id": sid, **kw})
+    def emit(self, ev, save=True): self.events.append(ev); return {**ev, "at": 0}
+    def say(self, text, pace=True): self.said.append(text)
+    def cards(self, kind): return [e for e in self.events if e.get("t") == "card" and e.get("kind") == kind]
+
+@pytest.fixture(autouse=True)
+def env(tmp_path, monkeypatch):
+    net.set_sleep(lambda s: None); meta_ads.SYNC = True
+    fake = PracticeGraph(); meta_graph._PRACTICE = fake
+    net.set_transport(httpx.MockTransport(lambda r: httpx.Response(599)))
+    monkeypatch.setattr(VA, "STT", lambda mp3: {"text": "", "words": words_for()})
+    monkeypatch.setattr(VA, "start_render", lambda user, pid: None)
+    yield {"fake": fake, "tmp": tmp_path}
+    net.set_sleep(None); net.set_transport(None); meta_graph._PRACTICE = None; meta_ads.SYNC = False
+
+def tenant():
+    t = f"vc{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "Video Co", "client", owner_username="boss", owner_password="correct-horse-battery-1"); return t
+
+def _upload(env, secs=30, name="DEMO_test_clip.mp4"):
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+    return uploads.save_video("boss", name, tmp)
+
+def test_upload_streams_video_and_keeps_word_timings(env):
+    with tenancy.use(tenant()):
+        m = _upload(env)
+        assert m["kind"] == "recording" and m["video"] and m["words"] > 50 and "Um" not in m["excerpt"].split()[:1]
+        p = uploads.file_path("boss", m["id"]); assert p.with_suffix(".words.json").exists()
+        bad = env["tmp"] / "bad.bin"; bad.write_bytes(b"x" * 5000)
+        with pytest.raises(uploads.UploadError) as e: uploads.save_video("boss", "broken.mov", bad)
+        assert "MP4" in str(e.value)
+
+def test_routing():
+    att = [{"id": "x", "name": "raw.mp4", "ext": "mp4", "kind": "recording"}]
+    assert agent._attachment_plan(T("cut this into ads", atts=att))[0]["calls"][0]["tool"] == "video_ads"
+    assert agent._attachment_plan(T("make 3 reels with captions from this", atts=att))[0]["calls"][0]["tool"] == "video_ads"
+    assert agent._attachment_plan(T("Review this call.", atts=att))[0]["calls"][0]["tool"] == "review_call"     # a recorded call stays a call review
+    aud = [{"id": "x", "name": "a.mp3", "ext": "mp3", "kind": "recording"}]
+    assert agent._attachment_plan(T("cut this into ads", atts=aud)) is None or agent._attachment_plan(T("cut this into ads", atts=aud))[0]["calls"][0]["tool"] != "video_ads"
+
+def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
+    with tenancy.use(tenant()):
+        m = _upload(env)
+        assert AP.fast_plan("Launch the A/B hook test", 1, OWNER) is None or AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] != "video_ads_launch"
+        t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER)
+        assert r["status"] == "rendering" and r["hooks"] >= 3
+        card = t.cards("video_ads")[0]["pkg"]; assert card["status"] == "rendering" and card["hooks"][0]["reason"]
+        said = " ".join(t.said); assert "Nothing is uploaded anywhere until you approve" in said and "£10k" not in said
+        assert AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] == "video_ads_launch"
+        # not ready yet -> explained, nothing queued
+        t2 = T("Launch the A/B hook test"); assert AV.t_video_ads_launch(t2, "s", {}, OWNER)["status"] == "not_ready"
+        _fake_render(r["pkg"])
+        t3 = T("Launch the A/B hook test at £30/day"); r3 = AV.t_video_ads_launch(t3, "s", {}, OWNER)
+        assert r3["status"] == "awaiting_approval" and env["fake"].requests == []
+        a = t3.cards("meta_preview")[0]["action"]
+        assert a["spec"]["name"].startswith("Hook test") and all(c["kind"] == "video" for c in a["spec"]["creatives"])
+        assert len(a["spec"]["creatives"]) == r3["summary"]["adsets"] >= 3 and "PRACTICE" in " ".join(t3.said)
+        done = meta_ads.decide(a["id"], "approved", OWNER)
+        assert done["status"] == "done", done.get("error")
+        posts = [x for x in env["fake"].requests if x["method"] == "POST"]
+        assert sum(1 for x in posts if x["path"].endswith("/advideos")) == r3["summary"]["adsets"]
+        assert sum(1 for x in posts if x["path"].endswith("/adsets")) == r3["summary"]["adsets"]
+
+def _fake_render(pid):
+    p = VA.get("boss", pid); d = VA._pdir("boss", pid)
+    clip = _mk(d / "tmp.mp4", 4)
+    for v in p["variants"]:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(clip), "-c", "copy", "-metadata", f"title={v['key']}", str(d / v["file"])], check=True)   # distinct bytes per cut
+        VA.thumbnail(clip, d / v["thumb"], 0.5); v["status"] = "done"
+    p["status"] = "done"; VA._save(p)
+
+def test_failed_video_upload_rolls_back(env):
+    with tenancy.use(tenant()):
+        m = _upload(env); t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER); _fake_render(r["pkg"])
+        t2 = T("Launch the A/B hook test"); r2 = AV.t_video_ads_launch(t2, "s", {}, OWNER)
+        env["fake"].fail_next = [(r"POST .*advideos$", 400, {"error": {"message": "x", "code": 100, "fbtrace_id": "T"}}, None)]
+        out = meta_ads.decide(r2["action"], "approved", OWNER)
+        assert out["status"] == "failed" and out["error"]["fix"]
+        assert meta_ads.campaigns() == []
+
+def test_short_or_broken_video_is_explained(env, monkeypatch):
+    with tenancy.use(tenant()):
+        m = _upload(env, secs=30)
+        p = uploads.file_path("boss", m["id"]); _mk(p, 2)                 # swap in a 2s clip
+        t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER)
+        assert r["status"] == "failed" and r["kind"] == "too_short" and "too short" in " ".join(t.said)
+        assert t.cards("video_ads")[0]["pkg"]["status"] == "failed"
+
+def test_student_cannot_launch_but_can_cut(env):
+    with tenancy.use(tenant()):
+        m = _upload(env); t = T("cut this into ads", atts=[m])
+        assert AV.t_video_ads(t, "s", {}, {**STUDENT, "username": "boss"})["status"] == "rendering"
+        assert AV.t_video_ads_launch(T("launch the A/B hook test"), "s", {}, STUDENT)["status"] == "not_allowed"
+
+def test_no_video_attached(env):
+    with tenancy.use(tenant()):
+        t = T("cut this into ads"); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "no_video"

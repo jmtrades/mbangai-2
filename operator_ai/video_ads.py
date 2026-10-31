@@ -9,6 +9,8 @@ import contextvars, json, math, os, re, secrets, shutil, subprocess, tempfile, t
 from pathlib import Path
 from . import config
 
+import logging
+log = logging.getLogger("operator.video_ads")
 NICE = ["nice", "-n", "15"]
 THREADS = os.environ.get("OPERATOR_FFMPEG_THREADS", "2")
 MIN_SECS = 3.0
@@ -433,12 +435,15 @@ def render_all(user, pid, only=None):
         for v in pkg["variants"]:
             if v["status"] == "done" or (only and v["key"] not in only): continue
             v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
-            try:
-                render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
-                thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
-                v["status"] = "done"
-            except Exception as e:
-                v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
+            for attempt in (1, 2):   # one quiet retry: a busy box can kill a single ffmpeg run
+                try:
+                    render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
+                    thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
+                    v["status"], v["error"] = "done", None; break
+                except Exception as e:
+                    cause = e.__cause__ or e
+                    log.warning("video_ads render %s/%s attempt %d failed: %s", pid, v["key"], attempt, str(cause)[-300:])
+                    v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
             _save(pkg)
     ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
     pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")

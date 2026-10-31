@@ -1,0 +1,121 @@
+"""Chat tools for the video ad pipeline: 'cut this into ads' on an attached video, and 'launch the A/B hook test' (Meta, one-tap
+approval, practice account unless the owner connected Meta and switched live on). See video_ads.py for the editing itself."""
+import re, time
+from . import agent, uploads, video_ads as VA
+
+VIDEO_INTENT = re.compile(r"\b(?:ads?|hooks?|cut|cuts|edit|edits|variants?|versions?|reels?|clips?|shorts?|tiktoks?|crops?|captions?|thumbnails?|a/?b)\b", re.I)
+LAUNCH = re.compile(r"(?:\b(?:launch|run|start|set up|build|queue|test)\b.{0,40}\b(?:hook test|a/?b(?: hook)? test|hooks? against each other|video (?:ads|variants|cuts))\b)"
+                    r"|(?:\ba/?b test (?:the |these |my )?(?:hooks|video))|(?:\b(?:launch|run)\b.{0,20}\b(?:these|the) (?:cuts|variants)\b)", re.I)
+
+def _video_att(turn, user):
+    """The video attached to this message, else the most recent video attached earlier in this chat."""
+    from . import db
+    import json
+    for a in getattr(turn, "atts", None) or []:
+        if (a.get("ext") or "").lower() in VA.VIDEO_EXT: return a
+    try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='user' ORDER BY id DESC LIMIT 20", (turn.tid,))
+    except Exception: rows = []
+    for m in rows:
+        for a in (json.loads(m["meta"] or "{}").get("attachments") or []):
+            if (a.get("ext") or "").lower() in VA.VIDEO_EXT and uploads.load(user["username"], a.get("id", "")): return a
+    return None
+
+def wants_cut(turn):
+    atts = getattr(turn, "atts", None) or []
+    if not any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return False
+    return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+
+def fast(text, tid, user):
+    """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
+    t = text or ""
+    if "[Attached " in t or len(t) > 400 or not LAUNCH.search(t): return None
+    try:
+        if not VA.latest(user["username"], tid): return None
+    except Exception: return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "video_ads_launch"}]}, "fast"
+
+def _profile(user):
+    from . import workers
+    try: return workers.get_profile(user["username"])["data"] or {}
+    except Exception: return {}
+
+def t_video_ads(turn, sid, c, user):
+    att = _video_att(turn, user)
+    if not att:
+        turn.step(sid, label="No video attached", status="blocked")
+        turn.say("Attach the raw video (MP4 or MOV, up to 1 GB) and say 'cut this into ads'. I'll find the strongest hooks and edit the variants.")
+        return {"tool": "video_ads", "status": "no_video", "final": True}
+    path = uploads.file_path(user["username"], att["id"])
+    if not path:
+        turn.step(sid, label="That video has expired", status="blocked"); turn.say("That video isn't on file any more. Attach it again.")
+        return {"tool": "video_ads", "status": "expired", "final": True}
+    pkg = VA.create(user["username"], att, path, thread_id=turn.tid, demo=bool(re.search(r"(?<![a-z])(?:demo|test)(?![a-z])", att.get("name") or "", re.I)))
+    turn.step(sid, label=f"Reading {att.get('name') or 'the video'}", status="running", detail="Transcribing with word timings, then looking for hook moments")
+    try: pkg = VA.analyse(pkg, _profile(user), words_cache=path.with_suffix(".words.json"))
+    except VA.VideoError as e:
+        turn.step(sid, label="Couldn't cut this one", status="blocked", detail=e.msg[:160])
+        turn.emit({"t": "card", "kind": "video_ads", "pkg": VA.public(VA.get(user["username"], pkg["id"]))})
+        turn.say(f"{e.msg} {e.fix}".strip())
+        return {"tool": "video_ads", "status": "failed", "kind": e.kind, "final": True}
+    hooks = pkg["hooks"]
+    turn.step(sid, label=f"Found {len(hooks)} hook moment{'s' if len(hooks) != 1 else ''}", status="done",
+              detail=f"{pkg['words']} words · {pkg['speech_secs']:.0f}s of usable {'speech' if pkg['kind'] == 'speech' else 'footage'} · {len(pkg['variants'])} variants to edit")
+    VA.start_render(user["username"], pkg["id"])
+    turn.emit({"t": "card", "kind": "video_ads", "pkg": VA.public(pkg)})
+    lines = [f"{h['n']}. \"{(h['text'] or '')[:90]}\" ({h['s']:.1f}s): {h['reason']}" for h in hooks]
+    warn = (" " + " ".join(pkg["warnings"])) if pkg["warnings"] else ""
+    turn.say(f"I found {len(hooks)} hook{'s' if len(hooks) != 1 else ''} worth testing:\n" + "\n".join(lines) +
+             f"\n\nI'm editing {len(pkg['variants'])} variants now (hook first, fillers and dead air cut, captions burned in, 9:16 plus 1:1 and 4:5 for the top hook, "
+             f"and the lengths your footage supports). They'll play in the card as each one finishes.{warn} Nothing is uploaded anywhere until you approve a launch.")
+    turn.emit({"t": "suggest", "items": ["Launch the A/B hook test", "Launch the A/B hook test in 4:5"]})
+    return {"tool": "video_ads", "status": "rendering", "pkg": pkg["id"], "hooks": len(hooks), "variants": len(pkg["variants"]), "final": True}
+
+def t_video_ads_launch(turn, sid, c, user):
+    from . import agent_meta as AM
+    if not AM._guard(turn, sid, user, "Launching ads"): return {"tool": "video_ads_launch", "status": "not_allowed", "final": True}
+    pkg = VA.latest(user["username"], turn.tid)
+    if not pkg:
+        turn.step(sid, label="No video ads in this chat yet", status="blocked"); turn.say("Attach a video and say 'cut this into ads' first.")
+        return {"tool": "video_ads_launch", "status": "no_package", "final": True}
+    text = turn.user_text or ""
+    aspect = "1:1" if re.search(r"\b(?:1:1|square)\b", text, re.I) else "4:5" if re.search(r"\b(?:4:5|feed)\b", text, re.I) else "9:16"
+    crs = VA.launch_creatives(pkg, aspect)
+    if len(crs) < 2 and aspect != "9:16": aspect, crs = "9:16", VA.launch_creatives(pkg, "9:16")
+    if not crs:
+        busy = pkg["status"] in ("analysing", "rendering")
+        turn.step(sid, label="Variants still editing" if busy else "No finished variants", status="blocked")
+        turn.say("The variants are still being edited. Ask again when the card shows them ready." if busy else (pkg.get("error") or "None of the cuts rendered.") + " " + (pkg.get("fix") or ""))
+        return {"tool": "video_ads_launch", "status": "not_ready", "final": True}
+    ma = AM._ma(); prof = _profile(user)
+    spec = ma.build_spec(user, text, crs, prof)
+    biz = (prof.get("business_name") or "My business")[:40]
+    spec["name"] = f"Hook test · {biz} · {time.strftime('%d %b %Y')}"
+    spec["structure"] = "A/B hook test: one ad set per hook, same audience and budget on each, so the opening line is the only difference (CBO off)"
+    summ = ma.summary(spec)
+    if spec["problems"]:
+        turn.step(sid, label="Hook test needs a fix first", status="blocked", detail=spec["problems"][0][:160])
+        pub = {"id": None, "kind": "launch", "status": "draft", "mode": spec["mode"], "spec": {**spec, "creatives": [{k: v for k, v in x.items() if k not in ("path", "thumb")} for x in spec["creatives"]]}, "summary": summ, "progress": []}
+        turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": spec["problems"], "can_approve": False, "status": ma.status()})
+        turn.say("Before I can queue the hook test: " + " ".join(spec["problems"]))
+        return {"tool": "video_ads_launch", "status": "needs_fix", "problems": spec["problems"], "final": True}
+    pub = ma.propose("launch", spec, summ, user, turn.tid)
+    n = summ["adsets"]
+    turn.step(sid, label=f"Hook test ready: {n} hooks, {summ['per_adset_txt']} each, most it can spend {summ['max_total_txt']}", status="done",
+              detail=f"{aspect} cuts · one ad set per hook · ends {summ['end_txt']}")
+    turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    dropped = len(crs) - n
+    extra = f" I kept {n} of the {len(crs)} hooks so each ad set gets at least {summ['per_adset_txt']}; raise the budget to test them all." if dropped > 0 else ""
+    who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
+    turn.say(f"Here's the A/B hook test: {n} ad sets, one per hook, same audience, {summ['per_adset_txt']} each ({summ['daily_txt']} total) until {summ['end_txt']}, "
+             f"so the most it can spend is {summ['max_total_txt']}.{extra} {who} and I'll upload the {aspect} videos and thumbnails to the ad account's library, "
+             f"build the campaign paused, check it, then switch it on. Nothing has been uploaded or spent yet. {AM._mode_line(ma)}")
+    return {"tool": "video_ads_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
+
+TOOL_DOC = """- video_ads: cut the attached raw video into ad variants (hooks, crops, captions, lengths, thumbnails, copy). Use when a video is attached with "cut this into ads", "make reels from this". args: none
+- video_ads_launch: queue an A/B hook test of this chat's video variants on Meta behind one-tap approval. "launch the A/B hook test". args: none"""
+
+def register():
+    agent.TOOLS.update({"video_ads": t_video_ads, "video_ads_launch": t_video_ads_launch})
+    agent.LABELS.update({"video_ads": "Video ads", "video_ads_launch": "Hook test"})
+
+register()
