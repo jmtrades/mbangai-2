@@ -169,7 +169,10 @@ def fast(text, tid, user):
     if R_GADS_PAUSE.search(t): return go("gads_pause")
     if R_GADS_PERF.search(t): return go("gads_perf")
     if R_GADS_RUN.search(t): return go("gads_run")
+    from . import agent_schedules as AS
+    recurring = bool(AS.parse(t))        # "every monday update my sheet" is a schedule; area routers only take it if they handle repeats
     for f in EXTRA_FAST:
+        if recurring and not getattr(f, "repeat_ok", False): continue
         r = f(t, tid, user)
         if r: return r
     return None
