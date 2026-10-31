@@ -11,9 +11,7 @@ from . import browser_service as bs
 STOP = set("a an and are as at be best by can do does for from get how i in into is it me my of on or our please research find look up tell "
            "the their them there these this to us using what when where which who why will with you your about give some show".split())
 
-def _search(q, n):
-    from . import browse
-    return browse.search(q, n)
+def _search(q, n): return bs.search(q, n)
 
 def keywords(text, k=8):
     words = [w for w in re.findall(r"[a-z0-9][a-z0-9'+-]{1,}", (text or "").lower()) if w not in STOP]

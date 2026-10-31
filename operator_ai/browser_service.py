@@ -350,3 +350,21 @@ def run_in_thread(fn, *a, **kw):
     th = threading.Thread(target=target, daemon=True); th.start(); th.join()
     if "e" in box: raise box["e"]
     return box["v"]
+
+_SEARCH_LAST = [0.0]
+SEARCH_GAP_S = 1.5
+def search(q, n=6, retries=1):
+    """Polite web search (DuckDuckGo HTML via browse.search): paced between calls, one gentle retry, metered as a 'search'."""
+    from . import browse
+    for i in range(retries + 1):
+        gap = SEARCH_GAP_S - (time.time() - _SEARCH_LAST[0])
+        if gap > 0: time.sleep(gap)
+        _SEARCH_LAST[0] = time.time()
+        try:
+            out = browse.search(q, n)
+            try: _meter("search", "duckduckgo:" + q[:120], 0)
+            except Exception: pass
+            return out
+        except Exception as e:
+            if i >= retries: raise BrowseError(str(e) or "Web search didn't answer just now.", "search")
+            time.sleep(3 * (i + 1))
