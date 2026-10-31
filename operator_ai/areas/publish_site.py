@@ -2,7 +2,7 @@
 publish = create the Netlify site once (POST /api/v1/sites), then a zip deploy (POST /sites/{id}/deploys, application/zip): gated "post".
 domain  = PATCH /sites/{id} {custom_domain}: gated "post", returns the exact DNS records to add (we never touch the registrar).
 Forms become Netlify Forms (entries land in the owner's Netlify dashboard; nothing is emailed by us). The 'drafted with AI' note stays."""
-import io, re, zipfile
+import io, json, re, time, zipfile
 from .. import connections, settings, exec_hub as hub
 
 F = connections.F
@@ -70,6 +70,9 @@ def run_domain(h, p, ctx):
     if not sid: raise hub.ExError("That funnel isn't published to Netlify yet.", "Say 'publish my funnel to Netlify' first.", "invalid")
     j = h.req("PATCH", f"{API}/sites/{sid}", headers=_H(ctx["conn"], ctx), json_body={"custom_domain": dom})
     sub = (j.get("default_domain") or f"{j.get('name') or sid}.netlify.app")
+    if ctx["mode"] == "live":
+        from .. import sites, domains
+        sites.set_domain(m["slug"], {"name": dom, "mode": "netlify", "target": sub, "records": domains.records(dom, "netlify", sub), "status": "pending", "since": time.time()})
     return {"site_id": sid, "domain": dom, "dns": dns_for(dom, sub), "note": "Add these at your domain registrar. HTTPS is issued automatically once DNS resolves (can take up to 24h)."}
 
 def practice(method, url, body):
@@ -83,40 +86,233 @@ hub.area("publish_site", "Netlify publishing", "netlify", {
     "domain": {"gate": "post", "run": run_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your funnel'}' on Netlify"},
 }, practice, live_note="Publishes only to your Netlify account; DNS changes are yours to make at the registrar.", test=_t)
 
+# ------------------------------------------------------------------ own-domain auto-verification (scheduler tick)
+def tick(now):
+    from .. import sites, domains
+    n = 0
+    for m in sites.pending_domains():
+        d = m["domain"]
+        if now - d.get("checked", 0) < 600: continue
+        ok, why = domains.verify(d)
+        d.update(checked=now, detail=why)
+        if ok: d["status"] = "live"; n += 1
+        elif now - d.get("since", now) > 72 * 3600: d["status"] = "stalled"
+        sites.set_domain(m["slug"], d)
+    return n
+if tick not in hub.TICKS: hub.TICKS.append(tick)
+
 # ------------------------------------------------------------------ chat
+COLOR_WORDS = r"dark blue|light blue|dark green|blue|navy|sky|red|green|emerald|teal|purple|violet|pink|orange|gold|yellow|black|grey|gray|brown"
+FIELD = {"headline": "headline", "title": "headline", "heading": "headline", "main headline": "headline", "subheadline": "sub", "sub-headline": "sub", "sub headline": "sub",
+         "subtitle": "sub", "subheading": "sub", "sub": "sub", "button": "cta", "button text": "cta", "cta": "cta", "call to action": "cta", "brand": "brand",
+         "business name": "brand", "name": "brand", "eyebrow": "eyebrow", "tagline": "eyebrow"}
+R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|improve|fix|shorten|make|set|punch up)\s+(?:the\s+|my\s+|its\s+)?(?:page'?s?\s+|funnel'?s?\s+)?"
+                     r"(main headline|headline|title|heading|sub-?headline|sub headline|subtitle|subheading|button text|button|cta|call to action|business name|brand|eyebrow|tagline)\b"
+                     r"(?:\s+(?:to|so it says|to say|say|says|read|reads|as|into|with)\s*[:\-]?\s*[\"“'‘]?(.+?)[\"”'’]?\s*\.?$)?", re.I)
+R_SAY = re.compile(r"\b(?:make|have|let)\s+(?:the\s+)?(headline|title|button|cta|subheadline|subtitle)\s+(?:say|read)\s+[\"“'‘]?(.+?)[\"”'’]?\s*\.?$", re.I)
+R_COLOR = re.compile(rf"\b(?:make|change|turn|switch|set|use|go|paint|do)\b[^.?!\n]{{0,40}}\b({COLOR_WORDS}|#[0-9a-f]{{6}})\b|\b({COLOR_WORDS}|#[0-9a-f]{{6}})\s+(?:theme|colou?rs?|accent|buttons?)\b", re.I)
+R_VIDEO = re.compile(r"https?://\S*(?:youtube\.com|youtu\.be|vimeo\.com|loom\.com|wistia\.com|wi\.st)\S*", re.I)
+R_PAY = re.compile(r"https://(?:buy|checkout|donate)\.stripe\.com/[\w/-]+", re.I)
+R_PAYWANT = re.compile(r"\b(?:add|put|embed|attach|include|use|take|accept|collect)\b[^.?!\n]{0,40}\b(?:payment link|stripe link|order page|checkout|payments?|pay button|buy button)\b", re.I)
+R_PUB = re.compile(r"\b(?:publish|deploy|host|put|push|launch)\b[^?!\n]{0,30}\b(?:funnel|landing page|webinar page|vsl page|site|pages?)\b[^?!\n]{0,40}(?:\bnetlify\b|\blive\b|\bonline\b|\bpublic\b|\bweb\b|\binternet\b)|"
+                   r"\b(?:publish|deploy)\s+(?:my |the |this )?(?:funnel|site|landing page|webinar page|vsl page|pages?|vsl)\b", re.I)
+R_PUB_IT = re.compile(r"^\s*(?:ok(?:ay)?|great|cool|nice|perfect|now|right|yes|yep|good|lovely|sweet)?[,.!\s]*(?:(?:now|then|so)\s+)?(?:please\s+)?(?:publish|deploy|launch)\s+(?:it|this|that|them)\b|"
+                      r"\b(?:make|put|take|push)\s+(?:it|this|that|them)\s+(?:live|public|online)\b|^\s*(?:now\s+)?go live\b|\bship it\b", re.I)
+R_DOM_BUY = re.compile(r"\b(?:own|custom|my own|a proper|real|new)\s+domain\b|\b(?:buy|get|register|purchase|grab|find)\b[^?!\n]{0,20}\bdomain\b|\bdomain\b[^?!\n]{0,30}\b(?:available|free|taken|cost|price)\b|"
+                       r"\bis\s+\S+\.[a-z]{2,}\S*\s+(?:available|free|taken)\b|\b(?:buy|register|get|grab|purchase)\s+\S+\.[a-z]{2,}\b", re.I)
+R_DOM_SET = re.compile(r"\b(?:i(?:'ve| have)?\s*(?:just\s+)?(?:bought|purchased|registered|got|own))\b|\b(?:connect|point|use|set up|setup|add|attach|map|hook up)\b[^?!\n]{0,30}\b(?:custom )?domain\b|"
+                       r"\b(?:connect|point|use|attach|map|hook up)\s+(?:my )?\S+\.[a-z]{2,}\S*\s+(?:to|for|on|with)\b", re.I)
+R_DOM_CHK = re.compile(r"\b(?:verify|check|test)\b[^?!\n]{0,20}\b(?:domain|dns)\b|\b(?:is|are)\s+(?:my\s+)?(?:domain|dns)\b[^?!\n]{0,20}\b(?:live|working|connected|set up|ready|done)\b|\bdomain status\b", re.I)
+DOM_IN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co\.uk|org\.uk|uk|io|co|net|org|ai|app|dev|me|biz|info|online|site|store|shop|academy|coach|agency|pro|xyz|[a-z]{2}))\b", re.I)
+SITE_WORD = re.compile(r"\b(?:funnel|page|pages|site|website|vsl|landing|webinar page|order page|registration page)\b", re.I)
+OTHER_THING = re.compile(r"\b(?:ads?|ad copy|creative|campaign|email|newsletter|post|reel|tiktok|instagram|facebook|caption|script|deck|slide|sop|doc|document|invoice|dm|sequence)\b", re.I)
+
+def _domain_in(t):
+    m = DOM_IN.search(re.sub(r"\S+@\S+|https?://\S+", "", t or ""))
+    return m.group(1).lower() if m else None
+
+def site_is_latest(tid, user):
+    """Is the newest thing made in this chat a funnel? Then 'publish it' / 'make it blue' mean the funnel, not the ads."""
+    from .. import db, sites
+    try:
+        for r in db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 20", (tid,)):
+            m = json.loads(r["meta"] or "{}")
+            kinds = [e.get("kind") for e in m.get("events") or [] if e.get("t") == "card"]
+            if any(k in ("site", "domain") for k in kinds): return True
+            if m.get("deliverables") or any(k in ("creative", "creatives", "ads", "ex_action", "meta_launch", "video", "image") for k in kinds): return False
+    except Exception: pass
+    try: return any(sites._meta(x["slug"]).get("thread_id") == tid for x in sites.mine(user)[:40])
+    except Exception: return False
+
+FIRST = []
+def first(t, tid, user):
+    """Called before the Meta router: funnel follow-ups win when the funnel is the newest thing in this chat."""
+    if user.get("role") not in ("owner", "coach") or not FIRST or not site_is_latest(tid, user): return None
+    return FIRST[0](t, tid, user)
+
 def chat(X):
-    R_PUB = re.compile(r"\b(?:publish|deploy|host|put|push|launch)\b[^?!\n]{0,30}\b(?:funnel|landing page|webinar page|vsl page|site|pages?)\b[^?!\n]{0,40}(?:\bnetlify\b|\blive\b|\bonline\b|\bpublic\b|\bweb\b)|"
-                       r"\b(?:publish|deploy)\s+(?:my |the )?(?:funnel|site|landing page|webinar page|vsl page)\b", re.I)
-    R_DOM = re.compile(r"\b(?:connect|point|use|set up|setup|add|attach|map)\b[^?!\n]{0,30}\b(?:custom )?domain\b|\bdomain\b[^?!\n]{0,20}\b(?:to|for|on)\b[^?!\n]{0,20}\b(?:funnel|site|page)|\b(?:connect|point|use|attach|map)\s+(?:my )?\S+\.[a-z]{2,}\S*\s+(?:to|for|on|with)\s+(?:my |the )?(?:funnel|site|landing page|webinar page|vsl page|pages?)\b", re.I)
-    DOM_IN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co\.uk|uk|io|co|net|org|ai|app|dev|me|biz|info|online|site|store|shop|[a-z]{2}))\b", re.I)
+    from .. import sites, domains, llm, oauth_connect
 
-    def _pick(user, t):
-        from .. import sites
-        mine = sites.mine(user)
+    def _pick(user, t, tid=None):
         kind = "vsl" if re.search(r"\bvsl\b", t, re.I) else "webinar" if re.search(r"\bwebinar\b", t, re.I) else None
-        mine = [s for s in mine if not kind or s["kind"] == kind]
-        return mine[0] if mine else None
+        return sites.latest(user, tid, kind)
 
+    def _thread_site(tid, user):
+        try: return sites.latest(user, tid) if any(sites._meta(s["slug"]).get("thread_id") == tid for s in sites.mine(user)[:40]) else None
+        except Exception: return None
+
+    def _card(turn, s, label):
+        turn.emit({"t": "card", "kind": "site", "site": s, "label": label})
+
+    def _base(): return oauth_connect.public_base(None)
+
+    def _none(turn, name):
+        turn.say("There's no built funnel here yet. Say 'build me a VSL funnel' (or a webinar funnel) and I'll build the pages first.")
+        return {"tool": name, "final": True}
+
+    # ---- edits ----------------------------------------------------------------------------------------
+    def _rewrite(field, c, hint):
+        lim = {"headline": 90, "sub": 200, "cta": 28, "eyebrow": 40}.get(field, 90)
+        try:
+            j, _ = llm.chat("You rewrite one line of a sales page. Plain, specific, believable. No prices, income figures, guarantees, urgency or scarcity, no emojis. "
+                            'Return JSON {"text": "..."}.',
+                            json.dumps({"field": field, "current": c.get(field), "headline": c.get("headline"), "brand": c.get("brand"), "request": hint, "max_chars": lim}),
+                            json_mode=True, max_tokens=120, temperature=0.7)
+            v = (j or {}).get("text") if isinstance(j, dict) else None
+            if v and v.strip() != (c.get(field) or "").strip(): return v.strip()[:lim]
+        except Exception: pass
+        return None
+
+    def parse_edit(t, c):
+        ch = {}; t1 = t.strip()
+        for m in list(R_FIELD.finditer(t1)) + list(R_SAY.finditer(t1)):
+            f = FIELD.get(re.sub(r"\s+", " ", m.group(1).lower()).replace("sub-headline", "subheadline"), "headline")
+            new = (m.group(2) or "").strip()
+            if new and not re.match(r"^(?:something|better|shorter|punchier|more \w+|less \w+|clearer|bolder|stronger)\b", new, re.I): ch[f] = new
+            elif f in ("headline", "sub", "cta", "eyebrow"):
+                ch[f] = _rewrite(f, c, t1) or ch.get(f)
+                if not ch[f]: ch.pop(f)
+        mc = R_COLOR.search(t1)
+        if mc:
+            name = (mc.group(1) or mc.group(2)).lower()
+            ch["accent"] = name if name.startswith("#") else sites.COLORS[name]; ch["accent_name"] = name
+        mv = R_VIDEO.search(t1)
+        if mv: ch["video"] = mv.group(0).rstrip(").,")
+        elif re.search(r"\b(?:remove|delete|take out|drop)\b[^.?!\n]{0,20}\bvideo\b", t1, re.I): ch["video"] = ""
+        mp = R_PAY.search(t1)
+        if mp: ch["pay_url"] = mp.group(0)
+        elif re.search(r"\b(?:remove|delete|take out|drop)\b[^.?!\n]{0,20}\b(?:payment link|order page|checkout)\b", t1, re.I): ch["pay_url"] = ""
+        return ch
+
+    def _latest_payment_link():
+        for a in hub.recent("stripe_pay", 30):
+            r = a.get("result") or {}
+            if a["op"] == "link" and a["status"] == "done" and a["mode"] == "live" and str(r.get("url", "")).startswith("https://buy.stripe.com/"): return r
+        return None
+
+    def t_edit(turn, sid, c, user):
+        s = _pick(user, turn.user_text, turn.tid)
+        if not s: return _none(turn, "funnel_edit")
+        m = sites._meta(s["slug"]); ch = parse_edit(turn.user_text, m["copy"])
+        if "pay_url" not in ch and R_PAYWANT.search(turn.user_text):
+            r = _latest_payment_link()
+            if r: ch["pay_url"] = r["url"]
+            else:
+                turn.say("To take payment on the funnel I need a real Stripe payment link. Either paste one (it starts with https://buy.stripe.com/), "
+                         "or say 'create a payment link for <product> at £<price>' once Stripe is connected and approved, and I'll put it on an order page. "
+                         "The page itself never shows prices; Stripe's checkout does.")
+                if not ch: return {"tool": "funnel_edit", "final": True}
+        if not ch:
+            turn.say("Tell me what to change: 'change the headline to …', 'make the button say …', 'make it green', 'add my video https://youtu.be/…', or paste a Stripe payment link.")
+            return {"tool": "funnel_edit", "final": True}
+        try: pub, done = sites.edit(s["slug"], user, ch)
+        except ValueError as e:
+            turn.step(sid, label="Funnel edit: not applied", status="failed", detail=str(e)[:200]); turn.say(str(e)); return {"tool": "funnel_edit", "final": True}
+        turn.step(sid, label="Funnel updated", status="done", detail="; ".join(done)[:200])
+        _card(turn, pub, "Live: changes are already on the published link." if pub.get("published") else "Preview, not live. Say 'publish it' when you're happy.")
+        net = " The Netlify copy updates when you say 'publish it' again." if settings.get(f"ex_netlify_site_live_{s['slug']}", None) else ""
+        turn.say("Done: " + "; ".join(done) + "." + net)
+        return {"tool": "funnel_edit", "status": "done", "final": True}
+
+    # ---- publish ----------------------------------------------------------------------------------------
     def t_pub(turn, sid, c, user):
-        if not X._owner_or_coach(turn, sid, user, "Publishing funnels"): return {"tool": "netlify_publish", "final": True}
-        s = _pick(user, turn.user_text)
-        if not s: turn.say("There's no built funnel to publish yet. Say 'build my webinar funnel' first, then 'publish my funnel to Netlify'."); return {"tool": "netlify_publish", "final": True}
-        a = X.propose_and_report(turn, sid, user, "publish_site", "publish", {"slug": s["slug"], "title": s["title"]}, "Publish funnel",
-                                 lambda a: f"Published under your standing permission. {X.mode_line('publish_site')}")
-        return {"tool": "netlify_publish", "status": a["status"], "final": True}
+        s = _pick(user, turn.user_text, turn.tid)
+        if not s: return _none(turn, "netlify_publish")
+        if hub.connected("publish_site") and user.get("role") in ("owner", "coach") and not re.search(r"\b(?:here|in[- ]app|hosted|your link|your hosting)\b", turn.user_text, re.I):
+            a = X.propose_and_report(turn, sid, user, "publish_site", "publish", {"slug": s["slug"], "title": s["title"]}, "Publish funnel",
+                                     lambda a: f"Published to Netlify: {(a.get('result') or {}).get('url') or ''} {X.mode_line('publish_site')}".strip())
+            return {"tool": "netlify_publish", "status": a["status"], "final": True}
+        url = sites.publish_hosted(s["slug"], user, _base())
+        pub = sites.public(sites._meta(s["slug"]))
+        turn.step(sid, label="Funnel published", status="done", detail=url)
+        _card(turn, pub, "Live on your workspace's public link. Form entries land in your workspace; nothing is emailed.")
+        turn.say(f"It's live: {url}\nAnyone with the link can open it now. Netlify isn't connected, so it's hosted here; connect Netlify any time and say 'publish it to Netlify' for your own hosting. "
+                 "Want it on your own domain? Say 'put it on my own domain'.")
+        return {"tool": "netlify_publish", "status": "done", "final": True}
 
+    # ---- domains ----------------------------------------------------------------------------------------
     def t_dom(turn, sid, c, user):
-        if not X._owner_or_coach(turn, sid, user, "Custom domains"): return {"tool": "netlify_domain", "final": True}
-        m = DOM_IN.search(re.sub(r"\S+@\S+", "", turn.user_text)); s = _pick(user, turn.user_text)
-        if not m: turn.say("Which domain? e.g. 'connect join.yourbrand.com to my funnel'."); return {"tool": "netlify_domain", "final": True}
-        if not s: turn.say("Build and publish a funnel first, then I'll connect the domain."); return {"tool": "netlify_domain", "final": True}
-        a = X.propose_and_report(turn, sid, user, "publish_site", "domain", {"slug": s["slug"], "title": s["title"], "domain": m.group(1).lower()}, "Custom domain",
-                                 lambda a: f"Domain set under your standing permission. {X.mode_line('publish_site')}")
-        return {"tool": "netlify_domain", "status": a["status"], "final": True}
+        t = turn.user_text; s = _pick(user, t, turn.tid); d = _domain_in(t)
+        if R_DOM_CHK.search(t) and not d:
+            if not s or not (s.get("domain") or {}).get("name"): turn.say("There's no domain set up on a funnel yet. Say 'put it on my own domain' to find one."); return {"tool": "funnel_domain", "final": True}
+            m = sites._meta(s["slug"]); dm = m["domain"]; ok, why = domains.verify(dm)
+            dm.update(checked=time.time(), detail=why, status="live" if ok else dm.get("status", "pending")); sites.set_domain(s["slug"], dm)
+            turn.step(sid, label=f"Checked {dm['name']}", status="done" if ok else "running", detail=why)
+            _card(turn, sites.public(sites._meta(s["slug"])), why)
+            turn.say((f"{dm['name']} is connected: " if ok else "Not yet: ") + why + ("" if ok else " I keep checking every 10 minutes and the card turns green when it's live."))
+            return {"tool": "funnel_domain", "final": True}
+        if d and R_DOM_SET.search(t) and not re.search(r"\b(?:available|buy|register|purchase|price|cost)\b", t, re.I):
+            if not s: return _none(turn, "funnel_domain")
+            if not X._owner_or_coach(turn, sid, user, "Custom domains") and sites._meta(s["slug"]).get("username") != user["username"]: return {"tool": "funnel_domain", "final": True}
+            if hub.connected("publish_site") and settings.get(f"ex_netlify_site_live_{s['slug']}", None) and user.get("role") in ("owner", "coach"):
+                a = X.propose_and_report(turn, sid, user, "publish_site", "domain", {"slug": s["slug"], "title": s["title"], "domain": d}, "Custom domain",
+                                         lambda a: "Domain set on Netlify. Add the DNS records on the card at your registrar; I check them every 10 minutes and tell you when it's live.")
+                return {"tool": "funnel_domain", "status": a["status"], "final": True}
+            url = (s.get("published") or {}).get("url") or sites.publish_hosted(s["slug"], user, _base())
+            recs = domains.records(d, "forward", url)
+            sites.set_domain(s["slug"], {"name": d, "mode": "forward", "target": url, "records": recs, "status": "pending", "since": time.time()})
+            ok, why = domains.verify({"name": d, "mode": "forward", "target": url})
+            if ok: sites.set_domain(s["slug"], {**sites._meta(s["slug"])["domain"], "status": "live", "detail": why, "checked": time.time()})
+            X.table_card(turn, "publish_site", f"Set these at your registrar for {d}", ["Type", "Host", "Points to"], [[r["type"], r["host"], r["value"]] for r in recs],
+                         "In your registrar's dashboard: Domain → URL forwarding / redirect (permanent 301). I check it every 10 minutes and confirm when it works.")
+            turn.step(sid, label=f"DNS for {d}", status="done" if ok else "running", detail=why)
+            turn.say(f"{d} is now forwarding to your funnel. " if ok else
+                     f"Add the forwarding on the card at the registrar where you bought {d}. It usually works within minutes; I'll keep checking and the funnel card turns green when {d} opens your funnel. "
+                     "If you'd rather the address bar keep showing your domain, connect Netlify and I'll switch it to proper DNS records.")
+            return {"tool": "funnel_domain", "status": "live" if ok else "pending", "final": True}
+        # search / price / checkout hand-off
+        brand = (s or {}).get("brand") or (sites._meta(s["slug"])["copy"].get("brand") if s else "") or ""
+        cands = [d] if d else domains.suggest(brand)
+        if d and domains.norm(d): cands = [d] + [x for x in domains.suggest(d.split(".")[0])[:3] if x != d]
+        turn.step(sid, label="Checking domains", status="running", detail=", ".join(cands[:6]))
+        rows = domains.check_many(cands[:6])
+        if not rows: turn.say("That doesn't look like a domain. Try 'is mybrand.com available?'."); return {"tool": "funnel_domain", "final": True}
+        free = [r for r in rows if r["status"] == "available"]
+        turn.step(sid, label="Domains checked", status="done", detail=f"{len(free)} of {len(rows)} available (registry RDAP lookup)")
+        turn.emit({"t": "card", "kind": "domain", "rows": rows,
+                   "note": "Availability from the registries' public RDAP lookup; prices from Porkbun's public list (USD, first year, other registrars differ). "
+                           "You buy and pay at the registrar yourself; nothing is bought or charged from here."})
+        if free:
+            f = free[0]; pr = f.get("price") or {}
+            turn.say(f"{f['domain']} is available" + (f" (about ${pr['registration']} for the first year at Porkbun)" if pr.get("registration") else "") +
+                     f". Buy it here: {f['checkout'][0]['url']}\nYou pay the registrar directly; I don't buy anything. When it's yours, say 'I bought {f['domain']}' and I'll give you the exact settings and check them until it's live.")
+        else:
+            turn.say("None of those are free. Give me another name to check, e.g. 'is getyourbrand.com available?'.")
+        return {"tool": "funnel_domain", "status": "checked", "final": True}
 
     def fast(t, tid, user):
-        if re.search(r"\b(?:what|how|why|should|can i|explain)\b", t, re.I) and "?" in t: return None
-        if R_DOM.search(t) and DOM_IN.search(re.sub(r"\S+@\S+", "", t)): return {"action": "tools", "say": "", "calls": [{"tool": "netlify_domain"}]}, "fast"
-        if R_PUB.search(t) and not re.search(r"\b(?:ads?|posts?|campaign|reel|tiktok|instagram|facebook)\b", t, re.I): return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
-    X.add_area_chat({"netlify_publish": t_pub, "netlify_domain": t_dom}, "Netlify publishing", fast,
-                    "- netlify_publish: publish the latest built funnel to the owner's Netlify (one-tap). args: none\n- netlify_domain: point a custom domain at the published funnel (one-tap). args: none")
+        if re.search(r"\b(?:how do i|how to|what is|what's a|explain|why)\b", t, re.I) and "?" in t and not R_DOM_BUY.search(t): return None
+        ts = site_is_latest(tid, user)
+        d = _domain_in(t)
+        if (R_DOM_CHK.search(t) or R_DOM_BUY.search(t) or (d and R_DOM_SET.search(t)) or (re.search(r"\bdomain\b", t, re.I) and (ts or SITE_WORD.search(t)))) and not re.search(r"\bemail domain|sending domain|dkim|spf\b", t, re.I):
+            return {"action": "tools", "say": "", "calls": [{"tool": "funnel_domain"}]}, "fast"
+        about_site = SITE_WORD.search(t) or (ts and not OTHER_THING.search(t))
+        if about_site and (R_PUB.search(t) or R_PUB_IT.search(t)) and not re.search(r"\b(?:ads?|posts?|campaign|reel|tiktok|instagram|facebook)\b", t, re.I):
+            return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
+        if about_site and (R_FIELD.search(t) or R_SAY.search(t) or R_COLOR.search(t) or R_VIDEO.search(t) or R_PAY.search(t) or R_PAYWANT.search(t)) and not re.search(r"\b(?:build|create|make me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", t, re.I):
+            return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
+    FIRST[:] = [fast]
+    X.add_area_chat({"netlify_publish": t_pub, "funnel_domain": t_dom, "netlify_domain": t_dom, "funnel_edit": t_edit}, "Funnel publishing", fast,
+                    "- funnel_edit: change the latest built funnel (headline, subheadline, button text, colour, embed a video, add a Stripe payment link order page). args: none\n"
+                    "- netlify_publish: publish the latest built funnel (Netlify if connected, else the workspace's public link) and return the live URL. args: none\n"
+                    "- funnel_domain: own domain for the funnel: check availability+price and give a registrar checkout link, or after purchase give the DNS settings and verify them. args: none")

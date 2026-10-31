@@ -14,6 +14,9 @@ def fast_plan(text, tid, user):
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
         ex = agent_exec.fast(t, tid, user)
         if ex: return ex
+    from .areas import publish_site as _ps
+    fp = _ps.first(t, tid, user) if len(t) <= 600 else None
+    if fp: return fp
     mt = agent_meta.fast(t, tid, user)
     if mt: return mt
     ex = agent_exec.fast(t, tid, user)

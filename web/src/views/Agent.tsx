@@ -16,7 +16,7 @@ import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
-import { SiteCard, PageThumb, type Site } from "@/components/SiteCard";
+import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
 const A = `${ASK_API}/agent`;
@@ -750,6 +750,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
       </div>
     );
   }
+  if (c.kind === "domain" && Array.isArray(c.rows)) return <DomainCard rows={c.rows as DomainRow[]} note={typeof c.note === "string" ? c.note : undefined} />;
   if (c.kind === "site" && c.site) return <SiteCard site={c.site as Site} label={typeof c.label === "string" ? c.label : undefined} />;
   if (c.kind === "ads_check") return <div className={shell}><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad account check</p><p className="mt-1 text-[11.5px] text-warn">{String(c.label)}</p><div className="mt-2 text-[13.5px]"><Md text={String(c.diagnosis ?? "")} /></div></div>;
   if (c.kind === "leads") {

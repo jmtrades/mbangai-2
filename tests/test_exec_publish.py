@@ -67,12 +67,18 @@ def test_chat_routes_and_practice(net):
     tool = lambda s: (AP.fast_plan(s, 1, OWNER) or [{"calls": [{"tool": None}]}])[0]["calls"][0]["tool"]
     assert tool("publish my funnel to netlify") == "netlify_publish"
     assert tool("put my webinar page live") == "netlify_publish"
-    assert tool("connect join.mybrand.com to my funnel") == "netlify_domain"
+    assert tool("connect join.mybrand.com to my funnel") == "funnel_domain"
     assert tool("connect netlify") == "ex_connect"
     assert tool("publish these ads on instagram") != "netlify_publish"
     t = tenant()
     with tenancy.use(t):
         tn = T("publish my funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER); assert "no built funnel" in " ".join(tn.said)
+        s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")
+        tn = T("publish my webinar funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)   # Netlify not connected: hosted here, real link
+        assert not tn.cards("ex_action") and tn.cards("site")[-1]["site"]["published"]["url"].endswith(f"/s/{s['slug']}/register")
+        assert "Netlify isn't connected" in " ".join(tn.said)
+    t = tenant("netlify", {"token": "nfp_x"}, area="publish_site")   # connected (live off): the gated Netlify publish
+    with tenancy.use(t):
         s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")
         tn = T("publish my webinar funnel to netlify"); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)
         a = tn.cards("ex_action")[-1]["action"]; assert a["status"] == "awaiting" and a["payload"]["slug"] == s["slug"]

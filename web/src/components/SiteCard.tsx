@@ -6,7 +6,9 @@ import { ASK_API } from "@/lib/brand";
 
 export interface SitePage { key: string; label: string; url: string }
 export interface SiteWhen { iso: string; label: string; picked: boolean }
-export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null }
+export interface SiteDomain { name: string; mode: string; status: string; detail?: string; records?: { type: string; host: string; value: string }[] }
+export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
+  published?: { url: string; where: string; at: number } | null; domain?: SiteDomain | null; pay_url?: string | null }
 
 /** "2026-11-05T19:00:00+00:00" -> "2026-11-05T19:00" for a datetime-local input (the stored value is already UK wall time). */
 const toLocalInput = (iso: string) => iso.slice(0, 16);
@@ -79,7 +81,7 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
     <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : "VSL funnel"} · built · {site.pages.length} pages</p>
+          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
         <a href={site.zip} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> HTML (.zip)</a>
@@ -96,6 +98,8 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>
+        {site.published?.url && <a href={site.published.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ok underline decoration-rule underline-offset-2"><Globe size={12} /> Live link</a>}
+        {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
         <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
         <span className="text-[11.5px] text-muted-foreground">{label ?? "Preview, not live. Entries stay in your workspace; nothing is emailed."}</span>
       </div>
@@ -105,6 +109,23 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
             <ul className="grid gap-1.5">{subs.slice(0, 8).map((s, i) => <li key={i} className="rounded-[8px] bg-background px-3 py-2"><span className="font-medium">{s.fields.name || s.fields.email || "Entry"}</span> <span className="text-muted-foreground">· {s.page} · {new Date(s.at * 1000).toLocaleString()}</span></li>)}</ul>}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface DomainRow { domain: string; status: string; price?: { registration?: string; renewal?: string; currency?: string; source?: string } | null; checkout: { name: string; url: string }[] }
+/** Domain search result: availability (RDAP) + public price + registrar checkout links. The owner buys and pays at the registrar. */
+export function DomainCard({ rows, note }: { rows: DomainRow[]; note?: string }) {
+  return (
+    <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
+      <p className="flex items-center gap-1.5 px-5 pt-4 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> Domain check</p>
+      <ul className="mt-2 divide-y divide-border/70">{rows.map((r) => (
+        <li key={r.domain} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-[13px]">
+          <span className="font-medium">{r.domain} <span className={cn("ml-1 text-[11.5px]", r.status === "available" ? "text-ok" : "text-muted-foreground")}>{r.status === "available" ? "available" : r.status === "taken" ? "taken" : "couldn't check"}</span>
+            {r.price?.registration && r.status !== "taken" ? <span className="ml-2 text-[11.5px] text-muted-foreground">about ${r.price.registration}/yr first year · renews ${r.price.renewal}</span> : null}</span>
+          {r.status !== "taken" && <span className="flex gap-2">{r.checkout.map((c, i) => <a key={c.name} href={c.url} target="_blank" rel="noreferrer" className={cn("rounded-full px-3 py-1 text-[12px] font-medium", i === 0 ? "bg-foreground text-background" : "border border-border hover:bg-muted")}>Buy at {c.name}</a>)}</span>}
+        </li>))}</ul>
+      <p className="border-t border-border/70 px-5 py-3 text-[11.5px] text-muted-foreground">{note ?? "You buy and pay at the registrar yourself; nothing is bought or charged from here. Then tell me 'I bought it' and I'll set it up."}</p>
     </div>
   );
 }

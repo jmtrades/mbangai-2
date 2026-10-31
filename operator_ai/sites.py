@@ -20,7 +20,7 @@ R = auth.require
 _LOCK = threading.Lock()
 SLUG_RX = re.compile(r"^[a-z0-9]{12}$")
 PAGES = {"webinar": ["register", "confirm", "replay", "apply"], "vsl": ["watch", "apply", "confirm"]}
-LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page"}
+LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page", "order": "Order page"}
 MAX_SUBS = 5000
 
 def root() -> Path:
@@ -193,12 +193,13 @@ def render(kind, page, c, act):
                          "Free to attend. We only use this to send your joining details.")
             side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>{e(c.get("when_label") or "Date and time to be announced")}</b><small style="display:block;margin-top:4px;color:var(--muted)">Online. Joining link sent after you register.</small></div>{side}</div>'
         else:
+            nxt = act("order") if c.get("pay_url") else act("apply")
             side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
-                    f'<a class="btn" href="{e(act("apply"))}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
+                    f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
         how = "".join(f'<div class="tile"><div class="n">STEP {i}</div>{e(x)}</div>' for i, x in enumerate(c["how"][:3], 1))
-        cta_href = "#top" if page == "register" else act("apply")
+        cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
                 f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else ["Short video", "Clear next step", "No pressure"]))}</div></div>{side}</div></header>'
                 f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
@@ -228,7 +229,113 @@ def render(kind, page, c, act):
                 f'<div class="list" style="margin-top:28px">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div>'
                 f'{_form(act("submit"), qs, "Send my application", page, "Your answers stay private to this business.")}</div></header>')
         return _shell(c, LABEL[page], body)
+    if page == "order":
+        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Order</span><h1>{e(c.get("order_head") or c["headline"])}</h1>'
+                f'<p class="sub">{e(c.get("order_sub") or c["sub"])}</p><div class="list" style="margin-top:28px">{"".join(f"<div>{e(b)}</div>" for b in c["bullets"][:4])}</div></div>'
+                f'<div class="card"><h3>{e(c["brand"])}</h3><p class="hint">Checkout opens on Stripe\'s secure page. You see the full price there before you pay.</p>'
+                f'<a class="btn" href="{e(c.get("pay_url") or "#")}" rel="noopener" target="_top">Pay securely with Stripe</a>'
+                f'<p class="fine">Questions first? <a href="{e(act("apply"))}">Apply for a call</a> instead.</p></div></div></header>')
+        return _shell(c, LABEL[page], body)
     raise KeyError(page)
+
+# ---------------- edits after the build (headline, colour, video, payment link) and publishing ----------------
+COLORS = {"blue": "#2f5bff", "navy": "#1e3a8a", "dark blue": "#1e3a8a", "light blue": "#0ea5e9", "sky": "#0ea5e9", "red": "#dc2626", "green": "#16a34a",
+          "dark green": "#166534", "emerald": "#059669", "teal": "#0d9488", "purple": "#7c3aed", "violet": "#7c3aed", "pink": "#db2777",
+          "orange": "#ea580c", "gold": "#b45309", "yellow": "#ca8a04", "black": "#111827", "grey": "#4b5563", "gray": "#4b5563", "brown": "#92400e"}
+_BAD_CLAIM = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b|guarantee|money[- ]back|risk[- ]free|only \d+ (?:spots|seats|places)|"
+                        r"spots? left|last chance|ends tonight|\bclose[sd]? (?:tonight|soon)\b", re.I)
+
+def _soft(hx):
+    r, g, b = (int(hx[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(int(v + (255 - v) * .9) for v in (r, g, b))
+
+def video_embed(url):
+    """A YouTube / Vimeo / Loom / Wistia link -> its official embed URL (nothing else is embedded)."""
+    u = (url or "").strip()
+    m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})", u)
+    if m: return f"https://www.youtube-nocookie.com/embed/{m.group(1)}"
+    m = re.search(r"vimeo\.com/(?:video/)?(\d{6,12})", u)
+    if m: return f"https://player.vimeo.com/video/{m.group(1)}"
+    m = re.search(r"loom\.com/(?:share|embed)/([0-9a-f]{20,40})", u)
+    if m: return f"https://www.loom.com/embed/{m.group(1)}"
+    m = re.search(r"(?:wistia\.com/medias/|wi\.st/)([a-z0-9]{8,12})", u)
+    if m: return f"https://fast.wistia.net/embed/iframe/{m.group(1)}"
+    return None
+FRAME_SRC = "https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://fast.wistia.net"
+_PLAYER = re.compile(r'<div class="player"><div><div class="play"></div><b>(?:Your VSL|Replay) plays here</b><small>[^<]*</small></div></div>')
+
+def finish(m, h):
+    """Per-site extras applied on every render (hosted page, Netlify bundle, zip): colour, embedded video, published footer."""
+    c = m.get("copy") or {}
+    if c.get("accent"): h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
+    if c.get("video"):
+        h = _PLAYER.sub(f'<div class="player"><iframe src="{e(c["video"])}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen '
+                        f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>', h, count=1)
+    if m.get("published"):
+        h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
+    return h
+
+def latest(user, tid=None, kind=None):
+    """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
+    ss = [s for s in mine(user) if not kind or s["kind"] == kind]
+    if tid:
+        for s in ss:
+            try:
+                if _meta(s["slug"]).get("thread_id") == tid: return s
+            except Exception: pass
+    return ss[0] if ss else None
+
+def edit(slug, user, changes):
+    """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
+    m = _own(slug, user); c = m["copy"]; done = []
+    for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
+        v = changes.get(k)
+        if v is None: continue
+        if _BAD_CLAIM.search(str(v)): raise ValueError("Pages don't carry prices, income figures, guarantees or countdown pressure, so I left that line as it was.")
+        v = _clean(v, 160 if k != "sub" else 240)
+        if not v: raise ValueError(f"The new {k} is empty.")
+        if _BAD_CLAIM.search(v): raise ValueError("Pages don't carry prices, income figures, guarantees or countdown pressure, so I left that line as it was.")
+        if k == "headline" and c.get("highlight") and c["highlight"].lower() not in v.lower(): c["highlight"] = ""
+        c[k] = v; done.append(f"{ {'sub': 'subheadline', 'cta': 'button text', 'order_head': 'order headline'}.get(k, k)} → “{v}”")
+    if changes.get("brand"):
+        v = _clean(changes["brand"], 48)
+        if v: c["brand"] = v; m["brand"] = v; done.append(f"business name → “{v}”")
+    if changes.get("accent"):
+        c["accent"] = changes["accent"]; done.append(f"main colour → {changes.get('accent_name') or changes['accent']}")
+    if "video" in changes:
+        emb = video_embed(changes["video"]) if changes["video"] else None
+        if changes["video"] and not emb: raise ValueError("I can embed YouTube, Vimeo, Loom or Wistia links. Paste one of those.")
+        c["video"] = emb; done.append("video embedded on the VSL page" if emb else "video removed")
+    if "pay_url" in changes:
+        u = (changes["pay_url"] or "").strip()
+        if u and not re.match(r"^https://(?:buy\.stripe\.com|checkout\.stripe\.com|donate\.stripe\.com)/[\w/-]{3,200}$", u):
+            raise ValueError("That isn't a Stripe payment link (they start with https://buy.stripe.com/).")
+        c["pay_url"] = u or None
+        if u and "order" not in m["pages"]: m["pages"].insert(1, "order")
+        if not u and "order" in m["pages"]: m["pages"].remove("order")
+        done.append("order page added with your Stripe payment link" if u else "order page removed")
+    if not done: raise ValueError("I couldn't tell what to change. Try 'change the headline to …', 'make it green', or 'add my video https://youtu.be/…'.")
+    m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": done})
+    (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return public(m), done
+
+def set_domain(slug, d):
+    m = _meta(slug); m["domain"] = d; (_dir(slug) / "site.json").write_text(json.dumps(m))
+
+def pending_domains():
+    out = []
+    for f in root().glob("*/site.json"):
+        try: m = json.loads(f.read_text())
+        except Exception: continue
+        if m.get("tenant") == _tid() and (m.get("domain") or {}).get("status") == "pending": out.append(m)
+    return out
+
+def publish_hosted(slug, user, base):
+    """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away)."""
+    m = _own(slug, user)
+    m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
+    (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return m["published"]["url"]
 
 
 # ---------------- webinar date & time ----------------
@@ -309,7 +416,8 @@ def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
             "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
-            "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when")}
+            "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
+            "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url")}
 
 def _count(slug):
     f = root() / slug / "submissions.jsonl"
@@ -339,7 +447,7 @@ def zip_bytes(m):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in m["pages"]:
-            h = render(m["kind"], p, m["copy"], act)
+            h = finish(m, render(m["kind"], p, m["copy"], act))
             if p in ("register", "apply"): h = h.replace('action="#"', f'action="{names["confirm"]}"').replace('method="post"', 'method="get"')
             z.writestr(names[p], h)
         z.writestr("README.txt", "Built in your workspace. Upload these files to any host. The forms point at the thank-you page: connect them to your\n"
@@ -358,9 +466,11 @@ def site_page(slug: str, page: str, e: str = ""):
     m = _meta(slug)
     if page not in m["pages"]: raise HTTPException(404, "not found")
     def act(p): return f"/s/{slug}/{p}"
-    h = render(m["kind"], page, m["copy"], act)
+    h = finish(m, render(m["kind"], page, m["copy"], act))
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
-    return HTMLResponse(h, headers=_HDR)
+    hd = dict(_HDR)
+    if (m.get("copy") or {}).get("video"): hd["Content-Security-Policy"] += f"; frame-src {FRAME_SRC}"
+    return HTMLResponse(h, headers=hd)
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
     m = _meta(slug)
