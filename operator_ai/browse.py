@@ -51,6 +51,9 @@ def read(url, shots=True, timeout_s=25):
     if not enabled(): raise BrowseError("Page reading is switched off in this workspace.")
     try: check(url)
     except Exception as e: raise BrowseError(f"I can only open public web pages ({e}).")
+    from . import usage as _um
+    try: _um.record("browser_page", 1, url[:120], enforce=True)
+    except _um.UsageLimit as e: raise BrowseError(str(e)) from None
     if not _SEM.acquire(timeout=90): raise BrowseError("The browser is busy with another page. Try again in a minute.")
     t0 = time.time()
     try:

@@ -92,6 +92,7 @@ class Run:
         st = {"tool": name, "input": inp, "status": "running", "t0": time.time()}
         self.trace["steps"].append(st); self._save()
         try:
+            from . import usage as _um; _um.record("tool_call", 1, name, enforce=True)
             out = fn()
             st["status"] = "ok"
             st["output"] = summarize(out) if summarize else out

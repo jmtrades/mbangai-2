@@ -91,7 +91,7 @@ CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/config", "/ap
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
                 "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
-                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang")
+                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage")
 CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -118,6 +118,44 @@ _NAME_NET = [(_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "programme"),   # inter
 def client_scrub_text(s):
     for rx, rep in _NAME_NET: s = rx.sub(rep, s)
     return s
+
+@app.middleware("http")
+async def _meter(request: Request, call_next):
+    """Usage metering (operator_ai/usage.py). Registered BEFORE _bind_db so it runs inside the workspace binding. Gives the request a
+    holder that auth fills with the signed-in user, counts each successful state-changing API request as one api_action, and
+    refuses new changes once a workspace is over its daily api_action limit (429, plain message)."""
+    from . import usage as _um
+    path = request.url.path; mut = request.method in ("POST", "PUT", "PATCH", "DELETE") and path.startswith(("/api/", "/t/")) \
+        and not path.startswith(("/api/auth/", "/api/signup", "/api/join", "/api/health")) and "/webhooks/" not in path
+    ten = None
+    if mut and path.startswith("/t/"):
+        from . import tenancy as _tn
+        ten = _tn.get(path.split("/")[2] if len(path.split("/")) > 2 else "")
+    tok, _h = _um.begin()
+    try:
+        if mut:
+            try:
+                if ten:
+                    from . import tenancy as _tn
+                    with _tn.use(ten): _um.check("api_action")
+                else: _um.check("api_action")
+            except _um.UsageLimit as e: return JSONResponse({"detail": str(e), "limit": e.kind}, status_code=429)
+        resp = await call_next(request)
+        if mut and resp.status_code < 400:
+            if ten:
+                from . import tenancy as _tn
+                with _tn.use(ten): _um.record("api_action", 1, f"{request.method} {path[:100]}")
+            else: _um.record("api_action", 1, f"{request.method} {path[:100]}")
+        return resp
+    finally: _um.end(tok)
+
+from .connections import ConnValueError as _ConnValueError
+@app.exception_handler(_ConnValueError)
+async def _conn_value(request, exc): return JSONResponse({"detail": str(exc)}, status_code=400)
+
+from .usage import UsageLimit as _UsageLimit
+@app.exception_handler(_UsageLimit)
+async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 
 _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
 @app.middleware("http")
@@ -180,7 +218,9 @@ app.include_router(_oauth.router)   # one-click OAuth connect for every executor
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
 from . import sites as _sites
-app.include_router(_sites.router)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
+app.include_router(_sites.router)
+from . import api_usage as _usage_api
+app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):

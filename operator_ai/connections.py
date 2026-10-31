@@ -59,9 +59,28 @@ def _load():
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
 
+# Platform secrets (the server's own OAuth app secret / Stripe platform key) are NOT copied into a workspace's vault: the OAuth
+# exchange stores a reference "@platform:<ENV NAME>" and it is resolved here, at use time, from a fixed allowlist of names (W6
+# security pass, docs/SECURITY_CONNECT.md). A workspace can never write a reference itself (save() refuses it).
+PLATFORM_PREFIX = "@platform:"
+PLATFORM_REFS = {"OPERATOR_META_APP_SECRET", "OPERATOR_GOOGLE_CLIENT_SECRET", "OPERATOR_STRIPE_PLATFORM_SECRET_KEY", "OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN"}
+# Fields that an OAuth grant pins when the secret beside them is the platform's: changing them by hand would point the platform's
+# key at someone else's account (e.g. another workspace's Stripe connected account).
+PINNED_WITH_PLATFORM = {"stripe_pay": {"account_id"}}
+def platform_ref(name): return PLATFORM_PREFIX + name
+class ConnValueError(ValueError): pass
+def _resolve(v):
+    if isinstance(v, str) and v.startswith(PLATFORM_PREFIX):
+        name = v[len(PLATFORM_PREFIX):]
+        if name not in PLATFORM_REFS: return ""
+        from . import oauth_connect
+        return oauth_connect.env(name)
+    return v
 def get(cid, field=None):
     """For the app's own wiring (never for API output)."""
-    c = _load().get(cid, {}); return c.get(field) if field else dict(c)
+    c = _load().get(cid, {})
+    if field: return _resolve(c.get(field))
+    return {k: _resolve(v) for k, v in c.items()}
 def has(cid): return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
 # ---------------------------------------------------------------- read-only connection tests
@@ -185,10 +204,17 @@ def status(cid=None):
                     "ready": has(k), "last_test": tested})
     return out
 
-def save(cid, values, by):
+def save(cid, values, by, platform=False):
+    """platform=True only from oauth_connect (the server writing its own references); typed values can never be references."""
     if cid not in CONN: raise KeyError(cid)
     ids = {f["id"] for f in CONN[cid]["fields"]}
     v = _load(); cur = v.setdefault(cid, {})
+    if not platform:
+        if any(isinstance(x, str) and x.strip().startswith(PLATFORM_PREFIX) for x in (values or {}).values()):
+            raise ConnValueError("That value isn't allowed here.")
+        if any(isinstance(x, str) and x.startswith(PLATFORM_PREFIX) for x in cur.values()):
+            pinned = [k for k in PINNED_WITH_PLATFORM.get(cid, ()) if k in (values or {}) and (values[k] or "").strip() != cur.get(k)]
+            if pinned: raise ConnValueError("This account was connected with one-click sign-in; disconnect and connect again to change it.")
     for k, val in (values or {}).items():
         if k in ids and isinstance(val, str):
             if val.strip(): cur[k] = val.strip()

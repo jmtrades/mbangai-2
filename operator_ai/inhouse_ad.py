@@ -296,6 +296,7 @@ def want_secs(text, default=12.0):
 
 def make(kind, aspect, copy, jid, layout=None, dur=12.0):
     """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants."""
+    from . import usage as _um; _um.record("media_render", 1, f"inhouse {kind} {jid}", enforce=True)
     copy = norm_copy(copy)
     if kind == "video":
         dur = float(dur or 12.0)

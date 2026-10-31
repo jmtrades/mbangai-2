@@ -26,7 +26,9 @@ def _user(request: Request, tid):
     tok = request.cookies.get(f"opai_t_{tid}") or request.headers.get("x-tenant-session")
     if not tok: return None
     r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (tok, time.time() - SESSION_TTL), one=True)
-    if r: r.pop("pw", None)
+    if r:
+        r.pop("pw", None)
+        from . import usage; usage.set_user(r.get("username"))
     return r
 
 def _need(request, tid, level):

@@ -69,10 +69,23 @@ def public_base(request=None):
         if u.startswith("https://"): return u
     except Exception: pass
     if request is not None:
-        proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
-        return f"{proto}://{host}"
+        # Host-header fallback only for allowed hosts (redirect validation, W6): a spoofed Host / X-Forwarded-Host can't make us
+        # build a redirect URI (or the stored per-state redirect) on someone else's domain. Forwarded headers count only behind a
+        # proxy we were told to trust (OPERATOR_TRUST_PROXY=1).
+        trust = env("OPERATOR_TRUST_PROXY") == "1"
+        proto = (request.headers.get("x-forwarded-proto") if trust else None) or request.url.scheme
+        host = ((request.headers.get("x-forwarded-host") if trust else None) or request.headers.get("host") or request.url.netloc or "").strip().lower()
+        if proto in ("http", "https") and host_allowed(host): return f"{proto}://{host}"
     return "http://127.0.0.1:%d" % config.PORT
+def allowed_hosts():
+    hs = {"127.0.0.1", "localhost", f"127.0.0.1:{config.PORT}", f"localhost:{config.PORT}"}
+    hs |= {h.strip().lower() for h in env("OPERATOR_ALLOWED_HOSTS").split(",") if h.strip()}
+    return hs
+def host_allowed(host):
+    import re
+    if not host or not re.fullmatch(r"[a-z0-9.\-]+(:\d{1,5})?", host): return False
+    hs = allowed_hosts()
+    return host in hs or host.split(":")[0] in hs
 def redirect_uri(p, request=None): return public_base(request) + CALLBACK + p
 
 def info(aid, request=None):
@@ -97,7 +110,7 @@ def start(p, aid, user, request=None):
     db.x("INSERT INTO oauth_states(state,provider,area,by,redirect,verifier,created) VALUES(?,?,?,?,?,?,?)", (st, p, aid, user["username"], ru, ver, time.time()))
     q = {cfg.get("id_param", "client_id"): cid, "redirect_uri": ru, "state": st}
     if not cfg.get("no_response_type"): q["response_type"] = "code"
-    sc = GOOGLE_SCOPES[aid] + ["openid", "email", "profile"] if p == "google" else cfg.get("scopes")
+    sc = GOOGLE_SCOPES[aid] + ["openid", "email"] if p == "google" else cfg.get("scopes")
     if sc: q["scope"] = cfg.get("sep", ",").join(sc) if p != "stripe" else sc[0]
     if ver: q.update(code_challenge=base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode(), code_challenge_method="S256")
     q.update(cfg.get("extra") or {})
@@ -143,14 +156,14 @@ def _google(code, cid, sec, ru, row, aid, by):
     who = {}
     try: who = requests.request("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers={"Authorization": f"Bearer {j.get('access_token')}"}, timeout=15).json()
     except Exception: pass
-    base = {"client_id": cid, "client_secret": sec, "refresh_token": rt}
+    base = {"client_id": cid, "client_secret": connections.platform_ref("OPERATOR_GOOGLE_CLIENT_SECRET"), "refresh_token": rt}
     conn = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send"}[aid]
     if aid == "booking": base["calendar_id"] = "primary"
     if aid == "email_send": base.update(provider="gmail", from_email=who.get("email") or "", from_name=who.get("name") or "")
     if aid == "google_ads":
         dev = env("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")
         if dev:
-            base["developer_token"] = dev
+            base["developer_token"] = connections.platform_ref("OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN")
             try:
                 from .areas import google_ads as GA
                 r = requests.request("GET", f"{GA.BASE}/customers:listAccessibleCustomers", headers={"Authorization": f"Bearer {j.get('access_token')}", "developer-token": dev}, timeout=15).json()
@@ -158,7 +171,7 @@ def _google(code, cid, sec, ru, row, aid, by):
                 if len(ids) == 1: base["customer_id"] = ids[0]
                 _meta(conn, accounts=ids)
             except Exception: pass
-    connections.save(conn, base, by); _meta(conn, provider="google", account=who.get("email"), scopes=j.get("scope"), at=time.time())
+    connections.save(conn, base, by, platform=True); _meta(conn, provider="google", account=who.get("email"), scopes=j.get("scope"), at=time.time())
 
 def _tiktok(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["tiktok"]["token"], json_body={"app_id": cid, "secret": sec, "auth_code": code})
@@ -174,7 +187,7 @@ def _stripe(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["stripe"]["token"], data={"grant_type": "authorization_code", "code": code}, auth=(sec, ""))
     acct = j.get("stripe_user_id")
     if not acct: raise OAuthError("Stripe didn't return the connected account id.")
-    connections.save("stripe_pay", {"secret_key": sec, "account_id": acct}, by)
+    connections.save("stripe_pay", {"secret_key": connections.platform_ref("OPERATOR_STRIPE_PLATFORM_SECRET_KEY"), "account_id": acct}, by, platform=True)
     _meta("stripe_pay", provider="stripe", account=acct, livemode=j.get("livemode"), at=time.time())
 
 def _netlify(code, cid, sec, ru, row, aid, by):

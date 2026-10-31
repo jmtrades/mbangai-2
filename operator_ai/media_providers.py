@@ -94,6 +94,7 @@ def body_for(kind, locked, prompt):
 
 def submit(kind, locked, prompt, idem):
     from .live import net
+    from . import usage as _um; _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     path, body = body_for(kind, locked, prompt)
     r = net.request("POST", API + path, json=body, headers=_hdr({"Idempotency-Key": idem}), timeout=60, idempotent=True, rate=1.0)
     d = r.json()

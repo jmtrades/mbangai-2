@@ -166,6 +166,9 @@ def propose(aid, op, payload, user, thread_id=None):
     dup = db.q("SELECT id FROM ex_actions WHERE idem=? AND created>? AND status IN ('awaiting','running','done') ORDER BY created DESC LIMIT 1",
                (idem, time.time() - IDEM_WINDOW), one=True)
     if dup: return {**public(dup["id"]), "duplicate": True}
+    from . import usage as _um
+    try: _um.check("send")
+    except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
             "mode_label": "PRACTICE (simulated, nothing sent or spent)" if m == "practice" else f"LIVE {a['label']}"}
@@ -231,6 +234,7 @@ def _run(xid):
         ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
         res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
+        from . import usage as _um; _um.record("send", 1, f"{aid}.{op} {r['mode']}")
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
     except ExError as e:
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))

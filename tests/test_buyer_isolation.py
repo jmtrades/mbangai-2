@@ -188,4 +188,5 @@ def test_dashboard_is_per_workspace_and_not_labelled_demo(env, two):
     da, db_ = two["a"].get("/api/dashboard").json(), two["b"].get("/api/dashboard").json()
     assert da["kpis"]["demo_data"] is False and db_["kpis"]["demo_data"] is False
     assert not LEAK.search(json.dumps(da)) and not LEAK.search(json.dumps(db_))
-    assert da["kpis"]["students"] == 0 and db_["kpis"]["students"] == 0
+    # B has nobody; A counts only its own roster (the student who joined A earlier in this file), never the owner's or B's
+    assert db_["kpis"]["students"] == 0 and da["kpis"]["students"] == len(two["a"].get("/api/students").json()) <= 1
