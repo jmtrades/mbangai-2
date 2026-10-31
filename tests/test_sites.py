@@ -30,3 +30,25 @@ def test_webinar_cta_is_a_seat_not_a_sale(monkeypatch):
     monkeypatch.setattr(sites.llm, "budget_zero", lambda: True)
     c, ai = sites.copy_for("webinar", "", {"offer": "Northside Reset"}, {}, "Webinar plan")
     assert "seat" in c["cta"].lower() and c["brand"] == "Northside Reset"
+
+
+def test_when_parsing_and_default():
+    import datetime as dt
+    now = dt.datetime(2026, 10, 31, 14, 0, tzinfo=sites.UK)   # a Saturday
+    d = sites.parse_when("build me a webinar funnel", now)
+    assert d["picked"] is False and d["label"] == "Thursday 5 November · 7pm UK time"
+    assert sites.parse_when("webinar next tuesday 8pm", now)["label"] == "Tuesday 3 November · 8pm UK time"
+    assert sites.parse_when("on 12 November at 19:30", now)["label"] == "Thursday 12 November · 7:30pm UK time"
+    assert sites.parse_when("tomorrow 7:30pm", now)["picked"] is True
+
+
+def test_when_shows_on_page_and_is_editable(monkeypatch):
+    monkeypatch.setattr(sites.llm, "budget_zero", lambda: True)
+    s = sites.build("webinar", {"username": "t_sites"}, "", "Webinar plan", ask="webinar on Friday at 6pm")
+    app = FastAPI(); app.include_router(sites.router); c = TestClient(app)
+    reg = c.get(f"/s/{s['slug']}/register").text
+    assert s["when"]["picked"] and "Friday" in reg and "6pm UK time" in reg and "set before going live" not in reg
+    u = {"username": "t_sites", "role": "owner"}
+    monkeypatch.setattr(sites, "_own", lambda slug, user: sites._meta(slug))
+    out = sites.site_when(s["slug"], {"when": "2099-01-08T19:30"}, u)
+    assert out["when"]["label"].endswith("7:30pm UK time") and "7:30pm UK time" in c.get(f"/s/{s['slug']}/confirm").text

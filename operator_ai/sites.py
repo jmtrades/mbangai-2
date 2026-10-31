@@ -8,9 +8,10 @@ deterministic rules otherwise) and passes the same claim scrubs as every answer:
 The slug is a random 12-char token (unguessable). The listing / submissions / zip API only ever returns sites made in the caller's own
 workspace (tenant id + username for non-owners)."""
 from __future__ import annotations
-import html, io, json, re, secrets, threading, time, zipfile
+import datetime as dt, html, io, json, re, secrets, threading, time, zipfile
+from zoneinfo import ZoneInfo
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from . import auth, config, db, llm, tenancy
 
@@ -190,7 +191,7 @@ def render(kind, page, c, act):
             side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com"),
                                          _in("phone", "Mobile (optional)", "tel", req=False, ph="For a text reminder")], c["cta"], page,
                          "Free to attend. We only use this to send your joining details.")
-            side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>Date and time: set before going live</b></div>{side}</div>'
+            side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>{e(c.get("when_label") or "Date and time to be announced")}</b><small style="display:block;margin-top:4px;color:var(--muted)">Online. Joining link sent after you register.</small></div>{side}</div>'
         else:
             side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
                     f'<a class="btn" href="{e(act("apply"))}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
@@ -209,7 +210,8 @@ def render(kind, page, c, act):
         steps = "".join(f"<div>{e(x)}</div>" for x in c["steps"][:3])
         nxt = (f'<p style="margin-top:28px"><a class="btn" style="display:inline-block;width:auto;padding:14px 26px" href="{e(act("replay"))}">Preview the replay page</a></p>' if kind == "webinar" else "")
         body = (f'<header class="hero"><div class="wrap center"><div class="check">✓</div><span class="pill"><i></i>{"You&#39;re registered" if kind == "webinar" else "Application received"}</span>'
-                f'<h1>{"You&#39;re in. Here&#39;s what happens next." if kind == "webinar" else "Thanks. We&#39;ll review it and come back to you."}</h1>'
+                f'<h1>{"You&#39;re in. Here&#39;s what happens next." if kind == "webinar" else "Thanks. We&#39;ll review it and come back to you."}</h1>' +
+                (f'<p class="sub" style="margin:0 auto 10px"><b>{e(c["when_label"])}</b></p>' if kind == "webinar" and c.get("when_label") else "") +
                 f'<p class="sub" style="margin:0 auto">{e(c["sub"])}</p><div class="steps">{steps}</div>{nxt}</div></header>')
         return _shell(c, LABEL[page], body)
     if page == "replay":
@@ -228,18 +230,71 @@ def render(kind, page, c, act):
         return _shell(c, LABEL[page], body)
     raise KeyError(page)
 
+
+# ---------------- webinar date & time ----------------
+UK = ZoneInfo("Europe/London")
+_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+def parse_when(text, now=None):
+    """The date/time the user asked for ('next Tuesday 8pm', '12 November at 19:30', 'tomorrow 7pm'); otherwise the next Thursday 7pm UK.
+    Returns {"iso", "label", "picked"}; picked=False means it is the default and the owner should confirm it."""
+    now = (now or dt.datetime.now(UK)).astimezone(UK); t = (text or "").lower()
+    day = None
+    m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(" + "|".join(x[:3] for x in _MONTHS) + r")[a-z]*\b", t) or \
+        re.search(r"\b(" + "|".join(x[:3] for x in _MONTHS) + r")[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b", t)
+    if m:
+        a, b = m.groups(); d_, mo = (int(a), b) if a.isdigit() else (int(b), a)
+        mon = [x[:3] for x in _MONTHS].index(mo[:3]) + 1
+        for y in (now.year, now.year + 1):
+            try:
+                cand = dt.date(y, mon, d_)
+                if cand >= now.date(): day = cand; break
+            except ValueError: break
+    if day is None:
+        m = re.search(r"\b(tomorrow|today|tonight)\b", t)
+        if m: day = now.date() + dt.timedelta(days=1 if m.group(1) == "tomorrow" else 0)
+    if day is None:
+        m = re.search(r"\b(next\s+)?(" + "|".join(_DAYS) + r")\b", t)
+        if m:
+            ahead = (_DAYS.index(m.group(2)) - now.weekday()) % 7 or 7
+            day = now.date() + dt.timedelta(days=ahead)
+    hh, mm = None, 0
+    m = re.search(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b", t) or re.search(r"\b(?:at\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)\b", t)
+    if m:
+        hh, mm = int(m.group(1)), int(m.group(2) or 0)
+        ap = m.group(3) if m.lastindex and m.lastindex >= 3 else None
+        if ap == "pm" and hh < 12: hh += 12
+        if ap == "am" and hh == 12: hh = 0
+        if hh > 23: hh = None
+    picked = day is not None or hh is not None
+    if day is None:
+        ahead = (3 - now.weekday()) % 7 or 7
+        if ahead < 3: ahead += 7   # at least a few days to fill the room
+        day = now.date() + dt.timedelta(days=ahead)
+    if hh is None: hh, mm = 19, 0
+    w = dt.datetime(day.year, day.month, day.day, hh, mm, tzinfo=UK)
+    return {"iso": w.isoformat(), "label": when_label(w), "picked": picked}
+
+def when_label(w):
+    if isinstance(w, str): w = dt.datetime.fromisoformat(w)
+    w = w.astimezone(UK)
+    tm = (f"{w.hour % 12 or 12}{':%02d' % w.minute if w.minute else ''}{'pm' if w.hour >= 12 else 'am'}")
+    return f"{w.strftime('%A')} {w.day} {w.strftime('%B')} · {tm} UK time"
+
 # ---------------- build / store ----------------
-def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None):
+def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
     kind = kind if kind in PAGES else "webinar"
     try:
         from . import workers
         prof = workers.get_profile(user["username"])["data"]
     except Exception: prof = {}
     c, ai = copy_for(kind, md, prof, lock or {}, title)
+    when = parse_when(ask) if kind == "webinar" else None
+    if when: c["when_label"] = when["label"]
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
-            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": PAGES[kind], "copy": c, "ai": ai, "brand": c["brand"]}
+            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": PAGES[kind], "copy": c, "ai": ai, "brand": c["brand"], "when": when}
     (d / "site.json").write_text(json.dumps(meta))
     return public(meta)
 
@@ -247,7 +302,7 @@ def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
             "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
-            "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"])}
+            "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when")}
 
 def _count(slug):
     f = root() / slug / "submissions.jsonl"
@@ -331,6 +386,24 @@ def site_subs(slug: str, u=Depends(R("mbang"))):
     try: rows = [json.loads(l) for l in (root() / slug / "submissions.jsonl").read_text().splitlines()[-500:]]
     except OSError: pass
     return {"site": public(m), "submissions": rows[::-1], "note": "Stored in your workspace only. Nothing was emailed or sent."}
+@router.post("/api/mbang/sites/{slug}/when")
+def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    """Change the webinar date/time: a picker value ("2026-11-05T19:00", UK time) or plain words ("next Tuesday 8pm")."""
+    m = _own(slug, u)
+    if m["kind"] != "webinar": raise HTTPException(400, "Only webinar pages have a date")
+    v = str(p.get("when") or "").strip()[:80]
+    if not v: raise HTTPException(400, "Pick a date and time")
+    try:
+        w = dt.datetime.fromisoformat(v)
+        w = w.replace(tzinfo=UK) if w.tzinfo is None else w.astimezone(UK)
+        when = {"iso": w.isoformat(), "label": when_label(w), "picked": True}
+    except ValueError:
+        when = parse_when(v)
+        if not when["picked"]: raise HTTPException(400, "I couldn't read that date. Try 'Thursday 12 November 7pm'.")
+    if dt.datetime.fromisoformat(when["iso"]) < dt.datetime.now(UK): raise HTTPException(400, "That time has already passed")
+    m["when"] = when; m["copy"]["when_label"] = when["label"]
+    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    return public(m)
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u)

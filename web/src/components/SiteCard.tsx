@@ -1,11 +1,47 @@
 import * as React from "react";
-import { Download, ExternalLink, Globe, Inbox } from "lucide-react";
+import { CalendarClock, Download, ExternalLink, Globe, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 
 export interface SitePage { key: string; label: string; url: string }
-export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number }
+export interface SiteWhen { iso: string; label: string; picked: boolean }
+export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null }
+
+/** "2026-11-05T19:00:00+00:00" -> "2026-11-05T19:00" for a datetime-local input (the stored value is already UK wall time). */
+const toLocalInput = (iso: string) => iso.slice(0, 16);
+
+function WhenRow({ slug, when, onSaved }: { slug: string; when: SiteWhen; onSaved: (w: SiteWhen) => void }) {
+  const [edit, setEdit] = React.useState(false);
+  const [val, setVal] = React.useState(toLocalInput(when.iso));
+  const [err, setErr] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const save = async () => {
+    setBusy(true); setErr("");
+    try { const r = await api<Site>(`${ASK_API}/sites/${slug}/when`, { when: val }); if (r.when) onSaved(r.when); setEdit(false); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Couldn't save that date"); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="mx-5 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] bg-muted/60 px-3 py-2 text-[12.5px]">
+      <CalendarClock size={14} className="shrink-0 text-muted-foreground" />
+      {edit ? (
+        <>
+          <input type="datetime-local" aria-label="Webinar date and time (UK)" value={val} onChange={(e) => setVal(e.target.value)} className="rounded-[8px] border border-border bg-background px-2 py-1 text-[12.5px]" />
+          <span className="text-muted-foreground">UK time</span>
+          <button disabled={busy || !val} onClick={save} className="rounded-full bg-foreground px-3 py-1 font-medium text-background disabled:opacity-50">{busy ? "Saving" : "Save"}</button>
+          <button onClick={() => { setEdit(false); setErr(""); }} className="text-muted-foreground hover:text-foreground">Cancel</button>
+          {err && <span className="w-full text-[12px] text-destructive">{err}</span>}
+        </>
+      ) : (
+        <>
+          <span><span className="font-medium">{when.label}</span>{!when.picked && <span className="text-muted-foreground"> · suggested, change it before you share</span>}</span>
+          <button onClick={() => setEdit(true)} className="ml-auto font-medium underline decoration-rule underline-offset-2 hover:text-signal">Change date</button>
+        </>
+      )}
+    </div>
+  );
+}
 interface Sub { page: string; fields: Record<string, string>; at: number }
 
 /** Live, scaled preview of one built page. The page itself runs no scripts; the frame is display-only. */
@@ -21,10 +57,18 @@ export function PageThumb({ url, label, className }: { url: string; label: strin
 /** The chat card for a built funnel: page previews, open each live, see form entries, download the HTML. */
 export function SiteCard({ site, label }: { site: Site; label?: string }) {
   const [sel, setSel] = React.useState(0);
+  const [when, setWhen] = React.useState<SiteWhen | null | undefined>(site.when);
+  const [ver, setVer] = React.useState(0);
   const [subs, setSubs] = React.useState<Sub[] | null>(null);
   const page = site.pages[sel] ?? site.pages[0];
   const [count, setCount] = React.useState<number | null>(typeof site.submissions === "number" ? site.submissions : null);
-  const fetchSubs = React.useCallback(() => api<{ submissions: Sub[] }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => { setCount(r.submissions.length); return r.submissions; }), [site.slug]);
+  const fetchSubs = React.useCallback(() => api<{ submissions: Sub[]; site?: Site }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => {
+    setCount(r.submissions.length);
+    // The chat message holds the date as it was at build time; the server holds any later "Change date".
+    const w = r.site?.when;
+    if (w) setWhen((cur) => { if (cur && cur.iso !== w.iso) setVer((v) => v + 1); return cur && cur.iso === w.iso ? cur : w; });
+    return r.submissions;
+  }), [site.slug]);
   const loadSubs = () => (subs !== null ? setSubs(null) : fetchSubs().then(setSubs).catch(() => setSubs([])));
   React.useEffect(() => {   // live count: refresh when the owner comes back from testing the form in the other tab
     const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null ? cur : l))).catch(() => undefined); };
@@ -40,14 +84,15 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
         </div>
         <a href={site.zip} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> HTML (.zip)</a>
       </div>
+      {site.kind === "webinar" && when && <WhenRow slug={site.slug} when={when} onSaved={(w) => { setWhen(w); setVer((v) => v + 1); }} />}
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5">
         {site.pages.map((p, i) => (
           <button key={p.key} onClick={() => setSel(i)} className={cn("shrink-0 rounded-full border px-3 py-1 text-[12px]", i === sel ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground")}>{p.label}</button>
         ))}
       </div>
       <div className="grid gap-3 px-5 pt-3 pb-4 sm:grid-cols-[1fr_120px]">
-        <a href={page.url} target="_blank" rel="noreferrer" className="group block"><PageThumb url={page.url} label={page.label} className="aspect-[16/10] transition group-hover:border-foreground/40" /></a>
-        <a href={page.url} target="_blank" rel="noreferrer" className="hidden sm:block"><PageThumb url={page.url} label={`${page.label} on a phone`} className="aspect-[9/19] w-[120px]" /></a>
+        <a href={page.url} target="_blank" rel="noreferrer" className="group block"><PageThumb key={`d${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={page.label} className="aspect-[16/10] transition group-hover:border-foreground/40" /></a>
+        <a href={page.url} target="_blank" rel="noreferrer" className="hidden sm:block"><PageThumb key={`m${ver}`} url={ver ? `${page.url}?v=${ver}` : page.url} label={`${page.label} on a phone`} className="aspect-[9/19] w-[120px]" /></a>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>

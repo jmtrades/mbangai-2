@@ -510,14 +510,15 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else "VSL page, application and thank-you"), status="running", tool="build")
         try:
             d = mbang.deliverable(dls[0]["id"])
-            site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock)
+            site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
         if site:
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else "VSL") + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent."}
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else "VSL") + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent."
+                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if sk == "ads":
         n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
         if n: out["rendered"] = n
