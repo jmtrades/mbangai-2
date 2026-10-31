@@ -18,7 +18,7 @@ export const loadCaps = () => (capsP ??= api<Caps>(`${ASK_API}/capabilities`).ca
 /** Open the Ask screen with a request. The timestamp makes the same request run again when asked twice. */
 export function askAI(text: string) {
   const t = text.trim(); if (!t) return;
-  location.hash = `/ask?q=${encodeURIComponent(t)}&t=${Date.now()}`;
+  location.hash = `/agent?ask=${encodeURIComponent(t)}`;   // one front door: every "ask" lands in the AI chat
 }
 export const hashParams = () => new URLSearchParams(location.hash.split("?")[1] ?? "");
 

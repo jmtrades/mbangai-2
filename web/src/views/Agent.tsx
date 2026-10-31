@@ -182,6 +182,17 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     } finally { setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
+  // one front door: the top ask bar, Home's hero and the old #/ask route all land here with ?ask=<text>
+  React.useEffect(() => {
+    const take = () => {
+      if (!location.hash.startsWith("#/agent")) return;
+      const a = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ask");
+      if (!a) return;
+      history.replaceState(null, "", "#/agent"); setCur(null); setShowLib(false);
+      setTimeout(() => submitRef.current(a), 0);
+    };
+    take(); addEventListener("hashchange", take); return () => removeEventListener("hashchange", take);
+  }, []);
   // read finished replies aloud (speaker on, or conversation mode), then listen again in conversation mode
   const last = th.msgs?.[th.msgs.length - 1];
   React.useEffect(() => {

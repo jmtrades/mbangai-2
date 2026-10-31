@@ -36,7 +36,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   return (
     <div>
       <PageHeader eyebrow={`Made by ${brand}`} title="Deliverables" subtitle="Every ad, script, funnel, plan and report it has built. Open one to copy it, download the Markdown, or save it as a PDF."
-        actions={<Button variant="primary" onClick={() => go("ask")}>New request</Button>} />
+        actions={<Button variant="primary" onClick={() => go("agent")}>New request</Button>} />
       {lib && lib.stages.length > 0 && (
         <div role="tablist" aria-label="Filter by stage" className="mb-6 flex flex-wrap gap-1.5">
           {[{ key: "", stage: "All" }, ...lib.stages.filter((s) => used.has(s.key) || s.key === skill)].map((s) => (

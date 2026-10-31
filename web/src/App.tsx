@@ -63,7 +63,11 @@ const Help = lazyR(() => import("@/views/Help"));
 const OwnerSetup = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerSetup })));
 const OwnerTeam = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerTeam })));
 const OwnerPlan = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerPlan })));
-const Ask = lazyR(() => import("@/views/Ask"));
+/** #/ask used to be a second chat. It now forwards to the one AI chat, carrying any question with it. */
+function AskRedirect() {
+  React.useEffect(() => { const q = new URLSearchParams(location.hash.split("?")[1] ?? "").get("q"); location.replace(`#/agent${q ? `?ask=${encodeURIComponent(q)}` : ""}`); }, []);
+  return null;
+}
 const Capabilities = lazyR(() => import("@/views/Capabilities"));
 const Deliverables = lazyR(() => import("@/views/Deliverables"));
 const Start = lazyR(() => import("@/views/Start"));
@@ -78,7 +82,7 @@ export const SCREENS: Screen[] = [
   { key: "start", label: "Home", feature: ASK_FEATURE, group: "Start", el: Start },
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
-  { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: Ask },
+  { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: AskRedirect },   // old route: forwards to the AI chat (one front door)
   { key: "capabilities", label: "What it can do", feature: ASK_FEATURE, group: "Ask", el: Capabilities },
   { key: "deliverables", label: "Deliverables", feature: ASK_FEATURE, group: "Ask", el: Deliverables },
   { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
@@ -259,7 +263,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <Sidebar items={allowed} cur={cur?.key}
+      <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
@@ -270,7 +274,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
       </div>
-      <Finder open={find} onClose={() => setFind(false)} items={allowed} go={go} />
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />
     </div>
   );
 }
