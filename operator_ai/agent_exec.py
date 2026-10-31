@@ -112,7 +112,7 @@ def gads_copy(user, text):
 def gads_spec(user, text):
     from . import meta_ads
     r = meta_ads.parse_request(text); biz, hl, ds, kw, p = gads_copy(user, text)
-    link = r.get("link") or p.get("website") or ""
+    link = r.get("link") or p.get("website") or __import__("operator_ai.sites", fromlist=["x"]).landing_url(user) or ""
     if hub.mode("google_ads") == "practice" and not link: link = "https://example.com/your-landing-page"
     return {"name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')} · Google", "daily_budget": r.get("daily") or 20, "days": r.get("days") or 7,
             "final_url": link, "countries": [("GB" if c == "GB" else c) for c in (r.get("countries") or ["GB"])], "keywords": kw, "headlines": hl, "descriptions": ds}

@@ -221,6 +221,9 @@ def _currency(m):
     if m == "practice": return "GBP"
     return settings.get("meta_currency", "GBP") or "GBP"
 
+def _sites():
+    from . import sites; return sites
+
 def build_spec(user, text, creatives, profile=None):
     """creatives: [{kind:image|video, path, thumb?, headline, text, cta, preview_url, job}] -> a full launch spec. Makes no calls."""
     p = (profile or {}); r = parse_request(text); m = mode(); cur = _currency(m)
@@ -232,7 +235,7 @@ def build_spec(user, text, creatives, profile=None):
     while n > 1 and daily / n < 5: n -= 1        # keep each ad set at >= 5/day so it can actually learn
     cr = cr[:n]
     per = round(daily / n, 2)
-    link = r.get("link") or p.get("website") or ""
+    link = r.get("link") or p.get("website") or _sites().landing_url(user) or ""
     if m == "practice" and not link: link = "https://example.com/your-landing-page"
     biz = (p.get("business_name") or "My business")[:40]
     lead = bool(pixel)
