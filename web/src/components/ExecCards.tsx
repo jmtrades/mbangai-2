@@ -137,7 +137,7 @@ export function ExActionCard({ c }: { c: Any }) {
     <div className={shell} data-testid="ex-action">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{x.summary.area_label} · {title}</p><ModeTag mode={x.mode} /></div>
       <p className="mt-2 text-[14px] leading-snug">{x.summary.text}</p>
-      {x.summary.gate && <p className="mt-1 text-[12px] text-muted-foreground">{x.summary.gate === "spend" ? "This spends money" : x.summary.gate === "send" ? "This sends a message" : "This posts publicly"}{x.auto ? ", done under your standing permission." : ", so it needs your tap."}</p>}
+      {x.summary.gate && <p className="mt-1 text-[12px] text-muted-foreground">{x.summary.gate === "spend" ? "This spends money" : x.summary.gate === "send" ? "This sends a message" : x.summary.gate === "change" ? "This changes a live ad account" : "This posts publicly"}{x.auto ? ", done under your standing permission." : ", so it needs your tap."}</p>}
       {x.status === "awaiting" && (canApprove ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className={primary} disabled={!!busy} onClick={() => decide("approved")}>{busy === "approved" ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve</button>
