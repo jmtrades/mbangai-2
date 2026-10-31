@@ -300,6 +300,27 @@ def _awaiting_consent(tid):
         return any(e.get("t") == "step" and e.get("label") == "Consent check" and e.get("status") == "blocked" for e in evs)
     return False
 
+GREET = re.compile(r"^(hi+|hey+|hello+|hiya|yo|morning|good (morning|afternoon|evening)|sup)( there| mate| man)?[\s!.,?]*$", re.I)
+CAN_DO = re.compile(r"^(so )?(what (can|do) you (do|help( me)? with)|how can you help( me)?|help|what are your (features|capabilities))[\s!.?]*$", re.I)
+
+def _greet(owner):
+    if client(): return "Hi. What are you working on today? Give me the offer, a piece of copy, a call or your numbers and I'll get going."
+    return ("Hey. What are we fixing today? Give me one thing: the offer, the webinar, your ads, a sales call, or your numbers. "
+            "I'll build it or find the bottleneck.")
+
+def _can_do(owner):
+    if client():
+        return ("Here's what I can do:\n1. Build the pieces: offer, webinar, VSL, ads and outreach, from your profile.\n"
+                "2. Make an ad image or a 9:16 video ad.\n3. Review your work: sales calls, ad copy, landing pages and PDFs.\n"
+                "4. Find your bottleneck from your funnel numbers.\n5. Answer questions from your own material, with sources.\n"
+                "Nothing gets sent. Outreach is drafted for your approval.\n\nWhere do you want to start?")
+    return ("Simple. Here's what I do:\n1. Build the pieces: offer, webinar, VSL, ads, outreach. From your profile, in minutes.\n"
+            "2. Make the ad itself: an image or a 9:16 video. On Higgsfield when it has credits, in-house when it doesn't.\n"
+            "3. Review your work: sales calls, ad copy, landing pages, PDFs. Straight feedback, no fluff.\n"
+            "4. Find your bottleneck: give me the funnel numbers and I do the math.\n"
+            "5. Coach you from the lessons, with the source on every point.\n"
+            "Nothing gets sent. Outreach is drafted for your approval.\n\nYour move: tell me the one thing that's stuck right now.")
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
@@ -307,6 +328,9 @@ def plan(text, tid, user):
             return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": True, "consent_answer": True}]}, "consent"
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
+    t0 = (text or "").strip()
+    if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
+    if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     from . import agent_plus
     fp = agent_plus.fast_plan(text, tid, user)
     if fp: return fp

@@ -132,7 +132,9 @@ def retrieve(q):
 QUICK_SYS = ("\nAnswer the user's short question in the chat, ONLY from the numbered SOURCES. After each claim put the source ref in square brackets, e.g. [S2]. "
              "3-6 short lines or a tight list, under 120 words, practical, plain words. Copy numbers exactly as the source states them and treat them as the speaker's claims. "
              "If the sources only partly answer it, say which part they don't cover in one sentence. Never speak as the course owner, never claim results, never invent examples, "
-             "no headings, no sign-off, don't open with a filler word (Listen, Look, So). End with one short line starting 'Next:' naming one concrete action.")
+             "no headings, no sign-off, don't open with a filler word (Listen, Look, So). Open on the answer itself in one short line. "
+             "If they ask what to say (an objection, a reply, a DM), give one suggested line to say, introduced with 'Say something like:' (it's your suggestion, not a quote). "
+             "End with one short line starting 'Your move today:' naming one concrete action.")
 
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
