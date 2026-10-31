@@ -261,7 +261,7 @@ class PracticeGraph:
         q = dict(urllib.parse.parse_qsl(req.url.query.decode()))
         ctype = req.headers.get("content-type", "")
         form = {}
-        if req.method == "POST":
+        if req.method in ("POST", "DELETE"):
             if "multipart" in ctype:
                 body = req.read(); form = {m.group(1): m.group(2).decode(errors="ignore") for m in re.finditer(rb'name="([^"]+)"\r\n\r\n(.*?)\r\n--', body, re.S)
                                            if m.group(1).decode() != "source"}
@@ -279,6 +279,8 @@ class PracticeGraph:
         J = lambda k: json.loads(a[k]) if isinstance(a.get(k), str) and a[k][:1] in "[{" else a.get(k)
         acct = self.account or practice_account_id()
         parts = path.strip("/").split("/")
+        if req.method == "DELETE" and parts == ["me", "permissions"]:
+            self.revoked = True; return httpx.Response(200, json={"success": True})
         if req.method == "GET":
             if parts == ["me"]: return httpx.Response(200, json={"id": "u_PRACTICE", "name": "PRACTICE user"})
             if parts == ["me", "adaccounts"]: return httpx.Response(200, json={"data": [self._acct(acct)]})

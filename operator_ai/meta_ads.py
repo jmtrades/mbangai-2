@@ -142,7 +142,10 @@ def save_token(token, app_secret, by, transport=None):
 def _store_token(tok, sec, source, by, transport):
     from . import connections
     me = Graph(tok, sec, mode="connect", transport=transport, tenant=_tenant()).me()        # validates the token before saving it
-    connections.save("meta_ads", {"access_token": tok, "app_secret": sec, "token_source": source}, by)
+    from .oauth_connect import env as _env
+    plat = bool(sec) and sec == _env("OPERATOR_META_APP_SECRET")   # the server's own app secret stays out of the workspace vault
+    connections.save("meta_ads", {"access_token": tok, "app_secret": connections.platform_ref("OPERATOR_META_APP_SECRET") if plat else sec,
+                                  "token_source": source}, by, platform=plat)
     db.audit(by, "meta_connected", "meta", f"{source} token for Meta user {me.get('id')}")
     if source == "oauth":   # the same login also connects Instagram + Facebook posting: first Page's token (pick another Page in the card)
         try:
@@ -189,7 +192,16 @@ def set_auto_cap(amount, by):
     db.audit(by, "meta_auto_cap", "meta", f"standing daily cap {v}" if v else "auto-optimise OFF"); return status()
 
 def disconnect(by):
+    """Revoke the app's grant at Meta first (DELETE /me/permissions, best effort, one attempt), then wipe the vault entry
+    whatever Meta says: a dead or already-revoked token must never block a disconnect."""
     from . import connections
+    c = _conn(); revoked = False
+    if c.get("access_token"):
+        try:
+            g = Graph(c["access_token"], c.get("app_secret"), mode="live", tenant=_tenant(), attempts=1)
+            revoked = bool((g.request("DELETE", "me/permissions", op="revoke_permissions", write=True) or {}).get("success"))
+        except Exception: revoked = False
+    db.audit(by, "meta_revoked" if revoked else "meta_revoke_skipped", "meta", "permissions revoked at Meta" if revoked else "Meta did not confirm revoke; local token wiped")
     connections.clear("meta_ads", by); settings.put("live_meta_enabled", False, by); return status()
 
 # ------------------------------------------------------------------ plan (no calls)

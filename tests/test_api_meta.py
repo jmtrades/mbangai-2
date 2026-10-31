@@ -23,7 +23,7 @@ def env(monkeypatch):
     net.set_sleep(lambda s: None); meta_ads.SYNC = True
     fake = PracticeGraph(); meta_graph._PRACTICE = fake
     clock = {"t": time.time()}; monkeypatch.setattr(meta_graph, "CLOCK", lambda: clock["t"])
-    real = PracticeGraph(token=TOKEN, account="act_111", secret=SECRET)
+    real = PracticeGraph(token=TOKEN, account="act_111", secret=SECRET); _REAL.append(real)
     def t(req):
         if req.url.path.endswith("oauth/access_token"):
             a = dict(urllib.parse.parse_qsl(req.url.query.decode()))
@@ -34,6 +34,7 @@ def env(monkeypatch):
     yield {"fake": fake, "clock": clock}
     net.set_sleep(None); net.set_transport(None); meta_graph._PRACTICE = None; meta_ads.SYNC = False
 
+_REAL = []
 _n = [0]
 def owner(app):
     from operator_ai import buyer; buyer._RL.clear(); _n[0] += 1
@@ -54,6 +55,7 @@ def test_status_setup_card_and_auth(app):
 
 def test_oauth_round_trip(app, monkeypatch):
     monkeypatch.setenv("OPERATOR_META_APP_ID", "123"); monkeypatch.setenv("OPERATOR_META_APP_SECRET", SECRET)
+    monkeypatch.setenv("OPERATOR_TRUST_PROXY", "1"); monkeypatch.setenv("OPERATOR_ALLOWED_HOSTS", "app.example.test")   # forwarded host only from a trusted proxy + allowlist (W6)
     c, _ = owner(app)
     url = c.post(P + "/oauth/start", headers={"x-forwarded-proto": "https", "x-forwarded-host": "app.example.test"}).json()["url"]
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(url).query))
@@ -78,6 +80,7 @@ def test_token_assets_select_live_cap_disconnect(app):
     assert c.post(P + "/live", json={"on": True}).json()["mode"] == "live"
     assert c.post(P + "/cap", json={"amount": 80}).json()["auto_cap"] == 80
     s = c.post(P + "/disconnect").json(); assert not s["connected"] and s["mode"] == "practice" and not s["live_enabled"]
+    assert getattr(_REAL[-1], "revoked", False)          # grant revoked at Meta before the local wipe
 
 def test_launch_approve_perf_pause_scale(app, env):
     from operator_ai import tenancy

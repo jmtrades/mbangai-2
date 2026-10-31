@@ -86,7 +86,11 @@ def budget_zero():
         return int(settings.get("ai_token_budget", 0) or 0) <= 0
     except Exception:
         return True   # fail closed
-def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero()
+def _meter_over():
+    try:
+        from . import usage as _um; return _um.over("tokens") or _um.over("llm_call")
+    except Exception: return False
+def _off(): return config.DISABLE_LLM or getattr(_OFF, "on", False) or budget_zero() or _meter_over()
 
 _DEMO = threading.local()
 class demo_proxy:
@@ -141,6 +145,9 @@ def _cache_put(body, text):
 USAGE = {"calls": 0}; _ul = threading.Lock()
 def _add_usage(u):
     """Sum the numeric usage fields the API returns (prompt/completion tokens, and cost if the API reports it) for spend reporting."""
+    try:
+        from . import usage as _um; _um.record_llm(u)   # per-workspace, per-user metering (W6)
+    except Exception: pass
     with _ul:
         USAGE["calls"] += 1
         for k, v in u.items():

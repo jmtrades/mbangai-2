@@ -69,10 +69,13 @@ def current(request: Request):
     if not t: return None
     if not isinstance(t, str) or len(t) > 200: return None
     r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (t, time.time() - SESSION_TTL), one=True)
-    if r: r.pop("pw", None)
+    if r:
+        r.pop("pw", None)
+        from . import usage; usage.set_user(r.get("username"))
     return r
 
-ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES)})
+ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES),
+               "usage": {"owner", "coach"}, "usage_admin": {"owner"}})
 
 # Pitch-only features (one-button demo run, demo reset, burst/load test): demo accounts only, never on the real owner's paths.
 DEMO_ONLY = {"demo", "burst"}

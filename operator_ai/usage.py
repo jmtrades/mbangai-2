@@ -1,0 +1,117 @@
+"""Usage metering on every action (W6 enterprise, 31 Oct).
+
+What is counted, per workspace (tenant DB) and per signed-in user, one row per event in `usage_events`:
+  tokens        model tokens (prompt + completion) reported by the AI API       llm_call   one AI request
+  tool_call     one agent tool step (runtime.Run.tool)                           browser_page  one page opened by the reader browser
+  media_render  one image/video render (in-house renderer or Higgsfield job)     send       one outgoing action executed after approval
+  api_action    one successful state-changing API request (POST/PUT/PATCH/DELETE)
+
+Limits: settings `usage_limits` = {kind: per-day max}. Client workspaces get DEFAULT_CLIENT_LIMITS; the owner workspace has none
+unless the owner sets them. `usage_limits` is NOT in settings.DEFAULTS, so a workspace can't raise its own limits over /api/settings;
+only the platform owner can (POST /api/owner/usage/limits/{tid}). ai_token_budget is a separate, older gate and is never touched here.
+Over a limit: tools raise UsageLimit (HTTP 429 with a plain message); the AI path just goes quiet (llm._off()) so the rules-only
+fallbacks answer instead. Metering never breaks the action it measures: any error inside record() is swallowed.
+Day boundaries are UTC (one clock for every workspace; the owner view shows the UTC day)."""
+import contextvars, threading, time
+from . import db
+
+KINDS = ("tokens", "llm_call", "tool_call", "browser_page", "media_render", "send", "api_action")
+DEFAULT_CLIENT_LIMITS = {"tokens": 2_000_000, "tool_call": 2000, "browser_page": 300, "media_render": 40, "send": 300, "api_action": 5000}
+_CTX = contextvars.ContextVar("opai_usage", default=None)
+_ready = set(); _rl = threading.Lock()
+_cache = {}; CACHE_S = 5.0
+
+class UsageLimit(Exception):
+    def __init__(self, kind, used, limit):
+        self.kind, self.used, self.limit = kind, used, limit
+        super().__init__(f"Daily limit reached for {LABEL.get(kind, kind)} ({used:,} of {limit:,} today, UTC). It resets at midnight UTC; the workspace owner can raise it.")
+
+LABEL = {"tokens": "AI tokens", "llm_call": "AI requests", "tool_call": "agent tool steps", "browser_page": "web pages read",
+         "media_render": "image/video renders", "send": "approved sends", "api_action": "changes"}
+
+def _day(ts=None): return time.strftime("%Y-%m-%d", time.gmtime(ts or time.time()))
+
+def _init():
+    p = str(db.path())
+    if p in _ready: return
+    with _rl:
+        db.x("CREATE TABLE IF NOT EXISTS usage_events(id INTEGER PRIMARY KEY, ts REAL, day TEXT, username TEXT, kind TEXT, qty REAL, detail TEXT)")
+        db.x("CREATE INDEX IF NOT EXISTS usage_day_kind ON usage_events(day, kind)")
+        _ready.add(p)
+
+# ---------------- who is acting
+def begin():
+    """Called by the request middleware: a mutable holder that auth fills in (contextvars set inside a sync dependency don't flow back)."""
+    h = {"user": None}; return _CTX.set(h), h
+def end(tok):
+    try: _CTX.reset(tok)
+    except Exception: pass
+def set_user(username):
+    h = _CTX.get()
+    if h is not None and username: h["user"] = username
+def user():
+    h = _CTX.get(); return (h or {}).get("user") or "system"
+
+def _tenant():
+    from . import tenancy
+    t = tenancy.current() or {}
+    return t.get("id") or "owner", t.get("kind") != "owner" and bool(t)
+
+# ---------------- limits
+def limits():
+    from . import settings
+    try: v = settings.get("usage_limits", None)
+    except Exception: v = None
+    if isinstance(v, dict): return {k: int(n) for k, n in v.items() if k in KINDS and n is not None and int(n) >= 0}
+    return dict(DEFAULT_CLIENT_LIMITS) if _tenant()[1] else {}
+
+def used_today(kind):
+    _init()
+    r = db.q("SELECT COALESCE(SUM(qty),0) n FROM usage_events WHERE day=? AND kind=?", (_day(), kind), one=True)
+    return int(r["n"] or 0)
+
+def check(kind, need=1):
+    """Raise UsageLimit if this action would go over today's limit for the bound workspace."""
+    lim = limits().get(kind)
+    if lim is None: return
+    u = used_today(kind)
+    if u + need > lim: raise UsageLimit(kind, u, lim)
+
+def over(kind):
+    """Cheap cached 'already over the limit?' for hot paths (llm._off)."""
+    try:
+        key = (str(db.path()), kind); c = _cache.get(key)
+        if c and time.time() - c[0] < CACHE_S: return c[1]
+        lim = limits().get(kind); v = lim is not None and used_today(kind) >= lim
+        _cache[key] = (time.time(), v); return v
+    except Exception: return False
+
+# ---------------- record
+def record(kind, qty=1, detail="", enforce=False):
+    """Count one event. enforce=True checks the limit first and raises UsageLimit (nothing is recorded then)."""
+    if enforce: check(kind, qty)
+    try:
+        _init()
+        db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)", (time.time(), _day(), user(), kind, qty, str(detail or "")[:200]))
+    except Exception: pass
+
+def record_llm(u):
+    try:
+        tok = int((u or {}).get("total_tokens") or ((u or {}).get("prompt_tokens") or 0) + ((u or {}).get("completion_tokens") or 0))
+        record("llm_call", 1)
+        if tok: record("tokens", tok)
+    except Exception: pass
+
+# ---------------- views
+def summary(days=7):
+    _init(); since = _day(time.time() - 86400 * (max(1, min(int(days), 90)) - 1))
+    rows = db.q("SELECT day, username, kind, SUM(qty) n, COUNT(*) events FROM usage_events WHERE day>=? GROUP BY day, username, kind ORDER BY day DESC", (since,))
+    tot, by_user, by_day = {}, {}, {}
+    for r in rows:
+        n = int(r["n"] or 0); tot[r["kind"]] = tot.get(r["kind"], 0) + n
+        by_user.setdefault(r["username"], {}); by_user[r["username"]][r["kind"]] = by_user[r["username"]].get(r["kind"], 0) + n
+        by_day.setdefault(r["day"], {}); by_day[r["day"]][r["kind"]] = by_day[r["day"]].get(r["kind"], 0) + n
+    lim = limits(); today = {k: used_today(k) for k in KINDS}
+    return {"since": since, "days": days, "clock": "UTC", "totals": tot, "by_user": by_user, "by_day": by_day, "today": today,
+            "limits": lim, "remaining_today": {k: max(0, v - today.get(k, 0)) for k, v in lim.items()},
+            "labels": LABEL, "workspace": _tenant()[0]}

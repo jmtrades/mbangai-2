@@ -14,7 +14,7 @@ def _area(aid):
 def _owner(u):
     if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can do that.")
 def _err(e):
-    if isinstance(e, hub.ExError): raise HTTPException(409 if e.kind == "setup" else 400, e.public())
+    if isinstance(e, hub.ExError): raise HTTPException(409 if e.kind == "setup" else 429 if e.kind == "limit" else 400, e.public())
     if isinstance(e, PermissionError): raise HTTPException(403, str(e))
     if isinstance(e, KeyError): raise HTTPException(404, "Not found")
     if isinstance(e, ValueError): raise HTTPException(400, str(e))
