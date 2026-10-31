@@ -68,6 +68,9 @@ def safe(text):
     return scrub_persona(t).strip()
 
 # ---------------- events ----------------
+class Stopped(BaseException):
+    """Raised inside a turn after the user presses Stop. BaseException so a tool's own `except Exception` can't swallow it."""
+
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
@@ -76,6 +79,7 @@ class Turn:
         with _BL: _BUS[mid] = self
 
     def emit(self, ev, save=True):
+        if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
         if ev.get("t") == "delta":
@@ -126,11 +130,17 @@ class Turn:
         start = self.text
         self.text = safe(self.text)
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
-        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources()}, save=False)
+        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
         self.done = True; self.persist(status)
 
 def live(mid):
     with _BL: return _BUS.get(mid)
+
+def stop(mid):
+    """Stop a running turn: it halts at its next event, keeps what it already wrote, and is marked stopped."""
+    t = live(mid)
+    if not t or t.done: return False
+    t.halt = True; return True
 
 # ---------------- tools ----------------
 def _skills_menu():
@@ -797,6 +807,10 @@ def run_turn(tid, mid, user, text):
             _wrap(turn, results, p.get("locked"))
         _suggest(turn, results, p)
         return turn.finish()
+    except Stopped:
+        turn.halt = False
+        turn.emit({"t": "stopped"})
+        return turn.finish("stopped")
     except Exception:
         traceback.print_exc()
         turn.say("Something on my side didn't finish. Nothing was sent and nothing was lost; send that again and I'll pick it up.")
@@ -914,12 +928,33 @@ def _wrap(turn, results, locked=None):
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower(): turn.say(f"Every piece uses the same names: {_names_said(locked)}.")
 
 # ---------------- thread API helpers ----------------
+_LEAD = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|so|right|yo)\b[,!.]?\s*)?(?:(?:can|could|would|will) you(?: please)?\s+|please\s+|i (?:want|need|would like|'d like) you to\s+|help me(?: to)?\s+|i want to\s+|i need to\s+)?", re.I)
+_TAIL = {"and", "or", "the", "a", "an", "my", "for", "to", "with", "of", "in", "on", "at", "is", "that", "this", "your", "our", "but", "so", "who", "which"}
+def smart_title(text, n=46):
+    """A short, readable chat title from the first message: drop the 'can you please' lead-in, links become their site, cut at a word."""
+    t = re.sub(r"https?://(?:www\.)?([^/\s]+)\S*", r"\1", re.sub(r"\s+", " ", text or "")).strip()
+    t = _LEAD.sub("", t, count=1).strip(" ,.:;-") or t
+    t = re.split(r"(?<=[.?!])\s|\n", t)[0].strip()
+    m = re.search(r"\s+\w{2,12}:\s", t)
+    if m and m.start() >= 12: t = t[:m.start()]
+    if len(t) > n:
+        w = t[:n + 1].split(" ")[:-1] or [t[:n]]
+        while len(w) > 2 and w[-1].lower().strip(",.;:-") in _TAIL: w.pop()
+        t = " ".join(w).rstrip(" ,.;:-") + "…"
+    t = t.rstrip(" ,;:-")
+    return (t[:1].upper() + t[1:]) if t else "New chat"
+
 def new_thread(user, title="New chat"):
     threads.init(); return threads.create(user, title, "general", SOURCE)
 
-def list_threads(user):
+def list_threads(user, q="", project=None):
     threads.init()
-    rows = db.q("SELECT id, title, created, updated FROM threads WHERE username=? AND source=? AND archived=0 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE))
+    sql, a = "SELECT id, title, project, created, updated, (share_token IS NOT NULL) shared FROM threads WHERE username=? AND source=? AND archived=0", [user["username"], SOURCE]
+    if project: sql += " AND project=?"; a.append(project)
+    q = re.sub(r"[%_]", " ", (q or "").strip())[:80]
+    if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
+    sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
+    rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
     with _BL: busy = {t.tid for t in _BUS.values() if not t.done}
     return [{**r, "status": "running" if r["id"] in busy else "idle"} for r in rows]
 
@@ -937,7 +972,7 @@ def thread_messages(tid):
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "created": r["created"], "meta": m})
     return out
 
-def post(tid, user, text, attachments=None):
+def post(tid, user, text, attachments=None, regen=False):
     from . import uploads
     text = scrub((text or "").strip())[:20000]
     atts = []
@@ -950,14 +985,44 @@ def post(tid, user, text, attachments=None):
     t = get_thread(tid, user)
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
-    threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
-    if t["title"] in ("New chat", ""): threads.auto_title(tid, re.sub(r"\s+", " ", text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}")[:60])
+    if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
+    if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": []})
     full = text + _att_text({"attachments": atts}) if atts else text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = text; turn.att_kinds = [a["kind"] for a in atts]
     ctx = contextvars.copy_context()
     threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
+
+def regenerate(tid, user, mid):
+    """Answer the last request again. The old answer is kept but marked superseded (the UI hides it); only the latest answer can be redone."""
+    get_thread(tid, user)
+    last = db.q("SELECT id, meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,), one=True)
+    if not last or last["id"] != mid: raise ValueError("Only the latest answer can be regenerated.")
+    m = json.loads(last["meta"] or "{}")
+    if m.get("status") == "running": raise ValueError("Still working on that one. Stop it first, or give it a moment.")
+    u = db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 1", (tid, mid), one=True)
+    if not u: raise ValueError("There's nothing to answer again.")
+    atts = [a.get("id") for a in (json.loads(u["meta"] or "{}").get("attachments") or []) if a.get("id")]
+    m["superseded"] = True; db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
+    try: return post(tid, user, u["text"], atts, regen=True)
+    except ValueError:
+        if atts: return post(tid, user, u["text"], None, regen=True)   # an attachment that expired: answer from the text alone
+        raise
+
+def feedback(tid, user, mid, rating, note=""):
+    get_thread(tid, user)
+    r = db.q("SELECT meta FROM messages WHERE id=? AND thread_id=? AND role='assistant'", (mid, tid), one=True)
+    if not r: raise KeyError(mid)
+    m = json.loads(r["meta"] or "{}"); rating = 1 if rating > 0 else -1 if rating < 0 else 0
+    m["feedback"] = {"rating": rating, "note": scrub(str(note or ""))[:500], "at": time.time()} if rating else None
+    db.x("UPDATE messages SET meta=? WHERE id=?", (json.dumps(m, default=str), mid))
+    if rating:
+        from . import agent_memory
+        with open(agent_memory.scope_dir("feedback") / "log.jsonl", "a") as f:
+            f.write(json.dumps({"at": time.time(), "user": user["username"], "thread": tid, "message": mid, "rating": rating, "note": m["feedback"]["note"],
+                                "tools": sorted({e.get("tool") for e in m.get("events") or [] if e.get("t") == "step" and e.get("tool")})}) + "\n")
+    return m["feedback"]
 
 def _unecho(reply, said):
     """The planner sometimes opens its reply by repeating the owner's message back; drop that echo."""

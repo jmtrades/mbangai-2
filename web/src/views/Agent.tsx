@@ -6,19 +6,19 @@ import {
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
-import { api, ApiError, send, type Me } from "@/lib/api";
+import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { CutPlanCard, NumbersCard, ScheduleCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
 const A = "/api/mbang/agent";
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[] } }
-interface ThreadRow { id: number; title: string; updated: number; status?: string }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null } }
+interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
@@ -40,13 +40,14 @@ const ago = (t: number) => {
 };
 const secs = (ms?: number) => (ms == null ? "" : ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`);
 const tid = () => Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("t")) || null;
+const shareTok = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("share");
 const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/agent"; if (location.hash !== h) history.replaceState(null, "", h); };
 
 /* ---------- live message state: events + text, fed by SSE (or polling when a proxy buffers) ---------- */
 function apply(m: Msg, e: Ev): Msg {
   if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
   if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
-  if (e.t === "done") return { ...m, meta: { ...m.meta, status: "done", ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0) } };
+  if (e.t === "done") return { ...m, meta: { ...m.meta, status: String(e.status ?? "done"), ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0) } };
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
 
@@ -94,7 +95,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
   }, [attach]);
 
   React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else setMsgs([]); return stop; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { msgs, setMsgs, err, attach, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
+  return { msgs, setMsgs, err, attach, load, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
 }
 
 /* ---------- the screen ---------- */
@@ -108,6 +109,11 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
+  const [share, setShare] = React.useState<string | null>(shareTok);
+  const [q, setQ] = React.useState("");
+  const [folder, setFolder] = React.useState("");
+  const [folders, setFolders] = React.useState<{ name: string; threads: number }[]>([]);
+  const [shareNote, setShareNote] = React.useState("");
   const [speakOn, setSpeakOn] = useSpeaker();
   const [handsFree, setHandsFree] = React.useState(false);
   const att = useAttachments();
@@ -115,17 +121,38 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
   const brand = hello?.brand ?? (ws ? "Operator" : "MBang AI");
-  const refresh = React.useCallback(() => { api<{ items: ThreadRow[] }>(`${A}/threads`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? [])); }, []);
+  const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
+  const refresh = React.useCallback(() => {
+    const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
+    api<{ items: ThreadRow[] }>(`${A}/threads${p.toString() ? `?${p}` : ""}`).then((r) => setThreads(r.items)).catch(() => setThreads((t) => t ?? []));
+    api<{ items: { name: string; threads: number }[] }>(`${A}/projects`).then((r) => setFolders(r.items)).catch(() => null);
+  }, []);
+  React.useEffect(() => { const t = setTimeout(refresh, q ? 220 : 0); return () => clearTimeout(t); }, [q, folder, refresh]);
   const th = useThread(cur, refresh);
   const scroller = React.useRef<HTMLDivElement>(null);
   const pinned = React.useRef(true);
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
   React.useEffect(() => { document.title = brand; }, [brand]);
-  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
-  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); pinned.current = true; };
+  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setShare(null); pinned.current = true; };
+  const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
+  const regen = async (mid: number) => {
+    if (!cur || th.running || sending) return;
+    try {
+      const r = await api<{ message_id: number }>(`${A}/threads/${cur}/messages/${mid}/regenerate`, {}); const now = Date.now() / 1000;
+      th.setMsgs((ms) => [...(ms ?? []).map((m) => (m.id === mid ? { ...m, meta: { ...m.meta, superseded: true } } : m)), { id: r.message_id, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
+      mine.current.add(r.message_id); pinned.current = true; const c = cur; setTimeout(() => th.attach(c, r.message_id), 0);
+    } catch { setNote("Couldn't answer again just now. Ask it another way and I'll redo it."); }
+  };
+  const shareCur = async () => {
+    if (!cur) return;
+    try { const r = await api<{ token: string }>(`${A}/threads/${cur}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); setShareNote("Read-only link copied. Only people signed in to this workspace can open it."); refresh(); }
+    catch { setShareNote("Couldn't make a link. Try again."); }
+    setTimeout(() => setShareNote(""), 4000);
+  };
   const submit = async (text: string) => {
     const t = text.trim(); const files = att.ready;
     if ((!t && !files.length) || sending || th.running || att.busy) return;
@@ -170,10 +197,9 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={!big && th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
       canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : mic.msg} />
   );
-  const archive = async (id: number) => { await send("DELETE", `${A}/threads/${id}`).catch(() => null); if (id === cur) open(null); refresh(); };
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
   const rail = (
@@ -188,24 +214,19 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
           <MessageSquarePlus size={16} className="text-signal" /> New chat <span className="ml-auto text-[11px] text-sidebar-muted opacity-0 transition group-hover:opacity-100">Start fresh</span>
         </button>
       </div>
-      <p className="px-6 pt-6 pb-2 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">Chats</p>
+      <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
+      <p className="px-6 pt-4 pb-2 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase">{q ? "Results" : folder || "Chats"}</p>
       <nav aria-label="Chats" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:rgba(255,255,255,0.14)_transparent]">
         {threads === null ? [0, 1, 2].map((i) => <div key={i} className="mx-2 my-2 h-4 animate-pulse rounded bg-white/[0.06]" />) :
-          threads.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">Your chats show up here. Each one keeps its work, so you can come back and say "make it punchier".</p> :
+          threads.length === 0 ? <p className="px-3 py-2 text-[12.5px] leading-[1.5] text-sidebar-muted">{q ? `No chats match “${q}”.` : folder ? "Nothing in this folder yet. Use a chat's ⋯ menu to move it here." : "Your chats show up here. Each one keeps its work, so you can come back and say \"make it punchier\"."}</p> :
           threads.map((t) => (
-            <div key={t.id} className={cn("group relative flex items-center rounded-[8px] transition", t.id === cur ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
-              {t.id === cur && <span className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-signal" />}
-              <button onClick={() => open(t.id)} className="min-w-0 flex-1 px-3 py-2 text-left">
-                <span className={cn("block truncate text-[13px]", t.id === cur ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{t.title || "New chat"}</span>
-              </button>
-              {t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className="mr-3 text-[11px] text-sidebar-muted group-hover:hidden">{ago(t.updated)}</span>}
-              <button onClick={() => archive(t.id)} className="mr-2 hidden rounded p-1 text-sidebar-muted hover:text-sidebar-foreground group-hover:block" aria-label="Archive chat" title="Archive"><X size={13} /></button>
-            </div>
+            <ThreadItem key={t.id} t={t} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />
           ))}
       </nav>
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> All tools <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
         <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
+        <button onClick={() => { open(null); setQ(""); setFolder(""); setTimeout(() => submitRef.current("Show my schedules"), 0); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Gauge size={15} className="text-sidebar-muted" /> Schedules &amp; reports</button>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
         <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
@@ -224,25 +245,28 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
       <section className="flex h-dvh min-w-0 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
-          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
           <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={hello?.disclosure}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
+          {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
+          {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
+          <NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} /> <span className="hidden sm:inline">All tools</span></a>
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
-          {showLib ? <LibraryView open={open} /> : empty ? (
+          {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
             <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") ? setDraft(t) : submit(t))} composer={composerFor(true)} note={note} />
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
-                th.msgs.map((m, i) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === (th.msgs?.length ?? 0) - 1} />)}
+                th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRegen={() => regen(m.id)} />)}
             </div>
           )}
         </div>
 
-        {!empty && !showLib && (
+        {!empty && !showLib && !share && (
           <div className="shrink-0 bg-gradient-to-t from-background via-background to-background/0 px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
               {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
@@ -291,7 +315,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
   );
 }
 
-function Composer({ value, set, onSend, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
+function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
@@ -313,7 +337,8 @@ function Composer({ value, set, onSend, busy, autoFocus, big, tools, top, canEmp
           <span className={cn("ml-1 min-w-0 truncate text-[11.5px]", status ? "text-signal" : "hidden text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> Working…</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
-        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>
+        {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
+        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
       </div>
     </form>
   );
@@ -334,7 +359,7 @@ function UserMsg({ m }: { m: Msg }) {
 }
 
 /* ---------- assistant message: prose interleaved with steps and cards in the order they happened ---------- */
-function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean }) {
+function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean; tid?: number | null; onRegen?: () => void }) {
   const evs = m.meta.events ?? [];
   const running = m.meta.status === "running";
   const final = evs.some((e) => e.t === "final_text");
@@ -385,8 +410,10 @@ function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string
         {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Thinking")} /></p>}
         {parts}
         {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
-        {!running && (text || anchors.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {!running && (text || anchors.length > 0 || m.meta.status === "stopped") && <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {text && <CopyBtn text={text} />}
+          {thread ? <MsgActions tid={thread} mid={m.id} feedback={m.meta.feedback} canRegen={!!last && !busy && !!onRegen} onRegen={() => onRegen?.()} /> : null}
+          {m.meta.status === "stopped" && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">Stopped</span>}
           {m.meta.ms ? <AnswerChip ms={m.meta.ms} first={m.meta.first_ms} sources={m.meta.sources ?? evs.filter((e) => e.t === "card" && e.kind === "sources").reduce((n, e) => n + ((e.items as unknown[] | undefined)?.length ?? 0), 0)} /> : null}
         </div>}
         {!running && last && !lastQ && (() => { const sg = [...evs].reverse().find((e) => e.t === "suggest"); const it = (sg?.items as string[] | undefined) ?? []; return it.length ? <Suggest items={it} onPick={onReply} disabled={busy} /> : null; })()}

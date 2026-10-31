@@ -251,3 +251,184 @@ export function NumbersCard({ c }: { c: Any }) {
     </div>
   );
 }
+
+/* ---------- chat list: one row with rename / folder / share / delete ---------- */
+export interface ThreadRowT { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
+const AG = "/api/mbang/agent";
+function useOutside(ref: React.RefObject<HTMLElement | null>, on: () => void, active: boolean) {
+  React.useEffect(() => {
+    if (!active) return;
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) on(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") on(); };
+    document.addEventListener("mousedown", h); document.addEventListener("keydown", k);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
+  }, [active, on, ref]);
+}
+export const shareUrl = (tok: string) => `${location.origin}${location.pathname}#/agent?share=${tok}`;
+
+export function ThreadItem({ t, active, ago, onOpen, onChanged, onDeleted, folders }: { t: ThreadRowT; active: boolean; ago: string; onOpen: () => void; onChanged: () => void; onDeleted: () => void; folders: string[] }) {
+  const [menu, setMenu] = React.useState(false);
+  const [edit, setEdit] = React.useState(false);
+  const [name, setName] = React.useState(t.title);
+  const [note, setNote] = React.useState("");
+  const box = React.useRef<HTMLDivElement>(null);
+  const close = React.useCallback(() => setMenu(false), []);
+  useOutside(box, close, menu);
+  const flash = (s: string) => { setNote(s); setTimeout(() => setNote(""), 2600); };
+  const save = async () => {
+    setEdit(false); const v = name.trim();
+    if (!v || v === t.title) { setName(t.title); return; }
+    try { await send("PATCH", `${AG}/threads/${t.id}`, { title: v }); onChanged(); } catch { setName(t.title); flash("Couldn't rename. Try again."); }
+  };
+  const move = async (p: string) => { setMenu(false); try { await send("PATCH", `${AG}/threads/${t.id}`, { project: p }); onChanged(); flash(p === "general" ? "Moved to All chats" : `Moved to ${p}`); } catch { flash("Couldn't move it. Try again."); } };
+  const share = async () => {
+    setMenu(false);
+    try { const r = await api<{ token: string }>(`${AG}/threads/${t.id}/share`, {}); await navigator.clipboard?.writeText(shareUrl(r.token)).catch(() => null); onChanged(); flash("Read-only link copied"); }
+    catch { flash("Couldn't make a link. Try again."); }
+  };
+  const unshare = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}/share`).catch(() => null); onChanged(); flash("Link turned off"); };
+  const del = async () => { setMenu(false); await send("DELETE", `${AG}/threads/${t.id}`).catch(() => null); onDeleted(); };
+  const item = "flex w-full items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-left text-[12.5px] hover:bg-muted";
+  return (
+    <div ref={box} className={cn("group relative flex items-center rounded-[8px] transition", active ? "bg-sidebar-hover" : "hover:bg-white/[0.04]")}>
+      {active && <span className="absolute top-2 bottom-2 left-0 w-[2px] rounded-full bg-signal" />}
+      {edit ? (
+        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onBlur={save} aria-label="Chat name"
+          onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setName(t.title); setEdit(false); } }}
+          className="mx-1.5 my-1 min-w-0 flex-1 rounded-[6px] border border-white/20 bg-white/[0.06] px-2 py-1 text-[13px] text-sidebar-foreground outline-none focus:border-signal" />
+      ) : (
+        <button onClick={onOpen} onDoubleClick={() => setEdit(true)} className="min-w-0 flex-1 px-3 py-2 text-left">
+          <span className={cn("block truncate text-[13px]", active ? "text-sidebar-foreground" : "text-sidebar-foreground/80")}>{note || t.title || "New chat"}</span>
+        </button>
+      )}
+      {!edit && (t.status === "running" ? <Loader2 size={13} className="mr-3 animate-spin text-signal" /> : <span className={cn("mr-3 text-[11px] text-sidebar-muted group-hover:hidden", menu && "hidden")}>{t.shared ? "Shared · " : ""}{ago}</span>)}
+      {!edit && <button onClick={() => setMenu((x) => !x)} className={cn("mr-1.5 rounded p-1 text-sidebar-muted hover:text-sidebar-foreground group-hover:block", menu ? "block" : "hidden")} aria-label="Chat options" title="Options"><MoreH /></button>}
+      {menu && (
+        <div className="absolute top-full right-1 z-30 mt-1 w-[210px] rounded-[10px] border border-border bg-card p-1 text-foreground shadow-[0_16px_40px_-12px_rgba(0,0,0,0.35)]" role="menu">
+          <button className={item} onClick={() => { setMenu(false); setEdit(true); }}><PenLine2 /> Rename</button>
+          <button className={item} onClick={share}><LinkI /> {t.shared ? "Copy read-only link" : "Share read-only link"}</button>
+          {t.shared ? <button className={item} onClick={unshare}><LinkOff /> Turn link off</button> : null}
+          <p className="px-2.5 pt-2 pb-1 text-[10.5px] tracking-[0.1em] text-muted-foreground uppercase">Move to folder</p>
+          {["general", ...folders].map((f) => (
+            <button key={f} className={cn(item, (t.project || "general") === f && "font-medium")} onClick={() => move(f)}>
+              <FolderI />{f === "general" ? "All chats" : f}{(t.project || "general") === f && <Check size={12} className="ml-auto text-ok" />}
+            </button>))}
+          <div className="my-1 h-px bg-border" />
+          <button className={cn(item, "text-foreground/80")} onClick={del}><Trash2 size={13} /> Delete chat</button>
+        </div>
+      )}
+    </div>
+  );
+}
+const MoreH = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>;
+const ic = { width: 13, height: 13, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+const PenLine2 = () => <svg {...ic}><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>;
+const LinkI = () => <svg {...ic}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>;
+const LinkOff = () => <svg {...ic}><path d="M9 17H7A5 5 0 0 1 7 7" /><path d="M15 7h2a5 5 0 0 1 4 8" /><line x1="2" y1="2" x2="22" y2="22" /></svg>;
+const FolderI = () => <svg {...ic}><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>;
+
+/* ---------- folders + search above the chat list ---------- */
+export function ChatFilters({ q, setQ, folder, setFolder, folders, reload }: { q: string; setQ: (s: string) => void; folder: string; setFolder: (s: string) => void; folders: { name: string; threads: number }[]; reload: () => void }) {
+  const [adding, setAdding] = React.useState(false); const [n, setN] = React.useState("");
+  const add = async () => {
+    const v = n.trim(); setAdding(false); setN(""); if (!v) return;
+    try { const r = await api<{ name: string }>(`${AG}/projects`, { name: v }); reload(); setFolder(r.name); } catch { /* quiet: the name was invalid */ }
+  };
+  const chip = (on: boolean) => cn("shrink-0 rounded-full px-2.5 py-1 text-[11.5px] transition", on ? "bg-white/[0.12] text-sidebar-foreground" : "text-sidebar-muted hover:bg-white/[0.06] hover:text-sidebar-foreground");
+  return (
+    <div className="px-3 pt-4">
+      <label className="flex items-center gap-2 rounded-[9px] border border-sidebar-border bg-white/[0.03] px-2.5 py-1.5 focus-within:border-white/25">
+        <svg {...ic} className="text-sidebar-muted"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="min-w-0 flex-1 bg-transparent text-[12.5px] text-sidebar-foreground outline-none placeholder:text-sidebar-muted" />
+        {q && <button onClick={() => setQ("")} className="text-[11px] text-sidebar-muted hover:text-sidebar-foreground" aria-label="Clear search">Clear</button>}
+      </label>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1">
+        <button className={chip(folder === "")} onClick={() => setFolder("")}>All chats</button>
+        {folders.map((f) => <button key={f.name} className={chip(folder === f.name)} onClick={() => setFolder(f.name)}>{f.name}<span className="ml-1 opacity-60">{f.threads}</span></button>)}
+        {adding ? <input autoFocus value={n} onChange={(e) => setN(e.target.value)} onBlur={add} onKeyDown={(e) => { if (e.key === "Enter") add(); if (e.key === "Escape") { setAdding(false); setN(""); } }}
+          placeholder="Folder name" aria-label="New folder name" className="w-[110px] rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11.5px] text-sidebar-foreground outline-none" />
+          : <button className={chip(false)} onClick={() => setAdding(true)} title="New folder">+ Folder</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- message actions: thumbs + regenerate ---------- */
+export function MsgActions({ tid, mid, feedback, canRegen, onRegen }: { tid: number; mid: number; feedback?: { rating: number } | null; canRegen: boolean; onRegen: () => void }) {
+  const [r, setR] = React.useState<number>(feedback?.rating ?? 0);
+  const [thanks, setThanks] = React.useState("");
+  const rate = async (v: number) => {
+    const nv = r === v ? 0 : v; setR(nv);
+    try { await api(`${AG}/threads/${tid}/messages/${mid}/feedback`, { rating: nv }); setThanks(nv === 1 ? "Thanks. I'll keep doing that." : nv === -1 ? "Noted. Tell me what to change and I'll redo it." : ""); setTimeout(() => setThanks(""), 3500); }
+    catch { setR(r); }
+  };
+  const b = (on: boolean) => cn("inline-flex items-center rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground", on && "text-foreground");
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      <button className={b(r === 1)} onClick={() => rate(1)} aria-label="Good answer" aria-pressed={r === 1} title="Good answer"><Thumb up filled={r === 1} /></button>
+      <button className={b(r === -1)} onClick={() => rate(-1)} aria-label="Bad answer" aria-pressed={r === -1} title="Needs work"><Thumb filled={r === -1} /></button>
+      {canRegen && <button className={b(false)} onClick={onRegen} aria-label="Regenerate" title="Answer again"><svg {...ic}><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></svg></button>}
+      {thanks && <span className="ml-1 text-[11.5px] text-muted-foreground">{thanks}</span>}
+    </span>
+  );
+}
+const Thumb = ({ up, filled }: { up?: boolean; filled?: boolean }) => (
+  <svg {...ic} fill={filled ? "currentColor" : "none"} style={up ? undefined : { transform: "rotate(180deg)" }}><path d="M7 10v11" /><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.5 21H7V10l4.3-7.4A2.1 2.1 0 0 1 15 5.9Z" /></svg>
+);
+
+/* ---------- notification bell (in-app only) ---------- */
+interface Note { id: string; title: string; body?: string; href?: string; kind: string; at: number; read: boolean }
+export function NotificationBell() {
+  const [d, setD] = React.useState<{ items: Note[]; unread: number }>({ items: [], unread: 0 });
+  const [open, setOpen] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  const close = React.useCallback(() => setOpen(false), []);
+  useOutside(box, close, open);
+  const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => null); }, []);
+  React.useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+  const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => null); };
+  return (
+    <div ref={box} className="relative">
+      <button onClick={toggle} aria-label={d.unread ? `${d.unread} new notifications` : "Notifications"} className="relative grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+        <svg {...ic} width={16} height={16}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
+        {d.unread > 0 && <span className="absolute top-1 right-1 grid min-w-[15px] place-items-center rounded-full bg-signal px-1 text-[9.5px] leading-[15px] font-semibold text-white">{d.unread > 9 ? "9+" : d.unread}</span>}
+      </button>
+      {open && (
+        <div className="absolute top-full right-0 z-40 mt-2 w-[min(340px,calc(100vw-24px))] rounded-[14px] border border-border bg-card p-1.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]">
+          <p className="px-3 pt-2 pb-1.5 text-[10.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Notifications</p>
+          {d.items.length === 0 ? <p className="px-3 pb-3 text-[12.5px] leading-[1.5] text-muted-foreground">Nothing yet. Scheduled reports and finished renders show up here. Try “Every Monday send me my numbers summary”.</p> :
+            <ul className="max-h-[360px] overflow-y-auto">{d.items.map((n) => (
+              <li key={n.id}><a href={n.href || undefined} onClick={() => setOpen(false)} className="flex gap-2.5 rounded-[9px] px-3 py-2 hover:bg-muted">
+                <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", n.read ? "bg-border" : "bg-signal")} />
+                <span className="min-w-0"><span className="block truncate text-[13px]">{n.title}</span>{n.body && <span className="block truncate text-[11.5px] text-muted-foreground">{n.body}</span>}<span className="block text-[11px] text-muted-foreground">{ago(n.at)}</span></span>
+              </a></li>))}</ul>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- read-only shared chat ---------- */
+interface SharedT { title: string; created: number; mine: boolean; brand: string; disclosure: string; messages: { role: string; text: string; created: number; deliverables: { title?: string; kind?: string }[] }[] }
+export function SharedView({ tok, Md }: { tok: string; Md: React.ComponentType<{ text: string }> }) {
+  const [d, setD] = React.useState<SharedT | null>(null); const [err, setErr] = React.useState("");
+  React.useEffect(() => { setD(null); setErr(""); api<SharedT>(`${AG}/shared/${encodeURIComponent(tok)}`).then(setD).catch((e) => setErr(e instanceof ApiError && e.message ? e.message : "This link isn't valid in your workspace.")); }, [tok]);
+  if (err) return <div className="mx-auto max-w-[620px] px-6 py-24 text-center"><p className="font-display text-[26px]">Link not available</p><p className="mt-2 text-[14px] text-muted-foreground">{err}</p><a href="#/agent" className="mt-5 inline-block rounded-full bg-foreground px-4 py-2 text-[13px] text-background">Back to chat</a></div>;
+  if (!d) return <div className="mx-auto max-w-[780px] px-6 py-10"><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div>;
+  return (
+    <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-16 sm:px-6">
+      <div className="mb-8 rounded-[14px] border border-border bg-card px-4 py-3">
+        <p className={eyebrow}>Shared chat · read-only</p>
+        <p className="font-display mt-1 text-[24px] leading-[1.15]">{d.title}</p>
+        <p className="mt-1 text-[12px] text-muted-foreground">{d.mine ? "You shared this. Anyone signed in to this workspace with the link can read it; nobody can reply or change it." : "Shared with you inside this workspace. You can read it; you can't reply or change it."} {d.disclosure}</p>
+      </div>
+      {d.messages.map((m, i) => m.role === "user" ? (
+        <div key={i} className="mb-7 flex justify-end"><div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">{m.text}</div></div>
+      ) : (
+        <div key={i} className="mb-9"><p className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">{d.brand}<span className="rounded-full border border-border px-1.5 py-px text-[10px] font-normal tracking-wide uppercase">AI</span></p>
+          <div className="agent-prose text-[15px] leading-[1.7]"><Md text={m.text} /></div>
+          {m.deliverables.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{m.deliverables.map((x, j) => <span key={j} className="rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground">{x.title || "Document"}</span>)}</div>}
+        </div>))}
+    </div>
+  );
+}

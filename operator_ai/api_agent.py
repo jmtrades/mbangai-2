@@ -21,8 +21,8 @@ def hello(u=Depends(R("mbang"))):
             "profile": keep, "owner_tools": u["role"] == "owner" and not agent.client()}
 
 @router.get("/api/mbang/agent/threads")
-def threads_list(u=Depends(R("mbang"))):
-    return {"items": agent.list_threads(u)}
+def threads_list(q: str = "", project: str = "", u=Depends(R("mbang"))):
+    return {"items": agent.list_threads(u, q=q, project=project or None)}
 
 @router.post("/api/mbang/agent/threads")
 def threads_new(p: dict = Body(default={}), u=Depends(R("mbang"))):
@@ -228,3 +228,82 @@ def notes_read(p: dict = Body(default={}), u=Depends(R("mbang"))):
     ids = p.get("ids") if isinstance(p.get("ids"), list) else None
     return {"unread": notifications.mark_read(u["username"], [str(i) for i in ids] if ids is not None else None)}
 
+
+# ---------------- chat controls: rename, folders, share (read-only, this workspace only), stop, regenerate, feedback ----------------
+def _clean_name(x, n=60):
+    import re as _re
+    return _re.sub(r"[^\w \-&.'’]", "", agent.scrub(str(x or ""))).strip()[:n]
+
+@router.patch("/api/mbang/agent/threads/{tid}")
+def thread_patch(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    _t(tid, u)
+    if "title" in p:
+        title = agent.scrub(str(p["title"] or "")).strip()[:120]
+        if not title: raise HTTPException(400, "Give the chat a name.")
+        agent.db.x("UPDATE threads SET title=? WHERE id=?", (title, tid))
+    if "project" in p:
+        name = _clean_name(p["project"]) or "general"
+        if name != "general": agent.db.x("INSERT OR IGNORE INTO projects(username,name,created) VALUES(?,?,?)", (u["username"], name, __import__("time").time()))
+        agent.db.x("UPDATE threads SET project=? WHERE id=?", (name, tid))
+    t = _t(tid, u); return {"id": tid, "title": t["title"], "project": t["project"]}
+
+@router.get("/api/mbang/agent/projects")
+def projects_list(u=Depends(R("mbang"))):
+    agent.threads.init()
+    names = [r["name"] for r in agent.db.q("SELECT name FROM projects WHERE username=? ORDER BY id", (u["username"],)) if r["name"] != "general"]
+    counts = {r["project"]: r["n"] for r in agent.db.q("SELECT project, COUNT(*) n FROM threads WHERE username=? AND source=? AND archived=0 GROUP BY project", (u["username"], agent.SOURCE))}
+    return {"items": [{"name": n, "threads": counts.get(n, 0)} for n in names]}
+
+@router.post("/api/mbang/agent/projects")
+def projects_new(p: dict = Body(...), u=Depends(R("mbang"))):
+    name = _clean_name(p.get("name"))
+    if not name or name.lower() == "general": raise HTTPException(400, "Give the folder a name.")
+    agent.threads.init(); agent.db.x("INSERT OR IGNORE INTO projects(username,name,created) VALUES(?,?,?)", (u["username"], name, __import__("time").time()))
+    return {"name": name}
+
+@router.delete("/api/mbang/agent/projects/{name}")
+def projects_delete(name: str, u=Depends(R("mbang"))):
+    """Removing a folder keeps its chats: they move back to All chats."""
+    agent.db.x("UPDATE threads SET project='general' WHERE username=? AND project=?", (u["username"], name))
+    agent.db.x("DELETE FROM projects WHERE username=? AND name=?", (u["username"], name)); return {"deleted": name}
+
+@router.post("/api/mbang/agent/threads/{tid}/share")
+def thread_share(tid: int, u=Depends(R("mbang"))):
+    import secrets
+    t = _t(tid, u); tok = t["share_token"] or secrets.token_urlsafe(16)
+    agent.db.x("UPDATE threads SET share_token=? WHERE id=?", (tok, tid)); agent.db.audit(u["username"], "agent_chat_shared", f"thread:{tid}", "read-only link, this workspace only")
+    return {"token": tok, "path": f"#/agent?share={tok}"}
+
+@router.delete("/api/mbang/agent/threads/{tid}/share")
+def thread_unshare(tid: int, u=Depends(R("mbang"))):
+    _t(tid, u); agent.db.x("UPDATE threads SET share_token=NULL WHERE id=?", (tid,)); return {"shared": False}
+
+@router.get("/api/mbang/agent/shared/{tok}")
+def shared_view(tok: str, u=Depends(R("mbang"))):
+    """Read-only copy of a shared chat. Tokens resolve only inside the workspace (database) they were made in, and only for signed-in people of that workspace."""
+    if len(tok) < 12: raise HTTPException(404, "This link isn't valid in your workspace.")
+    t = agent.db.q("SELECT id, title, username, created FROM threads WHERE share_token=? AND source=? AND archived=0", (tok, agent.SOURCE), one=True)
+    if not t: raise HTTPException(404, "This link isn't valid in your workspace, or sharing was turned off.")
+    out = []
+    for m in agent.thread_messages(t["id"]):
+        meta = m.get("meta") or {}
+        if meta.get("superseded") or meta.get("status") == "running": continue
+        out.append({"role": m["role"], "text": m["text"], "created": m["created"],
+                    "deliverables": [{"title": d.get("title"), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
+    return {"title": t["title"], "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": agent.disclosure()}
+
+@router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
+def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):
+    _t(tid, u); return {"stopping": agent.stop(mid)}
+
+@router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/regenerate")
+def message_regen(tid: int, mid: int, u=Depends(R("mbang"))):
+    _t(tid, u)
+    try: return {"message_id": agent.regenerate(tid, u, mid)}
+    except ValueError as e: raise HTTPException(409, str(e))
+
+@router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/feedback")
+def message_feedback(tid: int, mid: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    _t(tid, u)
+    try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "")}
+    except KeyError: raise HTTPException(404, "not found")
