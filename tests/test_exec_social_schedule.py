@@ -77,5 +77,5 @@ def test_chat_routes_and_practice(net):
         assert len(tn.cards("ex_table")[-1]["rows"]) == 3
         a = tn.cards("ex_action")[-1]["action"]; assert a["status"] == "awaiting"
         assert hub.decide(a["id"], "approved", OWNER)["result"]["queued"] == 3
-        assert sum(hub.tick(time.time() + d * 86400) for d in (1, 2, 3)) == 3
+        assert sum(hub.tick(time.time() + h * 3600) for h in range(1, 24 * 4)) == 3  # hourly, like the real scheduler loop (time-of-day independent)
     assert net.calls == []
