@@ -32,7 +32,14 @@ ACTIVE = ("queued", "running", "waiting_approval", "paused")
 _LOCK = threading.Lock()
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal")
 BACKOFF = lambda tries: min(300, 5 * 2 ** tries)
-_INFLIGHT: dict[str, float] = {}        # step id -> start (this process)
+_INFLIGHT: dict[str, float] = {}
+_USED = threading.Lock()
+
+def _bump(rid, **inc):
+    with _USED:
+        u = _j(db.q("SELECT used FROM goal_runs WHERE id=?", (rid,), one=True)["used"])
+        for k, v in inc.items(): u[k] = round(u.get(k, 0) + v, 1)
+        db.x("UPDATE goal_runs SET used=?, updated=? WHERE id=?", (json.dumps(u), time.time(), rid))        # step id -> start (this process)
 
 def init():
     for s in SCHEMA: db.x(s)
@@ -133,7 +140,9 @@ def team(run):
         r = t.setdefault(s["role"], {"role": s["role"], "label": ROLES.get(s["role"], s["role"]), "steps": 0, "done": 0, "status": "idle", "now": ""})
         r["steps"] += 1; r["done"] += s["status"] in ("done", "skipped")
         if s["status"] in ("running", "waiting_approval", "failed") or (s["status"] == "queued" and r["status"] == "idle"):
-            r["status"] = s["status"]; r["now"] = s["label"]
+            o = s["output"] if isinstance(s["output"], dict) else {}
+            r["status"] = "scheduled" if s["status"] == "waiting_approval" and o.get("due") and not o.get("queue") else s["status"]; r["now"] = s["label"]
+            if r["status"] == "scheduled": r["due"] = o["due"]
         if r["done"] == r["steps"]: r["status"] = "done"
     return list(t.values())
 
@@ -197,18 +206,16 @@ def _search(q, n=5):
 
 def tool_research(run, step):
     qs = board(run["id"], "questions") or [run["goal"]]
-    used = _j(db.q("SELECT used FROM goal_runs WHERE id=?", (run["id"],), one=True)["used"])
     seen, sources, errors = set(), [], []
     for q in qs[:4]:
         t0 = time.time()
         try: res = _search(q, 5)
         except Exception as e: errors.append(f"{q}: {str(e)[:80]}"); res = []
-        used["browser_secs"] = round(used.get("browser_secs", 0) + (time.time() - t0), 1)
+        _bump(run["id"], browser_secs=time.time() - t0)
         for r in res:
             key = re.sub(r"^https?://(www\.)?", "", r.get("url", "")).rstrip("/").lower()
             if key and key not in seen:
                 seen.add(key); sources.append({"title": r.get("title", "")[:160], "url": r["url"], "snippet": r.get("snippet", "")[:300], "query": q})
-    db.x("UPDATE goal_runs SET used=? WHERE id=?", (json.dumps(used), run["id"]))
     if not sources and errors: raise RuntimeError("Web search didn't answer: " + "; ".join(errors[:2]))
     post(run["id"], "researcher", "sources", sources[:20])
     return {"sources": len(sources), "queries": len(qs[:4]), "errors": errors[:3]}
@@ -317,7 +324,12 @@ def tool_report(run, step):
     b = board(run["id"]); steps = db.q("SELECT role,label,status,output,error FROM goal_steps WHERE run_id=? ORDER BY idx", (run["id"],))
     icp = b.get("icp") or {}
     lines = [f"# Goal report: {run['goal']}", "", f"Who: {icp.get('who', '-')}", ""]
-    lines += ["## What the team did"] + [f"- {ROLES.get(s['role'], s['role'])}: {s['label']} — {s['status']}" + (f" ({(s['error'] or '')[:100]})" if s["error"] else "") for s in steps if s["label"] != step["label"]]
+    def _state(s):
+        o = _j(s["output"]) or {}
+        if s["status"] == "waiting_approval" and o.get("due") and not o.get("queue"):
+            return "scheduled for " + time.strftime("%a %d %b %H:%M", time.localtime(o["due"])) + " (they'll land in your approval queue)"
+        return {"waiting_approval": "waiting for your approval", "done": "done", "failed": "failed", "skipped": "skipped", "queued": "not started"}.get(s["status"], s["status"])
+    lines += ["## What the team did"] + [f"- {ROLES.get(s['role'], s['role'])}: {s['label']} — {_state(s)}" + (f" ({(s['error'] or '')[:100]})" if s["error"] else "") for s in steps if s["label"] != step["label"]]
     if b.get("sources"):
         lines += ["", "## Sources"] + [f"- [{x['title'] or x['url']}]({x['url']})" for x in b["sources"][:10]]
     if b.get("prospects"):
@@ -385,9 +397,7 @@ def _exec_step(rid, sid):
             # dependants can't run; the reporter still runs so the owner gets a report
             _skip_dependants(rid, sid)
     finally:
-        u = _j(db.q("SELECT used FROM goal_runs WHERE id=?", (rid,), one=True)["used"])
-        u["steps"] = u.get("steps", 0) + 1; u["active_secs"] = round(u.get("active_secs", 0) + (time.time() - t0), 1)
-        db.x("UPDATE goal_runs SET used=?, updated=? WHERE id=?", (json.dumps(u), time.time(), rid))
+        _bump(rid, steps=1, active_secs=time.time() - t0)
         with _LOCK: _INFLIGHT.pop(sid, None)
 
 def _skip_dependants(rid, sid):

@@ -141,3 +141,9 @@ def test_chat_routes_and_starts_without_hijacking(monkeypatch):
         assert goals.get(out["run_id"])["goal"] == "get me 3 booked calls from fitness coaches"
         tu2 = _Turn("goal status"); goals.t_goal_status(tu2, "s2", {}, U)
         assert "0 of 8 steps" in tu2.said[0]
+
+def test_usage_counts_survive_parallel_steps():
+    t = tenant()
+    with tenancy.use(t):
+        r = goals.drive(goals.start(OWNER, "get me clients from fitness coaches")["id"])
+        assert r["used"]["steps"] == sum(1 for s in r["steps"] if s["status"] in ("done", "waiting_approval"))

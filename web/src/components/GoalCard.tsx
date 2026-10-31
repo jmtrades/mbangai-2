@@ -9,7 +9,7 @@ import { Md } from "@/components/agent";
 
 type Any = Record<string, unknown>;
 interface Step { id: string; role: string; label: string; status: string; attempts: number; error?: string | null; depends_on: string[]; output?: Any | null }
-interface Member { role: string; label: string; steps: number; done: number; status: string; now: string }
+interface Member { role: string; label: string; steps: number; done: number; status: string; now: string; due?: number }
 interface Run { id: string; goal: string; kind: string; status: string; steps: Step[]; team: Member[]; board: { role: string; key: string; value: unknown }[];
   approvals: { id: number; kind: string; recipient: string; status: string; step: string }[]; progress: { done: number; total: number };
   report?: { markdown: string } | null; budget: Any; used: Any }
@@ -17,11 +17,12 @@ const G = `${ASK_API}/goals`;
 const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
 const btn = "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30 disabled:opacity-50";
 const ACTIVE = new Set(["queued", "running", "waiting_approval"]);
-const nice = (s: string) => ({ waiting_approval: "waiting for you", queued: "queued", running: "working", done: "done", failed: "failed", skipped: "skipped", paused: "paused", cancelled: "cancelled", idle: "idle" } as Record<string, string>)[s] ?? s;
+const nice = (s: string) => ({ scheduled: "scheduled", waiting_approval: "waiting for you", queued: "queued", running: "working", done: "done", failed: "failed", skipped: "skipped", paused: "paused", cancelled: "cancelled", idle: "idle" } as Record<string, string>)[s] ?? s;
 
 function Dot({ s }: { s: string }) {
   if (s === "done") return <Check size={13} className="text-ok" />;
   if (s === "running") return <Loader2 size={13} className="animate-spin text-signal" />;
+  if (s === "scheduled") return <Clock size={13} className="text-muted-foreground" />;
   if (s === "waiting_approval") return <ShieldCheck size={13} className="text-warn" />;
   if (s === "failed") return <X size={13} className="text-bad" />;
   if (s === "skipped") return <Square size={11} className="text-muted-foreground" />;
@@ -44,7 +45,7 @@ export function GoalCard({ c }: { c: Any }) {
   return (
     <div className={shell} data-testid="goal-card">
       <div className="flex items-center justify-between gap-3">
-        <p className={eyebrow}>Goal run · {nice(st)}</p>
+        <p className={eyebrow}>Goal run · {st === "waiting_approval" && r && pend.length === 0 ? "scheduled" : nice(st)}</p>
         <div className="flex gap-1.5">
           {ACTIVE.has(st) && <button type="button" className={btn} disabled={!!busy} onClick={() => act("pause")}><Pause size={12} /> Pause</button>}
           {st === "paused" && <button type="button" className={btn} disabled={!!busy} onClick={() => act("resume")}><Play size={12} /> Resume</button>}
@@ -60,7 +61,7 @@ export function GoalCard({ c }: { c: Any }) {
         {team.map((m) => (
           <div key={m.role} className="rounded-[12px] border border-border bg-background/60 px-3 py-2">
             <div className="flex items-center gap-2 text-[13px] font-medium"><Dot s={m.status} /> {m.label}<span className="ml-auto text-[11px] font-normal text-muted-foreground">{m.done}/{m.steps}</span></div>
-            <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{m.status === "done" ? "Finished" : `${nice(m.status)}${m.now ? ` · ${m.now}` : ""}`}</p>
+            <p className="mt-0.5 truncate text-[12px] text-muted-foreground">{m.status === "done" ? "Finished" : m.status === "scheduled" && m.due ? `next run ${new Date(m.due * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : `${nice(m.status)}${m.now ? ` · ${m.now}` : ""}`}</p>
           </div>))}
       </div>
 
@@ -79,7 +80,7 @@ export function GoalCard({ c }: { c: Any }) {
       {r && r.board.length > 0 && <details className="mt-2 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">Shared notes the agents left ({r.board.length})</summary>
         <ul className="mt-1 grid gap-1">{r.board.map((b, i) => <li key={i}><span className="text-muted-foreground">{b.role} · {b.key}:</span> {Array.isArray(b.value) ? `${b.value.length} item${b.value.length === 1 ? "" : "s"}` : typeof b.value === "object" ? Object.entries(b.value as Any).slice(0, 3).map(([k, v]) => `${k}: ${String(v).slice(0, 60)}`).join(" · ") : String(b.value).slice(0, 120)}</li>)}</ul></details>}
 
-      {r?.report?.markdown && <details className="mt-2" open={!ACTIVE.has(st)}><summary className="cursor-pointer text-[12.5px] text-muted-foreground">Report</summary><Md text={r.report.markdown} className="mt-2 text-[13px]" /></details>}
+      {r?.report?.markdown && <details className="mt-2" open><summary className="cursor-pointer text-[12.5px] text-muted-foreground">Report</summary><Md text={r.report.markdown} className="mt-2 text-[13px]" /></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
     </div>
   );
