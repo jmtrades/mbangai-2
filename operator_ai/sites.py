@@ -164,7 +164,7 @@ summary::after{content:"+";color:var(--acc);font-weight:800}details[open] summar
 footer{padding:36px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .preview{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;color:#7a5400;border:1px solid #f1dfb0;padding:4px 10px;border-radius:999px;font-weight:600}
 .hp{position:absolute;left:-9999px}
-@media(max-width:860px){nav .wrap{gap:12px}.mark{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.navcta{flex:none;font-size:13px;padding:8px 12px}.grid{grid-template-columns:1fr;gap:32px}.cols{grid-template-columns:1fr}.hero{padding:40px 0 36px}.band{flex-direction:column;align-items:flex-start;padding:32px}.band .btn{width:100%}section{padding:44px 0}.wrap{padding:0 18px}.sub{font-size:17px}.card{padding:22px}}
+@media(max-width:860px){nav .wrap{gap:12px}.mark{min-width:0;font-size:15px;line-height:1.15}.mark .dot{flex:none}.navcta{flex:none;font-size:13px;padding:8px 12px}.grid{grid-template-columns:1fr;gap:32px}.cols{grid-template-columns:1fr}.hero{padding:40px 0 36px}.band{flex-direction:column;align-items:flex-start;padding:32px}.band .btn{width:100%}section{padding:44px 0}.wrap{padding:0 18px}.sub{font-size:17px}.card{padding:22px}}
 """
 def e(s): return html.escape(str(s or ""), quote=True)
 def _hl(head, word):
@@ -280,6 +280,7 @@ def finish(m, h):
                         f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>', h, count=1)
     elif m.get("published"):   # live page with no video yet: a clean "what happens next" card instead of an editor hint
         steps = "".join(f'<li><span>{i}</span>{e(x)}</li>' for i, x in enumerate((c.get("how") or ["Apply", "We review it", "Book your call"])[:3], 1))
+        h = h.replace("<span>Short video</span>", "<span>2-minute application</span>", 1)
         h = _PLAYER.sub(f'<div class="card nextcard"><div class="n">WHAT HAPPENS NEXT</div><ol>{steps}</ol></div>', h, count=1)
         h = h.replace("</head>", "<style>.nextcard{padding:26px 26px 22px;margin-bottom:14px}.nextcard ol{list-style:none;margin-top:12px;display:grid;gap:12px}"
                       ".nextcard li{display:flex;gap:12px;align-items:flex-start;font-weight:600}.nextcard li span{flex:none;width:28px;height:28px;border-radius:50%;"
