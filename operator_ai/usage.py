@@ -26,6 +26,15 @@ class UsageLimit(Exception):
         self.kind, self.used, self.limit = kind, used, limit
         super().__init__(f"Daily limit reached for {LABEL.get(kind, kind)} ({used:,} of {limit:,} today, UTC). It resets at midnight UTC; the workspace owner can raise it.")
 
+class OutOfCredits(UsageLimit):
+    """No credits left (operator_ai/credits.py). Subclass of UsageLimit so every existing handler stops the action; the API answers
+    402 with a top-up action instead of 429."""
+    fix = "Top up credits (Credits page) or wait for your monthly allowance to refresh."
+    def __init__(self, kind, balance, cost):
+        self.kind, self.used, self.limit, self.balance, self.cost = kind, 0, 0, balance, cost
+        Exception.__init__(self, f"You're out of credits ({LABEL.get(kind, kind)} costs {cost:g} credits; balance {balance:g}). "
+                                 "Top up on the Credits page, or wait for your monthly allowance to refresh.")
+
 LABEL = {"tokens": "AI tokens", "llm_call": "AI requests", "tool_call": "agent tool steps", "browser_page": "web pages read",
          "media_render": "image/video renders", "send": "approved sends", "api_action": "changes"}
 
@@ -72,6 +81,8 @@ def used_today(kind):
 
 def check(kind, need=1):
     """Raise UsageLimit if this action would go over today's limit for the bound workspace."""
+    from . import credits
+    credits.check(kind, need)
     lim = limits().get(kind)
     if lim is None: return
     u = used_today(kind)
@@ -82,7 +93,8 @@ def over(kind):
     try:
         key = (str(db.path()), kind); c = _cache.get(key)
         if c and time.time() - c[0] < CACHE_S: return c[1]
-        lim = limits().get(kind); v = lim is not None and used_today(kind) >= lim
+        from . import credits
+        lim = limits().get(kind); v = (lim is not None and used_today(kind) >= lim) or (credits.cost(kind, 1000 if kind == "tokens" else 1) > 0 and credits.empty())
         _cache[key] = (time.time(), v); return v
     except Exception: return False
 
@@ -93,6 +105,9 @@ def record(kind, qty=1, detail="", enforce=False):
     try:
         _init()
         db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)", (time.time(), _day(), user(), kind, qty, str(detail or "")[:200]))
+    except Exception: pass
+    try:
+        from . import credits; credits.debit(kind, qty, detail)
     except Exception: pass
 
 def record_llm(u):

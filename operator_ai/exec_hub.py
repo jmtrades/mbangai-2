@@ -187,6 +187,7 @@ def propose(aid, op, payload, user, thread_id=None):
     if dup: return {**public(dup["id"]), "duplicate": True}
     from . import usage as _um
     try: _um.check("send")
+    except _um.OutOfCredits as e: raise ExError(str(e), e.fix, "credits", 402) from None
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],

@@ -91,7 +91,7 @@ CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/config", "/ap
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
                 "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
-                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage")
+                "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits")
 CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -139,8 +139,13 @@ async def _meter(request: Request, call_next):
                     from . import tenancy as _tn
                     with _tn.use(ten): _um.check("api_action")
                 else: _um.check("api_action")
+            except _um.OutOfCredits as e: return JSONResponse(_credits_body(e), status_code=402)
             except _um.UsageLimit as e: return JSONResponse({"detail": str(e), "limit": e.kind}, status_code=429)
         resp = await call_next(request)
+        if path.startswith("/api/"):
+            from . import credits as _cr
+            st = _cr.state()
+            if st: resp.headers["X-Credits"] = st          # 'low' / 'out': the UI shows the balance banner + top-up button
         if mut and resp.status_code < 400:
             if ten:
                 from . import tenancy as _tn
@@ -153,7 +158,12 @@ from .connections import ConnValueError as _ConnValueError
 @app.exception_handler(_ConnValueError)
 async def _conn_value(request, exc): return JSONResponse({"detail": str(exc)}, status_code=400)
 
-from .usage import UsageLimit as _UsageLimit
+from .usage import UsageLimit as _UsageLimit, OutOfCredits as _OutOfCredits
+def _credits_body(e):
+    return {"detail": str(e), "code": "out_of_credits", "kind": e.kind, "balance": e.balance, "cost": e.cost,
+            "topup": {"action": "POST /api/credits/topup", "page": "/credits", "button": "Top up credits"}}
+@app.exception_handler(_OutOfCredits)
+async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
 @app.exception_handler(_UsageLimit)
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 
@@ -220,7 +230,9 @@ app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspac
 from . import sites as _sites
 app.include_router(_sites.router)
 from . import api_usage as _usage_api
-app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
+app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
+from . import api_credits as _credits_api
+app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)   # built funnel pages: public preview at /s/<slug>/<page>, forms stored in the workspace only
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
