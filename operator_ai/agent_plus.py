@@ -234,7 +234,7 @@ def t_assistant_create(turn, sid, c, user):
     if p["persona_refused"]: extra.append("I left out the part about being a real person: it's an AI and always says so if asked.")
     if p["outward"]: extra.append("It drafts the messages; anything going out waits in your approval queue for you to send.")
     if p["integrations"]: extra.append(f"Connecting {', '.join(x.title() for x in p['integrations'])} needs a key set up in Settings first; until then it works right here in the app.")
-    turn.say(f"Done. Meet **{a['name']}**: it {a['job']}. Start any message with **@{a['name']}** and it takes the job, using your business profile and the lessons. "
+    turn.say(f"Done. Meet **{a['name']}**: it {AA.you(a['job'])}. Start any message with **@{a['name']}** and it takes the job, using your business profile and the lessons. "
              "The chat stays with it after that. " + " ".join(extra))
     turn.emit({"t": "card", "kind": "assistant", "assistant": AA.public(a)})
     turn.emit({"t": "suggest", "items": [f"@{a['name']} {a['starters'][0]}".strip(), "Show my assistants", f"Every weekday at 8am @{a['name']} {a['starters'][0]}".strip()]})

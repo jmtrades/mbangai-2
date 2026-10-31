@@ -115,4 +115,8 @@ def resolve(user, tid, text):
 def brief(a):
     return f"working as the user's own assistant \"{a['name']}\" ({a['instructions']})" if a else ""
 
-def public(a): return {k: a.get(k) for k in ("id", "name", "job", "instructions", "starters", "created", "uses")} | {"chats": len(a.get("threads") or [])}
+_YOU = {"my": "your", "me": "you", "mine": "yours", "myself": "yourself", "i": "you", "i'm": "you're"}
+def you(job):
+    """Shown back to the user: 'writes my hooks' reads 'writes your hooks'."""
+    return re.sub(r"\b(my|me|mine|myself|i'm|i)\b", lambda m: _YOU[m.group(1).lower()], job or "", flags=re.I)
+def public(a): return {k: a.get(k) for k in ("id", "name", "job", "instructions", "starters", "created", "uses")} | {"job": you(a.get("job")), "chats": len(a.get("threads") or [])}
