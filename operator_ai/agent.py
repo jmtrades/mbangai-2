@@ -519,7 +519,22 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
+        live_url = None
         if site:
+            try:   # a build ends with a REAL public link: the app hosts the pages at the public URL (Netlify later if they connect it)
+                from . import oauth_connect
+                base = oauth_connect.public_base(None)
+                if base.startswith("https://"):
+                    live_url = sites.publish_hosted(site["slug"], user, base); site = sites.public(sites._meta(site["slug"]))
+            except Exception: traceback.print_exc()
+        if site and live_url:
+            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Live on your public link. Form entries land in your workspace; nothing is emailed."})
+            turn.step(ssid, label=f"Built and published {len(site['pages'])} pages", status="done", detail=live_url)
+            out["site"] = {"url": live_url, "pages": [p["label"] for p in site["pages"]],
+                           "note": f"These pages are BUILT and PUBLISHED at the public link {live_url} . Put that exact full URL in your reply on its own line. Tell them anyone can open it now, to test the "
+                                   + ("registration" if kind == "webinar" else "application") + " form (entries land in their workspace, nothing is emailed), and that they can say 'change the headline to …', 'make it blue', 'add my video <link>', or 'put it on my own domain'."
+                                   + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default; they can change it with 'Change date' on the card.")) if site.get("when") else "")}
+        elif site:
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],

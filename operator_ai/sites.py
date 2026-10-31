@@ -69,7 +69,14 @@ COPY_SYS = ("You turn a finished marketing document into the on-page copy for a 
             "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
             "no names of real people; UK spelling; plain words.")
-def copy_for(kind, md, prof, lock, title):
+def _ask_brand(ask):
+    """'build me a VSL funnel for Acme Fitness' -> 'Acme Fitness' (a capitalised name after for/called/named)."""
+    m = re.search(r"\b(?:for|called|named)\s+(?:my\s+|our\s+)?((?:[A-Z][\w&'’.-]*\s?){1,4})", ask or "")
+    if not m: return ""
+    b = re.sub(r"\s+(?:VSL|Webinar|Funnel|Page)s?$", "", m.group(1).strip()).strip(" .'’")
+    return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") else ""
+
+def copy_for(kind, md, prof, lock, title, ask=""):
     base = _rules_copy(kind, md, prof, lock, title); used_ai = False
     if not llm.budget_zero() and (llm.available() or llm._proxied()):
         try:
@@ -96,7 +103,7 @@ def copy_for(kind, md, prof, lock, title):
     if not out.get("brand") or _generic(out["brand"]) or len(out["brand"]) > 48:
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
-        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _signup_name() or "Your programme"
+        or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or "Your programme"
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
     def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
@@ -402,7 +409,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         from . import workers
         prof = workers.get_profile(user["username"])["data"]
     except Exception: prof = {}
-    c, ai = copy_for(kind, md, prof, lock or {}, title)
+    c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     when = parse_when(ask) if kind == "webinar" else None
     if when: c["when_label"] = when["label"]
     slug = secrets.token_hex(6)
