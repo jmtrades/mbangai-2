@@ -172,6 +172,8 @@ def t_meta_make_run(turn, sid, c, user):
         r = agent.t_creative(turn, f"{sid}c{i}", {"kind": kind, "prompt": brief + ("" if i == 0 else " (a different angle from the first one)")}, user)
         if r.get("status") in ("not_allowed", "needs_key", "cap", "busy"):
             turn.step(sid, label="Couldn't make the creative", status="blocked", detail=str(r.get("message") or r.get("status"))[:160])
+            if not (turn.text or "").strip():
+                turn.say(f"I couldn't make the ad creative yet: {str(r.get('message') or r.get('status'))[:200].rstrip('. ')}. Nothing was launched or spent.")
             return {"tool": "meta_make_run", "status": r.get("status"), "final": True}
         jobs.append(r)
     turn.step(sid, label="Waiting for the creatives to finish before building the launch", status="running")
