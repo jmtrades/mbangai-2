@@ -1,4 +1,27 @@
-export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
+export class ApiError extends Error { constructor(public status: number, message: string, public body?: Record<string, unknown>) { super(message); } }
+
+/** Credits signal (W6). The backend sets `X-Credits: low|out` on /api responses and answers a paid action with 402
+ *  `{code:"out_of_credits"}`. Every api()/send() call feeds this, so the header chip and the banner react without polling. */
+export type CreditState = "" | "low" | "out";
+let creditState: CreditState = "";
+const creditSubs = new Set<(s: CreditState) => void>();
+export const creditSignal = {
+  get: () => creditState,
+  set(s: CreditState) { if (s !== creditState) { creditState = s; creditSubs.forEach((f) => f(s)); } },
+  sub(f: (s: CreditState) => void) { creditSubs.add(f); return () => { creditSubs.delete(f); }; },
+};
+function noteCredits(r: Response, body?: Record<string, unknown>) {
+  const h = r.headers.get("X-Credits");
+  if (r.status === 402 && body?.code === "out_of_credits") creditSignal.set("out");
+  else if (h === "low" || h === "out") creditSignal.set(h);
+  else if (r.ok && new URL(r.url, location.href).pathname.startsWith("/api/")) creditSignal.set("");
+}
+async function fail(r: Response): Promise<never> {
+  let msg = r.statusText; let j: Record<string, unknown> | undefined;
+  try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
+  noteCredits(r, j);
+  throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
+}
 
 export async function api<T = unknown>(url: string, body?: unknown): Promise<T> {
   let r: Response;
@@ -8,11 +31,8 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
   } catch {
     throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
   }
-  if (!r.ok) {
-    let msg = r.statusText;
-    try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* not json */ }
-    throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg);
-  }
+  if (!r.ok) return fail(r);
+  noteCredits(r);
   return r.json() as Promise<T>;
 }
 
@@ -35,7 +55,8 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
 /** PUT / PATCH / DELETE with the same error handling as api(). */
 export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
-  if (!r.ok) { let msg = r.statusText; try { const j = await r.json(); msg = typeof j.detail === "string" ? j.detail : msg; } catch { /* not json */ } throw new ApiError(r.status, msg); }
+  if (!r.ok) return fail(r);
+  noteCredits(r);
   return r.json() as Promise<T>;
 }
 /** File -> base64 (no data: prefix) for the JSON upload routes. */

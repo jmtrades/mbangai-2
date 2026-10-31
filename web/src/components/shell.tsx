@@ -207,7 +207,7 @@ export function MobileUser({ demo, onLogout }: { demo: boolean; onLogout: () => 
   );
 }
 
-export function TopBar({ group, label, onFind, ask }: { group?: string; label?: string; onFind: () => void; ask?: boolean }) {
+export function TopBar({ group, label, onFind, ask, extra }: { group?: string; label?: string; onFind: () => void; ask?: boolean; extra?: React.ReactNode }) {
   return (
     <div className="sticky top-0 z-20 border-b border-transparent bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-3 px-6 lg:px-14">
@@ -223,6 +223,8 @@ export function TopBar({ group, label, onFind, ask }: { group?: string; label?: 
           <span className="font-medium text-foreground">{label}</span>
         </p>
         {ask && <AskBarTop />}
+        <div className="flex shrink-0 items-center gap-2">
+        {extra}
         <button
           type="button"
           onClick={onFind}
@@ -234,6 +236,7 @@ export function TopBar({ group, label, onFind, ask }: { group?: string; label?: 
             <Command size={10} aria-hidden />K
           </kbd>
         </button>
+        </div>
       </div>
     </div>
   );

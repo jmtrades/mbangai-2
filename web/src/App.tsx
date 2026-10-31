@@ -60,6 +60,8 @@ const Knowledge = lazyR(() => import("@/views/Knowledge"));
 const Team = lazyR(() => import("@/views/Team"));
 const Billing = lazyR(() => import("@/views/Billing"));
 const Help = lazyR(() => import("@/views/Help"));
+const Credits = lazyR(() => import("@/views/Credits"));
+const OwnerCredits = lazyR(() => import("@/views/OwnerCredits"));
 const OwnerSetup = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerSetup })));
 const OwnerTeam = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerTeam })));
 const OwnerPlan = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerPlan })));
@@ -76,6 +78,8 @@ const AgentScreen = lazyR(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
+import { CreditsBanner, CreditsChip } from "@/components/credits";
+import { useCredits } from "@/lib/credits";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -129,6 +133,7 @@ export const SCREENS: Screen[] = [
   { key: "knowledge", label: "Your knowledge", feature: "knowledge", group: "Workspace", el: Knowledge },
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
+  { key: "credits", label: "Credits", feature: "usage", group: "Workspace", el: Credits },
   { key: "help", label: "Help", feature: "help", group: "Workspace", el: Help },
 ];
 /** The Workspace pages read /api/tenant/* and only exist inside a client workspace. On the owner's own instance the same entries
@@ -139,6 +144,7 @@ const OWNER_WS: Screen[] = [
   { key: "team", label: "Team", feature: "settings", group: "Workspace", el: OwnerTeam },
   { key: "billing", label: "Plan and billing", feature: "settings", group: "Workspace", el: OwnerPlan },
   { key: "help", label: "Help", feature: "settings", group: "Workspace", el: Help },
+  { key: "client-credits", label: "Client credits", feature: "usage_admin", group: "Control", el: OwnerCredits },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
@@ -240,7 +246,7 @@ export default function App() {
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
   if (me === null) return <SignIn onDone={load} />;
-  const base = SCREENS.filter((s) => me.features.includes(s.feature));
+  const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant));
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   const cur = allowed.find((s) => s.key === hash) ?? first ?? allowed[0];
@@ -262,6 +268,8 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   useFinderHotkey(setFind);
   useTheme();
   const brand = me.tenant ? NEUTRAL_BRAND : OWNER_BRAND;
+  const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");
+  const cr = useCredits(metered);
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
@@ -269,9 +277,11 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
         footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="min-w-0">
-        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"} />
+        <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
+          extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
+          {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
           {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><cur.el me={me} go={go} /></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
