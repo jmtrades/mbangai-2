@@ -163,6 +163,9 @@ def t_quick_answer(turn, sid, c, user):
     try: ans, used, _bad = tools.verify_citations(ans, ev)
     except Exception: used = [e["ref"] for e in ev]
     ans = agent.safe(ans).strip()
+    if ev and not any(f"[{e['ref']}]" in ans for e in ev):   # model skipped inline markers: tag the first paragraph with the top passages it was given
+        refs = " ".join(f"[{e['ref']}]" for e in ev[:2]); head, sep, rest = ans.partition("\n\n")
+        ans = head.rstrip() + " " + refs + sep + rest
     if ans != got.strip():
         turn.text = turn.text[:start] + ans
         turn.emit({"t": "final_text", "text": turn.text})

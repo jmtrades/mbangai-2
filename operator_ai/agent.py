@@ -29,7 +29,7 @@ def disclosure():
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
 SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+)?(?:send|email|dm|message|text|post|publish|launch|go live|push (?:it )?live|blast)\b", re.I)
-WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b", re.I)
+WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
 TESTI = re.compile(r"^\s*[\"\u201c][^\"\u201d]{3,240}[\"\u201d]\s*(?:[-\u2013\u2014~]|,)\s*[A-Z][\w.]*|\bchanged my (?:life|business)\b|\b(?:best|greatest) (?:investment|decision) I(?:'ve| have)? (?:ever )?made\b", re.I)
 COACH_Q = re.compile(r"^\s*(?:how|why|what|when|should|is|do|does|which|where)\b", re.I)
 SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|go live|push live)\b[^.?!\n]{0,40}\b(?:it|this|them|that|to|out|now|the (?:email|dms?|messages?|ads?|campaign))\b", re.I)
