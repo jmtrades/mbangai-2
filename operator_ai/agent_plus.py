@@ -13,6 +13,14 @@ def fast_plan(text, tid, user):
     g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
     if g: return g
     from . import agent_ops, agent_meta
+    from .areas import clients as _cl                     # "add client Acme", "remove client Acme": per-user client memory
+    cl = _cl.route(t, tid, user)
+    if cl: return cl
+    from .areas import ads_fix as _af                     # "analyse my ads": pull the account itself, never ask for numbers
+    af = _af.route(t, tid, user)
+    if af:
+        from . import agent_schedules as _AS
+        if not _AS.parse(t): return af
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
         ex = agent_exec.fast(t, tid, user)

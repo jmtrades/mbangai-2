@@ -14,6 +14,7 @@ import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
 import { GoalCard } from "@/components/GoalCard";
+import { AdsAnalysisCard, ClientsCard } from "@/components/AnalysisCards";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
@@ -716,6 +717,8 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "ex_action") return <ExActionCard c={c} />;
   if (c.kind === "ex_table") return <ExTableCard c={c} />;
   if (c.kind === "goal") return <GoalCard c={c} />;
+  if (c.kind === "ads_analysis") return <AdsAnalysisCard c={c} />;
+  if (c.kind === "clients") return <ClientsCard c={c} />;
   if (c.kind === "crm") return <CrmCard c={c} />;
   if (c.kind === "plan") return <PlanCard c={c} />;
   if (c.kind === "approvals") return <ApprovalsCard c={c} />;

@@ -216,6 +216,10 @@ from . import api_goals as _goals_api
 app.include_router(_goals_api.router)   # autonomous goal runs + swarm team board (goals.py)
 from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
+from . import api_ads as _ads
+app.include_router(_ads.router)   # ads analysis (ads_analysis.py): run, read, one-tap gated fixes, demo thumbnails
+from . import api_clients as _clients
+app.include_router(_clients.router)   # per-user client memory (client_memory.py): add/remove/profile/notes/research
 from . import api_oauth as _oauth
 app.include_router(_oauth.router)   # one-click OAuth connect for every executor area (oauth_connect.py)
 from . import buyer as _buyer

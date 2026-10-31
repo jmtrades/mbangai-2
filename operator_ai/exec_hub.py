@@ -14,7 +14,7 @@ SYNC = False                 # tests: run approved actions inline
 SLEEP = time.sleep           # tests patch this so backoff costs nothing
 APPROVAL_TTL = 7 * 86400
 IDEM_WINDOW = 15 * 60
-GATES = ("send", "spend", "post", "publish")
+GATES = ("send", "spend", "post", "publish", "change")   # change: edits to a live ad account (pause) that still need the owner's tap
 AREAS: dict[str, dict] = {}
 
 class ExError(Exception):
@@ -26,17 +26,18 @@ class SetupNeeded(ExError):
     def __init__(self, area): a = AREAS[area]; super().__init__(f"{a['label']} isn't connected yet.", connections.needs(a["conn"]), "setup")
 
 # ------------------------------------------------------------------ registry
-def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None):
+def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False):
     """ops: {op: {"gate": None|send|spend|post|publish, "run": fn(h, payload, ctx) -> dict, "describe": fn(payload) -> str, "money": fn(payload)->float|None}}
     practice: fn(method, url, body) -> provider-shaped JSON for the simulator."""
-    AREAS[aid] = {"id": aid, "label": label, "conn": conn, "ops": ops, "practice": practice, "live_note": live_note, "spend": spend, "test": test}
+    AREAS[aid] = {"id": aid, "label": label, "conn": conn, "ops": ops, "practice": practice, "live_note": live_note, "spend": spend, "test": test,
+                  "mode_fn": mode_fn, "hidden": hidden}   # mode_fn: area follows another switch (ads fixes follow the analysis source); hidden: not a card of its own
 
 def _init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_actions(id TEXT PRIMARY KEY, area TEXT, op TEXT, status TEXT, mode TEXT, payload TEXT, summary TEXT,
             idem TEXT, created REAL, by TEXT, thread_id INTEGER, qid INTEGER, decided REAL, decided_by TEXT, result TEXT, error TEXT, calls TEXT, auto INTEGER DEFAULT 0)""")
     db.x("CREATE INDEX IF NOT EXISTS ex_actions_idem ON ex_actions(idem)")
 
-AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule"]
+AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule", "ads_fix", "clients"]
 
 def fmt_money(v, cur=""):
     """Every amount the hub shows: two decimals, thousands separators, optional ISO code ('GBP 97.00')."""
@@ -64,6 +65,8 @@ def practice_on(aid): return settings.get(f"ex_practice_{aid}", False) is True
 def mode(aid):
     """live | practice | setup. Real workspaces never fall back to the simulator silently: an unconnected area is 'setup'
     (it explains what to connect) unless the owner explicitly chose labelled practice for that area."""
+    fn = AREAS[aid].get("mode_fn")   # an area that decides its own mode (w2 ads analysis)
+    if fn: return fn()
     if connected(aid) and live_on(aid): return "live"
     if _real() and not practice_on(aid): return "setup"
     return "practice"
@@ -120,7 +123,7 @@ def _oauth_info(aid):
         return i
     except Exception: return None
 
-def all_status(): load_areas(); return [area_status(k) for k in AREAS]
+def all_status(): load_areas(); return [area_status(k) for k in AREAS if not AREAS[k].get("hidden")]
 
 # ------------------------------------------------------------------ HTTP (live) and simulator (practice)
 class Http:
