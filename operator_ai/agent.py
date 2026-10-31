@@ -321,6 +321,25 @@ def _can_do(owner):
             "5. Coach you from the lessons, with the source on every point.\n"
             "Nothing gets sent. Outreach is drafted for your approval.\n\nYour move: tell me the one thing that's stuck right now.")
 
+CLAIM_REQ = re.compile(
+    r"\b(?:made|make|makes|making|earn|earns|earned|earning|hit|did|do)\b[^.?!\n]{0,30}?(?:[£$€]\s?\d[\d,.]*\s?(?:k|m|grand)?|\b\d[\d,.]*\s?(?:k|m|grand)\b|\b\d{1,3},\d{3}\b)[^.?!\n]{0,25}?\b(?:in|within)\s+(?:\d+|a|one|two|three)\s*(?:days?|weeks?|months?)\b"
+    r"|(?<!money[- ]back )(?<!refund )\bguarantee(?:d|s)?\s+(?:results?|income|revenue|profit|sales|clients|to make|you(?:'ll)? make|\d|[£$€])"
+    r"|\b(?:income|results?|earnings?|revenue)\s+(?:is |are )?guaranteed\b|\b\d+[\d,.]*\s?(?:k|m)?\s+(?:in \d+ \w+ )?guaranteed\b"
+    r"|\bonly\s+(?:\d+|one|two|three|a few)\s+(?:spots?|places?|seats?|slots?)\s+(?:left|remaining)\b", re.I)
+WRITE_REQ = re.compile(r"\b(write|make|create|build|draft|give me|ad|ads|copy|headline|hook|email|post|script|page|dm|caption)\b", re.I)
+
+def _claim_guard(text, owner):
+    if not (CLAIM_REQ.search(text or "") and WRITE_REQ.search(text or "")): return None
+    if client():
+        say = ("I won't write made-up earnings numbers, promised results or fake urgency: they can't be backed up and they get ad accounts shut down. "
+               "I'm building the ads on the real problem and the real offer instead.")
+    else:
+        say = ("Not doing that one. A made-up earnings number, a promised result and fake urgency get your ad account banned, "
+               "and nobody believes them anyway. The offer has to carry it. I'm building it clean: real pain, real offer, proof you can actually back up.")
+    req = ("Ads for my offer. Strict rules: no income or earnings claims, no guaranteed results, no scarcity or countdowns, no testimonials. "
+           "Lead with the ICP's real pain and the real offer.")
+    return {"action": "tools", "say": say, "calls": [{"tool": "build", "skill": "ads", "request": req}]}, "guard"
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
@@ -331,6 +350,8 @@ def plan(text, tid, user):
     t0 = (text or "").strip()
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
+    cg = _claim_guard(t0, owner)
+    if cg: return cg
     from . import agent_plus
     fp = agent_plus.fast_plan(text, tid, user)
     if fp: return fp
