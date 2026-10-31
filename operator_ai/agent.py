@@ -696,8 +696,13 @@ def t_creative(turn, sid, c, user):
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
-    turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect})", status="running", detail=safe(brief.get("angle") or "")[:160])
-    j = creative_jobs.start(kind, aspect, prompt, user=user["username"])
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req)
+    inh = (j or {}).get("source") == "inhouse"
+    if inh:
+        turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",
+                  detail="Your copy, set in real type" + (": a 12-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
+    else:
+        turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect})", status="running", detail=safe(brief.get("angle") or "")[:160])
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
             "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
@@ -706,21 +711,23 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
         return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
-    while time.time() - t0 < 20:   # keep the turn short; the card keeps polling and the watcher saves the finished file
+    while time.time() - t0 < (28 if inh and kind == "image" else 20):   # keep the turn short; the card keeps polling and the watcher saves the finished file
         time.sleep(3); j2 = creative_jobs.get(j["id"]) or j
         if j2.get("stage") != j.get("stage") or j2.get("status") != j.get("status"): turn.emit({**card, "job": j2}, save=False)
         j = j2
         if j.get("status") not in LIVE_JOB: break
     turn.emit({**card, "job": j})
-    st = j.get("status"); msg = j.get("message") or ""
+    st = j.get("status"); msg = j.get("message") or ""; inh = j.get("source") == "inhouse"
+    where = "in-house" if inh else "on Higgsfield"
     nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
     if st in LIVE_JOB:
         threading.Thread(target=_watch_creative, args=(turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
-        turn.step(sid, label=f"Ad {kind} rendering on Higgsfield", status="done", detail="It plays right here when it's done; you can keep chatting")
-        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle")}
-    turn.step(sid, label=("Ad " + kind + " ready" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
+        turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
+        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason")}
+    turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
               status="done" if st == "done" else "blocked", detail=msg[:200])
-    return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": aspect, "angle": brief.get("angle")}
+    return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": j.get("aspect") or aspect, "angle": brief.get("angle"),
+            "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "headline": ((j.get("copy") or {}).get("headline")), "variants": len(j.get("variants") or [])}
 
 def t_ads_check(turn, sid, c, user):
     from .agents import ads_ops
@@ -742,7 +749,7 @@ def t_find_leads(turn, sid, c, user):
 
 TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
          "creative": t_creative, "ads_check": t_ads_check, "find_leads": t_find_leads}
-LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Higgsfield",
+LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "ads_check": "Ad account", "find_leads": "Leads"}
 
 def _register_plus():
@@ -889,6 +896,10 @@ def _suggest(turn, results, p):
 def _names_said(lk):
     return " and ".join(x for x in (f'the offer "{lk["offer"]}"' if lk.get("offer") else "", f'the mechanism "{lk["mechanism"]}"' if lk.get("mechanism") else "") if x)
 
+def _why(r):
+    from . import creative_jobs
+    return creative_jobs.INHOUSE_WHY.get(r.get("reason"), "Higgsfield couldn't render it").capitalize()
+
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
@@ -899,8 +910,15 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
         if r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
-        if r.get("tool") == "creative" and r.get("status") == "done": fb.append(f"Your ad {r['kind']} is ready above: play it, download it, or press Generate another for a fresh take.")
-        if r.get("tool") == "creative" and r.get("status") == "rendering":
+        if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
+            fb.append(f"{_why(r)}, so I built this one in-house from your copy, not on Higgsfield. " +
+                      ("It's a 12-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
+                       f"The lead size is above with {r.get('variants') or 0} more sizes and layouts underneath, ready to download."))
+        elif r.get("tool") == "creative" and r.get("status") == "done": fb.append(f"Your ad {r['kind']} is ready above: play it, download it, or press Generate another for a fresh take.")
+        if r.get("tool") == "creative" and r.get("status") == "rendering" and r.get("source") == "inhouse":
+            fb.append(f"{_why(r)}, so I'm building it in-house instead: a 12-second 9:16 motion ad with captions. It takes about a minute and lands right here." if r.get("kind") == "video"
+                      else f"{_why(r)}, so I'm laying it out in-house instead. It lands right here in a few seconds.")
+        elif r.get("tool") == "creative" and r.get("status") == "rendering":
             fb.append("Your video ad is rendering on Higgsfield now (Kling 3.0, 4K, 5 seconds, silent). It usually takes a few minutes and will play right here when it's done; keep chatting meanwhile."
                       if r.get("kind") == "video" else "Your image ad is rendering on Higgsfield now (4K, top quality). It usually takes a minute or two and appears right here when it's done; keep chatting meanwhile.")
         if r.get("tool") == "browse" and r.get("words") is not None: fb.append(f"Opened {r.get('title') or 'the page'} read-only: {r['words']} words, screenshots above.")
@@ -920,7 +938,7 @@ def _wrap(turn, results, locked=None):
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready and the ONE thing to look at first (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question (e.g. 'Want the hook punchier, or shall I build the ads for it?'). "
               + (f"Name the mechanism once, exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
-              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
+              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
@@ -1055,8 +1073,8 @@ def library(user, limit=300):
                 # one row per job (a card is re-emitted as it renders); renders that never happened aren't "made"
                 if ("creative", j.get("id")) in seen or j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed"): continue
                 seen.add(("creative", j.get("id")))
-                out.append({**base, "type": "creative", "id": j.get("id"), "title": e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
-                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": e.get("spec")})
+                out.append({**base, "type": "creative", "id": j.get("id"), "title": ((j.get("copy") or {}).get("headline") if j.get("source") == "inhouse" else None) or e.get("headline") or f"Ad {j.get('kind')}", "kind": j.get("kind"),
+                            "status": j.get("status"), "url": j.get("url"), "aspect": j.get("aspect"), "spec": j.get("spec") or e.get("spec"), "source": j.get("source") or "higgsfield"})
     return out[:limit]
 
 _register_plus()

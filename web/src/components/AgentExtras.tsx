@@ -250,4 +250,4 @@ export function Suggest({ items, onPick, disabled }: { items: string[]; onPick: 
   );
 }
 export async function fetchLibrary() { return api<{ items: LibItem[] }>(`${A}/library`); }
-export interface LibItem { type: "doc" | "creative"; id: number | string; title: string; thread_id: number; thread_title: string; created: number; skill_title?: string; kind?: string; status?: string; url?: string; deck?: boolean }
+export interface LibItem { type: "doc" | "creative"; id: number | string; title: string; thread_id: number; thread_title: string; created: number; skill_title?: string; kind?: string; status?: string; url?: string; deck?: boolean; source?: string }

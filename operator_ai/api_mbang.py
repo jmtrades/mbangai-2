@@ -87,7 +87,8 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     if u["role"] not in ("owner", "coach"): raise HTTPException(403, "Only the owner or a coach can generate ad creatives (it uses Higgsfield credits).")
     kind = str(body.get("kind", "image"))
     if kind not in ("image", "video"): raise HTTPException(400, "kind must be image or video")
-    return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"])
+    cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
+    return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp, fallback=body.get("fallback", True) is not False)
 
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):

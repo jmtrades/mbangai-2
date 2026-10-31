@@ -1,0 +1,331 @@
+"""In-house ad studio: when Higgsfield can't render (no credits, daily cap, no key, failed), MBang AI still hands back a finished ad.
+
+No AI image/video model is involved: the ad is laid out from the written copy (hook, headline, offer, proof-free bullets, CTA) in
+designed HTML/CSS templates with real typefaces, rendered by headless Chrome to PNG, and for video frame-by-frame into a 9:16
+kinetic-type MP4 with burned-in captions (ffmpeg). Every output is labelled "made in-house" in the chat, never passed off as Higgsfield.
+Copy rules: no income figures, results, testimonials, guarantees or scarcity; no real person's name."""
+import html
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from . import creatives as C
+
+CHROME = "/usr/bin/google-chrome"
+SIZES = {"1:1": (1080, 1080), "4:5": (1080, 1350), "9:16": (1080, 1920)}
+LAYOUTS = ("bold", "editorial", "checklist", "hook")
+LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card"}
+_CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(mo|month|year|yr|week))?|"
+                     r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
+_NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
+
+def clean(s, n=200):
+    s = _NAMES.sub("", _CLAIMS.sub("", str(s or "")))
+    s = re.sub(r"\s+", " ", s).strip(" -–,.;:") if s else ""
+    return s[:n].strip()
+
+def default_copy(offer="the programme", niche="business owners", req=""):
+    offer = clean(offer, 60) or "The Programme"
+    niche = clean(niche, 60) or "business owners"
+    return {"eyebrow": f"For {niche}"[:48], "headline": "Stop guessing. Run the plan that's already proven to convert.",
+            "highlight": "plan", "sub": f"{offer} gives you the offer, the ads and the sales process in one place, step by step.",
+            "bullets": ["One clear offer people actually want", "Ads that bring in the right calls", "A sales process you can repeat"],
+            "cta": "Watch the free training", "offer": offer,
+            "hook_lines": ["Still posting and hoping?", "No plan. No pipeline.", "Here's the fix:", "One offer. One ad. One process.", offer, "Watch the free training"],
+            "vo": f"Still posting and hoping it works? Here's the fix. {offer}: one clear offer, ads that bring the right calls, and a sales process you can repeat. Watch the free training."}
+
+def norm_copy(c, base=None):
+    """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
+    b = base or default_copy()
+    c = c if isinstance(c, dict) else {}
+    out = {}
+    for k, n in (("eyebrow", 48), ("headline", 90), ("highlight", 24), ("sub", 150), ("cta", 34), ("offer", 60), ("vo", 420)):
+        out[k] = clean(c.get(k), n) or b[k]
+    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52)]
+    out["bullets"] = (bl + b["bullets"])[:3]
+    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46)]
+    out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
+    if out["highlight"].lower() not in out["headline"].lower():
+        words = [w for w in re.findall(r"[A-Za-z']{4,}", out["headline"])]
+        out["highlight"] = max(words, key=len) if words else ""
+    return out
+
+def write_copy(kind, req, context, offer, niche):
+    """LLM writes the ad copy; deterministic copy if the LLM is off. Returns (copy, used_ai)."""
+    base = default_copy(offer, niche, req)
+    from . import llm
+    if not (llm.available() or llm._proxied()): return base, False
+    sysm = ("You write the copy for ONE paid-social ad for a coaching/consulting offer, in a direct, plain-spoken, no-fluff style: short punchy lines, "
+            "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no income figures or money amounts, no results, "
+            "no testimonials, no guarantees, no scarcity or countdowns, no real person's name, no emoji. Return JSON: "
+            '{"eyebrow": "who it is for, max 5 words", "headline": "max 9 words, the hook", "highlight": "ONE word from the headline to colour", '
+            '"sub": "max 16 words, what they get", "bullets": ["3 items, max 6 words each"], "cta": "max 4 words", "offer": "offer name", '
+            '"hook_lines": ["5-6 lines for a 12-second kinetic-text video, max 6 words each, the last is the CTA"], '
+            '"vo": "a 12-second voice-over script, max 32 words"}')
+    try:
+        out, _ = llm.chat(sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
+                          json_mode=True, max_tokens=500, temperature=0.7)
+        return norm_copy(out, base), True
+    except Exception:
+        return base, False
+
+# ---------------- templates ----------------
+E = html.escape
+
+def _words(t, hl=""):
+    out, done = [], False
+    for w in str(t).split():
+        x = f"<span class='wd'>{E(w)}</span>"
+        if hl and not done and re.sub(r"\W", "", w).lower() == hl.lower(): x = f"<em class='wd'>{E(w)}</em>"; done = True
+        out.append(x)
+    return " ".join(out)
+
+def _headline_html(c):
+    return _words(c["headline"], re.sub(r"\W", "", c.get("highlight") or ""))
+
+BASE_CSS = """
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:%(w)dpx;height:%(h)dpx;overflow:hidden}
+body{font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.ad{position:relative;width:%(w)dpx;height:%(h)dpx;overflow:hidden;display:flex;flex-direction:column}
+.fit{overflow:hidden}
+"""
+
+def _tpl(layout, c, w, h):
+    tall = h / w
+    pad = 84 if tall < 1.5 else 96
+    css = BASE_CSS % {"w": w, "h": h}
+    bullets = "".join(f"<li><span class='tick'>&#10003;</span>{E(b)}</li>" for b in c["bullets"])
+    if layout == "editorial":
+        css += f"""
+body{{background:#f4f1e9;color:#15140f}}
+.ad{{padding:{pad}px;background:radial-gradient(120% 80% at 100% 0%,#fbe3d6 0%,rgba(251,227,214,0) 55%),#f4f1e9}}
+.top{{display:flex;justify-content:space-between;align-items:center;font:600 22px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:#6c6a61}}
+.dot{{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e4521b;margin-right:14px;vertical-align:1px}}
+.rule{{height:2px;background:#15140f;margin:{int(pad*0.45)}px 0 {int(pad*0.6)}px}}
+.hl{{flex:1;min-height:0;font-family:'Instrument Serif',serif;font-weight:400;line-height:.98;letter-spacing:-.02em;font-size:150px}}
+.hl em{{font-style:italic;color:#e4521b}}
+.sub{{font:400 34px/1.35 'Inter';color:#3b3a33;max-width:860px;margin-top:28px}}
+.foot{{display:flex;align-items:center;justify-content:space-between;margin-top:{int(pad*0.6)}px;gap:24px}}
+.cta{{background:#15140f;color:#f4f1e9;font:600 32px 'Inter';padding:30px 46px;border-radius:999px;white-space:nowrap}}
+.cta b{{color:#e4521b;margin-left:12px}}
+.offer{{font:600 24px 'Inter';letter-spacing:.08em;text-transform:uppercase;color:#6c6a61;text-align:right}}
+"""
+        body = f"""<div class='ad'><div class='top'><span><span class='dot'></span>{E(c['eyebrow'])}</span><span>{E(c['offer'])}</span></div>
+<div class='rule'></div><div class='hl fit' data-min='64' data-max='210'><div class='in'>{_headline_html(c)}</div></div><p class='sub'>{E(c['sub'])}</p>
+<div class='foot'><span class='cta'>{E(c['cta'])}<b>&rarr;</b></span><span class='offer'>Free training<br>no card needed</span></div></div>"""
+    elif layout == "bold":
+        css += f"""
+body{{background:#0e0d0a;color:#f6f3ea}}
+.ad{{padding:{pad}px;background:radial-gradient(90% 60% at 85% 15%,rgba(228,82,27,.55) 0%,rgba(228,82,27,0) 60%),radial-gradient(70% 50% at 0% 100%,rgba(255,190,120,.16) 0%,rgba(0,0,0,0) 60%),#0e0d0a}}
+.ad:after{{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:6px 6px;pointer-events:none}}
+.tag{{align-self:flex-start;border:2px solid rgba(246,243,234,.5);border-radius:999px;padding:14px 26px;font:600 22px 'Inter';letter-spacing:.14em;text-transform:uppercase}}
+.hl{{flex:1;min-height:0;display:flex;align-items:center;font-family:'Anton',sans-serif;text-transform:uppercase;line-height:1.02;font-size:190px;letter-spacing:.005em;margin:44px 0}}
+.hl em{{font-style:normal;color:#0e0d0a;background:#ff6a2b;padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}}
+.sub{{font:500 34px/1.35 'Inter';color:#d9d4c7;max-width:880px}}
+.bar{{margin-top:{int(pad*0.55)}px;display:flex;align-items:center;justify-content:space-between;background:#f6f3ea;color:#0e0d0a;border-radius:22px;padding:30px 40px}}
+.bar .c{{font:700 34px 'Inter'}} .bar .o{{font:600 22px 'Inter';letter-spacing:.1em;text-transform:uppercase;color:#6c6a61}}
+.arrow{{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ff6a2b;color:#0e0d0a;font:700 34px 'Inter';margin-left:18px}}
+"""
+        body = f"""<div class='ad'><span class='tag'>{E(c['eyebrow'])}</span><div class='hl fit' data-min='80' data-max='280'><div class='in'>{_headline_html(c)}</div></div>
+<p class='sub'>{E(c['sub'])}</p><div class='bar'><span class='o'>{E(c['offer'])}</span><span class='c'>{E(c['cta'])}<span class='arrow'>&rarr;</span></span></div></div>"""
+    elif layout == "checklist":
+        css += f"""
+body{{background:#e9e4d8;color:#15140f}}
+.ad{{padding:{int(pad*0.8)}px;background:#e9e4d8}}
+.card{{flex:1;display:flex;flex-direction:column;background:#fffdf8;border-radius:36px;padding:{pad}px;box-shadow:0 30px 70px rgba(21,20,15,.14),0 0 0 2px rgba(21,20,15,.06)}}
+.ey{{font:700 22px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:#e4521b}}
+.hl{{font-family:'Archivo Black','Inter',sans-serif;font-size:96px;line-height:1.02;letter-spacing:-.025em;margin:26px 0 0;flex:1;min-height:0}}
+.hl em{{font-style:normal;color:#e4521b;text-decoration:underline;text-decoration-thickness:.1em;text-underline-offset:.08em;text-decoration-color:#ffc9a8}}
+ul{{list-style:none;padding-top:24px}}
+li{{display:flex;align-items:center;gap:26px;font:600 38px/1.25 'Inter';padding:26px 0;border-top:2px dashed #ddd7c8}}
+.eyr{{display:flex;justify-content:space-between;gap:20px}} .of{{font:600 22px 'Inter';letter-spacing:.12em;text-transform:uppercase;color:#8a877c;text-align:right}}
+.tick{{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#15140f;color:#fffdf8;font-size:30px}}
+.cta{{margin-top:34px;display:flex;justify-content:space-between;align-items:center;background:#e4521b;color:#fff;border-radius:22px;padding:30px 38px;font:700 34px 'Inter';white-space:nowrap;gap:24px}}
+.cta small{{font:600 22px 'Inter';letter-spacing:.1em;text-transform:uppercase;opacity:.85}}
+"""
+        body = f"""<div class='ad'><div class='card'><div class='eyr'><span class='ey'>{E(c['eyebrow'])}</span><span class='of'>{E(c['offer'])}</span></div><div class='hl fit' data-min='54' data-max='190'><div class='in'>{_headline_html(c)}</div></div>
+<ul>{bullets}</ul><div class='cta'><span>{E(c['cta'])}</span><span>&rarr;</span></div></div></div>"""
+    else:  # hook
+        hook = c["hook_lines"][0] if c.get("hook_lines") else c["headline"]
+        css += f"""
+body{{background:#1b2a24;color:#f3efe4}}
+.ad{{padding:{pad}px;background:linear-gradient(160deg,#20342c 0%,#132019 100%)}}
+.q{{font-family:'DM Serif Display',serif;font-size:260px;line-height:.6;color:#e4a35b;height:120px}}
+.hk{{flex:1;min-height:0;font-family:'DM Serif Display',serif;font-size:118px;line-height:1.02;letter-spacing:-.01em;margin-top:10px}}
+.ans{{border-top:2px solid rgba(243,239,228,.25);padding-top:{int(pad*0.6)}px}}
+.ey{{font:600 22px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:#e4a35b}}
+.hl{{font:600 50px/1.18 'Inter';margin-top:18px;letter-spacing:-.01em}}
+.hl em{{font-style:normal;color:#e4a35b}}
+.cta{{margin-top:36px;display:inline-flex;align-items:center;gap:18px;background:#f3efe4;color:#132019;border-radius:999px;padding:28px 44px;font:700 32px 'Inter'}}
+"""
+        body = f"""<div class='ad'><div class='q'>&ldquo;</div><div class='hk fit' data-min='60' data-max='240'><div class='in'>{_words(hook)}</div></div>
+<div class='ans'><span class='ey'>{E(c['offer'])}</span><div class='hl fit' data-min='34' data-max='66' style='max-height:{int(h*0.2)}px'><div class='in'>{_headline_html(c)}</div></div>
+<span class='cta'>{E(c['cta'])} &rarr;</span></div></div>"""
+    return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>"
+
+FIT_JS = """async () => { await document.fonts.ready;
+  // Largest type size that fills the box: binary search between data-min and data-max on the inner block.
+  for (const el of document.querySelectorAll('.fit')) {
+    const inn = el.querySelector('.in') || el;
+    let lo = parseFloat(el.dataset.min || 40), hi = parseFloat(el.dataset.max || 220);
+    const ok = (s) => { inn.style.fontSize = s + 'px';
+      const words = [...inn.querySelectorAll('.wd')];
+      return inn.scrollHeight <= el.clientHeight + 1 && inn.scrollWidth <= el.clientWidth + 1 && words.every(w => w.offsetWidth <= el.clientWidth); };
+    if (!ok(lo)) { continue; }
+    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
+    ok(Math.floor(lo));
+  }
+  const ad = document.querySelector('.ad'); return ad.scrollHeight <= ad.clientHeight + 4; }"""
+
+def _browser(pw):
+    return pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+
+def render_images(copy, jobs, out_dir=None):
+    """jobs: [(layout, aspect, filename)] -> list of written paths. One browser for all of them."""
+    from playwright.sync_api import sync_playwright
+    out_dir = Path(out_dir or C.FILES); out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    with sync_playwright() as pw:
+        b = _browser(pw)
+        try:
+            for layout, aspect, name in jobs:
+                w, h = SIZES[aspect]
+                pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+                pg.set_content(_tpl(layout, copy, w, h), wait_until="load")
+                pg.evaluate(FIT_JS)
+                p = out_dir / name
+                pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
+                pg.close(); paths.append(p)
+        finally:
+            b.close()
+    return paths
+
+# ---------------- motion ad ----------------
+def _video_html(c, w=1080, h=1920, dur=12.0):
+    lines = (c.get("hook_lines") or [])[:6]
+    n = len(lines)
+    seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
+    scenes, caps = [], []
+    for i, ln in enumerate(lines[:-1]):
+        t0 = i * seg
+        words = "".join(f"<span class='w' style='animation-delay:{t0 + 0.12 + k*0.11:.2f}s'>{E(wd)}</span> " for k, wd in enumerate(ln.split()))
+        accent = " acc" if i % 2 else ""
+        scenes.append(f"<div class='sc{accent}' style='animation:scene {seg:.2f}s linear {t0:.2f}s both'><div class='ln'>{words}</div></div>")
+        caps.append((t0, t0 + seg, ln))
+    t_end = dur - 3.4
+    bl = "".join(f"<li style='animation-delay:{t_end + 0.7 + k*0.25:.2f}s'><b>&#10003;</b>{E(x)}</li>" for k, x in enumerate(c["bullets"]))
+    caps.append((t_end, dur, lines[-1] if lines else c["cta"]))
+    cap_html = "".join(f"<div class='cap' style='animation:cap {b-a:.2f}s linear {a:.2f}s both'>{E(t)}</div>" for a, b, t in caps)
+    css = f"""
+*{{margin:0;padding:0;box-sizing:border-box}} html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0e0d0a}}
+body{{font-family:'Inter',sans-serif;color:#f6f3ea;-webkit-font-smoothing:antialiased}}
+.bg{{position:absolute;inset:-10%;background:radial-gradient(60% 40% at 80% 20%,rgba(228,82,27,.55),rgba(228,82,27,0) 70%),radial-gradient(60% 40% at 10% 90%,rgba(255,190,120,.18),rgba(0,0,0,0) 70%),#0e0d0a;animation:drift {dur}s linear 0s both}}
+.grain{{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:6px 6px}}
+.prog{{position:absolute;left:60px;right:60px;top:70px;height:8px;border-radius:9px;background:rgba(246,243,234,.18);overflow:hidden}}
+.prog i{{display:block;height:100%;background:#ff6a2b;transform-origin:left;animation:prog {dur}s linear 0s both}}
+.brand{{position:absolute;top:110px;left:60px;font:600 26px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:rgba(246,243,234,.75)}}
+.sc{{position:absolute;inset:0;display:flex;align-items:center;padding:0 80px;opacity:0}}
+.ln{{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:168px;line-height:.98}}
+.acc .ln{{color:#ff6a2b}}
+.w{{display:inline-block;opacity:0;transform:translateY(60px) scale(.92);animation:pop .42s cubic-bezier(.2,.9,.2,1.2) both}}
+.end{{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 80px;opacity:0;animation:fadein .5s ease-out {t_end:.2f}s both}}
+.end .ey{{font:600 28px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:#ff6a2b}}
+.end .hl{{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:118px;line-height:1;margin-top:20px}} .end .hl em{{font-style:normal;color:#ff6a2b}}
+.end ul{{list-style:none;margin-top:46px}}
+.end li{{font:600 42px 'Inter';padding:16px 0;display:flex;gap:22px;align-items:center;opacity:0;animation:slide .45s ease-out both}}
+.end li b{{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#ff6a2b;color:#0e0d0a;font-size:30px}}
+.cta{{margin-top:56px;align-self:flex-start;background:#f6f3ea;color:#0e0d0a;border-radius:999px;padding:34px 54px;font:800 44px 'Inter';opacity:0;animation:slide .5s ease-out {t_end+1.6:.2f}s both,pulse 1.2s ease-in-out {t_end+2.2:.2f}s 2}}
+.cap{{position:absolute;left:60px;right:60px;bottom:180px;text-align:center;font:700 44px/1.25 'Inter';padding:22px 30px;border-radius:20px;background:rgba(0,0,0,.62);opacity:0}}
+@keyframes scene{{0%{{opacity:0;transform:scale(1.04)}}6%{{opacity:1;transform:scale(1)}}88%{{opacity:1}}100%{{opacity:0;transform:scale(.97)}}}}
+@keyframes pop{{to{{opacity:1;transform:none}}}}
+@keyframes fadein{{to{{opacity:1}}}}
+@keyframes slide{{from{{opacity:0;transform:translateX(-40px)}}to{{opacity:1;transform:none}}}}
+@keyframes pulse{{50%{{transform:scale(1.05)}}}}
+@keyframes cap{{0%{{opacity:0}}4%{{opacity:1}}96%{{opacity:1}}100%{{opacity:0}}}}
+@keyframes prog{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}
+@keyframes drift{{from{{transform:translate(0,0) rotate(0)}}to{{transform:translate(-3%,2%) rotate(4deg)}}}}
+"""
+    body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(c['offer'])}</div>{''.join(scenes)}"
+            f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
+    return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
+
+def _srt(caps):
+    def ts(t): ms = int(round(t * 1000)); return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
+    return "\n".join(f"{i}\n{ts(a)} --> {ts(b)}\n{t}\n" for i, (a, b, t) in enumerate(caps, 1))
+
+def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920)):
+    """Kinetic-type 9:16 MP4 (H.264, yuv420p, faststart) + .srt captions. Returns (mp4_path, srt_path)."""
+    from playwright.sync_api import sync_playwright
+    out_dir = Path(out_dir or C.FILES); out_dir.mkdir(parents=True, exist_ok=True)
+    w, h = size
+    doc, caps = _video_html(copy, w, h, dur)
+    tmp = Path(tempfile.mkdtemp(prefix="ihv_"))
+    try:
+        with sync_playwright() as pw:
+            b = _browser(pw)
+            try:
+                pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+                pg.set_content(doc, wait_until="load")
+                pg.evaluate("async () => { await document.fonts.ready; document.getAnimations().forEach(a => a.pause()); }")
+                for f in range(int(dur * fps)):
+                    t = f / fps * 1000
+                    pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
+                    pg.screenshot(path=str(tmp / f"f{f:05d}.jpg"), type="jpeg", quality=92)
+            finally:
+                b.close()
+        mp4 = out_dir / f"{name}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", str(tmp / "f%05d.jpg"),
+                        "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", "2", str(mp4)],
+                       check=True, timeout=300)
+        srt = out_dir / f"{name}.srt"; srt.write_text(_srt(caps))
+        return mp4, srt
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+def make(kind, aspect, copy, jid, layout=None):
+    """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants."""
+    copy = norm_copy(copy)
+    if kind == "video":
+        mp4, srt = render_video(copy, jid)
+        vo = add_voiceover(mp4, copy.get("vo") or "")
+        return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy,
+                "spec": "Made in-house · kinetic-type motion ad · 1080×1920 · 12 s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
+    aspect = aspect if aspect in SIZES else "4:5"
+    lead = layout if layout in LAYOUTS else "bold"
+    others = [a for a in SIZES if a != aspect]
+    alts = [l for l in LAYOUTS if l != lead]
+    jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
+    paths = render_images(copy, jobs)
+    var = [{"label": f"{LAYOUT_NAMES[l]} · {a}", "file": p.name, "aspect": a} for (l, a, _), p in zip(jobs[1:], paths[1:])]
+    w, h = SIZES[aspect]
+    return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead,
+            "spec": f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG"}
+
+
+def add_voiceover(mp4, text, dur=12.0):
+    """Neutral TTS voice-over (never a cloned voice) muxed under the motion ad. Returns True if added; the silent cut stays if TTS is unavailable."""
+    if not str(text).strip(): return False
+    try:
+        from . import voice
+        audio, mime = voice.tts(text)
+    except Exception:
+        return False
+    mp4 = Path(mp4); tmp = mp4.with_suffix(".vo." + ("wav" if "wav" in mime else "mp3")); out = mp4.with_suffix(".av.mp4")
+    try:
+        tmp.write_bytes(audio)
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(tmp)], capture_output=True, text=True, timeout=30)
+        a = float((r.stdout or "0").strip() or 0)
+        tempo = min(1.3, max(1.0, a / (dur - 0.6))) if a else 1.0
+        af = f"adelay=300|300,atempo={tempo:.3f},apad,afade=t=out:st={dur-0.5}:d=0.5"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(tmp), "-filter:a", af, "-t", str(dur), "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)], check=True, timeout=120)
+        out.replace(mp4); return True
+    except Exception:
+        return False
+    finally:
+        tmp.unlink(missing_ok=True); out.unlink(missing_ok=True)

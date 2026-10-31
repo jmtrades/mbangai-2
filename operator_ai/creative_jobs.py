@@ -46,36 +46,51 @@ def _set(jid, **kw):
 
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
-    keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings")
+    keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
+            "source", "reason", "spec", "layout")
     out = {k: j.get(k) for k in keep if k in j}
     if j.get("file"): out["url"] = f"/api/mbang/creatives/{j['file']}"
+    if j.get("variants"): out["variants"] = [{**v, "url": f"/api/mbang/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
+    if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
 
 def get(jid): j = _load().get(jid); return public(j) if j else None
 def recent(limit=10): return [public(j) for j in sorted(_load().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
-def start(kind, aspect=None, prompt=None, user="-", sync=False):
+INHOUSE_WHY = {"no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
+               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long"}
+
+def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None):
+    """fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
     if kind not in ("image", "video"): raise ValueError("kind must be image or video")
     q = C.HIGGSFIELD_QUALITY[kind]
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
     brief = (prompt or "").strip() or random.choice(DEFAULT[kind])
     jid = f"hf{int(time.time()*1000)}{random.randint(100, 999)}"
-    base = {"id": jid, "kind": kind, "aspect": aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(),
+    want = aspect
+    base = {"id": jid, "kind": kind, "aspect": aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
+            "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": {k: v for k, v in C.locked(kind, aspect).items() if k != "use_unlim"}, "attempts_made": 0, "progress": 0}
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         if not M.configured():
             j = {**base, "status": "needs_key", "stage": "Higgsfield key missing", "message": FRIENDLY["needs_key"]}
-        elif any(x.get("kind") == kind and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
+        elif any(x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
         elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
             j = {**base, "status": "no_credits", "stage": "Higgsfield is out of credits", "message": FRIENDLY["no_credits"], "updated": time.time()}
-        elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
+        elif sum(1 for x in d.values() if time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("source") != "inhouse" and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
+        if fallback and j["status"] in ("needs_key", "no_credits", "cap"):
+            j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
+                 "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         d[jid] = j; _save(d)
-    if j["status"] == "queued":
+    if j["status"] == "queued" and j.get("source") == "inhouse":
+        if sync: run_inhouse(jid)
+        else: threading.Thread(target=run_inhouse, args=(jid,), daemon=True, name=f"inhouse-{jid}").start()
+    elif j["status"] == "queued":
         if sync: run(jid)
         else: threading.Thread(target=run, args=(jid,), daemon=True, name=f"higgsfield-{jid}").start()
     return get(jid)
@@ -121,15 +136,54 @@ def run(jid):
     try:
         r = run_with_retries(gen, kind, aspect)
     except NoCredits:
+        if j.get("fallback"): return run_inhouse(jid, "no_credits")
         _set(jid, status="no_credits", stage="Higgsfield is out of credits", progress=100, message=FRIENDLY["no_credits"]); return
     except M.NoKey:
+        if j.get("fallback"): return run_inhouse(jid, "needs_key")
         _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
     except Exception as e:                       # never a blank page: always a final, friendly state
+        if j.get("fallback"): return run_inhouse(jid, "failed")
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
+        if j.get("fallback"): return run_inhouse(jid, "needs_key")
         _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
     if r["ok"]:
         _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, message="Ready. Passed the quality gate.", gate=gate_log)
+    elif j.get("fallback"):
+        _set(jid, gate=gate_log); return run_inhouse(jid, "failed")
     else:
         _set(jid, status="failed", stage="Didn't pass the quality gate", progress=100, message=FRIENDLY["failed"], gate=gate_log)
+
+
+def _copy_for(j):
+    """The written copy for an in-house ad: the job's own copy, or written now from the brief + saved profile."""
+    from . import inhouse_ad as I
+    if isinstance(j.get("copy"), dict) and j["copy"].get("headline"): return I.norm_copy(j["copy"])
+    prof, ctx = {}, ""
+    try:
+        from . import workers, mbang
+        prof = workers.get_profile(j.get("user") or "-")["data"]; ctx = mbang._context(j.get("user") or "-")
+    except Exception: pass
+    c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))
+    return c
+
+def run_inhouse(jid, reason=None):
+    """Higgsfield couldn't render: lay the ad out in-house (designed templates + headless Chrome; ffmpeg for motion). Honest label, never 'Higgsfield'."""
+    from . import inhouse_ad as I
+    j = _load()[jid]; reason = reason or j.get("reason") or "no_credits"
+    why = INHOUSE_WHY.get(reason, "Higgsfield couldn't render it")
+    _set(jid, status="generating", source="inhouse", reason=reason, progress=15,
+         stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
+    try:
+        copy = _copy_for(j)
+        _set(jid, copy=copy, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Setting the type in 3 sizes and 4 layouts")
+        n_prev = sum(1 for x in _load().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
+        aspect = j.get("want_aspect") if j.get("want_aspect") in I.SIZES else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
+        out = I.make(j["kind"], aspect, copy, jid, layout=I.LAYOUTS[n_prev % len(I.LAYOUTS)])
+    except Exception as e:
+        _set(jid, status="failed", stage="Stopped", progress=100, message="The in-house render hit a snag. Press Make another and I'll run it again.", error=f"inhouse:{type(e).__name__}"[:80])
+        return
+    _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], layout=out.get("layout"),
+         aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"],
+         message=f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run.")

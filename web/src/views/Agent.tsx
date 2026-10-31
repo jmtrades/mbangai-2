@@ -548,7 +548,11 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
   return <div className="flex flex-wrap gap-2">{options.map((o) => <button key={o} disabled={disabled} onClick={() => onPick(o)} className="rounded-full border border-foreground/15 bg-card px-3.5 py-1.5 text-[13px] transition hover:border-signal hover:text-signal disabled:opacity-50">{o}</button>)}</div>;
 }
 
-type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string };
+type Variant = { label?: string; file?: string; url?: string; aspect?: string };
+type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
+type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+  source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy };
+const INHOUSE_WHY: Record<string, string> = { no_credits: "Higgsfield is out of credits", cap: "Today's Higgsfield limit is reached", needs_key: "Higgsfield isn't connected", failed: "Higgsfield's render didn't pass the check", timeout: "Higgsfield took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
   const [job, setJob] = React.useState<Job>(initial);
@@ -576,19 +580,25 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
   const again = async () => {
     const base = jobs[0]; setBusy(true); setErr(null);
-    try { const n = await api<Job>("/api/mbang/creatives/generate", { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "" }); setJobs((js) => [...js, n]); }
+    const last = jobs[jobs.length - 1];
+    try { const n = await api<Job>("/api/mbang/creatives/generate", { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
     catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Generating spends Higgsfield credits, so it's owner-only." : "Couldn't start another one just now. Try again in a moment."); }
     finally { setBusy(false); }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
+  const [cur] = useJob(j0);
+  const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
   return (
     <div className="overflow-hidden rounded-[16px] border border-border bg-card">
       <div className="flex items-start gap-3.5 px-5 pt-4 pb-3">
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad {j0?.kind ?? "creative"} · Higgsfield{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</p>
-          {card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2]">“{String(card.headline)}”</p> : null}
-          {card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
+          <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
+            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Higgsfield{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+          </p>
+          {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
+          {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "Higgsfield couldn't render it"}, so this one was built in-house from your copy with real type. Not made on Higgsfield.</p>
+            : card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
@@ -597,7 +607,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
       {(jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Generate another{card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
+            {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
         </div>
@@ -620,14 +630,35 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
+            {j.kind === "video" ? (j.variants ?? []).map((v) => <a key={v.file} href={v.url} download className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> {v.label}</a>) : null}
           </div>
+          {j.kind !== "video" && (j.variants ?? []).length ? (
+            <div className="mt-3">
+              <p className="text-[11px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Other sizes and layouts</p>
+              <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1">
+                {(j.variants ?? []).map((v) => (
+                  <a key={v.file} href={v.url} target="_blank" rel="noreferrer" title={`${v.label} · open full size`} className="group shrink-0">
+                    <img src={v.url} alt={v.label} loading="lazy" className="h-[120px] w-auto rounded-[8px] border border-border transition group-hover:border-foreground/40" />
+                    <span className="mt-1 block text-[11px] text-muted-foreground">{v.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {j.source === "inhouse" && j.kind === "video" && j.copy?.vo ? (
+            <details className="mt-3 rounded-[10px] border border-border bg-background/50 px-3 py-2 text-[13px]">
+              <summary className="cursor-pointer font-medium">Script and on-screen lines</summary>
+              <p className="mt-2 text-muted-foreground"><span className="font-medium text-foreground">Voice-over:</span> {j.copy.vo}</p>
+              {j.copy.hook_lines?.length ? <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-muted-foreground">{j.copy.hook_lines.map((l, i) => <li key={i}>{l}</li>)}</ol> : null}
+            </details>
+          ) : null}
         </>
       ) : live ? (
         <div className={cn("grid place-items-center rounded-[12px] border border-dashed border-border bg-background/60 px-4 text-center", j.kind === "video" ? "aspect-[9/12] max-h-[360px]" : "aspect-square max-h-[320px]")}>
           <div>
             <Loader2 size={22} className="mx-auto animate-spin text-signal" />
-            <p className="mt-3 text-[13.5px] font-medium">{j.kind === "video" ? "Rendering your 4K video" : "Generating your image"} · <Elapsed from={j.created} /></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">{j.stage || "Queued"}{j.kind === "video" ? ". Videos take a few minutes; keep chatting, it lands here." : ""}</p>
+            <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" ? "Rendering your 4K video" : "Generating your image"} · <Elapsed from={j.created} /></p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{j.stage || "Queued"}{j.kind === "video" ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
             <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
           </div>
         </div>
@@ -728,7 +759,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                 </div>
               ) : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : "Higgsfield"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
