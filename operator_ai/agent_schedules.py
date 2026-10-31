@@ -45,7 +45,13 @@ def parse(text):
     body = re.sub(r"\b(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|\bat\s+\d{1,2}(?::\d{2})?\b|\b(?:on|every|each)\s+(?:" + "|".join(DAYS) + r")s?\b|\b(?:in the )?(?:morning|evening)\b|\bplease\b", " ", body, flags=re.I)
     body = re.sub(r"\s+", " ", body).strip(" ,.:;-")
     if re.search(r"\bnumbers?\b|\bkpis?\b|\bmetrics\b|\bstats\b|\bscorecard\b|\bsummary\b", low): kind, title, prompt = "numbers", "Numbers summary", "My numbers summary"
-    elif re.search(r"\bscaling plan\b|\bcheck[- ]?in\b", low): kind, title, prompt = "scaling", "Scaling plan check-in", "Show my 90-day scaling plan"
+    elif re.search(r"\bscaling plan\b", low): kind, title, prompt = "scaling", "Scaling plan check-in", "Show my 90-day scaling plan"
+    elif re.search(r"\bcheck[- ]?ins?\b|\baccountability\b", low):
+        who = next((w for k, w in (("student", "Student"), ("client", "Client"), ("team", "Team"), ("setter", "Setter"), ("closer", "Closer"), ("member", "Member")) if k in low), "")
+        kind, title = "prompt", f"{who + ' a' if who else 'A'}ccountability check-in"
+        prompt = (f"Write this week's {who.lower() + ' ' if who else ''}accountability check-in for me to post to {('my ' + who.lower() + 's') if who else 'myself'}: "
+                  "three short questions (what got done, the number that moved, what's stuck), a line celebrating wins without inventing any, and the one action for next week. "
+                  "It's a draft for me to post; don't send it to anyone.")
     elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
     else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
     if kind == "prompt" and len(prompt.split()) < 2: return None

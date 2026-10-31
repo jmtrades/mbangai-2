@@ -33,6 +33,11 @@ def parse(text, prof=None):
     if "price" not in out and prof and prof.get("price"):
         v = _num(re.sub(r"[^\d.,k]", "", str(prof["price"]).lower()))
         if v: out["price"] = v
+    m = re.search(r"\b(\d{1,4})\s*(?:new\s+|paying\s+)?(?:clients?|sales|customers?|students?|deals)\s*(?:a|per|each|every)\s*month", t, re.I)
+    if m and int(m.group(1)) > 0:
+        out["sales"] = float(m.group(1))   # "12 clients a month": revenue = clients x price, once the price is known
+        if out.get("price") and "revenue" not in out: out["revenue"] = out["sales"] * out["price"]
+        if out.get("revenue") and "goal" not in out: out["goal"] = out["revenue"] * 2; out["goal_assumed"] = True   # labelled as an assumption on the card
     return out
 
 def missing(nums): return [k for k, _l, _u, req in FIELDS if req and not nums.get(k)]
@@ -68,7 +73,7 @@ def compute(n):
     return {"inputs": {k: n.get(k) for k, *_ in FIELDS}, "sales_now": round(sales, 1), "sales_needed": round(need_sales, 1), "gap": round(goal - rev),
             "funnel": {"calls": round(calls), "show": round(show, 1), "close": round(close, 1), "price": round(price)},
             "calls_needed": round(calls_needed), "levers": levers, "constraint": con, "weeks": weeks(con, levers, calls, show, close, price),
-            "mistake": MISTAKE[con["key"]], "assumed": [k for k in ("calls", "show", "close") if not n.get(k)]}
+            "mistake": MISTAKE[con["key"]], "assumed": [k for k in ("calls", "show", "close") if not n.get(k)] + (["goal (2x today, change it)"] if n.get("goal_assumed") else [])}
 
 MISTAKE = {"close": "Buying more traffic before the calls convert. More leads into a leaky call just burns them; fix the call first.",
            "show": "Booking more calls while half of them don't turn up. Fix confirmation and pre-call content before you add volume.",

@@ -181,7 +181,13 @@ def tool_doc(owner):
 - creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). If Higgsfield has no credits, hits its daily limit or fails, it's built in-house automatically (designed static ad in 3 sizes and 4 layouts, or a 12-second 9:16 captioned motion ad) and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
-{"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}"""
+{"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
+{_ops_doc()}"""
+
+def _ops_doc():
+    try:
+        from . import agent_ops; return agent_ops.TOOL_DOC
+    except Exception: return ""
 
 def _hist(tid, limit=10):
     if not tid: return []
@@ -876,6 +882,8 @@ def t_creative(turn, sid, c, user):
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
+    _m = re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", turn.user_text or "", re.I)
+    if _m and not re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", req, re.I): req = f"{req} ({_m.group(0)})"
     brief, ai = _creative_brief(kind, req, user)
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
@@ -893,7 +901,7 @@ def t_creative(turn, sid, c, user):
     inh = (j or {}).get("source") == "inhouse"
     if inh:
         turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",
-                  detail="Your copy, set in real type" + (": a 12-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
+                  detail="Your copy, set in real type" + (f": a {_secs(req):g}-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
     else:
         turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(brief.get("headline") or ""), "angle": safe(brief.get("angle") or ""), "spec": spec,
@@ -919,11 +927,17 @@ def t_creative(turn, sid, c, user):
     if st in LIVE_JOB:
         threading.Thread(target=_watch_creative, args=(turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
         turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
-        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason")}
+        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req)}
     turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
               status="done" if st == "done" else "blocked", detail=msg[:200])
     return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": j.get("aspect") or aspect, "angle": brief.get("angle"),
-            "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "headline": ((j.get("copy") or {}).get("headline")), "variants": len(j.get("variants") or [])}
+            "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "headline": ((j.get("copy") or {}).get("headline")), "variants": len(j.get("variants") or []), "secs": j.get("secs") or _secs(req)}
+
+def _secs(req):
+    try:
+        from .inhouse_ad import want_secs
+        return want_secs(req)
+    except Exception: return 12.0
 
 def t_ads_check(turn, sid, c, user):
     from .agents import ads_ops
@@ -951,6 +965,10 @@ LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "co
 def _register_plus():
     from . import agent_plus
     if hasattr(agent_plus, "register"): agent_plus.register()   # else agent_plus is mid-import and registers itself at its end
+    try:
+        from . import agent_ops
+        if hasattr(agent_ops, "register"): agent_ops.register()   # else mid-import; it registers itself at its end
+    except ImportError: pass
 
 def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
@@ -1141,11 +1159,11 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
         if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
             fb.append(f"{_why(r)}, so I built this one in-house from your copy, not on Higgsfield. " +
-                      ("It's a 12-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
+                      (f"It's a {r.get('secs') or 12:g}-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
                        f"The lead size is above with {r.get('variants') or 0} more sizes and layouts underneath, ready to download."))
         elif r.get("tool") == "creative" and r.get("status") == "done": fb.append(f"Your ad {r['kind']} is ready above: play it, download it, or press Generate another for a fresh take.")
         if r.get("tool") == "creative" and r.get("status") == "rendering" and r.get("source") == "inhouse":
-            fb.append(f"{_why(r)}, so I'm building it in-house instead: a 12-second 9:16 motion ad with captions. It takes about a minute and lands right here." if r.get("kind") == "video"
+            fb.append(f"{_why(r)}, so I'm building it in-house instead: a {r.get('secs') or 12:g}-second 9:16 motion ad with captions. It takes about a minute and lands right here." if r.get("kind") == "video"
                       else f"{_why(r)}, so I'm laying it out in-house instead. It lands right here in a few seconds.")
         elif r.get("tool") == "creative" and r.get("status") == "rendering":
             fb.append("Your video ad is rendering on Higgsfield now (Kling 3.0, 4K, 5 seconds, silent). It usually takes a few minutes and will play right here when it's done; keep chatting meanwhile."

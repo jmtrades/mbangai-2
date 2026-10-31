@@ -9,6 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    from . import agent_ops
+    ops = agent_ops.fast(t, tid, user)
+    if ops: return ops
     from . import agent_schedules as AS, agent_assistants as AA
     if AA.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistants"}]}, "fast"
     if AA.wants(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistant_create"}]}, "fast"
@@ -216,10 +219,14 @@ def t_scaling_plan(turn, sid, c, user):
         return {"tool": "scaling_plan", "constraint": prev["constraint"]["key"], "final": True}
     base = {k: v for k, v in ((prev or {}).get("inputs") or {}).items() if v}
     nums = {**base, **SP.parse(agent_memory.context(user["username"], 1200), prof), **said}
+    if said.get("sales") and nums.get("price") and not said.get("revenue"):   # "12 clients a month" + the price on file
+        nums["revenue"] = said["sales"] * nums["price"]
+        if not said.get("goal"): nums["goal"] = nums["revenue"] * 2; nums["goal_assumed"] = True
     miss = SP.missing(nums)
     if miss:
         turn.step(sid, label="Need a few numbers first", status="done", detail=f"{len(miss)} to fill")
-        turn.say("Let's build your 90-day scaling plan. I need a few numbers first: fill in what you know below (rough is fine) and I'll do the maths, "
+        turn.say((f"Got it: {nums['sales']:g} clients a month. I just need your offer price to turn that into revenue. " if nums.get("sales") and "price" in miss else "")
+                 + "Let's build your 90-day scaling plan. I need a few numbers first: fill in what you know below (rough is fine) and I'll do the maths, "
                  "find the one constraint and lay out the 12 weeks.")
         turn.emit({"t": "card", "kind": "scaling_form", "fields": [{"key": k, "label": l, "unit": u, "required": r, "value": nums.get(k)} for k, l, u, r in SP.FIELDS]})
         return {"tool": "scaling_plan", "needs": miss, "final": True}

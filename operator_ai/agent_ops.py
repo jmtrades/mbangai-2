@@ -1,0 +1,341 @@
+"""Agentic ops (31 Oct, agent8): the chat actually DOES the job instead of describing it.
+- crm: writes the lead into the in-app DEMO pipeline (mock GoHighLevel). With live GHL switched on, every write is proposed to the approval queue instead.
+- report_now: builds this week's report on the spot from the real in-app numbers (a one-off "give me my weekly report" is not a schedule).
+- video_review: pulls the audio from a public video link (Loom, YouTube, Vimeo, an .mp4), transcribes it and reviews the script.
+- plan_goal: open-ended goals ("get me 10 clients this month", "set up my whole business") become a visible plan that runs every step it can.
+Nothing here sends, posts, launches or touches a real ad or client account. Outward pieces are drafts in the approval queue."""
+import re, time, math, json, subprocess, tempfile, threading, traceback, contextvars
+from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from . import agent, db
+
+TZ = ZoneInfo("Europe/London")
+DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+# ---------------- routing ----------------
+CRM = re.compile(r"\b(?:add|put|move|log|update|mark|stick|drop|enter|pop)\b[^.?!\n]{0,60}\b(?:pipeline|crm|ghl|gohighlevel|go high level)\b|"
+                 r"\b(?:move|mark)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:to|as)\s+(?:won|lost|booked|showed|qualified|nurture|closed)\b|"
+                 r"\b(?:add|create)\s+(?:a\s+)?(?:new\s+)?(?:lead|contact|opportunity)\b[^.?!\n]{0,40}\b(?:called|named|for)\b", re.I)
+CADENCE = re.compile(r"\b(?:every|each|weekdays|schedule|recurring|set up|automate)\b|\bon (?:mon|tue|wed|thu|fri|sat|sun)\w*s\b|\bat \d{1,2}(?::\d{2})?\s*(?:am|pm)?\b", re.I)
+REPORT = re.compile(r"\b(?:report|recap|review of (?:my|the) (?:week|month))\b", re.I)
+REPORT_VERB = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:give|send|show|write|make|build|pull|do|run|create|draft|get)\b|^\s*(?:my|the|this week'?s)\b", re.I)
+VIDEO_URL = re.compile(r"https?://(?:www\.)?(?:loom\.com/(?:share|embed)/\S+|(?:youtube\.com/(?:watch\?\S+|shorts/\S+)|youtu\.be/\S+)|vimeo\.com/\S+|\S+\.(?:mp4|mov|webm|m4a|mp3)(?:\?\S*)?)", re.I)
+REVIEWISH = re.compile(r"\b(?:review|score|critique|feedback|rate|tear|grade|break ?down|what'?s wrong|improve|check)\b", re.I)
+GOAL = re.compile(r"\b(?:get|land|sign|close|win|find)\s+(?:me\s+)?(?:my\s+)?(?:first\s+)?\d{1,4}\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales|deals)\b|"
+                  r"\b(?:hit|reach|get to)\s+\d{1,4}\s+(?:new\s+|paying\s+)?(?:clients?|customers?|students?|sales)\b|"
+                  r"\b(?:set up|build|launch|start|run)\s+(?:my|the)\s+(?:whole|entire|complete)\s+(?:business|operation|company)\b|"
+                  r"\bset (?:up )?everything up\b|\bbuild (?:me )?(?:a|my) business from scratch\b|\b(?:grow|scale) my business (?:for me|end to end)\b", re.I)
+
+def fast(text, tid, user):
+    t = text or ""
+    if "[Attached " in t or len(t) > 600: return None
+    owner = user.get("role") in ("owner", "coach", "setter", "closer")
+    if GOAL.search(t) and len(t.split()) <= 40:
+        return {"action": "tools", "say": "", "calls": [{"tool": "plan_goal"}]}, "fast"
+    if owner and CRM.search(t) and not REPORT.search(t):
+        return {"action": "tools", "say": "", "calls": [{"tool": "crm"}]}, "fast"
+    um = VIDEO_URL.search(t)
+    if um and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):
+        return {"action": "tools", "say": "", "calls": [{"tool": "video_review", "url": um.group(0)}]}, "fast"
+    if REPORT.search(t) and REPORT_VERB.search(t) and not CADENCE.search(t) and len(t.split()) <= 25 and not re.search(r"\bad(?:s| account)\b.*\breport\b|\bcall\b", t, re.I):
+        return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
+    return None
+
+# ---------------- CRM (DEMO pipeline unless live GHL is on; live writes go to the approval queue) ----------------
+STAGE_WORDS = [("won", r"\b(?:won|closed|signed|paid|bought|joined)\b"), ("lost", r"\b(?:lost|dead|not interested|said no)\b"),
+               ("showed", r"\b(?:showed|show(?:ed)? up|attended|turned up)\b"), ("booked", r"\b(?:booked|book(?:ing)?|call (?:on|for)|scheduled|appointment)\b"),
+               ("nurture", r"\b(?:nurture|follow ?up later|not ready|later)\b"), ("qualified", r"\b(?:qualified|interested|hot|warm)\b")]
+STOP = {"Add", "Put", "Move", "Log", "Update", "Mark", "Pipeline", "Crm", "CRM", "GHL", "GoHighLevel", "My", "The", "As", "To", "For", "She", "He", "They", "Thursday", "Monday",
+        "Tuesday", "Wednesday", "Friday", "Saturday", "Sunday", "Today", "Tomorrow", "Stick", "Drop", "Enter", "Pop", "New", "Lead", "Contact", "Please", "Can", "I", "A", "Call"}
+
+def parse_crm(text):
+    t = text or ""
+    name, run = "", []
+    for w in re.findall(r"[A-Za-z'’-]+|[^A-Za-z'’\s-]+", t) + ["."]:
+        if w[:1].isupper() and w not in STOP and w[:1].isalpha(): run.append(w); continue
+        if run: name = " ".join(run[:3]); break
+    em = re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", t); ph = re.search(r"\+?\d[\d \-]{8,}\d", t)
+    stage = next((k for k, rx in STAGE_WORDS if re.search(rx, t, re.I)), "new")
+    when = None
+    low = t.lower()
+    d = re.search(r"\b(today|tomorrow|" + "|".join(DAYS) + r")\b", low)
+    if d and stage in ("booked", "new", "qualified"):
+        now = datetime.now(TZ); hh, mm = 10, 0
+        tm = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", low) or re.search(r"\bat\s+(\d{1,2})(?::(\d{2}))?\b()", low)
+        if tm:
+            hh = int(tm.group(1)) % 24; mm = int(tm.group(2) or 0)
+            if tm.group(3) == "pm" and hh < 12: hh += 12
+        if d.group(1) == "today": day = now
+        elif d.group(1) == "tomorrow": day = now + timedelta(days=1)
+        else:
+            k = DAYS.index(d.group(1)); day = now + timedelta(days=(k - now.weekday()) % 7 or 7)
+        when = day.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if stage == "new": stage = "booked"
+    note = re.split(r"[,;:]\s*|\s+-\s+", t, maxsplit=1)
+    note = note[1].strip() if len(note) > 1 else ""
+    return {"name": name, "email": em.group(0) if em else "", "phone": ph.group(0).strip() if ph else "", "stage": stage, "when": when, "note": note[:400]}
+
+def crm_write(user, name, stage="new", note="", when=None, email="", phone="", source="chat", by=None):
+    """One pipeline write. Mock (DEMO) applies straight away inside the app; live GHL is proposed to the approval queue, never written directly."""
+    from .adapters import ghl
+    a = ghl.adapter()
+    first, _, last = (name or "").partition(" ")
+    stage_id = f"stg_{stage}"; names = {s["id"]: s["name"] for s in ghl.PIPE["stages"]}
+    if a.mode != "mock":
+        qid = ghl.propose("create_contact", {"first": first, "last": last, "email": email, "phone": phone}, by or user["username"], why=f"From chat: {note}"[:300])["queue_id"]
+        return {"mode": "live", "queued": True, "queue_id": qid, "name": name, "stage": names.get(stage_id, stage)}
+    found = next((c for c in a.contacts(name, 5) if f"{c['firstName']} {c['lastName']}".strip().lower() == name.lower()), None)
+    cid = found["id"] if found else a.create_contact(first, last, email, phone, ["DEMO", "added in chat"])["id"]
+    opp = db.q("SELECT id FROM ghl_opps WHERE contact_id=? ORDER BY updated DESC LIMIT 1", (cid,), one=True)
+    appt = None
+    if when is not None:
+        end = when + timedelta(minutes=30)
+        appt = a.book(ghl.CAL["id"], cid, when.isoformat(), end.isoformat(), f"Strategy call: {name} (DEMO)")
+    if opp: a.move_stage(opp["id"], stage_id)
+    if note: a.add_note(cid, note)
+    try: db.audit(by or user["username"], "crm_chat_write", cid, f"{stage} (mock)")
+    except Exception: pass
+    return {"mode": "mock", "queued": False, "contact_id": cid, "existing": bool(found), "name": name, "stage": names.get(stage_id, stage),
+            "when": when.strftime("%a %d %b, %H:%M") if when else None, "appt": (appt or {}).get("id"), "note": note}
+
+def t_crm(turn, sid, c, user):
+    if user.get("role") not in ("owner", "coach", "setter", "closer"):
+        turn.step(sid, label="CRM is for the team", status="blocked"); turn.say("The pipeline is only open to the owner and the sales team, so I can't change it from this account.")
+        return {"tool": "crm", "final": True}
+    p = parse_crm(turn.user_text)
+    if not p["name"]:
+        turn.question("Who should I add? Give me their name, and the stage if you know it (new, booked, showed, won).", ["Add a new lead", "Show my pipeline"])
+        return {"tool": "crm", "needs": "name", "final": True}
+    turn.step(sid, label=f"Writing {p['name']} into your pipeline", status="running")
+    r = crm_write(user, p["name"], p["stage"], p["note"], p["when"], p["email"], p["phone"])
+    from .adapters import ghl
+    if r["queued"]:
+        turn.step(sid, label="Proposed to your real GoHighLevel: waiting for approval", status="done")
+        turn.emit({"t": "card", "kind": "crm", **r, "label": "LIVE GoHighLevel: nothing is written until you approve it in the queue."})
+        turn.say(f"{p['name']} is ready to go into your real GoHighLevel as **{r['stage']}**. It's in your approval queue; nothing changes in GHL until you approve it.")
+        return {"tool": "crm", "final": True}
+    turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done", detail="DEMO pipeline inside the app")
+    turn.emit({"t": "card", "kind": "crm", **r, "label": "DEMO pipeline (in-app practice CRM). Nothing outside the app changed.",
+               "switch_on": "To write to your real GoHighLevel: switch on live GHL in Settings and add your GHL token and location ID. Every live change then waits for your approval."})
+    turn.say(f"Done. **{p['name']}** is {'updated' if r['existing'] else 'added'} in the DEMO pipeline as **{r['stage']}**"
+             + (f", with a 30-minute strategy call on {r['when']} (UK time) on the practice calendar" if r.get("when") else "")
+             + (". I saved your note on the contact." if r.get("note") else ".")
+             + " This is the app's practice CRM. Your real GoHighLevel isn't connected, so nothing outside the app changed and no invite was sent.")
+    turn.emit({"t": "suggest", "items": ["Show my pipeline", f"Write a confirmation message for {p['name'].split()[0]}", "Write the call prep for this lead"]})
+    return {"tool": "crm", "final": True}
+
+# ---------------- report now ----------------
+def t_report_now(turn, sid, c, user):
+    from . import agent_plus
+    turn.step(sid, label="Pulling this week's numbers from the app", status="running")
+    n = agent_plus.numbers(user)
+    facts = (f"Real in-app numbers for the last 7 days: {n['chats']} working chats, {n['built']} finished pieces built, {n['creatives']} ad creatives made, "
+             f"{n['answered']} questions answered from the lessons, {n['pending']} drafts waiting in the approval queue."
+             + (f" 90-day plan: week {n['week']}, constraint {n['constraint']}, this week's target {n['kpi']['target']} {n['kpi']['kpi']}." if n.get("kpi") else " No 90-day plan set yet.")
+             + (" This is a DEMO workspace." if n.get("demo") else ""))
+    turn.step(sid, label="Numbers pulled", status="done", detail=facts[:200])
+    req = ("Weekly performance report. Use ONLY these real numbers, and list every business number you don't have (leads, calls, show rate, close rate, cash) "
+           "as a blank to fill, never invent one. " + facts + "\n\nThe owner asked: " + turn.user_text)
+    r = agent.t_build(turn, f"{sid}b", {"skill": "report", "request": req}, user)
+    turn.say("Here's your report for this week, built from the real numbers in the app. Anything I can't see (ad spend, calls, cash) is a blank to fill rather than a guess."
+             " Want it every Monday? Tap the first suggestion and it'll land here automatically.")
+    turn.emit({"t": "suggest", "items": ["Every Monday at 9am give me my weekly report", "Build my 90-day scaling plan", "Find my bottleneck"]})
+    return {**r, "tool": "report_now", "final": True}
+
+# ---------------- video review (Loom / YouTube / Vimeo / mp4) ----------------
+YTDLP = "/home/box/.local/bin/yt-dlp"
+def fetch_transcript(url, max_secs=600):
+    from . import voice
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run([YTDLP, "-q", "--no-playlist", "--no-warnings", "-f", "ba/b", "--max-filesize", "200M", "--download-sections", f"*0-{max_secs}",
+                            "-o", f"{d}/v.%(ext)s", url], capture_output=True, text=True, timeout=240)
+        fs = list(Path(d).glob("v.*"))
+        if r.returncode != 0 or not fs:
+            err = (r.stderr or "").lower()
+            raise ValueError("That video link didn't open: it may be private, deleted or need a login. Share a public link, or upload the video file here."
+                             if any(x in err for x in ("404", "not found", "private", "login", "unavailable", "does not exist", "unable")) or not fs else "I couldn't pull that video. Upload the file here instead.")
+        out = Path(d) / "a.mp3"
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(fs[0]), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", str(max_secs), str(out)], check=True, timeout=180)
+        return voice.stt(out.read_bytes(), "audio/mpeg")
+
+def t_video_review(turn, sid, c, user):
+    from . import voice
+    url = str(c.get("url") or (VIDEO_URL.search(turn.user_text) or [""])[0])
+    turn.step(sid, label="Pulling the audio from the video", status="running", detail=url[:120])
+    try: tr = fetch_transcript(url)
+    except (ValueError, subprocess.SubprocessError, OSError) as e:
+        turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
+        turn.say(str(e) if isinstance(e, ValueError) else "I couldn't pull that video. Upload the file here and I'll transcribe and review it.")
+        return {"tool": "video_review", "blocked": "link", "final": True}
+    except voice.VoiceError as e:
+        turn.step(sid, label="Transcription is off", status="blocked", detail=str(e)[:160])
+        turn.say(f"I got the video but couldn't transcribe it: {e} Paste the script and I'll review it straight away.")
+        return {"tool": "video_review", "blocked": "stt", "final": True}
+    words = len((tr.get("text") or "").split())
+    turn.step(sid, label=f"Transcribed {round(float(tr.get('duration') or 0))} s of video ({words} words)", status="done")
+    if words < 15:
+        turn.say("The video has almost no speech in it, so there's no script to review. Tell me what it's for and I'll review the page or write the script.")
+        return {"tool": "video_review", "final": True}
+    turn.emit({"t": "card", "kind": "transcript", "title": "Video transcript", "url": url, "text": tr["text"][:6000], "duration": tr.get("duration")})
+    ask = re.sub(agent.URL, "", turn.user_text).strip()
+    kind = "vsl" if re.search(r"\bvsl|sales video|sales letter\b", ask, re.I) else "webinar" if re.search(r"webinar", ask, re.I) else "ad" if re.search(r"\bad\b", ask, re.I) else "vsl"
+    orig = turn.user_text
+    turn.user_text = f"[Transcript of the video at {url}]\n{tr['text']}"
+    try: r = agent.TOOLS["review_work"](turn, f"{sid}r", {"kind": kind}, user)
+    finally: turn.user_text = orig
+    return {**(r or {}), "tool": "video_review"}
+
+# ---------------- planner ----------------
+def _profile(user):
+    try:
+        from . import workers
+        return workers.get_profile(user["username"])["data"] or {}
+    except Exception: return {}
+
+def _maths(n, close=25.0, show=70.0, reply=10.0):
+    calls = math.ceil(n / (close / 100)); booked = math.ceil(calls / (show / 100)); convos = math.ceil(booked / (reply / 100))
+    return {"clients": n, "close": close, "show": show, "reply": reply, "calls": calls, "booked": booked, "convos": convos, "per_day": math.ceil(convos / 22)}
+
+def build_plan(text, user):
+    m = re.search(r"\b(\d{1,4})\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales|deals)\b", text, re.I)
+    prof = _profile(user); niche = str(prof.get("niche") or "my niche"); offer = str(prof.get("offer") or "my offer")
+    if m:
+        n = max(1, min(500, int(m.group(1)))); mx = _maths(n)
+        steps = [
+            {"key": "maths", "label": f"Do the maths for {n} clients", "tool": "maths"},
+            {"key": "offer", "label": "Tighten the offer", "tool": "build", "skill": "offer", "request": f"Sharpen the offer so it converts on calls. Goal: {n} new clients this month. {text}"},
+            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {mx['booked']} calls this month."},
+            {"key": "outreach", "label": "Draft the DMs and follow-ups", "tool": "build", "skill": "outreach", "request": f"Cold DM and follow-up sequence to book strategy calls for {offer}, aimed at {niche}. Target {mx['per_day']} conversations a day."},
+            {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads that book strategy calls for {offer}, aimed at {niche}."},
+            {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image that books strategy calls for {offer}, aimed at {niche}"},
+            {"key": "leads", "label": "Pull a lead list", "tool": "find_leads", "query": niche},
+            {"key": "crm", "label": "Load the top leads into the pipeline", "tool": "crm_load"},
+            {"key": "sched", "label": "Set the daily and weekly rhythm", "tool": "schedules",
+             "items": [("weekdays", 0, 9, 0, "reminder", f"Reminder: {mx['per_day']} outreach conversations today", f"{mx['per_day']} outreach conversations today: send the approved DMs and follow up yesterday's replies"),
+                       ("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary")]},
+            {"key": "approve", "label": "Hand you what needs your OK", "tool": "approvals"}]
+        return {"goal": f"{n} new clients this month", "kind": "clients", "maths": mx, "steps": steps}
+    steps = [
+        {"key": "icp", "label": "Define the ideal client", "tool": "build", "skill": "icp", "request": f"Ideal client profile. {text}"},
+        {"key": "offer", "label": "Build the offer", "tool": "build", "skill": "offer", "request": f"The core offer. {text}"},
+        {"key": "funnel", "label": "Build the funnel pages", "tool": "build", "skill": "funnel", "request": f"Full funnel to book strategy calls for {offer}, aimed at {niche}: opt-in, thank-you and booking pages."},
+        {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads to fill the funnel for {offer}, aimed at {niche}."},
+        {"key": "outreach", "label": "Draft the outreach", "tool": "build", "skill": "outreach", "request": f"Cold DM and email outreach to book calls for {offer}, aimed at {niche}."},
+        {"key": "onboarding", "label": "Build client onboarding", "tool": "build", "skill": "onboarding", "request": f"Client onboarding checklist and welcome pack for {offer}."},
+        {"key": "kpis", "label": "Set the KPI scorecard", "tool": "build", "skill": "kpis", "request": f"Weekly KPI scorecard for {offer}: leads, calls, show rate, close rate, cash, delivery."},
+        {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image for {offer}, aimed at {niche}"},
+        {"key": "sched", "label": "Set the weekly rhythm", "tool": "schedules",
+         "items": [("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary"),
+                   ("weekly", 4, 17, 0, "prompt", "Weekly accountability check-in", "Run my weekly accountability check-in: what got done, the numbers, what's stuck, and the one action for next week")]},
+        {"key": "approve", "label": "Hand you what needs your OK", "tool": "approvals"}]
+    return {"goal": "Set up the whole business", "kind": "business", "steps": steps}
+
+def t_plan_goal(turn, sid, c, user):
+    plan = build_plan(turn.user_text, user)
+    pid = f"plan{turn.mid}"
+    for s in plan["steps"]: s["status"] = "todo"; s["detail"] = ""
+    L = threading.Lock()
+    def card():
+        with L: turn.emit({"t": "card", "kind": "plan", "id": pid, "goal": plan["goal"], "maths": plan.get("maths"),
+                           "steps": [{k: s.get(k) for k in ("key", "label", "status", "detail")} for s in plan["steps"]]})
+    def mark(s, status, detail=""):
+        s["status"] = status; s["detail"] = detail[:160]; card()
+    turn.step(sid, label=f"Plan: {len(plan['steps'])} steps for {plan['goal'].lower()}", status="running")
+    turn.say(f"Here's the plan for **{plan['goal'].lower()}**. I'm running every step I can right now; each one ticks off on the card and its work lands below. "
+             "Anything that would go outside the app (sending, posting, spending) waits for your OK.")
+    card()
+    res = {}; lock = {}
+    def run(s, i):
+        mark(s, "running")
+        sub = f"{sid}.{i}"
+        try:
+            if s["tool"] == "maths":
+                mx = plan["maths"]
+                turn.step(sub, label=f"{mx['clients']} clients = {mx['calls']} sales calls = {mx['booked']} booked = ~{mx['convos']} conversations ({mx['per_day']} a working day)", status="done",
+                          detail=f"Planning targets: {mx['close']:g}% close, {mx['show']:g}% show-up, {mx['reply']:g}% of conversations book. Edit them with your real rates.", tool="plan_goal")
+                return mark(s, "done", f"{mx['per_day']} conversations a working day")
+            if s["tool"] == "build":
+                r = agent.t_build(turn, sub, {"skill": s["skill"], "request": s["request"], "locked": lock}, user); res[s["key"]] = r
+                if s["key"] == "offer" and r.get("ids"):
+                    try: lock.update(agent._names_from(agent.mbang.deliverable(r["ids"][0]).get("markdown") or "") or {})
+                    except Exception: pass
+                bits = [d["title"] for d in r.get("deliverables") or []][:2]
+                if r.get("site_url") or r.get("site"): bits.append("page live in preview")
+                if r.get("queued"): bits.append(f"{r['queued']} drafts in the queue")
+                return mark(s, "done" if r.get("deliverables") else "blocked", ", ".join(bits) or "nothing came back")
+            if s["tool"] == "creative":
+                turn.step(sub, label="Ad studio", tool="creative", status="running")
+                r = agent.TOOLS["creative"](turn, sub, {"kind": s["kind"], "prompt": s["prompt"]}, user); res[s["key"]] = r
+                return mark(s, "done" if r.get("status") in ("done", "rendering") else "blocked", "ad image made" + (" in-house" if r.get("source") == "inhouse" else ""))
+            if s["tool"] == "find_leads":
+                r = agent.TOOLS["find_leads"](turn, sub, {"query": s["query"]}, user); res["leads"] = r
+                return mark(s, "done" if r.get("count") else "blocked", f"{r.get('count', 0)} verified public prospects (never contacted)")
+            if s["tool"] == "crm_load":
+                if user.get("role") not in ("owner", "coach", "setter", "closer"): return mark(s, "skipped", "the pipeline is for the owner and sales team")
+                from . import prospect_scan
+                rows, _ = prospect_scan.match(plan.get("niche_q") or _profile(user).get("niche") or turn.user_text, n=5)
+                done = []
+                turn.step(sub, label="Loading the top 5 into the DEMO pipeline", status="running", tool="crm")
+                for r in rows[:5]:
+                    nm = str(r.get("name") or r.get("handle") or "").strip()
+                    if nm: done.append(crm_write(user, nm[:60], "new", f"From the lead list ({r.get('platform') or 'public'}). Not contacted yet.")["name"])
+                turn.step(sub, label=f"{len(done)} leads in the DEMO pipeline as New lead", status="done", detail=", ".join(done)[:160])
+                if done: turn.emit({"t": "card", "kind": "crm", "mode": "mock", "bulk": done, "stage": "New lead", "label": "DEMO pipeline (in-app practice CRM). Nobody was contacted."})
+                return mark(s, "done" if done else "blocked", f"{len(done)} added as New lead" if done else "no leads to load")
+            if s["tool"] == "schedules":
+                from . import agent_schedules as AS
+                made = []
+                for freq, dow, hh, mm, kind, title, prompt in s["items"]:
+                    if any(x.get("title") == title and x.get("active") for x in AS.items(user["username"])): made.append(title + " (already on)"); continue
+                    x = AS.create(user, {"freq": freq, "dow": dow, "dom": 1, "hour": hh, "minute": mm, "kind": kind, "title": title, "prompt": prompt}, turn.tid)
+                    turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(x)}); made.append(title)
+                turn.step(sub, label=f"{len(made)} schedules on (in-app only)", status="done", tool="schedule", detail="; ".join(made)[:160])
+                return mark(s, "done", "; ".join(made))
+            if s["tool"] == "approvals":
+                q = sum(int(r.get("queued") or 0) for r in res.values() if isinstance(r, dict))
+                items = [{"what": f"{q} outreach draft{'s' if q != 1 else ''}" if q else "Outreach drafts", "state": "Ready in your approval queue",
+                          "needs": "Approve each one in the queue. Sending channels are off, so approved drafts are yours to copy and send.", "href": "#/queue"},
+                         {"what": "Ads and the ad image", "state": "Ready to upload",
+                          "needs": "Download them and upload to your own Ads Manager. I never log in to or spend on a real ad account.", "href": None}]
+                if plan["kind"] == "clients":
+                    items.append({"what": "Pipeline entries", "state": "In the DEMO pipeline", "needs": "To write to your real GoHighLevel: switch on live GHL in Settings and add your token; each change then waits for approval.", "href": "#/crm"})
+                if any((r or {}).get("site_url") or (r or {}).get("site") for r in res.values() if isinstance(r, dict)):
+                    items.append({"what": "Pages", "state": "Live in preview", "needs": "Point your own domain at them when you're happy with the copy.", "href": None})
+                turn.emit({"t": "card", "kind": "approvals", "items": items})
+                return mark(s, "done", f"{len(items)} things waiting on you")
+        except agent.Stopped: raise
+        except Exception as e:
+            traceback.print_exc(); return mark(s, "blocked", "didn't finish; ask again to rerun this step")
+    steps = plan["steps"]
+    first = [s for s in steps if s["key"] in ("maths", "icp", "offer")]
+    mid = [s for s in steps if s["tool"] in ("build", "creative", "find_leads") and s not in first]
+    last = [s for s in steps if s not in first and s not in mid]
+    idx = {s["key"]: i + 1 for i, s in enumerate(steps)}
+    for s in first: run(s, idx[s["key"]])
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        futs = [ex.submit(contextvars.copy_context().run, run, s, idx[s["key"]]) for s in mid]
+        for f in futs: f.result()
+    for s in last: run(s, idx[s["key"]])
+    ok = sum(1 for s in steps if s["status"] == "done")
+    turn.step(sid, label=f"Plan done: {ok} of {len(steps)} steps finished", status="done")
+    built = [d for r in res.values() if isinstance(r, dict) for d in (r.get("deliverables") or [])]
+    turn.say(f"Done: {ok} of {len(steps)} steps finished, {len(built)} pieces built, all below. "
+             + "Nothing was sent, posted or spent. "
+             + "What's waiting on you is on the last card: approve the drafts, upload the ads yourself, and switch on the connections you want me to use."
+             + (f"\n\nThe maths: {plan['maths']['clients']} clients needs about {plan['maths']['calls']} sales calls, so about {plan['maths']['per_day']} real conversations every working day. "
+                "Those rates are planning targets, not promises; give me your real close and show-up rates and I'll redo it." if plan.get("maths") else ""))
+    turn.emit({"t": "suggest", "items": ["Show my approval queue", "Build my 90-day scaling plan", "Make me a video ad"]})
+    return {"tool": "plan_goal", "steps": len(steps), "done": ok, "final": True}
+
+TOOL_DOC = """- plan_goal: an open-ended GOAL, not one asset ("get me 10 clients this month", "set up my whole business", "get my first 5 students"). Builds a visible multi-step plan and runs every step. args: none
+- crm: add/move/update a lead in the pipeline ("add Sarah to my pipeline as booked for Thursday", "move Tom to won"). args: none
+- report_now: a one-off "give me my weekly/monthly report" built now from the real in-app numbers. args: none
+- video_review: review a video from a link (Loom, YouTube, Vimeo, .mp4): transcribes it, then scores the script. args: url"""
+
+def register():
+    agent.TOOLS.update({"crm": t_crm, "report_now": t_report_now, "video_review": t_video_review, "plan_goal": t_plan_goal})
+    agent.LABELS.update({"crm": "CRM", "report_now": "Weekly report", "video_review": "Video review", "plan_goal": "Planner"})
+
+register()
