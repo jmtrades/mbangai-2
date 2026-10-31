@@ -85,9 +85,9 @@ def draft_jd(role, company="[your business]", location="Remote", employment="Con
     from . import llm
     if llm.available():
         try:
-            r = json.loads(llm.chat("Write a concise, inclusive job description. JSON {summary, responsibilities[], requirements[]}. Job-related requirements only; "
+            r = bs.ask_llm("Write a concise, inclusive job description. JSON {summary, responsibilities[], requirements[]}. Job-related requirements only; "
                                     "no age/gender/nationality or other protected traits; no income promises or invented company facts.",
-                                    f"Role: {role}\nCompany: {company}\nLocation: {location}\nType: {employment}\nPay: {pay or 'not stated'}\nNotes: {extra}", json_mode=True, max_tokens=700))
+                                    f"Role: {role}\nCompany: {company}\nLocation: {location}\nType: {employment}\nPay: {pay or 'not stated'}\nNotes: {extra}", json_mode=True, max_tokens=700)
             summary = r.get("summary") or summary; resp = r.get("responsibilities") or resp; reqs = r.get("requirements") or reqs
         except Exception: pass
     check_rubric(rubric)

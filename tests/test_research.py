@@ -42,3 +42,22 @@ def test_run_survives_search_failure():
     def boom(q, n): raise RuntimeError("down")
     r = research.run("anything at all here", search=boom)
     assert r["sources"] == [] and r["mode"] == "none"
+
+def test_llm_summary_used_when_ai_on(monkeypatch):
+    """Regression: llm.chat returns (text, secs); research used to choke on the tuple and silently fall back to extraction."""
+    from operator_ai import llm, research
+    monkeypatch.setattr(llm, "available", lambda: True)
+    calls = []
+    def fake_chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
+        calls.append(json_mode)
+        return ({"queries": ["coach pricing"]} if json_mode else "- Coaches sell monthly plans [1].\nBottom line: monthly [1]."), 0.4
+    monkeypatch.setattr(llm, "chat", fake_chat)
+    assert research.expand("what do coaches charge") == ["coach pricing"]
+    out, mode = research.summarise("g", [{"n": 1, "title": "t", "url": "https://e.org", "text": "Coaches sell monthly plans."}])
+    assert mode == "llm" and "[1]" in out and calls == [True, False]
+
+def test_run_in_thread_keeps_ai_gates():
+    from operator_ai import llm, browser_service as bs
+    with llm.offline():
+        assert bs.run_in_thread(lambda: getattr(llm._OFF, "on", False)) is True
+    assert bs.run_in_thread(lambda: getattr(llm._OFF, "on", False)) is False

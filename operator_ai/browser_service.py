@@ -16,7 +16,7 @@ Guarantees (each one is tested in tests/test_browser_service.py):
   never a bot-check bypass: a captcha / login wall is reported as such and the page is skipped).
 Public API (also exposed as clean tool functions in web_tools.py): guard_url, fetch, robots_allowed, Session, read_page, usage_today."""
 from __future__ import annotations
-import contextvars, hashlib, html as _html, ipaddress, os, re, socket, threading, time, urllib.parse, urllib.robotparser
+import contextvars, hashlib, json, html as _html, ipaddress, os, re, socket, threading, time, urllib.parse, urllib.robotparser
 from pathlib import Path
 from . import config
 
@@ -341,10 +341,25 @@ def read_page(url, tenant=None, shots=True, phone=True, timeout_s=PAGE_TIMEOUT_S
     """One page in its own isolated session."""
     with Session(tenant, max_pages=1, page_timeout_s=timeout_s) as s: return s.read(url, shots=shots, phone=phone)
 
+def ask_llm(system, user, json_mode=False, max_tokens=900):
+    """llm.chat returns (text_or_json, secs); W5 modules want just the payload. Raises like llm.chat."""
+    from . import llm
+    out = llm.chat(system, user, json_mode=json_mode, max_tokens=max_tokens)
+    out = out[0] if isinstance(out, tuple) else out
+    if json_mode and isinstance(out, str): out = json.loads(out)
+    return out
+
+def _llm_locals():
+    from . import llm
+    return getattr(llm._OFF, "on", False), getattr(llm._DEMO, "on", None)
+
 def run_in_thread(fn, *a, **kw):
-    """Playwright's sync API refuses to run inside an asyncio loop; tool callers from async code use this (keeps the tenant context)."""
-    ctx = contextvars.copy_context(); box = {}
+    """Playwright's sync API refuses to run inside an asyncio loop; tool callers from async code use this (keeps the tenant context
+    and the caller's AI gates: llm.offline() / llm.demo_proxy() are thread-locals, so they are carried across explicitly)."""
+    ctx = contextvars.copy_context(); box = {}; off, demo = _llm_locals()
     def target():
+        from . import llm
+        llm._OFF.on, llm._DEMO.on = off, demo
         try: box["v"] = ctx.run(fn, *a, **kw)
         except BaseException as e: box["e"] = e
     th = threading.Thread(target=target, daemon=True); th.start(); th.join()

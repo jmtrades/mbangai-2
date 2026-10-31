@@ -27,7 +27,7 @@ def expand(goal, n=3):
     from . import llm
     if llm.available():
         try:
-            r = json.loads(llm.chat("Turn the research goal into short, distinct web search queries. JSON {\"queries\": [..]}, at most %d." % n, goal, json_mode=True, max_tokens=200))
+            r = bs.ask_llm("Turn the research goal into short, distinct web search queries. JSON {\"queries\": [..]}, at most %d." % n, goal, json_mode=True, max_tokens=200)
             qs = [re.sub(r"\s+", " ", str(q)).strip()[:150] for q in r.get("queries", []) if str(q).strip()]
             if qs: return qs[:n]
         except Exception: pass
@@ -60,7 +60,7 @@ def summarise(goal, sources):
     if sources and llm.available():
         ctx = "\n\n".join(f"[{s['n']}] {s['title']} ({s['url']})\n{s['text'][:3500]}" for s in sources)
         try:
-            out = llm.chat("You are a careful research assistant. Answer the goal ONLY from the numbered sources. Cite every claim with [n]. "
+            out = bs.ask_llm("You are a careful research assistant. Answer the goal ONLY from the numbered sources. Cite every claim with [n]. "
                            "Use short bullet points then one line 'Bottom line:'. If the sources don't cover something, say so. "
                            "Never invent numbers, results, testimonials or income claims.", f"Goal: {goal}\n\nSources:\n{ctx}", max_tokens=900)
             if re.search(r"\[\d+\]", out or ""): return out.strip(), "llm"

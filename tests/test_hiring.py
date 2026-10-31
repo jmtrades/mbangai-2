@@ -40,3 +40,10 @@ def test_find_candidates_public_snippets_only():
             {"title": "LI", "url": "https://www.linkedin.com/in/someone", "snippet": "editor"}]
     r = hiring.find_candidates(jd, search=lambda q, n: hits)
     assert len(r) == 1 and r[0]["fit"] > 0 and r[0]["label"].startswith("REAL") and r[0]["contacted"] is False and "jo@example.com" not in json.dumps(r)
+
+def test_jd_uses_llm_payload(monkeypatch):
+    from operator_ai import llm
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"summary": "AI summary.", "responsibilities": ["Do X"], "requirements": ["Know Y"]}, 0.3))
+    jd = hiring.draft_jd("video editor")
+    assert jd["summary"] == "AI summary." and "Do X" in jd["text"]
