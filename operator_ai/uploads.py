@@ -1,7 +1,7 @@
 """Files dropped into the agent chat: PDFs, docs, transcripts (txt/vtt/srt/md/csv/docx), images (ad creatives, screenshots) and
 audio/video (call recordings, VSLs). Each becomes text the reviewers can work on. Private to the uploader, stored under the
 data dir, never sent anywhere except the AI read (vision for images, speech-to-text for audio)."""
-import json, re, secrets, subprocess, tempfile, time, zipfile, io
+import json, os, re, secrets, subprocess, tempfile, time, zipfile, io
 from pathlib import Path
 from . import config, llm, voice
 
@@ -36,6 +36,14 @@ def _pdf(b):
         r = subprocess.run(["nice", "-n", "10", "pdftotext", "-layout", "-l", "60", f.name, "-"], capture_output=True, timeout=90)
     return r.stdout.decode("utf-8", "replace")
 
+def _pdf_pages(b, n=3):
+    """PNG bytes of the first n pages (for scanned PDFs with no text layer)."""
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "in.pdf"); open(src, "wb").write(b)
+        try: subprocess.run(["nice", "-n", "10", "pdftoppm", "-png", "-r", "110", "-f", "1", "-l", str(n), src, os.path.join(d, "p")], capture_output=True, timeout=90)
+        except Exception: return []
+        return [open(os.path.join(d, f), "rb").read() for f in sorted(os.listdir(d)) if f.endswith(".png")]
+
 VISION_SYS = ("You read marketing images for a direct-response coach. Describe exactly what is visible (no guessing about people's identity, never name a real person). "
               "Transcribe every word of on-image text verbatim first, then describe layout, focal point, colours, the offer/claim being made, CTA, and anything that looks like an income claim, "
               "testimonial or before/after. Plain text, short sections: TEXT ON IMAGE, WHAT IT SHOWS, CLAIMS/CTA.")
@@ -62,7 +70,15 @@ def save(user, name, data: bytes, content_type=""):
             text = data.decode("utf-8", "replace")
             if ext in ("vtt", "srt"): text = _vtt(text)
             if ext in ("html", "htm"): text = re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text))
-        elif ext == "pdf": text = _pdf(data)
+        elif ext == "pdf":
+            text = _pdf(data)
+            if len(text.split()) < 15:   # a scanned / image-only PDF: read the first pages as images
+                if not llm.real_available(): note = "That PDF is a scan with no text layer, and reading scans needs the AI connection, which is off right now. Paste the words instead."
+                else:
+                    pages = _pdf_pages(data)
+                    if pages:
+                        try: text = llm.vision(VISION_SYS, f"File name: {name}. These are the first pages of a scanned PDF. Read them.", [(pg, "image/png") for pg in pages], max_tokens=1200)
+                        except llm.LLMError: note = "That PDF is a scan and I couldn't read it just now. Paste the words instead."
         elif ext == "docx": text = _docx(data)
         elif ext in IMG_EXT:
             kind = "image"
