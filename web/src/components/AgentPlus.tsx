@@ -1,6 +1,6 @@
 /* Hand-built (31 Oct): richer agent cards. Ad video cut plans, the 90-day scaling plan, chat-made schedules and one-sentence assistants. */
 import * as React from "react";
-import { CalendarClock, Check, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
+import { Bot, CalendarClock, Check, Clapperboard, Copy, Loader2, Mic, Pause, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { api, ApiError, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -429,6 +429,56 @@ export function SharedView({ tok, Md }: { tok: string; Md: React.ComponentType<{
           <div className="agent-prose text-[15px] leading-[1.7]"><Md text={m.text} /></div>
           {m.deliverables.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{m.deliverables.map((x, j) => <span key={j} className="rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground">{x.title || "Document"}</span>)}</div>}
         </div>))}
+    </div>
+  );
+}
+
+type Helper = { id: string; name: string; job: string; instructions: string; starters: string[]; chats?: number };
+export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) => void }) {
+  const [a, setA] = React.useState<Helper | null>(c.assistant as Helper);
+  const [edit, setEdit] = React.useState(false); const [nm, setNm] = React.useState(a?.name ?? ""); const [note, setNote] = React.useState("");
+  if (!a) return <div className={cn(shell, "text-[13px] text-muted-foreground")}>Assistant deleted.</div>;
+  const rename = async () => {
+    setNote("");
+    try { const r = (await send("PATCH", `/api/mbang/agent/assistants/${a.id}`, { name: nm })) as Helper; setA(r); setEdit(false); }
+    catch (e) { setNote(e instanceof ApiError ? e.message : "That didn't save. Try again in a moment."); }
+  };
+  const del = async () => { try { await send("DELETE", `/api/mbang/agent/assistants/${a.id}`); setA(null); } catch { setNote("That didn't go through. Try again in a moment."); } };
+  return (
+    <div className={shell}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><p className={eyebrow}>Your assistant · AI</p>
+          {edit ? <form className="mt-1 flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); rename(); }}>
+              <input autoFocus value={nm} onChange={(e) => setNm(e.target.value)} maxLength={40} aria-label="Assistant name" className="w-48 rounded-[8px] border border-border bg-background px-2 py-1 text-[15px]" />
+              <button type="submit" className="text-[12.5px] font-medium">Save</button><button type="button" onClick={() => setEdit(false)} className="text-[12.5px] text-muted-foreground">Cancel</button></form>
+            : <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">@{a.name}</p>}
+          <p className="mt-0.5 text-[13px] text-muted-foreground">It {a.job}.</p></div>
+        <Bot size={20} className="mt-1 shrink-0 text-foreground/40" />
+      </div>
+      {a.starters?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{a.starters.map((s) => (
+        <button key={s} type="button" disabled={!onReply} onClick={() => onReply?.(`@${a.name} ${s}`)}
+          className="rounded-full border border-border bg-background px-3 py-1 text-[12.5px] transition hover:border-foreground/30 disabled:opacity-60">{s}</button>))}</div>}
+      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Uses your business profile and the lessons. Always says it's an AI; anything outgoing waits for your approval.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => dispatchEvent(new CustomEvent("agent:draft", { detail: `@${a.name} ` }))} className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background"><Sparkles size={13} />Start a chat</button>
+        <button type="button" onClick={() => { setNm(a.name); setEdit(true); }} className="rounded-full border border-border px-3.5 py-1.5 text-[12.5px]">Rename</button>
+        <button type="button" onClick={del} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12.5px] text-muted-foreground hover:text-foreground"><Trash2 size={13} />Delete</button>
+      </div>
+      {note && <p className="mt-2 text-[12px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+
+export function AssistantChips({ onPick }: { onPick: (t: string) => void }) {
+  const [xs, setXs] = React.useState<Helper[]>([]);
+  React.useEffect(() => { api<{ items: Helper[] }>("/api/mbang/agent/assistants").then((r) => setXs(r.items ?? [])).catch(() => setXs([])); }, []);
+  if (!xs.length) return null;
+  return (
+    <div className="mt-5 flex flex-wrap items-center gap-1.5 text-[12px]">
+      <span className="mr-1 inline-flex items-center gap-1.5 text-muted-foreground"><Bot size={13} className="text-signal" /> Your assistants</span>
+      {xs.slice(-6).map((a) => (
+        <button key={a.id} type="button" title={`It ${a.job}`} onClick={() => onPick(`@${a.name}\u00a0`)}
+          className="rounded-full border border-border bg-card px-3 py-1 font-medium transition hover:border-foreground/30">@{a.name}</button>))}
     </div>
   );
 }

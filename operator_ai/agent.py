@@ -101,7 +101,7 @@ class Turn:
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
-             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources()}, default=str)[:400000], self.mid))
+             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), **({"assistant": self.assistant} if getattr(self, "assistant", None) else {})}, default=str)[:400000], self.mid))
 
     def say(self, text, pace=True):
         """Show a short line as a stream (pacing only; the words are already final)."""
@@ -983,14 +983,18 @@ def post(tid, user, text, attachments=None, regen=False):
     if not text and not atts: raise ValueError("Type a message")
     if not text: text = "Review this call." if any(a["kind"] in ("recording", "transcript") for a in atts) else "Review this."
     t = get_thread(tid, user)
+    from . import agent_assistants
+    helper, run_text = agent_assistants.resolve(user["username"], tid, text)
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
-    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": []})
-    full = text + _att_text({"attachments": atts}) if atts else text
-    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = text; turn.att_kinds = [a["kind"] for a in atts]
+    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], **({"assistant": helper["name"]} if helper else {})})
+    full = run_text + _att_text({"attachments": atts}) if atts else run_text
+    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.assistant = helper["name"] if helper else None
+    tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
+    agent_assistants.ACTIVE.reset(tok)
     threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
 

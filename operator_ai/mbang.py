@@ -226,7 +226,11 @@ def _context(subject):
         from . import agent_memory
         mem = agent_memory.context(subject, 500)
     except Exception: mem = ""
-    return ("; ".join(bits)[:900] + (f"; also remember (told to the assistant): {mem}" if mem else "")).strip("; ")
+    try:
+        from . import agent_assistants
+        role = agent_assistants.brief(agent_assistants.ACTIVE.get())
+    except Exception: role = ""
+    return ("; ".join(bits)[:900] + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
 
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "

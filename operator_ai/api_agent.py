@@ -307,3 +307,21 @@ def message_feedback(tid: int, mid: int, p: dict = Body(...), u=Depends(R("mbang
     _t(tid, u)
     try: return {"feedback": agent.feedback(tid, u, mid, int(p.get("rating") or 0), p.get("note") or "")}
     except KeyError: raise HTTPException(404, "not found")
+
+# ---------------- one-sentence assistants ----------------
+@router.get("/api/mbang/agent/assistants")
+def assistants_list(u=Depends(R("mbang"))):
+    from . import agent_assistants as AA
+    return {"items": [AA.public(a) for a in AA.items(u["username"])]}
+
+@router.patch("/api/mbang/agent/assistants/{aid}")
+def assistants_patch(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import agent_assistants as AA
+    try: return AA.public(AA.update(u["username"], aid, name=p.get("name"), instructions=p.get("instructions")))
+    except KeyError: raise HTTPException(404, "not found")
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.delete("/api/mbang/agent/assistants/{aid}")
+def assistants_delete(aid: str, u=Depends(R("mbang"))):
+    from . import agent_assistants as AA
+    AA.delete(u["username"], aid); return {"deleted": aid}

@@ -9,7 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
-    from . import agent_schedules as AS
+    from . import agent_schedules as AS, agent_assistants as AA
+    if AA.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistants"}]}, "fast"
+    if AA.wants(t): return {"action": "tools", "say": "", "calls": [{"tool": "assistant_create"}]}, "fast"
     if AS.LIST.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedules"}]}, "fast"
     if len(t) < 400 and AS.parse(t): return {"action": "tools", "say": "", "calls": [{"tool": "schedule"}]}, "fast"
     if NUMBERS.match(t): return {"action": "tools", "say": "", "calls": [{"tool": "numbers_summary"}]}, "fast"
@@ -220,7 +222,39 @@ def t_scaling_plan(turn, sid, c, user):
     turn.emit({"t": "suggest", "items": ["Build the fix for my " + con["label"].lower(), "Every Monday send me my numbers summary", "Make me ads"]})
     return {"tool": "scaling_plan", "constraint": con["key"], "final": True}
 
+# ---------------- one-sentence assistants ----------------
+def t_assistant_create(turn, sid, c, user):
+    from . import agent_assistants as AA, db
+    p = AA.parse(turn.user_text, AA.items(user["username"]))
+    a = AA.create(user["username"], p)
+    try: db.x("UPDATE threads SET title=? WHERE id=?", (f"New assistant: {a['name']}"[:80], turn.tid))
+    except Exception: pass
+    turn.step(sid, label=f"Made your assistant: {a['name']}", status="done", detail=a["job"][:120])
+    extra = []
+    if p["persona_refused"]: extra.append("I left out the part about being a real person: it's an AI and always says so if asked.")
+    if p["outward"]: extra.append("It drafts the messages; anything going out waits in your approval queue for you to send.")
+    if p["integrations"]: extra.append(f"Connecting {', '.join(x.title() for x in p['integrations'])} needs a key set up in Settings first; until then it works right here in the app.")
+    turn.say(f"Done. Meet **{a['name']}**: it {a['job']}. Start any message with **@{a['name']}** and it takes the job, using your business profile and the lessons. "
+             "The chat stays with it after that. " + " ".join(extra))
+    turn.emit({"t": "card", "kind": "assistant", "assistant": AA.public(a)})
+    turn.emit({"t": "suggest", "items": [f"@{a['name']} {a['starters'][0]}".strip(), "Show my assistants", f"Every weekday at 8am @{a['name']} {a['starters'][0]}".strip()]})
+    return {"tool": "assistant_create", "final": True}
+
+def t_assistants(turn, sid, c, user):
+    from . import agent_assistants as AA
+    xs = AA.items(user["username"])
+    turn.step(sid, label="Your assistants", status="done", detail=f"{len(xs)} made")
+    if not xs:
+        turn.say("You haven't made one yet. Say it in one sentence, like “Make me an assistant that writes my reel hooks, short and punchy”.")
+        turn.emit({"t": "suggest", "items": ["Make me an assistant that writes my reel hooks, short and punchy", "Make me an assistant that coaches my setters on objections"]})
+    else:
+        turn.say(f"You've got {len(xs)}. Start a message with @ and its name to use one.")
+        for a in xs[-6:]: turn.emit({"t": "card", "kind": "assistant", "assistant": AA.public(a)})
+    return {"tool": "assistants", "final": True}
+
 def register():
+    agent.TOOLS["assistant_create"] = t_assistant_create; agent.LABELS["assistant_create"] = "Making your assistant"
+    agent.TOOLS["assistants"] = t_assistants; agent.LABELS["assistants"] = "Your assistants"
     agent.TOOLS["schedule"] = t_schedule; agent.LABELS["schedule"] = "Setting up the schedule"
     agent.TOOLS["schedules"] = t_schedules; agent.LABELS["schedules"] = "Your schedules"
     agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"

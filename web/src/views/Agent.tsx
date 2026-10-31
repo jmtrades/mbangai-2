@@ -10,14 +10,14 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { BrandMark, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
-import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
+import { ChatFilters, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, ScalingForm, ScalingPlanCard, ScalingWelcome } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { cn } from "@/lib/utils";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
 const A = "/api/mbang/agent";
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[]; superseded?: boolean; feedback?: { rating: number } | null; assistant?: string } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string; project?: string; shared?: number | boolean }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -134,6 +134,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
   React.useEffect(() => { document.title = brand; }, [brand]);
+  React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setShowLib(false); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
   React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
@@ -256,7 +257,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
           {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
-            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") ? setDraft(t) : submit(t))} composer={composerFor(true)} note={note} />
+            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} />
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
@@ -300,6 +301,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
           </p>
         )}
+        <AssistantChips onPick={onPick} />
         <ScalingWelcome onPick={onPick} />
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {STARTERS.filter((s) => !s.owner || hello?.owner_tools).map((s) => (
@@ -406,6 +408,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
       <div className="hidden shrink-0 pt-0.5 sm:block"><BrandMark size={26} /></div>
       <div className="min-w-0 flex-1">
         <p className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">{brand}<span className="rounded-full border border-border px-1.5 py-px text-[10px] font-normal tracking-wide uppercase">AI</span>
+          {m.meta.assistant && <span className="rounded-full bg-primary-soft px-2 py-px text-[11px] font-medium text-foreground/80">@{m.meta.assistant}</span>}
 </p>
         {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Thinking")} /></p>}
         {parts}
@@ -652,6 +655,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;
+  if (c.kind === "assistant") return <AssistantCard c={c} onReply={onReply} />;
   if (c.kind === "numbers") return <NumbersCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;

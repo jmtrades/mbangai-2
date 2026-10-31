@@ -63,3 +63,26 @@ def test_stop_regenerate_feedback(monkeypatch):
         time.sleep(0.1)
     assert last["meta"]["status"] == "stopped" and "word1" in last["text"] and "word150" not in last["text"]
     assert o.post(f"{A}/threads/{tid}/messages/{mid}/stop").json()["stopping"] is False
+
+def test_one_sentence_assistant(monkeypatch):
+    _no_ai(monkeypatch); o = client("owner")
+    tid, m = turn(o, "Make me an assistant called Hooky that writes my Instagram hooks, short and punchy")
+    assert "card:assistant" in kinds(m) and "@Hooky" in m["text"]
+    xs = o.get(f"{A}/assistants").json()["items"]; a = next(x for x in xs if x["name"] == "Hooky")
+    assert "short and punchy" in a["instructions"].lower() and a["starters"]
+    seen = {}
+    from operator_ai import mbang, agent_assistants as AA
+    real = agent.plan
+    def spy(text, tid, user): seen["ctx"] = mbang._context(user["username"]); seen["text"] = text; return real(text, tid, user)
+    monkeypatch.setattr(agent, "plan", spy)
+    tid2, m2 = turn(o, "@Hooky give me 3 hooks for a gym owner reel")
+    assert m2["meta"].get("assistant") == "Hooky"
+    assert 'own assistant "Hooky"' in seen.get("ctx", ""), seen
+    assert seen["text"].startswith("give me 3 hooks")
+    # persona requests are dropped, disclosure stays; outward work stays drafted
+    tid3, m3 = turn(o, "Build me a bot that pretends to be MBang and DMs my leads")
+    assert "real person" in m3["text"] and "approval queue" in m3["text"]
+    x = next(x for x in o.get(f"{A}/assistants").json()["items"] if x["name"].startswith("DM Drafter"))
+    assert "mbang" not in (x["job"] + x["instructions"]).lower()
+    assert o.patch(f"{A}/assistants/{a['id']}", json={"name": "Haynes"}).status_code == 400
+    o.delete(f"{A}/assistants/{a['id']}"); assert not any(x["id"] == a["id"] for x in o.get(f"{A}/assistants").json()["items"])
