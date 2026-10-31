@@ -183,10 +183,10 @@ def run_inhouse(jid, reason=None):
         _set(jid, copy=copy, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Setting the type in 3 sizes and 4 layouts")
         n_prev = sum(1 for x in _load().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
         aspect = j.get("want_aspect") if j.get("want_aspect") in I.SIZES else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
-        out = I.make(j["kind"], aspect, copy, jid, layout=I.LAYOUTS[n_prev % len(I.LAYOUTS)])
+        out = I.make(j["kind"], aspect, copy, jid, layout=I.LAYOUTS[n_prev % len(I.LAYOUTS)], dur=I.want_secs(j.get("ask")))
     except Exception as e:
         _set(jid, status="failed", stage="Stopped", progress=100, message="The in-house render hit a snag. Press Make another and I'll run it again.", error=f"inhouse:{type(e).__name__}"[:80])
         return
-    _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], layout=out.get("layout"),
+    _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
          aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"],
          message=("Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))

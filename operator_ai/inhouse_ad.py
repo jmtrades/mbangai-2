@@ -289,14 +289,20 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920)):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-def make(kind, aspect, copy, jid, layout=None):
+def want_secs(text, default=12.0):
+    """The length the person asked for ('a 10 second video', '15s reel'), clamped to 8-30 s; 12 s if they didn't say."""
+    m = re.search(r"\b(\d{1,2})\s*-?\s*(?:seconds?|secs?|s)\b", str(text or ""), re.I)
+    return float(min(30, max(8, int(m.group(1))))) if m else float(default)
+
+def make(kind, aspect, copy, jid, layout=None, dur=12.0):
     """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants."""
     copy = norm_copy(copy)
     if kind == "video":
-        mp4, srt = render_video(copy, jid)
-        vo = add_voiceover(mp4, copy.get("vo") or "")
-        return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy,
-                "spec": "Made in-house · kinetic-type motion ad · 1080×1920 · 12 s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
+        dur = float(dur or 12.0)
+        mp4, srt = render_video(copy, jid, dur=dur)
+        vo = add_voiceover(mp4, copy.get("vo") or "", dur=dur)
+        return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
+                "spec": f"Made in-house · kinetic-type motion ad · 1080×1920 · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
     aspect = aspect if aspect in SIZES else "4:5"
     lead = layout if layout in LAYOUTS else "bold"
     others = [a for a in SIZES if a != aspect]
