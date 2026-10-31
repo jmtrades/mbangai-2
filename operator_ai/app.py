@@ -175,6 +175,8 @@ from . import api_meta as _meta
 app.include_router(_meta.router)   # Connect Meta + run ads (meta_ads.py): connect, select, approve, results, pause, scale
 from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
+from . import api_ads as _ads
+app.include_router(_ads.router)   # ads analysis (ads_analysis.py): run, read, one-tap gated fixes, demo thumbnails
 from . import api_oauth as _oauth
 app.include_router(_oauth.router)   # one-click OAuth connect for every executor area (oauth_connect.py)
 from . import buyer as _buyer

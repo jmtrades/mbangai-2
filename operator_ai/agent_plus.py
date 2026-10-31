@@ -10,6 +10,11 @@ def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
     from . import agent_ops, agent_meta
+    from .areas import ads_fix as _af                     # "analyse my ads": pull the account itself, never ask for numbers
+    af = _af.route(t, tid, user)
+    if af:
+        from . import agent_schedules as _AS
+        if not _AS.parse(t): return af
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
         ex = agent_exec.fast(t, tid, user)
