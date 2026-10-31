@@ -184,7 +184,8 @@ def t_screen(turn, sid, c, user):
     turn.emit({"t": "card", "kind": "ex_table", "title": f"Applicant screen · {label}", "tag": "FIRST PASS · you decide",
                "cols": [["name", "Applicant"], ["score", "Score"], ["summary", "Notes"]] + [[f"c{i}", r["criterion"]] for i, r in enumerate(rubric)],
                "rows": [{"name": A.safe(x["name"]), "score": x["score"], "summary": A.safe(x["summary"]), **{f"c{i}": f"{cr['score']}/5" for i, cr in enumerate(x["criteria"])}} for x in res],
-               "note": "Scores come only from what each person sent. Nobody is auto-rejected, and gaps are questions for the interview."})
+               "note": ("AI read each application, and every AI score is backed by a word-for-word quote (checked). " if any(x.get("method") == "ai_evidence" for x in res) else "Keyword match on the rubric (AI pass off). ")
+                       + "Scores come only from what each person sent. Nobody is auto-rejected, and gaps are questions for the interview."})
     turn.step(sid, label=f"{len(res)} applicants scored", status="done")
     lines = [f"{i+1}. {A.safe(x['name'])}: {x['score']}/100. {A.safe(x['summary'])}" for i, x in enumerate(res)]
     turn.say("First-pass ranking (you make the call):\n" + "\n".join(lines))

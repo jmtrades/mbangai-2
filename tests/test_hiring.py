@@ -47,3 +47,31 @@ def test_jd_uses_llm_payload(monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"summary": "AI summary.", "responsibilities": ["Do X"], "requirements": ["Know Y"]}, 0.3))
     jd = hiring.draft_jd("video editor")
     assert jd["summary"] == "AI summary." and "Do X" in jd["text"]
+
+def _rub():
+    return hiring.draft_jd("appointment setter")["rubric"]
+
+def test_ai_screen_needs_verbatim_quotes(monkeypatch):
+    from operator_ai import llm
+    rub = _rub(); c0, c1 = rub[0]["criterion"], rub[1]["criterion"]
+    def fake(system, user, json_mode=False, **k):
+        return {"criteria": [{"criterion": c0, "score": 5, "quote": "ran inbound calls for a gym for two years", "reason": "direct"},
+                             {"criterion": c1, "score": 5, "quote": "I am the best closer alive", "reason": "made up"}]}, 0.2
+    monkeypatch.setattr(llm, "chat", fake)
+    res = hiring.screen([{"name": "Ana", "text": "I ran inbound calls for a gym for two years."}], rub, ai=True)[0]
+    rows = {r["criterion"]: r for r in res["criteria"]}
+    assert res["method"] == "ai_evidence"
+    assert rows[c0]["score"] == 5 and rows[c0]["basis"] == "ai_quote" and "ran inbound calls" in rows[c0]["evidence"]
+    assert rows[c1]["basis"] == "keywords"          # invented quote rejected
+    assert "first pass" in res["decision"]
+
+def test_ai_screen_rejects_protected_and_falls_back(monkeypatch):
+    from operator_ai import llm
+    rub = _rub(); c0 = rub[0]["criterion"]
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"criteria": [{"criterion": c0, "score": 5, "quote": "young woman with lots of energy"}]}, 0.1))
+    res = hiring.screen([{"name": "Bo", "text": "Young woman with lots of energy."}], rub, ai=True)[0]
+    assert res["method"] == "keywords" and all(r["basis"] == "keywords" for r in res["criteria"])
+    def boom(*a, **k): raise llm.LLMError("down")
+    monkeypatch.setattr(llm, "chat", boom)
+    base = hiring.screen([{"name": "Bo", "text": "Booked calls daily."}], rub, ai=False)[0]
+    assert hiring.screen([{"name": "Bo", "text": "Booked calls daily."}], rub, ai=True)[0]["score"] == base["score"]
