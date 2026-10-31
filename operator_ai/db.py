@@ -105,6 +105,9 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").startswith("meta-"):   # Meta ads spend: approving here is the same owner tap as the chat card
         from . import meta_ads
         meta_ads.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
+        from . import exec_hub
+        exec_hub.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     if (item.get("kind") or "") == "calendar-invite":   # booking: approval is the ONLY path to a calendar event / invite
         from . import chain
         chain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)

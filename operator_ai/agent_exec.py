@@ -1,0 +1,188 @@
+"""Chat tools for the executor hub (31 Oct): every area beyond Meta actually runs from chat. Same shape everywhere:
+ - not connected -> the setup card (exact login + fields; practice mode still works and is labelled);
+ - a send / spend / post -> one-tap approval card (unless the owner's standing permission for that area covers it);
+ - reads, pauses and internal CRM writes run straight away.
+Cards: ex_connect (setup + live switch + standing permission), ex_action (approval / progress / result), ex_table (results)."""
+import json, re, time
+from . import agent, exec_hub as hub
+
+BAD_CLAIMS = re.compile(r"\b(?:guarantee\w*|income|make money|get rich|\d+k\s*/\s*mo|per month|risk[- ]free|only \d+ (?:spots|places) left)\b|[£$€]\s?\d", re.I)
+
+def _who(u): return u.get("username") or "owner"
+def _owner_or_coach(turn, sid, user, what):
+    if user.get("role") in ("owner", "coach"): return True
+    turn.step(sid, label=f"{what} is for the workspace owner", status="blocked"); turn.say("That touches the workspace's outside accounts, so it's for the owner.")
+    return False
+
+def _profile(user):
+    try:
+        from . import workers; return workers.get_profile(user["username"])["data"] or {}
+    except Exception: return {}
+
+def connect_card(turn, aid, user, note=""):
+    hub.load_areas(); st = hub.area_status(aid)
+    turn.emit({"t": "card", "kind": "ex_connect", "area": st, "can_edit": user.get("role") == "owner", "note": note})
+    return st
+
+def action_card(turn, a, user):
+    turn.emit({"t": "card", "kind": "ex_action", "action": a, "can_approve": hub.can_approve(user), "area": hub.area_status(a["area"])})
+
+def table_card(turn, aid, title, cols, rows, note=""):
+    turn.emit({"t": "card", "kind": "ex_table", "area": aid, "title": title, "cols": cols, "rows": rows, "note": note, "mode": hub.mode(aid)})
+
+def mode_line(aid):
+    st = hub.area_status(aid)
+    if st["mode"] == "live": return f"This is your LIVE {st['label']}."
+    if st["connected"]: return f"{st['label']} is connected but live is switched off, so this ran on the PRACTICE simulator (nothing sent or spent)."
+    return f"{st['label']} isn't connected yet, so this ran on the PRACTICE simulator (nothing sent or spent)."
+
+def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
+    """Shared tail: propose -> card -> one honest sentence."""
+    a = hub.propose(aid, op, payload, user, turn.tid)
+    if a["status"] == "awaiting":
+        turn.step(sid, label=f"{label}: waiting for your approval", status="done", detail=a["summary"]["text"][:200])
+        action_card(turn, a, user)
+        who = "Tap Approve" if hub.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
+        turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. {mode_line(aid)}")
+    elif a["status"] == "done":
+        turn.step(sid, label=f"{label}: done", status="done", detail=("under your standing permission · " if a["auto"] else "") + a["summary"]["text"][:180])
+        action_card(turn, a, user)
+        if done_say: turn.say(done_say(a))
+    else:
+        e = a.get("error") or {}
+        turn.step(sid, label=f"{label}: stopped", status="failed", detail=(e.get("message") or "")[:200])
+        action_card(turn, a, user); turn.say(f"{e.get('message', 'It stopped.')} {e.get('fix', '')}".strip())
+    return a
+
+# ------------------------------------------------------------------ generic tools
+AREA_WORDS = {"google_ads": r"google ads?|adwords|google search ads?|google(?! (?:calendar|sheets?|drive|workspace|docs|meet)\b)", "tiktok_ads": r"tik ?tok ads?|tiktok", "email_send": r"email sending|emails?|smtp|sendgrid|gmail",
+              "social_meta": r"instagram|facebook page|ig|fb page|dms?", "ghl_full": r"ghl|gohighlevel|go high level|highlevel", "booking": r"calendly|google calendar|calendar|booking",
+              "stripe_pay": r"stripe|payments?|invoices?|payment links?", "sheets": r"google sheets?|sheets?|spreadsheet", "notify": r"slack|telegram|whatsapp|notifications?",
+              "publish_site": r"netlify|custom domain|funnel publishing|publish(?:ing)? (?:my )?(?:funnel|site)", "social_schedule": r"scheduled (?:social )?posts?|post scheduler|social scheduler"}
+
+def area_from_text(t):
+    hub.load_areas()
+    for aid, w in AREA_WORDS.items():
+        if aid in hub.AREAS and re.search(rf"\b(?:{w})\b", t or "", re.I): return aid
+    return None
+
+def t_ex_connect(turn, sid, c, user):
+    aid = (c.get("area") or area_from_text(turn.user_text) or "google_ads")
+    st = connect_card(turn, aid, user)
+    turn.step(sid, label=f"{st['label']} connection", status="done", detail="LIVE" if st["mode"] == "live" else st["practice_label"])
+    if not st["connected"]: turn.say(f"Here's exactly what {st['label']} needs ({st['login']}). Paste it on the card; it's stored encrypted in this workspace only and never shown again. "
+                                     "Until then everything runs on the labelled practice simulator.")
+    elif not st["live_on"]: turn.say(f"{st['label']} is connected. Switch 'Run for real' on when you're ready; sends, spend and posts still ask you first.")
+    else: turn.say(f"{st['label']} is live. Sends, spend and posts ask you first unless you turn on standing permission on the card.")
+    return {"tool": "ex_connect", "area": aid, "final": True}
+
+def t_ex_permission(turn, sid, c, user):
+    aid = c.get("area") or area_from_text(turn.user_text)
+    if not aid: turn.say("Which area? For example: 'standing permission for Slack notifications'."); return {"tool": "ex_permission", "final": True}
+    st = connect_card(turn, aid, user)
+    turn.step(sid, label=f"{st['label']}: standing permission", status="done", detail="ON" if st["standing"].get("on") else "OFF (default)")
+    turn.say("Standing permission is off by default. Turn it on from the card (owner only); spend areas also need a daily cap, and anything over it still asks you.")
+    return {"tool": "ex_permission", "final": True}
+
+# ------------------------------------------------------------------ Google Ads
+GA_COLS = [["name", "Campaign"], ["status", "Status"], ["spend", "Spend"], ["clicks", "Clicks"], ["ctr", "CTR %"], ["conversions", "Conv."], ["cpa", "CPA"], ["verdict", "Verdict"]]
+
+def gads_copy(user, text):
+    """Headlines / descriptions / keywords from the profile (LLM if available, otherwise a plain template). No claims, no prices, no scarcity."""
+    p = _profile(user); biz = (p.get("business_name") or "Your business")[:40]; offer = (p.get("offer") or p.get("niche") or "coaching")[:60]
+    out = None
+    try:
+        from . import llm
+        if llm.available():
+            raw = llm.chat("Write Google responsive search ad copy as JSON {headlines:[8 strings <=30 chars], descriptions:[3 strings <=90 chars], keywords:[8 phrase keywords]}. "
+                           "No prices, income or results claims, guarantees, urgency or scarcity. Plain, specific, honest.",
+                           json.dumps({"business": biz, "offer": offer, "who_for": p.get("avatar"), "niche": p.get("niche"), "request": text[:300]}), json_mode=True, max_tokens=700)
+            out = json.loads(raw) if isinstance(raw, str) else raw
+    except Exception: out = None
+    if not isinstance(out, dict): out = {}
+    hl = [h.strip() for h in out.get("headlines", []) if isinstance(h, str) and 0 < len(h.strip()) <= 30 and not BAD_CLAIMS.search(h)]
+    ds = [d.strip() for d in out.get("descriptions", []) if isinstance(d, str) and 0 < len(d.strip()) <= 90 and not BAD_CLAIMS.search(d)]
+    kw = [k.strip().lower() for k in out.get("keywords", []) if isinstance(k, str) and 0 < len(k.strip()) <= 80]
+    base_h = [biz[:30], f"{offer[:22]} Help", "Book A Free Call", "Talk To Our Team", "See How It Works", "A Clear Next Step"]
+    base_d = [f"{biz}: {offer}."[:90], "See how it works and book a call at a time that suits you.", "Straightforward advice on your next step. No pressure."]
+    base_k = [offer.lower()[:60], f"{(p.get('niche') or offer).lower()[:50]} help", f"{(p.get('niche') or offer).lower()[:50]} coach"]
+    hl = list(dict.fromkeys(hl + [h for h in base_h if len(h) <= 30]))[:15]; ds = list(dict.fromkeys(ds + base_d))[:4]; kw = list(dict.fromkeys(kw + base_k))[:20]
+    return biz, hl, ds, kw, p
+
+def gads_spec(user, text):
+    from . import meta_ads
+    r = meta_ads.parse_request(text); biz, hl, ds, kw, p = gads_copy(user, text)
+    link = r.get("link") or p.get("website") or ""
+    if hub.mode("google_ads") == "practice" and not link: link = "https://example.com/your-landing-page"
+    return {"name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')} · Google", "daily_budget": r.get("daily") or 20, "days": r.get("days") or 7,
+            "final_url": link, "countries": [("GB" if c == "GB" else c) for c in (r.get("countries") or ["GB"])], "keywords": kw, "headlines": hl, "descriptions": ds}
+
+def t_gads_run(turn, sid, c, user):
+    if not _owner_or_coach(turn, sid, user, "Running Google Ads"): return {"tool": "gads_run", "final": True}
+    from .areas import google_ads as GA
+    turn.step(sid, label="Writing the Google search ad and keywords", status="running")
+    spec = gads_spec(user, turn.user_text); errs = GA.validate(spec)
+    if errs:
+        turn.step(sid, label="Google Ads plan needs a fix first", status="blocked", detail=errs[0]); connect_card(turn, "google_ads", user)
+        turn.say("Before I can launch: " + " ".join(errs)); return {"tool": "gads_run", "status": "needs_fix", "final": True}
+    a = propose_and_report(turn, sid, user, "google_ads", "launch", spec, "Google Ads launch",
+                           lambda a: f"Launched under your standing permission: {a['summary']['text']}. {mode_line('google_ads')}")
+    return {"tool": "gads_run", "status": a["status"], "action": a["id"], "final": True}
+
+def t_gads_perf(turn, sid, c, user):
+    a = hub.propose("google_ads", "perf", {"target_cpa": 40}, user, turn.tid)
+    if a["status"] != "done":
+        e = a.get("error") or {}; turn.step(sid, label="Google Ads results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {e.get('fix', '')}"); return {"tool": "gads_perf", "final": True}
+    rows = a["result"]["rows"]
+    turn.step(sid, label=f"Google Ads results: {len(rows)} campaign{'s' if len(rows) != 1 else ''}", status="done", detail="last 7 days")
+    table_card(turn, "google_ads", "Google Ads · last 7 days", GA_COLS, rows, mode_line("google_ads"))
+    w = [r["name"] for r in rows if r["verdict"] == "winner"]; l = [r["name"] for r in rows if r["verdict"] == "loser"]
+    turn.say(f"{len(rows)} campaign{'s' if len(rows) != 1 else ''} in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the Google losers' and I'll pause it now. " if l else "") + mode_line("google_ads"))
+    return {"tool": "gads_perf", "rows": len(rows), "final": True}
+
+def t_gads_pause(turn, sid, c, user):
+    if not _owner_or_coach(turn, sid, user, "Pausing Google Ads"): return {"tool": "gads_pause", "final": True}
+    perf = hub.propose("google_ads", "perf", {"target_cpa": 40}, user, turn.tid)
+    rows = (perf.get("result") or {}).get("rows", []); every = re.search(r"\b(?:all|everything)\b", turn.user_text or "", re.I)
+    pick = [r for r in rows if r["status"] == "ENABLED" and (every or r["verdict"] == "loser")]
+    if not pick: turn.step(sid, label="Nothing to pause", status="done"); turn.say("No losing Google campaign to pause right now."); return {"tool": "gads_pause", "final": True}
+    a = propose_and_report(turn, sid, user, "google_ads", "pause", {"campaigns": [r["campaign"] for r in pick]}, "Pausing Google campaigns",
+                           lambda a: f"Paused {', '.join(r['name'] for r in pick)}. Pausing never needs approval because it can only lower spend. {mode_line('google_ads')}")
+    return {"tool": "gads_pause", "status": a["status"], "final": True}
+
+# ------------------------------------------------------------------ routing
+NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:the )?(?:best|a good)|why|when should|is it worth|explain)\b", re.I)
+GADS = r"(?:google(?: search)? ads?|adwords|google (?:search )?campaigns?)"
+R_CONNECT = re.compile(r"\b(?:connect|set ?up|link|hook up)\b[^.?!\n]{0,25}\b(?:" + "|".join(AREA_WORDS.values()) + r")\b", re.I)
+R_PERM = re.compile(r"\bstanding permission\b|\b(?:auto[- ]?approve|don'?t ask me (?:again|every time))\b", re.I)
+R_GADS_RUN = re.compile(r"\b(?:make|create|build|launch|run|start|set up|put live)\b[^.?!\n]{0,40}\b" + GADS + r"\b|\b" + GADS + r"\b[^.?!\n]{0,30}\b(?:and )?(?:run|launch) (?:them|it)\b", re.I)
+R_GADS_PERF = re.compile(r"\bhow (?:are|is)\b[^.?!\n]{0,15}\b" + GADS + r"|\b" + GADS + r"\b[^.?!\n]{0,15}\b(?:results|performance|stats|doing|report)\b", re.I)
+R_GADS_PAUSE = re.compile(r"\b(?:pause|stop|turn off|kill)\b[^.?!\n]{0,30}\bgoogle\b", re.I)
+
+def fast(text, tid, user):
+    t = (text or "").strip()
+    if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
+    def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"
+    if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
+    if R_CONNECT.search(t) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and area_from_text(t): return go("ex_connect", area=area_from_text(t))
+    if NOT_ASK.search(t): return None
+    if R_GADS_PAUSE.search(t): return go("gads_pause")
+    if R_GADS_PERF.search(t): return go("gads_perf")
+    if R_GADS_RUN.search(t): return go("gads_run")
+    for f in EXTRA_FAST:
+        r = f(t, tid, user)
+        if r: return r
+    return None
+
+EXTRA_FAST = []          # later areas append their routers
+TOOLS = {"ex_connect": t_ex_connect, "ex_permission": t_ex_permission, "gads_run": t_gads_run, "gads_perf": t_gads_perf, "gads_pause": t_gads_pause}
+LABELS = {"ex_connect": "Connections", "ex_permission": "Connections", "gads_run": "Google Ads", "gads_perf": "Google Ads", "gads_pause": "Google Ads"}
+TOOL_DOC = """- gads_run: write a Google Search ad + keywords and launch it (one-tap spend approval). "make me google ads and run them at £20/day". args: none
+- gads_perf: Google Ads results with verdicts. gads_pause: pause losing Google campaigns now (always allowed). args: none
+- ex_connect: connect an outside tool (google_ads, tiktok_ads, email_send, social_meta, ghl_full, booking, stripe_pay, sheets, notify, publish_site, social_schedule). args: {"area": "..."}
+- ex_permission: show/set the owner's standing permission for an area (off by default). args: {"area": "..."}"""
+
+def register():
+    agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
+
+register()

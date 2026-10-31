@@ -1,0 +1,226 @@
+"""Executor hub (31 Oct): one way for every outside system to actually do the work, beyond Meta.
+Areas (operator_ai/areas/*.py) register ops. Each op builds REAL provider requests through `Http`; what answers them depends on the mode:
+ - PRACTICE (default): the same requests are answered by the area's simulator, labelled "PRACTICE (simulated, nothing sent or spent)".
+ - LIVE: only when the area's connection (connections.py vault, per workspace) is complete AND the owner switched that area live.
+Gates: an op marked send/spend/post/publish goes on a one-tap owner approval card (and the approval queue) unless the owner turned on
+that area's standing permission (OFF by default; spend areas also need a daily cap). Pausing / reading / internal CRM writes never wait.
+Every call is audited (names, never secret values), retried with backoff on 429/5xx, mapped to plain-English errors, and an identical
+op proposed again within 15 minutes returns the first action instead of running twice (idempotency)."""
+from __future__ import annotations
+import contextvars, hashlib, json, secrets, threading, time
+from . import connections, db, settings
+
+SYNC = False                 # tests: run approved actions inline
+SLEEP = time.sleep           # tests patch this so backoff costs nothing
+APPROVAL_TTL = 7 * 86400
+IDEM_WINDOW = 15 * 60
+GATES = ("send", "spend", "post", "publish")
+AREAS: dict[str, dict] = {}
+
+class ExError(Exception):
+    def __init__(self, msg, fix="", kind="provider", code=None, retry=False):
+        super().__init__(msg); self.fix, self.kind, self.code, self.retry = fix, kind, code, retry
+    def public(self): return {"message": str(self), "fix": self.fix, "kind": self.kind, "code": self.code}
+
+class SetupNeeded(ExError):
+    def __init__(self, area): a = AREAS[area]; super().__init__(f"{a['label']} isn't connected yet.", connections.needs(a["conn"]), "setup")
+
+# ------------------------------------------------------------------ registry
+def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None):
+    """ops: {op: {"gate": None|send|spend|post|publish, "run": fn(h, payload, ctx) -> dict, "describe": fn(payload) -> str, "money": fn(payload)->float|None}}
+    practice: fn(method, url, body) -> provider-shaped JSON for the simulator."""
+    AREAS[aid] = {"id": aid, "label": label, "conn": conn, "ops": ops, "practice": practice, "live_note": live_note, "spend": spend, "test": test}
+
+def _init():
+    db.x("""CREATE TABLE IF NOT EXISTS ex_actions(id TEXT PRIMARY KEY, area TEXT, op TEXT, status TEXT, mode TEXT, payload TEXT, summary TEXT,
+            idem TEXT, created REAL, by TEXT, thread_id INTEGER, qid INTEGER, decided REAL, decided_by TEXT, result TEXT, error TEXT, calls TEXT, auto INTEGER DEFAULT 0)""")
+    db.x("CREATE INDEX IF NOT EXISTS ex_actions_idem ON ex_actions(idem)")
+
+AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule"]
+def load_areas():
+    import importlib
+    for n in AREA_MODULES:
+        try: importlib.import_module(f".areas.{n}", __package__)
+        except ModuleNotFoundError as e:
+            if not (e.name or "").endswith(f"areas.{n}"): raise
+
+# ------------------------------------------------------------------ mode, switches, standing permission
+def connected(aid): return connections.has(AREAS[aid]["conn"])
+def live_on(aid): return bool(settings.get(f"ex_live_{aid}", False))
+def mode(aid): return "live" if connected(aid) and live_on(aid) else "practice"
+
+def set_live(aid, on, user):
+    if not can_approve(user): raise PermissionError("Only the workspace owner can switch an area live.")
+    if on and not connected(aid): raise SetupNeeded(aid)
+    settings.put(f"ex_live_{aid}", bool(on), _who(user)); db.audit(_who(user), "ex_live", aid, "ON" if on else "OFF"); return area_status(aid)
+
+def standing(aid):
+    v = settings.get(f"ex_standing_{aid}", None)
+    return v if isinstance(v, dict) and v.get("on") else {"on": False}
+
+def set_standing(aid, on, user, daily_cap=None):
+    """The owner's optional standing permission for one area. Spend areas need a daily cap; anything over it still asks."""
+    if not can_approve(user): raise PermissionError("Only the workspace owner can give standing permission.")
+    a = AREAS[aid]
+    if on and a["spend"] and not (daily_cap and float(daily_cap) > 0): raise ValueError("Set a daily cap for standing spend permission.")
+    v = {"on": bool(on), "daily_cap": float(daily_cap) if (on and daily_cap) else None, "by": _who(user), "at": time.time()}
+    settings.put(f"ex_standing_{aid}", v if on else {"on": False}, _who(user))
+    db.audit(_who(user), "ex_standing", aid, (f"ON cap {daily_cap}" if a["spend"] else "ON") if on else "OFF"); return area_status(aid)
+
+def area_status(aid):
+    a = AREAS[aid]; st = connections.status(a["conn"])[0]
+    return {"id": aid, "label": a["label"], "mode": mode(aid), "connected": st["ready"], "live_on": live_on(aid), "standing": standing(aid),
+            "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
+            "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
+            "practice_label": "PRACTICE (simulated, nothing sent or spent)",
+            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate"))}
+
+def all_status(): load_areas(); return [area_status(k) for k in AREAS]
+
+# ------------------------------------------------------------------ HTTP (live) and simulator (practice)
+class Http:
+    """Live: real HTTPS with retries on 429/5xx and error mapping. Practice: the area simulator answers; nothing leaves the box.
+    Both record each call (method, url, no headers) for the audit trail and the card."""
+    def __init__(self, aid, m):
+        self.aid, self.mode, self.calls = aid, m, []
+    def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
+        self.calls.append({"method": method, "url": url.split("?")[0]})
+        if self.mode != "live":
+            body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
+            return AREAS[self.aid]["practice"](method, url, body or {})
+        import requests
+        last = None
+        for i in range(4):
+            try:
+                r = requests.request(method, url, headers=headers or {}, json=json_body, data=data, params=params, auth=auth, timeout=30)
+            except requests.RequestException as e:
+                last = ExError(f"Couldn't reach {AREAS[self.aid]['label']} ({type(e).__name__}).", "Try again in a minute.", "network", retry=True)
+                SLEEP(2 ** i); continue
+            if r.status_code in ok:
+                try: return r.json() if r.content else {}
+                except ValueError: return {"_text": r.text[:500]}
+            j = {}
+            try: j = r.json()
+            except ValueError: pass
+            if r.status_code == 429 or r.status_code >= 500:
+                last = ExError(f"{AREAS[self.aid]['label']} is busy (HTTP {r.status_code}).", "It retried with backoff; try again shortly.", "rate_limit" if r.status_code == 429 else "provider", r.status_code, True)
+                ra = r.headers.get("Retry-After"); SLEEP(min(float(ra), 30) if (ra or "").isdigit() else 2 ** i); continue
+            raise map_error(self.aid, r.status_code, j)
+        raise last
+
+def _provider_msg(j):
+    if not isinstance(j, dict): return ""
+    e = j.get("error")
+    if isinstance(e, dict): return str(e.get("message") or e.get("status") or "")[:240]
+    if isinstance(e, str): return (j.get("error_description") or e)[:240]
+    for k in ("message", "msg", "detail"):
+        if j.get(k): return str(j[k])[:240]
+    errs = j.get("errors")
+    if isinstance(errs, list) and errs: return str(errs[0].get("message") if isinstance(errs[0], dict) else errs[0])[:240]
+    return ""
+
+def map_error(aid, code, j):
+    lab = AREAS[aid]["label"]; pm = _provider_msg(j)
+    if code == 401: return ExError(f"{lab} rejected the login (it may have expired or been revoked).", "Reconnect it on the setup card.", "auth", code)
+    if code == 403: return ExError(f"{lab} says this login isn't allowed to do that{': ' + pm if pm else ''}.", "Grant the missing permission/scope, then reconnect.", "permission", code)
+    if code == 404: return ExError(f"{lab} couldn't find that item{': ' + pm if pm else ''}.", "Check the account / id on the setup card.", "not_found", code)
+    return ExError(f"{lab} refused the request{': ' + pm if pm else ''} (HTTP {code}).", "Nothing else was changed. Fix the detail above and try again.", "invalid", code)
+
+# ------------------------------------------------------------------ actions
+_L = threading.Lock()
+def _who(user): return (user or {}).get("username") or (user or {}).get("email") or "owner"
+def can_approve(user): return (user or {}).get("role") == "owner"
+
+def _spent_today(aid):
+    t0 = time.time() - 86400
+    rows = db.q("SELECT summary FROM ex_actions WHERE area=? AND status='done' AND auto=1 AND created>?", (aid, t0))
+    return sum(float(json.loads(r["summary"] or "{}").get("money") or 0) for r in rows)
+
+def propose(aid, op, payload, user, thread_id=None):
+    """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""
+    load_areas(); _init()
+    a = AREAS[aid]; o = a["ops"][op]; m = mode(aid)
+    idem = hashlib.sha256(json.dumps([aid, op, payload, m], sort_keys=True, default=str).encode()).hexdigest()[:24]
+    dup = db.q("SELECT id FROM ex_actions WHERE idem=? AND created>? AND status IN ('awaiting','running','done') ORDER BY created DESC LIMIT 1",
+               (idem, time.time() - IDEM_WINDOW), one=True)
+    if dup: return {**public(dup["id"]), "duplicate": True}
+    money = o.get("money", lambda p: None)(payload)
+    summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
+            "mode_label": "PRACTICE (simulated, nothing sent or spent)" if m == "practice" else f"LIVE {a['label']}"}
+    gate = o.get("gate"); st = standing(aid); auto = False
+    if gate:
+        if st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
+    status = "awaiting" if gate and not auto else "running"
+    xid = "ex_" + secrets.token_hex(5)
+    db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (xid, aid, op, status, m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 1 if auto else 0))
+    db.audit("exec_hub", "ex_proposed", xid, f"{aid}.{op} {m} gate={gate} auto={auto}")
+    if status == "awaiting":
+        try:
+            qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, "", f"{a['label']}: {summ['text'][:120]}",
+                             f"Mode: {summ['mode_label']}\n{summ['text']}", {"ex_action": xid, "prospect_facing": False}, demo=(m == "practice"))
+            db.x("UPDATE ex_actions SET qid=? WHERE id=?", (qid, xid))
+        except Exception: pass
+        return public(xid)
+    _run(xid); return public(xid)
+
+def public(xid):
+    _init()
+    r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
+    if not r: return None
+    if r["status"] == "awaiting" and time.time() - r["created"] > APPROVAL_TTL:
+        db.x("UPDATE ex_actions SET status='expired' WHERE id=?", (xid,)); r["status"] = "expired"
+    return {"id": r["id"], "area": r["area"], "op": r["op"], "status": r["status"], "mode": r["mode"], "payload": json.loads(r["payload"] or "{}"),
+            "summary": json.loads(r["summary"] or "{}"), "result": json.loads(r["result"] or "null"),
+            "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"], "calls": json.loads(r["calls"] or "[]"),
+            "auto": bool(r["auto"]), "created": r["created"], "decided_by": r["decided_by"]}
+
+def decide(xid, decision, user, wait=None):
+    _init()
+    if not can_approve(user): raise PermissionError("Only the workspace owner can approve this.")
+    with _L:
+        r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
+        if not r: raise KeyError(xid)
+        if public(xid)["status"] != "awaiting": return public(xid)
+        db.x("UPDATE ex_actions SET status=?, decided=?, decided_by=? WHERE id=?", ("running" if decision == "approved" else "rejected", time.time(), _who(user), xid))
+    db.audit(_who(user), f"ex_{decision}", xid, f"{r['area']}.{r['op']}")
+    if r["qid"]:
+        try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (decision, time.time(), _who(user), r["qid"]))
+        except Exception: pass
+    if decision != "approved": return public(xid)
+    if SYNC or wait: _run(xid)
+    else:
+        ctx = contextvars.copy_context(); threading.Thread(target=ctx.run, args=(_run, xid), daemon=True).start()
+    return public(xid)
+
+def on_queue_decision(item, decision, by="owner"):
+    xid = json.loads(item.get("meta") or "{}").get("ex_action")
+    if xid:
+        try: decide(xid, decision, {"role": "owner", "username": by})
+        except (KeyError, PermissionError): pass
+
+def _run(xid):
+    load_areas()
+    r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True); aid, op = r["area"], r["op"]
+    h = Http(aid, r["mode"])
+    try:
+        if r["mode"] == "live" and mode(aid) != "live":
+            raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
+        ctx = {"conn": connections.get(AREAS[aid]["conn"]) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
+        res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
+        db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
+        db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
+    except ExError as e:
+        db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
+        db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
+    except Exception as e:
+        db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?",
+             (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
+        db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")
+
+def recent(aid=None, limit=20):
+    _init()
+    rows = db.q("SELECT id FROM ex_actions" + (" WHERE area=?" if aid else "") + " ORDER BY created DESC LIMIT ?", ((aid, limit) if aid else (limit,)))
+    return [public(r["id"]) for r in rows]
+
+def fake_id(prefix="p"): return f"practice_{prefix}_{secrets.token_hex(4)}"

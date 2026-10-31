@@ -1,0 +1,64 @@
+"""Executor hub HTTP surface for the chat cards: area status, connect (vault), test, live switch, standing permission, approve.
+Secrets go into the per-workspace vault and are never returned. Only the workspace owner connects, switches live or approves."""
+from fastapi import APIRouter, Body, Depends, HTTPException
+from . import auth, connections, exec_hub as hub
+
+router = APIRouter()
+R = auth.require
+P = "/api/mbang/exec"
+
+def _area(aid):
+    hub.load_areas()
+    if aid not in hub.AREAS: raise HTTPException(404, "Unknown area")
+    return aid
+def _owner(u):
+    if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can do that.")
+def _err(e):
+    if isinstance(e, hub.ExError): raise HTTPException(409 if e.kind == "setup" else 400, e.public())
+    if isinstance(e, PermissionError): raise HTTPException(403, str(e))
+    if isinstance(e, KeyError): raise HTTPException(404, "Not found")
+    if isinstance(e, ValueError): raise HTTPException(400, str(e))
+    raise e
+
+@router.get(P + "/areas")
+def areas(u=Depends(R("ads"))): return {"areas": hub.all_status(), "can_edit": u["role"] == "owner"}
+
+@router.get(P + "/areas/{aid}")
+def area(aid: str, u=Depends(R("ads"))): return {**hub.area_status(_area(aid)), "can_edit": u["role"] == "owner", "recent": hub.recent(aid, 10)}
+
+@router.post(P + "/areas/{aid}/connect")
+def connect(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    _owner(u); cid = hub.AREAS[_area(aid)]["conn"]
+    connections.save(cid, {k: v for k, v in (p.get("values") or {}).items() if isinstance(v, str) and v.strip()}, u["username"])
+    res = connections.test(cid, u["username"]) if connections.has(cid) and p.get("test", True) else {"ran": False}
+    return {**hub.area_status(aid), "test": res}
+
+@router.delete(P + "/areas/{aid}/connect")
+def disconnect(aid: str, u=Depends(R("ads"))):
+    _owner(u); _area(aid)
+    try: hub.set_live(aid, False, u)
+    except Exception: pass
+    connections.clear(hub.AREAS[aid]["conn"], u["username"]); return hub.area_status(aid)
+
+@router.post(P + "/areas/{aid}/live")
+def live(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    try: return hub.set_live(_area(aid), bool(p.get("on")), u)
+    except Exception as e: _err(e)
+
+@router.post(P + "/areas/{aid}/standing")
+def standing(aid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    try: return hub.set_standing(_area(aid), bool(p.get("on")), u, p.get("daily_cap"))
+    except Exception as e: _err(e)
+
+@router.get(P + "/actions/{xid}")
+def action(xid: str, u=Depends(R("ads"))):
+    a = hub.public(xid)
+    if not a: raise HTTPException(404)
+    return {**a, "can_approve": hub.can_approve(u)}
+
+@router.post(P + "/actions/{xid}/decide")
+def decide(xid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    d = p.get("decision")
+    if d not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
+    try: return {**hub.decide(xid, d, u), "can_approve": hub.can_approve(u)}
+    except Exception as e: _err(e)

@@ -1,0 +1,59 @@
+"""HTTP surface of the executor hub as a fresh buyer workspace owner. Fake network only; practice never touches it."""
+import pytest
+from fastapi.testclient import TestClient
+from operator_ai import tenancy, exec_hub as hub
+from tests.exec_fakes import net, OWNER  # noqa: F401
+from tests.test_exec_google_ads import CONN, LAUNCH
+
+PW = "buyer-test-password-1"
+P = "/api/mbang/exec"
+
+@pytest.fixture(scope="module")
+def app():
+    from pathlib import Path
+    from operator_ai import db
+    db.DEMO_DB = Path(db.DB).with_name("demo_exec_api.db")
+    from operator_ai.app import app
+    boot = TestClient(app); boot.__enter__()
+    return app
+
+_n = [0]
+def owner(app):
+    from operator_ai import buyer; buyer._RL.clear(); _n[0] += 1
+    c = TestClient(app); c.__enter__()
+    r = c.post("/api/signup", json={"invite": buyer.new_invite("test", 7, "test"), "business": f"Exec Co {_n[0]}", "display": "Boss", "username": f"ex-boss-{_n[0]}", "password": PW, "accept_terms": True})
+    assert r.status_code == 200, r.text
+    return c, r.json()["tenant"]["id"]
+
+def test_auth_and_setup_card(app, net):
+    assert TestClient(app).get(P + "/areas").status_code == 401
+    c, _ = owner(app)
+    areas = {a["id"]: a for a in c.get(P + "/areas").json()["areas"]}
+    g = areas["google_ads"]
+    assert g["mode"] == "practice" and not g["connected"] and g["spend"] and "launch" in g["gated_ops"]
+    assert {f["id"] for f in g["fields"]} >= {"developer_token", "refresh_token", "customer_id"} and not any(f["set"] for f in g["fields"])
+    assert c.post(P + "/areas/google_ads/live", json={"on": True}).status_code in (400, 409)   # can't go live unconnected
+
+def test_connect_checks_never_echoes_secrets_and_blank_keeps(app, net):
+    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"})
+    net.on("GET", "customers:listAccessibleCustomers", {"resourceNames": ["customers/1234567890"]})
+    c, _ = owner(app)
+    r = c.post(P + "/areas/google_ads/connect", json={"values": CONN})
+    assert r.status_code == 200 and r.json()["connected"] and r.json()["test"]["ok"], r.text
+    for s in ("devtok", "csec", "rtok", "ya29.x"): assert s not in r.text
+    r = c.post(P + "/areas/google_ads/connect", json={"values": {"refresh_token": "", "customer_id": "123-456-7890"}})
+    assert r.json()["connected"]                                    # blank refresh_token kept the saved one
+    assert c.post(P + "/areas/google_ads/live", json={"on": True}).json()["live_on"]
+    assert c.post(P + "/areas/google_ads/standing", json={"on": True}).status_code in (400, 409)  # spend needs a cap
+    s = c.post(P + "/areas/google_ads/standing", json={"on": True, "daily_cap": 30}).json()["standing"]
+    assert s["on"] and s["daily_cap"] == 30
+
+def test_one_tap_approval_over_http(app, net):
+    c, tid = owner(app)
+    with tenancy.use(tid):
+        a = hub.propose("google_ads", "launch", LAUNCH, OWNER)
+    assert c.get(P + f"/actions/{a['id']}").json()["status"] == "awaiting"
+    assert c.post(P + f"/actions/{a['id']}/decide", json={"decision": "maybe"}).status_code == 400
+    d = c.post(P + f"/actions/{a['id']}/decide", json={"decision": "approved"}).json()
+    assert d["status"] in ("running", "done") and d["mode"] == "practice"
+    assert net.calls == []

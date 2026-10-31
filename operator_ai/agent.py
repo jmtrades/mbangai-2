@@ -186,7 +186,7 @@ def tool_doc(owner):
 
 def _ops_doc():
     try:
-        from . import agent_ops, agent_meta; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC
+        from . import agent_ops, agent_meta, agent_exec; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC
     except Exception: return ""
 
 def _hist(tid, limit=10):
@@ -972,6 +972,10 @@ def _register_plus():
     try:
         from . import agent_meta
         if hasattr(agent_meta, "register"): agent_meta.register()
+    except ImportError: pass
+    try:
+        from . import agent_exec
+        if hasattr(agent_exec, "register"): agent_exec.register()
     except ImportError: pass
 
 def _question(self, text, options):

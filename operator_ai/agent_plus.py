@@ -10,8 +10,14 @@ def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
     from . import agent_ops, agent_meta
+    from . import agent_exec
+    if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
+        ex = agent_exec.fast(t, tid, user)
+        if ex: return ex
     mt = agent_meta.fast(t, tid, user)
     if mt: return mt
+    ex = agent_exec.fast(t, tid, user)
+    if ex: return ex
     ops = agent_ops.fast(t, tid, user)
     if ops: return ops
     from . import agent_schedules as AS, agent_assistants as AA
