@@ -29,6 +29,8 @@ KB_DIR = Path(_env("OPERATOR_KB_DIR", DATA_DIR / "kb"))
 KB_THIRD_PARTY_PUBLIC = _env("OPERATOR_KB_THIRD_PARTY_PUBLIC", "1") == "1"
 
 LLM_MODEL = _env("OPERATOR_LLM_MODEL", "grok-4.20-0309-non-reasoning")
+# Short questions: the lowest first-token latency text model on the account (measured 31 Oct: 0.69 s vs 2-8 s for the others). Override to a smaller model when one exists.
+FAST_MODEL = _env("OPERATOR_FAST_MODEL", "grok-4.20-0309-non-reasoning")
 LLM_TIMEOUT = int(_env("OPERATOR_LLM_TIMEOUT", "75"))
 DISABLE_LLM = _env("OPERATOR_DISABLE_LLM", "") == "1"
 

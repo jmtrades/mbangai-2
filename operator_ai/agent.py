@@ -78,7 +78,9 @@ class Turn:
     def emit(self, ev, save=True):
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
-        if ev.get("t") == "delta": self.text += ev["text"]
+        if ev.get("t") == "delta":
+            self.text += ev["text"]
+            if ev["text"].strip() and getattr(self, "first_ms", None) is None: self.first_ms = int((time.time() - self.t0) * 1000)
         self.events.append(ev)
         if save and (ev.get("t") != "delta" or time.time() - self.last_save > 1.5): self.persist()
         return ev
@@ -94,7 +96,8 @@ class Turn:
         self.last_save = time.time()
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
-             "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000)}, default=str)[:400000], self.mid))
+             "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
+             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources()}, default=str)[:400000], self.mid))
 
     def say(self, text, pace=True):
         """Show a short line as a stream (pacing only; the words are already final)."""
@@ -106,21 +109,24 @@ class Turn:
             if pace: time.sleep(0.018)
         self.persist()
 
-    def stream(self, system, user, fallback, max_tokens=500):
+    def stream(self, system, user, fallback, max_tokens=500, model=None):
         if self.text and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n\n"}, save=False)
         got = ""
         try:
-            for piece in llm.stream(system, user, max_tokens=max_tokens):
+            for piece in llm.stream(system, user, max_tokens=max_tokens, **({"model": model} if model else {})):
                 got += piece; self.emit({"t": "delta", "text": piece})
         except llm.LLMError:
             if not got: self.say(fallback); return fallback
         return got
 
+    def n_sources(self):
+        return sum(len(e.get("items") or []) for e in self.events if e.get("t") == "card" and e.get("kind") == "sources")
+
     def finish(self, status="done"):
         start = self.text
         self.text = safe(self.text)
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
-        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000)}, save=False)
+        self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources()}, save=False)
         self.done = True; self.persist(status)
 
 def live(mid):
@@ -731,7 +737,7 @@ LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "co
 
 def _register_plus():
     from . import agent_plus
-    agent_plus.register()
+    if hasattr(agent_plus, "register"): agent_plus.register()   # else agent_plus is mid-import and registers itself at its end
 
 def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})

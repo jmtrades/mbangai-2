@@ -17,7 +17,7 @@ import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageC
 
 const A = "/api/mbang/agent";
 type Ev = { t: string; ts?: number; at?: number; i?: number; [k: string]: unknown };
-interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; attachments?: { id: string; name: string; kind: string; words?: number }[] } }
+interface Msg { id: number; role: "user" | "assistant"; text: string; created: number; meta: { status?: string; events?: Ev[]; ms?: number; first_ms?: number | null; sources?: number; attachments?: { id: string; name: string; kind: string; words?: number }[] } }
 interface ThreadRow { id: number; title: string; updated: number; status?: string }
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
@@ -46,7 +46,7 @@ const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/ag
 function apply(m: Msg, e: Ev): Msg {
   if (e.t === "delta") return { ...m, text: m.text + String(e.text ?? "") };
   if (e.t === "final_text") return { ...m, text: String(e.text ?? m.text), meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
-  if (e.t === "done") return { ...m, meta: { ...m.meta, status: "done", ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms } };
+  if (e.t === "done") return { ...m, meta: { ...m.meta, status: "done", ms: Number(e.ms ?? m.meta.ms ?? 0) || m.meta.ms, first_ms: (e.first_ms as number | null | undefined) ?? m.meta.first_ms, sources: Number(e.sources ?? m.meta.sources ?? 0) } };
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
 
@@ -381,11 +381,14 @@ function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string
       <div className="hidden shrink-0 pt-0.5 sm:block"><BrandMark size={26} /></div>
       <div className="min-w-0 flex-1">
         <p className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted-foreground">{brand}<span className="rounded-full border border-border px-1.5 py-px text-[10px] font-normal tracking-wide uppercase">AI</span>
-          {!running && m.meta.ms ? <span className="font-normal">· {secs(m.meta.ms)}</span> : null}</p>
+</p>
         {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Thinking")} /></p>}
         {parts}
         {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
-        {!running && text && <CopyBtn text={text} />}
+        {!running && (text || anchors.length > 0) && <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {text && <CopyBtn text={text} />}
+          {m.meta.ms ? <AnswerChip ms={m.meta.ms} first={m.meta.first_ms} sources={m.meta.sources ?? evs.filter((e) => e.t === "card" && e.kind === "sources").reduce((n, e) => n + ((e.items as unknown[] | undefined)?.length ?? 0), 0)} /> : null}
+        </div>}
         {!running && last && !lastQ && (() => { const sg = [...evs].reverse().find((e) => e.t === "suggest"); const it = (sg?.items as string[] | undefined) ?? []; return it.length ? <Suggest items={it} onPick={onReply} disabled={busy} /> : null; })()}
       </div>
     </div>
@@ -394,9 +397,13 @@ function AssistantMsg({ m, brand, onReply, busy, last }: { m: Msg; brand: string
 
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
 const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
+function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
+  return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">
+    <span className="size-1.5 rounded-full bg-ok" />Answered in {secs(ms)}{sources ? <> · {sources} source{sources === 1 ? "" : "s"}</> : null}</span>;
+}
 function CopyBtn({ text }: { text: string }) {
   const [ok, setOk] = React.useState(false);
-  return <button onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1400); }); }} className="mt-2 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] text-muted-foreground hover:bg-muted hover:text-foreground">{ok ? <Check size={12} /> : <Copy size={12} />} {ok ? "Copied" : "Copy"}</button>;
+  return <button onClick={() => { navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1400); }); }} className="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] text-muted-foreground hover:bg-muted hover:text-foreground">{ok ? <Check size={12} /> : <Copy size={12} />} {ok ? "Copied" : "Copy"}</button>;
 }
 
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };

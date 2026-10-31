@@ -195,15 +195,15 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     return text, round(time.time() - t, 1)
 
 
-def stream(system, user, temperature=0.4, max_tokens=900):
+def stream(system, user, temperature=0.4, max_tokens=900, model=None):
     """Token stream for the chat-first agent (fast first token). Same gates as chat(): offline / budget 0 / demo proxy / credits
     cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
     if _proxied() or _off():
         text, _ = chat(system, user, temperature=temperature, max_tokens=max_tokens); yield text; return
-    from .media_providers import guard_model; guard_model(config.LLM_MODEL)
+    from .media_providers import guard_model; guard_model(model or config.LLM_MODEL)
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
-    body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens, "stream": True,
+    body = {"model": model or config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens, "stream": True,
             "stream_options": {"include_usage": True},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     got = False
