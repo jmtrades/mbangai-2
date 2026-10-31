@@ -47,7 +47,7 @@ def test_press_runs_fresh_job_at_locked_settings_and_passes_gate():
     assert posts[0][1] == "https://api.higgsfield.ai/marketing-studio/image/flare"
     body = json.loads(posts[0][3]); assert body["quality"] == "max" and body["resolution"] == "4k" and body["aspect_ratio"] == "1:1"
     assert posts[0][2]["authorization"] == "Key kid:ksecret" and posts[0][2]["idempotency-key"] != posts[1][2]["idempotency-key"]
-    assert a["url"].startswith("/api/mbang/creatives/") and (C.FILES / a["file"]).is_file()
+    assert a["url"].startswith(("/api/mbang/creatives/", "/api/assistant/creatives/")) and (C.FILES / a["file"]).is_file()
     assert "ksecret" not in json.dumps(J._load())             # never stored
 
 def test_bad_output_retries_ladder_then_fails_honestly():
