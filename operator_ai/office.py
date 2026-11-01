@@ -38,7 +38,7 @@ def _pct(a, b):
 # ======================================================================== what's waiting + Latest feed
 def greeting(user, now=None):
     h = datetime.fromtimestamp(now or time.time(), TZ).hour
-    part = "Good morning" if 5 <= h < 12 else "Good afternoon" if h < 18 else "Good evening"
+    part = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"   # 00:00-04:59 is evening, not afternoon
     name = ((user.get("display") or user.get("username") or "").strip().split() or [""])[0]
     return f"{part}, {name}" if name else part
 

@@ -235,3 +235,10 @@ def test_background_threads_keep_the_member_workspace():
     with db.use("/tmp/opai-ctx-test.db"):
         ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
     assert seen["p"] == "/tmp/opai-ctx-test.db"
+
+def test_office_greeting_small_hours_is_evening():
+    from datetime import datetime
+    from operator_ai import office
+    ts = lambda h: datetime(2026, 11, 1, h, 30, tzinfo=office.TZ).timestamp()
+    assert office.greeting({"display": "Sam"}, ts(1)) == "Good evening, Sam"
+    assert office.greeting({}, ts(9)) == "Good morning" and office.greeting({}, ts(14)) == "Good afternoon" and office.greeting({}, ts(20)) == "Good evening"
