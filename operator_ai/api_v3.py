@@ -77,7 +77,7 @@ def shared(tok: str, u=Depends(R("chat"))):
     return t
 @router.post("/api/threads/{tid}/messages")
 def post_message(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
-    t = _e(threads.get, tid, u); text = (p.get("text") or "").strip(); ups = [int(x) for x in (p.get("upload_ids") or [])][:5]
+    t = _e(threads.get, tid, u); text = V.s(p, "text", maxlen=60000).strip(); ups = [x for x in (V.i({"id": v}, "id", label="upload_ids") for v in V.l(p, "upload_ids")) if x is not None][:5]
     if not text and not ups: raise HTTPException(400, "Type a message or attach a file")
     files = [_e(threads.upload_text, i, u) for i in ups]
     for f in files: db.x("UPDATE uploads SET thread_id=? WHERE id=?", (tid, f["id"]))
@@ -236,8 +236,9 @@ def ch_status(u=Depends(R("chat"))):
 def v_start(p: dict = Body(...), u=Depends(R("voice"))): return {"session_id": _e(channels.voice_start, u, bool(p.get("consent"))), "quota": channels.voice_quota(u["username"]), "provider": "mock"}
 @router.post("/api/voice/{sid}/say")
 def v_say(sid: int, p: dict = Body(...), u=Depends(R("voice"))):
-    if not (p.get("text") or "").strip(): raise HTTPException(400, "say something")
-    return _e(channels.voice_say, sid, u, p["text"])
+    text = V.s(p, "text", maxlen=4000).strip()
+    if not text: raise HTTPException(400, "say something")
+    return _e(channels.voice_say, sid, u, text)
 @router.post("/api/voice/{sid}/end")
 def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u)
 
