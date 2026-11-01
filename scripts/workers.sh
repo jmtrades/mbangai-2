@@ -3,6 +3,7 @@
 # while it lives). Extra workers :8851, :8852 ... each get their own watchdog + cron line (ensure_running.sh, OPERATOR_PORT=port).
 # The locked proxy :8860 routes each member workspace to one fixed worker (sticky), owner/sign-in to worker 0; it reads the list
 # from data/public_prod/upstreams at (re)start.
+# Followers answer /ready 503 by design (job workers=0, leader only): wait on /readyz.
 # Usage: scripts/workers.sh set N    (N=1 back to single process)   |  scripts/workers.sh status
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -11,7 +12,7 @@ case "${1:-status}" in
   set) N=${2:?N}; UPS="http://127.0.0.1:8850"
        for k in $(seq 1 $((N-1))); do port=$((8850+k)); UPS="$UPS,http://127.0.0.1:$port"
          OPERATOR_PORT=$port scripts/ensure_running.sh >/dev/null 2>&1
-         for i in $(seq 1 120); do sleep 2; curl -fsS -m 5 http://127.0.0.1:$port/ready >/dev/null 2>&1 && { echo "worker :$port ready"; break; }; done
+         for i in $(seq 1 120); do sleep 2; curl -fsS -m 5 http://127.0.0.1:$port/readyz >/dev/null 2>&1 && { echo "worker :$port ready"; break; }; done
        done
        for port in 8851 8852 8853 8854; do (( port - 8850 < N )) && continue   # stop surplus workers + their watchdogs + cron lines
          [ -f data/watchdog_$port.pid ] && kill "$(cat data/watchdog_$port.pid)" 2>/dev/null; rm -f data/watchdog_$port.pid
