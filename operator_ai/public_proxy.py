@@ -26,6 +26,7 @@ RPM = int(os.environ.get("OPERATOR_PUBLIC_RPM", "900"))   # per IP: a venue/offi
 LOGIN_FAILS_IP = int(os.environ.get("OPERATOR_PUBLIC_LOGIN_FAILS_IP", "40"))   # per IP / 15 min; shared wifi must not lock a room out after 5 typos
 LOGIN_FAILS_GLOBAL, LOGIN_WINDOW = 6, 900   # owner-name failures (any IP) stay strict
 SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
+MAX_JSON = int(os.environ.get("OPERATOR_PUBLIC_MAX_JSON", str(2 * 1024 * 1024)))
 MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
@@ -165,6 +166,12 @@ async def app(scope, receive, send):
     body = await _read_body(receive)
     if body is None: return
     if body is False: return await _send(send, 413, {"detail": "Request too large"})
+    if body and method in ("POST", "PUT", "PATCH"):   # ent-v1: write endpoints take small JSON; uploads use multipart (MAX_BODY)
+        ct = next((v.decode("latin-1").lower() for k, v in scope.get("headers") or [] if k == b"content-type"), "")
+        if "json" in ct:
+            if len(body) > MAX_JSON: return await _send(send, 413, {"detail": "That's too much text for one request. Please send it in smaller parts."})
+            try: json.loads(body)
+            except Exception: return await _send(send, 400, {"detail": "The request was not valid JSON."})
 
     login = path == "/api/auth/login" and method == "POST"
     user = ""

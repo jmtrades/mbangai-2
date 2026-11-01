@@ -123,3 +123,19 @@ def test_ai_stream_retries_a_transient_503_then_streams(monkeypatch):
     calls.clear(); monkeypatch.setattr(llm, "STREAM_TRIES", 1)
     try: list(llm.stream("s", "u")); assert False
     except llm.LLMError as e: assert "503" in str(e) and len(calls) == 1   # no retry left -> clean error, the turn shows its fallback
+
+def test_proxy_rejects_oversized_or_malformed_json_writes():
+    import asyncio, httpx, json as _j
+    from tests.test_public_proxy import fake
+    old = pp.client
+    pp.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=fake), base_url="http://u")
+    async def go():
+        t = httpx.AsyncClient(transport=httpx.ASGITransport(app=pp.app), base_url="http://t")
+        big = await t.post("/api/auth/login", content=_j.dumps({"username": "x", "password": "a" * (pp.MAX_JSON + 10)}), headers={"content-type": "application/json"})
+        bad = await t.post("/api/auth/login", content=b"{not json", headers={"content-type": "application/json"})
+        ok = await t.post("/api/auth/login", json={"username": "owner-live", "password": "nope"})
+        return big, bad, ok
+    try: big, bad, ok = asyncio.run(go())
+    finally: pp.client = old
+    assert big.status_code == 413 and bad.status_code == 400 and ok.status_code in (401, 403)
+    assert "Traceback" not in big.text + bad.text
