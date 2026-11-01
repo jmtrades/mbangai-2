@@ -144,7 +144,11 @@ def chat(X):
 
     def t_post(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Posting"): return {"tool": "social_post", "final": True}
-        t = turn.user_text; net = "instagram" if re.search(r"\b(?:instagram|insta|ig)\b", t, re.I) else "facebook"
+        t = turn.user_text
+        if (re.search(r"^\s*(?:what|which|how|any|give me)\b|\b(?:ideas?|what (?:should|can|to) (?:i |we )?post)\b", t, re.I)
+                and not re.search(r"https://", t) and ":" not in t):   # a content question the planner sent here: answer it, don't demand a photo
+            return X.agent.t_coach(turn, sid, {"question": t}, user) if hasattr(X, "agent") else {"tool": "social_post", "final": True}
+        net = "instagram" if re.search(r"\b(?:instagram|insta|ig)\b", t, re.I) else "facebook"
         img = (re.findall(r"https://\S+\.(?:jpe?g|png)\b\S*", t, re.I) or [None])[0]
         given = t.split(":", 1)[1].strip() if ":" in t.split("https://")[0] else ""
         given = re.sub(r"https://\S+", "", given).strip()

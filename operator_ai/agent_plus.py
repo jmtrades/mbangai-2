@@ -21,6 +21,8 @@ def fast_plan(text, tid, user):
     if af:
         from . import agent_schedules as _AS
         if not _AS.parse(t): return af
+    if CONTENT_Q.search(t) and not agent.URL.search(t) and len(t) <= 300:   # "what should I post on Instagram this week?" is advice, not a publish or a lead search
+        return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": t}]}, "fast"
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
         ex = agent_exec.fast(t, tid, user)
@@ -52,6 +54,9 @@ def fast_plan(text, tid, user):
     if SCALING.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "scaling_plan"}]}, "fast"
     if quick_question(t, tid): return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"}]}, "quick"
     return None
+
+CONTENT_Q = re.compile(r"^\s*(?:so\s+)?(?:what|which)\b[^?\n]{0,25}\b(?:should|could|can|do)\s+(?:i|we)\s+(?:post|share|put out|talk about)\b|"
+                       r"^\s*(?:give me |any )?(?:some )?(?:content|post|posting|reel|story) ideas\b", re.I)
 
 NUMBERS = re.compile(r"^\s*(?:(?:send|show|give|write|make|build|draft|pull|do) me\s+|(?:write|make|build|draft|pull|do|run|create)\s+)?(?:up\s+)?(?:my\s+|the\s+|a\s+)?(?:weekly\s+|daily\s+|monthly\s+)?(?:numbers|kpis?|metrics|stats|scorecard)(?:\s+(?:summary|report|update))?\s*[.!]?\s*$", re.I)
 
