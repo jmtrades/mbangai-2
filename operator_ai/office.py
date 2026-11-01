@@ -153,7 +153,7 @@ def pulse(user, with_finance=True):
              {"label": "New leads", "value": work["leads"], "hint": "last 7 days"}]
     if ads["status"] == "ok": tiles += [{"label": "Ad spend", "value": _money(ads["spend"]), "hint": ads.get("range") or "latest analysis"},
                                         {"label": "Cost per result", "value": _money(ads["cpa"]) if ads.get("cpa") else "n/a", "hint": "latest analysis"}]
-    if pipe["status"] == "ok": tiles.append({"label": "Pipeline", "value": _money(pipe["open_value"]), "hint": f"{pipe['open']} open deals"})
+    if pipe["status"] == "ok": tiles.append({"label": "Pipeline", "value": _money(pipe["open_value"]), "hint": f"{pipe['open']} open deal{'' if pipe['open'] == 1 else 's'}"})
     if fin.get("status") == "ok": tiles.append({"label": "Revenue 30d", "value": fin["revenue_30d_label"], "hint": "Stripe" + (" (test mode)" if not fin.get("livemode") else "")})
     if cred["status"] == "ok": tiles.append({"label": "Credits", "value": f"{cred['balance']:,.0f}", "hint": (f"~{cred['days_left']:.0f} days at this pace" if cred.get("days_left") is not None else "this cycle")})
     why = []
@@ -349,7 +349,7 @@ def rules_view():
     exec_hub.load_areas(); r = rules(); out = []
     for aid, a in sorted(exec_hub.AREAS.items()):
         out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate")), "rule": r.get(aid, "ask"),
-                    "standing": bool(_safe(lambda: exec_hub.standing(aid), False)), "mode": _safe(lambda: exec_hub.mode(aid), "setup")})
+                    "standing": bool((_safe(lambda: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda: exec_hub.mode(aid), "setup")})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},
                                       {"id": "block", "label": "Never use this tool"}]}

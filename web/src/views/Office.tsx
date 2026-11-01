@@ -43,7 +43,7 @@ export function Today(_: P) {
             {plan && <Card><CardHeader title="Your plan for today" subtitle={`About ${plan.minutes} minutes. Most important first; tap one to start it.`} actions={<button aria-label="Close plan" onClick={() => setPlan(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>} /><PlanList items={plan.items} onReply={ask} /></Card>}
             <Card>
               <CardHeader title={d.caught_up ? "All caught up" : "Waiting on you"} subtitle={d.caught_up ? "Nothing needs your approval right now. Anything I draft lands here first." : "Nothing goes out until you approve it."} />
-              {d.caught_up ? <div className="flex items-center gap-3 rounded-[14px] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)] px-4 py-3 text-[13.5px] text-ok"><Check size={16} /> Inbox zero on approvals.</div>
+              {d.caught_up ? <div className="flex items-center gap-3 rounded-[14px] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)] px-4 py-3 text-[13.5px] text-ok"><Check size={16} /> Nothing is waiting for your approval.</div>
                 : <ul className="grid gap-1.5">{d.waiting.map((w) => <li key={w.kind}><a href={w.href} className="flex items-center justify-between rounded-[12px] bg-card px-4 py-3 text-[14px] ring-1 ring-border hover:ring-foreground/30"><span>{w.label}</span><ArrowRight size={15} className="text-muted-foreground" /></a></li>)}</ul>}
             </Card>
             <Card>
@@ -197,7 +197,7 @@ export function Pipeline(_: P) {
           {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
         </Card>
         {!d.data.deals.length ? <Empty title="No deals yet" hint="Add your first deal above. Booked calls and proposals you're chasing belong here." /> : (
-          <div className="grid gap-4 overflow-x-auto pb-2 [grid-template-columns:repeat(6,minmax(200px,1fr))]">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             {d.data.stages.map((st) => { const ds = d.data!.deals.filter((x) => x.stage === st.id); return (
               <div key={st.id} className="min-w-0"><p className={cn(eyebrow, "mb-2 flex justify-between text-muted-foreground")}><span>{st.label}</span><span>{ds.length}</span></p>
                 <ul className="grid gap-2">{ds.map((x) => (

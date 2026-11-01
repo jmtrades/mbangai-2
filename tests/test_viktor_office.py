@@ -57,7 +57,7 @@ def test_approval_rules_block_and_always_ask(app, monkeypatch):
     c, tid = owner(app)
     assert c.put(O + "/rules/stripe_pay", json={"rule": "nope"}).status_code == 400
     assert c.put(O + "/rules/stripe_pay", json={"rule": "block"}).status_code == 200
-    rv = {r["id"]: r for r in c.get(O + "/rules").json()["rules"]}; assert rv["stripe_pay"]["rule"] == "block"
+    rv = {r["id"]: r for r in c.get(O + "/rules").json()["rules"]}; assert rv["stripe_pay"]["rule"] == "block" and not any(r["standing"] for r in rv.values())   # fresh workspace: no standing permission anywhere
     user = {"username": "x", "role": "owner"}
     with tenancy.use(tid):
         with pytest.raises(hub.ExError) as e: hub.propose("stripe_pay", "payments", {}, user)
