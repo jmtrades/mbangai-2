@@ -199,3 +199,12 @@ def test_unhandled_errors_are_logged_with_ref_and_friendly(tmp_path, monkeypatch
     body = _j.loads(resp.body); rec = _j.loads((tmp_path / "errors.jsonl").read_text().splitlines()[0])
     assert resp.status_code == 500 and body["ref"] == rec["ref"] and "went wrong" in body["detail"]
     assert rec["who"] == "member" and rec["type"] == "ValueError" and len(rec["msg"]) <= 300 and rec["path"] == "/api/x"
+
+
+def test_room_on_one_wifi_is_not_locked_out_by_a_few_typos():
+    from operator_ai import auth
+    ip = "203.0.113.77"
+    for i in range(12): auth.note_failure(ip, f"member{i}")          # 12 different members mistype once each, same venue IP
+    assert auth.throttled(ip, "member99") == 0                       # nobody else in the room is blocked
+    for _ in range(auth.FAIL_LIMIT): auth.note_failure("198.51.100.9", "victim")
+    assert auth.throttled("198.51.100.10", "victim") > 0             # per-username lock still holds from any IP

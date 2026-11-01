@@ -144,11 +144,12 @@ def test_sample_workspace_is_labelled_and_read_only(env):
     assert c.post("/api/owner/personality", json={"assistant_name": "x"}).status_code == 403
     assert c.post("/api/auth/sample", json={"role": "admin"}).status_code == 400
 
-def test_signup_is_rate_limited_per_connection(env):
+def test_signup_is_rate_limited_per_connection(env, monkeypatch):
     from operator_ai import buyer; buyer._RL.clear()
+    monkeypatch.setenv("OPERATOR_SIGNUP_PER_IP_HOUR", "20")   # default is 150/hour so a 100+ room on one venue wifi can all join; the limiter itself is what's tested
     c = TestClient(env["app"])
     codes = [c.post("/api/signup", json={"invite": "bad", "business": "Zed", "username": "zed-x", "password": PW, "accept_terms": True}, headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(22)]
-    assert codes[:20] == [403] * 20 and codes[-1] == 429   # 20/hour per connection (launch: a workshop on one wifi can all sign up)
+    assert codes[:20] == [403] * 20 and codes[-1] == 429   # the per-connection limit holds
     buyer._RL.clear()
 
 def test_tools_answer_without_owner_or_author_names(two):

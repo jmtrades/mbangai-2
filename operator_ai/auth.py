@@ -42,16 +42,18 @@ def demo_login(role):
     u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
     return _session(u) if u else None
 
-# ---- sign-in throttling: 8 failed attempts per IP or per username in 15 minutes -> wait (in-memory; resets on restart) ----
-import threading as _th
+# ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 40) per IP, in 15 minutes -> wait
+# (in-memory; resets on restart). The IP limit is higher because a whole workshop room shares one public IP on the venue wifi. ----
+import threading as _th, os as _os
 _FAILS, _FLOCK, FAIL_WINDOW, FAIL_LIMIT = {}, _th.Lock(), 900, 8
+FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "40") or 40))
 def _recent(key, now):
     xs = [x for x in _FAILS.get(key, []) if now - x < FAIL_WINDOW]; _FAILS[key] = xs; return xs
 def throttled(ip, username):
     """Seconds to wait before another attempt (0 = go ahead)."""
     now = time.time()
     with _FLOCK:
-        waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k in (("ip", ip), ("user", username.lower())) if len(xs := _recent(k, now)) >= FAIL_LIMIT]
+        waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, lim in ((("ip", ip), FAIL_LIMIT_IP), (("user", username.lower()), FAIL_LIMIT)) if len(xs := _recent(k, now)) >= lim]
     return max(waits) if waits else 0
 def note_failure(ip, username):
     now = time.time()

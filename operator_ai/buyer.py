@@ -132,7 +132,7 @@ def _new_recovery(username, kind="personal", days=None):
 @router.post("/api/signup")
 def signup(request: Request, resp: Response, p: dict = Body(...)):
     if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
-    _limit(request, "signup", int(__import__("os").environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "20")))   # a live workshop on one wifi can still all sign up
+    _limit(request, "signup", int(__import__("os").environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "150")))   # a live workshop on one wifi can still all sign up
     code, business = _s(p, "invite", 80), _s(p, "business", 80)
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
     if len(business) < 2: raise HTTPException(400, "Enter your business name")
