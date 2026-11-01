@@ -127,7 +127,8 @@ def test_member_workspace_gets_labelled_general_guidance_not_a_refusal(monkeypat
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"answer": "Pick one niche. Message 20 people you know today. Your move today: write the list."}, 0.01))
     out = coach._best_practice("How do I get my first 3 clients?")
-    assert out and out.startswith(coach.CLIENT_BP_LABEL) and "20 people" in out
+    out2 = out
+    assert out and not out.startswith(coach.CLIENT_BP_LABEL) and "20 people" in out   # fix3: no stock banner on member answers
     for bad in ["MBang says pick one niche.", "The course covers this: pick a niche.", "Haynes would say pick a niche."]:
         monkeypatch.setattr(llm, "chat", lambda *a, _b=bad, **k: ({"answer": _b + " Your move today: act."}, 0.01))
         assert coach._best_practice("How do I get my first 3 clients?") is None

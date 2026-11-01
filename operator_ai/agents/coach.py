@@ -34,7 +34,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     from .. import member_method
-    if not member_method.is_business(question) and not _prev_turn(history)[0] and llm.available():
+    if not member_method.is_business(question) and not (_prev_turn(history)[0] and _is_followup(question)) and llm.available():
         plain = _plain(question)
         if plain:   # fix3: off-topic -> a plain short answer: no retrieval, no [S#], no pivot onto the member's offer, no 'Your move today'
             r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")

@@ -17,7 +17,7 @@ def _roots():
     r = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(config.KB_DIR / "kajabi"), "/workspace/operator-ai/data/kb/kajabi")
     return tuple(dict.fromkeys(r))
 
-_OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|joke|poem|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)
+_OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|jokes?|poems?|haikus?|limericks?|song lyrics|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)
 _BIZ = re.compile(r"\b(?:client|customer|patient|lead|sale|sell|offer|price|pricing|ad|ads|funnel|webinar|vsl|email|content|post|hook|call|close|closing|"
                   r"follow[- ]?up|appointment|book|booking|show rate|team|hire|setter|closer|revenue|business|market|niche|brand|cold|dm|outreach|"
                   r"script|objection|retention|referral|scale|growth|marketing|launch|landing|page|copy|headline|cpl|cpa|roas|budget|mindset|goal|plan)s?\b", re.I)

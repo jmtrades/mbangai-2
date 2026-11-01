@@ -236,15 +236,25 @@ def block(user, text, tid=None, limit=1600):
         about = relevant(user, text, ABOUT, k=6)
         goals = [r for r in list_(user, ["goal"], 2) if r not in about]
         prefs = [r for r in list_(user, ["preference"], 3) if r not in about]   # preferences apply to everything
-        past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=4, exclude_tid=tid)
-        lines = [f"- [{r['kind']}] {r['text']}" for r in about + goals + prefs] + [f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}" for r in past]
-        if not lines: return ""
-        out, n = [], 0
-        for l in lines:
-            if n + len(l) > limit: break
-            out.append(l); n += len(l) + 1
-        return ("MEMBER MEMORY (this member's own saved memory from earlier chats; true for them; use it, and when you rely on it say "
-                "'from what you told me before'; never invent memories):\n" + "\n".join(out))
+        past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
+        told = [f"- [{r['kind']}] {r['text']}" for r in about + goals + prefs]
+        earlier = [f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}" for r in past]
+        if not told and not earlier: return ""
+        def fit(ls, n0):
+            out, n = [], n0
+            for l in ls:
+                if n + len(l) > limit: break
+                out.append(l); n += len(l) + 1
+            return out, n
+        t_out, n = fit(told, 0); e_out, _ = fit(earlier, n)
+        # fix3: past coaching gists are the ASSISTANT's earlier advice, not facts the member gave. Labelled apart, so answers stop saying
+        # "from what you told me before, your offer is priced by working backwards..." (that was our own earlier answer).
+        parts = []
+        if t_out: parts.append("MEMBER MEMORY (what this member told you in earlier chats; true for them; use their exact figures; when you rely on one of "
+                               "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(t_out))
+        if e_out: parts.append("EARLIER CHATS (context only: advice YOU gave or things you built before. Never present these as something the member told you, "
+                               "don't repeat that advice unless asked; mention a past build only if it helps):\n" + "\n".join(e_out))
+        return "\n\n".join(parts)
     except Exception:
         return ""
 
