@@ -25,4 +25,8 @@ ts=$(date +%Y%m%d_%H%M%S)
   rm -f "$DATA/$rel-wal" "$DATA/$rel-shm"
   cp "$tmp/$rel" "$DATA/$rel"
 done
+# warm start: put the cached search index back if this backup recorded one and the data dir lacks it (else it rebuilds on first start)
+ix=$("$PY" -c 'import json,sys; print((json.load(open(sys.argv[1])).get("kb_index") or {}).get("newest") or "")' "$tmp/MANIFEST.json" 2>/dev/null || true)
+src="$(dirname "$1")/index_cache/$ix"
+if [ -n "$ix" ] && [ -f "$src" ] && [ ! -f "$DATA/$ix" ]; then cp "$src" "$DATA/$ix.part" && mv "$DATA/$ix.part" "$DATA/$ix" && echo "  search index restored from cache ($ix)"; fi
 echo "$(date -Is) restored $1 -> $DATA"
