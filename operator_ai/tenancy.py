@@ -139,10 +139,16 @@ def _reg_buyers(c):
     c.execute("CREATE TABLE IF NOT EXISTS logins(username TEXT PRIMARY KEY, tid TEXT, created REAL)")
     c.execute("CREATE TABLE IF NOT EXISTS invites(code_hash TEXT PRIMARY KEY, note TEXT, created REAL, expires REAL, used_at REAL, used_tid TEXT, by TEXT)")
     c.execute("CREATE TABLE IF NOT EXISTS access_requests(id INTEGER PRIMARY KEY, name TEXT, email TEXT, business TEXT, message TEXT, created REAL, status TEXT DEFAULT 'new', ip_hash TEXT)")
+    # community codes (launch, 1 Nov 2026): ONE code the owner shares with a whole community; each use creates its own isolated workspace
+    c.execute("CREATE TABLE IF NOT EXISTS community_codes(code_hash TEXT PRIMARY KEY, hint TEXT, note TEXT, created REAL, expires REAL, max_uses INTEGER, uses INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0, by TEXT)")
+    # password recovery without email: a personal recovery code shown once at sign-up (kind='personal') and owner-issued one-time reset codes (kind='owner')
+    c.execute("CREATE TABLE IF NOT EXISTS recovery(username TEXT, kind TEXT, code_hash TEXT, created REAL, expires REAL, PRIMARY KEY(username, kind))")
+    c.execute("CREATE TABLE IF NOT EXISTS signups(username TEXT PRIMARY KEY, tid TEXT, via TEXT, code_hint TEXT, created REAL)")
 
 def reg_exec(sql, args=(), one=False, write=False):
     with _lock, contextlib.closing(_reg()) as c:
         _reg_buyers(c); cur = c.execute(sql, args)
+        if write == "rowcount": c.commit(); return cur.rowcount
         if write: c.commit(); return cur.lastrowid
         rows = [dict(r) for r in cur.fetchall()]
     return (rows[0] if rows else None) if one else rows

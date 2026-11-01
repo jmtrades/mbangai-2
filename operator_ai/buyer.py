@@ -111,29 +111,66 @@ def signup_request(request: Request, p: dict = Body(...)):
                      (name, email, business, msg, time.time(), "new", ip), write=True)
     return {"ok": True, "message": "Thanks. Your request is saved for review; you'll get an invite code if it's approved. Nothing has been charged."}
 
+def _use_community(code):
+    """Atomically take one use of a community code. Returns its hint, or None if the code isn't a live community code."""
+    if not code: return None
+    n = tenancy.reg_exec("UPDATE community_codes SET uses=uses+1 WHERE code_hash=? AND revoked=0 AND uses<max_uses AND (expires IS NULL OR expires>?)",
+                         (_h(code), time.time()), write="rowcount")
+    if not n: return None
+    r = tenancy.reg_exec("SELECT hint FROM community_codes WHERE code_hash=?", (_h(code),), one=True)
+    return (r or {}).get("hint") or "?"
+def _unuse_community(code):
+    tenancy.reg_exec("UPDATE community_codes SET uses=MAX(0,uses-1) WHERE code_hash=?", (_h(code),), write=True)
+
+MEMBER_AI_BUDGET = lambda: int(__import__("os").environ.get("OPERATOR_MEMBER_AI_BUDGET", "500000") or 0)
+def _new_recovery(username, kind="personal", days=None):
+    code = ("RC-" if kind == "personal" else "RESET-") + secrets.token_urlsafe(12)
+    tenancy.reg_exec("INSERT OR REPLACE INTO recovery(username,kind,code_hash,created,expires) VALUES(?,?,?,?,?)",
+                     (username, kind, _h("rc|" + code), time.time(), time.time() + days * 86400 if days else None), write=True)
+    return code
+
 @router.post("/api/signup")
 def signup(request: Request, resp: Response, p: dict = Body(...)):
     if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
-    _limit(request, "signup", 5)
+    _limit(request, "signup", int(__import__("os").environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "20")))   # a live workshop on one wifi can still all sign up
     code, business = _s(p, "invite", 80), _s(p, "business", 80)
-    if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the draft terms and privacy notice")
+    if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
     if len(business) < 2: raise HTTPException(400, "Enter your business name")
-    inv = tenancy.reg_exec("SELECT * FROM invites WHERE code_hash=?", (_h(code),), one=True) if code else None
-    if not inv or inv.get("used_at") or (inv.get("expires") and inv["expires"] < time.time()):
-        raise HTTPException(403, "That invite code isn't valid (or was already used). Request access to get one.")
+    if not code: raise HTTPException(400, "Enter your invite or community code")
+    inv = tenancy.reg_exec("SELECT * FROM invites WHERE code_hash=?", (_h(code),), one=True)
+    if inv and (inv.get("used_at") or (inv.get("expires") and inv["expires"] < time.time())): inv = None
+    if not inv:
+        c = tenancy.reg_exec("SELECT * FROM community_codes WHERE code_hash=?", (_h(code),), one=True)
+        if not c or c["revoked"] or (c["expires"] and c["expires"] < time.time()) or c["uses"] >= c["max_uses"]:
+            raise HTTPException(403, "That code isn't valid (or it's used up or expired). Check it with whoever shared it, or request access.")
     username, password, display = _check_new_account(p)
+    hint = None
+    if not inv:
+        hint = _use_community(code)
+        if not hint: raise HTTPException(403, "That community code has just been used up. Ask whoever shared it for a new one.")
     tid = _slug(business)
-    t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
-    with tenancy.use(t):
-        from . import schema
-        schema.init_bound(); init_team_tables()
-        db.x("UPDATE users SET display=? WHERE username=?", (display, username))
-        settings.put("setup_progress", {}, by=username); settings.put("business", {"name": business}, by=username)
-        u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
-    tenancy.reg_exec("UPDATE invites SET used_at=?, used_tid=? WHERE code_hash=?", (time.time(), tid, _h(code)), write=True)
-    tenancy.add_login(username, tid)
+    try:
+        t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
+        with tenancy.use(t):
+            from . import schema
+            schema.init_bound(); init_team_tables()
+            db.x("UPDATE users SET display=? WHERE username=?", (display, username))
+            settings.put("setup_progress", {}, by=username); settings.put("business", {"name": business}, by=username)
+            if MEMBER_AI_BUDGET() > 0: settings.put("ai_token_budget", MEMBER_AI_BUDGET(), by="signup")   # AI answers on; spend is capped by the credits wallet + daily limits
+            try:
+                from . import credits; credits.balance()   # opens the wallet: the plan's monthly credit allowance is granted now
+            except Exception: pass
+            u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
+        if inv: tenancy.reg_exec("UPDATE invites SET used_at=?, used_tid=? WHERE code_hash=?", (time.time(), tid, _h(code)), write=True)
+        tenancy.add_login(username, tid)
+    except Exception:
+        if hint: _unuse_community(code)
+        raise
+    tenancy.reg_exec("INSERT OR REPLACE INTO signups VALUES(?,?,?,?,?)", (username, tid, "community" if hint else "invite", hint or "", time.time()), write=True)
+    rc = _new_recovery(username)
     _set_cookie(resp, _session_in(t, u))
-    return {"ok": True, "tenant": {"id": tid, "name": business}}
+    return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc,
+            "recovery_note": "Save this recovery code somewhere safe. It's the only way to reset your password yourself (no email is used). It's shown only now."}
 
 @router.post("/api/join")
 def join(request: Request, resp: Response, p: dict = Body(...)):
@@ -158,7 +195,42 @@ def join(request: Request, resp: Response, p: dict = Body(...)):
         u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
     tenancy.add_login(username, tid)
     _set_cookie(resp, _session_in(t, u))
-    return {"ok": True, "tenant": {"id": tid, "name": t["name"]}, "role": inv["role"]}
+    return {"ok": True, "tenant": {"id": tid, "name": t["name"]}, "role": inv["role"], "recovery_code": _new_recovery(username),
+            "recovery_note": "Save this recovery code somewhere safe. It's the only way to reset your password yourself (no email is used). It's shown only now."}
+
+_RESET_FAILS = {}
+@router.post("/api/auth/reset")
+def reset_password(request: Request, resp: Response, p: dict = Body(...)):
+    """Reset a member password WITHOUT email: the personal recovery code from sign-up, or a one-time reset code the course owner
+    issued (24 h). Wrong codes are rate-limited per connection and per username. Every old session is signed out."""
+    _limit(request, "reset", 10)
+    username, code, password = _s(p, "username", 60).lower(), _s(p, "code", 80), p.get("password", "")
+    now = time.time()
+    with _RLL:
+        fails = [x for x in _RESET_FAILS.get(username, []) if now - x < 3600]; _RESET_FAILS[username] = fails
+        if len(fails) >= 5: raise HTTPException(429, "Too many wrong codes for this username. Try again in an hour or ask the programme owner for a reset code.")
+    t = tenancy.login_tenant(username) if username else None
+    row = None
+    if t and code:
+        for kind in ("personal", "owner"):
+            r = tenancy.reg_exec("SELECT * FROM recovery WHERE username=? AND kind=?", (username, kind), one=True)
+            if r and secrets.compare_digest(r["code_hash"], _h("rc|" + code)) and (not r["expires"] or r["expires"] > now): row = r; break
+    if not row or t.get("kind") != "client" or t.get("status") != "active":
+        with _RLL: _RESET_FAILS.setdefault(username, []).append(now)
+        raise HTTPException(403, "That username and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
+    if not isinstance(password, str) or len(password) < 12 or len(password) > 200 or password.lower() == username or len(set(password)) < 5:
+        raise HTTPException(400, "Choose a stronger password: at least 12 characters")
+    with tenancy.use(t):
+        u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (username,), one=True)
+        if not u: raise HTTPException(403, "That username and recovery code don't match.")
+        db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
+        db.audit(username, "password_reset", f"user:{username}", row["kind"])
+        tok = auth._session(u, prefix=f"T.{t['id']}.")
+    if row["kind"] == "owner": tenancy.reg_exec("DELETE FROM recovery WHERE username=? AND kind='owner'", (username,), write=True)
+    auth.clear_failures(client_ip(request), username)
+    _set_cookie(resp, tok)
+    return {"ok": True, "recovery_code": _new_recovery(username),
+            "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
 
 @router.post("/api/auth/sample")
 def sample_login(request: Request, resp: Response, p: dict = Body(...)):
@@ -388,3 +460,72 @@ def buyers(u=Depends(OWNER)):
 @router.post("/api/buyers/invite")
 def buyers_invite(p: dict = Body(default={}), u=Depends(OWNER)):
     return {"code": new_invite(_s(p, "note", 200), int(p.get("days") or 30), u["username"]), "note": "Shown once. Share it yourself; nothing is sent."}
+
+
+# ------------------------------------------------------------------ owner: community launch (codes, members, resets)
+def new_community_code(note="", max_uses=500, days=30, by="cli"):
+    code = "JOIN-" + secrets.token_urlsafe(9)
+    tenancy.reg_exec("INSERT INTO community_codes(code_hash,hint,note,created,expires,max_uses,uses,revoked,by) VALUES(?,?,?,?,?,?,0,0,?)",
+                     (_h(code), code[-4:], note[:200], time.time(), time.time() + days * 86400, int(max_uses), by), write=True)
+    return code
+
+@router.post("/api/buyers/community")
+def community_create(p: dict = Body(default={}), u=Depends(OWNER)):
+    mx = max(1, min(5000, int(p.get("max_uses") or 500))); days = max(1, min(365, int(p.get("days") or 30)))
+    code = new_community_code(_s(p, "note", 200), mx, days, u["username"])
+    return {"code": code, "max_uses": mx, "expires_days": days, "link_path": f"/?invite={code}#/signup",
+            "note": "Shown once. Share the link yourself (nothing is sent). Each person who uses it gets their own private workspace."}
+
+@router.get("/api/buyers/community")
+def community_list(u=Depends(OWNER)):
+    return {"codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 100")}
+
+@router.post("/api/buyers/community/revoke")
+def community_revoke(p: dict = Body(...), u=Depends(OWNER)):
+    tenancy.reg_exec("UPDATE community_codes SET revoked=1 WHERE hint=?", (_s(p, "hint", 8),), write=True); return community_list(u)
+
+@router.post("/api/buyers/reset-code")
+def owner_reset_code(p: dict = Body(...), u=Depends(OWNER)):
+    name = _s(p, "username", 60).lower(); t = tenancy.login_tenant(name)
+    if not t or t.get("kind") != "client": raise HTTPException(404, "No member with that username")
+    code = _new_recovery(name, "owner", days=1); db.audit(u["username"], "member_reset_code", f"user:{name}", t["id"])
+    return {"username": name, "code": code, "expires_hours": 24,
+            "how": "Give this to the member yourself (nothing is sent). On the sign-in page they choose 'Forgot password?', enter their username, this code and a new password. It works once."}
+
+@router.post("/api/buyers/suspend")
+def owner_suspend(p: dict = Body(...), u=Depends(OWNER)):
+    tid = _s(p, "tid", 40); t = tenancy.get(tid)
+    if not t or t.get("kind") != "client" or tid == SAMPLE_TID: raise HTTPException(404, "not found")
+    (tenancy.resume if p.get("resume") else tenancy.suspend)(tid, by=u["username"]); return {"ok": True, "tenant": tenancy.get(tid)}
+
+_OV = {"t": 0, "v": None}
+@router.get("/api/buyers/overview")
+def buyers_overview(u=Depends(OWNER)):
+    """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
+    if _OV["v"] and time.time() - _OV["t"] < 20: return _OV["v"]
+    sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
+    rows, day = [], time.time() - 86400
+    for t in tenancy.all_tenants():
+        if t["kind"] != "client" or t["id"] == SAMPLE_TID: continue
+        r = {"id": t["id"], "name": t["name"], "status": t["status"], "created": t["created"], "via": (sig.get(t["id"]) or {}).get("via", "cli"),
+             "owner": (sig.get(t["id"]) or {}).get("username", "")}
+        try:
+            with tenancy.use(t) if t["status"] == "active" else _null():
+                if t["status"] == "active":
+                    r["users"] = db.q("SELECT COUNT(*) n FROM users WHERE demo=0", one=True)["n"]
+                    r["last_login"] = (db.q("SELECT MAX(created) t FROM sessions", one=True) or {}).get("t")
+                    try: r["tokens_24h"] = int((db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True) or {}).get("n") or 0)
+                    except Exception: r["tokens_24h"] = None
+                    try:
+                        from . import credits; b = credits.balance(); r["credits_left"] = b.get("balance"); r["plan"] = b.get("plan_label")
+                    except Exception: r["credits_left"] = None
+        except Exception as e: r["error"] = type(e).__name__
+        rows.append(r)
+    rows.sort(key=lambda r: -(r["created"] or 0))
+    out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
+           "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
+           "requests": tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100")}
+    _OV.update(t=time.time(), v=out); return out
+
+import contextlib as _ctx
+_null = _ctx.nullcontext

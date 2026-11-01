@@ -147,8 +147,8 @@ def test_sample_workspace_is_labelled_and_read_only(env):
 def test_signup_is_rate_limited_per_connection(env):
     from operator_ai import buyer; buyer._RL.clear()
     c = TestClient(env["app"])
-    codes = [c.post("/api/signup", json={"invite": "bad", "business": "Zed", "username": "zed-x", "password": PW, "accept_terms": True}, headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(7)]
-    assert codes[:5] == [403] * 5 and codes[-1] == 429
+    codes = [c.post("/api/signup", json={"invite": "bad", "business": "Zed", "username": "zed-x", "password": PW, "accept_terms": True}, headers={"x-forwarded-for": "203.0.113.9"}).status_code for _ in range(22)]
+    assert codes[:20] == [403] * 20 and codes[-1] == 429   # 20/hour per connection (launch: a workshop on one wifi can all sign up)
     buyer._RL.clear()
 
 def test_tools_answer_without_owner_or_author_names(two):
