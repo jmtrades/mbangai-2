@@ -23,6 +23,7 @@ def test_media_buyer_builds_paused_and_queues_launch():
     with tenancy.use(tenant()):
         actions.init()
         p = MB.plan("plan a meta campaign at £60/day for leads", U["username"])
+        assert MB._objective("media buyer: get leads for busy mums") == "LEADS" and MB._objective("sales for my course") == "SALES"
         assert p["daily_budget"] == 60 and len(p["audiences"]) == 3 and sum(p["budgets"].values()) == pytest.approx(60)
         b = MB.build(p)
         assert b["adsets"] == 3 and b["ads"] == 6 and b["launch_status"] == "awaiting_approval"

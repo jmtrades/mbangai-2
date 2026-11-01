@@ -33,7 +33,8 @@ def _platform(t):
 
 def _objective(t):
     t = (t or "").lower()
-    return "SALES" if re.search(r"\bsales|purchase|buy", t) else "CALLS" if re.search(r"\bcall|book", t) else "LEADS"
+    if re.search(r"\bleads?\b|\bopt-?ins?\b|\bsign-?ups?\b", t): return "LEADS"
+    return "SALES" if re.search(r"\b(?:sales|purchases?|checkout|ecom(?:merce)?|buy now)\b", t) else "CALLS" if re.search(r"\b(?:calls?|book(?:ed|ings?)?)\b", t) else "LEADS"
 
 def plan(request, username):
     f = core.facts(username); daily = core.money(request, 50.0); plat = _platform(request); obj = _objective(request)

@@ -73,7 +73,7 @@ def t_media_buyer(turn, sid, c, user):
     turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({p['daily_budget']:g}/day practice money). Nothing launched."})
     _ok(turn, sid, "Campaign planned and built (paused)", f"{b['adsets']} ad sets · {b['ads']} ads · launch waiting for approval")
     turn.say(f"Your {p['platform'].title()} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {p['daily_budget']:g}/day split for testing. "
-             f"I built it on the practice ad account ({core.DEMO}): {b['adsets']} ad sets and {b['ads']} ads, all paused with no spend. Go-live waits for your approval"
+             f"It's built on the practice ad account ({core.DEMO}): {b['adsets']} ad sets and {b['ads']} ads, all paused with no spend. Go-live waits for your approval"
              + (", and a daily optimiser will propose kills and scales every morning at 08:00 UK." if sch else "."))
     return {"tool": "media_buyer", "mode": "plan", **b, "scheduled": bool(sch), "ids": [did], "final": True}
 
@@ -84,7 +84,7 @@ def t_copywriter(turn, sid, c, user):
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
     _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
-    turn.say(f"Your {title.lower()} is written and saved, built from {len(ev)} playbook section{'s' if len(ev) != 1 else ''}. It's marked as AI-written, with no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+    turn.say(f"Your {title.lower()} is written and saved, {(f"grounded in {len(ev)} source section{'s' if len(ev) != 1 else ''}" if ev else "built from your profile and the method (add your own material to ground it further)")}. It's marked as AI-written, with no invented testimonials or income claims. Say 'editor' to score and tighten it.")
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):
