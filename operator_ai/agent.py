@@ -63,7 +63,15 @@ def _renumber(lines):
     return out
 
 def safe(text):
-    """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub."""
+    """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub.
+    Our own tunnel hostnames (the published member links) pass through untouched: scrubbing them breaks the link."""
+    from .runtime import OWN_HOST
+    hosts = []
+    def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
+    t = _safe(OWN_HOST.sub(_keep, text or ""))
+    return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
+
+def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     k = os.environ.get("XAI_API_KEY", "")
     if k: t = t.replace(k, "[REDACTED]")

@@ -165,7 +165,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                   <span className="text-muted-foreground">{s.kind === "sop" ? "SOP" : s.kind === "transcript" ? "Lesson" : "Programme material"}</span>
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
-            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from his frameworks and operator best practice.</p>}
+            </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from the programme’s frameworks and operator best practice.</p>}
           <p className="mt-6 border-t border-rule pt-4 text-[11.5px] leading-[1.5] text-muted-foreground">AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
           {go && !!d.meta.queued?.length && <Button size="sm" className="mt-3" onClick={() => go("queue")}>Open approval queue</Button>}
           {go && d.meta.practice_build && <Button size="sm" className="mt-3 ml-0" onClick={() => go("ads")}>Open Ads ops</Button>}

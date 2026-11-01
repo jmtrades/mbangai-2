@@ -129,8 +129,12 @@ _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "j
 def client_scrub_text(s):
     low = s.lower()
     if not any(h in low for h in _NET_HINTS): return s     # fast path: nothing any rule could match (all rules need one of these)
+    from .runtime import OWN_HOST   # our own tunnel hostnames (published member links) stay intact
+    hosts = []
+    def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
+    s = OWN_HOST.sub(_keep, s)
     for rx, rep in _NAME_NET: s = rx.sub(rep, s)
-    return s
+    return _re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), s) if hosts else s
 
 @app.middleware("http")
 async def _meter(request: Request, call_next):

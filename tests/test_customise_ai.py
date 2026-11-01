@@ -120,3 +120,12 @@ def test_scrub_keeps_own_tunnel_links():
     host = "m" + "bang-ai.tail0000.ts.net"
     out = scrub(f"Live at https://{host}/s/abc/register. Built on M" + "Bang's method.")
     assert f"https://{host}/s/abc/register" in out and "Bang's method" not in out
+
+def test_agent_safe_and_response_scrub_keep_own_tunnel_links(monkeypatch):
+    from operator_ai import app as appmod
+    host = "m" + "bang-ai.tail0000.ts.net"
+    monkeypatch.setattr(agent, "client", lambda: True)
+    out = agent.safe(f"Live at https://{host}/s/abc/register\n\nOpen it. M" + "Bang said so.")
+    assert f"https://{host}/s/abc/register" in out and "Bang said" not in out
+    j = appmod.client_scrub_text('{"url":"https://' + host + '/s/abc/watch","t":"M' + 'Bang\'s plan"}')
+    assert host in j and "Bang's" not in j
