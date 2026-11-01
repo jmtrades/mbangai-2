@@ -12,6 +12,7 @@ SCHEDULE = re.compile(r"\b(?:every|each)\s+(?:day|weekday|morning|evening|week|m
                       r"\b(?:remind me|send me|give me|show me|email me|text me)\b[^.?!\n]{0,60}\b(?:every|each|daily|weekly|monthly|weekdays)\b|"
                       r"^\s*(?:on\s+)?(?:weekdays|daily|weekly|monthly|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\b[^.?!\n]{0,40}\b(?:remind me|send me|give me|show me)\b", re.I)
 VERB = re.compile(r"\b(?:send|give|show|remind|email|text|make|write|run|post|create|build|schedule|draft|check|review|summari[sz]e|report|set up)\b", re.I)
+QUOTED = re.compile(r"['\"\u201c\u2018][^'\"\u201d\u2019]{30,}['\"\u201d\u2019]", re.S)
 LIST = re.compile(r"^\s*(?:show|list|what are|see)\s+(?:me\s+)?(?:my\s+|all\s+(?:my\s+)?)?(?:schedules|scheduled (?:reports|messages|things)|recurring (?:reports|messages)|reminders)\b", re.I)
 OUTSIDE = re.compile(r"\b(?:email|e-mail|text|sms|whatsapp|telegram|slack|dm)\s+(?:me|it|them)\b|\bto my (?:inbox|phone|email)\b", re.I)
 
@@ -24,7 +25,8 @@ def _save(user, xs): _file(user).write_text(json.dumps(xs, indent=1, default=str
 def parse(text):
     """Cadence + what to run. Returns None when it isn't a schedule request."""
     t = (text or "").strip()
-    if not SCHEDULE.search(t) or not VERB.search(t): return None
+    scan = QUOTED.sub(" ", t)   # pasted copy/transcripts in quotes ("...we check in every Friday...") is content, not a cadence
+    if not SCHEDULE.search(scan) or not VERB.search(scan): return None
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     low = t.lower()
     freq, dow, dom = "weekly", 0, 1

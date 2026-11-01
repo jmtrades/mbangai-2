@@ -85,8 +85,8 @@ def test_coach_cannot_approve_and_standing_cap(net):
     with tenancy.use(t):
         a = hub.propose("tiktok_ads", "launch", LAUNCH, COACH)
         with pytest.raises(PermissionError): hub.decide(a["id"], "approved", COACH)
-        hub.set_standing("tiktok_ads", True, OWNER, daily_cap=40)
-        assert hub.propose("tiktok_ads", "launch", {**LAUNCH, "name": "n2"}, OWNER)["status"] == "done"
+        with pytest.raises(PermissionError): hub.set_standing("tiktok_ads", True, OWNER, daily_cap=40)
+        assert hub.propose("tiktok_ads", "launch", {**LAUNCH, "name": "n2"}, OWNER)["status"] == "awaiting"
         assert hub.propose("tiktok_ads", "launch", {**LAUNCH, "name": "n3", "daily_budget": 90}, OWNER)["status"] == "awaiting"
 
 def test_chat_routes_and_card():

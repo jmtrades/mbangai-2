@@ -1,0 +1,320 @@
+/* Owner command centre: live, owner-only view across every member workspace (GET /api/owner/command, owner_command.py).
+   Polls every ~10s only while the tab is visible. Demo/sample workspaces carry a "Demo data" badge; real rows don't. */
+import * as React from "react";
+import { createPortal } from "react-dom";
+import { api } from "@/lib/api";
+import { ErrorBox, Skeleton } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+type Credits = { plan?: string; allowance?: number; allowance_left: number; topup_left: number; balance: number; used: number; topups: number } | null;
+type Onb = { steps: { label: string; done: boolean }[]; done: number; total: number } | null;
+type FU = { awaiting_approval: number; held_guardrail: number; done: number; rejected: number; overdue: number; due: number } | null;
+type Ful = { clients: number; deliverables: number; goals_running: number; goals_done: number; goals_failed: number } | null;
+interface Member { id: string; name: string; member?: string; demo?: boolean; status?: string; created?: number; last_active?: number; chats?: number; chats_24h?: number; builds?: number; funnels?: number; tools?: number; errors?: number; inactive?: boolean; error?: string; credits: Credits; onboarding: Onb; followups: FU; fulfilment: Ful }
+interface Feed { ts: number; member: string; kind: string; what: string; tid: string; workspace: string; demo?: boolean }
+interface Log { ts: number; member: string; area: string; status: string; ms?: number; first_ms?: number; request: string; response: string; credits?: number; tid: string; workspace: string; demo?: boolean; msg_id: number }
+interface Person { name: string; stage: string; source: string; ts?: number; demo?: boolean; detail?: string; workspace?: string }
+interface Cmd {
+  generated: number; stale: number; ms: number; refresh_secs: number; members_total: number;
+  totals: Record<string, number>; feed: Feed[]; log: Log[]; members: Member[];
+  pipeline: { stages: string[]; counts: Record<string, number>; people: Person[]; total_people: number };
+  followups: Record<string, number>; fulfilment: Record<string, number>;
+  reporting: { days: string[]; chats: number[]; credits: number[]; signups: number[]; p50_ms: number | null; p95_ms: number | null; error_rate: number };
+}
+interface LogPage { rows: Log[]; total: number; page: number; per: number; areas?: string[]; scope: string }
+interface LogItem { workspace: string; member: string; thread: string; request: string; response: string; area: string; status: string; ms?: number; first_ms?: number; credits?: number; steps: string[]; requested_at?: number; answered_at: number; demo?: boolean }
+
+const TZ = "Europe/London";
+const fmtN = (v?: number | null, d = 0) => (v == null ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d }));
+const clock = (t?: number) => (t ? new Date(t * 1000).toLocaleString("en-GB", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–");
+function ago(t?: number) {
+  if (!t) return "never"; const s = Math.max(0, Date.now() / 1000 - t);
+  return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
+}
+const plain = (t?: string) => (t || "").replace(/\*\*|__|`/g, "");
+const secs = (ms?: number | null) => (ms == null ? "–" : ms < 1000 ? `${Math.round(ms)}ms` : `${(ms / 1000).toFixed(1)}s`);
+
+function DemoTag() { return <span title="Demo / sample workspace: fictional data" className="inline-flex h-[18px] items-center rounded-full bg-[color-mix(in_oklab,var(--warn)_14%,transparent)] px-1.5 text-[10px] font-semibold tracking-[0.06em] text-warn uppercase">Demo data</span>; }
+function Pill({ tone = "neutral", children }: { tone?: "ok" | "warn" | "bad" | "neutral" | "signal"; children: React.ReactNode }) {
+  const t = { neutral: "text-muted-foreground bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]", ok: "text-ok bg-[color-mix(in_oklab,var(--ok)_12%,transparent)]",
+    warn: "text-warn bg-[color-mix(in_oklab,var(--warn)_13%,transparent)]", bad: "text-bad bg-[color-mix(in_oklab,var(--bad)_11%,transparent)]", signal: "text-signal bg-[color-mix(in_oklab,var(--signal)_12%,transparent)]" }[tone];
+  return <span className={cn("inline-flex h-[20px] items-center gap-1 rounded-full px-2 text-[11px] font-medium whitespace-nowrap", t)}>{children}</span>;
+}
+function Section({ id, title, hint, right, children }: { id: string; title: string; hint?: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section id={id} className="min-w-0 border-t border-rule pt-7 pb-3">
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0"><h2 className="font-display text-[26px] leading-tight tracking-[-0.01em]">{title}</h2>{hint && <p className="mt-1 max-w-[64ch] text-[13px] text-muted-foreground">{hint}</p>}</div>
+        {right}
+      </header>
+      {children}
+    </section>
+  );
+}
+function Spark({ data, className }: { data: number[]; className?: string }) {
+  const max = Math.max(1, ...data), w = 140, h = 34, step = w / Math.max(1, data.length - 1);
+  const pts = data.map((v, i) => `${(i * step).toFixed(1)},${(h - 3 - (v / max) * (h - 6)).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className={cn("h-[34px] w-full max-w-[140px]", className)} aria-hidden>
+      <polyline points={`0,${h} ${pts} ${w},${h}`} fill="color-mix(in oklab, var(--signal) 12%, transparent)" stroke="none" />
+      <polyline points={pts} fill="none" stroke="var(--signal)" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+function Big({ label, value, sub, spark }: { label: string; value: React.ReactNode; sub?: React.ReactNode; spark?: number[] }) {
+  return (
+    <div className="min-w-0 py-1">
+      <p className="text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{label}</p>
+      <p className="mt-1.5 font-display text-[38px] leading-none tabular-nums">{value}</p>
+      {sub && <p className="mt-1.5 text-[12.5px] text-muted-foreground">{sub}</p>}
+      {spark && <Spark data={spark} className="mt-2" />}
+    </div>
+  );
+}
+function Empty({ children }: { children: React.ReactNode }) { return <p className="rounded-2xl bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] px-5 py-6 text-[13.5px] text-muted-foreground">{children}</p>; }
+function Bar({ v, max, tone = "signal" }: { v: number; max: number; tone?: string }) {
+  return <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]"><div className="h-full rounded-full" style={{ width: `${max ? Math.min(100, (v / max) * 100) : 0}%`, background: `var(--${tone})` }} /></div>;
+}
+const KIND_TONE: Record<string, "ok" | "warn" | "bad" | "neutral" | "signal"> = { signup: "signal", login: "neutral", chat: "neutral", build: "ok", run_finished: "ok", queued_for_approval: "warn", guardrail_blocked: "bad", profile_saved: "ok", setup_step: "ok" };
+const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { done: "ok", running: "warn", error: "bad", failed: "bad", busy: "warn" };
+const NAV = [["activity", "Activity"], ["credits", "Credits"], ["agents", "Agent log"], ["pipeline", "Pipeline"], ["onboarding", "Onboarding"], ["followups", "Follow-ups"], ["delivery", "Delivery"], ["reporting", "Reporting"]];
+
+function usePoll<T>(url: string, every: number) {
+  const [data, setData] = React.useState<T>(); const [error, setError] = React.useState<unknown>(); const [at, setAt] = React.useState(0);
+  const load = React.useCallback(() => api<T>(url).then((d) => { setData(d); setError(undefined); setAt(Date.now()); }).catch(setError), [url]);
+  React.useEffect(() => {
+    load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, every * 1000);
+    const vis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", vis); return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  }, [load, every]);
+  return { data, error, at, reload: load };
+}
+
+export default function OwnerCommand() {
+  const { data: d, error, at, reload } = usePoll<Cmd>("/api/owner/command", 10);
+  const [, tick] = React.useState(0);
+  React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
+  if (error && !d) return <ErrorBox error={error} />;
+  if (!d) return <div className="grid gap-4"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
+  const T = d.totals, R = d.reporting;
+  return (
+    <div className="grid gap-2 pb-24" data-testid="owner-command">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <p className="eyebrow mb-4 flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-ok" /></span>Live · owner only</p>
+          <h1 className="font-display text-[44px] leading-[1.02] sm:text-[56px]">Command centre</h1>
+          <p className="mt-3 max-w-[60ch] text-[15px] text-muted-foreground">Every member workspace at a glance: who's active, what the agents are doing, credits, pipeline, onboarding, follow-ups and delivery.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
+          <span>Updated {ago(at / 1000)} · refreshes every {d.refresh_secs}s while open{d.stale ? ` · ${d.stale} workspaces catching up` : ""}</span>
+          <button onClick={reload} className="h-8 rounded-full border border-rule px-3 text-[12.5px] text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]">Refresh</button>
+          <a href="/api/owner/command/export.csv" className="h-8 rounded-full bg-foreground px-3 text-[12.5px] leading-8 text-background">Export CSV</a>
+        </div>
+      </div>
+      <nav className="sticky top-0 z-10 -mx-1 mb-2 flex gap-1 overflow-x-auto bg-background/85 px-1 py-2 backdrop-blur" aria-label="Sections">
+        {NAV.map(([k, l]) => <a key={k} href={`#cc-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`cc-${k}`)?.scrollIntoView({ behavior: "smooth" }); }} className="shrink-0 rounded-full px-3 py-1.5 text-[12.5px] text-muted-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] hover:text-foreground">{l}</a>)}
+      </nav>
+      <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-rule pt-7 pb-4 sm:grid-cols-3 lg:grid-cols-6">
+        <Big label="Members" value={fmtN(T.members)} sub={<>{fmtN(T.real_members)} real · {fmtN(T.demo_members)} demo</>} spark={R.signups} />
+        <Big label="Active 24h" value={fmtN(T.active_24h)} sub={`${fmtN(T.active_7d)} this week`} />
+        <Big label="Chats 24h" value={fmtN(T.chats_24h)} sub={`${fmtN(T.chats)} all time`} spark={R.chats} />
+        <Big label="Builds" value={fmtN(T.builds)} sub={`${fmtN(T.funnels)} funnels live`} />
+        <Big label="Credits used" value={fmtN(T.credits_used)} sub={`${fmtN(T.credits_balance)} left across members`} spark={R.credits} />
+        <Big label="Agent speed" value={secs(R.p50_ms)} sub={`p95 ${secs(R.p95_ms)} · ${(R.error_rate * 100).toFixed(1)}% errors`} />
+      </div>
+      <Activity d={d} />
+      <CreditsSec d={d} />
+      <AgentLog d={d} />
+      <Pipeline d={d} />
+      <Onboarding d={d} />
+      <Followups d={d} />
+      <Delivery d={d} />
+      <Reporting d={d} />
+      <p className="pt-6 text-[11.5px] text-muted-foreground">Times are UK time. Served in {Math.round(d.ms)}ms. Members never see this page.</p>
+    </div>
+  );
+}
+
+function Who({ name, sub, demo }: { name: string; sub?: string; demo?: boolean }) {
+  const ini = (name || "?").replace(/^demo[- ]/i, "").slice(0, 2).toUpperCase();
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
+      <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--signal)_14%,transparent)] text-[10.5px] font-semibold text-signal">{ini}</span>
+      <span className="min-w-0"><span className="flex items-center gap-1.5 truncate text-[13.5px] font-medium">{name}{demo && <DemoTag />}</span>{sub && <span className="block truncate text-[11.5px] text-muted-foreground">{sub}</span>}</span>
+    </span>
+  );
+}
+
+function Activity({ d }: { d: Cmd }) {
+  const [kind, setKind] = React.useState("");
+  const kinds = Array.from(new Set(d.feed.map((f) => f.kind)));
+  const rows = d.feed.filter((f) => !kind || f.kind === kind).slice(0, 40);
+  return (
+    <Section id="cc-activity" title="Live member activity" hint="Signups, logins, chats and builds as they happen, newest first."
+      right={<select aria-label="Filter activity" value={kind} onChange={(e) => setKind(e.target.value)} className="h-8 rounded-full border border-rule bg-transparent px-3 text-[12.5px]"><option value="">Everything</option>{kinds.map((k) => <option key={k} value={k}>{k.replace(/_/g, " ")}</option>)}</select>}>
+      {!rows.length ? <Empty>No member activity yet. The first signup will show here within 10 seconds.</Empty> :
+        <ol className="grid">
+          {rows.map((f, i) => (
+            <li key={i} className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-rule/60 py-2.5 last:border-0 sm:grid-cols-[minmax(0,15rem)_1fr_auto]">
+              <Who name={f.member || f.workspace} sub={f.workspace} demo={f.demo} />
+              <span className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:row-start-auto"><Pill tone={KIND_TONE[f.kind] || "neutral"}>{f.kind.replace(/_/g, " ")}</Pill><span className="truncate text-[13px] text-muted-foreground">{f.what.replace(/^chat: |^built: /, "")}</span></span>
+              <time title={clock(f.ts)} className="text-right text-[12px] whitespace-nowrap text-muted-foreground tabular-nums">{ago(f.ts)}</time>
+            </li>
+          ))}
+        </ol>}
+    </Section>
+  );
+}
+
+function CreditsSec({ d }: { d: Cmd }) {
+  const ms = d.members.filter((m) => m.credits).sort((a, b) => (b.credits?.used || 0) - (a.credits?.used || 0)).slice(0, 25);
+  const max = Math.max(1, ...ms.map((m) => (m.credits?.used || 0) + (m.credits?.balance || 0)));
+  return (
+    <Section id="cc-credits" title="Credits" hint="Used and remaining per member, with top-ups. Low balances are flagged."
+      right={<div className="flex gap-2"><Pill>{fmtN(d.totals.credits_used)} used</Pill><Pill tone="ok">{fmtN(d.totals.credits_balance)} left</Pill><Pill tone="signal">{fmtN(d.totals.credits_topups)} topped up</Pill></div>}>
+      {!ms.length ? <Empty>No member has used credits yet.</Empty> :
+        <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+          {ms.map((m) => { const c = m.credits!; const low = c.balance <= Math.max(50, (c.allowance || 0) * 0.1);
+            return (
+              <div key={m.id} className="grid gap-1.5">
+                <div className="flex items-center justify-between gap-3"><Who name={m.member || m.name} sub={`${m.name} · ${c.plan || "plan"}`} demo={m.demo} /><span className="text-right text-[12.5px] whitespace-nowrap tabular-nums"><b className="font-semibold">{fmtN(c.balance)}</b> left{low && <> · <span className="text-warn">low</span></>}</span></div>
+                <Bar v={c.used} max={max} /><p className="text-[11.5px] text-muted-foreground tabular-nums">{fmtN(c.used, 1)} used · {fmtN(c.allowance_left)} allowance + {fmtN(c.topup_left)} top-up{c.topups ? ` · ${fmtN(c.topups)} bought` : ""}</p>
+              </div>); })}
+        </div>}
+    </Section>
+  );
+}
+
+function AgentLog({ d }: { d: Cmd }) {
+  const [q, setQ] = React.useState(""); const [area, setArea] = React.useState(""); const [status, setStatus] = React.useState(""); const [tid, setTid] = React.useState(""); const [page, setPage] = React.useState(1);
+  const [res, setRes] = React.useState<LogPage>(); const [open, setOpen] = React.useState<{ tid: string; id: number }>(); const [err, setErr] = React.useState<unknown>();
+  React.useEffect(() => { const t = setTimeout(() => {
+    const p = new URLSearchParams({ q, area, status, tid, page: String(page), per: "15" });
+    api<LogPage>(`/api/owner/command/log?${p}`).then((r) => { setRes(r); setErr(undefined); }).catch(setErr);
+  }, 250); return () => clearTimeout(t); }, [q, area, status, tid, page, d.generated]);
+  const areas = res?.areas || Array.from(new Set(d.log.map((l) => l.area)));
+  const sel = "h-8 rounded-full border border-rule bg-transparent px-3 text-[12.5px]";
+  return (
+    <Section id="cc-agents" title="Agent requests and responses" hint="Every member request, what the agent answered, how long it took, and the credits it used. Tap a row for the full text."
+      right={<span className="text-[12px] text-muted-foreground">{res ? `${fmtN(res.total)} ${res.scope === "workspace" ? "in this workspace" : "recent"}` : ""}</span>}>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <input aria-label="Search requests" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search requests, replies, members…" className="h-8 min-w-[12rem] flex-1 rounded-full border border-rule bg-transparent px-3.5 text-[13px]" />
+        <select aria-label="Member" value={tid} onChange={(e) => { setTid(e.target.value); setPage(1); }} className={sel}><option value="">All members</option>{d.members.filter((m) => !m.inactive).slice(0, 300).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        <select aria-label="Area" value={area} onChange={(e) => { setArea(e.target.value); setPage(1); }} className={sel}><option value="">All areas</option>{areas.map((a) => <option key={a}>{a}</option>)}</select>
+        <select aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={sel}><option value="">Any status</option>{["done", "error", "busy", "running"].map((s) => <option key={s}>{s}</option>)}</select>
+      </div>
+      {err !== undefined && <ErrorBox error={err} />}
+      {!res ? <Skeleton className="h-40" /> : !res.rows.length ? <Empty>{q || area || status || tid ? "Nothing matches those filters." : "No agent requests yet. They appear here as members chat."}</Empty> :
+        <div className="grid">
+          {res.rows.map((r) => (
+            <button key={`${r.tid}-${r.msg_id}`} onClick={() => setOpen({ tid: r.tid, id: r.msg_id })} className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1 border-b border-rule/60 py-3 text-left last:border-0 hover:bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]">
+              <Who name={r.member || r.workspace} sub={r.workspace} demo={r.demo} />
+              <span className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:row-start-auto"><span className="block truncate text-[13.5px]">{r.request || <i className="text-muted-foreground">(no request text)</i>}</span><span className="block truncate text-[12.5px] text-muted-foreground">↳ {plain(r.response)}</span></span>
+              <span className="flex flex-col items-end gap-1 text-[11.5px] whitespace-nowrap text-muted-foreground tabular-nums"><span className="flex gap-1.5"><Pill tone="signal">{r.area}</Pill><Pill tone={STATUS_TONE[r.status] || "neutral"}>{r.status}</Pill></span><span>{secs(r.ms)} · {r.credits != null ? `${fmtN(r.credits, 1)} cr` : "– cr"} · {ago(r.ts)}</span></span>
+            </button>))}
+          <div className="mt-3 flex items-center justify-between text-[12.5px] text-muted-foreground">
+            <span>Page {res.page} of {Math.max(1, Math.ceil(res.total / res.per))}</span>
+            <span className="flex gap-2"><button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="h-8 rounded-full border border-rule px-3 disabled:opacity-40">Previous</button><button disabled={page * res.per >= res.total} onClick={() => setPage((p) => p + 1)} className="h-8 rounded-full border border-rule px-3 disabled:opacity-40">Next</button></span>
+          </div>
+        </div>}
+      {open && <Drill tid={open.tid} id={open.id} close={() => setOpen(undefined)} />}
+    </Section>
+  );
+}
+
+function Drill({ tid, id, close }: { tid: string; id: number; close: () => void }) {
+  const [it, setIt] = React.useState<LogItem>(); const [err, setErr] = React.useState<unknown>();
+  React.useEffect(() => { api<LogItem>(`/api/owner/command/log/${encodeURIComponent(tid)}/${id}`).then(setIt).catch(setErr); }, [tid, id]);
+  React.useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [close]);
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Agent request detail" className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={close}>
+      <div className="h-full w-full max-w-[680px] overflow-y-auto bg-background px-6 py-7 shadow-2xl sm:rounded-l-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-5 flex items-start justify-between gap-4"><h3 className="font-display text-[26px] leading-tight">Request detail</h3><button onClick={close} className="h-8 rounded-full border border-rule px-3 text-[12.5px]">Close</button></div>
+        {err !== undefined ? <ErrorBox error={err} /> : !it ? <Skeleton className="h-64" /> : <>
+          <div className="mb-5 flex flex-wrap items-center gap-2"><Who name={it.member} sub={`${it.workspace} · ${it.thread || "chat"}`} demo={it.demo} /><Pill tone="signal">{it.area}</Pill><Pill tone={STATUS_TONE[it.status] || "neutral"}>{it.status}</Pill><Pill>{secs(it.ms)} total · first words {secs(it.first_ms)}</Pill><Pill>{it.credits != null ? `${fmtN(it.credits, 2)} credits` : "credits n/a"}</Pill></div>
+          <p className="text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Request · {clock(it.requested_at)}</p>
+          <p className="mt-2 mb-6 rounded-2xl bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)] px-4 py-3 text-[14px] whitespace-pre-wrap">{it.request || "(none)"}</p>
+          {!!it.steps.length && <><p className="text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">What the agent did</p><ol className="mt-2 mb-6 grid gap-1 text-[13px] text-muted-foreground">{it.steps.map((s, i) => <li key={i}>· {s}</li>)}</ol></>}
+          <p className="text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Response · {clock(it.answered_at)}</p>
+          <div className="mt-2 text-[14px] leading-[1.6] whitespace-pre-wrap">{plain(it.response)}</div>
+        </>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const STAGE_LABEL: Record<string, string> = { lead: "Lead", qualified: "Qualified", booked: "Call booked", member: "Member", onboarded: "Onboarded" };
+function Pipeline({ d }: { d: Cmd }) {
+  const P = d.pipeline; const max = Math.max(1, ...P.stages.map((s) => P.counts[s] || 0)); const [stage, setStage] = React.useState("");
+  const people = P.people.filter((p) => !stage || p.stage === stage).slice(0, 30);
+  return (
+    <Section id="cc-pipeline" title="Sales pipeline" hint="Lead → qualified → call booked → member → onboarded. Tap a stage to see who's in it.">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {P.stages.map((s, i) => (
+          <button key={s} onClick={() => setStage(stage === s ? "" : s)} className={cn("grid gap-2 rounded-2xl px-4 py-3 text-left transition", stage === s ? "bg-[color-mix(in_oklab,var(--signal)_12%,transparent)]" : "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]")}>
+            <span className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{i + 1}. {STAGE_LABEL[s]}</span>
+            <span className="font-display text-[30px] leading-none tabular-nums">{fmtN(P.counts[s] || 0)}</span><Bar v={P.counts[s] || 0} max={max} />
+          </button>))}
+      </div>
+      {!people.length ? <Empty>{stage ? `Nobody at ${STAGE_LABEL[stage]} right now.` : "No leads or members yet."}</Empty> :
+        <ul className="grid gap-x-10 sm:grid-cols-2">{people.map((p, i) => <li key={i} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={p.name} sub={[p.workspace, p.source, p.detail].filter(Boolean).join(" · ")} demo={p.demo} /><Pill tone={p.stage === "onboarded" ? "ok" : p.stage === "member" ? "signal" : "neutral"}>{STAGE_LABEL[p.stage]}</Pill></li>)}</ul>}
+    </Section>
+  );
+}
+
+function Onboarding({ d }: { d: Cmd }) {
+  const ms = d.members.filter((m) => m.onboarding).slice(0, 40);
+  const steps = ms[0]?.onboarding?.steps.map((s) => s.label) || [];
+  const done = ms.filter((m) => m.onboarding!.done === m.onboarding!.total).length;
+  return (
+    <Section id="cc-onboarding" title="Onboarding" hint="Each member's steps to their first win: account, business profile, first chat, first build, first win (asset plus funnel)."
+      right={<Pill tone="ok">{done} of {ms.length} reached first win</Pill>}>
+      {!ms.length ? <Empty>No members yet.</Empty> :
+        <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-[13px]"><thead><tr className="text-left text-[11px] tracking-[0.06em] text-muted-foreground uppercase"><th className="py-2 font-medium">Member</th>{steps.map((s) => <th key={s} className="px-2 py-2 text-center font-medium">{s}</th>)}<th className="py-2 text-right font-medium">Progress</th></tr></thead>
+          <tbody>{ms.map((m) => <tr key={m.id} className="border-t border-rule/60"><td className="py-2.5 pr-3"><Who name={m.member || m.name} sub={`joined ${ago(m.created)}`} demo={m.demo} /></td>
+            {m.onboarding!.steps.map((s, i) => <td key={i} className="px-2 text-center">{s.done ? <span className="text-ok" aria-label="done">●</span> : <span className="text-muted-foreground/40" aria-label="not yet">○</span>}</td>)}
+            <td className="text-right tabular-nums">{m.onboarding!.done}/{m.onboarding!.total}</td></tr>)}</tbody></table></div>}
+    </Section>
+  );
+}
+
+function Followups({ d }: { d: Cmd }) {
+  const F = d.followups;
+  const tiles: [string, string, number, "ok" | "warn" | "bad" | "neutral"][] = [["due", "Due today", F.due, "neutral"], ["awaiting_approval", "Drafted, awaiting your approval", F.awaiting_approval, "warn"], ["overdue", "Overdue (48h+ unapproved)", F.overdue, "bad"], ["done", "Done (approved)", F.done, "ok"]];
+  const ms = d.members.filter((m) => m.followups && (m.followups.awaiting_approval || m.followups.overdue || m.followups.due)).slice(0, 20);
+  return (
+    <Section id="cc-followups" title="Follow-ups" hint="Nothing is sent automatically. Every follow-up waits for the member's approval; these are the counts across workspaces.">
+      <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{tiles.map(([k, l, v, t]) => <div key={k}><p className="text-[11.5px] text-muted-foreground">{l}</p><p className={cn("mt-1 font-display text-[32px] leading-none tabular-nums", t === "bad" && v ? "text-bad" : t === "warn" && v ? "text-warn" : "")}>{fmtN(v)}</p></div>)}</div>
+      {F.held_guardrail ? <p className="mb-4 text-[12.5px] text-muted-foreground">{fmtN(F.held_guardrail)} drafts held by the guardrail until edited (claims or wording that can't go out as written).</p> : null}
+      {!ms.length ? <Empty>No follow-ups waiting in any workspace.</Empty> : <ul className="grid gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="flex gap-1.5">{!!m.followups!.overdue && <Pill tone="bad">{m.followups!.overdue} overdue</Pill>}{!!m.followups!.awaiting_approval && <Pill tone="warn">{m.followups!.awaiting_approval} awaiting</Pill>}{!!m.followups!.due && <Pill>{m.followups!.due} due</Pill>}</span></li>)}</ul>}
+    </Section>
+  );
+}
+
+function Delivery({ d }: { d: Cmd }) {
+  const F = d.fulfilment;
+  const ms = d.members.filter((m) => m.fulfilment && (m.fulfilment.clients || m.fulfilment.deliverables || m.fulfilment.goals_running)).sort((a, b) => (b.fulfilment!.deliverables) - (a.fulfilment!.deliverables)).slice(0, 20);
+  return (
+    <Section id="cc-delivery" title="Client delivery" hint="What members are delivering: client profiles, finished assets, and multi-step goals in progress.">
+      <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">{([["Clients", F.clients], ["Assets delivered", F.deliverables], ["Goals running", F.goals_running], ["Goals done", F.goals_done], ["Goals failed", F.goals_failed]] as [string, number][]).map(([l, v]) => <div key={l}><p className="text-[11.5px] text-muted-foreground">{l}</p><p className="mt-1 font-display text-[32px] leading-none tabular-nums">{fmtN(v)}</p></div>)}</div>
+      {!ms.length ? <Empty>No client delivery yet.</Empty> : <ul className="grid gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums">{m.fulfilment!.clients} clients · {m.fulfilment!.deliverables} assets{m.fulfilment!.goals_running ? ` · ${m.fulfilment!.goals_running} running` : ""}</span></li>)}</ul>}
+    </Section>
+  );
+}
+
+function Reporting({ d }: { d: Cmd }) {
+  const R = d.reporting;
+  const Chart = ({ label, data }: { label: string; data: number[] }) => {
+    const max = Math.max(1, ...data);
+    return (<div className="min-w-0"><p className="mb-2 text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{label} · last 14 days</p>
+      <div className="flex h-28 items-end gap-[3px]">{data.map((v, i) => <div key={i} title={`${R.days[i]}: ${fmtN(v, 1)}`} className="flex-1 rounded-t-[4px] bg-[color-mix(in_oklab,var(--signal)_55%,transparent)]" style={{ height: `${Math.max(2, (v / max) * 100)}%` }} />)}</div>
+      <div className="mt-1 flex justify-between text-[10.5px] text-muted-foreground"><span>{R.days[0]?.slice(5)}</span><span>{fmtN(data.reduce((a, b) => a + b, 0), 0)} total</span><span>{R.days[13]?.slice(5)}</span></div></div>);
+  };
+  return (
+    <Section id="cc-reporting" title="Reporting" hint="Trends across all member workspaces. Export the per-member table as CSV for your own reporting."
+      right={<a href="/api/owner/command/export.csv" className="h-8 rounded-full border border-rule px-3 text-[12.5px] leading-8">Download CSV</a>}>
+      <div className="grid gap-8 md:grid-cols-3"><Chart label="Signups" data={R.signups} /><Chart label="Member chats" data={R.chats} /><Chart label="Credits used" data={R.credits} /></div>
+    </Section>
+  );
+}

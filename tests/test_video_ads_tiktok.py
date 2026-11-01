@@ -1,5 +1,6 @@
 """Video pipeline -> TikTok A/B hook test: one ad group per hook, always behind the owner's tap, practice by default; live needs public signed links."""
 import json, time
+import pytest
 from operator_ai import tenancy, exec_hub as hub, db, video_ads as VA, oauth_connect
 from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
 from tests.test_exec_tiktok import CONN, _wire
@@ -23,7 +24,7 @@ def test_practice_waits_then_builds_one_adgroup_per_hook(net, monkeypatch):
 def test_standing_permission_never_skips_the_tap(net):
     t = tenant()
     with tenancy.use(t):
-        hub.set_standing("tiktok_ads", True, OWNER, daily_cap=10000)
+        with pytest.raises(PermissionError): hub.set_standing("tiktok_ads", True, OWNER, daily_cap=10000)
         assert hub.propose("tiktok_ads", "hook_test", P, OWNER)["status"] == "awaiting"
 
 def test_live_signed_links_disabled_until_all_exist(net, monkeypatch):

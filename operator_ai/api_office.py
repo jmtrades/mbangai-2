@@ -52,6 +52,16 @@ def rules(u=Depends(R("office_admin"))): return office.rules_view()
 @router.put("/rules/{aid}")
 def set_rule(aid: str, body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.set_rule, aid, body.get("rule"), u["username"])
 
+# ---- per-action automation (internal kinds: ask/auto; outward kinds locked to approval)
+@router.get("/automation")
+def automation_view(u=Depends(R("office_admin"))):
+    from . import automation
+    return automation.view()
+@router.put("/automation/{kind}")
+def automation_set(kind: str, body: dict = Body(...), u=Depends(R("office_admin"))):
+    from . import automation
+    return _err(automation.set_mode, kind, body.get("mode"), u["username"])
+
 # ---- pipeline
 @router.get("/deals")
 def deals(u=Depends(R("office"))): return {"deals": office.deals(u), "stages": [{"id": s, "label": office.STAGE_LABEL[s]} for s in office.STAGES], "summary": office._pipeline_section(u)}

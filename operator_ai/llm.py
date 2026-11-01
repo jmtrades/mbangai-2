@@ -192,12 +192,28 @@ class _slot:
     def __exit__(self, *a): _GSEM.release(); self._ws_release()
 def inflight(): return {"max": MAX_INFLIGHT, "free": _GSEM._value, "per_workspace": PER_WS_INFLIGHT, "workspaces_busy": len(_WS)}
 
+# ---- load-test stub (staging only): OPERATOR_LLM_STUB=1 answers every model call locally after a simulated provider latency
+# (OPERATOR_LLM_STUB_MS, default 1500), still through the capacity gate and usage metering, so a scale test exercises the real
+# queueing and credit paths with zero AI spend. Never set on live (scripts/public_prod.sh and the systemd unit don't set it).
+def _stub_on(): return os.environ.get("OPERATOR_LLM_STUB") == "1"
+_STUB_TEXT = ("Here's a clear plan for this week:\n\n- **Step 1:** pick one offer and one audience.\n- **Step 2:** post one helpful "
+              "piece a day.\n- **Step 3:** follow up with everyone who replies.\n\nStart with step 1 today. (stub reply for load testing)")
+def _stub_sleep():
+    import random; ms = float(os.environ.get("OPERATOR_LLM_STUB_MS", "1500")); time.sleep(max(0.0, random.uniform(0.6, 1.4) * ms / 1000))
+def _stub_chat(json_mode, max_tokens):
+    with _slot():
+        _stub_sleep()
+        try: _add_usage({"prompt_tokens": 900, "completion_tokens": 250, "total_tokens": 1150})
+        except Exception: pass
+    return ({} if json_mode else _STUB_TEXT), 0.0
+
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
     if _proxied():
         from . import demo_ai
         if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
         return demo_ai.call(lambda: chat(system, user, json_mode, temperature, max_tokens, _probe), True, deadline=_DEMO.on)
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
+    if _stub_on(): return _stub_chat(json_mode, max_tokens)
     from .media_providers import guard_model; guard_model(config.LLM_MODEL)   # text only; image/video is Higgsfield-only
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
@@ -244,6 +260,13 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
     cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
     if _proxied() or _off():
         text, _ = chat(system, user, temperature=temperature, max_tokens=max_tokens); yield text; return
+    if _stub_on():
+        with _slot():
+            _stub_sleep()
+            try: _add_usage({"prompt_tokens": 900, "completion_tokens": 250, "total_tokens": 1150})
+            except Exception: pass
+        for w in _STUB_TEXT.split(" "): yield w + " "
+        return
     from .media_providers import guard_model; guard_model(model or config.LLM_MODEL)
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")

@@ -89,8 +89,8 @@ def test_coach_cannot_approve_and_standing(net):
     with tenancy.use(t):
         a = hub.propose("email_send", "send", MAIL, COACH)
         with pytest.raises(PermissionError): hub.decide(a["id"], "approved", COACH)
-        hub.set_standing("email_send", True, OWNER, daily_cap=5)
-        assert hub.propose("email_send", "send", {**MAIL, "subject": "Standing"}, OWNER)["status"] == "done"
+        with pytest.raises(PermissionError): hub.set_standing("email_send", True, OWNER, daily_cap=5)   # locked: sends always wait
+        assert hub.propose("email_send", "send", {**MAIL, "subject": "Standing"}, OWNER)["status"] == "awaiting"
 
 def test_chat_routes_and_practice_send():
     from operator_ai import agent_plus as AP, agent_exec as X

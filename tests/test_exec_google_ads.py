@@ -102,11 +102,9 @@ def test_standing_permission_off_by_default_and_respects_cap(net):
     import pytest
     t = tenant()
     with tenancy.use(t):
-        assert hub.standing("google_ads") == {"on": False}
-        with pytest.raises(ValueError): hub.set_standing("google_ads", True, OWNER)          # spend needs a cap
-        hub.set_standing("google_ads", True, OWNER, daily_cap=30)
-        a = hub.propose("google_ads", "launch", LAUNCH, OWNER); assert a["status"] == "done" and a["auto"]
-        b = hub.propose("google_ads", "launch", {**LAUNCH, "name": "AI Launch · Acme · second"}, OWNER); assert b["status"] == "awaiting"   # 25+25 > 30
+        assert hub.standing("google_ads")["on"] is False and hub.standing("google_ads")["locked"]
+        with pytest.raises(PermissionError): hub.set_standing("google_ads", True, OWNER, daily_cap=30)   # locked: spend always waits for the tap
+        a = hub.propose("google_ads", "launch", LAUNCH, OWNER); assert a["status"] == "awaiting" and not a.get("auto")
         hub.set_standing("google_ads", False, OWNER)
         assert hub.propose("google_ads", "launch", {**LAUNCH, "name": "third"}, OWNER)["status"] == "awaiting"
 

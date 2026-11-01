@@ -86,13 +86,16 @@ def set_live(aid, on, user):
     if on and not connected(aid): raise SetupNeeded(aid)
     settings.put(f"ex_live_{aid}", bool(on), _who(user)); db.audit(_who(user), "ex_live", aid, "ON" if on else "OFF"); return area_status(aid)
 
+LOCK_MSG = ("Locked to approval: anything that sends to a person, posts, books, or touches ad spend or money always waits "
+            "for your tap. This can't be switched to automatic.")
 def standing(aid):
-    v = settings.get(f"ex_standing_{aid}", None)
-    return v if isinstance(v, dict) and v.get("on") else {"on": False}
+    """Hard rule: no standing (automatic) permission for outgoing, spend or money actions. Always off, shown as locked."""
+    return {"on": False, "locked": True, "why": LOCK_MSG}
 
 def set_standing(aid, on, user, daily_cap=None):
     """The owner's optional standing permission for one area. Spend areas need a daily cap; anything over it still asks."""
     if not can_approve(user): raise PermissionError("Only the workspace owner can give standing permission.")
+    if on: raise PermissionError(LOCK_MSG)
     a = AREAS[aid]
     if on and a["spend"] and not (daily_cap and float(daily_cap) > 0): raise ValueError("Set a daily cap for standing spend permission.")
     v = {"on": bool(on), "daily_cap": float(daily_cap) if (on and daily_cap) else None, "by": _who(user), "at": time.time()}
@@ -235,7 +238,7 @@ def propose(aid, op, payload, user, thread_id=None):
         return public(xid)
     gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False
     if gate and not o.get("always_ask") and rule != "always_ask":   # uploads of new creatives always wait for the tap, standing permission or not
-        if st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
+        if False and st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
     status = "awaiting" if gate and not auto else "running"
     xid = "ex_" + secrets.token_hex(5)
     db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",

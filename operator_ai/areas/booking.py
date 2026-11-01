@@ -102,6 +102,48 @@ def parse_when(text, z=None, now=None):
     return dt.datetime.combine(day, dt.time(hh, mm), z)
 
 # ------------------------------------------------------------------ chat
+_NAME = re.compile(r"\bwith\s+((?:DEMO\s+)?[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?)")
+def _who_named(t):
+    m = _NAME.search(t or "")
+    if not m: return None
+    n = m.group(1).strip()
+    return None if n.split()[0].lower() in ("me", "my", "the", "a", "an", "someone", "google", "zoom", "calendly") else n
+
+def _lookup_email(name):
+    """Email for a named person from this workspace's own pipeline / leads (never guessed)."""
+    from .. import db
+    for sql in ("SELECT email FROM office_deals WHERE lower(name)=lower(?) AND email LIKE '%@%' ORDER BY updated DESC LIMIT 1",
+                "SELECT email FROM leads WHERE lower(name)=lower(?) AND email LIKE '%@%' ORDER BY created DESC LIMIT 1"):
+        try:
+            r = db.q(sql, (name,), one=True)
+            if r and EMAIL.fullmatch(r["email"] or ""): return r["email"]
+        except Exception: pass
+    return None
+
+def _book_by_name(X, turn, sid, user, name, when):
+    """No email on file: log the call in the pipeline (internal), draft the confirmation, and ask for the email. Nothing is sent."""
+    from .. import office
+    first = name.replace("DEMO ", "").split()[0]
+    wl = when.strftime("%A %d %b at %H:%M").replace(" 0", " ") if when else "the time you agree"
+    note = ""
+    try:
+        office._deals_init()
+        from .. import db
+        r = db.q("SELECT id FROM office_deals WHERE lower(name)=lower(?) ORDER BY updated DESC LIMIT 1", (name,), one=True)
+        p = {"name": name, "stage": "call_booked", "next_step": f"Sales call {wl}", "source": "chat"}
+        if when: p["due"] = when.date().isoformat()
+        d = office.update_deal(user, r["id"], p) if r else office.add_deal(user, p)
+        note = f"Logged in your pipeline: **{name}** is now at *Call booked* ({wl}). [Open pipeline](#/pipeline)"
+    except Exception: note = "I couldn't update the pipeline just now, so add it there when you get a sec."
+    turn.step(sid, label=f"Call with {name} logged ({wl})", status="done")
+    draft = (f"Hey {first}, great chatting. You're booked in for {wl} (UK time). It's a relaxed 30-minute call: we'll look at where you are now, "
+             f"what's got in the way before, and whether the programme's a fit. No pressure either way. "
+             f"Reply here if the time stops working and I'll move it. Speak then!")
+    turn.say(f"{note}\n\n**Confirmation message (draft, not sent):**\n\n> {draft}\n\n"
+             f"I don't have {first}'s email, so no calendar invite yet. Add it (e.g. 'book {name} {first.lower()}@example.com {when.strftime('%a %H:%M') if when else 'Tue 7pm'}') "
+             f"and I'll prepare the invite for your approval. Nothing goes out until you tap Approve.")
+    return {"tool": "booking_book", "status": "drafted", "final": True}
+
 def chat(X):
     CAL = r"(?:calendar|call|meeting|demo|appointment|consult(?:ation)?|chat|zoom|meet)"
     R_BOOK = re.compile(r"\b(?:book|schedule|set up|arrange)\b[^?!\n]{0,60}\b" + CAL + r"\b|\b(?:book|schedule)\s+(?:in\s+)?[\w.+'-]+@", re.I)
@@ -119,7 +161,12 @@ def chat(X):
     def t_book(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Booking calls"): return {"tool": "booking_book", "final": True}
         em = EMAIL.findall(turn.user_text); when = parse_when(turn.user_text)
-        if not em: turn.say("Who's the call with? e.g. 'book a call with sam@example.com tomorrow at 3pm'."); return {"tool": "booking_book", "final": True}
+        if not em:
+            nm = _who_named(turn.user_text)
+            hit = _lookup_email(nm) if nm else None
+            if hit: em = [hit]
+            elif nm: return _book_by_name(X, turn, sid, user, nm, when)
+            else: turn.say("Who's the call with? e.g. 'book a call with sam@example.com tomorrow at 3pm'."); return {"tool": "booking_book", "final": True}
         if not when: return t_slots(turn, sid, c, user)
         title = "Call"
         m = re.search(r"\b(discovery|strategy|sales|onboarding|intro|demo|consultation)\b", turn.user_text, re.I)
@@ -130,6 +177,8 @@ def chat(X):
         return {"tool": "booking_book", "status": a["status"], "final": True}
 
     def fast(t, tid, user):
+        if R_BOOK.search(t) and not EMAIL.search(t) and _who_named(t) and not re.search(r"\b(?:ghl|gohighlevel|highlevel|calendly)\b", t, re.I):
+            return ({"action": "tools", "say": "", "calls": [{"tool": "booking_book"}]}, "fast")
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if re.search(r"\b(?:ghl|gohighlevel|highlevel)\b", t, re.I): return None
         if R_SLOTS.search(t): return go("booking_slots")

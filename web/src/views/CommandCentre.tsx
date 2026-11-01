@@ -39,7 +39,24 @@ function waitingLine(w: { label: string; value: number }[]) {
 const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { done: "ok", running: "warn", error: "bad" };
 const TIER_ORDER = ["hot", "warm", "cold", "unscored"];
 
+const OwnerCommand = React.lazy(() => import("./OwnerCommand"));
+/** Platform owner (no tenant) gets the live cross-member view first; client workspaces keep their own command centre. */
 export default function CommandCentre({ me, go }: { me: Me; go: (k: string) => void }) {
+  const owner = !me.tenant && me.features.includes("usage_admin");
+  const [tab, setTab] = React.useState<"live" | "agents">("live");
+  if (!owner) return <WorkspaceCommand me={me} go={go} />;
+  return (
+    <div>
+      <div role="tablist" aria-label="Command centre view" className="mb-6 inline-flex gap-1 rounded-full bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] p-1">
+        {([["live", "Live owner view"], ["agents", "Agent runs & evals"]] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={"h-8 rounded-full px-4 text-[12.5px] " + (tab === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>))}
+      </div>
+      {tab === "live" ? <React.Suspense fallback={<Skeleton className="h-64" />}><OwnerCommand /></React.Suspense> : <WorkspaceCommand me={me} go={go} />}
+    </div>
+  );
+}
+
+function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
   const ws = !!me.tenant;   // client workspace: owner-only eval runs and brief are not fetched
   const d = useAsync(() => api<Dashboard>("/api/dashboard"));
   const runs = useAsync(() => api<Run[]>("/api/runs?limit=8"));

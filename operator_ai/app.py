@@ -270,6 +270,8 @@ app.include_router(_app_logins.router)   # before sites: /s/<slug>/login must no
 app.include_router(_sites.router)
 from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
+from . import owner_command as _owner_cmd
+app.include_router(_owner_cmd.router)   # owner command centre: live cross-workspace view (owner only, cached per workspace)
 from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import legal as _legal

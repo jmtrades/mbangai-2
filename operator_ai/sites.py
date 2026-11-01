@@ -453,12 +453,24 @@ def _count(slug):
     try: return sum(1 for _ in f.open())
     except OSError: return 0
 
+_IDX: dict = {}   # site.json path -> (mtime, tenant): one stat per site per call instead of a JSON read, and no global top-200 cut
 def mine(u):
-    out = []
-    for f in sorted(root().glob("*/site.json"), key=lambda p: -p.stat().st_mtime)[:200]:
+    out, tid, live = [], _tid(), set()
+    files = []
+    for f in root().glob("*/site.json"):
+        try: mt = f.stat().st_mtime
+        except OSError: continue
+        k = str(f); live.add(k); hit = _IDX.get(k)
+        if not hit or hit[0] != mt:
+            try: hit = (mt, json.loads(f.read_text()).get("tenant"))
+            except Exception: continue
+            _IDX[k] = hit
+        if hit[1] == tid: files.append((mt, f))
+    for k in [k for k in _IDX if k not in live]: _IDX.pop(k, None)
+    for _, f in sorted(files, key=lambda x: -x[0])[:200]:   # this workspace's newest 200
         try: m = json.loads(f.read_text())
         except Exception: continue
-        if m.get("tenant") != _tid(): continue
+        if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
         out.append(public(m))
     return out

@@ -143,6 +143,43 @@ export function Playbooks(_: P) {
   );
 }
 
+/* ------------------------------------------------------------------ Per-action automation (automation.py) */
+interface AutoRow { id: string; label: string; hint: string; mode: string; locked?: boolean; why?: string }
+function Automation() {
+  const d = useAsync(() => api<{ internal: AutoRow[]; locked: AutoRow[] }>(`${O}/automation`));
+  const [err, setErr] = React.useState("");
+  const set = async (id: string, mode: string) => { setErr(""); try { await send("PUT", `${O}/automation/${id}`, { mode }); d.reload(); } catch (e) { setErr(errText(e)); } };
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  return (
+    <Card className="mb-10" data-testid="automation-settings">
+      <CardHeader title="Automation" subtitle="Choose which internal jobs I just do and which I check with you first. Anything that reaches another person, posts, books, or touches ad spend or money is locked to your approval." />
+      {err && <p className="mb-3 text-[12.5px] text-bad">{err}</p>}
+      {!d.data ? <Skeleton className="h-40" /> : <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid content-start">
+          <p className="mb-2 text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Internal: your choice</p>
+          {d.data.internal.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/60 py-3 last:border-0">
+              <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.label}</p><p className="text-[12.5px] text-muted-foreground">{r.hint}</p></div>
+              <div role="radiogroup" aria-label={`${r.label} automation`} className="inline-flex shrink-0 gap-1 rounded-full bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] p-1">
+                {([["auto", "Just do it"], ["ask", "Ask me first"]] as const).map(([k, l]) => (
+                  <button key={k} role="radio" aria-checked={r.mode === k} onClick={() => r.mode !== k && set(r.id, k)} className={cn("h-7 rounded-full px-3 text-[12px]", r.mode === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground")}>{l}</button>))}
+              </div>
+            </div>))}
+        </div>
+        <div className="grid content-start">
+          <p className="mb-2 text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Outward: always your approval</p>
+          {d.data.locked.map((r) => (
+            <div key={r.id} title={r.why} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/60 py-3 last:border-0">
+              <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.label}</p><p className="text-[12.5px] text-muted-foreground">{r.hint}</p></div>
+              <Badge tone="warn">🔒 Locked to approval</Badge>
+            </div>))}
+          <p className="mt-3 text-[12px] text-muted-foreground">{d.data.locked[0]?.why}</p>
+        </div>
+      </div>}
+    </Card>
+  );
+}
+
 /* ------------------------------------------------------------------ Approval rules + audit */
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
 export function Rules({ go }: P) {
@@ -154,7 +191,9 @@ export function Rules({ go }: P) {
     <>
       <PageHeader title="Approval rules" subtitle="Decide, tool by tool, how much I may do on my own. Rules only tighten: sends, spend and posts always wait for your tap." actions={<><FileButtons files={files("audit")} /><Button onClick={() => go("audit")}>Audit log</Button></>} />
       {err && <ErrorBox error={err} />}
+      <Automation />
       <Card className="p-0">
+        <CardHeader title="Per tool" subtitle="Tighten individual connected tools further." />
         {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-[13.5px]">
           <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="py-2 pr-4 font-medium">Tool</th><th className="pr-4 font-medium">Status</th><th className="pr-4 font-medium">Always waits for you</th><th className="font-medium">Rule</th></tr></thead>
           <tbody className="divide-y divide-border">{d.data.rules.map((r) => (

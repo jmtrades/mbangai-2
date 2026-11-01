@@ -259,6 +259,8 @@ def plan_rules(text, tid, owner):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}
+    if REVIEW_INTENT.search(t) and re.search(r"\b(?:my|the|our)\s+(?:\w+\s+){0,2}(?:funnel|landing page|sales page|opt-?in page|page|site)\b", t, re.I) and len(t.split()) < 25:
+        return {"action": "tools", "calls": [{"tool": "review_work", "kind": "landing"}]}   # "review my funnel": the member's own page
     if _latest_deliverable(tid) and EDIT_INTENT.search(t) and not mbang.route_rules(t)[0][:1] == ["webinar"] and len(t.split()) < 60:
         return {"action": "tools", "calls": [{"tool": "edit", "instruction": t}]}
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
@@ -724,6 +726,18 @@ def t_review_work(turn, sid, c, user):
             turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
             turn.say(f"{safe(str(e))} Paste the copy here and I'll review it straight away.")
             return {"tool": "review_work", "blocked": "link_error", "final": True}
+    if len((text or "").split()) < 15 and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):
+        try:   # "review my funnel" with nothing pasted: review the member's own newest published page
+            from . import sites
+            s = sites.latest(user, turn.tid)
+            if s and s.get("kind") != "tool":
+                m = sites._meta(s["slug"]); cp = m.get("copy") or {}
+                def flat(v): return " ".join(flat(x) for x in v.values()) if isinstance(v, dict) else " ".join(flat(x) for x in v) if isinstance(v, list) else str(v)
+                body = flat({k: v for k, v in cp.items() if k not in ("brand", "theme", "colors", "palette", "font")})
+                if len(body.split()) >= 15:
+                    text = f"{m.get('title', '')} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
+                    turn.step(sid, label=f"Reviewing your published page: {m.get('title', 'your funnel')}", status="running")
+        except Exception: pass
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
@@ -1078,7 +1092,20 @@ def run_turn(tid, mid, user, text):
         except Exception: o = None
         if o is True: return turn.finish()
         if isinstance(o, str): text = o; turn.user_text = o
-        p, how = _attachment_plan(turn) or plan(text, tid, user)
+        from . import automation
+        pend = automation.take(tid) if tid and automation.peek(tid) else None
+        if pend and automation.STOP.search(text or ""):
+            turn.say("OK, I've dropped that. Nothing ran and nothing was sent."); return turn.finish()
+        if pend and automation.GO.search(text or ""):
+            p, how = pend["plan"], "confirmed"; text = pend["text"]; turn.user_text = text
+        else:
+            p, how = _attachment_plan(turn) or plan(text, tid, user)
+            ask = automation.needs_ask(p.get("calls")) if p.get("action") == "tools" else []
+            if ask and tid:   # owner set this internal action type to "ask me first" (Settings > Approval rules > Automation)
+                automation.hold(tid, p, how, text, ask)
+                turn.emit({"t": "plan", "how": "ask_first", "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
+                turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
+                return turn.finish()
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])

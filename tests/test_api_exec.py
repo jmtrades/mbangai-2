@@ -47,9 +47,10 @@ def test_connect_checks_never_echoes_secrets_and_blank_keeps(app, net):
     r = c.post(P + "/areas/google_ads/connect", json={"values": {"refresh_token": "", "customer_id": "123-456-7890"}})
     assert r.json()["connected"]                                    # blank refresh_token kept the saved one
     assert c.post(P + "/areas/google_ads/live", json={"on": True}).json()["live_on"]
-    assert c.post(P + "/areas/google_ads/standing", json={"on": True}).status_code in (400, 409)  # spend needs a cap
-    s = c.post(P + "/areas/google_ads/standing", json={"on": True, "daily_cap": 30}).json()["standing"]
-    assert s["on"] and s["daily_cap"] == 30
+    assert c.post(P + "/areas/google_ads/standing", json={"on": True, "daily_cap": 30}).status_code in (400, 403, 409)  # locked to approval
+    s = c.get(P + "/areas").json()
+    g = next(a for a in (s.get("areas") if isinstance(s, dict) else s) if a["id"] == "google_ads")
+    assert g["standing"]["on"] is False and g["standing"]["locked"] is True
 
 def test_one_tap_approval_over_http(app, net):
     c, tid = owner(app)
