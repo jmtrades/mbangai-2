@@ -25,9 +25,9 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS goal_steps_run ON goal_steps(run_id, status)",
 ]
 ROLES = {"strategist": "Strategist", "researcher": "Researcher", "prospector": "Prospector", "reviewer": "Reviewer",
-         "copywriter": "Copywriter", "setter": "Setter", "followup": "Follow-up", "reporter": "Reporter", "recruiter": "Recruiter"}
+         "copywriter": "Copywriter", "setter": "Setter", "followup": "Follow-up", "reporter": "Reporter", "recruiter": "Recruiter", "builder": "Funnel builder", "media_buyer": "Media buyer"}
 DEFAULT_BUDGET = {"max_secs": 3600 * 24 * 7, "active_secs": 900, "max_steps": 40, "browser_secs": 300, "ai_tokens": 0, "prospects": 10,
-                  "followup_after_h": 48, "approval_ttl_h": 72}
+                  "followup_after_h": 48, "approval_ttl_h": 72, "reply_window_h": 120}
 ACTIVE = ("queued", "running", "waiting_approval", "paused")
 _LOCK = threading.Lock()
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal")
@@ -38,7 +38,7 @@ _USED = threading.Lock()
 def _bump(rid, **inc):
     with _USED:
         u = _j(db.q("SELECT used FROM goal_runs WHERE id=?", (rid,), one=True)["used"])
-        for k, v in inc.items(): u[k] = round(u.get(k, 0) + v, 1)
+        for k, v in inc.items(): u[k] = round((u.get(k, 0) or 0) + v, 1)
         db.x("UPDATE goal_runs SET used=?, updated=? WHERE id=?", (json.dumps(u), time.time(), rid))        # step id -> start (this process)
 
 def init():
@@ -65,8 +65,11 @@ R_RESEARCH = re.compile(r"\b(?:research|market|competitors?|landscape|look into|
 R_HIRE = re.compile(r"\b(?:hire|hiring|recruit(?:ing|er)?|applicants?|candidates?|job (?:post|ad|listing|description))\b", re.I)
 R_REVIEW = re.compile(r"\b(?:review|audit|critique|check)\b[^.?!]{0,30}\b(?:marketing|funnel|ads?|pages?|vsl|everything)\b", re.I)
 
+R_LAUNCH = re.compile(r"\blaunch\b[^.?!\n]{0,40}\b(?:funnel|vsl|landing page)\b[^.?!\n]{0,40}\b(?:and|with|plus)\b[^.?!\n]{0,20}\bads?\b", re.I)
+
 def classify(goal):
     g = goal or ""
+    if R_LAUNCH.search(g): return "launch"
     if R_HIRE.search(g): return "hiring"
     if R_CLIENTS.search(g): return "clients"
     if R_REVIEW.search(g): return "review"
@@ -93,6 +96,13 @@ def plan(goal, kind):
                 ("recruiter", "find_candidates", "Find public freelancer/portfolio profiles that fit (nobody contacted)", [1]),
                 ("setter", "queue_listing", "Put the job post on approval (you post it yourself)", [1]),
                 ("reporter", "report", "One report: the job post, the rubric and the shortlist", [2, 3])]
+    if kind == "launch":
+        return [("strategist", "brief", "Pin down the offer, who it's for and the promise", []),
+                ("builder", "build_funnel", "Build the VSL funnel (a draft; you publish it)", [0]),
+                ("reviewer", "review_funnel", "Check the funnel against the checklist", [1]),
+                ("media_buyer", "draft_ads", "Draft the Meta launch plan from your finished ad creatives", [1]),
+                ("setter", "queue_ads", "Put the ad launch on approval (nothing launches or spends without you)", [3]),
+                ("reporter", "report", "One report: the funnel, the fixes and the ad plan", [2, 4])]
     if kind == "review":
         return [("strategist", "brief", "Work out what to review", []),
                 ("reviewer", "review_funnel", "Review the newest funnel against the checklist", [0]),
@@ -105,7 +115,67 @@ def plan(goal, kind):
             ("copywriter", "openers", "Write one opener per prospect", [2]),
             ("setter", "queue_openers", "Put the openers on approval (nothing sends without you)", [4]),
             ("followup", "followups", "Follow up approved openers after a gap, on approval", [5]),
+            ("setter", "booking", "When a prospect replies, offer two calendar slots (on approval)", [5]),
             ("reporter", "report", "One consolidated report back to you", [1, 3, 5])]
+
+# ---------------- AI planner (optional; rules planner is the fallback) ----------------
+TOOL_DOCS = {"brief": "turn the goal into an ICP/role/offer brief (always first)", "research": "web research with sources",
+             "prospects": "find public prospects and save them as leads", "review_funnel": "check the newest funnel", "review_ads": "check the newest ad launch",
+             "openers": "write one opener per prospect (needs prospects)", "queue_openers": "put openers on approval (needs openers)",
+             "followups": "follow up approved openers later, on approval (needs queue_openers)", "booking": "offer call slots to prospects who replied, on approval (needs queue_openers)",
+             "draft_job": "draft a job post + rubric", "find_candidates": "find public candidate profiles (needs draft_job)", "queue_listing": "put the job post on approval (needs draft_job)",
+             "build_funnel": "build a VSL funnel draft", "draft_ads": "draft a Meta launch plan from finished creatives", "queue_ads": "put the ad launch on approval (needs draft_ads)",
+             "report": "one report (always last)"}
+NEEDS = {"openers": "prospects", "queue_openers": "openers", "followups": "queue_openers", "booking": "queue_openers", "find_candidates": "draft_job",
+         "queue_listing": "draft_job", "queue_ads": "draft_ads"}
+AI_PLAN_SYS = ("You plan a small team of agents for a business owner's goal. Pick steps ONLY from the tool catalog. Each step: role (from the role list), "
+               "tool, a short plain-English label, deps (indices of earlier steps). First step is 'brief', last is 'report'. At most 10 steps. "
+               "Never add a step that sends, posts or spends: the approval tools only queue things for the owner. Reply as JSON {\"steps\": [...]}")
+
+def _tok(x): return max(1, len(x if isinstance(x, str) else json.dumps(x, default=str)) // 4)
+
+def validate_plan(steps):
+    """AI output -> [(role, tool, label, deps)] or None. Unknown tools, forward deps, missing prerequisites: rejected."""
+    if not isinstance(steps, list) or not 2 <= len(steps) <= 10: return None
+    out, tools = [], []
+    for i, st in enumerate(steps):
+        if not isinstance(st, dict): return None
+        tool, role = st.get("tool"), st.get("role")
+        if tool not in TOOLS or tool in tools: return None
+        if role not in ROLES: role = {"report": "reporter", "brief": "strategist"}.get(tool, "strategist")
+        deps = st.get("deps") or []
+        if not isinstance(deps, list) or any(not isinstance(d, int) or not 0 <= d < i for d in deps): return None
+        need = NEEDS.get(tool)
+        if need and (need not in tools or tools.index(need) not in _closure(out, deps)): return None
+        label = re.sub(r"\s+", " ", str(st.get("label") or TOOL_DOCS.get(tool, tool)))[:90]
+        out.append((role, tool, label, sorted(set(deps)))); tools.append(tool)
+    if tools[0] != "brief" or tools[-1] != "report": return None
+    return out
+
+def _closure(plan_, deps):
+    seen, todo = set(), list(deps)
+    while todo:
+        d = todo.pop()
+        if d in seen: continue
+        seen.add(d); todo += list(plan_[d][3])
+    return seen
+
+def plan_ai(goal, kind, budget):
+    """Returns (steps|None, tokens_used, why). Only runs with a per-run AI token budget AND the workspace AI budget on."""
+    cap_ = int((budget or {}).get("ai_tokens") or 0)
+    if cap_ <= 0: return None, 0, "no AI tokens on this run"
+    from . import llm
+    if llm.budget_zero(): return None, 0, "workspace AI budget is 0"
+    if not llm.available(): return None, 0, "AI unavailable"
+    usr = json.dumps({"goal": goal, "kind_hint": kind, "roles": sorted(ROLES), "tools": TOOL_DOCS, "example": [{"role": r, "tool": t, "label": l, "deps": d} for r, t, l, d in plan(goal, kind)]})
+    est = _tok(AI_PLAN_SYS) + _tok(usr)
+    room = cap_ - est
+    if room < 200: return None, 0, f"plan needs about {est + 200} tokens, run budget is {cap_}"
+    try: res, _ = llm.chat(AI_PLAN_SYS, usr, json_mode=True, temperature=0.1, max_tokens=min(900, room))
+    except Exception as e: return None, est, f"AI planner failed ({type(e).__name__})"
+    used = est + _tok(res)
+    steps = validate_plan((res or {}).get("steps") if isinstance(res, dict) else None)
+    return steps, min(used, cap_), ("AI plan" if steps else "AI plan didn't validate")
 
 # ---------------- runs ----------------
 def start(user, goal, thread_id=None, budget=None, test=False):
@@ -117,15 +187,23 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     if act >= max_active_runs(): raise OverflowError(f"{act} goal runs are already active (cap {max_active_runs()}). Pause or cancel one first.")
     kind = classify(goal)
     b = {**DEFAULT_BUDGET, **{k: v for k, v in (budget or {}).items() if k in DEFAULT_BUDGET}}
+    if not (budget or {}).get("ai_tokens"):
+        from . import settings
+        try: b["ai_tokens"] = max(0, int(settings.get("goal_ai_tokens", 0) or 0))
+        except Exception: b["ai_tokens"] = 0
+    steps_, ai_used, why = None, 0, "rules"
+    try: steps_, ai_used, why = plan_ai(goal, kind, b)
+    except Exception as e: why = f"AI planner error ({type(e).__name__})"
+    planner = "ai" if steps_ else "rules"
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time()
     db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-         (rid, user.get("username") or "owner", goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": 0, "active_secs": 0}), now, now, int(bool(test))))
+         (rid, user.get("username") or "owner", goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": ai_used, "active_secs": 0, "planner": planner, "planner_note": why}), now, now, int(bool(test))))
     ids = []
-    for i, (role, tool, label, deps) in enumerate(plan(goal, kind)):
+    for i, (role, tool, label, deps) in enumerate(steps_ or plan(goal, kind)):
         sid = f"{rid}_{i}"; ids.append(sid)
         db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status) VALUES(?,?,?,?,?,?,?,?,?)",
              (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued"))
-    db.audit(user.get("username") or "owner", "goal_started", rid, f"{kind}: {goal[:200]}")
+    db.audit(user.get("username") or "owner", "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     return get(rid)
 
 def get(rid):
@@ -386,6 +464,131 @@ def tool_followups(run, step):
     except Wait as w: raise Wait({**w.output, "due": out["due"]}, w.not_before)
     return {**res, "due": out["due"]}
 
+def _topic(goal):
+    m = re.search(r"\b(?:for|about|selling)\s+(.{3,80}?)(?:[.!?]|$)", goal or "", re.I)
+    return re.sub(r"\s+", " ", m.group(1)).strip(" ,") if m else ""
+
+def tool_build_funnel(run, step):
+    from . import sites
+    prev = board(run["id"], "funnel")
+    if prev and prev.get("slug"): return prev
+    u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
+    md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
+    s_ = sites.build("vsl", u, md, f"VSL funnel · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
+    out = {"slug": s_["slug"], "title": s_["title"], "url": s_.get("url") or f"/s/{s_['slug']}/", "published": False,
+           "note": "Draft only. Say 'publish my funnel' when you're happy with it."}
+    post(run["id"], "builder", "funnel", out)
+    return out
+
+def tool_draft_ads(run, step):
+    from . import meta_ads, agent_meta
+    u = _user(run["username"])
+    try: crs = agent_meta.creative_inputs(run.get("thread_id"), u)
+    except Exception: crs = []
+    spec = meta_ads.build_spec(u, run["goal"], crs, _prof(run["username"])); summ = meta_ads.summary(spec)
+    plan_ = {"mode": spec["mode"], "name": spec["name"], "summary": summ, "problems": spec["problems"], "creatives": len(spec["creatives"]), "link": spec.get("link")}
+    post(run["id"], "media_buyer", "ads_plan", plan_)
+    board_spec = {**spec, "creatives": [{k: v for k, v in c.items() if k != "thumb"} for c in spec["creatives"]]}
+    post(run["id"], "media_buyer", "ads_spec", board_spec)
+    return {k: plan_[k] for k in ("mode", "problems", "creatives")}
+
+def tool_queue_ads(run, step):
+    from . import meta_ads
+    plan_ = board(run["id"], "ads_plan") or {}
+    if plan_.get("problems"): return {"skipped": "Ad launch not queued: " + " ".join(plan_["problems"])[:300]}
+    out = _j(step.get("output"), None) or {}
+    if not out.get("action"):
+        spec = board(run["id"], "ads_spec") or {}
+        pub = meta_ads.propose("launch", spec, meta_ads.summary(spec), _user(run["username"]), run.get("thread_id"))
+        out = {"action": pub["id"], "queued_at": time.time(), "mode": spec.get("mode")}
+        db.audit("goal", "goal_ads_proposed", run["id"], f"meta action {pub['id']} on approval")
+    r = db.q("SELECT status FROM meta_actions WHERE id=?", (out["action"],), one=True)
+    st = (r or {}).get("status") or "awaiting"
+    ttl = _j(run["budget"]).get("approval_ttl_h", 72) * 3600
+    if st == "awaiting" and time.time() - out["queued_at"] < ttl: raise Wait(out, time.time() + 30)
+    return {**out, "status": st}
+
+# ---------------- booking after a reply ----------------
+def _approved_targets(run):
+    prev = db.q("SELECT output FROM goal_steps WHERE run_id=? AND tool='queue_openers'", (run["id"],), one=True)
+    appr = (_j(prev and prev["output"]) or {}).get("approved") or []
+    out = []
+    for q in appr:
+        r = db.q("SELECT id,recipient,meta FROM queue WHERE id=?", (q,), one=True)
+        if r: out.append({"qid": r["id"], "name": r["recipient"], "lead_id": (_j(r["meta"]) or {}).get("lead_id")})
+    return out
+
+def replied(run):
+    """Prospects (from approved openers) who replied: their lead marked replied, an inbound channel message from them, or the owner said so."""
+    marked = set(board(run["id"], "replied") or [])
+    out = []
+    for t in _approved_targets(run):
+        lead = db.q("SELECT status FROM leads WHERE id=?", (t["lead_id"],), one=True) if t["lead_id"] else None
+        inbound = None
+        try: inbound = db.q("SELECT id FROM channel_messages WHERE direction='in' AND external_user=? LIMIT 1", (t["name"],), one=True)
+        except Exception: pass
+        if (lead and (lead["status"] or "").lower() in ("replied", "booking_offered", "booked")) or inbound or t["name"] in marked or (t["lead_id"] and t["lead_id"] in marked):
+            out.append(t)
+    return out
+
+def mark_replied(rid, who, user):
+    """Owner: 'they replied'. who = lead id or name from this run's approved openers."""
+    if (user or {}).get("role") not in ("owner", "coach"): raise PermissionError("Only the owner can mark replies.")
+    r = db.q("SELECT id FROM goal_runs WHERE id=?", (rid,), one=True)
+    if not r: raise KeyError(rid)
+    t = next((x for x in _approved_targets({"id": rid}) if str(x["lead_id"]) == str(who) or x["name"] == who), None)
+    if not t: raise ValueError("That prospect isn't one of this goal's approved openers.")
+    cur = list(board(rid, "replied") or [])
+    if t["name"] not in cur: post(rid, "setter", "replied", cur + [t["name"]])
+    if t["lead_id"]: db.x("UPDATE leads SET status='replied' WHERE id=?", (t["lead_id"],))
+    db.x("UPDATE goal_steps SET not_before=0 WHERE run_id=? AND tool='booking'", (rid,))
+    db.audit((user or {}).get("username") or "owner", "goal_reply_marked", rid, t["name"][:80])
+    return t
+
+def _slots():
+    try:
+        from .live import gcal
+        cal = gcal.for_tenant(); return [{"label": s["label"], "start": s.get("start")} for s in gcal.offer_slots(cal, n=2)], f"calendar:{cal.mode}"
+    except Exception as e: return [], f"placeholder ({type(e).__name__})"
+
+def tool_booking(run, step):
+    from . import outreach_loop
+    if not _approved_targets(run): return {"skipped": "No openers were approved, so there's nobody to book."}
+    out = _j(step.get("output"), None) or {}
+    out.setdefault("until", time.time() + _j(run["budget"]).get("reply_window_h", 120) * 3600)
+    out.setdefault("offered", {}); out.setdefault("queue", [])
+    brand = (_prof(run["username"]).get("business_name") or "your programme")
+    for t in replied(run):
+        if t["name"] in out["offered"]: continue
+        slots, src = _slots()
+        bk = outreach_loop.draft_booking(brand, [s["label"] for s in slots] or None)
+        if bk["guard"]["blocked"]: out["offered"][t["name"]] = {"blocked": True}; continue
+        qid = db.enqueue(None, f"goal:{run['id']}", "Call booking (DM)", "instagram", t["name"], "Call booking (DM)", bk["body"],
+                         meta={"goal_run": run["id"], "step": step["id"], "lead_id": t["lead_id"], "slots": slots or bk["slots"], "slots_source": src,
+                               "prior_contact": True, "book_via": f"/api/mbang/goals/{run['id']}/book"}, demo=bool(run.get("test")))
+        out["offered"][t["name"]] = {"qid": qid, "lead_id": t["lead_id"], "slots": slots or [{"label": x} for x in bk["slots"]], "slots_source": src}
+        out["queue"].append(qid)
+        if t["lead_id"]: db.x("UPDATE leads SET status='booking_offered' WHERE id=? AND status IN ('replied','new')", (t["lead_id"],))
+        post(run["id"], "setter", "booking_offers", out["offered"])
+    pend = [q for q in out["queue"] if (db.q("SELECT status FROM queue WHERE id=?", (q,), one=True) or {}).get("status") in ("pending", "blocked_guardrail")]
+    if time.time() < out["until"] or pend: raise Wait(out, time.time() + 60)
+    return {**out, "replies": len(out["offered"])}
+
+def book(rid, lead_or_name, email, start, user, minutes=30):
+    """Owner picked the slot the prospect chose: propose the calendar invite. Gated: waits for the owner's one-tap approval (exec_hub)."""
+    from . import exec_hub
+    if (user or {}).get("role") != "owner": raise PermissionError("Only the owner can book calls.")
+    g = get(rid)
+    if not g: raise KeyError(rid)
+    st = next((s for s in g["steps"] if s["tool"] == "booking"), None)
+    offered = ((st or {}).get("output") or {}).get("offered") or {}
+    name = next((n for n, o in offered.items() if str(o.get("lead_id")) == str(lead_or_name) or n == lead_or_name), None)
+    if not name: raise ValueError("Offer them slots first: this prospect has no booking offer on this goal.")
+    a = exec_hub.propose("booking", "book", {"email": email, "start": start, "minutes": int(minutes or 30), "title": f"Call with {name}"[:80]}, user, g.get("thread_id"))
+    post(rid, "setter", "booking_invites", (board(rid, "booking_invites") or []) + [{"name": name, "start": start, "action": a.get("id"), "status": a.get("status")}])
+    db.audit(user.get("username") or "owner", "goal_book_proposed", rid, f"{name[:60]} {start}")
+    return a
+
 def tool_report(run, step):
     b = board(run["id"]); steps = db.q("SELECT role,label,status,output,error FROM goal_steps WHERE run_id=? ORDER BY idx", (run["id"],))
     icp = b.get("icp") or {}
@@ -410,6 +613,16 @@ def tool_report(run, step):
     fr = b.get("funnel_review") or {}
     if fr.get("fixes") is not None:
         lines += ["", f"## Funnel check: {fr.get('passed')}/{fr.get('of')}"] + [f"- Fix: {f}" for f in fr["fixes"]]
+    fn = b.get("funnel") or {}
+    if fn.get("slug"): lines += ["", f"## Funnel (draft): {fn.get('title')}", f"{fn.get('url')} · {fn.get('note') or ''}"]
+    ap = b.get("ads_plan") or {}
+    if ap:
+        sm = ap.get("summary") or {}
+        lines += ["", f"## Ad launch plan ({'LIVE Meta account' if ap.get('mode') == 'live' else 'practice, simulated'})",
+                  f"{ap.get('creatives')} creative(s) · {sm.get('daily_txt', '-')} · {sm.get('days', '-')} days · most it can spend {sm.get('max_total_txt', '-')}"]
+        lines += [f"- Needs: {x}" for x in ap.get("problems") or []] or ["- On your approval queue. Nothing launches or spends until you tap Approve."]
+    bo = b.get("booking_offers") or {}
+    if bo: lines += ["", "## Replies and booking offers"] + [f"- {n}: " + ("blocked by guardrails" if o.get("blocked") else "two slots offered, on approval (" + ", ".join(x.get("label", "") for x in o.get("slots") or []) + ")") for n, o in bo.items()]
     ar = b.get("ads_review") or {}
     if ar.get("fixes"): lines += ["", "## Ads"] + [f"- Fix: {f}" for f in ar["fixes"]]
     q = [s for s in steps if s["role"] in ("setter", "followup")]
@@ -430,7 +643,8 @@ def tool_report(run, step):
 
 TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prospects, "review_funnel": tool_review_funnel,
          "review_ads": tool_review_ads, "openers": tool_openers, "queue_openers": tool_queue_openers, "followups": tool_followups, "report": tool_report,
-         "draft_job": tool_draft_job, "find_candidates": tool_find_candidates, "queue_listing": tool_queue_listing}
+         "draft_job": tool_draft_job, "find_candidates": tool_find_candidates, "queue_listing": tool_queue_listing,
+         "build_funnel": tool_build_funnel, "draft_ads": tool_draft_ads, "queue_ads": tool_queue_ads, "booking": tool_booking}
 
 # ---------------- orchestrator ----------------
 def _finish_if_done(rid):
@@ -450,6 +664,7 @@ def _over_budget(run):
     if u.get("steps", 0) >= b["max_steps"]: return "the step limit"
     if u.get("browser_secs", 0) >= b["browser_secs"]: return "the browser-minutes budget"
     if u.get("active_secs", 0) >= b["active_secs"]: return "the working-time budget"
+    if b.get("ai_tokens", 0) and u.get("ai_tokens", 0) > b["ai_tokens"]: return "the AI token budget"
     return None
 
 def _exec_step(rid, sid):
@@ -566,7 +781,24 @@ R_GOAL_STATUS = re.compile(r"\b(?:how(?:'s| is) (?:my|the) (?:goal|swarm|team|au
 R_GOAL_CTRL = re.compile(r"\b(pause|resume|cancel|stop)\b[^.?!\n]{0,20}\b(?:goal|swarm|autopilot)\b", re.I)
 NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:a |an |the )?(?:best|good|swarm|autopilot)|why|explain)\b", re.I)
 
+R_CHAT_GOAL = re.compile(
+    r"^\s*(?:please\s+|can you\s+|could you\s+|i (?:want|need) you to\s+)?(?:hire|recruit)\s+(?:me\s+)?(?:an?|some|\d{1,2})\s+\w"
+    r"|\bhelp me (?:hire|recruit)\b"
+    r"|\bfind (?:me )?\d{1,3}\s+(?:[\w'-]+\s+){0,5}?(?:prospects|leads)\b[^.?!\n]{0,80}\b(?:draft|write)\b[^.?!\n]{0,30}\b(?:openers?|dms?|messages|intros?|outreach)\b"
+    r"|" + R_LAUNCH.pattern, re.I)
+
+def route_chat(text, tid, user):
+    """Plain-chat phrasings that are really multi-agent goals ('hire me a VA', 'find me 10 prospects and draft openers',
+    'launch a VSL funnel and ads for X'). Checked before the single-shot web tools."""
+    t = (text or "").strip()
+    if not t or len(t) > 600 or user.get("role") not in ("owner", "coach") or NOT_ASK.search(t) or NOT_DO.search(t): return None
+    if R_CHAT_GOAL.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"
+    return None
+NOT_DO = re.compile(r"\b(?:don'?t|do not|never|without)\s+(?:hire|recruit|launch|find|draft)\b", re.I)
+
 def route(text, tid, user):
+    rc = route_chat(text, tid, user)
+    if rc: return rc
     t = (text or "").strip()
     if not t or len(t) > 600 or user.get("role") not in ("owner", "coach") or NOT_ASK.search(t): return None
     if R_GOAL_CTRL.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_status", "action": R_GOAL_CTRL.search(t).group(1).lower()}]}, "fast"

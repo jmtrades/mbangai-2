@@ -405,7 +405,9 @@ def plan(text, tid, user):
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     cg = _claim_guard(t0, owner)
     if cg: return cg
-    from . import agent_plus, agent_web
+    from . import agent_plus, agent_web, goals as _goals
+    gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
+    if gr: return gr
     wp = agent_web.fast(text, tid, user)
     if wp: return wp
     fp = agent_plus.fast_plan(text, tid, user)

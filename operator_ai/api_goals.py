@@ -28,6 +28,19 @@ def one(rid: str, u=Depends(R("ads"))):
     if not r: raise HTTPException(404, "Not found")
     return r
 
+@router.post(P + "/{rid}/replied")
+def replied(rid: str, body: dict = Body(...), u=Depends(R("ads"))):
+    try: return {"ok": True, "prospect": goals.mark_replied(rid, body.get("lead_id") or body.get("name"), u), "run": goals.get(rid)}
+    except Exception as e: _err(e)
+
+@router.post(P + "/{rid}/book")
+def book(rid: str, body: dict = Body(...), u=Depends(R("ads"))):
+    try: return goals.book(rid, body.get("lead_id") or body.get("name"), body.get("email", ""), body.get("start", ""), u, body.get("minutes") or 30)
+    except Exception as e:
+        from . import exec_hub
+        if isinstance(e, exec_hub.ExError): raise HTTPException(402 if e.kind == "credits" else 400, str(e))
+        _err(e)
+
 @router.post(P + "/{rid}/{action}")
 def act(rid: str, action: str, u=Depends(R("ads"))):
     if action not in ("pause", "resume", "cancel"): raise HTTPException(404, "Not found")
