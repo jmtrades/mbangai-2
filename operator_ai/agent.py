@@ -1044,6 +1044,12 @@ def run_turn(tid, mid, user, text):
                      "Want me to tighten the draft first?"); return turn.finish()
         mem = _memory_turn(turn, text, user)
         if mem: return turn.finish()
+        try:   # office layer (office.py): business pulse, plan my day, finished files, playbooks, build a tool
+            from . import office
+            o = office.chat_turn(turn, text, user, tid)
+        except Exception: o = None
+        if o is True: return turn.finish()
+        if isinstance(o, str): text = o; turn.user_text = o
         p, how = _attachment_plan(turn) or plan(text, tid, user)
         turn.emit({"t": "plan", "how": how, "tools": [LABELS.get(c["tool"], c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
