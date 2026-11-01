@@ -131,3 +131,36 @@ def test_member_workspace_gets_labelled_general_guidance_not_a_refusal(monkeypat
     for bad in ["MBang says pick one niche.", "The course covers this: pick a niche.", "Haynes would say pick a niche."]:
         monkeypatch.setattr(llm, "chat", lambda *a, _b=bad, **k: ({"answer": _b + " Your move today: act."}, 0.01))
         assert coach._best_practice("How do I get my first 3 clients?") is None
+
+
+def test_goal_in_booked_calls_is_not_read_as_clients():
+    from operator_ai import agent_ops
+    p = agent_ops.build_plan("Set a goal: book 10 sales calls by end of month", {"username": "nobody"})
+    assert p["goal"] == "10 booked sales calls this month" and p["maths"]["mode"] == "calls" and p["maths"]["booked"] == 10
+    q = agent_ops.build_plan("get me 10 new clients this month", {"username": "nobody"})
+    assert q["goal"] == "10 new clients this month" and "mode" not in q["maths"]
+
+
+def test_prospect_icp_keeps_the_audience():
+    from operator_ai.agent_web import icp_from
+    icp, n = icp_from("Find 5 fitness coach prospects on Instagram who coach busy dads.")
+    assert n == 5 and icp["niche"] == "fitness coach" and icp["keywords"] == ["busy dads"]
+
+
+def test_hiring_role_parse():
+    from operator_ai.agent_web import _role_from
+    assert _role_from("Write a job description for hiring an appointment setter.") == "appointment setter"
+    assert _role_from("Hire a closer") == "closer"
+
+
+def test_search_falls_back_when_first_engine_is_empty(monkeypatch):
+    from operator_ai import browse
+    browse._SCACHE.clear()
+    monkeypatch.setattr(browse, "enabled", lambda: True)
+    monkeypatch.setattr(browse, "_ddg_html", lambda q, n, hx: [])
+    monkeypatch.setattr(browse, "_ddg_lite", lambda q, n, hx: (_ for _ in ()).throw(RuntimeError("x")))
+    monkeypatch.setattr(browse, "_bing", lambda q, n, hx: [{"title": "t", "url": "https://example.com", "snippet": ""}])
+    assert browse.search("zz unique q")[0]["url"] == "https://example.com"
+    monkeypatch.setattr(browse, "_bing", lambda q, n, hx: [])
+    assert browse.search("zz unique q")[0]["url"] == "https://example.com"   # cached
+    browse._SCACHE.clear()

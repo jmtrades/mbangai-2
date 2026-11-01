@@ -21,6 +21,7 @@ def items(user):
     except Exception: return []
 def add(user, fact):
     fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")[:240]
+    fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
     if SECRETY.search(fact): raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     with _L:
@@ -31,7 +32,13 @@ def add(user, fact):
 def forget(user, what=None):
     with _L:
         cur = items(user)
-        keep = [] if not what else [x for x in cur if what.lower() not in x["fact"].lower()]
+        w = re.sub(r"^(?:everything|all|anything)\s+(?:you\s+know\s+)?(?:about\s+)?", "", (what or "").strip(), flags=re.I).strip(" .!?:,") if what else ""
+        if what and not w: keep = []   # "forget everything"
+        elif not what: keep = []
+        else:
+            words = [x for x in re.findall(r"[\w']+", w.lower()) if x not in _STOP]
+            hit = lambda f: w.lower() in f.lower() or (words and all(x in re.findall(r"[\w']+", f.lower()) for x in words))
+            keep = [x for x in cur if not hit(x["fact"])]
         _p(user).write_text(json.dumps(keep))
     return len(cur) - len(keep)
 def context(user, limit=600):

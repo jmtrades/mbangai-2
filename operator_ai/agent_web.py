@@ -52,7 +52,9 @@ def icp_from(t):
     niche = re.sub(r"\b(?:prospects?|leads?)\b\s*(?:who are|that are|like)?", "", niche, flags=re.I)
     niche = re.split(r"\s+(?:on|from|across|via|using|with|that|who have|matching|and score|,)\s+|[.?!\n]", niche, maxsplit=1, flags=re.I)[0]
     niche = re.sub(r"\s+", " ", niche).strip(" ,") or "online coaches"
-    return {"niche": niche[:80], "keywords": [], "min_followers": lo, "max_followers": hi}, min(int(n.group(1)), 15) if n else 8
+    aud = re.search(r"\b(?:who\s+(?:coach(?:es)?|help(?:s)?|work\s+with|serve(?:s)?|train(?:s)?)|for|helping|serving)\s+((?:[a-z][\w'-]*\s?){1,4}?)(?=\s+(?:on|from|with|who|and|in|at)\b|[.?!,\n]|$)", t, re.I)   # "...who coach busy dads"
+    kw = [aud.group(1).strip()] if aud and not re.search(r"\b(?:instagram|tiktok|youtube|facebook|twitter|me|my|us|our)\b", aud.group(1), re.I) else []
+    return {"niche": niche[:80], "keywords": kw, "min_followers": lo, "max_followers": hi}, min(int(n.group(1)), 15) if n else 8
 
 # ------------------------------------------------------------------ tools
 def t_browse(turn, sid, c, user):
@@ -135,8 +137,11 @@ def t_prospect_find(turn, sid, c, user):
     return {"tool": "prospect_find", "count": len(saved), "queued": q, "label": pf.LABEL, "final": True}
 
 def _role_from(t):
-    m = re.search(r"\b(?:hire|hiring|recruit(?:ing)?|need|find(?:\s+me)?|looking\s+for)\s+(?:a|an|some|two|three|\d+)?\s*([a-z][a-z /&-]{2,40}?)(?:\s+(?:for|to|who|in|at|on|from|and|,|\.|$)|$)", t, re.I) \
-        or re.search(r"\b(?:job\s+(?:description|post(?:ing)?|ad|listing)|jd)\s+(?:for\s+)?(?:a|an)?\s*([a-z][a-z /&-]{2,40}?)(?:\s+(?:for|to|who|in|at|and|,|\.)|$)", t, re.I)
+    end = r"(?=\s+(?:for|to|who|in|at|on|from|and)\b|\s*[,.!?;:]|\s*$)"   # punctuation straight after the role ends it too ("an appointment setter.")
+    art = r"(?:(?:a|an|some|two|three|\d+)\s+)?"
+    m = re.search(r"\b(?:hire|hiring|recruit(?:ing)?)\s+" + art + r"([a-z][a-z /&-]{1,40}?)" + end, t, re.I) \
+        or re.search(r"\b(?:job\s+(?:description|post(?:ing)?|ad|listing)|jd)\s+(?:for\s+)?" + art + r"([a-z][a-z /&-]{1,40}?)" + end, t, re.I) \
+        or re.search(r"\b(?:need|find(?:\s+me)?|looking\s+for)\s+" + art + r"(?!to\b)([a-z][a-z /&-]{1,40}?)" + end, t, re.I)
     return re.sub(r"\s+", " ", m.group(1)).strip() if m else ""
 
 def t_hire(turn, sid, c, user):

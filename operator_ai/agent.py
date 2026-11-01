@@ -1126,7 +1126,8 @@ def _memory_turn(turn, text, user):
         try: f = agent_memory.add(user["username"], m.group(1))
         except ValueError as e: turn.say(str(e)); return True
         turn.emit({"t": "card", "kind": "memory", "items": [x["fact"] for x in agent_memory.items(user["username"])][-12:], "added": f})
-        turn.say(f"Got it. I'll remember: {f}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
+        shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", f)), flags=re.I)   # echo it back in second person
+        turn.say(f"Got it. I'll remember: {shown}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
     m = FORGET.match(text)
     if m:
         n = agent_memory.forget(user["username"], m.group(1).strip() or None)

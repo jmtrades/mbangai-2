@@ -99,16 +99,12 @@ def read(url, shots=True, timeout_s=25):
     out["words"] = len(out["text"].split()); out["ms"] = int((time.time() - t0) * 1000)
     return out
 
-def search(q, n=6):
-    """Read-only web research: DuckDuckGo's HTML results (title, url, snippet)."""
-    import httpx
-    if not enabled(): raise BrowseError("Web research is switched off in this workspace.")
-    q = re.sub(r"\s+", " ", q or "").strip()[:200]
-    if not q: raise BrowseError("Nothing to search for.")
-    try:
-        r = httpx.post("https://html.duckduckgo.com/html/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
-    except Exception as e: raise BrowseError("Web search didn't answer just now.") from e
-    out, strip = [], (lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip())
+_SCACHE, _SCACHE_TTL = {}, 1800   # many members asking the same thing in one hour = one engine hit (and less rate-limiting at launch)
+_STRIP = lambda s: html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
+
+def _ddg_html(q, n, hx):
+    r = hx.post("https://html.duckduckgo.com/html/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
+    out = []
     for blk in re.split(r'<div class="result results_links', r.text)[1:]:
         m = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S) or re.search(r'href="([^"]+)"[^>]*class="result__a"[^>]*>(.*?)</a>', blk, re.S)
         if not m: continue
@@ -116,6 +112,60 @@ def search(q, n=6):
         if "uddg=" in href: href = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("uddg", [href])[0])
         if "duckduckgo.com/y.js" in href or not href.startswith("http"): continue
         sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', blk, re.S)
-        out.append({"title": strip(m.group(2))[:160], "url": href, "snippet": strip(sn.group(1) if sn else "")[:300]})
+        out.append({"title": _STRIP(m.group(2))[:160], "url": href, "snippet": _STRIP(sn.group(1) if sn else "")[:300]})
         if len(out) >= n: break
+    return out
+
+def _ddg_lite(q, n, hx):
+    r = hx.post("https://lite.duckduckgo.com/lite/", data={"q": q}, headers={"User-Agent": UA.split(" MBangAI")[0]}, timeout=15, follow_redirects=True)
+    links = re.findall(r"<a[^>]+href=\"([^\"]+)\"[^>]*class=['\"]result-link['\"][^>]*>(.*?)</a>", r.text, re.S)
+    snips = re.findall(r"class=['\"]result-snippet['\"][^>]*>(.*?)</td>", r.text, re.S)
+    out = []
+    for i, (href, title) in enumerate(links):
+        href = html.unescape(href)
+        if "uddg=" in href: href = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("uddg", [href])[0])
+        if href.startswith("//"): href = "https:" + href
+        if not href.startswith("http") or "duckduckgo.com" in href: continue
+        out.append({"title": _STRIP(title)[:160], "url": href, "snippet": _STRIP(snips[i] if i < len(snips) else "")[:300]})
+        if len(out) >= n: break
+    return out
+
+def _bing(q, n, hx):
+    import base64
+    r = hx.get("https://www.bing.com/search", params={"q": q, "setlang": "en"}, headers={"User-Agent": UA.split(" MBangAI")[0], "Accept-Language": "en-GB,en;q=0.8"}, timeout=15, follow_redirects=True)
+    out = []
+    for blk in re.split(r'<li class="b_algo"', r.text)[1:]:
+        m = re.search(r'<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', blk, re.S)
+        if not m: continue
+        href = html.unescape(m.group(1))
+        if "bing.com/ck/a" in href:   # click-tracking wrapper: the real URL is base64 in u=a1...
+            u = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("u", [""])[0]
+            try: href = base64.urlsafe_b64decode(u[2:] + "=" * (-len(u[2:]) % 4)).decode() if u.startswith("a1") else ""
+            except Exception: href = ""
+        if not href.startswith("http"): continue
+        sn = re.search(r"<p[^>]*>(.*?)</p>", blk, re.S)
+        out.append({"title": _STRIP(m.group(2))[:160], "url": href, "snippet": _STRIP(sn.group(1) if sn else "")[:300]})
+        if len(out) >= n: break
+    return out
+
+def search(q, n=6):
+    """Read-only web research: DuckDuckGo HTML, then DuckDuckGo Lite, then Bing when an engine comes back empty or rate-limited.
+    Results are cached for 30 min per query so a room full of members asking the same thing doesn't get the box throttled."""
+    import httpx
+    if not enabled(): raise BrowseError("Web research is switched off in this workspace.")
+    q = re.sub(r"\s+", " ", q or "").strip()[:200]
+    if not q: raise BrowseError("Nothing to search for.")
+    key, now = (q.lower(), n), time.time()
+    hit = _SCACHE.get(key)
+    if hit and now - hit[0] < _SCACHE_TTL: return [dict(x) for x in hit[1]]
+    out, errs = [], 0
+    with httpx.Client() as hx:
+        for eng in (_ddg_html, _ddg_lite, _bing):
+            try: out = eng(q, n, hx)
+            except Exception: errs += 1; continue
+            if out: break
+    if not out and errs == 3: raise BrowseError("Web search didn't answer just now.")
+    if out:
+        if len(_SCACHE) > 500: _SCACHE.clear()
+        _SCACHE[key] = (now, [dict(x) for x in out])
     return out

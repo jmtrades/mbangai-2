@@ -206,9 +206,33 @@ def _maths(n, close=25.0, show=70.0, reply=10.0):
     calls = math.ceil(n / (close / 100)); booked = math.ceil(calls / (show / 100)); convos = math.ceil(booked / (reply / 100))
     return {"clients": n, "close": close, "show": show, "reply": reply, "calls": calls, "booked": booked, "convos": convos, "per_day": math.ceil(convos / 22)}
 
+def _maths_calls(n, close=25.0, show=70.0, reply=10.0):
+    """Goal stated as booked calls ("book 10 sales calls"): work forward from the calls, not backwards from clients."""
+    held = math.ceil(n * show / 100); convos = math.ceil(n / (reply / 100))
+    return {"mode": "calls", "booked": n, "calls": held, "clients": max(0, round(held * close / 100)), "close": close, "show": show, "reply": reply,
+            "convos": convos, "per_day": math.ceil(convos / 22)}
+
+R_CALLS_GOAL = re.compile(r"\b(\d{1,4})\s+(?:more\s+|new\s+|booked\s+|qualified\s+)?(?:sales\s+|strategy\s+|discovery\s+|intro\s+|booked\s+)?(?:calls?|appointments?|meetings?)\b", re.I)
+
 def build_plan(text, user):
-    m = re.search(r"\b(\d{1,4})\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales|deals)\b", text, re.I)
+    mc = R_CALLS_GOAL.search(text)
+    m = None if mc else re.search(r"\b(\d{1,4})\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales(?!\s+calls?)|deals)\b", text, re.I)
     prof = _profile(user); niche = str(prof.get("niche") or "my niche"); offer = str(prof.get("offer") or "my offer")
+    if mc:
+        n = max(1, min(500, int(mc.group(1)))); mx = _maths_calls(n)
+        steps = [
+            {"key": "maths", "label": f"Do the maths for {n} booked calls", "tool": "maths"},
+            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {n} calls this month."},
+            {"key": "outreach", "label": "Draft the DMs and follow-ups", "tool": "build", "skill": "outreach", "request": f"Cold DM and follow-up sequence to book strategy calls for {offer}, aimed at {niche}. Target {mx['per_day']} conversations a day. {text}"},
+            {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads that book strategy calls for {offer}, aimed at {niche}."},
+            {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image that books strategy calls for {offer}, aimed at {niche}"},
+            {"key": "leads", "label": "Pull a lead list", "tool": "find_leads", "query": niche},
+            {"key": "crm", "label": "Load the top leads into the pipeline", "tool": "crm_load"},
+            {"key": "sched", "label": "Set the daily and weekly rhythm", "tool": "schedules",
+             "items": [("weekdays", 0, 9, 0, "reminder", f"Reminder: {mx['per_day']} outreach conversations today", f"{mx['per_day']} outreach conversations today: send the approved DMs and follow up yesterday's replies"),
+                       ("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary")]},
+            {"key": "approve", "label": "Hand you what needs your OK", "tool": "approvals"}]
+        return {"goal": f"{n} booked sales calls this month", "kind": "clients", "maths": mx, "steps": steps}
     if m:
         n = max(1, min(500, int(m.group(1)))); mx = _maths(n)
         steps = [
@@ -261,7 +285,9 @@ def t_plan_goal(turn, sid, c, user):
         try:
             if s["tool"] == "maths":
                 mx = plan["maths"]
-                turn.step(sub, label=f"{mx['clients']} clients = {mx['calls']} sales calls = {mx['booked']} booked = ~{mx['convos']} conversations ({mx['per_day']} a working day)", status="done",
+                lbl = (f"{mx['booked']} booked calls = ~{mx['convos']} conversations ({mx['per_day']} a working day) = ~{mx['calls']} held = ~{mx['clients']} clients" if mx.get("mode") == "calls"
+                       else f"{mx['clients']} clients = {mx['calls']} sales calls = {mx['booked']} booked = ~{mx['convos']} conversations ({mx['per_day']} a working day)")
+                turn.step(sub, label=lbl, status="done",
                           detail=f"Planning targets: {mx['close']:g}% close, {mx['show']:g}% show-up, {mx['reply']:g}% of conversations book. Edit them with your real rates.", tool="plan_goal")
                 return mark(s, "done", f"{mx['per_day']} conversations a working day")
             if s["tool"] == "build":
@@ -333,8 +359,9 @@ def t_plan_goal(turn, sid, c, user):
     turn.say(f"Done: {ok} of {len(steps)} steps finished, {len(built)} pieces built, all below. "
              + "Nothing was sent, posted or spent. "
              + "What's waiting on you is on the last card: approve the drafts, upload the ads yourself, and switch on the connections you want me to use."
-             + (f"\n\nThe maths: {plan['maths']['clients']} clients needs about {plan['maths']['calls']} sales calls, so about {plan['maths']['per_day']} real conversations every working day. "
-                "Those rates are planning targets, not promises; give me your real close and show-up rates and I'll redo it." if plan.get("maths") else ""))
+             + (("\n\nThe maths: " + (f"{plan['maths']['booked']} booked calls needs about {plan['maths']['convos']} real conversations, so about {plan['maths']['per_day']} every working day; at {plan['maths']['show']:.0f}% show-up and {plan['maths']['close']:.0f}% close that's roughly {plan['maths']['clients']} new clients. "
+                   if plan["maths"].get("mode") == "calls" else f"{plan['maths']['clients']} clients needs about {plan['maths']['calls']} sales calls, so about {plan['maths']['per_day']} real conversations every working day. ")
+                + "Those rates are planning targets, not promises; give me your real close and show-up rates and I'll redo it.") if plan.get("maths") else ""))
     turn.emit({"t": "suggest", "items": ["Show my approval queue", "Build my 90-day scaling plan", "Make me a video ad"]})
     return {"tool": "plan_goal", "steps": len(steps), "done": ok, "final": True}
 
