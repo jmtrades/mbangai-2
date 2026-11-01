@@ -137,3 +137,11 @@ def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypa
     res = c.get(path); assert res.status_code == 200 and res.headers["content-type"] == "video/mp4" and len(res.content) > 1000
     assert c.get(path.replace(v["file"], v["thumb"])).status_code == 404          # the link is for one file only
     assert c.get(path[:-len(v["file"]) - 3] + "00/" + v["file"]).status_code == 404 # tampered signature
+
+def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeypatch):
+    from operator_ai import exec_hub as hub, oauth_connect
+    with tenancy.use(tenant()):
+        m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+        monkeypatch.setattr(hub, "mode", lambda aid: "live"); monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "")
+        t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
+        assert out["status"] == "needs_fix" and "public https link" in t.said[-1]

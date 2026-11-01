@@ -153,7 +153,11 @@ def t_video_ads_tiktok(turn, sid, c, user):
                "per_adgroup": max(20, (r.get("daily") or 0) / max(1, len(ads))), "days": r.get("days") or 7, "countries": r.get("countries") or ["GB"],
                "landing_url": link, "display_name": biz}
     from .areas import tiktok_ads as TT
+    from . import oauth_connect
     errs = TT.validate_hook_test(payload)
+    if hub.mode("tiktok_ads") == "live" and not (oauth_connect.public_base(None) or "").startswith("https://"):
+        errs.append("TikTok downloads each video from a public https link, and this workspace has no public address yet "
+                    "(publish it on its https address, or upload the MP4s in TikTok Ads Manager yourself).")
     if errs:
         turn.step(sid, label="TikTok hook test needs a fix first", status="blocked", detail=errs[0][:160]); X.connect_card(turn, "tiktok_ads", user)
         turn.say("Before I can queue the TikTok hook test: " + " ".join(errs)); return {"tool": "video_ads_tiktok", "status": "needs_fix", "final": True}

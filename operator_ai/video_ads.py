@@ -198,6 +198,7 @@ def find_hooks(sents, k=5):
         txt = defill(st["text"]); txt = txt[:1].upper() + txt[1:]
         ranked.append({**{x: st[x] for x in ("i", "s", "e")}, "text": txt, "score": sc, "why": why})
     ranked.sort(key=lambda h: (-h["score"], h["s"]))
+    ranked = _dedupe(ranked)   # people repeat their best line (and looped/re-recorded takes repeat everything): one hook per idea
     MIN_HOOK = 2.0   # below this a line reads as filler, a mid-thought or a pitch; better 3 strong hooks than 5 padded ones
     good = [h for h in ranked if h["score"] >= MIN_HOOK]
     picks = (good or [h for h in ranked[:1] if h["score"] > -2])[:k]
@@ -206,6 +207,15 @@ def find_hooks(sents, k=5):
         h["n"] = n; h["overlay"] = _clean(_overlay(h["text"]), 60)
         h["reason"] = h.get("reason") or ("Chosen because it " + _join(h["why"][:3]) + "." if h["why"] else "Chosen as the clearest opening line in the video.")
     return picks, skipped
+
+def _dedupe(hooks):
+    """Drop a hook whose content words mostly match a stronger one already kept (same line said twice, or a near-identical retake)."""
+    kept, seen = [], []
+    for h in hooks:
+        w = set(content_words(h["text"])) or {h["text"].lower()}
+        if any(len(w & o) / max(1, len(w | o)) >= 0.75 for o in seen): continue
+        kept.append(h); seen.append(w)
+    return kept
 
 def _join(xs): return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 def _overlay(t):
