@@ -3,7 +3,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
+import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, WorkspaceContext } from "@/components/ui";
 import { BuildPanel } from "@/components/BuildPanel";
 import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
@@ -23,16 +23,17 @@ const txt = (m: Msg) => (typeof m === "string" ? m : `${m.when ? m.when + (m.cha
 
 export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void }) {
   const latest = useLatestRun<WebOut>("webinar_ops");
-  const pitch = useIsDemo();
+  const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
   const [f, setF] = React.useState<Record<string, string | number>>(Object.fromEntries(FIELDS.map(([k, , v]) => [k, pitch ? v : ""])));
   const [label, setLabel] = React.useState(""); const [csv, setCsv] = React.useState("");
+  const [instr, setInstr] = React.useState(""); const [mode, setMode] = React.useState<"method" | "scratch">("method"); const [rev, setRev] = React.useState("");
   React.useEffect(() => {   // real owner: pre-fill from Live (Skool sign-ups, your own show rate); the pitch demo keeps its fictional numbers
     if (pitch) return;
     api<{ label: string; fields?: Record<string, string | number> }>("/api/prefill/webinar_ops").then((p) => { if (p.fields) setF(p.fields); setLabel(p.label); }).catch(() => null);
   }, [pitch]);
   const { start, busy, error } = useStart<WebOut>("/api/webinar", (r) => latest.setRun(r));
   const run = latest.run, o = run?.output;
-  const body = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}) });
+  const body = () => ({ ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === "title" || isNaN(Number(v)) ? v : Number(v)])), ...(csv ? { attendees_csv: csv } : {}), mode, ...(instr.trim() ? { instructions: instr.trim() } : {}) });
   return (
     <>
       <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
@@ -56,6 +57,13 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               <input type="file" accept=".csv,text/csv" className="text-[12.5px] font-normal" onChange={async (e) => { const fl = e.target.files?.[0]; setCsv(fl ? await fl.text() : ""); }} />
               <span className="font-normal">Columns: minutes, chat_msgs, clicked_offer, applied (name or email optional; replaced by anonymous ids).</span></label>
           </>}
+          <label className="mt-3 grid gap-1 text-[12px] font-medium text-muted-foreground">Your instructions for the AI (optional)
+            <textarea aria-label="Instructions for the webinar pack" rows={2} maxLength={800} value={instr} onChange={(e) => setInstr(e.target.value)} placeholder="e.g. 45 minutes, more aggressive on the offer, aimed at dentists"
+              className="w-full min-w-0 rounded-[10px] bg-card p-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" /></label>
+          <div role="radiogroup" aria-label="How to build it" className="mt-2 flex flex-wrap gap-3 text-[12.5px]">
+            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "method"} onChange={() => setMode("method")} />On the {ws ? "proven" : "course"} method</label>
+            <label className="flex items-center gap-1.5"><input type="radio" checked={mode === "scratch"} onChange={() => setMode("scratch")} />Fully custom from scratch</label>
+          </div>
           <div className="mt-3"><RunButton label="Plan this webinar" busyLabel="Planning…" busy={busy} onClick={() => start(body())} /></div>
           <AiOffNote className="mt-3" what="Planning" />
           {error !== undefined && <div className="mt-3"><ErrorBox error={error} /></div>}
@@ -75,7 +83,14 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </Card>
               <Card>
                 <CardHeader title="Webinar pack" subtitle={`${n(o.queued.length)} messages drafted for approval`} actions={me.features.includes("queue") && o.queued.length ? <button className="text-[12.5px] underline underline-offset-2" onClick={() => go(`queue?item=${o.queued[0]}`)}>Open in queue</button> : undefined} />
-                {o.ai_note ? <p className="mb-3 rounded-[10px] bg-muted px-3 py-2 text-[12.5px] text-muted-foreground">{o.ai_note}</p> : null}
+                {o.ai_note ? <p role="note" data-testid="fallback-notice" className="mb-3 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900"><strong>Template fallback.</strong> {o.ai_note}</p> : null}
+                <div data-testid="customise-ai" className="mb-4 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
+                  <p className="mb-1 text-[13px] font-semibold">Customise with AI</p>
+                  <textarea aria-label="What to change in this pack" rows={2} maxLength={800} value={rev} onChange={(e) => setRev(e.target.value)} placeholder="e.g. make the offer moment more direct, add a text reminder 10 minutes before"
+                    className="w-full min-w-0 rounded-[10px] bg-card p-2.5 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                  <div className="mt-2"><RunButton label="Revise this pack" busyLabel="Revising…" busy={busy} onClick={() => rev.trim() && start({ ...body(), instructions: rev.trim(), revise_run: run.id })} /></div>
+                  <p className="mt-1 text-[11.5px] text-muted-foreground">A new version is drafted from this one; the earlier version stays in History. Nothing is sent.</p>
+                </div>
                 <div className="grid gap-4 md:grid-cols-2">
                   {SECTIONS.filter(([k]) => (o.pack[k] as Msg[] | undefined)?.length).map(([k, l]) => (
                     <div key={k}><p className="mb-1.5 text-[12px] font-medium text-muted-foreground">{l}</p>

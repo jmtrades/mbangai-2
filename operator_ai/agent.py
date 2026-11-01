@@ -295,6 +295,9 @@ def creative_intent(t):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
 
+REVISE_EXISTING = re.compile(r"^\s*(?:please\s+)?(?:make|change|rewrite|redo|tweak|edit|update|revise|customi[sz]e|shorten|tighten|punch up|tone down|now make|can you make|can you change)\s+(?:the|my|our|that|this)\s+(?:\w+\s+){0,2}?(?:webinar|run[- ]of[- ]show|vsl|script|funnel|ads?|emails?|email sequence|sequence|offer|onboarding|sop|report|plan|deck|dms?|outreach|hooks?|copy|content)\b", re.I)
+NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
+
 def plan_rules(text, tid, owner):
     t = text or ""
     if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
@@ -310,6 +313,9 @@ def plan_rules(text, tid, owner):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "landing"}]}   # "review my funnel": the member's own page
     if _latest_deliverable(tid) and EDIT_INTENT.search(t) and not mbang.route_rules(t)[0][:1] == ["webinar"] and len(t.split()) < 60:
         return {"action": "tools", "calls": [{"tool": "edit", "instruction": t}]}
+    if REVISE_EXISTING.search(t) and not NEW_PIECE.search(t) and len(t.split()) < 60:   # "make the webinar more aggressive on the offer": revise the saved one
+        rk = mbang.route_rules(t)[0]
+        if rk: return {"action": "tools", "calls": [{"tool": "edit", "instruction": t, "skill": rk[0]}]}
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
     ck = creative_intent(t)
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
@@ -530,7 +536,8 @@ def _dl(did, owner_filter):
     return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
             "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")),
             "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": len(m.get("queued") or []),
-            "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from"),
+            "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
+            "version": m.get("version"), "ai": bool(m.get("ai")),
             "chars": len(d.get("markdown") or ""), "preview": (d.get("markdown") or "")[:1400]}
 
 def _ownf(user): return None if user.get("role") in ("owner", "coach") else user["username"]
@@ -898,42 +905,51 @@ def t_review_call(turn, sid, c, user):
     return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600]}
 
 def t_edit(turn, sid, c, user):
-    d0 = _latest_deliverable(turn.tid)
+    """Customise an existing piece by instruction: the latest one in this chat, else the member's latest of the named kind (any chat).
+    A targeted edit when it can be placed, otherwise a full new version with the instruction. Every result is a new version; the original stays."""
+    d0 = _latest_deliverable(turn.tid); sk = c.get("skill") if c.get("skill") in mbang.BY else None
+    if sk and (not d0 or d0.get("skill") != sk):
+        its = mbang.deliverables(_ownf(user) or user["username"], sk, limit=1); d0 = its[0] if its else None
+        if not d0: return t_build(turn, sid, {"skill": sk, "request": c.get("instruction") or turn.user_text}, user)   # nothing to change yet: build it with the instruction
     if not d0:
-        turn.question("Which piece do you want me to change? Build it here first (e.g. 'build my webinar') and I'll edit it in this chat.", [])
+        turn.question("Which piece do you want me to change? Name it (e.g. 'make the webinar more direct') or open it in Deliverables and use Customise with AI.", [])
         return {"tool": "edit", "needs": "deliverable", "final": True}
-    d = mbang.deliverable(d0["id"], _ownf(user)); md = d["markdown"] or ""
+    d = mbang.deliverable(d0["id"], _ownf(user))
     instr = scrub(str(c.get("instruction") or turn.user_text))[:800]
-    turn.step(sid, label=f"Editing: {d['title']}", status="running")
-    from . import tools as T
-    try:
-        out, _ = llm.chat(T.persona("copy") + "\nYou edit an existing deliverable. Apply the instruction with the smallest set of exact text replacements. "
-                          "Keep headings, structure, [S#] citations and placeholders. Never add results, testimonials, income figures, guarantees or scarcity. "
-                          "Return JSON {\"edits\":[{\"find\":\"exact substring copied from the document\",\"replace\":\"new text\"}],\"summary\":\"one line: what changed\"}. Max 12 edits.",
-                          f"INSTRUCTION: {instr}\n\nDOCUMENT:\n{md[:30000]}", json_mode=True, max_tokens=2500, temperature=0.4)
-    except llm.LLMError:
-        turn.step(sid, label="Edit needs the AI", status="blocked")
-        turn.say("Edits need the AI and it's off for this workspace right now, so nothing changed. The original is still there with its downloads.")
+    turn.step(sid, label=f"Customising: {d['title']}", status="running")
+    if not (llm.available() or llm._proxied()):
+        turn.step(sid, label="Customising needs the AI", status="blocked")
+        turn.say("Customising needs the AI and it's unavailable right now, so nothing changed. The original is still there with its downloads.")
         return {"tool": "edit", "blocked": "ai_off", "final": True}
-    new, changes = md, []
-    for e in (out.get("edits") or [])[:12]:
-        f, r = str(e.get("find") or ""), str(e.get("replace") or "")
-        if f and f in new and f != r:
-            new = new.replace(f, r, 1); changes.append({"before": safe(f)[:400], "after": safe(r)[:400]})
-    if not changes:
-        turn.step(sid, label="No change applied", status="blocked")
-        turn.say("I couldn't place that change cleanly. Tell me which section or line (e.g. 'the hook in slide 1') and I'll do it.")
-        return {"tool": "edit", "blocked": "no_match", "final": True}
+    try: new, changes, summary = mbang._edit_doc(d, instr)
+    except llm.LLMError:
+        turn.step(sid, label="Customising needs the AI", status="blocked")
+        turn.say("Customising needs the AI and it didn't answer, so nothing changed. The original is still there with its downloads.")
+        return {"tool": "edit", "blocked": "ai_off", "final": True}
+    if not changes:   # broad instruction: write a full new version with it rather than giving up
+        turn.step(sid, label="Writing a full new version with your change", status="running")
+        try: out = mbang.revise(d["id"], instr, user, "rewrite")
+        except Exception: out = {}
+        ids = [x["id"] for x in (out.get("deliverables") or [])]
+        if not ids or not out.get("ai"):
+            turn.step(sid, label="No change applied", status="blocked")
+            turn.say("I couldn't apply that change this time, so nothing changed. Try again in a minute, or name the section (e.g. 'the offer stack').")
+            return {"tool": "edit", "blocked": "no_match", "final": True}
+        x = _dl(ids[0], _ownf(user)); turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
+        turn.step(sid, label=f"New version: {x['title']}", status="done")
+        return {"tool": "edit", "mode": "rewrite", "title": x["title"]}
+    changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
-    meta = dict(d.get("meta") or {}); meta.update(edited_from=d["id"], edit=instr, ai=True, seconds=round(time.time() - turn.t0, 1))
-    meta.pop("deck", None)
-    pm = re.search(r"\s*\(edit (\d+)\)$", d["title"]); title = d["title"][:pm.start()] if pm else d["title"]; n = int(pm.group(1)) + 1 if pm else 1
-    nid = mbang.save(user["username"], d["skill"], f"{title} (edit {n})", d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
-    x = _dl(nid, _ownf(user)); turn.deliverables.append(x)
-    turn.emit({"t": "edit", "changes": changes[:8], "summary": safe(str(out.get("summary") or ""))[:300]})
+    owner = _ownf(user); n = mbang._next_version(d, owner)
+    meta = dict(d.get("meta") or {}); meta.pop("deck", None)
+    meta.update(edited_from=d["id"], root=mbang._root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, edit=instr, ai=True,
+                changes=changes[:8], change_summary=safe(summary), seconds=round(time.time() - turn.t0, 1))
+    nid = mbang.save(user["username"], d["skill"], mbang._vtitle(d["title"], n), d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
+    x = _dl(nid, owner); turn.deliverables.append(x)
+    turn.emit({"t": "edit", "changes": changes[:8], "summary": safe(summary)[:300]})
     turn.emit({"t": "deliverable", **x})
-    turn.step(sid, label=f"Edited: {len(changes)} change{'s' if len(changes) != 1 else ''}", status="done")
-    return {"tool": "edit", "changes": changes[:4], "summary": out.get("summary"), "title": x["title"]}
+    turn.step(sid, label=f"Customised: {len(changes)} change{'s' if len(changes) != 1 else ''}", status="done")
+    return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"]}
 
 def _clean_keep_refs(t, skill):
     t = guardrails.strip_invented_results(t)

@@ -76,11 +76,15 @@ def _ask_brand(ask):
     b = re.sub(r"\s+(?:VSL|Webinar|Funnel|Page)s?$", "", m.group(1).strip()).strip(" .'’")
     return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") else ""
 
-def copy_for(kind, md, prof, lock, title, ask=""):
+def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, mode=""):
     base = _rules_copy(kind, md, prof, lock, title); used_ai = False
     if not llm.budget_zero() and (llm.available() or llm._proxied()):
         try:
             j, _ = llm.chat(COPY_SYS.format(what="webinar funnel (registration, thank-you, replay and application pages)" if kind == "webinar" else "VSL page with application"),
+                            (f"MEMBER INSTRUCTIONS (apply these to the copy, within the rules): {instruction}\n" if instruction else "") +
+                            (f"CURRENT PAGE COPY (revise it; keep what the instructions don't touch): {json.dumps(current)[:4000]}\n" if current else "") +
+                            ("MODE: write fully custom copy from scratch for this business and these instructions; the document is background.\n" if mode == "scratch" else
+                             "MODE: follow the method in the document closely (its structure, names and order).\n" if mode == "method" else "") +
                             (f"LOCKED NAMES: {json.dumps(lock)}\n" if lock else "") + f"PROFILE: {json.dumps({k: prof.get(k) for k in ('business_name','offer','niche','mechanism','result','avatar') if prof.get(k)})}\n\nDOCUMENT:\n" + (md or "")[:9000],
                             json_mode=True, max_tokens=1100, temperature=0.4)
             if isinstance(j, dict):
@@ -335,6 +339,42 @@ def edit(slug, user, changes):
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return public(m), done
 
+def customise(slug, user, instruction, mode=""):
+    """Customise with AI (t208u): rewrite the page copy from a free-text instruction ('more aggressive on the offer', 'aim it at dentists'),
+    from scratch, or on the method. The previous copy is kept in versions. AI only: when it is unavailable nothing changes and it says so."""
+    m = _own(slug, user)
+    if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than customised: ask me to build it again with the change.")
+    instruction = _clean(str(instruction or ""), 800)
+    if not instruction and not mode: raise ValueError("Tell me what to change, e.g. 'make the headline more direct and aim it at dentists'.")
+    if llm.budget_zero() or not (llm.available() or llm._proxied()): raise ValueError("AI is unavailable right now, so nothing was changed. Your pages are untouched; try again in a minute.")
+    try:
+        from . import workers
+        prof = workers.get_profile(user["username"])["data"]
+    except Exception: prof = {}
+    md = ""
+    if m.get("deliverable_id"):
+        try:
+            from . import mbang; md = mbang.deliverable(int(m["deliverable_id"])).get("markdown") or ""
+        except Exception: md = ""
+    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label") if old.get(k) is not None}
+    c, ai = copy_for(m["kind"], md or json.dumps(old), prof, {"brand": old.get("brand")} if old.get("brand") else {}, m["title"], instruction=instruction, current=old, mode=mode)
+    if not ai: raise ValueError("AI didn't answer this time, so nothing was changed. Your pages are untouched; try again in a minute.")
+    c.update(keep)
+    vs = m.setdefault("versions", []); vs.append({"at": time.time(), "copy": old, "instruction": (m.get("last_instruction") or "")}); m["versions"] = vs[-10:]
+    m["copy"] = c; m["ai"] = True; m["last_instruction"] = instruction or mode
+    m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": [f"copy rewritten with AI: {instruction or mode}"[:200]]})
+    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return public(m)
+
+def restore(slug, user, idx):
+    """Go back to an earlier copy version (the current one is kept as a version too)."""
+    m = _own(slug, user); vs = m.get("versions") or []
+    if not (0 <= idx < len(vs)): raise ValueError("That version doesn't exist.")
+    cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or ""}
+    v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
+    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return public(m)
+
 def set_domain(slug, d):
     m = _meta(slug); m["domain"] = d; (_dir(slug) / "site.json").write_text(json.dumps(m))
 
@@ -443,6 +483,7 @@ def public(m):
             "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
+            "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
             **({"login": _login_state(m)} if m.get("kind") == "tool" else {})}
 
 def _login_state(m):
@@ -602,6 +643,15 @@ def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
     m["when"] = when; m["copy"]["when_label"] = when["label"]
     with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     return public(m)
+@router.post("/api/mbang/sites/{slug}/customise")
+def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""
+    try: return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
+    except ValueError as e: raise HTTPException(400, str(e))
+@router.post("/api/mbang/sites/{slug}/restore")
+def site_restore(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    try: return restore(slug, u, int(p.get("index", -1)))
+    except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u)

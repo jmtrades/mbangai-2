@@ -131,6 +131,18 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
   const g = item.meta.guardrail; const blocked = item.status === "blocked_guardrail";
   const ownerOnly = isChange(item) && role !== "owner";
   const open = isOpen(item);
+  const [instr, setInstr] = React.useState("");
+  const [revBusy, setRevBusy] = React.useState(false);
+  const revise = async () => {
+    if (!instr.trim()) { setResult({ tone: "bad", text: "Type what to change first." }); return; }
+    setRevBusy(true); setResult(null);
+    try {
+      const r = await api<Item & { meta: Meta & { ai_revised?: { summary?: string } } }>(`/api/queue/${item.id}/revise`, { instruction: instr.trim() });
+      setBody(r.body ?? ""); setInstr("");
+      setResult({ tone: "ok", text: `Rewritten with AI. ${r.meta.ai_revised?.summary ? scrub(r.meta.ai_revised.summary) + " " : ""}Still a draft: nothing is sent until you approve. Undo brings back the earlier text.` });
+    } catch (e) { setResult({ tone: "bad", text: e instanceof ApiError || e instanceof Error ? e.message : "That didn't work, so nothing changed." }); }
+    setRevBusy(false);
+  };
 
   const decide = async (decision: "approved" | "rejected") => {
     setBusy(true); setErr(undefined); setResult(null);
@@ -199,6 +211,17 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
             className={cn("w-full resize-y rounded-[12px] bg-card px-3 py-2.5 text-[13.5px] leading-[1.6] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]", (!open || isChange(item)) && "bg-[var(--color-bg-secondary)] text-foreground/90")} />
         </label>
 
+        {open && !isChange(item) && (
+          <div data-testid="customise-ai" className="grid gap-2 rounded-[12px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,var(--border))]">
+            <span className="text-[12px] font-medium text-muted-foreground">Customise with AI</span>
+            <div className="flex flex-wrap gap-2">
+              <input value={instr} onChange={(e) => setInstr(e.target.value)} maxLength={800} aria-label="What to change in this draft" placeholder="e.g. shorter, warmer, end with one question"
+                onKeyDown={(e) => { if (e.key === "Enter") void revise(); }}
+                className="h-8 min-w-0 flex-1 basis-56 rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+              <Button size="sm" variant="default" disabled={revBusy} onClick={() => void revise()}>{revBusy ? "Rewriting…" : "Rewrite with AI"}</Button>
+            </div>
+          </div>
+        )}
         {(item.meta.critique || item.meta.ai_slot) && (
           <div className="flex flex-wrap gap-2 text-[12px] text-muted-foreground">
             {item.meta.critique && <Badge tone={item.meta.critique.status === "pass" ? "ok" : "warn"}>Self-check {item.meta.critique.score}/100</Badge>}

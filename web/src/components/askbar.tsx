@@ -1,5 +1,6 @@
 /* Ask the assistant: the command bar (top bar on every screen + home hero) and the deliverable document renderer. */
 import * as React from "react";
+import { Customise, FallbackNotice } from "@/components/Customise";
 import { ASK_API } from "@/lib/brand";
 import { ArrowUp, BookMarked, Check, Copy, CornerDownLeft, Download, FileDown, Sparkles, Trash2 } from "lucide-react";
 import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
@@ -96,7 +97,7 @@ function Inl({ text, onRef }: { text: string; onRef?: (r: string) => void }) {
 }
 const BP = "Extra plays";   // un-cited section; provenance shown to staff only
 
-export function DeliverableDoc({ d, onDelete, go }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void }) {
+export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void; onNew?: (nd: Deliverable) => void }) {
   const brand = useBrand();
   const doc = React.useMemo(() => parse(d.markdown), [d.markdown]);
   const [copied, setCopied] = React.useState(false);
@@ -115,7 +116,7 @@ export function DeliverableDoc({ d, onDelete, go }: { d: Deliverable; onDelete?:
           <h2 className="mt-3 font-display text-[32px] leading-[1.06] text-balance sm:text-[38px]">{scrub(doc.title || d.title)}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
-            <Badge tone={d.meta.ai ? "neutral" : "ok"}>{d.meta.ai ? "Written with AI" : "From the playbook, no AI"}</Badge>
+            <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : "Template fallback (AI unavailable)"}</Badge>
             {!!d.meta.queued?.length && <Badge tone="warn">{d.meta.queued.length} draft{d.meta.queued.length > 1 ? "s" : ""} awaiting approval</Badge>}
             {d.meta.practice_build && <Badge>Practice campaign · paused</Badge>}
           </p>
@@ -127,6 +128,7 @@ export function DeliverableDoc({ d, onDelete, go }: { d: Deliverable; onDelete?:
           {onDelete && <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete deliverable"><Trash2 size={13} aria-hidden /></Button>}
         </div>
       </header>
+      <div className="grid gap-3 pt-6"><FallbackNotice d={d} />{onNew && <Customise d={d} onNew={onNew} />}</div>
       <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="grid min-w-0 gap-9">
           {body.map((s, i) => {

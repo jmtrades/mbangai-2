@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader } from "@/components/ui";
 import { Md } from "@/components/agent";
 import type { Deliverable } from "@/lib/ask";
+import { Customise, FallbackNotice } from "@/components/Customise";
 
 interface RunD { id: number; status: string; started: number; finished?: number; trace: { plan: { step: string; status: string }[]; notes: string[] } | null;
   output: { deliverables?: { id: number; title: string }[]; error?: string } | null }
@@ -66,13 +67,14 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
       </Card>
       {doc && <Card>
         <CardHeader title={doc.title} subtitle={`${doc.skill_title} · ${new Date(doc.created * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}${m.seconds ? ` · built in ${Math.round(m.seconds)}s` : ""}`}
-          actions={<Badge tone="ok">{m.full_build ? "Full build" : "Draft"}</Badge>} />
+          actions={<Badge tone={m.ai === false ? "warn" : "ok"}>{m.ai === false ? "Template fallback" : m.full_build ? "Full build" : m.version ? `Version ${m.version}` : "Draft"}</Badge>} />
         <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
           {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`${ASK_API}/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
           {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/print`}>Print / PDF</a>
         </div>
+        <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
         <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>
       </Card>}

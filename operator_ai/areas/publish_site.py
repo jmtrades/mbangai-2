@@ -236,6 +236,14 @@ def chat(X):
                          "or say 'create a payment link for <product> at £<price>' once Stripe is connected and approved, and I'll put it on an order page. "
                          "The page itself never shows prices; Stripe's checkout does.")
                 if not ch: return {"tool": "funnel_edit", "final": True}
+        if not ch and len(turn.user_text.split()) >= 3:   # t208u: a broad instruction ('make the page more aggressive on the offer') rewrites the copy with the AI
+            try:
+                pub = sites.customise(s["slug"], user, turn.user_text)
+                turn.step(sid, label="Funnel copy rewritten with AI", status="done", detail=turn.user_text[:200])
+                _card(turn, pub, "Rewritten with your instruction. The earlier copy is kept; open the card to switch back.")
+                return {"tool": "funnel_edit", "customised": True}
+            except ValueError as e:
+                if "AI" in str(e): turn.say(str(e)); return {"tool": "funnel_edit", "blocked": "ai_off", "final": True}
         if not ch:
             turn.say("Tell me what to change: 'change the headline to …', 'make the button say …', 'make it green', 'add my video https://youtu.be/…', or paste a Stripe payment link.")
             return {"tool": "funnel_edit", "final": True}

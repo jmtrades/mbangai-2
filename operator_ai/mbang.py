@@ -870,3 +870,109 @@ def run(text, user, skills=None, _started=None):
     if not llm.available():
         with llm.offline(): return ask(text, user, skills, _started)
     return ask(text, user, skills, _started)
+
+# ---------------- customise with AI (perfect-v1, t208u): every built piece can be revised by instruction, rebuilt from scratch, or rebuilt on the method ----------------
+MODES = {"edit": "Apply my changes", "rewrite": "Rewrite it fully with my instructions", "method": "Rebuild it on the method"}
+
+def _root_of(d):
+    m = d.get("meta") or {}
+    return int(m.get("root") or m.get("edited_from") or d["id"])
+
+def versions(did, owner=None):
+    """Every version of one piece (the original and each revision), oldest first."""
+    d = deliverable(did, owner); root = _root_of(d)
+    sql, a = "SELECT id,title,created,meta FROM deliverables WHERE skill=?", [d["skill"]]
+    if owner: sql += " AND owner=?"; a.append(owner)
+    out = []
+    for r in db.q(sql + " ORDER BY id", tuple(a)):
+        m = json.loads(r["meta"] or "{}")
+        if r["id"] == root or int(m.get("root") or m.get("edited_from") or 0) == root:
+            out.append({"id": r["id"], "title": r["title"], "created": r["created"], "version": int(m.get("version") or (1 if r["id"] == root else 2)),
+                        "mode": m.get("mode") or ("edit" if m.get("edited_from") else "build"), "instruction": (m.get("instruction") or m.get("edit") or "")[:300], "ai": bool(m.get("ai"))})
+    return out
+
+def _next_version(d, owner):
+    return max([v["version"] for v in versions(d["id"], owner)] or [1]) + 1
+
+def _vtitle(t, n):
+    t = re.sub(r"\s*\((?:edit \d+|v\d+)\)$", "", t or ""); return f"{t} (v{n})"[:160]
+
+def _edit_doc(d, instr):
+    """Targeted edit: the smallest set of exact replacements. Returns (markdown, changes, summary)."""
+    md = d.get("markdown") or ""
+    out, _ = llm.chat(tools.persona("copy") + "\nYou edit an existing deliverable. Apply the instruction with the smallest set of exact text replacements; a broad instruction "
+                      "(tone, angle, emphasis) may need up to 12 replacements across the document. Keep headings, structure, [S#] citations and placeholders. "
+                      "Never add results, testimonials, income figures, guarantees or scarcity. Never name or speak as a real person. "
+                      "Return JSON {\"edits\":[{\"find\":\"exact substring copied from the document\",\"replace\":\"new text\"}],\"summary\":\"one line: what changed\"}. Max 12 edits.",
+                      f"INSTRUCTION: {instr}\n\nDOCUMENT:\n{md[:30000]}", json_mode=True, max_tokens=2500, temperature=0.4)
+    new, changes = md, []
+    for e in (out.get("edits") or [])[:12] if isinstance(out, dict) else []:
+        f, r_ = str(e.get("find") or ""), str(e.get("replace") or "")
+        if f and f in new and f != r_:
+            new = new.replace(f, r_, 1); changes.append({"before": f[:400], "after": r_[:400]})
+    return new, changes, str((out or {}).get("summary") or "")[:300] if isinstance(out, dict) else ""
+
+def revise(did, instruction, user, mode="edit", _started=None):
+    """Customise one piece with AI. edit = targeted changes; rewrite = a fresh full version that follows the instruction; method = rebuilt
+    step by step on the programme's method from the sources (cited for the owner; buyer workspaces get the method unnamed). Every result is a
+    NEW version; the original is kept. AI only: when the AI is unavailable nothing changes and the reply says so (never a silent template)."""
+    from .runtime import scrub as _scrub
+    owner = None if user.get("role") in ("owner", "coach") else user.get("username")
+    d = deliverable(did, owner)
+    instr = _scrub(str(instruction or "").strip())[:800]
+    mode = mode if mode in MODES else "edit"
+    if not instr and mode == "edit": raise ValueError("Tell me what to change, e.g. 'make the offer section more direct'.")
+    sk = BY[d["skill"]]
+    if mode in ("rewrite", "method"):
+        prev = re.sub(r"\n## Sources.*", "", d.get("markdown") or "", flags=re.S)[:1400]
+        base = clean_request(d.get("request") or sk["title"])[:500]
+        how = ("Rewrite it as a completely fresh, fully custom version for my business" if mode == "rewrite" else
+               "Rebuild it step by step on the programme's method: follow the structure, order and frameworks in the SOURCES closely and cite every line you take from them")
+        text = (f"{base}. {how}." + (f" My instructions: {instr}" if instr else "") +
+                f"\n\nEarlier in this chat (the previous version, for context only; change what my instructions ask): {prev}")[:2000]
+        out = ask(text, user, [d["skill"]], _started)
+        ids = [x["id"] for x in (out.get("deliverables") or [])]
+        if ids:
+            n = _next_version(d, owner); nid = ids[0]; row = deliverable(nid)
+            m = dict(row.get("meta") or {}); m.update(root=_root_of(d), parent=d["id"], version=n, mode=mode, instruction=instr)
+            db.x("UPDATE deliverables SET meta=?, title=? WHERE id=?", (json.dumps(m, default=str)[:20000], _vtitle(d["title"], n), nid))
+            out["deliverables"][0]["title"] = _vtitle(d["title"], n)
+            out.update(revised_from=d["id"], version=n, mode=mode)
+            if not out.get("ai"): out["fallback"] = "AI was unavailable, so this version was assembled from the template material. Try again when AI is back for a fully custom version."
+        return out
+    r = Run("mbang_revise", f"Customise: {d['title']}"[:80], {"deliverable": d["id"], "instruction": instr, "mode": mode}, subject=user.get("username", ""))
+    if _started: _started(r.id)
+    r.plan([f"Apply your changes to {d['title']}", "Check claims and citations", "Save as a new version"])
+    if not (llm.available() or llm._proxied()):
+        r.mark(0, "blocked"); r.note("AI is unavailable right now, so nothing was changed. Your current version is untouched.")
+        return r.finish({"error": "ai_off", "message": "AI is unavailable right now, so nothing was changed. Your current version is untouched; try again in a minute.", "deliverables": []}, status="error")
+    try:
+        new, changes, summary = r.tool("llm.edit_deliverable", {"instruction": instr[:120]}, lambda: _edit_doc(d, instr), plan_idx=0,
+                                       summarize=lambda o: {"changes": len(o[1])})
+        r.llm_used.append("revise")
+    except llm.LLMError as e:
+        r.note(llm.friendly(e))
+        return r.finish({"error": "ai_off", "message": "AI didn't answer this time, so nothing was changed. Your current version is untouched; try again in a minute.", "deliverables": []}, status="error")
+    if not changes:   # a broad instruction the replacements couldn't place: do a full rewrite with it instead of failing
+        r.note("That change touches the whole piece, so I'm writing a full new version with it.")
+        out = revise(did, instr, user, "rewrite", None)
+        return r.finish(dict(out, redirect="rewrite"), status="done" if out.get("deliverables") else "error")
+    from . import agent
+    new = agent._clean_keep_refs(new, d["skill"]); r.mark(1, "done")
+    n = _next_version(d, owner)
+    meta = dict(d.get("meta") or {}); meta.pop("deck", None)
+    meta.update(root=_root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, ai=True, changes=changes[:8], change_summary=summary)
+    nid = save(user.get("username", ""), d["skill"], _vtitle(d["title"], n), d.get("request") or instr, new, d.get("sources") or [], meta, r.id, bool(db.is_demo_db()))
+    r.mark(2, "done")
+    return r.finish({"deliverables": [{"id": nid, "skill": d["skill"], "title": _vtitle(d["title"], n)}], "revised_from": d["id"], "version": n, "mode": "edit",
+                     "changes": changes[:8], "summary": summary, "ai": True})
+
+def run_revise(did, instruction, user, mode="edit", _started=None):
+    """Same AI gating as run(): real budget, else the pitch demo's capped proxy, else offline (revise then says nothing changed)."""
+    if not llm.available() and db.is_demo_db():
+        from . import demo_ai
+        if demo_ai.on():
+            with llm.demo_proxy(90.0): return revise(did, instruction, user, mode, _started)
+    if not llm.available():
+        with llm.offline(): return revise(did, instruction, user, mode, _started)
+    return revise(did, instruction, user, mode, _started)

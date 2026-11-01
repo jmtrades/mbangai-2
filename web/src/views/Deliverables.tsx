@@ -29,7 +29,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   if (id) return (
     <div>
       <button type="button" onClick={() => { location.hash = "/deliverables"; }} className="mb-8 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden />All deliverables</button>
-      {err !== undefined ? <ErrorBox error={err} /> : !doc ? <div className="grid gap-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} />}
+      {err !== undefined ? <ErrorBox error={err} /> : !doc ? <div className="grid gap-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} onNew={(nd) => { setDoc(nd); location.hash = `/deliverables?id=${nd.id}`; load(); }} />}
     </div>
   );
   const used = new Set(lib?.items.map((i) => i.skill));

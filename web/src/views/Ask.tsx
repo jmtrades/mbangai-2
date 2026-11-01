@@ -76,7 +76,7 @@ export default function Ask({ me, go }: { me: Me; go: (k: string) => void }) {
           {err !== undefined && <ErrorBox error={err} />}
           {busy && !docs.length && <div aria-busy className="grid gap-4"><Skeleton className="h-4 w-28" /><Skeleton className="h-10 w-3/4" /><Skeleton className="h-4 w-1/2" /><div className="mt-6 grid gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-20" />)}</div>
             <p className="text-[12.5px] text-muted-foreground">Pulling the playbook and writing it up. Usually 15–40 seconds per deliverable.</p></div>}
-          <div className="grid gap-16">{docs.map((d) => <DeliverableDoc key={d.id} d={d} go={go} />)}</div>
+          <div className="grid gap-16">{docs.map((d) => <DeliverableDoc key={d.id} d={d} go={go} onNew={(nd) => setDocs((xs) => xs.map((x) => (x.id === d.id ? nd : x)))} />)}</div>
         </div>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarClock, Download, ExternalLink, Globe, Inbox } from "lucide-react";
+import { CalendarClock, Download, ExternalLink, Globe, Inbox, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
@@ -8,7 +8,36 @@ export interface SitePage { key: string; label: string; url: string }
 export interface SiteWhen { iso: string; label: string; picked: boolean }
 export interface SiteDomain { name: string; mode: string; status: string; detail?: string; records?: { type: string; host: string; value: string }[] }
 export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
-  published?: { url: string; where: string; at: number } | null; domain?: SiteDomain | null; pay_url?: string | null }
+  published?: { url: string; where: string; at: number } | null; domain?: SiteDomain | null; pay_url?: string | null; ai?: boolean | null;
+  versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string }
+
+/** Customise with AI for built pages (t208u): rewrite the copy from an instruction, from scratch or on the method; earlier copy kept. */
+function SiteCustomise({ slug, versions, onSaved }: { slug: string; versions: NonNullable<Site["versions"]>; onSaved: (s: Site) => void }) {
+  const [open, setOpen] = React.useState(false); const [text, setText] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  const [msg, setMsg] = React.useState<{ ok: boolean; t: string } | null>(null);
+  const go = async (body: Record<string, unknown>, url = "customise") => {
+    setBusy(true); setMsg(null);
+    try { const r = await api<Site>(`${ASK_API}/sites/${slug}/${url}`, body); onSaved(r); setText(""); setMsg({ ok: true, t: url === "restore" ? "Earlier copy restored. The other version is kept." : "Pages rewritten with AI. The earlier copy is kept below." }); }
+    catch (e) { setMsg({ ok: false, t: e instanceof Error && e.message ? e.message : "That didn't work, so nothing changed." }); }
+    setBusy(false);
+  };
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 font-medium text-signal hover:underline"><Sparkles size={12} /> Customise with AI</button>;
+  return (
+    <div data-testid="customise-ai" className="basis-full rounded-[10px] p-3 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
+      <textarea aria-label="What to change on the pages" rows={2} maxLength={800} value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. make the headline more direct and aim the page at dentists"
+        className="w-full min-w-0 rounded-[8px] bg-background p-2 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => text.trim() ? go({ instruction: text.trim() }) : setMsg({ ok: false, t: "Type what to change first." })} className="rounded-full bg-foreground px-3 py-1 text-[12px] font-medium text-background disabled:opacity-60">{busy ? <Loader2 size={12} className="inline animate-spin" /> : "Apply with AI"}</button>
+        <button type="button" disabled={busy} onClick={() => go({ instruction: text.trim(), mode: "scratch" })} className="rounded-full border border-border px-3 py-1 text-[12px] disabled:opacity-60">Rewrite fully (custom)</button>
+        <button type="button" disabled={busy} onClick={() => go({ instruction: text.trim(), mode: "method" })} className="rounded-full border border-border px-3 py-1 text-[12px] disabled:opacity-60">Rewrite on the method</button>
+      </div>
+      {msg && <p role="status" className={cn("mt-2 text-[12px]", msg.ok ? "text-ok" : "text-amber-800")}>{msg.t}</p>}
+      {versions.length > 0 && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">Earlier copy:
+        {versions.map((v) => <button key={v.index} type="button" disabled={busy} onClick={() => go({ index: v.index }, "restore")} title={v.instruction || "original"} className="rounded-full border border-border px-2 py-0.5 hover:text-foreground">
+          {new Date(v.at * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}{v.instruction ? ` · ${v.instruction.slice(0, 30)}` : " · original"}</button>)}</p>}
+    </div>
+  );
+}
 
 /** "2026-11-05T19:00:00+00:00" -> "2026-11-05T19:00" for a datetime-local input (the stored value is already UK wall time). */
 const toLocalInput = (iso: string) => iso.slice(0, 16);
@@ -58,7 +87,9 @@ export function PageThumb({ url, label, className }: { url: string; label: strin
 }
 
 /** The chat card for a built funnel: page previews, open each live, see form entries, download the HTML. */
-export function SiteCard({ site, label }: { site: Site; label?: string }) {
+export function SiteCard({ site: site0, label }: { site: Site; label?: string }) {
+  const [site, setSite] = React.useState(site0);
+  React.useEffect(() => setSite(site0), [site0]);
   const [sel, setSel] = React.useState(0);
   const [when, setWhen] = React.useState<SiteWhen | null | undefined>(site.when);
   const [ver, setVer] = React.useState(0);
@@ -102,6 +133,7 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
         {site.published?.url && <a href={site.published.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ok underline decoration-rule underline-offset-2"><Globe size={12} /> Live link</a>}
         {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
         <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
+        {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
         <span className="text-[11.5px] text-muted-foreground">{label ?? "Preview, not live. Entries stay in your workspace; nothing is emailed."}</span>
       </div>
       {subs !== null && (

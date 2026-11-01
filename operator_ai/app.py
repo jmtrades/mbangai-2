@@ -657,11 +657,16 @@ def _web_input(p):
         if k in ("show_rate", "stay_to_pitch", "apply_rate") and 1 < v <= 100: v = v / 100   # "25" typed as a percent
         if not (lo <= v <= hi): raise HTTPException(422, f"{k} must be between {lo} and {hi}")
         out[k] = v
-    for k, n in (("title", 200), ("attendees_csv", 2_000_000)):
+    if p.get("mode") not in (None, "", "method", "scratch"): raise HTTPException(422, "mode must be method or scratch")
+    if p.get("mode"): out["mode"] = p["mode"]
+    if p.get("revise_run") not in (None, ""):
+        try: out["revise_run"] = int(p["revise_run"])
+        except (TypeError, ValueError): raise HTTPException(422, "revise_run must be a run id")
+    for k, n in (("title", 200), ("attendees_csv", 2_000_000), ("instructions", 800)):
         v = p.get(k)
         if v is None: continue
         if not isinstance(v, str): raise HTTPException(422, f"{k} must be text")
-        if v.strip(): out[k] = v.strip()[:n] if k == "title" else v[:n]
+        if v.strip(): out[k] = v.strip()[:n] if k in ("title", "instructions") else v[:n]
     return out
 @app.post("/api/webinar")
 def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))):
@@ -719,6 +724,37 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
     for r in rows: r["meta"] = json.loads(r["meta"] or "{}")
     return rows
+QUEUE_REVISE_SYS = ("You revise one draft message or asset that is waiting for human approval. Apply the member's instruction and return JSON only: "
+    '{"body": "<the full revised draft>", "summary": "<one short line on what changed>"}. Keep the same recipient, purpose, facts, names, links and placeholders '
+    "like {first name}. Never invent results, income figures, testimonials, guarantees, deadlines or scarcity; never claim to be a real named person; "
+    "plain English, no hype. If the instruction asks for something the rules forbid, apply the rest and say so in summary.")
+@app.post("/api/queue/{qid}/revise")
+def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+    """Customise with AI (t208u): rewrite a pending draft from a free-text instruction. It stays a pending draft (approval-gated); the earlier text is kept."""
+    instr = str(p.get("instruction") or "").strip()[:800]
+    if not instr: raise HTTPException(400, "Tell me what to change, e.g. 'shorter and warmer, one question at the end'.")
+    item = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
+    if not item: raise HTTPException(404)
+    if item["status"] not in ("pending", "blocked_guardrail"): raise HTTPException(400, "Only drafts that are still waiting can be changed.")
+    if item["kind"].endswith("-change") or item["kind"] == "calendar-invite": raise HTTPException(400, "This is a system change, not a message, so it can't be rewritten.")
+    if llm.budget_zero() or not (llm.available() or llm._proxied()): raise HTTPException(503, "AI is unavailable right now, so nothing was changed. Your draft is untouched; try again in a minute.")
+    try:
+        out, _secs = llm.chat(QUEUE_REVISE_SYS, f"INSTRUCTION: {instr}\nSUBJECT: {item.get('subject') or ''}\nDRAFT:\n{(item.get('body') or '')[:6000]}", json_mode=True, temperature=0.4, max_tokens=1800)
+        o = json.loads(out) if isinstance(out, str) else out
+        nb = str((o or {}).get("body") or "").strip()
+    except Exception as e:
+        raise HTTPException(503, "AI didn't answer this time, so nothing was changed. " + (llm.friendly(e) if hasattr(llm, "friendly") else ""))
+    if not nb or nb == (item.get("body") or "").strip(): raise HTTPException(503, "AI didn't produce a change this time, so nothing was changed. Try rewording the instruction.")
+    from .agent import _clean_keep_refs
+    try: nb = _clean_keep_refs(nb, "outreach") or nb
+    except Exception: pass
+    meta = json.loads(item["meta"] or "{}")
+    vs = meta.get("versions") or []; vs.append({"at": time.time(), "body": item.get("body") or "", "by": u["username"], "instruction": instr}); meta["versions"] = vs[-10:]
+    meta["ai_revised"] = {"instruction": instr, "summary": str((o or {}).get("summary") or "")[:300], "at": time.time()}
+    db.x("UPDATE queue SET body=?, meta=? WHERE id=?", (nb, json.dumps(meta), qid))
+    db.audit(u["username"], "queue_ai_revise", str(qid), instr[:200])
+    r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); r["meta"] = json.loads(r["meta"] or "{}")
+    return r
 @app.post("/api/queue/{qid}/decide")
 def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")

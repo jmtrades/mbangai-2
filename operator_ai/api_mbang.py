@@ -35,7 +35,23 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     if not text: raise HTTPException(400, "Type what you want MBang AI to do")
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")
+    mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""
+    if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
+    if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
     return {"run_id": runtime.launch(mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
+
+@router.post("/api/mbang/deliverables/{did}/revise")
+def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    """Customise with AI: a new version from a free-text instruction (edit), a fresh full rewrite, or a rebuild on the method. The original stays."""
+    _get(did, u)
+    instr = V.s(p, "instruction", maxlen=800).strip()
+    mode = p.get("mode") if p.get("mode") in mbang.MODES else "edit"
+    if not instr and mode == "edit": raise HTTPException(400, "Tell me what to change, e.g. 'make the offer section more direct'.")
+    return {"run_id": runtime.launch(mbang.run_revise, did, instr, {"username": u["username"], "role": u["role"]}, mode)}
+
+@router.get("/api/mbang/deliverables/{did}/versions")
+def versions(did: int, u=Depends(R("mbang"))):
+    _get(did, u); return {"items": mbang.versions(did, _owner(u)), "modes": mbang.MODES}
 
 @router.get("/api/mbang/deliverables")
 def lib(skill: str = "", u=Depends(R("mbang"))):
