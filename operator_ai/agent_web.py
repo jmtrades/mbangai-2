@@ -18,11 +18,17 @@ def _agent():
     from . import agent
     return agent
 
+# Advice questions ("What should I post on Instagram to get leads?", "How do I recruit sales people?") are coaching asks, not tool runs.
+ADVICE_Q = re.compile(r"^\s*(?:so\s+|ok(?:ay)?\s+|hey\s+)?(?:how|what|why|which|when|where|should|is|are|do|does|would|could|any\s+(?:tips|advice|ideas))\b", re.I)
+DO_IT = re.compile(r"\b(?:find|pull|source|scrape|get|search\s+for|look\s+for)\s+(?:me|us)\b|^\s*(?:please\s+)?(?:can|could|would)\s+you\s+(?:please\s+)?(?:find|pull|source|scrape|get|search|look|write|draft|make|create|screen|rank|score)\b", re.I)
+def advice_q(t): return bool(ADVICE_Q.search(t or "")) and not DO_IT.search(t or "")
+
 def can_prospect(user): return (user or {}).get("role") in ("owner", "coach", "setter", "closer")
 
 def fast(text, tid, user):
     t = (text or "").strip()
     if not t or len(t) > 4000 or "[Attached " in t: return None
+    if advice_q(t): return None
     if SCREEN.search(t) and (user or {}).get("role") in ("owner", "coach"):
         return {"action": "tools", "say": "", "calls": [{"tool": "screen_applicants"}]}, "fast"
     if HIRE.search(t) and len(t) < 400 and (user or {}).get("role") in ("owner", "coach"):

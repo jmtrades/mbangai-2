@@ -181,7 +181,8 @@ QUICK_SYS = ("Speak to the operator as 'you'; when a source talks about a prospe
 def t_quick_answer(turn, sid, c, user):
     from . import llm, config, tools, guardrails, voice_style
     q = agent.scrub(turn.user_text)[:600]
-    turn.step(sid, label="Searching the lessons", tool="quick_answer", status="running")
+    from . import tenancy as _ten
+    turn.step(sid, label="Searching your knowledge" if _ten.is_client() else "Searching the lessons", tool="quick_answer", status="running")
     try: r, cached = retrieve(q)
     except Exception:
         traceback.print_exc(); r, cached = {"ev": [], "covered": False}, False

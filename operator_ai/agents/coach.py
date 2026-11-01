@@ -245,31 +245,54 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
 CLIENT_BP_LABEL = "_General guidance, not from your workspace docs yet. Add your own material under Your knowledge for answers grounded in it._"
 CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question yet. Answer it fully anyway from solid, mainstream business and coaching "
-             "best practice, practical and specific, like an experienced operator on a call. Short punchy lines, no 'Great question', no em dashes. "
-             "HARD RULES: never name or quote any real person, coach, author, course or programme; never say 'the course', 'the lessons' or 'the programme'; "
-             "no [S#] refs; no statistics or benchmarks presented as facts unless common knowledge, and hedge them ('a common rule of thumb is...'); "
-             "no income claims, guarantees or results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a "
-             "qualified professional. Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
-_CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\b(?:the\s+)?(?:lessons?|course|programme)\b", re.I)
+             "best practice, the way a top operator-coach answers on a live call: open on the direct answer in one line, then the how. Use the lenses "
+             "do the math, find the one bottleneck, know the ideal client, volume beats perfection, keep it simple. Short punchy lines, British spelling, "
+             "no 'Great question', no filler openers, no em dashes. Be concrete: give the actual steps, a worked example with simple maths where it helps, "
+             "and if they ask what to say or send, write the exact line or message (introduced with 'Say something like:'). If they ask for parts, a "
+             "structure or a list, give the full list in order. If BUSINESS INFO is given, tailor the answer to it (their offer, client and price) "
+             "and say so once ('for your offer'). Never deflect, never say you lack material, never tell them to ask someone else instead of answering. "
+             "HARD RULES: never name or quote any real person, coach, author, course or programme brand; never say 'the course says', 'the lessons' or "
+             "'my programme'; no [S#] refs; benchmarks only as hedged rules of thumb ('a common rule of thumb is...'); no income claims, guarantees or "
+             "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
+             "120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+_CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
+
+def _client_business():
+    """The member's saved business info (Get started > Your business), for tailoring general guidance. Their own data, never the owner's."""
+    try:
+        from .. import settings
+        b = settings.get("business", {}) or {}
+        bits = [f"{k}: {str(b.get(k))[:300]}" for k in ("name", "offer", "icp", "price", "audience", "goal") if str(b.get(k) or "").strip()]
+        return ("\n\nBUSINESS INFO (the member's own saved profile):\n" + "\n".join(bits)) if bits else ""
+    except Exception:
+        return ""
 
 def _best_practice(question, r=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
-        call = lambda: llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT), f"QUESTION: {question}", json_mode=True, max_tokens=600, temperature=0.3)
-        if r is None: out, _ = call()
-        else:
-            out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it"}, call, summarize=lambda o: {"seconds": o[1]})
-            r.llm_used.append("best_practice")
-        ans = (out.get("answer") or "").strip()
+        biz = _client_business() if client else ""
+        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}", json_mode=True, max_tokens=750, temperature=0.3)
+        def bad(a):
+            return (not a or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
+                    [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")])   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
+        ans = None
+        for attempt in range(2):   # one automatic retry with a stricter reminder before falling back to the not-covered line
+            extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE (a name, an attribution, a first-person story or an income/results claim). "
+                                             "Rewrite cleanly: no names, no 'the course/lessons', no results promises, no 'I' stories.")
+            if r is None: out, _ = call(extra)
+            else:
+                out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it", "attempt": attempt + 1}, lambda: call(extra), summarize=lambda o: {"seconds": o[1]})
+                if attempt == 0: r.llm_used.append("best_practice")
+            a = (out.get("answer") or "").strip()
+            a, red = guardrails.redact_deceptive(a)
+            a = voice_style.depersonalise(a)
+            if not bad(a): ans = a; break
     except Exception:
         return None
-    ans, red = guardrails.redact_deceptive(ans)
-    ans = voice_style.depersonalise(ans)
-    if not ans or _BP_BAD.search(ans) or (client and _CLIENT_BP_BAD.search(ans)) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
-       [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity")]:   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
-        if r: r.note("Best-practice answer failed the attribution/guardrail checks; showing the not-covered answer instead.")
+    if not ans:
+        if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
         return None
     if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     return f"{CLIENT_BP_LABEL if client else BP_LABEL}\n\n{ans}"
