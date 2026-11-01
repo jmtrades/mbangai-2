@@ -20,7 +20,7 @@ R = auth.require
 _LOCK = threading.Lock()
 SLUG_RX = re.compile(r"^[a-z0-9]{12}$")
 PAGES = {"webinar": ["register", "confirm", "replay", "apply"], "vsl": ["watch", "apply", "confirm"]}
-LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page", "order": "Order page"}
+LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page", "order": "Order page", "app": "Tool", "thanks": "Thank-you"}
 MAX_SUBS = 5000
 
 def root() -> Path:
@@ -291,7 +291,7 @@ def finish(m, h):
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
-    ss = [s for s in mine(user) if not kind or s["kind"] == kind]
+    ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] != "tool")]   # built tools never hijack funnel follow-ups
     if tid:
         for s in ss:
             try:
@@ -302,6 +302,7 @@ def latest(user, tid=None, kind=None):
 def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
+    if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
         v = changes.get(k)
         if v is None: continue
@@ -463,6 +464,14 @@ def _own(slug, u):
     return m
 
 def zip_bytes(m):
+    if m.get("kind") == "tool":
+        from . import tools_builder
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("index.html", tools_builder.render(m, "app").replace("/s/{slug}/submit", "#"))
+            z.writestr("README.txt", "A single-page tool built in your workspace. Upload index.html to any host. Any form on it points nowhere until you\n"
+                       "connect it to your email tool or CRM. Nothing has been published or sent anywhere.\n")
+        return buf.getvalue()
     names = {p: ("index.html" if i == 0 else f"{p}.html") for i, p in enumerate(m["pages"])}
     def act(p):
         if p == "submit": return "#"   # wire the form to your email tool / CRM when you go live
@@ -490,6 +499,9 @@ def site_page(slug: str, page: str, e: str = ""):
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
     if page not in m["pages"]: raise HTTPException(404, "not found")
+    if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
+        from . import tools_builder
+        return HTMLResponse(tools_builder.html_for(m, page), headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
     def act(p): return f"/s/{slug}/{p}"
     h = finish(m, render(m["kind"], page, m["copy"], act))
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
@@ -504,8 +516,8 @@ async def site_submit(slug: str, request: Request):
     from urllib.parse import parse_qs
     form = {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "ignore"), keep_blank_values=True).items()}
     page = form.pop("_page", "")
-    page = page if page in m["pages"] else "register"
-    nxt = "confirm"
+    page = page if page in m["pages"] else m["pages"][0]
+    nxt = "thanks" if m.get("kind") == "tool" else "confirm"
     if form.pop("website", ""): return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)   # bot honeypot: pretend it worked, store nothing
     fields = {re.sub(r"[^a-z0-9_]", "", k.lower())[:30]: str(v)[:2000] for k, v in list(form.items())[:20] if k}
     if not any(v.strip() for v in fields.values()): return RedirectResponse(f"/s/{slug}/{page}", status_code=303)

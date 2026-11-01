@@ -14,7 +14,9 @@ hooks in `usage.py` (check/record), `exec_hub.py` (kind `credits`), `app.py` (40
     ends with no paid renewal, the leftover allowance expires and nothing new is granted (top-ups still work). Cancel sets status `canceled`.
   - **Tier:** `plan_prices` (owner config) maps a Stripe price id or lookup_key to a plan; `price.metadata.plan` or
     `subscription.metadata.plan` are fallbacks. A tier change applies via `set_plan` (usage carries over).
-- Unused allowance **expires** at the cycle end and is written to the ledger as `expire`. Top-up credits **roll over**.
+- Unused allowance **expires** at the cycle end and is written to the ledger as `expire`. Top-up credits **roll over** and never expire.
+- Optional (owner switch, OFF by default): `rollover_months: 1` in `POST /api/owner/credits/config`. Unused allowance then rolls into the
+  next cycle once (ledger `rollover`); rolled credits are spent first and expire at the end of that next cycle (ledger `expire`).
 - Debits come from the allowance first, then from top-ups.
 - **Reserve-then-commit (no overdraw):** prepaid actions (renders, browser pages with enforce, exec-hub sends) atomically
   reserve their full cost inside a SQLite `BEGIN IMMEDIATE` transaction (safe across threads and processes). If the balance

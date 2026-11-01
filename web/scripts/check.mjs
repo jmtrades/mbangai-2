@@ -28,7 +28,8 @@ for (const v of readdirSync(join(root, "src/views")).filter((f) => f.endsWith(".
   if (v === "Capabilities") continue; // static gallery of what the assistant can do: no workspace data on it
   // The user's OWN live work, never demo rows: the AI chat (its numbers card carries its own "Demo data" badge on the demo DB),
   // Home's build buttons, Watch it work (a real run's trace) and the owner's Get started / Team / Plan pages.
-  if (["Agent", "Start", "Watch", "OwnerWorkspace"].includes(v)) continue;
+  // Office (Today/Usage/Pipeline/...) reads the workspace's own live tables and shows its own "Demo data" badge when api says demo.
+  if (["Agent", "Start", "Watch", "OwnerWorkspace", "Office"].includes(v)) continue;
   if (v === "Live" || v === "Beyond") { rule(/<LiveBadge\b/.test(readFileSync(p, "utf8")) && !/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: needs the LIVE label and no DEMO label`); continue; }
   if (existsSync(p) && !/Coming next/.test(readFileSync(p, "utf8"))) rule(/<Demo\b/.test(readFileSync(p, "utf8")), `views/${v}.tsx: no DEMO label`);
 }

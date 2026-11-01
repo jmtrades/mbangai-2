@@ -1,0 +1,295 @@
+/* The office layer (operator_ai/office.py via /api/office): Today, Usage, Playbooks, Approval rules, Pipeline, Finance, Workspace data, Tools.
+   Every empty state is honest: no sample numbers, no invented people. */
+import * as React from "react";
+import { ArrowRight, BookMarked, Check, ExternalLink, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { api, send, type Me } from "@/lib/api";
+import { ASK_API } from "@/lib/brand";
+import { cn } from "@/lib/utils";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
+
+type P = { me: Me; go: (k: string) => void };
+const O = "/api/office";
+const ask = (t: string) => { location.hash = `/agent?ask=${encodeURIComponent(t)}`; };
+const files = (what: string, q = "") => ["pdf", "xlsx", "csv"].map((f) => ({ fmt: f.toUpperCase(), url: `${O}/export/${what}.${f}${q}` }));
+const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const input = "h-9 w-full rounded-[10px] bg-card px-3 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/* ------------------------------------------------------------------ Today */
+interface Sug { id: string; kind: string; title: string; why: string; prompt?: string; href?: string; minutes?: number }
+interface FeedItem { at: number; kind: string; title: string; body: string; href: string; unread: boolean; ago: string }
+interface TodayT { greeting: string; caught_up: boolean; headline: string; waiting: { kind: string; count: number; label: string; href: string }[]; feed: FeedItem[]; suggestions: Sug[]; date: string; demo: boolean }
+interface PulseT { date: string; tiles: Tile[]; moved: string[]; why: string[]; sources: Record<string, string>; demo: boolean }
+
+export function Today(_: P) {
+  const t = useAsync(() => api<TodayT>(`${O}/today`));
+  const p = useAsync(() => api<PulseT>(`${O}/pulse`));
+  const [plan, setPlan] = React.useState<{ items: PlanItem[]; minutes: number } | null>(null);
+  const [planning, setPlanning] = React.useState(false);
+  const [gone, setGone] = React.useState<string[]>([]);
+  if (t.error !== undefined) return <ErrorBox error={t.error} />;
+  const d = t.data;
+  const doPlan = async () => { setPlanning(true); try { setPlan(await api(`${O}/plan-day`, {})); } finally { setPlanning(false); } };
+  const dismiss = async (id: string) => { setGone((g) => [...g, id]); await api(`${O}/suggestions/${id}/dismiss`, {}).catch(() => null); };
+  const sugs = (d?.suggestions ?? []).filter((s) => !gone.includes(s.id));
+  return (
+    <>
+      {d?.demo ? <p className="mb-4"><Badge tone="warn">Demo data</Badge></p> : null}
+      <PageHeader eyebrow={d?.date ?? "Today"} title={d ? `${d.greeting}.` : "Today"} subtitle={d ? d.headline : undefined}
+        actions={<Button variant="primary" onClick={doPlan} disabled={planning}><Sparkles size={15} /> {planning ? "Planning…" : "Plan my day"}</Button>} />
+      {!d ? <Skeleton className="h-40" /> : (
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div className="grid content-start gap-10">
+            {plan && <Card><CardHeader title="Your plan for today" subtitle={`About ${plan.minutes} minutes. Most important first; tap one to start it.`} actions={<button aria-label="Close plan" onClick={() => setPlan(null)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>} /><PlanList items={plan.items} onReply={ask} /></Card>}
+            <Card>
+              <CardHeader title={d.caught_up ? "All caught up" : "Waiting on you"} subtitle={d.caught_up ? "Nothing needs your approval right now. Anything I draft lands here first." : "Nothing goes out until you approve it."} />
+              {d.caught_up ? <div className="flex items-center gap-3 rounded-[14px] bg-[color-mix(in_oklab,var(--ok)_8%,transparent)] px-4 py-3 text-[13.5px] text-ok"><Check size={16} /> Nothing is waiting for your approval.</div>
+                : <ul className="grid gap-1.5">{d.waiting.map((w) => <li key={w.kind}><a href={w.href} className="flex items-center justify-between rounded-[12px] bg-card px-4 py-3 text-[14px] ring-1 ring-border hover:ring-foreground/30"><span>{w.label}</span><ArrowRight size={15} className="text-muted-foreground" /></a></li>)}</ul>}
+            </Card>
+            <Card>
+              <CardHeader title="Business pulse" subtitle={p.data ? `As of ${p.data.date}. Real figures only; gaps say what isn't connected.` : undefined} actions={<FileButtons files={files("pulse")} />} />
+              {p.error !== undefined ? <ErrorBox error={p.error} /> : !p.data ? <Skeleton className="h-28" /> : <>
+                <Tiles tiles={p.data.tiles} />
+                {p.data.moved.length ? <ul className="mt-4 grid gap-1 text-[13.5px] text-muted-foreground">{p.data.moved.map((m, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[8px] h-1 w-1 shrink-0 rounded-full bg-signal" />{m}</li>)}</ul> : <p className="mt-4 text-[13px] text-muted-foreground">Nothing moved enough to call out since last week.</p>}
+                <button className="mt-4 text-[12.5px] font-medium underline underline-offset-2" onClick={() => ask("Every weekday at 8am send me my business pulse")}>Get this every weekday at 8am</button>
+              </>}
+            </Card>
+          </div>
+          <div className="grid content-start gap-10">
+            <Card>
+              <CardHeader title="Suggested for you" subtitle="Spotted from your workspace. Nothing runs until you tap it." />
+              {!sugs.length ? <p className="text-[13px] text-muted-foreground">No suggestions right now.</p> : <ul className="grid gap-2">{sugs.map((s) => (
+                <li key={s.id} className="rounded-[14px] bg-card px-4 py-3 ring-1 ring-border">
+                  <div className="flex items-start gap-2"><p className="flex-1 text-[13.5px] font-medium">{s.title}</p><button aria-label="Dismiss" onClick={() => dismiss(s.id)} className="text-muted-foreground hover:text-foreground"><X size={14} /></button></div>
+                  <p className="mt-0.5 text-[12.5px] text-muted-foreground">{s.why}</p>
+                  <button className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-signal" onClick={() => (s.prompt ? ask(s.prompt) : s.href ? (s.href.startsWith("#") ? (location.hash = s.href.slice(1)) : window.open(s.href, "_blank")) : null)}>Do it <ArrowRight size={12} /></button>
+                </li>))}</ul>}
+            </Card>
+            <Card>
+              <CardHeader title="Latest" subtitle="What happened in your workspace, newest first." />
+              {!d.feed.length ? <p className="text-[13px] text-muted-foreground">Nothing yet. Things you build, runs that finish and alerts show up here.</p> : <ul className="divide-y divide-border">{d.feed.map((f, i) => (
+                <li key={i}><a href={f.href || undefined} className="flex items-start gap-3 py-2.5 text-[13px] hover:text-signal">{f.unread ? <span aria-label="unread" className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-signal" /> : <span className="w-1.5 shrink-0" />}<span className="min-w-0 flex-1 truncate">{f.title}</span><span className="shrink-0 text-[11.5px] text-muted-foreground">{f.ago}</span></a></li>))}</ul>}
+            </Card>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Usage */
+interface UsageT { charged: boolean; days: number; total: number; by_feature: { key: string; label: string; credits: number; share: number }[]; by_day: { day: string; credits: number }[]; by_user: { user: string; credits: number }[];
+  forecast: { daily_rate: number; days_left: number | null; runs_out_before_renewal: boolean; projected_cycle?: number; days_to_renewal?: number; spent_this_cycle?: number; basis: string };
+  balance: number | null; allowance?: number; allowance_left?: number; topup_left?: number; plan_label?: string; policy: { text: string; topups_expire: boolean; allowance_rollover_months: number } }
+export function Usage({ go }: P) {
+  const [days, setDays] = React.useState(30);
+  const u = useAsync(() => api<UsageT>(`${O}/usage?days=${days}`), [days]);
+  if (u.error !== undefined) return <ErrorBox error={u.error} />;
+  const d = u.data; const max = Math.max(1, ...(d?.by_day ?? []).map((x) => x.credits));
+  return (
+    <>
+      <PageHeader title="Usage" subtitle="Where your credits went, by feature, and when they'll run out at today's pace." actions={<><FileButtons files={files("usage")} />{d?.charged && <Button onClick={() => go("credits")}>Top up</Button>}</>} />
+      {!d ? <Skeleton className="h-64" /> : <div className="grid gap-10">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          {d.charged ? <Stat label={`Credits left${d.plan_label ? ` · ${d.plan_label}` : ""}`} value={Math.round(d.balance ?? 0).toLocaleString()} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} /> : <Stat label="Workspace" value="Unmetered" />}
+          <Stat label="Per day (7-day average)" value={d.forecast.daily_rate.toLocaleString()} />
+          <Stat label={`Used, last ${d.days} days`} value={Math.round(d.total).toLocaleString()} />
+          <Stat label="Days left at this pace" value={d.forecast.days_left == null ? "n/a" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
+        </div>
+        {d.forecast.runs_out_before_renewal && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]"><span className="font-medium text-warn">Heads up.</span> At this pace you'll run out about {Math.floor(d.forecast.days_left ?? 0)} days from now, before your renewal in {Math.ceil(d.forecast.days_to_renewal ?? 0)} days.</div>}
+        <Card>
+          <CardHeader title="By feature" subtitle={d.charged ? "From your credit ledger." : d.forecast.basis} actions={<div role="tablist" className="flex gap-1">{[7, 30, 90].map((n) => <button key={n} role="tab" aria-selected={days === n} onClick={() => setDays(n)} className={cn("h-8 rounded-[10px] px-2.5 text-[12.5px] ring-1 ring-border", days === n ? "bg-foreground text-background ring-foreground" : "bg-card hover:bg-muted")}>{n}d</button>)}</div>} />
+          {!d.by_feature.length ? <Empty title="No usage yet" hint="Once you chat, build or analyse, each feature's share shows up here." /> : <ul className="grid gap-2.5">{d.by_feature.map((f) => (
+            <li key={f.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_72px] items-center gap-4 text-[13.5px]"><span className="truncate">{f.label}</span><span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-signal" style={{ width: `${f.share}%` }} /></span><span className="text-right tabular-nums text-muted-foreground">{f.credits.toLocaleString()}</span></li>))}</ul>}
+        </Card>
+        {d.by_day.length > 0 && <Card><CardHeader title="By day" subtitle="UTC days." /><div className="flex h-28 items-end gap-[3px]">{d.by_day.map((x) => <div key={x.day} title={`${x.day}: ${x.credits}`} className="min-w-[4px] flex-1 rounded-t-[3px] bg-[color-mix(in_oklab,var(--signal)_70%,transparent)]" style={{ height: `${(x.credits / max) * 100}%` }} />)}</div></Card>}
+        {d.by_user.length > 1 && <Card><CardHeader title="By teammate" /><ul className="grid gap-1.5 text-[13.5px]">{d.by_user.map((x) => <li key={x.user} className="flex justify-between"><span>{x.user}</span><span className="tabular-nums text-muted-foreground">{x.credits.toLocaleString()}</span></li>)}</ul></Card>}
+        <p className="text-[13px] text-muted-foreground">{d.policy.text} {d.charged ? `Forecast: ${d.forecast.basis}.` : ""}</p>
+      </div>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Playbooks + what I remember */
+interface PB { id: string; name: string; prompt: string; steps?: string[]; uses?: number; created?: number; source?: string }
+export function Playbooks(_: P) {
+  const d = useAsync(() => api<{ playbooks: PB[]; facts: { fact: string; at?: number }[] }>(`${O}/playbooks`));
+  const [name, setName] = React.useState(""); const [prompt, setPrompt] = React.useState(""); const [err, setErr] = React.useState("");
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const add = async () => { setErr(""); try { await api(`${O}/playbooks`, { name, prompt }); setName(""); setPrompt(""); d.reload(); } catch (e) { setErr(errText(e)); } };
+  const del = async (id: string) => { await send("DELETE", `${O}/playbooks/${id}`); d.reload(); };
+  const forget = async (fact: string) => { await api(`${O}/memory/forget`, { fact }); d.reload(); };
+  return (
+    <>
+      <PageHeader title="Playbooks" subtitle="Repeatable work I've learned from you. Run one with a tap or by saying “run my … playbook”. Delete anything, any time." />
+      {!d.data ? <Skeleton className="h-48" /> : <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader title="Saved playbooks" subtitle="In any chat, after a task you like, say “save this as a playbook”." />
+          {!d.data.playbooks.length ? <Empty title="No playbooks yet" hint="Do something once in the AI chat, then say “save this as a playbook”." /> : <ul className="grid gap-2">{d.data.playbooks.map((p) => (
+            <li key={p.id} className="rounded-[14px] bg-card px-4 py-3 ring-1 ring-border">
+              <div className="flex items-start gap-3"><BookMarked size={15} className="mt-0.5 shrink-0 text-signal" /><div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.name}</p><p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground">{p.prompt}</p>
+                {p.steps?.length ? <p className="mt-1 text-[11.5px] text-muted-foreground">{p.steps.length} step{p.steps.length === 1 ? "" : "s"} · used {p.uses ?? 0}×</p> : null}</div>
+                <Button size="sm" onClick={() => ask(p.prompt)}>Run</Button><button aria-label={`Delete ${p.name}`} onClick={() => del(p.id)} className="mt-1.5 text-muted-foreground hover:text-bad"><Trash2 size={15} /></button></div>
+            </li>))}</ul>}
+          <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className={input} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Playbook name" /><input className={input} placeholder="What should I do? e.g. Audit my ads and list what to cut" value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Playbook instructions" /><Button onClick={add} disabled={!name.trim() || !prompt.trim()}><Plus size={14} /> Add</Button></div>
+          {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+        </Card>
+        <Card>
+          <CardHeader title="What I remember" subtitle="Facts you've taught me. They shape everything I write." />
+          {!d.data.facts.length ? <p className="text-[13px] text-muted-foreground">Nothing yet. Say “remember my offer is …” in the chat.</p> : <ul className="divide-y divide-border">{d.data.facts.map((f) => <li key={f.fact} className="flex items-start gap-3 py-2.5 text-[13.5px]"><span className="flex-1">{f.fact}</span><button aria-label="Forget" onClick={() => forget(f.fact)} className="text-muted-foreground hover:text-bad"><Trash2 size={14} /></button></li>)}</ul>}
+        </Card>
+      </div>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Approval rules + audit */
+interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
+export function Rules({ go }: P) {
+  const d = useAsync(() => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(`${O}/rules`));
+  const [err, setErr] = React.useState("");
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const set = async (id: string, rule: string) => { setErr(""); try { await send("PUT", `${O}/rules/${id}`, { rule }); d.reload(); } catch (e) { setErr(errText(e)); } };
+  return (
+    <>
+      <PageHeader title="Approval rules" subtitle="Decide, tool by tool, how much I may do on my own. Rules only tighten: sends, spend and posts always wait for your tap." actions={<><FileButtons files={files("audit")} /><Button onClick={() => go("audit")}>Audit log</Button></>} />
+      {err && <ErrorBox error={err} />}
+      <Card className="p-0">
+        {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-[13.5px]">
+          <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="py-2 pr-4 font-medium">Tool</th><th className="pr-4 font-medium">Status</th><th className="pr-4 font-medium">Always waits for you</th><th className="font-medium">Rule</th></tr></thead>
+          <tbody className="divide-y divide-border">{d.data.rules.map((r) => (
+            <tr key={r.id}><td className="py-2.5 pr-4 font-medium">{r.label}</td><td className="pr-4"><Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>{r.standing ? <Badge className="ml-1" tone="warn">Standing OK on</Badge> : null}</td>
+              <td className="pr-4 text-[12.5px] text-muted-foreground">{r.gated_ops.length ? r.gated_ops.join(", ").replace(/_/g, " ") : "nothing outward"}</td>
+              <td><select aria-label={`Rule for ${r.label}`} value={r.rule} onChange={(e) => set(r.id, e.target.value)} className={cn(input, "w-auto pr-8")}>{d.data!.choices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></td></tr>))}</tbody>
+        </table></div>}
+      </Card>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">Every rule change is recorded in the audit log with who made it and when.</p>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Pipeline (lightweight CRM) */
+interface Deal { id: string; name: string; company?: string; email?: string; value?: number; currency?: string; stage: string; next_step?: string; due?: string; notes?: string; updated: number }
+const money = (v?: number, c = "GBP") => new Intl.NumberFormat("en-GB", { style: "currency", currency: c || "GBP", maximumFractionDigits: 0 }).format(v || 0);
+export function Pipeline(_: P) {
+  const d = useAsync(() => api<{ deals: Deal[]; stages: { id: string; label: string }[]; summary: { status: string; open?: number; open_value?: number; won_value_30d?: number; stale?: number } }>(`${O}/deals`));
+  const [f, setF] = React.useState({ name: "", company: "", value: "", next_step: "", due: "" }); const [err, setErr] = React.useState("");
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const add = async () => { setErr(""); try { await api(`${O}/deals`, { ...f, value: Number(f.value || 0) }); setF({ name: "", company: "", value: "", next_step: "", due: "" }); d.reload(); } catch (e) { setErr(errText(e)); } };
+  const move = async (id: string, stage: string) => { await send("PATCH", `${O}/deals/${id}`, { stage }); d.reload(); };
+  const del = async (id: string) => { await send("DELETE", `${O}/deals/${id}`); d.reload(); };
+  const s = d.data?.summary;
+  return (
+    <>
+      <PageHeader title="Pipeline" subtitle="A simple deal board for your calls and proposals. Follow-ups are drafted for your approval; nothing is sent." actions={<FileButtons files={files("pipeline")} />} />
+      {!d.data ? <Skeleton className="h-64" /> : <div className="grid gap-10">
+        {s?.status === "ok" && <div className="grid grid-cols-2 gap-8 sm:grid-cols-4"><Stat label="Open deals" value={s.open ?? 0} /><Stat label="Open value" value={money(s.open_value)} /><Stat label="Won, last 30 days" value={money(s.won_value_30d)} tone="ok" /><Stat label="Quiet 7+ days" value={s.stale ?? 0} tone={s.stale ? "warn" : undefined} /></div>}
+        <Card>
+          <CardHeader title="Add a deal" />
+          <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr_0.7fr_1.4fr_0.9fr_auto]">
+            <input className={input} placeholder="Name" aria-label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            <input className={input} placeholder="Company" aria-label="Company" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} />
+            <input className={input} placeholder="Value £" aria-label="Value" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} />
+            <input className={input} placeholder="Next step" aria-label="Next step" value={f.next_step} onChange={(e) => setF({ ...f, next_step: e.target.value })} />
+            <input className={input} type="date" aria-label="Follow-up date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} />
+            <Button onClick={add} disabled={!f.name.trim()}><Plus size={14} /> Add</Button>
+          </div>
+          {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+        </Card>
+        {!d.data.deals.length ? <Empty title="No deals yet" hint="Add your first deal above. Booked calls and proposals you're chasing belong here." /> : (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+            {d.data.stages.map((st) => { const ds = d.data!.deals.filter((x) => x.stage === st.id); return (
+              <div key={st.id} className="min-w-0"><p className={cn(eyebrow, "mb-2 flex justify-between text-muted-foreground")}><span>{st.label}</span><span>{ds.length}</span></p>
+                <ul className="grid gap-2">{ds.map((x) => (
+                  <li key={x.id} className="rounded-[12px] bg-card px-3 py-2.5 text-[13px] ring-1 ring-border">
+                    <div className="flex items-start gap-2"><p className="min-w-0 flex-1 truncate font-medium">{x.name}</p><button aria-label={`Delete ${x.name}`} onClick={() => del(x.id)} className="text-muted-foreground hover:text-bad"><Trash2 size={13} /></button></div>
+                    {x.company ? <p className="truncate text-[12px] text-muted-foreground">{x.company}</p> : null}
+                    <p className="font-display mt-1 text-[18px] leading-none tabular-nums">{money(x.value, x.currency)}</p>
+                    {x.next_step ? <p className="mt-1 text-[12px] text-muted-foreground">Next: {x.next_step}{x.due ? ` · ${x.due}` : ""}</p> : null}
+                    <div className="mt-2 flex items-center gap-2"><select aria-label="Stage" value={x.stage} onChange={(e) => move(x.id, e.target.value)} className="h-7 flex-1 rounded-[8px] bg-background px-1.5 text-[12px] ring-1 ring-border">{d.data!.stages.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+                      {!["won", "lost"].includes(x.stage) && <button className="text-[12px] font-medium text-signal" onClick={() => ask(`Draft a short follow-up message for ${x.name}${x.company ? ` at ${x.company}` : ""}. They're at the ${x.stage.replace("_", " ")} stage. Don't send it.`)}>Draft follow-up</button>}</div>
+                  </li>))}</ul></div>); })}
+          </div>)}
+      </div>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Finance (Stripe, read-only) */
+interface Fin { status: string; note?: string; source?: string; livemode?: boolean; balance?: { currency: string; available: string }[]; revenue_30d_label?: string; revenue_prev_label?: string; payments_30d?: number; refunds_30d?: number; mrr_label?: string; active_subscriptions?: number; moved?: string[]; missing?: string[] }
+export function Finance({ go }: P) {
+  const [n, setN] = React.useState(0);
+  const d = useAsync(() => api<Fin>(`${O}/finance${n ? "?refresh=1" : ""}`), [n]);
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const f = d.data;
+  return (
+    <>
+      <PageHeader title="Finance" subtitle="Revenue, recurring income and balance straight from Stripe, read-only. No Stripe, no numbers: never estimates." actions={f?.status === "ok" ? <Button onClick={() => setN(n + 1)}>Refresh</Button> : undefined} />
+      {!f ? <Skeleton className="h-48" /> : f.status !== "ok" ? (
+        <Card><Empty title={f.status === "practice" ? "Stripe is in practice mode" : "Connect Stripe to see your money"} hint={f.note} /><div className="flex justify-center pb-6"><Button variant="primary" onClick={() => go("actions")}>Connect Stripe</Button></div></Card>
+      ) : <div className="grid gap-10">
+        {!f.livemode && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">Stripe test mode.</span> <span className="text-muted-foreground">These are test payments, not real money.</span></div>}
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
+          <Stat label="Revenue, last 30 days" value={f.revenue_30d_label ?? "n/a"} />
+          <Stat label="Previous 30 days" value={f.revenue_prev_label ?? "n/a"} />
+          <Stat label={`Recurring (MRR)${f.active_subscriptions != null ? ` · ${f.active_subscriptions} active` : ""}`} value={f.mrr_label ?? "n/a"} />
+          <Stat label="Available balance" value={f.balance?.map((b) => b.available).join(" · ") || "n/a"} />
+        </div>
+        {f.moved?.length ? <p className="text-[14px]">{f.moved.join(" ")}</p> : null}
+        <p className="text-[12.5px] text-muted-foreground">{f.payments_30d ?? 0} successful payments in 30 days. Source: {f.source}. {f.note ?? ""}</p>
+      </div>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Workspace data: wipe / delete */
+interface WS { enabled: boolean; client: boolean; wipe_phrase: string; delete_phrase: string; rows: number; tables: Record<string, number>; keeps: string; note: string }
+export function WorkspaceData(_: P) {
+  const d = useAsync(() => api<WS>(`${O}/workspace-data`));
+  const [w, setW] = React.useState(""); const [x, setX] = React.useState(""); const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const s = d.data;
+  const wipe = async () => { setBusy(true); setErr(""); try { const r = await api<{ message: string }>(`${O}/workspace-data/wipe`, { confirm: w }); setMsg(r.message); setW(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  const del = async () => { setBusy(true); setErr(""); try { const r = await api<{ code: string; message?: string }>(`${O}/workspace-data/delete-account`, { confirm: x }); setMsg(r.message ?? `Deletion request filed (reference ${r.code}).`); setX(""); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  return (
+    <>
+      <PageHeader title="Workspace data" subtitle="Start fresh, or close your account. Both ask you to type a phrase so nothing happens by accident." />
+      {!s ? <Skeleton className="h-48" /> : <div className="grid gap-10">
+        {msg && <div role="status" className="flex items-center gap-2 border-l-2 border-ok py-1 pl-4 text-[13.5px] text-ok"><Check size={15} /> {msg}</div>}
+        {err && <ErrorBox error={err} />}
+        {s.note && <p className="text-[13.5px] text-muted-foreground">{s.note}</p>}
+        {s.client && <>
+          <Card>
+            <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows.toLocaleString()} items now). ${s.keeps}`} />
+            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Confirm wipe" value={w} onChange={(e) => setW(e.target.value)} disabled={!s.enabled} /><Button variant="danger" onClick={wipe} disabled={!s.enabled || busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
+          </Card>
+          <Card>
+            <CardHeader title="Delete account" subtitle="Files a deletion request for this whole workspace. You get a reference, and it's completed within 30 days. Billing stops with it." />
+            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.delete_phrase}`} aria-label="Confirm delete" value={x} onChange={(e) => setX(e.target.value)} /><Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== s.delete_phrase}>Request deletion</Button></div>
+          </Card>
+        </>}
+      </div>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Tools (built mini-apps) */
+interface SiteRow { slug: string; kind: string; title: string; url: string; submissions?: number; zip: string; pages: { key: string; url: string; label: string }[] }
+const IDEAS = ["Build me an ROI calculator for my coaching offer at £3000", "Make me a lead quiz for my audience", "Build an ad budget planner", "Make a client intake form", "Build a weekly KPI tracker", "Make a launch checklist: offer, page, ads, emails, follow-up"];
+export function Tools(_: P) {
+  const d = useAsync(() => api<{ sites: SiteRow[] }>(`${ASK_API}/sites`));
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const tools = (d.data?.sites ?? []).filter((s) => s.kind === "tool");
+  return (
+    <>
+      <PageHeader title="Tools" subtitle="Ask for a calculator, quiz, checklist, intake form or tracker and get a working mini-app on its own link, ready to share." />
+      <Card><CardHeader title="Build one" subtitle="Tap an idea or describe your own in the AI chat." />
+        <div className="flex flex-wrap gap-2">{IDEAS.map((t) => <button key={t} onClick={() => ask(t)} className="rounded-full bg-card px-3.5 py-1.5 text-[13px] ring-1 ring-border hover:ring-foreground/30">{t}</button>)}</div></Card>
+      <Card className="mt-10"><CardHeader title="Your tools" />
+        {!d.data ? <Skeleton className="h-32" /> : !tools.length ? <Empty title="No tools yet" hint="Built tools appear here with their link and any entries." /> : <ul className="divide-y divide-border">{tools.map((t) => (
+          <li key={t.slug} className="flex flex-wrap items-center gap-3 py-3 text-[13.5px]"><span className="min-w-0 flex-1 truncate font-medium">{t.title}</span>{t.submissions ? <Badge tone="ok">{t.submissions} {t.submissions === 1 ? "entry" : "entries"}</Badge> : null}
+            <a href={t.pages[0]?.url ?? t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ExternalLink size={13} /> Open</a><a href={t.zip} className="text-muted-foreground underline underline-offset-2">HTML</a></li>))}</ul>}
+      </Card>
+    </>
+  );
+}

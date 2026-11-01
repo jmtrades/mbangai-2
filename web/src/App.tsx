@@ -38,6 +38,14 @@ const Fulfilment = lazyR(() => import("@/views/Fulfilment"));
 const Evals = lazyR(() => import("@/views/Evals"));
 const Audit = lazyR(() => import("@/views/Audit"));
 const Chat = lazyR(() => import("@/views/Chat"));
+const TodayView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Today })));
+const UsageView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Usage })));
+const PlaybooksView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Playbooks })));
+const ApprovalRules = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Rules })));
+const PipelineView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Pipeline })));
+const FinanceView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Finance })));
+const WorkspaceDataView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.WorkspaceData })));
+const ToolsView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Tools })));
 const ProfileView = lazyR(() => import("@/views/Profile"));
 const Workers = lazyR(() => import("@/views/Workers"));
 const Calls = lazyR(() => import("@/views/Calls"));
@@ -87,10 +95,13 @@ export interface Screen { key: string; label: string; feature: string; group: st
 export const SCREENS: Screen[] = [
   { key: "agent", label: "AI chat", feature: ASK_FEATURE, group: "Start", el: AgentScreen },   // the chat-first main screen (full-bleed, outside the Shell)
   { key: "start", label: "Home", feature: ASK_FEATURE, group: "Start", el: Start },
+  { key: "today", label: "Today", feature: "office", group: "Start", el: TodayView },
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
   { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: AskRedirect },   // old route: forwards to the AI chat (one front door)
   { key: "capabilities", label: "What it can do", feature: ASK_FEATURE, group: "Ask", el: Capabilities },
+  { key: "tools", label: "Tools", feature: "office", group: "Ask", el: ToolsView },
+  { key: "playbooks", label: "Playbooks", feature: "office", group: "Ask", el: PlaybooksView },
   { key: "deliverables", label: "Deliverables", feature: ASK_FEATURE, group: "Ask", el: Deliverables },
   { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
@@ -108,6 +119,7 @@ export const SCREENS: Screen[] = [
   { key: "voice", label: "AI voice agent", feature: "voice_agent", group: "Get clients", el: VoiceAgent },
   { key: "calls", label: "Call review", feature: "calls", group: "Get clients", el: Calls },
   { key: "critique", label: "Self-critique", feature: "critique", group: "Get clients", el: Critique },
+  { key: "pipeline", label: "Pipeline", feature: "office", group: "Get clients", el: PipelineView },
   { key: "crm", label: "CRM (GoHighLevel)", feature: "crm_ghl", group: "Get clients", el: Crm },
   { key: "deck", label: "Voice note to deck", feature: "deck", group: "Get clients", el: Deck },
   { key: "studio", label: "Studio", feature: "studio", group: "Marketing", el: Studio },
@@ -122,6 +134,7 @@ export const SCREENS: Screen[] = [
   { key: "coaching", label: "Coaching", feature: "coaching", group: "Deliver", el: Coaching },
   { key: "accountability", label: "Accountability", feature: "accountability", group: "Deliver", el: Accountability },
   { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Deliver", el: Checkin },
+  { key: "rules", label: "Approval rules", feature: "office_admin", group: "Control", el: ApprovalRules },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
   { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
   { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
@@ -137,6 +150,9 @@ export const SCREENS: Screen[] = [
   { key: "team", label: "Team", feature: "team", group: "Workspace", el: Team },
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
   { key: "credits", label: "Credits", feature: "usage", group: "Workspace", el: Credits },
+  { key: "usage", label: "Usage", feature: "office", group: "Workspace", el: UsageView },
+  { key: "finance", label: "Finance", feature: "office_admin", group: "Workspace", el: FinanceView },
+  { key: "data", label: "Workspace data", feature: "office_admin", group: "Workspace", el: WorkspaceDataView },
   { key: "help", label: "Help", feature: "help", group: "Workspace", el: Help },
 ];
 /** The Workspace pages read /api/tenant/* and only exist inside a client workspace. On the owner's own instance the same entries

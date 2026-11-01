@@ -81,7 +81,7 @@ export function SiteCard({ site, label }: { site: Site; label?: string }) {
     <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
+          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : site.kind === "tool" ? "Mini-app" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
         <a href={site.zip} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> HTML (.zip)</a>
