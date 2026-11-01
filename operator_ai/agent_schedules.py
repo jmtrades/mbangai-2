@@ -26,6 +26,9 @@ def parse(text):
     """Cadence + what to run. Returns None when it isn't a schedule request."""
     t = (text or "").strip()
     scan = QUOTED.sub(" ", t)   # pasted copy/transcripts in quotes ("...we check in every Friday...") is content, not a cadence
+    from . import lead_followups as LF
+    if LF.days(scan) is not None and not re.search(r"\b(?:numbers?|kpis?|metrics|stats|scorecard|summary|check[- ]?ins?|accountab\w*|remind me|report)\b", scan, re.I):
+        return LF.parsed(scan)   # 'follow up with my leads who haven't replied in 3 days': a daily job drafting into the approval queue
     if not SCHEDULE.search(scan) or not VERB.search(scan): return None
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     low = t.lower()
@@ -118,6 +121,14 @@ def run(user_row, sid, manual=False, now=None):
         tid = agent.new_thread(user_row); s["thread_id"] = tid
     try: db.x("UPDATE threads SET title=?, archived=0 WHERE id=?", (f"Scheduled: {s['title']}"[:80], tid))
     except Exception: pass
+    if s["kind"] == "lead_followups":   # no agent turn: draft follow-ups straight into the approval queue (nothing is sent)
+        from . import lead_followups
+        res = lead_followups.sweep(int(s.get("days") or 3), now)
+        s["runs"] = (s.get("runs") or [])[-19:] + [{"at": time.time(), "thread_id": tid, "status": "done", "manual": manual, "drafted": res["drafted"], "checked": res["checked"]}]
+        if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None
+        _save(user_row["username"], xs)
+        if res["drafted"]: notifications.add(user_row["username"], f"{res['drafted']} lead follow-up{'s' if res['drafted'] != 1 else ''} drafted for your approval", "#/queue", kind="schedule")
+        return None
     text = f"Reminder: {s['prompt']}" if s["kind"] == "reminder" else s["prompt"]
     try: mid = agent.post(tid, user_row, text)
     except ValueError: mid = None   # the thread is still busy with the last run: skip, try next time

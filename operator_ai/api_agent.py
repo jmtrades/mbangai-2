@@ -188,6 +188,40 @@ def memory_add(p: dict = Body(...), u=Depends(R("mbang"))):
 def memory_clear(what: str = "", u=Depends(R("mbang"))):
     return {"removed": agent_memory.forget(u["username"], what or None), "items": agent_memory.items(u["username"])}
 
+# ---- long-term member memory (member_memory): view / edit / delete every row; private to the signed-in member ----
+@router.get("/api/mbang/agent/memory/all")
+def memory_all(kind: str = "", u=Depends(R("mbang"))):
+    from . import member_memory as MM
+    kinds = [k for k in kind.split(",") if k] or None
+    return {"items": MM.list_(u["username"], kinds), "kinds": list(MM.KINDS)}
+
+@router.post("/api/mbang/agent/memory/item")
+def memory_item_add(p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import member_memory as MM
+    kind = V.s(p, "kind", maxlen=20) or "fact"
+    try: mid = MM.save(u["username"], kind if kind in MM.ABOUT else "fact", V.s(p, "text", maxlen=600), "added")
+    except ValueError as e: raise HTTPException(400, str(e))
+    return {"item": MM.get(u["username"], mid)}
+
+@router.patch("/api/mbang/agent/memory/{mid}")
+def memory_edit(mid: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import member_memory as MM
+    try: it = MM.edit(u["username"], mid, V.s(p, "text", maxlen=600))
+    except ValueError as e: raise HTTPException(400, str(e))
+    if not it: raise HTTPException(404, "not found")
+    return {"item": it}
+
+@router.delete("/api/mbang/agent/memory/{mid}")
+def memory_delete(mid: int, u=Depends(R("mbang"))):
+    from . import member_memory as MM
+    if not MM.delete(u["username"], mid): raise HTTPException(404, "not found")
+    return {"deleted": mid}
+
+@router.delete("/api/mbang/agent/memory/all/{kind}")
+def memory_delete_kind(kind: str, u=Depends(R("mbang"))):
+    from . import member_memory as MM
+    return {"removed": MM.delete_all(u["username"], None if kind == "everything" else [kind])}
+
 @router.get("/api/mbang/agent/library")
 def library(u=Depends(R("mbang"))):
     return {"items": agent.library(u)}

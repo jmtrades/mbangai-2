@@ -182,7 +182,12 @@ class Turn:
         except Exception: pass
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
-        self.done = True; self.persist(status); self.wake()
+        self.done = True; self.persist(status)
+        try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
+            from . import member_memory
+            member_memory.after_turn(self, status)
+        except Exception: pass
+        self.wake()
 
 def live(mid):
     with _BL: return _BUS.get(mid)
@@ -769,7 +774,8 @@ def t_review_work(turn, sid, c, user):
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
-    kind = c.get("kind") if c.get("kind") in ("ad", "vsl", "landing", "email", "webinar") else "auto"
+    kind = {"landing": "funnel_page", "funnel": "funnel_page", "webinar": "vsl", "dm": "dm_script", "loom": "loom_transcript"}.get(c.get("kind"), c.get("kind"))
+    kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     out, rid = _tail(turn, sid, "Reviewing against the programme rubric", reviewer.run, text[:12000], kind, user["username"])
     deep = out.get("deep") or {}
     card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": safe(out.get("summary", "")),
@@ -779,7 +785,11 @@ def t_review_work(turn, sid, c, user):
             "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
     turn.emit(card)
     turn.step(sid, label=f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100", status="done", run_id=rid)
-    return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3]}
+    return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
+            "note": "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
+                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. Don't paste back their copy or the whole rewrite, don't call the "
+                    "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
+                    "claim, just suggest a safer wording."}
 
 PAGE_SYS = ("You look at a screenshot of a marketing page (landing page, opt-in, VSL page, webinar registration, ad library). In 4-6 short lines: what's above the fold "
             "(headline, sub-headline, CTA button text, video or not, social proof shown), visual hierarchy, and the single biggest thing stopping a cold visitor converting. "
@@ -1109,6 +1119,25 @@ def run_turn(tid, mid, user, text):
             turn.say("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not him, and I'm not a person. I learn from his lessons, SOPs and "
                      "call breakdowns, and I cite the lesson when I use one. Nothing I write goes out without your approval. What do you want built first?"
                      if not client() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+        from . import agent_lead
+        if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+            from . import member_memory
+            got = member_memory.extract(text)
+            turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [x[1] for x in got]})
+            turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {x[1]}" for x in got) +
+                     "\n\nI'll use this in every chat from now on. You can see, edit or delete it any time in your memory settings. What should I build first?")
+            return turn.finish()
+        if agent_lead.LEAD_Q.search(text) and len(text) < 3000:
+            turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
+            turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
+            agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
+        rk = agent_lead.review_kind(text)
+        if rk and not getattr(turn, "att_kinds", None):
+            turn.emit({"t": "plan", "how": "rules", "tools": ["Review"]})
+            turn.step("s1", label="Review", tool="review_work", status="running")
+            r = t_review_work(turn, "s1", {"kind": rk}, user)
+            if r and not r.get("final"): _wrap(turn, [r])
+            return turn.finish()
         if (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
@@ -1226,6 +1255,14 @@ def _memory_turn(turn, text, user):
         ans, facts = d
         turn.emit({"t": "card", "kind": "memory", "items": facts[:6], "title": "From your saved business info"})
         turn.say(f"From your saved business info: {ans}.\n\nIt's already in everything I build for you. If it's changed, say \"remember my …\" and I'll update it."); return True
+    try:
+        from . import member_memory
+        if member_memory.LAST_TIME.search(text) and not RECALL.search(text):
+            a = member_memory.recall_answer(user["username"], turn.tid)
+            if a:
+                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [r["text"] for r in member_memory.list_(user["username"], None, 8)]})
+                turn.say(a); return True
+    except Exception: pass
     if RECALL.search(text):
         it = [x["fact"] for x in agent_memory.items(user["username"])]
         prof = mbang._context(user["username"]).split("; also remember")[0]

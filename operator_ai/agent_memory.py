@@ -16,20 +16,26 @@ def scope_dir(name):
     base = p.parent if p.parent.resolve() != root.resolve() else root
     d = base / (name + ("_demo" if db.is_demo_db() else "")); d.mkdir(parents=True, exist_ok=True); return d
 def _p(user): return scope_dir("agent_memory") / (re.sub(r"[^a-zA-Z0-9_.-]", "_", user)[:60] + ".json")
-def items(user):
+def _json_items(user):
     try: return json.loads(_p(user).read_text())
     except Exception: return []
+def items(user):
+    """The member's 'about my business' memory (facts, preferences, goals, progress), oldest first. Durable rows in their own workspace
+    database since 1 Nov (member_memory); the old JSON notes are imported once. Falls back to the JSON if the database can't be read."""
+    try:
+        from . import member_memory
+        return list(reversed(member_memory.list_(user, member_memory.ABOUT, MAX * 10)))
+    except Exception: return _json_items(user)
 def add(user, fact):
     fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")[:240]
     fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
     if SECRETY.search(fact): raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
-    with _L:
-        cur = [x for x in items(user) if x["fact"].lower() != fact.lower()]
-        cur.append({"fact": fact, "at": time.time()}); cur = cur[-MAX:]
-        _p(user).write_text(json.dumps(cur))
+    from . import member_memory
+    member_memory.save(user, "fact", fact, "remembered")
     return fact
 def forget(user, what=None):
+    from . import member_memory
     with _L:
         cur = items(user)
         w = re.sub(r"^(?:everything|all|anything)\s+(?:you\s+know\s+)?(?:about\s+)?", "", (what or "").strip(), flags=re.I).strip(" .!?:,") if what else ""
@@ -39,7 +45,9 @@ def forget(user, what=None):
             words = [x for x in re.findall(r"[\w']+", w.lower()) if x not in _STOP]
             hit = lambda f: w.lower() in f.lower() or (words and all(x in re.findall(r"[\w']+", f.lower()) for x in words))
             keep = [x for x in cur if not hit(x["fact"])]
-        _p(user).write_text(json.dumps(keep))
+        ids = {x.get("id") for x in keep}
+        for x in cur:
+            if x.get("id") not in ids: member_memory.delete(user, x["id"])
     return len(cur) - len(keep)
 def context(user, limit=600):
     out, n = [], 0
@@ -116,6 +124,11 @@ def block(user, text, k=4):
         from . import client_memory
         cb = client_memory.block(user, text)
     except Exception: cb = ""
+    try:
+        from . import member_memory
+        mb = member_memory.block(user, text)   # past chats, coaching, deliverables, goals, preferences (bounded)
+    except Exception: mb = ""
+    if mb: cb = (cb + "\n" if cb else "") + mb
     rel = relevant(user, text, k=k)
     if not rel: return cb
     return (cb + "\n" if cb else "") + "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " + \
