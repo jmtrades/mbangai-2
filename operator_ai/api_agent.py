@@ -120,7 +120,9 @@ async def voice_tts(p: dict = Body(...), u=Depends(R("mbang"))):
     text = p.get("text") if isinstance(p.get("text"), str) else ""
     if not text.strip(): raise HTTPException(400, "Nothing to read out.")
     try: audio, mime = await asyncio.to_thread(voice.tts, agent.client_net(text) if agent.client() else text)
-    except voice.VoiceError as e: raise HTTPException(503, str(e))
+    except voice.VoiceError as e:
+        msg = {"offline": "Voice is off right now. The text reply is above.", "cap": "Today's voice limit is used up. The text reply is above."}.get(str(e))
+        raise HTTPException(409 if msg else 503, msg or "Voice hit a snag. Try again in a moment.")
     return Response(audio, media_type=mime, headers={"Cache-Control": "private, max-age=600"})
 
 # ---------------- attachments ----------------

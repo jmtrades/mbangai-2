@@ -62,6 +62,7 @@ const Billing = lazyR(() => import("@/views/Billing"));
 const Help = lazyR(() => import("@/views/Help"));
 const Credits = lazyR(() => import("@/views/Credits"));
 const OwnerCredits = lazyR(() => import("@/views/OwnerCredits"));
+const Members = lazyR(() => import("@/views/Members"));
 const OwnerSetup = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerSetup })));
 const OwnerTeam = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerTeam })));
 const OwnerPlan = lazyR(() => import("@/views/OwnerWorkspace").then((m) => ({ default: m.OwnerPlan })));
@@ -147,6 +148,7 @@ const OWNER_WS: Screen[] = [
   { key: "billing", label: "Plan and billing", feature: "settings", group: "Workspace", el: OwnerPlan },
   { key: "help", label: "Help", feature: "settings", group: "Workspace", el: Help },
   { key: "client-credits", label: "Client credits", feature: "usage_admin", group: "Control", el: OwnerCredits },
+  { key: "members", label: "Members", feature: "settings", group: "Control", el: Members },
 ];
 const ROLES = [["owner", "Owner"], ["coach", "Coach"], ["setter", "Setter"], ["closer", "Closer"], ["student", "Student"]] as const;
 
@@ -171,8 +173,8 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
   React.useEffect(() => { if (door) document.title = door === "local" ? `Sign in · ${OWNER_BRAND}` : "Sign in"; }, [door]);
   const hash = useHash();
-  const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample"];
-  const tab: DoorTab = (DOOR_TABS as string[]).includes(hash) ? (hash as DoorTab) : "signin";
+  const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample", "reset"];
+  const tab: DoorTab = (DOOR_TABS as string[]).includes(hash) ? (hash as DoorTab) : (new URLSearchParams(location.search).get("invite") && !hash ? "signup" : "signin");
   const setTab = (t: DoorTab) => { location.hash = t === "signin" ? "/" : `/${t}`; };
   if (hash === "help" || hash === "terms" || hash === "privacy") return <PublicDoc page={hash} />;
   return (
@@ -181,10 +183,11 @@ function SignIn({ onDone }: { onDone: () => void }) {
       <div className="flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20">
         <div className="page-enter w-full max-w-[400px]">
           <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]"><BrandMark size={28} letter={door === "local" ? "M" : "O"} />{door === "local" ? OWNER_BRAND : NEUTRAL_BRAND}</p>
-          <h1 className="mt-12 font-display text-[52px] leading-[1]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : "Sign in"}</h1>
+          <h1 className="mt-12 font-display text-[52px] leading-[1]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : tab === "reset" ? "Reset password" : "Sign in"}</h1>
           <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">{door === "local" ? "Owner account: opens your workspace on your real data." : "Sign in to your workspace. Owners, coaches, setters and students all sign in here."}</p>
           {door === "public" ? <BuyerDoor onDone={onDone} tab={tab} setTab={setTab} /> : null}
           {(door !== "public" || tab === "signin") && <OwnerSignIn onDone={onDone} />}
+          {door === "public" && tab === "signin" && <button type="button" className="mt-3 text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("reset")}>Forgot password?</button>}
           <ul className="mt-12 grid gap-5 border-t border-rule pt-8">
             {VALUE.map(([t, b]) => (
               <li key={t} className="grid grid-cols-[18px_1fr] gap-x-3"><CheckCircle2 size={15} strokeWidth={1.8} className="mt-0.5 text-signal" aria-hidden /><div><p className="text-[13px] font-medium">{t}</p><p className="mt-0.5 text-[12.5px] leading-[1.5] text-muted-foreground">{b}</p></div></li>

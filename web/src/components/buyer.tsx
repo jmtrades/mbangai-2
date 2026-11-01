@@ -82,7 +82,7 @@ export function InviteForm({ onDone, readOnly }: { onDone: () => void; readOnly?
 }
 
 /* ------------------------------------------------------------ public door (signed-out) */
-type DoorTab = "signin" | "signup" | "join" | "request" | "sample";
+type DoorTab = "signin" | "signup" | "join" | "request" | "sample" | "reset";
 const ctl = "h-11 rounded-[10px] bg-card px-3.5 text-[15px] tracking-[-0.01em] shadow-[var(--shadow-sm)] ring-1 ring-border outline-none focus:ring-2 focus:ring-ring";
 
 function Account({ v, set }: { v: Record<string, string>; set: (k: string, x: string) => void }) {
@@ -94,12 +94,26 @@ function Account({ v, set }: { v: Record<string, string>; set: (k: string, x: st
 }
 
 export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: DoorTab; setTab: (t: DoorTab) => void }) {
-  const [v, setV] = React.useState<Record<string, string>>({}); const set = (k: string, x: string) => setV((o) => ({ ...o, [k]: x }));
+  const [v, setV] = React.useState<Record<string, string>>(() => { const c = new URLSearchParams(location.search).get("invite"); const o: Record<string, string> = {}; if (c) o.invite = c.trim().slice(0, 80); return o; }); const set = (k: string, x: string) => setV((o) => ({ ...o, [k]: x }));
   const [terms, setTerms] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  const [rc, setRc] = React.useState<{ code: string; note: string; next: string } | null>(null); const [copied, setCopied] = React.useState(false);
   React.useEffect(() => { setErr(undefined); setMsg(""); }, [tab]);
   const run = async (e: React.FormEvent, fn: () => Promise<void>) => { e.preventDefault(); setErr(undefined); setBusy(true); try { await fn(); } catch (x) { setErr(x); } finally { setBusy(false); } };
-  const signup = (e: React.FormEvent) => run(e, async () => { await api("/api/signup", { invite: v.invite, business: v.business, display: v.display, username: v.username, password: v.password, accept_terms: terms }); location.hash = "/setup"; onDone(); });
-  const join = (e: React.FormEvent) => run(e, async () => { await api("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password }); location.hash = ""; onDone(); });
+  type RC = { recovery_code?: string; recovery_note?: string };
+  const keep = (r: RC, next: string) => { if (r.recovery_code) setRc({ code: r.recovery_code, note: r.recovery_note ?? "", next }); else { location.hash = next; onDone(); } };
+  const signup = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/signup", { invite: v.invite?.trim(), business: v.business, display: v.display, username: v.username, password: v.password, accept_terms: terms }), "/setup"); });
+  const join = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password }), ""); });
+  const reset = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/auth/reset", { username: v.username?.trim(), code: v.rcode?.trim(), password: v.password }), ""); });
+  if (rc) return (
+    <div className="mt-6 grid gap-3" role="dialog" aria-label="Save your recovery code">
+      <p className="text-[15px] font-semibold tracking-[-0.01em]">Save your recovery code</p>
+      <p className="text-[13px] text-muted-foreground">{rc.note}</p>
+      <code data-testid="recovery-code" className="select-all rounded-[10px] bg-card px-3.5 py-3 text-[16px] font-semibold tracking-wide ring-1 ring-border">{rc.code}</code>
+      <div className="flex gap-2">
+        <Button onClick={() => { navigator.clipboard?.writeText(rc.code).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy code"}</Button>
+        <Button variant="primary" onClick={() => { const n = rc.next; setRc(null); location.hash = n; onDone(); }}>I've saved it, continue</Button>
+      </div>
+    </div>);
   const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
   const sample = async (role: string) => { setErr(undefined); try { await api("/api/auth/sample", { role }); location.hash = ""; onDone(); } catch (x) { setErr(x); } };
   const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I've read the <a className="underline" href="#/terms">draft terms</a> and <a className="underline" href="#/privacy">draft privacy notice</a>.</span></label>;
@@ -107,12 +121,20 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
     <div className="mt-6">
       <Tabs value={tab} onChange={setTab} items={[["signin", "Sign in"], ["signup", "Create workspace"], ["join", "Join with a code"], ["sample", "Explore sample"]]} />
       {tab === "signup" && <form onSubmit={signup} className="mt-4 grid gap-2.5" aria-label="Create your workspace">
-        <p className="text-[13px] text-muted-foreground">Early access is by invite. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
-        <input aria-label="Invite code" className={ctl} value={v.invite ?? ""} onChange={(e) => set("invite", e.target.value)} placeholder="Invite code" autoComplete="off" />
+        <p className="text-[13px] text-muted-foreground">Early access is by invite or community code. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
+        <input aria-label="Invite or community code" className={ctl} value={v.invite ?? ""} onChange={(e) => set("invite", e.target.value)} placeholder="Invite or community code" autoComplete="off" />
         <input aria-label="Business name" className={ctl} value={v.business ?? ""} onChange={(e) => set("business", e.target.value)} placeholder="Business name" autoComplete="organization" />
         <Account v={v} set={set} />{terms_}
         <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Creating…" : "Create my workspace"}</Button>
         <button type="button" className="text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("request")}>No invite code? Request access</button>
+      </form>}
+      {tab === "reset" && <form onSubmit={reset} className="mt-4 grid gap-2.5" aria-label="Reset your password">
+        <p className="text-[13px] text-muted-foreground">No email needed. Use the recovery code you saved when you signed up, or a one-time reset code from your programme owner.</p>
+        <input aria-label="Username" className={ctl} value={v.username ?? ""} onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="Username" autoComplete="username" />
+        <input aria-label="Recovery or reset code" className={ctl} value={v.rcode ?? ""} onChange={(e) => set("rcode", e.target.value)} placeholder="Recovery or reset code" autoComplete="off" />
+        <input aria-label="New password" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="New password (12+ characters)" autoComplete="new-password" />
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Resetting…" : "Reset password and sign in"}</Button>
+        <button type="button" className="text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("signin")}>Back to sign in</button>
       </form>}
       {tab === "join" && <form onSubmit={join} className="mt-4 grid gap-2.5" aria-label="Join a workspace">
         <p className="text-[13px] text-muted-foreground">Your coach or programme owner gives you a one-time code. Use it to set up your own login.</p>
