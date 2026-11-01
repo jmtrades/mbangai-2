@@ -461,6 +461,11 @@ def plan(text, tid, user):
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     cg = _claim_guard(t0, owner)
     if cg: return cg
+    if (REVISE_EXISTING.search(t0) and not NEW_PIECE.search(t0) and len(t0.split()) < 60 and not URL.search(t0) and "[Attached " not in t0
+            and not re.search(r"\b(?:pages?|site|website)\b", t0, re.I)):   # "make the webinar more aggressive on the offer" in ANY chat: revise their saved one (builds it if none yet)
+        rk = mbang.route_rules(t0)[0]
+        if rk and not (tid and _latest_deliverable(tid)):   # inside a chat that already has a piece, the normal edit path changes that piece
+            return {"action": "tools", "say": "", "calls": [{"tool": "edit", "instruction": t0, "skill": rk[0]}]}, "fast"
     from . import agent_plus, agent_web, goals as _goals
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles

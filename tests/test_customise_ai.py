@@ -85,3 +85,17 @@ def test_webinar_ops_fallback_says_instructions_not_applied(monkeypatch):
     import inspect
     src = inspect.getsource(webinar_ops)
     assert "your instructions were NOT applied" in src and "MEMBER INSTRUCTIONS" in src
+
+def test_plan_new_chat_revises_saved_piece_and_page_goes_to_funnel():
+    p, how = agent.plan("make the webinar more aggressive on the offer", None, {"username": "owner", "role": "owner"})
+    assert how == "fast" and p["calls"][0]["tool"] == "edit" and p["calls"][0]["skill"] == "webinar"
+    p, _ = agent.plan("make the webinar page more aggressive", None, {"username": "owner", "role": "owner"})
+    assert not (p.get("calls") and p["calls"][0].get("tool") == "edit" and p["calls"][0].get("skill") == "webinar")
+    from operator_ai.areas import publish_site as ps
+    assert ps.R_BROAD.search("make the page more aggressive on the offer") and not ps.R_BROAD.search("make the webinar more aggressive")
+
+def test_email_sequence_without_recipients_writes_a_draft_piece():
+    import inspect
+    from operator_ai.areas import email_send
+    src = inspect.getsource(email_send)
+    assert "No recipients named, so writing the sequence as a draft" in src and '"skill": "copy"' in src

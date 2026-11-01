@@ -273,6 +273,10 @@ def chat(X):
 
     def t_seq(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Starting an email sequence"): return {"tool": "email_sequence", "final": True}
+        if not _to(turn.user_text):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
+            from .. import agent as _A
+            turn.step(sid, label="No recipients named, so writing the sequence as a draft", status="done", detail="Nothing is sent. Name addresses later to queue it for approval.")
+            return _A.t_build(turn, sid, {"skill": "copy", "request": turn.user_text}, user)
         steps = _draft(user, turn.user_text, 3); p = {"to": _to(turn.user_text), "steps": steps}
         errs = validate(p, steps)
         if errs:

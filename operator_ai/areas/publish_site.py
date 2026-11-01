@@ -125,6 +125,7 @@ R_DOM_SET = re.compile(r"\b(?:i(?:'ve| have)?\s*(?:just\s+)?(?:bought|purchased|
 R_DOM_CHK = re.compile(r"\b(?:verify|check|test)\b[^?!\n]{0,20}\b(?:domain|dns)\b|\b(?:is|are)\s+(?:my\s+)?(?:domain|dns)\b[^?!\n]{0,20}\b(?:live|working|connected|set up|ready|done)\b|\bdomain status\b", re.I)
 DOM_IN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co\.uk|org\.uk|uk|io|co|net|org|ai|app|dev|me|biz|info|online|site|store|shop|academy|coach|agency|pro|xyz|[a-z]{2}))\b", re.I)
 SITE_WORD = re.compile(r"\b(?:funnel|page|pages|site|website|vsl|landing|webinar page|order page|registration page)\b", re.I)
+R_BROAD = re.compile(r"\b(?:make|rewrite|change|tweak|punch up|tone down|redo|sharpen|customi[sz]e|improve)\s+(?:the|my|this|our)\s+(?:\w+\s+){0,2}?(?:pages?|site|website|page copy|funnel copy)\b", re.I)
 OTHER_THING = re.compile(r"\b(?:ads?|ad copy|creative|campaign|email|newsletter|post|reel|tiktok|instagram|facebook|caption|script|deck|slide|sop|doc|document|invoice|dm|sequence)\b", re.I)
 
 def _domain_in(t):
@@ -332,6 +333,8 @@ def chat(X):
         if about_site and (R_PUB.search(t) or R_PUB_IT.search(t)) and not re.search(r"\b(?:ads?|posts?|campaign|reel|tiktok|instagram|facebook)\b", t, re.I):
             return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
         if about_site and (R_FIELD.search(t) or R_SAY.search(t) or R_COLOR.search(t) or R_VIDEO.search(t) or R_PAY.search(t) or R_PAYWANT.search(t)) and not re.search(r"\b(?:build|create|make me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", t, re.I):
+            return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
+        if ts and R_BROAD.search(t) and not OTHER_THING.search(t):   # "make the page more aggressive on the offer": an AI rewrite of the funnel's copy
             return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
     FIRST[:] = [fast]
     X.add_area_chat({"netlify_publish": t_pub, "funnel_domain": t_dom, "netlify_domain": t_dom, "funnel_edit": t_edit}, "Funnel publishing", fast,
