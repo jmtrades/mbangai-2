@@ -29,6 +29,7 @@ DEFAULT_CONFIG = {
     "credit_usd": 0.01,          # 1 credit = $0.01 of provider cost after margin
     "margin": 0.5,               # 50% over provider cost
     "low_pct": 0.1,
+    "rollover_months": 0,   # 0 = unused allowance expires at cycle end (default). 1 = it rolls into the next cycle once, then expires
     "default_plan": "starter",
     # ESTIMATED provider costs (USD per `per` units). Replace them with real invoice figures before launch.
     "rates": {"tokens": {"cost_usd": 0.002, "per": 1000}, "browser_page": {"cost_usd": 0.002, "per": 1},
@@ -60,7 +61,7 @@ def _load():
     c = json.loads(json.dumps(DEFAULT_CONFIG))
     try:
         saved = json.loads(_cfg_path().read_text())
-        for k in ("credit_usd", "margin", "low_pct", "default_plan"):
+        for k in ("credit_usd", "margin", "low_pct", "default_plan", "rollover_months"):
             if k in saved: c[k] = saved[k]
         for k in ("rates", "plans", "packs", "plan_prices"):
             if isinstance(saved.get(k), dict): c[k] = {**c[k], **saved[k]}
@@ -82,6 +83,7 @@ def set_config(patch, by="owner"):
         if k == "credit_usd": cur[k] = num(v, k, 0.0001, 100)
         elif k == "margin": cur[k] = num(v, k, 0, 20)
         elif k == "low_pct": cur[k] = num(v, k, 0, 1)
+        elif k == "rollover_months": cur[k] = int(num(v, k, 0, 1))
         elif k == "default_plan":
             if v not in config()["plans"] and v not in (patch.get("plans") or {}): raise ValueError("default_plan must be an existing plan")
             cur[k] = v
@@ -172,6 +174,19 @@ def _ledger(kind, amount, bucket, ref="", detail="", username=None):
     db.x("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
          (time.time(), kind, round(amount, 4), bucket, username or usage.user(), ref, str(detail)[:200]))
 
+def _close_cycle(w):
+    """End of a cycle: what happens to the unused allowance. Default (rollover_months=0): it all expires. With rollover_months=1
+    (owner switch, OFF by default) this cycle's fresh allowance rolls into the next cycle once; credits that already rolled in are
+    spent first (FIFO) and whatever is left of them expires now. Returns the credits carried into the next cycle."""
+    left = max(0.0, float(w["allowance_left"] or 0))
+    if left <= 0: return 0.0
+    if int(config().get("rollover_months") or 0) < 1:
+        _ledger("expire", -left, "allowance", "cycle", "unused monthly allowance (doesn't roll over)", "system"); return 0.0
+    fresh = min(left, max(0.0, float(w["allowance"] or 0))); old = round(left - fresh, 4)
+    if old > 0: _ledger("expire", -old, "allowance", "cycle", "rolled-over credits from last month not used (they last one extra month)", "system")
+    if fresh > 0: _ledger("rollover", 0, "allowance", "cycle", f"{fresh:,.0f} unused credits roll into next month (use them first; they expire after one month)", "system")
+    return round(fresh, 4)
+
 def _wallet(now=None):
     """Load the wallet, creating it on first use and refreshing the allowance when a new cycle has started."""
     _init(); now = now or time.time()
@@ -194,9 +209,9 @@ def _wallet(now=None):
         return w
     while now >= w["cycle_end"]:
         allow = float(config()["plans"].get(w["plan"], {}).get("monthly_credits", w["allowance"]))
-        if w["allowance_left"] > 0: _ledger("expire", -w["allowance_left"], "allowance", "cycle", "unused monthly allowance (doesn't roll over)", "system")
+        carry = _close_cycle(w)
         start, end = w["cycle_end"], _add_month(w["cycle_end"], w["anchor_day"])
-        db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, allowance=?, allowance_left=?, updated=? WHERE id=1", (start, end, allow, allow, now))
+        db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, allowance=?, allowance_left=?, updated=? WHERE id=1", (start, end, allow, allow + carry, now))
         _ledger("grant", allow, "allowance", "cycle", f"{w['plan']} monthly allowance", "system")
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     return w
@@ -549,9 +564,9 @@ def renew(inv):
             return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
         if plan and plan != w["plan"]: db.x("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,))
         plan = plan or w["plan"]; allow = float(config()["plans"].get(plan, {}).get("monthly_credits", w["allowance"]))
-        if w["allowance_left"] > 0: _ledger("expire", -w["allowance_left"], "allowance", "cycle", "unused monthly allowance (doesn't roll over)", "system")
+        carry = _close_cycle(w)
         db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, allowance_left=?, sub_status='active', updated=? WHERE id=1",
-             (start, end, time.gmtime(end).tm_mday, allow, allow, time.time()))
+             (start, end, time.gmtime(end).tm_mday, allow, allow + carry, time.time()))
         _ledger("grant", allow, "allowance", str(inv.get("id") or sid), f"{plan} monthly allowance (subscription renewed)", "stripe")
     db.audit("stripe", "credits_renewed", str(sid), f"{plan} {allow:g}")
     return {"renewal": "applied", "plan": plan, "allowance": allow, "cycle_end": end}
