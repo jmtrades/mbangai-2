@@ -106,3 +106,24 @@ def test_static_assets_dont_eat_the_request_budget():
                 assert codes[-1] == 429 and 429 not in codes[:3]
         finally: pp.RPM = old; pp._hits.clear()
     run(go())
+
+def test_slow_app_never_signs_a_member_out():
+    """Under load /api/me can time out. That must not be cached as 'signed out' (it 401'd members mid-chat at 300 users):
+    a session verified recently stays in; an unverified one gets 503 busy (retry), never 401."""
+    async def go():
+        c = await _client()
+        assert (await c.get("/api/corpus", headers={"x-session": "good"})).status_code == 200      # verified, cached
+        real = pp.client
+        class Boom:
+            def __getattr__(self, k): return getattr(real, k)
+            async def get(self, *a, **k): raise httpx.ReadTimeout("slow")
+        pp.client = Boom()
+        k = __import__("hashlib").sha256(b"good").hexdigest(); pp._sess[k] = (__import__("time").time() - 1, True)   # cache just expired
+        assert await pp._real_session("good") is True                                               # recently verified: still in
+        assert await pp._real_session("never-seen") is None                                         # unknown: "busy", not "signed out"
+        assert pp._sess.get(__import__("hashlib").sha256(b"never-seen").hexdigest()) is None        # and nothing cached
+        pp._sess[k] = (__import__("time").time() - 10_000, True)
+        assert await pp._real_session("good") is None                                               # verified too long ago: re-check
+        pp.client = real
+        assert (await c.get("/api/corpus", headers={"x-session": "demo"})).status_code == 401       # real "no" still 401
+    run(go())

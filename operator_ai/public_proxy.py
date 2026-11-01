@@ -28,6 +28,7 @@ SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
 MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
+STALE_OK_S = 600   # how long a verified session is trusted while the app is too busy to re-check it (the app still checks every request itself)
 BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   # per IP; the app also caps sign-ups at 150/IP/h
 
@@ -72,12 +73,14 @@ async def _real_session(token):
     if hit and hit[0] > now: return hit[1]
     try:
         r = await client.get("/api/me", headers={"x-session": token}, timeout=10)
+        if r.status_code >= 500: raise RuntimeError(r.status_code)
         u = (r.json() or {}).get("user") if r.status_code == 200 else None
         ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS and not token.startswith("T.")
         if not ok and token.startswith("T.") and r.status_code == 200:      # a buyer's own isolated workspace (the app binds ONLY that tenant)
             ten = (r.json() or {}).get("tenant") or {}
             ok = bool(u) and not u.get("demo", 1) and bool(ten.get("id")) and token.startswith(f"T.{ten['id']}.")
-    except Exception: ok = False
+    except Exception:   # app slow or restarting: we could not check. Never cache that as "signed out" (it logged members out under load).
+        return True if (hit and hit[1] and now - hit[0] < STALE_OK_S) else None   # a session verified in the last few minutes stays in; else "busy"
     if len(_sess) > 5000: _sess.clear()
     _sess[k] = (now + SESSION_CACHE_S, ok); return ok
 
@@ -152,7 +155,9 @@ async def app(scope, receive, send):
         pass
     else:
         token = _cookie(h, "opai_session") or h.get("x-session")
-        if not await _real_session(token):
+        sv = await _real_session(token)
+        if sv is None: return await _send(send, 503, {"detail": "Busy right now. Try again in a few seconds."}, extra=[(b"retry-after", b"5")])
+        if not sv:
             if method == "GET" and not path.startswith("/api/") and "text/html" in h.get("accept", ""):
                 return await _send(send, 302, b"", b"text/plain", extra=[(b"location", b"/")])
             return await _send(send, 401, {"detail": "Sign in required"})
@@ -176,7 +181,10 @@ async def app(scope, receive, send):
         ok = r.status_code == 200
         if ok:
             m = re.search(r"opai_session=([^;]+)", r.headers.get("set-cookie", ""))
-            ok = bool(m) and await _real_session(m.group(1)) and (m.group(1).startswith("T.") != (user in LOGIN_USERS))   # owner names -> owner DB only
+            sv = await _real_session(m.group(1)) if m else False
+            if sv is None:
+                await r.aclose(); return await _send(send, 503, {"detail": "Busy right now. Try again in a few seconds."}, extra=[(b"retry-after", b"5")])
+            ok = bool(m) and sv and (m.group(1).startswith("T.") != (user in LOGIN_USERS))   # owner names -> owner DB only
         if not ok:
             await r.aclose()
             with _lock:
