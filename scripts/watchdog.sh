@@ -15,8 +15,9 @@ export OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}"
 PORT="${OPERATOR_PORT:-8850}"; LOG=data/logs; mkdir -p "$LOG"
 INTERVAL="${OPERATOR_WD_INTERVAL:-20}"; CHECK_TIMEOUT="${OPERATOR_WD_TIMEOUT:-15}"; FAILS_TO_RESTART="${OPERATOR_WD_FAILS:-4}"
 STARTUP_WAIT="${OPERATOR_WD_STARTUP:-180}"; GRACE="${OPERATOR_WD_GRACE:-60}"
-exec 8>data/watchdog.lock; flock -n 8 || exit 0          # one watchdog only
-echo $$ > data/watchdog.pid
+SFX=""; [ "$PORT" != 8850 ] && SFX="_$PORT"                # extra app workers (scripts/workers.sh) get their own watchdog
+exec 8>data/watchdog$SFX.lock; flock -n 8 || exit 0          # one watchdog per port
+echo $$ > data/watchdog$SFX.pid
 last_backup=0; n=0; fails=0; grace_until=0; restarts=()
 PAT="operator_ai.app:app --host 127.0.0.1 --port $PORT"
 log() { echo "$(date -Is) $*" >> "$LOG/watchdog.log"; }
@@ -45,13 +46,13 @@ while true; do
     pkill -f "$PAT" 2>/dev/null; for i in $(seq 1 10); do pgrep -f "$PAT" >/dev/null || break; sleep 1; done
     pkill -9 -f "$PAT" 2>/dev/null
     log "(re)starting on $PORT: $reason"
-    OPERATOR_PORT=$PORT OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}" nohup scripts/run.sh >> "$LOG/server.log" 2>&1 &
+    OPERATOR_PORT=$PORT OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}" nohup scripts/run.sh >> "$LOG/server$SFX.log" 2>&1 &
     restarts+=("$(date +%s)"); fails=0
     up=0; for i in $(seq 1 $((STARTUP_WAIT / 3))); do sleep 3; curl -fsS -m 5 "http://127.0.0.1:$PORT/ready" >/dev/null 2>&1 && { up=1; break; }; done
     (( up )) || log "not ready after ${STARTUP_WAIT}s; giving it the grace period"
     grace_until=$(( $(date +%s) + GRACE ))
   fi
   now=$(date +%s)
-  if (( now - last_backup > 21600 )); then scripts/backup.sh >> "$LOG/backup.log" 2>&1; last_backup=$now; fi
+  if [ -z "$SFX" ] && (( now - last_backup > 21600 )); then scripts/backup.sh >> "$LOG/backup.log" 2>&1; last_backup=$now; fi
   sleep "$INTERVAL"
 done

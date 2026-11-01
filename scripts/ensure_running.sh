@@ -3,7 +3,7 @@
 # Only ever ADDS our own tagged cron line; never edits or removes anyone else's entries.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
-PORT="${OPERATOR_PORT:-8850}"; CRONTAB="${OPERATOR_CRONTAB_CMD:-crontab}"; TAG="# operator-ai watchdog"
+PORT="${OPERATOR_PORT:-8850}"; CRONTAB="${OPERATOR_CRONTAB_CMD:-crontab}"; SFX=""; [ "$PORT" != 8850 ] && SFX="_$PORT"; TAG="# operator-ai watchdog${SFX:+ $PORT}"
 LINE="* * * * * OPERATOR_PORT=$PORT $ROOT/scripts/ensure_running.sh >/dev/null 2>&1 $TAG"
 if [ "${OPERATOR_NO_CRON:-0}" != 1 ] && command -v "${CRONTAB%% *}" >/dev/null; then
   cur=$($CRONTAB -l 2>/dev/null || true)
@@ -14,7 +14,7 @@ if [ "${OPERATOR_NO_CRON:-0}" != 1 ] && command -v "${CRONTAB%% *}" >/dev/null; 
 fi
 [ "${1:-}" = "--cron-only" ] && exit 0
 mkdir -p data/logs
-if ! { [ -f data/watchdog.pid ] && kill -0 "$(cat data/watchdog.pid)" 2>/dev/null; }; then
+if ! { [ -f data/watchdog$SFX.pid ] && kill -0 "$(cat data/watchdog$SFX.pid)" 2>/dev/null; }; then
   OPERATOR_PORT=$PORT nohup scripts/watchdog.sh >/dev/null 2>&1 &
   echo "$(date -Is) watchdog started" >> data/logs/watchdog.log
 fi

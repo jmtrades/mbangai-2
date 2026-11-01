@@ -16,7 +16,8 @@ TUNNELS=${TUNNEL:-ngrok cloudflared localtunnel}
 proxy_up() { curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/health | grep -q 200; }
 start_proxy() {
   pkill -f "uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT" 2>/dev/null; sleep 1   # only OUR port: staging proxies on other ports are left alone
-  setsid nohup .venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT --no-server-header --no-access-log \
+  UPS=$(cat "$P/upstreams" 2>/dev/null | tr -d ' \n')   # multi-worker (scripts/workers.sh): sticky routing over N app ports
+  OPERATOR_PUBLIC_UPSTREAMS="$UPS" setsid nohup .venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT --no-server-header --no-access-log \
     >>"$LOG/proxy.log" 2>&1 9>&- &
   echo $! >"$P/proxy.pid"
 }
