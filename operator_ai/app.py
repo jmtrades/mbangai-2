@@ -1,6 +1,6 @@
 """Operator AI web app (FastAPI). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
 the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
-import json, threading, time
+import asyncio, json, threading, time
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -118,7 +118,10 @@ _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # li
              (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
+_NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
 def client_scrub_text(s):
+    low = s.lower()
+    if not any(h in low for h in _NET_HINTS): return s     # fast path: nothing any rule could match (all rules need one of these)
     for rx, rep in _NAME_NET: s = rx.sub(rep, s)
     return s
 
@@ -138,22 +141,26 @@ async def _meter(request: Request, call_next):
     try:
         if mut:
             try:
-                if ten:
-                    from . import tenancy as _tn
-                    with _tn.use(ten): _um.check("api_action")
-                else: _um.check("api_action")
+                def _chk():
+                    if ten:
+                        from . import tenancy as _tn
+                        with _tn.use(ten): _um.check("api_action")
+                    else: _um.check("api_action")
+                await asyncio.to_thread(_chk)   # sync SQLite off the event loop (contextvars are copied)
             except _um.OutOfCredits as e: return JSONResponse(_credits_body(e), status_code=402)
             except _um.UsageLimit as e: return JSONResponse({"detail": str(e), "limit": e.kind}, status_code=429)
         resp = await call_next(request)
         if path.startswith("/api/"):
             from . import credits as _cr
-            st = _cr.state()
+            st = await asyncio.to_thread(_cr.state)
             if st: resp.headers["X-Credits"] = st          # 'low' / 'out': the UI shows the balance banner + top-up button
         if mut and resp.status_code < 400:
-            if ten:
-                from . import tenancy as _tn
-                with _tn.use(ten): _um.record("api_action", 1, f"{request.method} {path[:100]}")
-            else: _um.record("api_action", 1, f"{request.method} {path[:100]}")
+            def _rec():
+                if ten:
+                    from . import tenancy as _tn
+                    with _tn.use(ten): _um.record("api_action", 1, f"{request.method} {path[:100]}")
+                else: _um.record("api_action", 1, f"{request.method} {path[:100]}")
+            await asyncio.to_thread(_rec)
         return resp
     finally: _um.end(tok)
 
@@ -203,12 +210,15 @@ async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
     if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample")):
-        ten = client_tenant_for(t)
-        if ten:                                   # the token must be a live session INSIDE that workspace, else it's anonymous
-            from . import tenancy as _tn
+        def _lookup():
+            ten = client_tenant_for(t)
+            if not ten: return None, None
+            from . import tenancy as _tn          # the token must be a live session INSIDE that workspace, else it's anonymous
             with _tn.use(ten):
-                try: live = db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True)
-                except Exception: live = None
+                try: return ten, db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True)
+                except Exception: return ten, None
+        ten, live = await asyncio.to_thread(_lookup)   # sync SQLite off the event loop
+        if ten:
             if not live:
                 ten = None
                 if path in ("/api/me", "/api/config", "/api/health"):
@@ -229,7 +239,8 @@ async def _bind_db(request: Request, call_next):
             resp = await call_next(request)
             if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
                 body = b"".join([c async for c in resp.body_iterator])
-                txt = client_scrub_text(body.decode("utf-8", "ignore"))
+                raw = body.decode("utf-8", "ignore")
+                txt = client_scrub_text(raw) if len(raw) < 20000 else await asyncio.to_thread(client_scrub_text, raw)
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
             return resp
