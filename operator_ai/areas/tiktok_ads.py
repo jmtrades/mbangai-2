@@ -1,5 +1,5 @@
 """TikTok Ads (Marketing API v1.3): launch a website-traffic campaign (campaign + ad group created DISABLED, video + cover uploaded by URL,
-ad created, then both switched on), read results (report/integrated/get), pause (always allowed) and change an ad group budget (max +20%/day).
+ad created, then both switched on), read results (report/integrated/get), pause (approval: it changes the ad account) and change an ad group budget (max +20%/day).
 TikTok answers HTTP 200 with a non-zero "code" on errors, so every call is checked. Needs a long-lived advertiser access token
 (TikTok for Business developer app, advertiser authorised it) and the advertiser id. TikTok offers a sandbox advertiser: set
 "Sandbox" to yes to point at sandbox-ads.tiktok.com (real API, no delivery, no spend)."""
@@ -181,7 +181,7 @@ hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},
-    "pause": {"gate": None, "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} TikTok campaign(s)"},
+    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} TikTok campaign(s)"},
 }, practice, live_note="TikTok has a sandbox advertiser (real API, no delivery): set Sandbox to yes to test there before going live.", spend=True, test=_t_tt)
 
 # ------------------------------------------------------------------ chat
@@ -226,7 +226,7 @@ def chat(X):
         turn.step(sid, label=f"TikTok results: {len(rows)} campaigns", status="done", detail="last 7 days")
         X.table_card(turn, "tiktok_ads", "TikTok Ads · last 7 days", cols, rows, X.mode_line("tiktok_ads"))
         w = [r["name"] for r in rows if r["verdict"] == "winner"]; l = [r["name"] for r in rows if r["verdict"] == "loser"]
-        turn.say(f"{len(rows)} TikTok campaigns in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the TikTok losers' and I'll pause it now. " if l else "") + X.mode_line("tiktok_ads"))
+        turn.say(f"{len(rows)} TikTok campaigns in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the TikTok losers' and I'll line up the pause for your approval. " if l else "") + X.mode_line("tiktok_ads"))
         return {"tool": "tt_perf", "rows": len(rows), "final": True}
 
     def t_pause(turn, sid, c, user):
@@ -235,7 +235,7 @@ def chat(X):
         pick = [r for r in rows if every or r["verdict"] == "loser"]
         if not pick: turn.step(sid, label="Nothing to pause", status="done"); turn.say("No losing TikTok campaign to pause right now."); return {"tool": "tt_pause", "final": True}
         X.propose_and_report(turn, sid, user, "tiktok_ads", "pause", {"campaigns": [r["campaign_id"] for r in pick]}, "Pausing TikTok campaigns",
-                             lambda a: f"Paused {', '.join(r['name'] for r in pick)}. Pausing never needs approval because it can only lower spend. {X.mode_line('tiktok_ads')}")
+                             lambda a: f"Paused {', '.join(r['name'] for r in pick)}. {X.mode_line('tiktok_ads')}")
         return {"tool": "tt_pause", "final": True}
 
     def fast(t, tid, user):

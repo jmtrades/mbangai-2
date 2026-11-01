@@ -1,5 +1,5 @@
 """Google Ads (API v26, REST): launch a Search campaign (budget, campaign built PAUSED, ad group, keywords, responsive search ad,
-then switched on), read performance with GAQL, pause (always allowed), and change a budget (at most +20% a day).
+then switched on), read performance with GAQL, pause (approval: it changes the ad account), and change a budget (at most +20% a day).
 Needs: an OAuth client + refresh token with the adwords scope for a Google login that can manage the account, the 10-digit customer
 id, and the manager (MCC) id only if access goes through one. Google retired developer tokens on 9 Sep 2026: API access now belongs to
 the Google Cloud project that owns the OAuth client (Test -> Explorer, 2,880 production ops/day -> Basic after brand verification), so
@@ -139,5 +139,5 @@ hub.area("google_ads", "Google Ads", "google_ads", {
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change daily budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day campaign results"},
-    "pause": {"gate": None, "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} campaign(s)"},
+    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} campaign(s)"},
 }, practice, live_note="Google test accounts never serve ads, so there is no true sandbox: practice mode is the simulator.", spend=True, test=_t_gads)

@@ -97,7 +97,7 @@ def practice(method, url, body):
 
 hub.area("ghl_full", "GoHighLevel", "ghl_full", {
     "upsert_contact": {"gate": None, "run": run_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
-    "tag": {"gate": None, "run": run_tag, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
+    "tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
     "opportunity": {"gate": None, "run": run_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
     "enroll": {"gate": "send", "run": run_enroll, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},

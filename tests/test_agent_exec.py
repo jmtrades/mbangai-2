@@ -48,8 +48,8 @@ def test_perf_table_and_pause_losers(net):
         tt = T("how are my google ads doing"); AX.t_gads_perf(tt, 1, {}, OWNER)
         tb = tt.cards("ex_table")[0]; assert tb["mode"] == "practice" and len(tb["rows"]) == 2 and tb["cols"][0] == ["name", "Campaign"]
         tp = T("pause the google losers"); AX.t_gads_pause(tp, 1, {}, COACH)
-        a = tp.cards("ex_action")[0]["action"]; assert a["op"] == "pause" and a["status"] == "done" and len(a["payload"]["campaigns"]) == 1
-        assert "never needs approval" in tp.said[-1]
+        a = tp.cards("ex_action")[0]["action"]; assert a["op"] == "pause" and a["status"] == "awaiting" and len(a["payload"]["campaigns"]) == 1
+        assert "Nothing has been sent or spent" in tp.said[-1]
 
 def test_connect_card_lists_fields_without_values(net):
     t = tenant("google_ads", {"developer_token": "devtok-secret", "client_id": "x", "client_secret": "y", "refresh_token": "z", "customer_id": "1234567890"})

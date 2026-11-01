@@ -78,7 +78,8 @@ def test_token_assets_select_live_cap_disconnect(app):
     assert s["ad_account_id"] == "act_111" and s["mode"] == "practice"
     assert c.post(P + "/select", json={"account_id": "123"}).status_code == 400
     assert c.post(P + "/live", json={"on": True}).json()["mode"] == "live"
-    assert c.post(P + "/cap", json={"amount": 80}).json()["auto_cap"] == 80
+    assert c.post(P + "/cap", json={"amount": 80}).status_code == 403                  # standing cap locked: spend changes always ask
+    assert c.post(P + "/cap", json={"amount": 0}).json()["auto_cap"] == 0
     s = c.post(P + "/disconnect").json(); assert not s["connected"] and s["mode"] == "practice" and not s["live_enabled"]
     assert getattr(_REAL[-1], "revoked", False)          # grant revoked at Meta before the local wipe
 
@@ -100,7 +101,10 @@ def test_launch_approve_perf_pause_scale(app, env):
     env["clock"]["t"] += meta_graph.SIM_SECS_PER_DAY * 4
     perf = c.get(P + "/perf").json(); assert perf["rows"]
     assert c.post(P + "/pause", json={"adset_ids": ["not-ours"]}).status_code == 400
-    p = c.post(P + "/pause", json={"losers": True}).json(); assert p["paused"]
+    n = len(env["fake"].requests)
+    p = c.post(P + "/pause", json={"losers": True}).json(); assert p["paused"] == [] and p["proposed"] and p["action"]["status"] == "awaiting" and p["action"]["kind"] == "pause"
+    assert not [q for q in env["fake"].requests[n:] if q["method"] == "POST"]          # pause waits for the tap
+    assert c.post(P + f"/actions/{p['action']['id']}/approve").json()["status"] == "done"
     sc = c.post(P + "/scale", json={"pct": 50}).json()
     assert sc["status"] == "approval"
     if sc["status"] == "approval": assert sc["action"]["status"] == "awaiting" and sc["plan"]["go"][0]["new_minor"] <= int(sc["plan"]["go"][0]["old_minor"] * 1.2)

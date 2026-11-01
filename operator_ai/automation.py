@@ -33,7 +33,7 @@ TOOL_KIND = {
     **{t: "send" for t in ("email_send", "notify_send", "social_reply", "ghl_enroll", "ghl_add", "calendly_link")},
     **{t: "post" for t in ("social_post", "netlify_publish", "funnel_domain", "netlify_domain", "social_schedule_queue")},
     **{t: "book" for t in ("booking_book",)},
-    **{t: "spend" for t in ("meta_launch", "meta_scale", "meta_make_run", "meta_schedule", "meta_daily", "meta_cap", "gads_run", "tt_run", "video_ads_launch", "video_ads_tiktok")},
+    **{t: "spend" for t in ("meta_launch", "meta_scale", "meta_make_run", "meta_schedule", "meta_daily", "meta_cap", "meta_pause", "gads_pause", "tt_pause", "gads_run", "tt_run", "video_ads_launch", "video_ads_tiktok")},
     **{t: "money" for t in ("stripe_invoice", "stripe_link")},
 }
 KEY = "automation_internal"

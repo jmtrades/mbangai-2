@@ -1,5 +1,5 @@
 """Connect Meta + run ads: HTTP surface for the cards (meta_ads.py does the work; agent_meta.py is the chat side).
-Spend (launch, scale up) only ever happens through an owner's approve tap. Pausing is always allowed. Tokens never leave the server."""
+Spend (launch, scale up) only ever happens through an owner's approve tap. Pausing is an approval card too. Tokens never leave the server."""
 import os
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -92,14 +92,16 @@ def perf(u=Depends(R("ads"))):
 
 @router.post(P + "/pause")
 def pause(body: dict = Body(default={}), u=Depends(R("ads"))):
-    """Pausing never needs approval. {adset_ids:[...]} or {losers:true}."""
+    """Pausing touches the ad account, so it returns an approval card (nothing changes until the owner taps). {adset_ids:[...]} or {losers:true}."""
     try:
-        if body.get("losers"): return meta_ads.pause_losers(_user(u))
-        ids = [str(i) for i in (body.get("adset_ids") or [])][:50]
-        known = {r["adset_id"] for r in meta_ads.performance()["rows"]}
-        ids = [i for i in ids if i in known]          # only ad sets this workspace runs
-        if not ids: raise ValueError("Nothing to pause")
-        return {"paused": meta_ads.pause(ids, _user(u), body.get("reason") or "owner asked")}
+        if body.get("losers"): out = meta_ads.pause_losers(u, thread_id=body.get("thread_id"))
+        else:
+            ids = [str(i) for i in (body.get("adset_ids") or [])][:50]
+            p = meta_ads.performance(); rows = [r for r in p["rows"] if r["adset_id"] in ids]   # only ad sets this workspace runs
+            if not rows: raise ValueError("Nothing to pause")
+            out = {"paused": [], "proposed": rows, "mode": p["mode"], "action": meta_ads.request_pause(rows, u, body.get("reason") or "owner asked", p["mode"], body.get("thread_id"))}
+        if out.get("action"): out["action"] = {**out["action"], "can_approve": meta_ads.can_approve(u)}
+        return out
     except Exception as e: _err(e)
 
 @router.post(P + "/scale")

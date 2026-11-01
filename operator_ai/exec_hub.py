@@ -3,7 +3,7 @@ Areas (operator_ai/areas/*.py) register ops. Each op builds REAL provider reques
  - PRACTICE (default): the same requests are answered by the area's simulator, labelled "PRACTICE (simulated, nothing sent or spent)".
  - LIVE: only when the area's connection (connections.py vault, per workspace) is complete AND the owner switched that area live.
 Gates: an op marked send/spend/post/publish goes on a one-tap owner approval card (and the approval queue) unless the owner turned on
-that area's standing permission (OFF by default; spend areas also need a daily cap). Pausing / reading / internal CRM writes never wait.
+that area's standing permission (OFF by default; spend areas also need a daily cap). Reads and internal CRM writes never wait; pausing ads (touches the ad account) and CRM tags (can fire the CRM's own automations) wait for the tap.
 Every call is audited (names, never secret values), retried with backoff on 429/5xx, mapped to plain-English errors, and an identical
 op proposed again within 15 minutes returns the first action instead of running twice (idempotency)."""
 from __future__ import annotations

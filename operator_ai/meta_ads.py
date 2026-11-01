@@ -6,8 +6,8 @@ Safety model (enforced here, not in the UI):
   the allowlist (live.meta.gates). Every card says which mode it is.
 - Anything that can spend (launch, resume, raising a budget) is an *action* that waits for the workspace owner's one-tap
   approval, with the spend summary (daily budget, max total, end date) on the card and in the approval queue.
-- Pausing is always allowed and runs at once.
-- Optional standing spend cap (meta_auto_cap, OFF by default): with it on, the daily check pauses losers and scales winners by
+- Pausing is an approval card like every other change to the ad account (request_pause -> execute_pause).
+- Standing spend cap (meta_auto_cap) is LOCKED off for launch (AUTO_LOCKED); pausing and raises are approval cards. Historically: with it on, the daily check pauses losers and scales winners by
   at most 20% a day on its own, as long as the account's total daily budget stays at or under the cap.
 - Every object is created PAUSED first, then switched ACTIVE only after the whole structure exists; a failure part-way
   deletes what was created. Ads always end on a date, so the most a launch can spend is fixed up front.
@@ -86,8 +86,8 @@ def app_config():
 
 def status():
     init(); c = _conn(); a = app_config(); g = live_gates()
-    cap = settings.get("meta_auto_cap", 0) or 0
-    return {"mode": mode(), "graph_version": VERSION, "oauth_ready": a["ready"], "login_for_business": bool(a["config_id"]),
+    cap = auto_cap()
+    return {"mode": mode(), "auto_locked": AUTO_LOCKED, "graph_version": VERSION, "oauth_ready": a["ready"], "login_for_business": bool(a["config_id"]),
             "connected": bool(c.get("access_token")), "token_source": c.get("token_source") or ("manual" if c.get("access_token") else None),
             "ad_account_id": c.get("ad_account_id"), "ad_account_name": settings.get("meta_account_name", None), "page_id": c.get("page_id"),
             "page_name": settings.get("meta_page_name", None), "pixel_id": c.get("pixel_id"), "pixel_name": settings.get("meta_pixel_name", None),
@@ -188,8 +188,16 @@ def select(account_id, page_id, pixel_id, by, names=None, currency=None):
 def set_live(on, by):
     settings.put("live_meta_enabled", bool(on), by); return status()
 
+AUTO_LOCKED = True   # launch rule: anything touching ad spend waits for the owner's tap, so the standing cap stays off
+
+def auto_cap():
+    return 0.0 if AUTO_LOCKED else float(settings.get("meta_auto_cap", 0) or 0)
+
 def set_auto_cap(amount, by):
-    v = max(0.0, float(amount or 0)); settings.put("meta_auto_cap", v, by)
+    v = max(0.0, float(amount or 0))
+    if v and AUTO_LOCKED:
+        raise PermissionError("Auto-optimise is locked: pausing and every budget change on your ad account wait for your tap.")
+    settings.put("meta_auto_cap", v, by)
     db.audit(by, "meta_auto_cap", "meta", f"standing daily cap {v}" if v else "auto-optimise OFF"); return status()
 
 def disconnect(by):
@@ -295,7 +303,8 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
     db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
          (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), user.get("username") or user.get("email") or "owner", thread_id, "[]"))
     title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"Raise Meta ad budget: {summ.get('change_txt', '')}",
-             "resume": "Resume paused Meta ads"}.get(kind, kind)
+             "resume": "Resume paused Meta ads",
+             "pause": f"Pause Meta ad sets: {summ.get('change_txt', '')}"}.get(kind, kind)
     body = "\n".join(f"{k}: {v}" for k, v in [("Mode", "PRACTICE (simulated, no money)" if m == "practice" else "LIVE Meta ad account"),
                                                 ("Daily budget", summ.get("daily_txt")), ("Most it can spend", summ.get("max_total_txt")),
                                                 ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
@@ -381,7 +390,7 @@ def _run(aid):
         if t and not t.get("legacy") and (tenancy.get(t["id"]) or {}).get("status") != "active":
             raise MetaError("This workspace was suspended after the action was approved, so nothing was sent.", fix="Resume the workspace and propose again.", kind="gate")
         if r["mode"] == "live" and mode() != "live": raise MetaError("Live Meta was switched off after this was proposed, so nothing was sent.", fix="Switch it back on and propose again.", kind="gate")
-        res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume}[r["kind"]](aid, spec, r["mode"])
+        res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume, "pause": execute_pause}[r["kind"]](aid, spec, r["mode"])
         db.x("UPDATE meta_actions SET status='done', result=? WHERE id=?", (json.dumps(res), aid))
         db.audit("meta_ads", "meta_action_done", aid, json.dumps(res)[:400])
     except MetaError as e:
@@ -534,20 +543,30 @@ def verdict(r, target):
 
 # ------------------------------------------------------------------ act
 def pause(adset_ids, by, reason="owner asked", m=None):
-    """Always allowed: stops spend, never increases it."""
+    """Runs the pause. Only reached from an approved 'pause' action (execute_pause): callers use request_pause."""
     m = m or mode(); g = graph(m); done = []
     for a in adset_ids:
         g.update(a, "pause_adset", status="PAUSED"); done.append(a)
         db.audit(by, "meta_paused", a, f"{m}: {reason}")
     return done
 
-def pause_losers(by, perf=None, auto=False):
+def request_pause(rows, user, reason, m, thread_id=None):
+    """Pausing touches the ad account, so it waits for the owner's tap like every other change. Returns the approval card."""
+    if not rows: return None
+    names = "; ".join(str(r.get("name") or r["adset_id"]) for r in rows)
+    spec = {"mode": m, "adset_ids": [r["adset_id"] for r in rows], "reason": reason}
+    summ = {"change_txt": names, "mode": m, "count": len(rows)}
+    return propose("pause", spec, summ, user if isinstance(user, dict) else {"username": str(user)}, thread_id)
+
+def execute_pause(aid, spec, m):
+    done = pause(spec["adset_ids"], "approved", spec.get("reason") or "owner approved", m)
+    _progress(aid, f"Paused {len(done)} ad set(s)"); return {"paused": done}
+
+def pause_losers(user, perf=None, auto=False, thread_id=None):
+    """Proposes pausing the losers; nothing changes in Meta until the owner approves."""
     p = perf or performance(); losers = [r for r in p["rows"] if r["verdict"] == "loser"]
-    active = [r for r in p["rows"] if r["status"] == "ACTIVE"]
-    if losers and len(losers) == len(active) and not auto:     # pausing everything is fine, but say so
-        pass
-    done = pause([r["adset_id"] for r in losers], by, "rule: loser (" + KB["judge"] + ")", p["mode"])
-    return {"paused": [r for r in losers if r["adset_id"] in done], "mode": p["mode"]}
+    a = request_pause(losers, user, "rule: loser (" + KB["judge"] + ")", p["mode"], thread_id)
+    return {"paused": [], "proposed": losers, "action": a, "mode": p["mode"]}
 
 def _scaled_24h(adset_id, m):
     r = db.q("SELECT old FROM meta_budget_log WHERE mode=? AND adset_id=? AND ts>? AND new>old ORDER BY ts ASC LIMIT 1", (m, adset_id, time.time() - 86400), one=True)
@@ -583,7 +602,7 @@ def scale_summary(plan):
 def scale_winners(user, thread_id=None, perf=None, pct=MAX_SCALE, auto=False):
     plan = scale_plan(perf, pct)
     if not plan["go"]: return {"status": "nothing", "plan": plan}
-    cap = float(settings.get("meta_auto_cap", 0) or 0)
+    cap = auto_cap()
     spec = {"mode": plan["mode"], "items": plan["go"]}
     if cap and plan["total_after"] <= cap:
         aid = _aid()
@@ -613,7 +632,7 @@ def execute_resume(aid, spec, m):
 def daily_check(user, thread_id=None):
     """The scheduled optimisation pass. With no standing cap: reports and proposes (pause card + scale approval).
     With a cap: pauses losers and scales winners within the cap by itself."""
-    p = performance(); cap = float(settings.get("meta_auto_cap", 0) or 0)
+    p = performance(); cap = auto_cap()
     out = {"perf": p, "auto": bool(cap), "paused": [], "scale": None}
     if not p["rows"]: return out
     if cap: out["paused"] = pause_losers("auto-optimise", p, auto=True)["paused"]

@@ -255,16 +255,18 @@ def t_meta_pause(turn, sid, c, user):
         if not p["rows"]:
             turn.step(sid, label="Nothing is running", status="done"); turn.say("There's nothing running from here to pause."); return {"tool": "meta_pause", "paused": 0, "final": True}
         if PAUSE_ALL.search(turn.user_text or ""):
-            ids = [r["adset_id"] for r in p["rows"] if r["status"] == "ACTIVE"]
-            done = ma.pause(ids, _who(user), "owner asked to pause everything", p["mode"]); label = f"Paused all {len(done)} active ad set(s)"
+            rows = [r for r in p["rows"] if r["status"] == "ACTIVE"]
+            act = ma.request_pause(rows, user, "owner asked to pause everything", p["mode"], turn.tid); n = len(rows) if act else 0
+            label = f"Pause for all {n} active ad set(s) is ready for your approval"
         else:
-            done = [r["adset_id"] for r in ma.pause_losers(_who(user), p)["paused"]]
-            label = f"Paused {len(done)} loser{'s' if len(done) != 1 else ''}" if done else "No losers to pause yet"
-        p2 = ma.performance()
+            out = ma.pause_losers(user, p, thread_id=turn.tid); act = out["action"]; n = len(out["proposed"]) if act else 0
+            label = f"Pause for {n} loser{'s' if n != 1 else ''} is ready for your approval" if n else "No losers to pause yet"
+        done = list(range(n))
     except Exception as e: return _fail(turn, sid, "meta_pause", e)
-    turn.step(sid, label=label, status="done", detail="Pausing only ever lowers spend, so it runs straight away")
-    _perf_card(turn, ma, p2, user)
-    if done: turn.say(f"{label}. Pausing never needs approval because it can only lower spend. The rule: {ma.kb_text(ma.KB['judge'])}.")
+    turn.step(sid, label=label, status="done", detail="Nothing changes in your ad account until you approve")
+    if act: turn.emit({"t": "card", "kind": "meta_preview", "action": act, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    _perf_card(turn, ma, p, user)
+    if done: turn.say(f"{label}. Nothing has changed in Meta yet: tap Approve and I'll pause it. The rule: {ma.kb_text(ma.KB['judge'])}.")
     else: turn.say("Nothing qualifies as a loser yet: each ad set has to spend at least your target cost per result before it's judged, and profitable ads stay on.")
     return {"tool": "meta_pause", "paused": len(done), "final": True}
 
@@ -311,7 +313,7 @@ def t_meta_daily(turn, sid, c, user):
     if sc.get("status") == "auto": turn.emit({"t": "card", "kind": "meta_status", "action": sc["action"], "status": ma.status()})
     msg = []
     if out["paused"]: msg.append(f"paused {len(out['paused'])} loser(s) automatically")
-    elif losers: msg.append(f"{len(losers)} loser(s) to pause: tap 'Pause losers' (pausing is always allowed)")
+    elif losers: msg.append(f"{len(losers)} loser(s) to pause: tap 'Pause losers' and approve the card")
     if sc.get("status") == "approval": msg.append("a winner is ready to scale by up to 20%, waiting for your approval")
     elif sc.get("status") == "auto": msg.append("scaled the winner within your standing cap")
     turn.say("Daily check: " + ("; ".join(msg) if msg else "nothing to change today, everything is learning or on track") + ".")
@@ -330,7 +332,7 @@ def t_meta_schedule(turn, sid, c, user):
     turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})
     turn.say(f"Every day I'll pull the results, pause losers and line up a ≤20% raise for winners. " +
              ("Your standing cap is on, so changes within it happen by themselves." if cap else
-              "Auto-optimise is off (the default), so I'll show you what to pause and ask before raising anything. Say 'set my auto-optimise cap to £100/day' to let it act within a cap."))
+              "Every pause and every raise waits for your tap: I'll show you what to change and ask first."))
     return {"tool": "meta_schedule", "final": True}
 
 def t_meta_cap(turn, sid, c, user):
@@ -344,10 +346,17 @@ def t_meta_cap(turn, sid, c, user):
         s = ma.status()
         turn.step(sid, label="Auto-optimise is off" if not s["auto_cap"] else f"Standing cap: {s['auto_cap']}/day", status="done")
         turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
-        turn.say("Auto-optimise is off: I'll pause losers when you ask and every raise needs your tap." if not s["auto_cap"] else
+        turn.say("Auto-optimise is off: every pause and every raise needs your tap." if not s["auto_cap"] else
                  "Say a number to change it, like 'set my auto-optimise cap to £100/day', or 'turn auto-optimise off'.")
         return {"tool": "meta_cap", "final": True}
-    amt = float(m.group(1) or m.group(2)); ma.set_auto_cap(amt, _who(user)); s = ma.status()
+    amt = float(m.group(1) or m.group(2))
+    if getattr(ma, "AUTO_LOCKED", False):
+        s = ma.status(); turn.step(sid, label="Auto-optimise is locked to approval", status="blocked", detail="Anything that touches ad spend waits for your tap")
+        turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
+        turn.say("Auto-optimise is locked for now: pausing and every budget change on your ad account wait for your tap, so nothing moves without you. "
+                 "Say 'run my daily ads check' and I'll line up what to pause and raise for you to approve.")
+        return {"tool": "meta_cap", "final": True, "locked": True}
+    ma.set_auto_cap(amt, _who(user)); s = ma.status()
     from .meta_graph import money
     turn.step(sid, label=f"Standing cap set: {money(amt, s['currency'])}/day", status="done")
     turn.emit({"t": "card", "kind": "meta_connect", "status": s, "can_edit": True})
@@ -358,7 +367,7 @@ def t_meta_cap(turn, sid, c, user):
 TOOL_DOC = """- meta_launch: put the finished ad creatives in this chat on a one-tap spend approval and, once approved, run them on Meta (upload, campaign, ad sets, ads, launch). Use for "launch these ads", "run this campaign at £50/day". args: none
 - meta_make_run: make ad creatives then launch them on Meta (one approval). Use for "make me ads and run them". args: none
 - meta_perf: live Meta ad results with a verdict per ad set. "how are my ads doing". args: none
-- meta_pause: pause losing ad sets now (always allowed). "pause the losers". args: none
+- meta_pause: line up a pause of losing ad sets for the owner's approval. "pause the losers". args: none
 - meta_scale: raise winners' budgets by at most 20%/day (needs approval unless under the owner's standing cap). "scale the winner". args: none
 - meta_daily: run the daily Meta optimisation check now. meta_schedule: schedule it daily. meta_connect: connect Meta / pick ad account, Page, pixel. meta_cap: set or clear the standing auto-optimise spend cap. args: none"""
 

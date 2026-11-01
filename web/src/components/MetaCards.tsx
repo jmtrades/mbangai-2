@@ -1,7 +1,7 @@
 /** Run-ads-in-Meta chat cards: Connect Meta, campaign builder preview + one-tap spend approval, live status, performance table.
- *  Spend only moves after the owner's tap (or inside a standing cap the owner set). Pausing is always allowed. */
+ *  Spend, pauses and budget changes only happen after the owner's tap (the standing cap is locked off for launch). */
 import * as React from "react";
-import { AlertTriangle, Check, Circle, ExternalLink, KeyRound, Loader2, Pause, RefreshCw, ShieldCheck, TrendingUp, X } from "lucide-react";
+import { AlertTriangle, Check, Circle, ExternalLink, KeyRound, Loader2, Lock, Pause, RefreshCw, ShieldCheck, TrendingUp, X } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -15,13 +15,13 @@ const primary = "inline-flex items-center gap-1.5 rounded-full bg-foreground px-
 const input = "w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[13px] outline-none focus:border-foreground/40";
 
 interface Status { mode: "practice" | "live"; connected: boolean; oauth_ready: boolean; login_for_business: boolean; token_source: string | null; ad_account_id: string | null; ad_account_name: string | null;
-  page_id: string | null; page_name: string | null; pixel_id: string | null; pixel_name: string | null; live_enabled: boolean; live_blockers: string[]; auto_cap: number; currency: string;
+  page_id: string | null; page_name: string | null; pixel_id: string | null; pixel_name: string | null; live_enabled: boolean; live_blockers: string[]; auto_cap: number; auto_locked?: boolean; currency: string;
   target_cpr: number; setup_needed: string[]; practice_label: string; graph_version: string; can_edit?: boolean }
 interface Summary { daily_txt?: string; max_total_txt?: string; end_txt?: string; days?: number; adsets?: number; per_adset_txt?: string; was_txt?: string; change_txt?: string; mode?: string }
 interface Creative { kind: string; headline: string; text: string; cta: string; preview_url?: string | null }
 interface Spec { name?: string; structure?: string; objective?: string; optimization_goal?: string; event?: string | null; result_label?: string; link?: string; countries?: string[]; age?: number[];
   placements?: string; advantage_audience?: boolean; creatives?: Creative[]; items?: { name: string; old: number; new: number; currency: string }[] }
-interface Action { id: string; kind: "launch" | "scale" | "resume"; status: string; mode: string; spec: Spec; summary: Summary; progress: { label: string; status: string; detail?: string }[];
+interface Action { id: string; kind: "launch" | "scale" | "resume" | "pause"; status: string; mode: string; spec: Spec; summary: Summary; progress: { label: string; status: string; detail?: string }[];
   result: Any | null; error: { message?: string; fix?: string } | string | null; auto?: boolean; can_approve?: boolean }
 interface Row { adset_id: string; name: string; preview_url?: string | null; status: string; daily_budget: number | null; spend: number; impressions: number; ctr: number; results: number;
   result_label: string; cpr: number | null; currency: string; verdict: string; why: string; kb?: string }
@@ -107,6 +107,12 @@ export function MetaConnectCard({ c }: { c: Any }) {
               {s.live_enabled && s.live_blockers.length > 0 && <p className="text-[12px] text-warn">Still practice because: {s.live_blockers.join("; ")}.</p>}
             </div>
           )}
+          {s.auto_locked ? (
+          <div className="grid gap-1 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="meta-auto-locked">
+            <p className="flex items-center gap-1.5 font-medium"><Lock size={13} aria-hidden /> Auto-optimise: locked to approval</p>
+            <p className="text-[12px] text-muted-foreground">Anything that touches your ad account (pausing, raising or lowering a budget, launching) waits for your tap. I line the changes up; you approve each one.</p>
+          </div>
+          ) : (
           <div className="grid gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px]">
             <p className="font-medium">Standing permission to auto-optimise (optional)</p>
             <p className="text-[12px] text-muted-foreground">Below this total daily budget I may pause losers and raise winners by up to 20% a day without asking. Leave empty to keep it off (pausing is always allowed; raising spend always asks).</p>
@@ -114,6 +120,7 @@ export function MetaConnectCard({ c }: { c: Any }) {
               <button type="button" className={btn} disabled={!!busy} onClick={() => run("cap", async () => setS(await api<Status>(`${M}/cap`, { amount: Number(cap) || 0 })))}>Save</button>
               {s.auto_cap > 0 && <button type="button" className={btn} disabled={!!busy} onClick={() => run("cap", async () => { setCap(""); setS(await api<Status>(`${M}/cap`, { amount: 0 })); })}>Turn off</button>}</div>
           </div>
+          )}
           {s.connected && <button type="button" className="justify-self-start text-[12px] text-muted-foreground hover:text-bad" disabled={!!busy} onClick={() => run("dc", async () => setS(await api<Status>(`${M}/disconnect`, {})))}>Disconnect Meta</button>}
         </div>
       ) : <p className="mt-3 text-[12.5px] text-muted-foreground">Only the workspace owner can connect Meta or approve spend.</p>}
@@ -149,16 +156,16 @@ export function MetaActionCard({ c }: { c: Any }) {
       if (x.status === "running") { const poll = async () => { const y = await api<Action>(`${M}/actions/${a.id}`); setA(y); if (y.status === "running") window.setTimeout(poll, 1500); }; window.setTimeout(poll, 1200); } }
     catch (e) { setErr(errText(e)); } finally { setBusy(""); }
   };
-  const scale = a.kind === "scale";
-  const title = problems.length ? "Campaign draft · needs a fix before it can run" : scale ? "Raise budget on winners" : a.kind === "resume" ? "Resume ad sets" : a.status === "done" ? "Campaign live" : a.status === "running" ? "Campaign builder · launching" : a.status === "failed" ? "Campaign builder · stopped" : a.status === "rejected" || a.status === "expired" ? "Campaign builder" : "Campaign builder · ready to launch";
-  const st: Record<string, [string, string]> = { awaiting: ["Waiting for your OK", "text-warn"], running: ["Running in Meta…", "text-signal"], done: [scale ? "Done" : "Live", "text-ok"], failed: ["Stopped", "text-bad"], rejected: ["Cancelled. Nothing was created or spent", "text-muted-foreground"], expired: ["Expired. Ask again to re-check numbers", "text-muted-foreground"] };
+  const scale = a.kind === "scale"; const pause = a.kind === "pause"; const simple = scale || pause;
+  const title = problems.length ? "Campaign draft · needs a fix before it can run" : scale ? "Raise budget on winners" : pause ? "Pause ad sets" : a.kind === "resume" ? "Resume ad sets" : a.status === "done" ? "Campaign live" : a.status === "running" ? "Campaign builder · launching" : a.status === "failed" ? "Campaign builder · stopped" : a.status === "rejected" || a.status === "expired" ? "Campaign builder" : "Campaign builder · ready to launch";
+  const st: Record<string, [string, string]> = { awaiting: ["Waiting for your OK", "text-warn"], running: ["Running in Meta…", "text-signal"], done: [simple ? "Done" : "Live", "text-ok"], failed: ["Stopped", "text-bad"], rejected: [pause ? "Cancelled. Nothing changed in Meta" : "Cancelled. Nothing was created or spent", "text-muted-foreground"], expired: ["Expired. Ask again to re-check numbers", "text-muted-foreground"] };
   const [stTxt, stCls] = st[a.status] ?? [a.status, "text-muted-foreground"];
   const errObj = typeof a.error === "string" ? { message: a.error } : a.error;
   return (
     <div className={shell} data-testid={`meta-action-${a.kind}`}>
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{title}</p><ModeBadge mode={a.mode} /></div>
-      {!scale && s.name && <p className="mt-1.5 text-[15px] font-semibold tracking-[-0.01em]">{s.name}</p>}
-      {!scale && (
+      {!simple && s.name && <p className="mt-1.5 text-[15px] font-semibold tracking-[-0.01em]">{s.name}</p>}
+      {!simple && (
         <dl className="mt-2 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">
           <dt className="text-muted-foreground">Structure</dt><dd>{s.structure}</dd>
           <dt className="text-muted-foreground">Objective</dt><dd>{OBJ[s.objective ?? ""] ?? s.objective} · optimise for {GOAL[s.optimization_goal ?? ""] ?? s.optimization_goal}{s.event ? ` (pixel event ${s.event})` : ""}</dd>
@@ -167,7 +174,7 @@ export function MetaActionCard({ c }: { c: Any }) {
           <dt className="text-muted-foreground">Sends people to</dt><dd className="truncate">{s.link || "–"}</dd>
         </dl>
       )}
-      {!scale && (s.creatives ?? []).length > 0 && (
+      {!simple && (s.creatives ?? []).length > 0 && (
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {(s.creatives ?? []).map((cr, i) => (
             <div key={i} className="overflow-hidden rounded-[12px] border border-border bg-background">
@@ -177,10 +184,11 @@ export function MetaActionCard({ c }: { c: Any }) {
           ))}
         </div>
       )}
-      {scale && <p className="mt-2 text-[13px]">{sm.change_txt}</p>}
+      {simple && <p className="mt-2 text-[13px]">{sm.change_txt}</p>}
+      {pause && a.status === "awaiting" && <p className="mt-1 text-[12px] text-muted-foreground">Pausing changes your ad account, so it waits for your tap. Nothing has changed yet.</p>}
       {problems.length > 0 ? (
         <ul className="mt-3 grid gap-1 rounded-[12px] border border-warn/30 bg-warn/[0.06] px-4 py-2.5 text-[12.5px]">{problems.map((p) => <li key={p} className="flex gap-2"><AlertTriangle size={13} className="mt-0.5 shrink-0 text-warn" />{p}</li>)}</ul>
-      ) : (
+      ) : pause ? null : (
         <div className="mt-3 grid grid-cols-3 gap-2 rounded-[12px] border border-border bg-background px-4 py-3" data-testid="meta-spend">
           <div><p className="text-[11px] text-muted-foreground">Daily budget</p><p className="text-[15px] font-semibold tabular-nums">{sm.daily_txt}</p>{scale && sm.was_txt && <p className="text-[11px] text-muted-foreground">was {sm.was_txt}</p>}</div>
           <div><p className="text-[11px] text-muted-foreground">Max total spend</p><p className="text-[15px] font-semibold tabular-nums">{sm.max_total_txt}</p><p className="text-[11px] text-muted-foreground">{sm.days} days</p></div>
@@ -190,12 +198,12 @@ export function MetaActionCard({ c }: { c: Any }) {
       {a.progress?.length > 0 && (
         <ul className="mt-3 grid gap-1 text-[12.5px]">{a.progress.map((p, i) => <li key={i} className="flex items-start gap-2">{p.status === "failed" ? <X size={13} className="mt-0.5 text-bad" /> : p.status === "running" ? <Loader2 size={13} className="mt-0.5 animate-spin" /> : <Check size={13} className="mt-0.5 text-ok" />}<span>{p.label}{p.detail ? <span className="text-muted-foreground"> · {p.detail}</span> : null}</span></li>)}</ul>
       )}
-      {a.status === "done" && a.result && !scale && <p className="mt-2 text-[12.5px] text-muted-foreground">Campaign {String(a.result.campaign_id)} is live{a.mode === "practice" ? " in the practice account" : ""}. Ask “how are my ads doing?” any time; I'll judge each ad set once it has spent your target cost per result.</p>}
+      {a.status === "done" && a.result && !simple && <p className="mt-2 text-[12.5px] text-muted-foreground">Campaign {String(a.result.campaign_id)} is live{a.mode === "practice" ? " in the practice account" : ""}. Ask “how are my ads doing?” any time; I'll judge each ad set once it has spent your target cost per result.</p>}
       {errObj?.message && <p className="mt-2 text-[12.5px] text-bad">{errObj.message}{errObj.fix ? <span className="text-muted-foreground"> {errObj.fix}</span> : null}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-medium", stCls)}>{a.status === "running" ? <Loader2 size={13} className="animate-spin" /> : <Circle size={8} className="fill-current" />} {problems.length ? "Not ready" : stTxt}{a.auto ? " (inside your standing cap)" : ""}</span>
         {a.status === "awaiting" && !problems.length && (canApprove ? <>
-          <button type="button" className={primary} disabled={!!busy} onClick={decide("approve")} data-testid="meta-approve">{busy === "approve" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {scale ? `Approve ${sm.daily_txt}` : `Approve and launch · ${sm.daily_txt}`}</button>
+          <button type="button" className={primary} disabled={!!busy} onClick={decide("approve")} data-testid="meta-approve">{busy === "approve" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {pause ? "Approve pause" : scale ? `Approve ${sm.daily_txt}` : `Approve and launch · ${sm.daily_txt}`}</button>
           <button type="button" className={btn} disabled={!!busy} onClick={decide("reject")}>Cancel</button>
         </> : <span className="text-[12px] text-muted-foreground">The workspace owner approves spend.</span>)}
       </div>
@@ -241,7 +249,7 @@ export function MetaPerfCard({ c }: { c: Any }) {
       {note && <p className="mt-2 text-[12.5px] text-muted-foreground">{note}</p>}
       {owner && rows.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={btn} disabled={!!busy || !losers} onClick={() => run("pl", async () => { const r = await api<{ paused: string[] }>(`${M}/pause`, { losers: true }); setP(await api<Perf>(`${M}/perf`)); setNote(r.paused.length ? `Paused ${r.paused.length} loser${r.paused.length === 1 ? "" : "s"}. Pausing never needs approval.` : "Nothing qualifies as a loser yet."); })}>{busy === "pl" ? <Loader2 size={13} className="animate-spin" /> : <Pause size={13} />} Pause losers{losers ? ` (${losers})` : ""}</button>
+          <button type="button" className={btn} disabled={!!busy || !losers} onClick={() => run("pl", async () => { const r = await api<{ action?: Action; proposed?: unknown[] }>(`${M}/pause`, { losers: true }); if (r.action) { setScaleAct({ ...r.action, can_approve: true }); setNote(`Pause for ${r.proposed?.length ?? 0} loser${r.proposed?.length === 1 ? "" : "s"} is ready below. Nothing changes in Meta until you approve.`); } else setNote("Nothing qualifies as a loser yet."); })}>{busy === "pl" ? <Loader2 size={13} className="animate-spin" /> : <Pause size={13} />} Pause losers{losers ? ` (${losers})` : ""}</button>
           <button type="button" className={btn} disabled={!!busy || !winners} onClick={() => run("sc", async () => { const r = await api<{ status: string; action?: Action }>(`${M}/scale`, { pct: 20 }); if (r.action) setScaleAct({ ...r.action, can_approve: true }); else setNote("No winner can be raised right now (max 20% per 24 hours)."); })}>{busy === "sc" ? <Loader2 size={13} className="animate-spin" /> : <TrendingUp size={13} />} Scale winner{winners > 1 ? "s" : ""} +20%</button>
           <button type="button" className={btn} disabled={!!busy} onClick={refresh}>{busy === "ref" ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} Refresh</button>
         </div>

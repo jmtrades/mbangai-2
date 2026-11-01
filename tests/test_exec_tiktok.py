@@ -75,7 +75,8 @@ def test_perf_report_params_and_verdicts(net):
 def test_pause_ungated_and_budget_cap(net):
     net.on("POST", "campaign/status/update/", ok({})); t = tenant("tiktok_ads", CONN, live=True)
     with tenancy.use(t):
-        p = hub.propose("tiktok_ads", "pause", {"campaigns": ["C2"]}, OWNER); assert p["status"] == "done"
+        p = hub.propose("tiktok_ads", "pause", {"campaigns": ["C2"]}, OWNER); assert p["status"] == "awaiting" and not net.calls
+        assert hub.decide(p["id"], "approved", OWNER)["status"] == "done"
         assert net.calls[-1]["json"]["operation_status"] == "DISABLE"
         b = hub.decide(hub.propose("tiktok_ads", "budget", {"adgroup_id": "G1", "was": 30, "daily_budget": 50}, OWNER)["id"], "approved", OWNER)
         assert b["status"] == "failed" and "+20%" in b["error"]["message"]
@@ -110,5 +111,5 @@ def test_chat_run_perf_pause_practice(net, monkeypatch):
         tp = T("how are my tiktok ads doing"); X.TOOLS["tt_perf"](tp, 1, {}, OWNER)
         assert [r["verdict"] for r in tp.cards("ex_table")[0]["rows"]] == ["winner", "loser"]
         tz = T("pause the tiktok losers"); X.TOOLS["tt_pause"](tz, 1, {}, OWNER)
-        assert tz.cards("ex_action")[0]["action"]["status"] == "done" and "hook B" in tz.said[-1]
+        assert tz.cards("ex_action")[0]["action"]["status"] == "awaiting" and "Nothing has been sent or spent" in tz.said[-1]
     assert net.calls == []

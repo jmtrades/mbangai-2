@@ -83,7 +83,8 @@ def test_perf_reads_gaql_and_gives_verdicts(net):
 def test_pause_never_waits_and_budget_capped_at_20pct(net):
     t = tenant()
     with tenancy.use(t):
-        p = hub.propose("google_ads", "pause", {"campaigns": ["customers/1/campaigns/5"]}, COACH); assert p["status"] == "done"
+        p = hub.propose("google_ads", "pause", {"campaigns": ["customers/1/campaigns/5"]}, COACH); assert p["status"] == "awaiting"
+        assert hub.decide(p["id"], "approved", OWNER)["status"] == "done"
         b = hub.propose("google_ads", "budget", {"budget": "customers/1/campaignBudgets/3", "was": 50, "daily_budget": 70}, OWNER)
         assert b["status"] == "awaiting"
         r = hub.decide(b["id"], "approved", OWNER); assert r["status"] == "failed" and "+20%" in r["error"]["message"]

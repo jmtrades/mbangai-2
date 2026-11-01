@@ -248,14 +248,18 @@ def test_performance_verdicts_follow_the_kb(env):
         assert v["Headline 0"]["verdict"] == "winner" and v["Headline 1"]["verdict"] == "loser"
         assert "thunderdome" in v["Headline 1"]["kb"] and p["totals"]["spend"] == 200
 
-def test_pause_is_always_allowed_and_immediate(env):
+def test_pause_waits_for_the_owners_tap(env):
     with tenancy.use(tenant()):
         _, a = launch(env, q=[0.95, 0.05]); meta_ads.decide(a["id"], "approved", OWNER); _run_days(env, 4)
-        r = meta_ads.pause_losers("boss")
-        assert len(r["paused"]) == 1 and r["paused"][0]["name"] == "Headline 1"
-        p = meta_ads.performance(); st = {x["name"]: x["status"] for x in p["rows"]}
-        assert st == {"Headline 0": "ACTIVE", "Headline 1": "PAUSED"}
-        assert db.q("SELECT COUNT(*) n FROM meta_actions WHERE kind='pause'", one=True)["n"] == 0        # no approval needed
+        n = len(posts(env["fake"]))
+        r = meta_ads.pause_losers(OWNER)
+        assert r["paused"] == [] and [x["name"] for x in r["proposed"]] == ["Headline 1"] and r["action"]["status"] == "awaiting"
+        assert len(posts(env["fake"])) == n                                                              # nothing changed in Meta yet
+        assert {x["name"]: x["status"] for x in meta_ads.performance()["rows"]} == {"Headline 0": "ACTIVE", "Headline 1": "ACTIVE"}
+        import pytest
+        with pytest.raises(PermissionError): meta_ads.decide(r["action"]["id"], "approved", {"role": "coach", "username": "c"})
+        assert meta_ads.decide(r["action"]["id"], "approved", OWNER)["status"] == "done"
+        assert {x["name"]: x["status"] for x in meta_ads.performance()["rows"]} == {"Headline 0": "ACTIVE", "Headline 1": "PAUSED"}
 
 def test_never_pauses_profitable_low_ctr(env):
     r = {"status": "ACTIVE", "spend": 200, "results": 10, "cpr": 20, "ctr": 1.2, "currency": "GBP", "result_label": "leads"}
@@ -292,15 +296,15 @@ def test_auto_cap_off_by_default_daily_check_only_proposes(env):
         out = meta_ads.daily_check(OWNER)
         assert out["paused"] == [] and out["scale"]["status"] == "approval" and len(posts(env["fake"])) == n     # nothing changed in Meta
 
-def test_auto_cap_runs_optimisation_within_cap_only(env):
+def test_auto_cap_is_locked_so_nothing_runs_by_itself(env):
+    import pytest
     with tenancy.use(tenant()):
         _, a = launch(env, q=[0.95, 0.05]); meta_ads.decide(a["id"], "approved", OWNER); _run_days(env, 4)
-        meta_ads.set_auto_cap(40, "boss")
-        out = meta_ads.daily_check(OWNER)
-        assert len(out["paused"]) == 1 and out["scale"]["status"] == "auto"          # 25 active -> 30 <= 40
-        meta_ads.set_auto_cap(31, "boss"); db.x("UPDATE meta_budget_log SET ts=ts-90000")
-        out = meta_ads.daily_check(OWNER)
-        assert out["scale"]["status"] == "approval"                                    # 30 -> 36 would pass the 31 cap
+        with pytest.raises(PermissionError): meta_ads.set_auto_cap(40, "boss")
+        meta_ads.settings.put("meta_auto_cap", 40, "boss")                             # even a stale stored cap is ignored
+        assert meta_ads.status()["auto_cap"] == 0 and meta_ads.status()["auto_locked"]
+        n = len(posts(env["fake"])); out = meta_ads.daily_check(OWNER)
+        assert out["paused"] == [] and out["scale"]["status"] == "approval" and len(posts(env["fake"])) == n
 
 def test_approving_in_the_queue_runs_the_action(env):
     with tenancy.use(tenant()):

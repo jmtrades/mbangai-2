@@ -109,7 +109,9 @@ def test_perf_pause_scale_daily(env, monkeypatch):
         p = t.cards("meta_perf")[0]["perf"]
         assert r["rows"] == 2 and {x["verdict"] for x in p["rows"]} >= {"winner", "loser"}, [x["verdict"] for x in p["rows"]]
         t = T("pause the losers"); r = AM.t_meta_pause(t, "x", {}, OWNER)
-        assert r["paused"] == 1 and "never needs approval" in t.said[0]
+        assert r["paused"] == 1 and "Nothing has changed in Meta yet" in t.said[0]
+        pa = t.cards("meta_preview")[0]["action"]; assert pa["kind"] == "pause" and pa["status"] == "awaiting"
+        meta_ads.decide(pa["id"], "approved", OWNER)
         n0 = len(env["fake"].requests)
         t = T("scale the winner by 50%"); r = AM.t_meta_scale(t, "y", {}, OWNER)
         assert r["status"] == "awaiting_approval" and "caps it at 20%" in t.said[0]
@@ -129,8 +131,8 @@ def test_pause_everything(env, monkeypatch):
 
 def test_cap_and_schedule(env, monkeypatch):
     with tenancy.use(tenant()):
-        t = T("set my auto-optimise cap to £100/day"); AM.t_meta_cap(t, "c", {}, OWNER)
-        assert meta_ads.status()["auto_cap"] == 100
+        t = T("set my auto-optimise cap to £100/day"); r = AM.t_meta_cap(t, "c", {}, OWNER)
+        assert r.get("locked") and meta_ads.status()["auto_cap"] == 0 and "locked" in t.said[0]
         t = T("set my auto-optimise cap to £100/day"); AM.t_meta_cap(t, "c", {}, COACH)
         assert "Only the workspace owner" in t.said[0]
         t = T("turn auto-optimise off"); AM.t_meta_cap(t, "c", {}, OWNER)

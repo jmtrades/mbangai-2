@@ -145,7 +145,7 @@ def t_gads_perf(turn, sid, c, user):
     turn.step(sid, label=f"Google Ads results: {len(rows)} campaign{'s' if len(rows) != 1 else ''}", status="done", detail="last 7 days")
     table_card(turn, "google_ads", "Google Ads · last 7 days", GA_COLS, rows, mode_line("google_ads"))
     w = [r["name"] for r in rows if r["verdict"] == "winner"]; l = [r["name"] for r in rows if r["verdict"] == "loser"]
-    turn.say(f"{len(rows)} campaign{'s' if len(rows) != 1 else ''} in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the Google losers' and I'll pause it now. " if l else "") + mode_line("google_ads"))
+    turn.say(f"{len(rows)} campaign{'s' if len(rows) != 1 else ''} in the last 7 days. " + (f"Winner: {', '.join(w)}. " if w else "") + (f"Losing: {', '.join(l)}; say 'pause the Google losers' and I'll line up the pause for your approval. " if l else "") + mode_line("google_ads"))
     return {"tool": "gads_perf", "rows": len(rows), "final": True}
 
 def t_gads_pause(turn, sid, c, user):
@@ -155,7 +155,7 @@ def t_gads_pause(turn, sid, c, user):
     pick = [r for r in rows if r["status"] == "ENABLED" and (every or r["verdict"] == "loser")]
     if not pick: turn.step(sid, label="Nothing to pause", status="done"); turn.say("No losing Google campaign to pause right now."); return {"tool": "gads_pause", "final": True}
     a = propose_and_report(turn, sid, user, "google_ads", "pause", {"campaigns": [r["campaign"] for r in pick]}, "Pausing Google campaigns",
-                           lambda a: f"Paused {', '.join(r['name'] for r in pick)}. Pausing never needs approval because it can only lower spend. {mode_line('google_ads')}")
+                           lambda a: f"Paused {', '.join(r['name'] for r in pick)}. {mode_line('google_ads')}")
     return {"tool": "gads_pause", "status": a["status"], "final": True}
 
 # ------------------------------------------------------------------ routing
@@ -189,7 +189,7 @@ EXTRA_FAST = []          # later areas append their routers
 TOOLS = {"ex_connect": t_ex_connect, "ex_permission": t_ex_permission, "gads_run": t_gads_run, "gads_perf": t_gads_perf, "gads_pause": t_gads_pause}
 LABELS = {"ex_connect": "Connections", "ex_permission": "Connections", "gads_run": "Google Ads", "gads_perf": "Google Ads", "gads_pause": "Google Ads"}
 TOOL_DOC = """- gads_run: write a Google Search ad + keywords and launch it (one-tap spend approval). "make me google ads and run them at £20/day". args: none
-- gads_perf: Google Ads results with verdicts. gads_pause: pause losing Google campaigns now (always allowed). args: none
+- gads_perf: Google Ads results with verdicts. gads_pause: line up a pause of losing Google campaigns for approval. args: none
 - ex_connect: connect an outside tool (google_ads, tiktok_ads, email_send, social_meta, ghl_full, booking, stripe_pay, sheets, notify, publish_site, social_schedule). args: {"area": "..."}
 - ex_permission: show/set the owner's standing permission for an area (off by default). args: {"area": "..."}"""
 
