@@ -1,0 +1,125 @@
+/* Platform owner (W6): client workspaces' credit balances, per-workspace plan and adjustments, and the credits config
+   (plans, packs, rates, margin, Stripe price -> plan mapping). Every save is validated and audited server-side. */
+import * as React from "react";
+import { api, type Me } from "@/lib/api";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Field, Input, Select } from "@/components/form";
+import { day, fmt, money, type CreditsConfig, type OwnerCredits as O } from "@/lib/credits";
+
+const th = "py-2 font-medium";
+export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
+  const o = useAsync(() => api<O>("/api/owner/credits"), []);
+  if (o.error) return <ErrorBox error={o.error} />;
+  if (!o.data) return <Skeleton className="h-64" />;
+  return (
+    <div className="grid gap-6">
+      <PageHeader eyebrow="Control" title="Client credits"
+        subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
+        actions={<><Demo title="Pitch demo: example workspaces" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
+      <Workspaces data={o.data} reload={o.reload} />
+      <Config cfg={o.data.config} reload={o.reload} />
+    </div>
+  );
+}
+
+function Workspaces({ data, reload }: { data: O; reload: () => void }) {
+  const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
+  const [grant, setGrant] = React.useState<Record<string, { amount: string; why: string }>>({});
+  const plans = Object.entries(data.config.plans);
+  const setPlan = async (tid: string, plan: string) => { setErr(undefined); try { await api(`/api/owner/credits/${tid}/plan`, { plan }); setNote(`Plan changed for ${tid}. This cycle's usage carries over.`); reload(); } catch (e) { setErr(e); } };
+  const doGrant = async (tid: string) => {
+    const g = grant[tid]; setErr(undefined);
+    try { await api(`/api/owner/credits/${tid}/grant`, { amount: Number(g?.amount), why: g?.why || "owner adjustment" }); setNote(`Adjusted ${tid} by ${g?.amount} credits.`); setGrant((x) => ({ ...x, [tid]: { amount: "", why: "" } })); reload(); }
+    catch (e) { setErr(e); }
+  };
+  return (
+    <Card>
+      <CardHeader title="Client workspaces" subtitle="Balances right now. Cycle dates are UTC. A negative adjustment removes credits (for example after a chargeback)." />
+      {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
+      {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
+      {!data.workspaces.length ? <Empty title="No client workspaces yet" /> :
+        <table className="w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className={th}>Workspace</th><th className={th}>Plan</th><th className={`${th} text-right`}>Allowance left</th><th className={`${th} text-right`}>Top-ups</th><th className={`${th} text-right`}>Balance</th><th className={th}>Cycle ends</th><th className={th}>Adjust</th></tr></thead>
+          <tbody>{data.workspaces.map((w) => (
+            <tr key={w.tenant} className="border-t border-rule align-middle">
+              <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
+              <td>{w.status === "active" && <Select aria-label={`Plan for ${w.tenant}`} className="h-8 w-[130px]" value={w.plan} onChange={(e) => setPlan(w.tenant, e.target.value)}>{plans.map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>}</td>
+              <td className="text-right tabular-nums">{fmt(w.allowance_left)} / {fmt(w.allowance)}</td>
+              <td className="text-right tabular-nums">{fmt(w.topup_left)}</td>
+              <td className="text-right tabular-nums">{w.out ? <Badge tone="bad">out {fmt(w.balance)}</Badge> : w.low ? <Badge tone="warn">low {fmt(w.balance)}</Badge> : fmt(w.balance)}</td>
+              <td className="whitespace-nowrap">{day(w.cycle_end)}</td>
+              <td>{w.status === "active" && <div className="flex gap-1.5">
+                <Input aria-label="Credits (+/-)" className="h-8 w-[84px]" inputMode="decimal" placeholder="+/-" value={grant[w.tenant]?.amount ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], amount: e.target.value } }))} />
+                <Input aria-label="Reason" className="h-8 w-[130px]" placeholder="Reason" value={grant[w.tenant]?.why ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], why: e.target.value } }))} />
+                <Button size="sm" disabled={!grant[w.tenant]?.amount || isNaN(Number(grant[w.tenant]?.amount))} onClick={() => doGrant(w.tenant)}>Apply</Button></div>}</td>
+            </tr>))}</tbody></table>}
+    </Card>
+  );
+}
+
+type Draft = Omit<CreditsConfig, "rate_credits" | "plan_prices"> & { plan_prices: [string, string][] };
+const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
+  const init = (): Draft => ({ ...JSON.parse(JSON.stringify(cfg)), plan_prices: Object.entries(cfg.plan_prices ?? {}).filter(([, v]) => v).map(([k, v]) => [k, v as string]) });
+  const [d, setD] = React.useState<Draft>(init);
+  React.useEffect(() => setD(init()), [cfg]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [err, setErr] = React.useState<unknown>(); const [ok, setOk] = React.useState(false); const [busy, setBusy] = React.useState(false);
+  const up = (f: (x: Draft) => void) => setD((x) => { const y: Draft = JSON.parse(JSON.stringify(x)); f(y); setOk(false); return y; });
+  const save = async () => {
+    setErr(undefined); setBusy(true);
+    const removed = Object.keys(cfg.plan_prices ?? {}).filter((k) => !d.plan_prices.some(([p]) => p === k));
+    const patch = {
+      credit_usd: d.credit_usd, margin: d.margin, low_pct: d.low_pct, default_plan: d.default_plan, plans: d.plans, packs: d.packs,
+      rates: Object.fromEntries(Object.entries(d.rates).map(([k, r]) => [k, "credits" in r ? { credits: r.credits } : { cost_usd: r.cost_usd, per: r.per }])),
+      plan_prices: { ...Object.fromEntries(removed.map((k) => [k, null])), ...Object.fromEntries(d.plan_prices.filter(([p, v]) => p && v)) },
+    };
+    try { await api("/api/owner/credits/config", patch); setOk(true); reload(); } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  const n = (v: number | undefined, f: (x: Draft, n: number) => void, label: string, step = "any") =>
+    <Input aria-label={label} type="number" step={step} min={0} className="h-9" value={Number.isFinite(v as number) ? String(v) : ""} onChange={(e) => up((x) => f(x, num(e.target.value)))} />;
+  return (
+    <Card>
+      <CardHeader title="Credits settings" subtitle="Applies to every client workspace from the next action. Provider costs are estimates until you replace them with real invoice figures."
+        actions={<><Button onClick={() => { setD(init()); setOk(false); }}>Reset</Button><Button variant="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save settings"}</Button></>} />
+      {ok && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">Saved and audited.</p>}
+      {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Field label="Margin over provider cost" hint={`${Math.round(d.margin * 100)}%`}>{n(d.margin, (x, v) => { x.margin = v; }, "Margin")}</Field>
+        <Field label="1 credit = USD of cost" hint="after margin">{n(d.credit_usd, (x, v) => { x.credit_usd = v; }, "Credit value")}</Field>
+        <Field label="Low-balance warning" hint={`below ${Math.round(d.low_pct * 100)}% of the allowance`}>{n(d.low_pct, (x, v) => { x.low_pct = v; }, "Low balance share")}</Field>
+        <Field label="Default plan"><Select aria-label="Default plan" className="h-9" value={d.default_plan} onChange={(e) => up((x) => { x.default_plan = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select></Field>
+      </div>
+      <Sub title="Plans (monthly allowance)">
+        {Object.entries(d.plans).map(([id, p]) => (
+          <div key={id} className="grid grid-cols-[120px_1fr_1fr] items-center gap-3"><code className="text-[12px] text-muted-foreground">{id}</code>
+            <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.plans[id].label = e.target.value; })} />
+            {n(p.monthly_credits, (x, v) => { x.plans[id].monthly_credits = v; }, `${id} monthly credits`, "1")}</div>))}
+      </Sub>
+      <Sub title="Top-up packs">
+        {Object.entries(d.packs).map(([id, p]) => (
+          <div key={id} className="grid grid-cols-[120px_1fr_120px_120px_90px] items-center gap-3"><code className="text-[12px] text-muted-foreground">{id}</code>
+            <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.packs[id].label = e.target.value; })} />
+            {n(p.credits, (x, v) => { x.packs[id].credits = v; }, `${id} credits`, "1")}
+            {n(p.price_minor / 100, (x, v) => { x.packs[id].price_minor = Math.round(v * 100); }, `${id} price`, "0.01")}
+            <span className="text-[12.5px] text-muted-foreground">{money(p.price_minor || 0, p.currency)}</span></div>))}
+      </Sub>
+      <Sub title="Rates (credits per action)">
+        {Object.entries(d.rates).map(([k, r]) => (
+          <div key={k} className="grid grid-cols-[120px_1fr_1fr_140px] items-center gap-3"><code className="text-[12px] text-muted-foreground">{k}</code>
+            {"credits" in r ? <>{n(r.credits, (x, v) => { x.rates[k] = { credits: v }; }, `${k} flat credits`)}<span className="text-[12.5px] text-muted-foreground">flat credits</span></>
+              : <>{n(r.cost_usd, (x, v) => { x.rates[k].cost_usd = v; }, `${k} cost USD`)}{n(r.per, (x, v) => { x.rates[k].per = v; }, `${k} per units`, "1")}</>}
+            <span className="text-right text-[12.5px] tabular-nums text-muted-foreground">now {k === "tokens" ? `${fmt((cfg.rate_credits[k] ?? 0) * 1000)} cr per 1,000` : `${fmt(cfg.rate_credits[k])} cr each`}</span></div>))}
+      </Sub>
+      <Sub title="Stripe subscription prices → plan" hint="When a client's subscription renews or changes tier, the price id (or lookup key) decides their plan. Leave empty until the Stripe products exist.">
+        {d.plan_prices.map(([price, plan], i) => (
+          <div key={i} className="grid grid-cols-[1fr_180px_90px] items-center gap-3">
+            <Input aria-label="Stripe price id or lookup key" className="h-9" placeholder="price_… or lookup key" value={price} onChange={(e) => up((x) => { x.plan_prices[i][0] = e.target.value.trim(); })} />
+            <Select aria-label="Plan" className="h-9" value={plan} onChange={(e) => up((x) => { x.plan_prices[i][1] = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>
+            <Button size="sm" variant="ghost" onClick={() => up((x) => { x.plan_prices.splice(i, 1); })}>Remove</Button></div>))}
+        <div><Button size="sm" onClick={() => up((x) => { x.plan_prices.push(["", x.default_plan]); })}>Add a price</Button></div>
+      </Sub>
+    </Card>
+  );
+}
+function Sub({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return <div className="mt-8 grid gap-2.5"><p className="text-[13px] font-medium">{title}</p>{hint && <p className="-mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">{hint}</p>}{children}</div>;
+}

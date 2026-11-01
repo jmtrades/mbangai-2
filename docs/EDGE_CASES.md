@@ -74,4 +74,8 @@ Legend: ✅ handled (test), ☑ handled (code read), 🆕 new in W6, ⚠ gap, �
 | Duplicate / replayed top-up webhook | credited once (event id + order status) | test_credits |
 | Webhook names another workspace | refused (order/tenant/session must match) | test_credits |
 | Live Stripe key without opt-in | `blocked`, Stripe never called | test_credits |
-| Credit pack refunded | **GAP**: no automatic claw-back; owner uses negative grant | — |
+| Credit pack refunded (partial/full/duplicate) | proportional cumulative claw-back from top-ups; may go negative → paid actions paused | test_credits |
+| Two parallel paid actions on the last credits | atomic reserve (BEGIN IMMEDIATE): exactly one runs, the other gets 402 | test_credits |
+| Paid action fails after reserving | hold released, credits refunded; stale holds expire after 1h | test_credits |
+| Subscription renews / not paid / cancelled / tier changes | allowance only on `invoice.paid` for a new period; unpaid period → allowance expires; tier via `plan_prices` | test_credits |
+| Event tries to move a subscription to another workspace | existing link wins over metadata | test_credits |

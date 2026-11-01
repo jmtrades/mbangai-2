@@ -318,9 +318,13 @@ def _run(xid):
         if r["mode"] == "live" and mode(aid) != "live":
             raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
         ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
-        res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
+        from . import usage as _um
+        try:
+            with _um.hold("send", 1, f"{aid}.{op} {r['mode']}"):   # credits reserved before the send, spent only if it succeeds
+                res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
+        except _um.OutOfCredits as e:
+            raise ExError(str(e), e.fix, "credits", 402)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
-        from . import usage as _um; _um.record("send", 1, f"{aid}.{op} {r['mode']}")
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
     except ExError as e:
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
