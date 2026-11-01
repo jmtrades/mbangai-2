@@ -16,10 +16,35 @@ def icp(f, req):
             ("Buying triggers", "slow month, new hire, competitor growth"), ("Words they use", "[fill from real DMs/call notes - don't invent]")], ["Dimension", "Detail"]) +
             "\n\n**Disqualify:** no offer yet, no budget, wants done-for-you only.")
 
-def teardown(f, req):
-    return (f"# Competitor / ad library teardown template ({core.DEMO} until you paste real ads)\n\nPaste up to 5 competitor ads (or links from the Meta Ad Library) and I'll fill this in. For each ad:\n\n" +
+def _teardown_template(f, note=""):
+    return (f"# Competitor / ad library teardown template ({core.DEMO} until you paste real ads)\n\n{note}Paste up to 5 competitor ads (or links from the Meta Ad Library) and I'll fill this in. For each ad:\n\n" +
             core.table([(i, "", "", "", "", "") for i in range(1, 6)], ["#", "Hook", "Angle", "Offer", "Format", "Run time (days)"]) +
-            "\n\n**What to steal (structure, not words):** longest-running ads = proven; note the hook type and CTA.\n**Gap to exploit:** the angle no one runs.\n\nTip: 'research winning ads for <niche>' runs the live ad research tool.")
+            "\n\n**What to steal (structure, not words):** longest-running ads = proven; note the hook type and CTA.\n**Gap to exploit:** the angle no one runs.")
+
+def teardown(f, req, research=None):
+    """Live, read-only teardown from the PUBLIC Meta Ad Library (logged out, via the existing ad_research browser path; no logins,
+    no ad accounts). Falls back to the paste-in template when the library blocks, times out or shows nothing."""
+    from .. import ad_research as AR
+    niche = f.get("niche") or "business coach"
+    try:
+        res = (research or AR.research)(niche, f.get("offer") or "", step=None, budget_s=75, buyer=core.member())
+    except Exception as e:
+        res = {"sources": [{"source": "Meta Ad Library", "status": "error", "detail": str(e)[:160]}], "winners": []}
+    meta = next((s for s in res.get("sources") or [] if s.get("source") == "Meta Ad Library"), {"status": "not run", "detail": ""})
+    ws = res.get("winners") or []
+    if not ws:
+        return _teardown_template(f, f"_Live Meta Ad Library read: **{meta.get('status')}** ({meta.get('detail', '')[:140]}). I don't log in or scrape behind a login, so this stays a template._\n\n")
+    rows = []
+    for n, w in enumerate(ws[:5], 1):
+        st = w.get("structure") or AR.structure({"started": "?", **w})
+        rows.append((n, core.scrub(w.get("advertiser", ""))[:30], core.scrub(st["hook"])[:90], st["hook_type"], st["angle"], st["offer"][:40], st["format"], w.get("days") if w.get("days") is not None else "?"))
+    gaps = sorted({a for a, _ in AR.ANGLES} - {(w.get("structure") or {}).get("angle", "") for w in ws})
+    return (f"# Competitor ad teardown: {niche} (live, public Meta Ad Library)\n\n_{AR.LABEL} Read {res.get('when', '')}, keyword '{res.get('keyword', '')}'. "
+            f"Longest-running = signal it pays, not proof._\n\n" +
+            core.table(rows, ["#", "Advertiser", "Hook (first line)", "Hook type", "Angle", "Offer", "Format", "Days running"]) +
+            "\n\n**What to steal (structure, not words):** " + "; ".join(sorted({f"{(w.get('structure') or {}).get('hook_type', '?')} hook + {(w.get('structure') or {}).get('angle', '?')}" for w in ws[:5]}))[:400] +
+            (f"\n**Angles nobody here is running:** {', '.join(gaps[:3])}" if gaps else "") +
+            "\n\nWe never copy their words: the copywriter writes fresh copy in these structures (originality + claims checks apply).")
 
 def ugc(f, req):
     return (f"# UGC brief\n\n**Product:** {f['offer']}  \n**Creator profile:** a real {f['niche'].rstrip('s')}, natural on camera\n\n## Deliverables\n- 3 x 30s 9:16 videos, 3 hook variants each (first 3s)\n- Raw files + captions\n\n## Script beats\n1. Hook (pick from the hook bank)\n2. The problem in their words\n3. What they tried\n4. How {f['offer']} works (process, no results promised)\n5. CTA: 'link below'\n\n## Rules\n- Only real experiences; no scripted testimonials or income claims\n- Disclose the paid partnership\n- Written usage rights for 12 months")

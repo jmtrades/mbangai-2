@@ -61,7 +61,9 @@ def test_editor_scores_and_improves(monkeypatch):
     md, s = ED.review("We are very really excited. We basically help people. Our programme is guaranteed to make $10k per month. We actually rock.", token_budget=0)
     assert s["after"] > s["before"] and "## Revised version" in md and "guaranteed" not in md.split("## Revised version")[1]
 
-def test_ideation_and_gap_tasks():
+def test_ideation_and_gap_tasks(monkeypatch):
+    from operator_ai import ad_research as AR
+    monkeypatch.setattr(AR, "research", lambda *a, **k: {"sources": [{"source": "Meta Ad Library", "status": "blocked", "detail": "login wall"}], "winners": []})
     md, ev, rows = ID.ideas("campaign ideas", U)
     assert len(rows) >= 5 and rows[0][6] >= rows[-1][6]
     for k in EX.TASKS:
@@ -80,3 +82,14 @@ def test_editor_not_hijacked_by_claim_guard():
     t = "editor: Our programme is guaranteed to make you lose 20kg. Click here or book a call or DM us."
     assert agent._claim_guard(t, True) is None
     assert chat.route(t, None, U)[0]["calls"][0]["tool"] == "editor"
+
+
+def test_teardown_reads_public_ad_library(monkeypatch):
+    from operator_ai import ad_research as AR
+    ad = {"advertiser": "Acme Fitness", "body": "Still stuck at the same weight? Here's the 3-step process our clients use. Book a free call.", "days": 41, "video": True,
+          "multi_versions": True, "headline": "Free call", "cta": "Book now"}
+    fake = lambda *a, **k: {"sources": [{"source": "Meta Ad Library", "status": "ok", "detail": "9 ads"}], "winners": [ad], "keyword": "fat loss coach", "when": "01 Nov 2026"}
+    md = EX.teardown({"niche": "fat loss coaches", "offer": "12-week programme"}, "competitor teardown", research=fake)
+    assert "live, public Meta Ad Library" in md and "Acme Fitness" in md and "41" in md and "Still stuck" in md
+    blocked = EX.teardown({"niche": "x"}, "t", research=lambda *a, **k: {"sources": [{"source": "Meta Ad Library", "status": "blocked", "detail": "login"}], "winners": []})
+    assert "template" in blocked and "blocked" in blocked
