@@ -34,6 +34,9 @@ _lock = PathLock()
 
 def path(): return _CUR.get() or DB
 def is_demo_db(): return split() and Path(path()) == Path(DEMO_DB)
+def is_tenant_db():
+    """True when the current connection is a member workspace DB (DATA_DIR/tenants/...), not the owner's own DB."""
+    return "/tenants/" in str(path()).replace("\\", "/")
 def split(): return Path(DEMO_DB) != Path(DB)
 def bind(p):
     """Bind the current context (request or thread) to a database file. Returns a token for unbind()."""

@@ -42,27 +42,66 @@ def demo_login(role):
     u = db.q("SELECT * FROM users WHERE role=? AND demo=1 ORDER BY id LIMIT 1", (role,), one=True)
     return _session(u) if u else None
 
-# ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 40) per IP, in 15 minutes -> wait
-# (in-memory; resets on restart). The IP limit is higher because a whole workshop room shares one public IP on the venue wifi. ----
-import threading as _th, os as _os
-_FAILS, _FLOCK, FAIL_WINDOW, FAIL_LIMIT = {}, _th.Lock(), 900, 8
+# ---- sign-in throttling: 8 failed attempts per username, or OPERATOR_LOGIN_FAILS_PER_IP (default 40) per IP, in 15 minutes -> wait.
+# The IP limit is higher because a whole workshop room shares one public IP on the venue wifi. Shared across every uvicorn worker
+# (audit fix): failures live in a small SQLite file DATA_DIR/run/login_fails.db, so 3 workers no longer give 3x the attempts. Any
+# error with that file falls back to the old per-process memory store (fail-safe for sign-in, never fail-open to zero). ----
+import threading as _th, os as _os, sqlite3 as _sq
+_FLOCK, FAIL_WINDOW, FAIL_LIMIT = _th.Lock(), 900, 8
 FAIL_LIMIT_IP = max(FAIL_LIMIT, int(_os.environ.get("OPERATOR_LOGIN_FAILS_PER_IP", "40") or 40))
-def _recent(key, now):
-    xs = [x for x in _FAILS.get(key, []) if now - x < FAIL_WINDOW]; _FAILS[key] = xs; return xs
+_MEM = {}
+def _fdb():
+    from . import config as _cfg
+    d = _cfg.DATA_DIR / "run"; d.mkdir(parents=True, exist_ok=True)
+    c = _sq.connect(str(d / "login_fails.db"), timeout=5, isolation_level=None)
+    c.execute("PRAGMA journal_mode=WAL"); c.execute("CREATE TABLE IF NOT EXISTS fails (k TEXT NOT NULL, t REAL NOT NULL)")
+    c.execute("CREATE INDEX IF NOT EXISTS fails_k ON fails(k, t)")
+    try: _os.chmod(str(d / "login_fails.db"), 0o600)
+    except OSError: pass
+    return c
+def _key(k): return f"{k[0]}:{k[1]}"
+class _Fails:
+    """Old in-memory dict API kept for tests (auth._FAILS.clear())."""
+    def clear(self):
+        _MEM.clear()
+        try:
+            c = _fdb(); c.execute("DELETE FROM fails"); c.close()
+        except Exception: pass
+_FAILS = _Fails()
+def _counts(keys, now):
+    try:
+        c = _fdb()
+        try:
+            c.execute("DELETE FROM fails WHERE t < ?", (now - FAIL_WINDOW,))
+            return {k: [r[0] for r in c.execute("SELECT t FROM fails WHERE k=? AND t>=? ORDER BY t", (_key(k), now - FAIL_WINDOW))] for k in keys}
+        finally: c.close()
+    except Exception:
+        return {k: [x for x in _MEM.get(k, []) if now - x < FAIL_WINDOW] for k in keys}
 def throttled(ip, username):
     """Seconds to wait before another attempt (0 = go ahead)."""
-    now = time.time()
-    with _FLOCK:
-        waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, lim in ((("ip", ip), FAIL_LIMIT_IP), (("user", username.lower()), FAIL_LIMIT)) if len(xs := _recent(k, now)) >= lim]
+    now = time.time(); lims = {("ip", ip): FAIL_LIMIT_IP, ("user", username.lower()): FAIL_LIMIT}
+    with _FLOCK: got = _counts(list(lims), now)
+    waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, xs in got.items() if len(xs) >= lims[k]]
     return max(waits) if waits else 0
 def note_failure(ip, username):
-    now = time.time()
+    now = time.time(); keys = (("ip", ip), ("user", username.lower()))
     with _FLOCK:
-        for k in (("ip", ip), ("user", username.lower())): _FAILS.setdefault(k, []).append(now)
-        if len(_FAILS) > 10000: _FAILS.clear()
+        try:
+            c = _fdb()
+            try: c.executemany("INSERT INTO fails (k, t) VALUES (?, ?)", [(_key(k), now) for k in keys])
+            finally: c.close()
+        except Exception:
+            for k in keys: _MEM.setdefault(k, []).append(now)
+            if len(_MEM) > 10000: _MEM.clear()
 def clear_failures(ip, username):
+    keys = (("ip", ip), ("user", username.lower()))
     with _FLOCK:
-        for k in (("ip", ip), ("user", username.lower())): _FAILS.pop(k, None)
+        for k in keys: _MEM.pop(k, None)
+        try:
+            c = _fdb()
+            try: c.executemany("DELETE FROM fails WHERE k=?", [(_key(k),) for k in keys])
+            finally: c.close()
+        except Exception: pass
 def end_session(t):
     if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (t,))
 

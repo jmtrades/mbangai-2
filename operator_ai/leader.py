@@ -53,3 +53,44 @@ def when_leader(start):
         go()
     threading.Thread(target=wait, daemon=True, name="leader-wait").start()
     return False
+
+# ---- leader heartbeat (audit fix): the owner command centre alert must reflect the LEADER's job workers, whichever worker
+# answers the request. The leader writes DATA_DIR/run/leader_hb.json every HB_S; any process reads it via cluster(). ----
+HB_S = float(os.environ.get("OPERATOR_LEADER_HB_S", "15"))
+HB_STALE_S = float(os.environ.get("OPERATOR_LEADER_HB_STALE_S", "60"))
+def hb_path(): return config.DATA_DIR / "run" / "leader_hb.json"
+def write_heartbeat(job_workers):
+    import json
+    p = hb_path(); p.parent.mkdir(parents=True, exist_ok=True); tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"pid": os.getpid(), "job_workers": int(job_workers), "at": time.time()}))
+    os.chmod(tmp, 0o600); os.replace(tmp, p)
+def start_heartbeat(count_fn):
+    """Leader only: keep leader_hb.json fresh with count_fn() (jobs.alive)."""
+    def beat():
+        while True:
+            try: write_heartbeat(count_fn())
+            except Exception: pass
+            time.sleep(HB_S)
+    try: write_heartbeat(count_fn())
+    except Exception: pass
+    threading.Thread(target=beat, daemon=True, name="leader-hb").start()
+def lock_held():
+    """True if some process holds the leader lock (this one included). Never takes the lock for longer than the probe."""
+    if is_leader() or os.environ.get("OPERATOR_LEADER", "auto") == "off" and _state["role"] == "leader": return True
+    try: fd = os.open(str(lock_path()), os.O_RDONLY | os.O_CREAT, 0o600)
+    except OSError: return False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd); return True
+    fcntl.flock(fd, fcntl.LOCK_UN); os.close(fd); return False
+def cluster():
+    """{'leader_held', 'leader_pid', 'hb_age_s', 'leader_job_workers', 'ok'} as seen from any worker."""
+    import json
+    out = {"leader_held": lock_held(), "leader_pid": None, "hb_age_s": None, "leader_job_workers": None}
+    try:
+        hb = json.loads(hb_path().read_text()); out.update(leader_pid=hb.get("pid"), leader_job_workers=hb.get("job_workers"),
+                                                          hb_age_s=round(time.time() - float(hb.get("at", 0)), 1))
+    except Exception: pass
+    out["ok"] = bool(out["leader_held"] and out["hb_age_s"] is not None and out["hb_age_s"] <= HB_STALE_S and (out["leader_job_workers"] or 0) > 0)
+    return out

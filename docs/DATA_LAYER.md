@@ -39,3 +39,15 @@ Coverage today (honest): **98 of 100 transcript media ids are indexed** (missing
 - There is no point-in-time recovery between archives (up to 1–2 h of loss).
 - The KB search index (~220 MB, derived) is not inside each archive. `backup.sh` keeps one copy of the newest index in `<backups>/index_cache/` (0600, older ones pruned) and records it in the manifest. `restore.sh` and the restore drill copy it back, so the first start after a restore loads it (~3 s) instead of rebuilding it (~103 s, measured on staging, 1 Nov). If the cache is missing or the corpus changed (signature mismatch), it rebuilds as before. The cache sits on the same disk as the backups.
 - Two transcripts are still not indexed.
+
+## Audit hardening (1 Nov 2026)
+- **File modes.** Data is owner-only. `scripts/run.sh` sets `umask 077`, and `scripts/secure_perms.sh` sets every directory under data/ and backups/ to 0700 and every SQLite file to 0600. The script is idempotent, so re-run it after a manual restore.
+- **Backups survive missed cron minutes.** `scripts/backup_catchup.sh MAX_AGE_MIN [--verify]` runs every 10 minutes from cron. It backs up only when the newest archive in the target dir is older than the limit, and a flock stops two runs overlapping.
+  - Why: the box is sometimes paused (VM snapshot or fork), and cron never re-runs a minute it slept through. The 2-hourly 18:07 run was lost that way.
+  - It replaces the fixed `7 */2` and `17 *` slots.
+- **Sign-in limiter is shared.** Failed sign-ins are recorded in DATA_DIR/run/login_fails.db (0600), which all workers share.
+- **Leader heartbeat.** The leader writes DATA_DIR/run/leader_hb.json every 15s. The command-centre "workers" alert uses this file together with the leader lock, so it no longer depends on which worker answered.
+- **Vault key (documented only, NOT moved).** The vault encryption key lives next to the vault under data/. Anyone who can read a full copy of data/ can therefore decrypt the vault. Backups already skip `secrets/`, `*.key` and `*.pem`.
+  - Recommended: move the key outside DATA_DIR (for example ~/.config/operator-ai/vault.key at 0400, or an env var injected by the process manager).
+  - Then re-check that `scripts/backup.sh` never picks it up.
+  - Deferred so that live decryption is not risked on launch eve.

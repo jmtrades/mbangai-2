@@ -1295,8 +1295,8 @@ def _memory_turn(turn, text, user):
     if RECALL.search(text):
         it = [x["fact"] for x in agent_memory.items(user["username"])]
         prof = mbang._context(user["username"]).split("; also remember")[0]
-        turn.emit({"t": "card", "kind": "memory", "items": it[-12:]})
-        turn.say(("From your business profile: " + prof + ". " if prof else "") + (f"Plus {len(it)} thing{'s' if len(it) != 1 else ''} you told me to remember (listed above)." if it else
+        turn.emit({"t": "card", "kind": "memory", "items": it[-12:], "title": "What I remember"})
+        turn.say(("From your business profile: " + prof + ". " if prof else "") + (f"Plus {len(it)} thing{'s' if len(it) != 1 else ''} you told me to remember" + (f" (the latest {min(len(it), 12)})" if len(it) > 12 else "") + ":\n\n" + "\n".join("- " + str(x).strip() for x in it[-12:]) if it else
                  "Nothing extra saved yet: say \"remember my close rate is 22%\" and I'll use it everywhere.")); return True
     return False
 

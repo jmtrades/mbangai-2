@@ -1,6 +1,6 @@
 import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
-import { api, ApiError, type Me } from "@/lib/api";
+import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -267,6 +267,7 @@ export default function App() {
   const [err, setErr] = React.useState<unknown>();
   const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
   const hash = useHash();
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;

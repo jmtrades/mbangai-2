@@ -74,7 +74,12 @@ def system(sysm):
     if a["p95_ms"] and a["requests_5m"] >= 20 and a["p95_ms"] > LIMITS["p95_ms"]: al("amber", "latency", f"Slow: 95% of requests took up to {a['p95_ms']} ms in the last 5 minutes.")
     q = sysm.get("queue_depth")
     if q is not None and q > LIMITS["queue_depth"]: al("amber", "queue", f"{q} background jobs waiting.")
-    if sysm.get("role") == "leader" and not sysm.get("job_workers"): al("red", "workers", "Background job workers are not running.")
+    c = sysm.get("cluster")
+    if c:   # audit fix: judged from the leader lock + heartbeat, whichever worker answered
+        if not c.get("leader_held"): al("red", "workers", "No leader process: background jobs, schedules and goal runs are not running.")
+        elif c.get("hb_age_s") is None or c["hb_age_s"] > 60: al("red", "workers", f"The leader's heartbeat is {'missing' if c.get('hb_age_s') is None else str(int(c['hb_age_s'])) + 's old'}: background job workers may be stuck.")
+        elif not c.get("leader_job_workers"): al("red", "workers", "Background job workers are not running.")
+    elif sysm.get("role") == "leader" and not sysm.get("job_workers"): al("red", "workers", "Background job workers are not running.")
     if sysm.get("disk_free_mb") is not None and sysm["disk_free_mb"] < LIMITS["disk_free_mb"]: al("red", "disk", f"Disk almost full: {sysm['disk_free_mb']} MB free.")
     if sysm.get("mem_avail_mb") is not None and sysm["mem_avail_mb"] < LIMITS["mem_avail_mb"]: al("amber", "memory", f"Memory low: {sysm['mem_avail_mb']} MB available.")
     if age is None: al("amber", "backup", "No backup found yet.")

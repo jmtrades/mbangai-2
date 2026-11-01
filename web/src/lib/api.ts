@@ -16,7 +16,20 @@ function noteCredits(r: Response, body?: Record<string, unknown>) {
   else if (h === "low" || h === "out") creditSignal.set(h);
   else if (r.ok && new URL(r.url, location.href).pathname.startsWith("/api/")) creditSignal.set("");
 }
+/** Session ended mid-use (audit fix): any /api call answering 401 (other than sign-in itself and the initial /api/me probe)
+ *  tells the app to drop back to the sign-in screen instead of leaving a dead UI that errors on every click. */
+const sessionSubs = new Set<() => void>();
+export const sessionSignal = {
+  sub(f: () => void) { sessionSubs.add(f); return () => { sessionSubs.delete(f); }; },
+  fire() { sessionSubs.forEach((f) => f()); },
+};
+export function isSessionLoss(status: number, url: string): boolean {
+  if (status !== 401) return false;
+  let p = url; try { p = new URL(url, location.href).pathname; } catch { /* keep raw */ }
+  return p.startsWith("/api/") && p !== "/api/me" && !p.startsWith("/api/auth/") && !/login|signup|join|reset/i.test(p);
+}
 async function fail(r: Response): Promise<never> {
+  if (isSessionLoss(r.status, r.url)) sessionSignal.fire();
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
   noteCredits(r, j);

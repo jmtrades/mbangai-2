@@ -17,8 +17,7 @@ def clone():
     for f in ["requirements.lock", "scripts/ensure_venv.sh", "scripts/ensure_running.sh", "scripts/watchdog.sh", "scripts/run.sh", "scripts/rotate_logs.sh"]:
         shutil.copy2(ROOT / f, d / "repo" / f)     # test the working-tree versions even before they are committed
     yield d / "repo"
-    pid = d / "repo/data/watchdog.pid"
-    if pid.exists():
+    for pid in (d / "repo/data").glob("watchdog*.pid"):          # watchdog.pid on 8850, watchdog_<port>.pid otherwise
         subprocess.run(["kill", pid.read_text().strip()], check=False)
     subprocess.run(["pkill", "-f", "--", f"{d}/repo/.venv/bin"], check=False)   # the clone's server only
     shutil.rmtree(d, ignore_errors=True)

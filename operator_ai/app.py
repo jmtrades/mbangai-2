@@ -49,6 +49,7 @@ def _start():
             from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+        _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
     from . import leader as _leader
     _leader.when_leader(_background)
     def warm():
@@ -382,6 +383,10 @@ def _sys_metrics():
     try: out["queue_depth"] = (db.q("SELECT COUNT(*) n FROM jobs WHERE status IN ('queued','running')", one=True) or {}).get("n", 0)
     except Exception: out["queue_depth"] = None
     out["job_workers"] = jobs.alive()
+    try:   # audit fix: the cluster view (leader lock + heartbeat), so the command centre alert does not depend on which worker answered
+        c = _ld.cluster(); out["cluster"] = c
+        if _ld.role() != "leader" and c.get("leader_job_workers") is not None: out["job_workers"] = c["leader_job_workers"]
+    except Exception: pass
     return out
 READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
 READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
@@ -685,7 +690,7 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
     if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
     from . import live_ops
-    if live_ops.real(): where.append("COALESCE(demo,0)=0")                                      # row 36: the real queue only
+    if live_ops.real() and not db.is_tenant_db(): where.append("COALESCE(demo,0)=0")            # row 36: the real queue only (owner DB). Audit fix: in a member's own workspace DB, items marked demo (e.g. a workspace named "Demo...") still show, with the DEMO pill
     if status: where.append("status=?"); args.append(status)
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
