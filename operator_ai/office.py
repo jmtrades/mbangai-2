@@ -509,6 +509,16 @@ def export(what, fmt, user, ref=None):
     """Returns (bytes, filename, media_type)."""
     from . import pdfout
     fmt = fmt.lower(); stamp = datetime.now(TZ).strftime("%Y-%m-%d")
+    if what == "board":   # monthly board pack / investor update (office_chat.board_pack, facts only)
+        from . import office_chat
+        if fmt == "pdf": return office_chat.board_pdf(user), f"board-pack-{stamp}.pdf", "application/pdf"
+        b = office_chat._cached_board(user)
+        head = ["Section", "Line"]; rows = []; sec = ""
+        for k, s_ in office_chat._md_lines(b["markdown"]):
+            if k == "h": sec = s_
+            else: rows.append([sec, s_])
+        rows = [["Key numbers", f"{t['label']}: {t['value']}"] for t in b["facts"]["tiles"]] + rows
+        return (_xlsx([("Board pack", head, rows)]), f"board-pack-{stamp}.xlsx", XLSX) if fmt == "xlsx" else (_csv(head, rows), f"board-pack-{stamp}.csv", "text/csv")
     if what == "pulse":
         p = pulse(user)
         rows = [[t["label"], str(t["value"]), t.get("hint") or ""] for t in p["tiles"]]
@@ -702,7 +712,15 @@ def _files(turn, what, label, ref=None):
 def chat_turn(turn, text, user, tid=None, _depth=0):
     """True = answered here; a str = run the turn with this text instead (a playbook); None = not ours."""
     t = (text or "").strip()
-    if not t or len(t) > 600 or "[Attached " in t: return None
+    if not t or "[Attached " in t: return None
+    if not _depth:
+        try:   # credits, approvals, pipeline, board pack, team directory, business profile, mini-app sign-in (office_chat.py)
+            from . import office_chat
+            r = office_chat.route(turn, t, user, tid)
+            if r: return r
+        except Exception:
+            import logging; logging.getLogger(__name__).exception("office_chat route failed")
+    if len(t) > 600: return None
     try:
         from . import agent_schedules
         if agent_schedules.parse(t): return None   # 'every weekday at 8am send me my business pulse' is a schedule, not a pulse now

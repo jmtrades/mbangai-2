@@ -46,6 +46,8 @@ const PipelineView = lazyR(() => import("@/views/Office").then((m) => ({ default
 const FinanceView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Finance })));
 const WorkspaceDataView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.WorkspaceData })));
 const ToolsView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Tools })));
+const BoardPackView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.BoardPack })));
+const DirectoryView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Directory })));
 const ProfileView = lazyR(() => import("@/views/Profile"));
 const Workers = lazyR(() => import("@/views/Workers"));
 const Calls = lazyR(() => import("@/views/Calls"));
@@ -151,6 +153,8 @@ export const SCREENS: Screen[] = [
   { key: "billing", label: "Plan and billing", feature: "billing", group: "Workspace", el: Billing },
   { key: "credits", label: "Credits", feature: "usage", group: "Workspace", el: Credits },
   { key: "usage", label: "Usage", feature: "office", group: "Workspace", el: UsageView },
+  { key: "board", label: "Board pack", feature: "office", group: "Workspace", el: BoardPackView },
+  { key: "directory", label: "Team directory", feature: "office", group: "Workspace", el: DirectoryView },
   { key: "finance", label: "Finance", feature: "office_admin", group: "Workspace", el: FinanceView },
   { key: "data", label: "Workspace data", feature: "office_admin", group: "Workspace", el: WorkspaceDataView },
   { key: "help", label: "Help", feature: "help", group: "Workspace", el: Help },

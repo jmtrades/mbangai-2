@@ -274,7 +274,40 @@ export function WorkspaceData(_: P) {
 }
 
 /* ------------------------------------------------------------------ Tools (built mini-apps) */
-interface SiteRow { slug: string; kind: string; title: string; url: string; submissions?: number; zip: string; pages: { key: string; url: string; label: string }[] }
+interface Login { mode: "off" | "invite" | "open"; users: { name: string; email: string; self: boolean }[] }
+interface SiteRow { slug: string; kind: string; title: string; url: string; submissions?: number; zip: string; pages: { key: string; url: string; label: string }[]; login?: Login }
+const MODES: [Login["mode"], string][] = [["off", "Anyone with the link"], ["invite", "Only people I add"], ["open", "Anyone, after they create a login"]];
+/* Optional sign-in for one mini-app (operator_ai/app_logins.py). Access codes are shown once, here, and never emailed. */
+function ToolAccess({ slug, initial }: { slug: string; initial?: Login }) {
+  const [st, setSt] = React.useState<Login>(initial ?? { mode: "off", users: [] });
+  const [name, setName] = React.useState("");
+  const [code, setCode] = React.useState<{ name: string; code: string } | null>(null);
+  const [err, setErr] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const post = async (body: object, who?: string) => {
+    setBusy(true); setErr("");
+    try { const r = await api<Login & { code?: string }>(`${ASK_API}/sites/${slug}/access`, body); setSt({ mode: r.mode, users: r.users }); if (r.code && who) { setCode({ name: who, code: r.code }); setName(""); } }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="mt-3 w-full rounded-[12px] bg-muted/40 p-3 text-[13px]">
+      <label className="flex flex-wrap items-center gap-2"><span className="text-muted-foreground">Who can use it</span>
+        <select aria-label="Who can use it" value={st.mode} disabled={busy} onChange={(e) => post({ mode: e.target.value })} className="h-8 rounded-[8px] bg-card px-2 ring-1 ring-border">
+          {MODES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      {st.mode !== "off" && <>
+        <p className="mt-2 text-muted-foreground">{st.mode === "invite" ? "Add each person; they sign in with their name and the code shown once below. You share it yourself." : "People create their own login on the app. Each person sees only their own entries; you see all of them."} Sign-in page: <a className="underline" href={`/s/${slug}/login`} target="_blank" rel="noreferrer">/s/{slug}/login</a></p>
+        {st.mode === "invite" && <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) post({ add: { name } }, name.trim()); }}>
+          <input aria-label="Person's name" className={input} placeholder="Their name, e.g. Sam Patel" value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit" disabled={busy || name.trim().length < 2}><Plus size={14} /> Add</Button></form>}
+        {code && <p role="status" className="mt-2 rounded-[8px] bg-card p-2 ring-1 ring-border">Code for <b>{code.name}</b>: <code className="font-mono">{code.code}</code> <span className="text-muted-foreground">(shown only now; copy it and send it to them yourself)</span></p>}
+        {st.users.length ? <ul className="mt-2 flex flex-wrap gap-2">{st.users.map((u) => <li key={u.name} className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 ring-1 ring-border">{u.name}{u.self ? <span className="text-muted-foreground"> · signed up</span> : null}
+          <button aria-label={`Remove ${u.name}`} onClick={() => post({ remove: u.name })} className="text-muted-foreground hover:text-foreground"><X size={12} /></button></li>)}</ul>
+          : <p className="mt-2 text-muted-foreground">No one has a login yet.</p>}
+      </>}
+      {err && <p role="alert" className="mt-2 text-destructive">{err}</p>}
+    </div>
+  );
+}
 const IDEAS = ["Build me an ROI calculator for my coaching offer at £3000", "Make me a lead quiz for my audience", "Build an ad budget planner", "Make a client intake form", "Build a weekly KPI tracker", "Make a launch checklist: offer, page, ads, emails, follow-up"];
 export function Tools(_: P) {
   const d = useAsync(() => api<{ sites: SiteRow[] }>(`${ASK_API}/sites`));
@@ -288,8 +321,79 @@ export function Tools(_: P) {
       <Card className="mt-10"><CardHeader title="Your tools" />
         {!d.data ? <Skeleton className="h-32" /> : !tools.length ? <Empty title="No tools yet" hint="Built tools appear here with their link and any entries." /> : <ul className="divide-y divide-border">{tools.map((t) => (
           <li key={t.slug} className="flex flex-wrap items-center gap-3 py-3 text-[13.5px]"><span className="min-w-0 flex-1 truncate font-medium">{t.title}</span>{t.submissions ? <Badge tone="ok">{t.submissions} {t.submissions === 1 ? "entry" : "entries"}</Badge> : null}
-            <a href={t.pages[0]?.url ?? t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ExternalLink size={13} /> Open</a><a href={t.zip} className="text-muted-foreground underline underline-offset-2">HTML</a></li>))}</ul>}
+            <a href={t.pages[0]?.url ?? t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ExternalLink size={13} /> Open</a><a href={t.zip} className="text-muted-foreground underline underline-offset-2">HTML</a>
+            <ToolAccess slug={t.slug} initial={t.login} /></li>))}</ul>}
       </Card>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Board pack (monthly investor update, facts only, never sent) */
+interface Board { month: string; subject: string; markdown: string; demo: boolean; files: { fmt: string; url: string }[] }
+export function BoardPack(_: P) {
+  const [n, setN] = React.useState(0);
+  const d = useAsync(() => api<Board>(`${O}/board-pack${n ? "?fresh=1" : ""}`), [n]);
+  const [Md, setMd] = React.useState<React.ComponentType<{ text: string; className?: string }> | null>(null);
+  React.useEffect(() => { import("@/components/agent").then((m) => setMd(() => m.Md)); }, []);
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const b = d.data;
+  return (
+    <>
+      <PageHeader title="Board pack" subtitle="Your monthly investor or partner update, written only from this workspace's numbers. Gaps are marked [add] for you to fill. Nothing is sent." actions={b ? <div className="flex flex-wrap gap-2"><FileButtons files={b.files} /><Button onClick={() => setN(n + 1)}>Rewrite</Button></div> : undefined} />
+      {!b ? <Skeleton className="h-72" /> : <Card>
+        {b.demo && <Badge>DEMO data</Badge>}
+        <p className={cn(eyebrow, "mt-2 text-muted-foreground")}>Subject</p><p className="mb-4 text-[15px] font-medium">{b.subject}</p>
+        {Md ? <Md text={b.markdown} className="text-[14px]" /> : <pre className="whitespace-pre-wrap text-[13.5px]">{b.markdown}</pre>}
+        <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => ask("Make my board pack shorter and punchier")}><Sparkles size={14} /> Improve in chat</Button><Button onClick={() => ask("Every 1st of the month at 9am write my investor update")}>Do this monthly</Button></div>
+      </Card>}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ Team directory: who owns what, who's off */
+interface Off { from: string; to: string; note?: string }
+interface Person { name: string; username?: string; app_role?: string; title?: string; owns?: string; email?: string; off: Off[]; off_today: boolean; off_this_week: Off[] }
+export function Directory({ me }: P) {
+  const d = useAsync(() => api<{ people: Person[] }>(`${O}/team-directory`));
+  const owner = me.user.role === "owner";
+  const [f, setF] = React.useState({ name: "", title: "", owns: "" }); const [o, setO] = React.useState({ name: "", from: "", to: "" }); const [err, setErr] = React.useState("");
+  if (d.error !== undefined) return <ErrorBox error={d.error} />;
+  const post = async (body: Record<string, unknown>) => { setErr(""); try { await api(`${O}/team-directory`, body); d.reload(); return true; } catch (e) { setErr(errText(e)); return false; } };
+  const ppl = d.data?.people ?? [];
+  const away = ppl.filter((p) => p.off_this_week.length);
+  return (
+    <>
+      <PageHeader title="Team directory" subtitle="Who's who, what each person owns and who's off. Ask in chat too: “who's off this week?” or “Sam is off next Friday”." />
+      {!d.data ? <Skeleton className="h-64" /> : <div className="grid gap-10">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3"><Stat label="People" value={ppl.length} /><Stat label="Off today" value={ppl.filter((p) => p.off_today).length} tone={ppl.some((p) => p.off_today) ? "warn" : undefined} /><Stat label="Away this week" value={away.length} /></div>
+        {owner && <Card>
+          <CardHeader title="Add or update a person" />
+          <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
+            <input className={input} placeholder="Name" aria-label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            <input className={input} placeholder="Role, e.g. Setter" aria-label="Role" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <input className={input} placeholder="Owns, e.g. Instagram DMs" aria-label="Owns" value={f.owns} onChange={(e) => setF({ ...f, owns: e.target.value })} />
+            <Button onClick={async () => { if (await post({ action: "upsert", ...f })) setF({ name: "", title: "", owns: "" }); }} disabled={f.name.trim().length < 2}><Plus size={14} /> Save</Button>
+          </div>
+          <CardHeader title="Log time off" />
+          <div className="grid gap-2 sm:grid-cols-[1fr_0.8fr_0.8fr_auto]">
+            <select className={input} aria-label="Person" value={o.name} onChange={(e) => setO({ ...o, name: e.target.value })}><option value="">Choose a person</option>{ppl.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}</select>
+            <input className={input} type="date" aria-label="First day off" value={o.from} onChange={(e) => setO({ ...o, from: e.target.value })} />
+            <input className={input} type="date" aria-label="Last day off" value={o.to} onChange={(e) => setO({ ...o, to: e.target.value })} />
+            <Button onClick={async () => { if (await post({ action: "off", ...o, to: o.to || o.from })) setO({ name: "", from: "", to: "" }); }} disabled={!o.name || !o.from}>Log</Button>
+          </div>
+          {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
+        </Card>}
+        {!ppl.length ? <Empty title="No one here yet" hint="Add people above or say “add Sam Patel to my team directory as setter, handles DMs” in chat. Invite logins on the Team page." /> : (
+          <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{ppl.map((p) => (
+            <li key={p.name} className="rounded-[12px] bg-card px-4 py-3 text-[13.5px] ring-1 ring-border">
+              <div className="flex items-start gap-2"><p className="min-w-0 flex-1 truncate font-medium">{p.name}</p>
+                {p.off_today ? <Badge>Off today</Badge> : null}
+                {owner && !p.username && <button aria-label={`Remove ${p.name}`} onClick={() => post({ action: "remove", name: p.name })} className="text-muted-foreground hover:text-bad"><Trash2 size={13} /></button>}</div>
+              <p className="text-[12.5px] text-muted-foreground">{p.title || (p.app_role ? `${p.app_role} login` : "No role set")}</p>
+              {p.owns ? <p className="mt-1 text-[12.5px]">Owns: {p.owns}</p> : null}
+              {p.off.map((x) => <p key={x.from + x.to} className="mt-1 flex items-center gap-2 text-[12px] text-warn">Off {x.from}{x.to !== x.from ? ` to ${x.to}` : ""}{owner && <button aria-label="Clear time off" className="text-muted-foreground hover:text-bad" onClick={() => post({ action: "clear_off", name: p.name, from: x.from, to: x.to })}><X size={12} /></button>}</p>)}
+            </li>))}</ul>)}
+      </div>}
     </>
   );
 }

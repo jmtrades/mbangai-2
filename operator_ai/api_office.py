@@ -71,12 +71,44 @@ def finance(refresh: int = 0, u=Depends(R("office_admin"))):
 # ---- finished files
 @router.get("/export/{name}")
 def export(name: str, run: str = "", client: str = "", u=Depends(R("office"))):
-    m = re.fullmatch(r"(pulse|ads|usage|pipeline|audit|client)\.(pdf|xlsx|csv)", name)
+    m = re.fullmatch(r"(pulse|ads|usage|pipeline|audit|client|board)\.(pdf|xlsx|csv)", name)
     if not m: raise HTTPException(404, "unknown export")
     what, fmt = m.groups()
     if what == "audit" and u.get("role") != "owner": raise HTTPException(403, "Only the owner can export the audit log.")
     data, fname, mt = _err(office.export, what, fmt, u, run or client or None)
     return Response(data, media_type=mt, headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+
+# ---- board pack (monthly investor update, from this workspace's facts only; never sent anywhere)
+@router.get("/board-pack")
+def board_pack(fresh: int = 0, u=Depends(R("office"))):
+    from . import office_chat, tenancy
+    if fresh: office_chat._BOARD.pop(((tenancy.current() or {}).get("id") or "owner", u["username"]), None)
+    b = office_chat._cached_board(u)
+    return {"month": b["month"], "subject": b["subject"], "markdown": b["markdown"], "demo": b["facts"]["demo"],
+            "files": [{"fmt": f.upper(), "url": f"/api/office/export/board.{f}"} for f in ("pdf", "xlsx", "csv")]}
+
+# ---- team directory (who owns what, who's off); reads for owner/coach, edits owner-only
+@router.get("/team-directory")
+def team_directory(u=Depends(R("office"))):
+    from . import office_chat
+    return {"people": office_chat.directory(u)}
+
+@router.post("/team-directory")
+def team_directory_save(p: dict = Body(...), u=Depends(R("office_admin"))):
+    from . import office_chat, db
+    act = p.get("action") or "upsert"
+    if act == "upsert": r = _err(office_chat.upsert_person, u["username"], p.get("name"), p.get("title"), p.get("owns"), p.get("email"))
+    elif act == "off": r = _err(office_chat.add_off, u["username"], str(p.get("name") or ""), str(p.get("from") or ""), str(p.get("to") or p.get("from") or ""), p.get("note") or "")
+    elif act == "clear_off":
+        def _clr():
+            d = office_chat._dir_load(); x = next((q for q in d.get("people") or [] if q["name"].lower() == str(p.get("name") or "").lower()), None)
+            if not x: raise KeyError("Not in the directory.")
+            x["off"] = [o for o in x.get("off") or [] if not (o.get("from") == p.get("from") and o.get("to") == p.get("to"))]; office_chat._dir_save(d, u["username"]); return x
+        r = _err(_clr)
+    elif act == "remove": r = _err(office_chat.remove_person, u["username"], p.get("name"))
+    else: raise HTTPException(400, "unknown action")
+    db.audit(u["username"], "team_directory", act, str(p.get("name") or "")[:60])
+    return {"ok": True, "person": r, "people": office_chat.directory(u)}
 
 # ---- workspace data: clean-wipe and account delete (client workspaces only; wipe behind OPERATOR_VIKTOR_WIPE, default OFF)
 @router.get("/workspace-data")
