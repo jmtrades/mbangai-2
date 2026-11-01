@@ -61,6 +61,7 @@ export function Tabs<T extends string>({
       {items.map(([k, l]) => (
         <button
           key={k}
+          type="button"
           role="tab"
           aria-selected={value === k}
           onClick={() => onChange(k)}

@@ -46,7 +46,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log." />
-      <div className="grid max-w-[880px] gap-4">
+      <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
         <PersonaliseCard />
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
@@ -55,11 +55,11 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         </Card>
         <Card>
           <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={wsum === 100 ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-5">
             {Object.entries(form.lead_weights).map(([k, v]) => (
-              <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
+              <label key={k} className="grid min-w-0 gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
                 <input type="number" min={0} max={100} value={v} onChange={(e) => set("lead_weights", { ...form.lead_weights, [k]: Number(e.target.value) })}
-                  className="h-9 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                  className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[14px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
               </label>))}
           </div>
         </Card>
@@ -69,7 +69,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
             {NUM.map(([k, l, h]) => (
               <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
                 <input type="number" value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
-                  className="h-9 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
+                  className="h-9 w-full min-w-0 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
               </label>))}
           </div>

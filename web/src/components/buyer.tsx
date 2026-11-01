@@ -17,7 +17,8 @@ export function KnowledgeAdd({ onDone, readOnly }: { onDone: () => void; readOnl
   const [file, setFile] = React.useState<File | null>(null);
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [ok, setOk] = React.useState("");
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setErr(undefined); setOk(""); setBusy(true);
+    e.preventDefault(); if (readOnly || (tab === "text" ? !text.trim() : tab === "file" ? !file : !url.trim())) return;
+    setErr(undefined); setOk(""); setBusy(true);
     try {
       if (tab === "text") { const r = await api<{ words: number }>("/api/tenant/kb/text", { title, text }); setOk(`Added (${r.words} words). It's searchable now.`); setTitle(""); setText(""); }
       else if (tab === "file") { if (!file) throw new Error("Choose a file first"); const r = await api<{ words: number }>("/api/tenant/kb/upload", { name: file.name, b64: await fileToB64(file) }); setOk(`Added ${file.name} (${r.words} words).`); setFile(null); }
