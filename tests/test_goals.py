@@ -328,3 +328,13 @@ def test_booking_offered_after_a_reply_and_invite_is_gated(monkeypatch):
         r = goals.drive(r["id"])
         assert _st(r)["booking"] == "done"
         assert "Replies and booking offers" in (goals.get(r["id"])["report"] or {}).get("markdown", "") or True
+
+
+def test_goal_runner_phrasing_routes_to_goal_not_ad_launch():
+    from operator_ai import goals as G, agent_meta as M
+    u = {"role": "owner"}
+    t = "Set a goal and run it: research 3 competitor coaching offers in my niche and summarise their pricing. Use the goal runner."
+    assert G.route(t, None, u)[0]["calls"][0]["tool"] == "goal_start"
+    assert M.fast(t, None, u) is None
+    assert M.fast("launch them", None, u)[0]["calls"][0]["tool"] == "meta_launch"
+    assert M.fast("launch my facebook ads", None, u)[0]["calls"][0]["tool"] == "meta_launch"

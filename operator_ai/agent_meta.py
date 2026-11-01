@@ -40,7 +40,10 @@ def fast(text, tid, user):
     if PAUSE.search(t) and not NOT_ASK.search(t): return go("meta_pause")
     if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
     if PERF.search(t): return go("meta_perf")
-    if LAUNCH.search(t) and not NOT_ASK.search(t): return go("meta_launch")
+    if LAUNCH.search(t) and not NOT_ASK.search(t):
+        # a bare "run it"/"launch them" only means ads when the message is about ads or is a short follow-up
+        if not re.search(r"\b" + ADS + r"\b|\b(?:meta|facebook|instagram)\b", t, re.I) and len(t.split()) > 8: return None
+        return go("meta_launch")
     return None
 
 def _ma():

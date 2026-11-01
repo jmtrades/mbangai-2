@@ -774,7 +774,7 @@ def start_ticker(every=5):
     threading.Thread(target=loop, daemon=True, name="goal-runner").start()
 
 # ---------------- chat: "get me 10 booked calls from gym owners on autopilot" ----------------
-R_GOAL = re.compile(r"\b(?:on auto-?pilot|autopilot|swarm|team of agents|agent team|run my agency|goal run|start a goal)\b"
+R_GOAL = re.compile(r"\b(?:on auto-?pilot|autopilot|swarm|team of agents|agent team|run my agency|goal run|start a goal|goal runner|set (?:me )?(?:up )?(?:a|this as a|it as a) goal|run (?:this|it) as a goal)\b"
                     r"|\b(?:get|book|land|find) me \d{1,3} (?:more )?(?:booked |sales |discovery )?(?:calls|clients|appointments)\b"
                     r"|\b(?:keep (?:going|working)|work on (?:this|it|that)) (?:until|in the background|overnight)\b", re.I)
 R_GOAL_STATUS = re.compile(r"\b(?:how(?:'s| is) (?:my|the) (?:goal|swarm|team|autopilot)|(?:goal|swarm|autopilot) (?:status|progress|board)|show (?:me )?(?:the )?team board)\b", re.I)
