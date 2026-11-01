@@ -27,25 +27,63 @@ SYS = ("You are a direct-response copywriter for a coaching/agency business. Wri
        "do not write 'my clients' or case stories unless given. Write for the audience named in the REQUEST. Plain, specific, no hype words (amazing, insane, life-changing). "
        "Never mention any course author by name. Reply as JSON {\"title\": str, \"markdown\": str}.")
 
-def _rules(kind, f):
-    o, n, pr = f["offer"], f["niche"], f["promise"]
+DEFAULT_N = {"hooks": 15, "ads": 3, "email": 5, "dm": 5}
+NOUN = {"hooks": "hook", "ads": "ad", "email": "email", "dm": "opener"}
+def how_many(kind, request):
+    """perfect-v1: respect the number asked for ('10 hooks', 'five ads', 'a 7-email sequence')."""
+    if kind not in DEFAULT_N: return None
+    hi = {"hooks": 30, "ads": 8, "email": 10, "dm": 10}[kind]
+    n = core.count(request, NOUN[kind], DEFAULT_N[kind], hi=hi)
+    if kind == "dm" and n == DEFAULT_N[kind]: n = core.count(request, "dm", n, hi=hi)
+    return n
+
+def _spec(kind, n):
+    spec = ASSETS[kind][2]
+    if n is None: return spec
+    return {"hooks": f"exactly {n} hooks, one per bullet line ('- **Angle:** hook'), grouped by angle (pain, curiosity, contrarian, proof-of-process, identity)",
+            "ads": f"exactly {n} ads: each with hook, primary text (80-150 words), headline (<40 chars), description, CTA",
+            "email": f"exactly {n}-email sequence: subject, preview, body (120-200 words), CTA, send day",
+            "dm": f"exactly {n} openers + follow-up ladder (day 1/3/7) + qualifying questions; drafts only"}[kind]
+
+_EXTRA_HOOKS = [("Pain", "You're busy every day and still not sure what's working."), ("Curiosity", "The question we ask before any {n} spends a penny on ads."),
+    ("Contrarian", "You don't need a bigger audience."), ("Process", "The weekly checklist behind {o}."), ("Identity", "For {n} who'd rather have a system than a hack."),
+    ("Question", "If you could fix one thing this month, what would it be?"), ("Story", "What we noticed after reading 100 enquiry forms."), ("Direct", "Want {pr}? Here's the first step."),
+    ("Pain", "Doing everything yourself is why it feels stuck."), ("Curiosity", "Why the best {n} say less in their ads."), ("Contrarian", "Discounts are costing you clients."),
+    ("Process", "Step 1 takes 10 minutes. Here it is."), ("Identity", "Built for {n} who keep their promises."), ("Question", "Who answers your enquiries at 9pm?"), ("Story", "The call that changed how we sell {o}.")]
+
+def _rules(kind, f, n=None):
+    o, n_, pr = f["offer"], f["niche"], f["promise"]
+    want = n
+    n = n_
     if kind == "ads":
         body = "\n\n".join(f"## Ad {i + 1}: {ang}\n**Hook:** {h}\n\n**Primary text:** {h} Most {n} try harder at the wrong thing. {o} gives you a simple, repeatable process for {pr}. "
                            f"No hype, just the steps.\n\n**Headline:** {hl}\n**Description:** For {n} who want {pr}\n**CTA:** Learn more"
                            for i, (ang, h, hl) in enumerate([("Pain", f"Still guessing where your next {n.split()[0]} client comes from?", "Stop guessing. Start booking"),
                                                              ("Curiosity", f"The one change behind {pr}.", f"The {o} method"),
-                                                             ("Process", f"How {o} works, in 3 steps.", "See the 3 steps")]))
+                                                             ("Process", f"How {o} works, in 3 steps.", "See the 3 steps"),
+                                                             ("Contrarian", "More effort won't fix this. A process will.", "Swap effort for a process"),
+                                                             ("Identity", f"For {n} who want a plan, not hype.", f"Built for {n}"[:39]),
+                                                             ("Question", f"What would {pr} change for you this quarter?", "Start with one question"),
+                                                             ("Objection", f"Think {o} won't fit your week? It's built around it.", "Fits a busy week"),
+                                                             ("Direct", f"{o}: book a short call and get your plan.", "Book your plan call")][:want or 3]))
     elif kind == "hooks":
-        body = "\n".join(f"- **{a}:** {h}" for a, h in [("Pain", f"If you're {n} and still chasing leads, read this."), ("Pain", "Your offer isn't the problem. Your follow-up is."),
+        body = "\n".join(f"- **{a}:** {h}" for a, h in [x for x in [("Pain", f"If you're {n} and still chasing leads, read this."), ("Pain", "Your offer isn't the problem. Your follow-up is."),
             ("Curiosity", f"The boring step most {n} skip."), ("Curiosity", f"What changed when we stopped doing X for {pr}."), ("Contrarian", "Stop posting more content."),
             ("Contrarian", "More leads won't fix this."), ("Process", f"{o} in 3 steps."), ("Process", "The 15-minute daily routine."), ("Identity", f"For {n} who are done guessing."),
             ("Identity", "Built for operators, not gurus."), ("Question", f"What would {pr} change for you?"), ("Question", "How many leads did you lose last week?"),
-            ("Story", "The week the calendar finally filled."), ("Story", "Why we rebuilt our funnel from scratch."), ("Direct", f"{o}: book a call.")])
+            ("Story", "The week the calendar finally filled."), ("Story", "Why we rebuilt our funnel from scratch."), ("Direct", f"{o}: book a call.")]
+            + [(a, h.format(n=n, o=o, pr=pr)) for a, h in _EXTRA_HOOKS]][:want or 15])
     elif kind == "email":
-        days = [0, 1, 3, 5, 7]
-        subs = ["Your next step", f"The real reason {n} stall", "The 3-step process", "Questions people ask", "Last note on this"]
+        k = want or 5
+        days = [0, 1, 3, 5, 7, 9, 11, 14, 17, 21][:k]
+        subs = (["Your next step", f"The real reason {n} stall", "The 3-step process", "Questions people ask", "What a normal week looks like", "The mistake we see most",
+                 "Is this right for you?", "One thing to try today", "Still thinking it over?", "Last note on this"][:k - 1] + ["Last note on this"])[:k]
+        opens = ["Thanks for joining.", "Most people think it is effort.", "Here is how it works.", "You asked good questions.", "Here's what a normal week looks like.",
+                 "The most common mistake is doing everything at once.", "This isn't for everyone, and that's fine.", "Try this today: write down your last 10 enquiries.",
+                 "No pressure, just a quick check-in.", "I will keep this short."]
+        opens = (opens[:k - 1] + ["I will keep this short."])[:k]
         body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** quick one about {pr}\n\nHi {{first_name}},\n\n"
-                           f"{['Thanks for joining.', 'Most people think it is effort.', 'Here is how it works.', 'You asked good questions.', 'I will keep this short.'][i]} "
+                           f"{opens[i]} "
                            f"{o} helps {n} get {pr} with a clear process. [PROOF: add a real, consented result if you have one]\n\n**CTA:** Book a call -> {{booking_link}}"
                            for i, (d, s) in enumerate(zip(days, subs)))
     elif kind == "vsl":
@@ -66,16 +104,31 @@ def _rules(kind, f):
     else:
         body = "\n".join(f"- **Opener {i}:** {x}" for i, x in enumerate([f"Hey {{name}}, saw your post about {n}. Quick question: what's your main channel for new clients?",
             "Curious, are you doing outreach yourself or is someone helping?", f"Not pitching, just asking: is {pr} a goal this quarter?", "Liked your last post. What's the biggest bottleneck right now?",
-            "Do you track how many leads go cold each week?"], 1)) + "\n\n**Follow-up ladder:** day 1 value note, day 3 question, day 7 close the loop.\n\n**Qualify:** goal, timeline, budget, decision maker."
+            "Do you track how many leads go cold each week?", "Quick one: what's working best for you on new clients right now?", "Saw you're growing. Who handles your follow-ups?",
+            "Honest question: what would you fix first if you had an extra day a week?", "What made you start working with clients in this space?", "Are enquiries steady, or more feast and famine?"][:want or 5], 1)) + "\n\n**Follow-up ladder:** day 1 value note, day 3 question, day 7 close the loop.\n\n**Qualify:** goal, timeline, budget, decision maker."
     return body
 
 def write(request, user, kind=None):
-    kind = kind or kind_of(request); title, qs, spec = ASSETS[kind]; f = core.facts(user["username"], request)
+    kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
+    n = how_many(kind, request); spec = _spec(kind, n)
     ev = core.ground(request, qs + [f["niche"]]); mem = core.memory_lines(user["username"])
     ctx = "\n".join(f"[{e.get('ref')}] {str(e.get('quote') or '')[:300]}" for e in ev[:6])
     out = core.ai_json(SYS, f"ASSET: {spec}\nBUSINESS: offer={f['offer']}; niche={f['niche']}; promise={f['promise']}; price={f['price']}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n"
                             f"REQUEST: {request[:800]}\nPLAYBOOK EXCERPTS:\n{ctx}")
     md = (out or {}).get("markdown") if isinstance((out or {}).get("markdown"), str) and len((out or {}).get("markdown")) > 200 else None
-    md = core.scrub(md) if md else _rules(kind, f)
+    if md and n and kind in ("hooks", "dm"):   # the model must give the number asked for; short lists are topped up from the rules set
+        have = len(re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+\S", md))
+        if have < n:
+            extra = [l for l in _rules(kind, f, 30 if kind == "hooks" else 10).splitlines() if l.strip().startswith("- ")][:n - have]
+            md = md.rstrip() + "\n" + "\n".join(extra)
+        elif kind == "hooks" and have > n:   # asked for 5, got 12: keep the first n
+            kept, out_lines = 0, []
+            for l in md.splitlines():
+                if re.match(r"^\s*(?:[-*]|\d+[.)])\s+\S", l):
+                    kept += 1
+                    if kept > n: continue
+                out_lines.append(l)
+            md = "\n".join(out_lines)
+    md = core.scrub(md) if md else _rules(kind, f, n)
     full = f"# {title}: {f['offer']}\n\n" + md
     return kind, title, full, ev, bool(md and out)

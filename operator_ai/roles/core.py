@@ -25,20 +25,54 @@ def profile(username):
     except Exception: return {}
 
 _OFFER_RX = re.compile(r"\b(?:for|about|promote|selling)\s+(?:my|our|the|a|an)\s+([a-z0-9][\w' -]{2,50}?\b(?:coaching|programme|program|course|offer|membership|agency|service|business|clinic|studio|app|product))\b", re.I)
-_AUD_RX = re.compile(r"\b(?:for|to|targeting|aimed at)\s+(?!(?:my|our|get|the|a|an|your)\b)((?:busy |new |working |single |local |small |online |first[- ]time )?[a-z][\w' -]{2,30}?(?:mums|moms|dads|parents|women|men|owners|founders|coaches|consultants|teachers|nurses|professionals|executives|students|retirees|agencies|businesses|clinics|trades(?:people|men)?|landlords|investors|creators))\b", re.I)
+_AUD_RX = re.compile(r"\b(?:for|to|targeting|aimed at)\s+(?!(?:my|our|get|the|a|an|your)\b)((?:busy |new |working |single |local |small |online |first[- ]time )?[a-z][\w' -]{2,30}?(?:mums|moms|dads|parents|women|men|owners|founders|coaches|closers|setters|sales reps|consultants|teachers|therapists|trainers|dentists|realtors|estate agents|freelancers|marketers|nurses|professionals|executives|students|retirees|agencies|businesses|clinics|trades(?:people|men)?|landlords|investors|creators))\b", re.I)
+
+_STOP = r"(?=\s*(?:[.;\n]|,\s*(?:price|promise|audience|niche|for|to|at|and|which|that|it)\b|\s+(?:for|to|at|aimed|targeting|priced|costing|which|that)\b|$))"
+_OFFER_LABEL = re.compile(r"\b(?:my |our |the )?offer(?: name)?\s*(?:is|:|=|-|called)\s*[\"'“‘]?(?:a |an |the |my |our )?([^\"'”’\n.;,]{3,70}?)[\"'”’]?" + _STOP, re.I)
+_OFFER_QUOTED = re.compile(r"\b(?:offer|programme|program|course|product|service)\s*[\"“]([^\"”]{3,60})[\"”]|[\"“]([^\"”]{3,60})[\"”]\s*(?:programme|program|course|offer|membership)", re.I)
+_OFFER_SELL = re.compile(r"\b(?:i|we)\s+(?:sell|offer|run|launch(?:ed)?|am launching|are launching)\s+(?:a |an |the |my |our )?([a-z0-9][\w' &/-]{2,60}?)" + _STOP, re.I)
+_AUD_LABEL = re.compile(r"\b(?:audience|niche|avatar|ideal client|target(?: market)?)\s*(?:is|:|=|-)\s*([^\n.;]{3,60}?)" + r"(?=\s*(?:[.;\n]|,\s*(?:price|promise|offer)\b|$))", re.I)
+_PRICE_RX = re.compile(r"(?:price(?:d)?(?: is| at|:)?\s*|costs?\s*|at\s+)?([£$€]\s?\d[\d,]*(?:\.\d{2})?(?:\s*(?:/|per|a)\s*(?:month|mo|week|year))?)", re.I)
+_PROMISE_RX = re.compile(r"\b(?:promise|outcome|result|goal)\s*(?:is|:|=|-)\s*([^\n.;]{4,90}?)(?=\s*(?:[.;\n]|,\s*(?:price|audience|offer)\b|$))|\bhelps?\s+(?:them|people|clients|[a-z' -]{3,40}?)\s+(?:to\s+)?((?:get|lose|book|sign|land|grow|build|fill|hit|make|win)\b[^\n.;,]{3,70})", re.I)
 
 def from_request(request):
-    """Offer / audience named in the request itself (used only where the profile is empty, so a new member still gets specific output)."""
-    t = str(request or ""); o = _OFFER_RX.search(t); a = None
-    for m in _AUD_RX.finditer(t):
-        if not o or m.group(1).lower() not in o.group(1).lower(): a = m; break
-    return {"offer": o.group(1).strip() if o else None, "audience": a.group(1).strip() if a else None}
+    """Offer / audience / price / promise named in the request itself. perfect-v1: also reads briefs written as
+    'offer is X' / 'Offer: X' / 'I sell X' / a quoted name, 'audience: Y', '£497', 'promise: Z'."""
+    t = str(request or "")
+    o = _OFFER_LABEL.search(t) or _OFFER_QUOTED.search(t) or _OFFER_RX.search(t) or _OFFER_SELL.search(t)
+    offer = next((g for g in (o.groups() if o else ()) if g), None)
+    offer = re.sub(r"\s+", " ", offer).strip(" -:,'\"") if offer else None
+    if offer and len(offer) < 3: offer = None
+    al = _AUD_LABEL.search(t); a = None
+    if al: a = al.group(1).strip()
+    else:
+        for m in _AUD_RX.finditer(t):
+            if not offer or m.group(1).lower() not in offer.lower(): a = m.group(1).strip(); break
+    pr = next((m for m in _PRICE_RX.finditer(t)   # a '£30/day' ad budget is not the offer price
+               if not re.match(r"\s*(?:/\s*d(?:ay)?|per\s+day|a\s+day|daily)\b", t[m.end():], re.I) and not re.search(r"budget\D{0,12}$", t[:m.start()], re.I)), None); pm = _PROMISE_RX.search(t)
+    promise = next((g for g in (pm.groups() if pm else ()) if g), None)
+    return {"offer": offer, "audience": a, "price": pr.group(1).replace(" ", "").rstrip(",.") if pr else None, "promise": promise.strip() if promise else None}
+
+_COUNT_RX = re.compile(r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty)\s+(?:[\w-]+\s+){0,3}?(hooks?|ads?|emails?|openers?|ideas?|headlines?|angles?|variations?|scripts?|dms?|subject lines?)\b", re.I)
+_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
+def count(request, noun, default, lo=1, hi=30):
+    """perfect-v1: how many the member asked for ('10 hooks', 'three ads', 'a 7-email sequence'); default when not stated."""
+    t = str(request or "")
+    m = re.search(r"\b(\d{1,2})[- ](?:day |part |step )?" + noun + r"s?\b", t, re.I)   # '7-email sequence'
+    if m: return max(lo, min(hi, int(m.group(1))))
+    for m in _COUNT_RX.finditer(t):
+        if m.group(2).lower().rstrip("s").startswith(noun.rstrip("s")[:4]):
+            v = m.group(1).lower(); n = int(v) if v.isdigit() else _WORDS.get(v, default)
+            return max(lo, min(hi, n))
+    return default
 
 def facts(username, request=""):
+    """Profile facts, with what the member states in THIS request winning (they asked for that offer/audience this time)."""
     p = profile(username); r = from_request(request)
-    niche = p.get("niche") or p.get("avatar") or r["audience"] or "business owners"
-    return {"offer": str(p.get("offer") or p.get("offer_name") or r["offer"] or "your programme"), "niche": str(niche),
-            "avatar": str(p.get("avatar") or p.get("niche") or r["audience"] or "your ideal client"), "price": str(p.get("price") or ""), "promise": str(p.get("promise") or p.get("outcome") or "a predictable result"),
+    niche = r["audience"] or p.get("niche") or p.get("avatar") or "business owners"
+    return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
+            "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
+            "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),
             "website": str(p.get("website") or "")}
 
 def memory_lines(username, n=6):

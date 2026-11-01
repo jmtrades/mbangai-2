@@ -102,7 +102,8 @@ def t_ad_designer(turn, sid, c, user):
         return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id"), "final": True}
     asp = "1:1" if "1:1" in req or "square" in req.lower() else "9:16" if re.search(r"9:16|story|reel", req, re.I) else "4:5"
     turn.step(sid, label="Rendering the variation set in-house (1:1, 4:5, 9:16 + layouts)", status="running")
-    done = DS.make_images(user, asp, n=2)
+    nv = core.count(req, "variation", 0, hi=5) or core.count(req, "ad", 2, hi=5) or 2
+    done = DS.make_images(user, asp, n=nv, wait=60 + 15 * max(0, nv - 2), request=req)
     files = 0
     for v, j in done:
         turn.emit({"t": "card", "kind": "creative", "job": j, "headline": v["copy"]["headline"], "angle": v["angle"], "spec": "Made in-house · free", "credits": 0})

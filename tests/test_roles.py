@@ -96,7 +96,7 @@ def test_teardown_reads_public_ad_library(monkeypatch):
 
 def test_quality_guards_from_ai_spotcheck():
     # findings from the real-AI spot check: new members have no profile -> use the request; invented stats/results get flagged
-    assert core.from_request("plan a campaign at £30/day to get leads for my fat loss coaching for busy mums") == {"offer": "fat loss coaching", "audience": "busy mums"}
+    assert core.from_request("plan a campaign at £30/day to get leads for my fat loss coaching for busy mums") == {"offer": "fat loss coaching", "audience": "busy mums", "price": None, "promise": None}
     f = core.facts("nobody-has-this-profile", "ideas for my yoga studio for new mums")
     assert f["niche"] == "new mums" and f["offer"] == "yoga studio"
     s = core.scrub("The shift that helped 47 busy mums drop a dress size. Lose 10kg in 2 weeks.")

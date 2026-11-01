@@ -38,7 +38,7 @@ def _loop(name, _db=None):
         except Exception:   # ent-v1: a busy/locked db used to kill this worker thread for good; back off and retry instead.
             if _db and not os.path.exists(_db): return   # its database was removed (test teardown, wiped workspace): stop quietly
             _stop.wait(min(5.0, 0.5 * (2 ** min(getattr(_loop, "_fails", 0), 3)))); continue
-        if not j: time.sleep(0.3); continue
+        if not j: _stop.wait(0.3); continue
         try:
             res = HANDLERS[j["kind"]](json.loads(j["payload"]))
             db.x("UPDATE jobs SET status='done', result=?, finished=? WHERE id=?", (json.dumps(res, default=str)[:4000], time.time(), j["id"]))
@@ -56,6 +56,16 @@ def start(n):
     for i in range(len(alive), n):
         t = threading.Thread(target=_loop, args=(f"w{i}", db.path()), daemon=True); t.start(); _workers.append(t)
     return len([w for w in _workers if w.is_alive()])
+
+def stop(timeout=2.0):
+    """perfect-v1: stop the worker threads before interpreter teardown. They used to keep polling a temp DB that atexit had
+    already deleted while native libraries unloaded under them (pytest 'terminate called...' exit 134)."""
+    _stop.set()
+    for w in list(_workers):
+        try: w.join(timeout / max(1, len(_workers)))
+        except Exception: pass
+import atexit as _atexit
+_atexit.register(stop)   # LIFO: runs before the earlier-registered temp-dir cleanup in tests/conftest.py
 
 def alive(): return sum(w.is_alive() for w in _workers)
 def batch_status(batch):

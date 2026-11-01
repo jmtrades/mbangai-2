@@ -7,16 +7,18 @@ import time
 from .. import creative_jobs
 from . import core
 
-def variations(user, n=2):
-    f = core.facts(user["username"])
+def variations(user, n=2, request=""):
+    f = core.facts(user["username"], request)
     hooks = [(f"Still guessing where your next client comes from?", f"{f['offer']}: a clear weekly process", "Pain"),
              (f"The one change behind {f['promise']}", f"How {f['niche']} fix it in 3 steps", "Curiosity"),
-             ("More leads won't fix this.", "Follow-up will. Here's the system", "Contrarian")]
+             ("More leads won't fix this.", "Follow-up will. Here's the system", "Contrarian"),
+             (f"For {f['niche']} who want a plan, not hype", f"{f['offer']}, built around your week", "Identity"),
+             ("Step 1 takes 10 minutes", f"Start {f['offer']} with one simple step", "Process")]
     return [{"angle": a, "copy": {"hook": h, "headline": hl, "sub": f"For {f['niche']}", "cta": "Book a call", "offer": f["offer"]}} for h, hl, a in hooks[:n]]
 
-def make_images(user, aspect="4:5", n=2, wait=60):
+def make_images(user, aspect="4:5", n=2, wait=60, request=""):
     jobs = []
-    for v in variations(user, n):
+    for v in variations(user, n, request):
         j = creative_jobs.start("image", aspect, f"{v['angle']} ad: {v['copy']['hook']}", user=user["username"], copy=v["copy"], fallback=True, ask=v["copy"]["hook"], inhouse=True)
         jobs.append((v, j))
     t0, done = time.time(), []
