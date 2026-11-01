@@ -111,6 +111,8 @@ def t_video_ads_launch(turn, sid, c, user):
              f"build the campaign paused, check it, then switch it on. Nothing has been uploaded or spent yet. {AM._mode_line(ma)}")
     return {"tool": "video_ads_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
+GATED = {"video_ads_launch"}   # queues behind the one-tap approval card, so the blanket "I don't send" reply must not swallow it
+
 TOOL_DOC = """- video_ads: cut the attached raw video into ad variants (hooks, crops, captions, lengths, thumbnails, copy). Use when a video is attached with "cut this into ads", "make reels from this". args: none
 - video_ads_launch: queue an A/B hook test of this chat's video variants on Meta behind one-tap approval. "launch the A/B hook test". args: none"""
 

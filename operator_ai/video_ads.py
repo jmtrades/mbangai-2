@@ -149,22 +149,34 @@ def sentences(words, gap=0.7):
 
 # ------------------------------------------------------------------ hooks
 INTERRUPT = re.compile(r"^(?:stop|here'?s|the truth|the (?:biggest|real|number one|#1)|most (?:people|coaches)|why|what if|imagine|nobody|no one|"
-                       r"if you|you(?:'re| are)|don'?t|never|forget|this is|i was|i used to|the mistake|the secret|want to|ever)\b", re.I)
+                       r"if you(?:'re| are)|you(?:'re| are)|don'?t|never|forget|this is (?:why|the)|i was|i used to|the mistake|the secret|ever)\b", re.I)
 CONTRAST = re.compile(r"\b(?:but|instead|without|actually|wrong|mistake|myth|truth|nobody|never|stop)\b", re.I)
+MIDTHOUGHT = re.compile(r"^(?:then|and|so|but|that|it|also|next|because|after that|you pick|first,)\b", re.I)
+_LEADFILL = re.compile(r"^(?:(?:um+|uh+|erm+|er|ah+|like|so|okay|ok|well|right)[,.]?\s+)+", re.I)
+def defill(t): return re.sub(r"\s{2,}", " ", re.sub(r"\b(?:um+|uh+|erm+)\b[,.]?\s*", "", _LEADFILL.sub("", t.strip()))).strip()
+CTA_LINE = re.compile(r"\b(?:tap|click|link|button|below|dm me|comment|sign up|subscribe|book (?:a|your)|grab (?:it|the|your)|download|follow (?:me|for))\b", re.I)
+INTRO = re.compile(r"^(?:this is an? (?:demo|test|quick|short)?\s*(?:test |demo )?video|hi\b|hey\b|hello\b|welcome|in this video|today i|so,? today|my name is|thanks for)", re.I)
+PAIN = re.compile(r"\b(?:no|zero|still|struggl\w*|stuck|problem|can'?t|waste\w*|losing|lose|nobody|tired of|frustrat\w*)\b", re.I)
 BANNED = re.compile(r"(?:£|\$|€)\s?\d|\b\d+\s?(?:k|grand|figures?)\b|\b(?:guarantee|guaranteed|get rich|quit your job|passive income|overnight)\b", re.I)
 
 def score(sent, n_total):
-    t, words = sent["text"], len(sent["text"].split())
+    t = defill(sent["text"]); words = len(t.split())
     s, why = 0.0, []
     if t.rstrip().endswith("?"): s += 3; why.append("asks a question the viewer wants answered")
     if re.search(r"\byou(?:r|'re|'ll)?\b", t, re.I): s += 2; why.append("speaks straight to the viewer")
     if INTERRUPT.search(t): s += 2; why.append("opens with a pattern-interrupt")
     if CONTRAST.search(t): s += 1; why.append("sets up a contrast or myth")
-    if re.search(r"\b\d+\b|\b(?:three|five|seven|one|two)\b", t, re.I): s += 1; why.append("promises something specific")
+    if PAIN.search(t): s += 1.5; why.append("names a problem the viewer already feels")
+    if CTA_LINE.search(t): s -= 5; why = [w for w in why if "pattern" not in w]   # a closing call to action, not an opener
+    if INTRO.search(t): s -= 4; why = []                                           # throat-clearing / meta intro
+    if re.search(r"\b\d+\b|\b(?:three|five|seven|ten)\b", t, re.I): s += 1; why.append("promises something specific")
+    if MIDTHOUGHT.search(t): s -= 2.5   # 'then/and/so…' leans on the line before it, so it can't open an ad
     if 4 <= words <= 16: s += 2; why.append(f"short enough to land in {max(1, round(sent['e'] - sent['s']))}s")
-    elif words < 4: s -= 2
+    elif words == 3: s += 1; why.append("punchy at three words")
+    elif words < 3: s -= 2
     else: s -= min(3, (words - 16) / 4)
-    if n_total and sent["i"] <= max(1, n_total // 5): s += 0.5
+    if n_total and sent["i"] <= max(1, n_total // 4): s += 1.5; why.append("comes early, where the speaker sets up the problem")
+    if n_total >= 5 and sent["i"] >= n_total - max(1, n_total // 5): s -= 1   # the closing stretch is usually the pitch
     return round(s, 2), why
 
 def find_hooks(sents, k=5):
@@ -174,7 +186,8 @@ def find_hooks(sents, k=5):
     for st in sents:
         if BANNED.search(st["text"]): skipped.append({"text": st["text"][:120], "why": "skipped: sounds like an income or results claim"}); continue
         sc, why = score(st, len(sents))
-        ranked.append({**{x: st[x] for x in ("i", "s", "e", "text")}, "score": sc, "why": why})
+        txt = defill(st["text"]); txt = txt[:1].upper() + txt[1:]
+        ranked.append({**{x: st[x] for x in ("i", "s", "e")}, "text": txt, "score": sc, "why": why})
     ranked.sort(key=lambda h: (-h["score"], h["s"]))
     picks = ranked[:k]
     if _llm_ok() and len(ranked) > 3: picks = _llm_rerank(ranked[:12], k) or picks
@@ -312,10 +325,20 @@ def thumbnail(mp4, out_jpg, at=0.6):
 
 # ------------------------------------------------------------------ copy
 CTA = "Learn More"
+_DANGLE = re.compile(r"\s+(?:a|an|the|and|or|but|to|of|for|with|in|on|at|it'?s|is|that|if|you|your|tap|so|still|just|really|every|very|no|get|got)$", re.I)
+def _headline(t, limit=48):
+    """The hook as a headline: whole words, no dangling 'the/and/tap' at the end, no ellipsis."""
+    from .creative_cut import _clean
+    t = re.sub(r"[\"“”]", "", t).strip().rstrip(".!")
+    first = re.split(r"(?<=[.!?,;:])\s+", t)[0].rstrip(",;:")
+    out = first if len(first) <= limit else first[:limit].rsplit(" ", 1)[0]
+    while _DANGLE.search(out): out = _DANGLE.sub("", out)
+    return _clean(out[:1].upper() + out[1:], limit) or "Watch this first"
+
 def copy_for(hook, profile, n):
     from .creative_cut import _clean
     offer = (profile or {}).get("offer") or "the free training"
-    base = {"headline": _clean(_overlay(hook["text"]).rstrip("…"), 40) or "Watch this first",
+    base = {"headline": _headline(hook["text"]),
             "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
     if _llm_ok():
         from . import llm

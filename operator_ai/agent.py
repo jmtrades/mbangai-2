@@ -1018,7 +1018,8 @@ def _executor_routed(text, tid, user):
         fp = agent_plus.fast_plan(text, tid, user)
         if fp and fp[1] == "funnel": return True
         calls = ((fp or [None])[0] or {}).get("calls") or []
-        return bool(calls) and all(c.get("tool") in agent_exec.TOOLS or str(c.get("tool") or "").startswith("meta_") for c in calls)
+        from . import agent_video
+        return bool(calls) and all(c.get("tool") in agent_exec.TOOLS or c.get("tool") in agent_video.GATED or str(c.get("tool") or "").startswith("meta_") for c in calls)
     except Exception: return False
 
 # ---------------- the turn ----------------

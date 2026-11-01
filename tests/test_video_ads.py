@@ -132,3 +132,18 @@ def test_all_claims_refuses(tmp_path, fake_stt):
 def test_transcript_cached(tmp_path, clip, fake_stt):
     info = VA.probe(clip); c = tmp_path / "w.json"
     VA.transcribe(clip, info, c); VA.transcribe(clip, info, c); assert fake_stt["calls"] == 1
+
+
+def test_hooks_skip_ctas_intros_and_mid_thought_lines():
+    L = ["This is a demo test video for the practice account.", "Um, so here's the thing.", "Most coaches post every day and still get no calls booked.",
+         "Uh, the problem isn't the content, it's that nobody knows what to do next.", "Stop posting more.", "Here's how it works.",
+         "You pick one problem your client has.", "Then you ask them to reply with one word.", "That one word starts a real conversation.",
+         "If you want the simple checklist, tap the button below and grab it free."]
+    sents = [{"i": i, "s": i * 2.5, "e": i * 2.5 + 2.4, "text": t} for i, t in enumerate(L)]
+    hooks, _ = VA.find_hooks(sents)
+    texts = [h["text"] for h in hooks]
+    assert texts[0].startswith("Most coaches")
+    assert not any("tap the button" in t or t.startswith("This is a demo") or t.startswith("Then ") for t in texts)
+    assert all(not t.lower().startswith(("uh", "um")) for t in texts)
+    assert all(h["reason"].startswith("Chosen because") for h in hooks)
+    hl = VA._headline(texts[0]); assert len(hl) <= 48 and not hl.endswith((" no", " and", " still", "…"))

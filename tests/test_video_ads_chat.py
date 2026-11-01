@@ -63,6 +63,7 @@ def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
         card = t.cards("video_ads")[0]["pkg"]; assert card["status"] == "rendering" and card["hooks"][0]["reason"]
         said = " ".join(t.said); assert "Nothing is uploaded anywhere until you approve" in said and "£10k" not in said
         assert AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] == "video_ads_launch"
+        assert agent._executor_routed("Launch the A/B hook test", 1, OWNER)   # reaches the gated tool, not the blanket "I don't send" reply
         # not ready yet -> explained, nothing queued
         t2 = T("Launch the A/B hook test"); assert AV.t_video_ads_launch(t2, "s", {}, OWNER)["status"] == "not_ready"
         _fake_render(r["pkg"])
