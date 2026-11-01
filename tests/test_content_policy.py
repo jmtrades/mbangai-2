@@ -223,11 +223,16 @@ def test_final_summary_is_indexed_source_unconfirmed(tmp_path, monkeypatch):
     assert "owner_notes:kajabi-library-open-questions" not in {d["doc_id"] for d in kb_sources.list_documents()}
 
 
-def test_private_planning_notes_never_reach_answers():
+def test_private_planning_notes_never_reach_answers(tmp_path):
     """Breakdown 'How we apply this' sections are the operator's private notes: retrieval drops them, output drops the names."""
     import glob
     from operator_ai import content_policy as cp, voice_style as vs
-    f = next(p for p in sorted(glob.glob("data/kb/kajabi/bd-*.txt")) if any(l.startswith("## How we apply") for l in open(p)))
+    real = [p for p in sorted(glob.glob("data/kb/kajabi/bd-*.txt")) if any(l.startswith("## How we apply") for l in open(p))]
+    if real: f = real[0]
+    else:   # no data/kb on this checkout (worktree / CI): a synthetic breakdown with the same shape
+        f = str(tmp_path / "bd-synthetic.txt")
+        Path(f).write_text("# Breakdown\n## Summary\nPublic lesson line one.\nPublic lesson line two.\n"
+                           "## How we apply this\nPrivate note one.\nPrivate note two.\nPrivate note three.\n")
     lines = open(f).read().splitlines(); i = next(n for n, l in enumerate(lines, 1) if l.startswith("## How we apply"))
     assert cp.personal_section("kajabi:bd-x", f, i + 1, i + 2) and not cp.personal_section("kajabi:bd-x", f, 1, 2)
     out = vs.human("Junior's volume is low. Billy drafts and suggests; Junior sends personally.")

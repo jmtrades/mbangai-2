@@ -26,6 +26,10 @@ def threads_list(q: str = "", project: str = "", u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/agent/threads")
 def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    # perfect-v1: validate BEFORE creating the thread, so a bad body never leaves an empty chat behind (was 200 + empty thread)
+    if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
+    if p.get("text") is not None and not isinstance(p.get("text"), str): raise HTTPException(422, "text must be a string")
+    if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     tid = agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
     text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
     try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6]) if (isinstance(text, str) and text.strip()) or atts else None
@@ -57,6 +61,8 @@ def thread_archive(tid: int, u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/threads/{tid}/messages")
 def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     _t(tid, u)
+    if not isinstance(p, dict) or (p.get("text") is not None and not isinstance(p.get("text"), str)): raise HTTPException(422, "text must be a string")
+    if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6])
     except ValueError as e: raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
