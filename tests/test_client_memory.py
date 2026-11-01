@@ -93,7 +93,8 @@ def test_remove_mid_research_cancels_cleanly_and_stops_recall(monkeypatch):
         assert r["status"] == "removed" and r["research_status"] == "cancelled" and not r["profile"].get("offer")   # late result discarded
         assert CM.list_clients(OWNER) == [] and CM.match_in_text(OWNER, "hooks for Acme Fitness") is None
         assert agent_memory.block("boss", "hooks for Acme Fitness") == ""
-        assert tool("what do you know about Acme Fitness?")[0] != "client_profile"
+        tt = run("what do you know about Acme Fitness?")                              # asked after removal: a clear 'removed' answer, no profile recalled
+        assert "was removed" in tt.said[0] and not tt.cards("clients")
         c2, created = CM.add(OWNER, "acme fitness", research=False)                  # added back: same record, history kept
         assert not created and c2["id"] == c["id"] and any(h["kind"] == "removed" for h in c2["history"])
 

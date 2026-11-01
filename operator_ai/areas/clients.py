@@ -20,6 +20,12 @@ def _known(user, name):
     try: return CM._get(CM._who(user), CM.clean_name(name))
     except Exception: return None
 
+def _removed(user, name):
+    try:
+        c = CM._get(CM._who(user), CM.clean_name(name), include_removed=True)
+        return c if c and c.get("status") == "removed" else None
+    except Exception: return None
+
 def parse(text, user):
     """-> (tool, args) or (None, None). Profile/note/field/research only fire for a client the user actually has."""
     t = (text or "").strip()
@@ -37,7 +43,7 @@ def parse(text, user):
     m = R_FIELD.match(t)
     if m and _known(user, m.group("name")): return "client_note", {"name": m.group("name"), "field": m.group("field").lower(), "text": m.group("text")}
     m = R_PROFILE.match(t)
-    if m and _known(user, m.group("name")): return "client_profile", {"name": m.group("name")}
+    if m and (_known(user, m.group("name")) or _removed(user, m.group("name"))): return "client_profile", {"name": m.group("name")}
     m = R_RESEARCH.match(t)
     if m and _known(user, m.group("name")): return "client_research", {"name": m.group("name")}
     return None, None
@@ -85,7 +91,11 @@ def chat(X):
         _list_card(turn, user); return {"tool": "client_list", "n": len(cs), "final": True}
     def t_profile(turn, sid, c, user):
         a = _args(turn, c, user, "client_profile"); cl = _known(user, a.get("name"))
-        if not cl: turn.say("I don't have that client. Say 'add client <name>'."); return {"tool": "client_profile", "final": True}
+        if not cl:
+            gone = _removed(user, a.get("name"))
+            turn.say(f"{gone['name']} was removed from your clients, so I'm not using anything about them any more. Say 'add client {gone['name']}' to bring them back with their history." if gone
+                     else "I don't have that client. Say 'add client <name>'.")
+            return {"tool": "client_profile", "final": True}
         cl = CM.get(user, cl["id"]); turn.say(f"Here's what I have on {cl['name']}: " + (CM.profile_text(cl, 500) or "nothing yet.")); _profile_card(turn, cl)
         return {"tool": "client_profile", "id": cl["id"], "final": True}
     def t_note(turn, sid, c, user):
