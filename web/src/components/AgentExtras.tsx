@@ -3,7 +3,7 @@ import { ASK_API } from "@/lib/brand";
    page / web-research / memory / suggestion cards. Everything degrades quietly: no mic or no voice service -> the button explains, typing still works. */
 import * as React from "react";
 import { AudioLines, FileText, Globe, ImageIcon, Loader2, Mic, MonitorSmartphone, Paperclip, Square, Volume2, VolumeX, X, Brain, ExternalLink, Film } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, send } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const A = `${ASK_API}/agent`;
@@ -242,7 +242,45 @@ export function MemoryCard({ c }: { c: Ev }) {
       {items.length ? <ul className="mt-2 grid gap-1">{items.map((x, i) => <li key={i} className={cn("flex gap-2", x === c.added && "font-medium")}><span className="text-muted-foreground">·</span>{x}</li>)}</ul>
         : <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p>}
       <p className="mt-2 text-[11.5px] text-muted-foreground">Private to you. Used in everything I build, in every chat. Say “forget …” to remove one.</p>
+      <MemoryManager />
     </div>
+  );
+}
+interface MemItem { id: number; kind: string; text: string; created: number }
+const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats" };
+/** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
+export function MemoryManager() {
+  const [open, setOpen] = React.useState(false);
+  const [items, setItems] = React.useState<MemItem[] | null>(null);
+  const [edit, setEdit] = React.useState<{ id: number; text: string } | null>(null);
+  const [err, setErr] = React.useState("");
+  const load = React.useCallback(async () => { try { const r = await api<{ items: MemItem[] }>(`${A}/memory/all`); setItems(r.items); setErr(""); } catch (e) { setErr(String((e as Error).message || e)); } }, []);
+  React.useEffect(() => { if (open && items === null) void load(); }, [open, items, load]);
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); } catch (e) { setErr(String((e as Error).message || e)); } };
+  const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
+  return (
+    <details className="mt-2" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer text-[12px] font-medium text-signal">Manage everything I remember</summary>
+      {err && <p className="mt-1 text-[12px] text-destructive">{err}</p>}
+      {items === null ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
+        groups.map(([k, v]) => (
+          <div key={k} className="mt-2">
+            <p className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{KIND_LABEL[k]} ({v.length})
+              <button className="normal-case tracking-normal hover:text-destructive" onClick={() => { if (confirm(`Delete all ${KIND_LABEL[k].toLowerCase()}?`)) void act(() => send("DELETE", `${A}/memory/all/${k}`)); }}>Clear</button></p>
+            <ul className="mt-1 grid gap-1">{v.map((x) => (
+              <li key={x.id} className="flex items-start gap-2">
+                {edit?.id === x.id ? <>
+                  <input aria-label="Edit memory" className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-0.5" value={edit.text} onChange={(e) => setEdit({ id: x.id, text: e.target.value })} />
+                  <button className="text-signal" onClick={() => void act(async () => { await send("PATCH", `${A}/memory/${x.id}`, { text: edit.text }); setEdit(null); })}>Save</button>
+                  <button className="text-muted-foreground" onClick={() => setEdit(null)}>Cancel</button></>
+                : <>
+                  <span className="min-w-0 flex-1 break-words">{x.text}</span>
+                  <button className="text-[11.5px] text-muted-foreground hover:text-signal" onClick={() => setEdit({ id: x.id, text: x.text })}>Edit</button>
+                  <button aria-label="Delete memory" className="text-muted-foreground hover:text-destructive" onClick={() => void act(() => send("DELETE", `${A}/memory/${x.id}`))}><X size={12} /></button></>}
+              </li>))}</ul>
+          </div>))}
+      {!!items?.length && <button className="mt-2 text-[11.5px] text-muted-foreground hover:text-destructive" onClick={() => { if (confirm("Delete everything I remember about you? This can't be undone.")) void act(() => send("DELETE", `${A}/memory/all/everything`)); }}>Delete everything</button>}
+    </details>
   );
 }
 export function Suggest({ items, onPick, disabled }: { items: string[]; onPick: (t: string) => void; disabled: boolean }) {
