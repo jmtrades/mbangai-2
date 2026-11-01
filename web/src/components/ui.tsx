@@ -31,7 +31,7 @@ export function CardHeader({
         <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">{title}</h2>
         {subtitle && <p className="max-w-[62ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -58,7 +58,7 @@ export function PageHeader({
           <p className="mt-4 max-w-[58ch] text-[16px] leading-[1.55] text-muted-foreground text-pretty">{subtitle}</p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 pb-1">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2 pb-1">{actions}</div>}
     </div>
   );
 }

@@ -286,7 +286,7 @@ function Pipeline({ d }: { d: Cmd }) {
           </button>))}
       </div>
       {!people.length ? <Empty>{stage ? `Nobody at ${STAGE_LABEL[stage]} right now.` : "No leads or members yet."}</Empty> :
-        <ul className="grid gap-x-10 sm:grid-cols-2">{people.map((p, i) => <li key={i} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={p.name} sub={[p.workspace, p.source, p.detail].filter(Boolean).join(" · ")} demo={p.demo} /><Pill tone={p.stage === "onboarded" ? "ok" : p.stage === "member" ? "signal" : "neutral"}>{STAGE_LABEL[p.stage]}</Pill></li>)}</ul>}
+        <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{people.map((p, i) => <li key={i} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={p.name} sub={[p.workspace, p.source, p.detail].filter(Boolean).join(" · ")} demo={p.demo} /><Pill tone={p.stage === "onboarded" ? "ok" : p.stage === "member" ? "signal" : "neutral"}>{STAGE_LABEL[p.stage]}</Pill></li>)}</ul>}
     </Section>
   );
 }
@@ -315,7 +315,7 @@ function Followups({ d }: { d: Cmd }) {
     <Section id="cc-followups" title="Follow-ups" hint="Nothing is sent automatically. Every follow-up waits for the member's approval; these are the counts across workspaces.">
       <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{tiles.map(([k, l, v, t]) => <div key={k}><p className="text-[11.5px] text-muted-foreground">{l}</p><p className={cn("mt-1 font-display text-[32px] leading-none tabular-nums", t === "bad" && v ? "text-bad" : t === "warn" && v ? "text-warn" : "")}>{fmtN(v)}</p></div>)}</div>
       {F.held_guardrail ? <p className="mb-4 text-[12.5px] text-muted-foreground">{fmtN(F.held_guardrail)} drafts held by the guardrail until edited (claims or wording that can't go out as written).</p> : null}
-      {!ms.length ? <Empty>No follow-ups waiting in any workspace.</Empty> : <ul className="grid gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="flex gap-1.5">{!!m.followups!.overdue && <Pill tone="bad">{m.followups!.overdue} overdue</Pill>}{!!m.followups!.awaiting_approval && <Pill tone="warn">{m.followups!.awaiting_approval} awaiting</Pill>}{!!m.followups!.due && <Pill>{m.followups!.due} due</Pill>}</span></li>)}</ul>}
+      {!ms.length ? <Empty>No follow-ups waiting in any workspace.</Empty> : <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="flex gap-1.5">{!!m.followups!.overdue && <Pill tone="bad">{m.followups!.overdue} overdue</Pill>}{!!m.followups!.awaiting_approval && <Pill tone="warn">{m.followups!.awaiting_approval} awaiting</Pill>}{!!m.followups!.due && <Pill>{m.followups!.due} due</Pill>}</span></li>)}</ul>}
     </Section>
   );
 }
@@ -326,7 +326,7 @@ function Delivery({ d }: { d: Cmd }) {
   return (
     <Section id="cc-delivery" title="Client delivery" hint="What members are delivering: client profiles, finished assets, and multi-step goals in progress.">
       <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">{([["Clients", F.clients], ["Assets delivered", F.deliverables], ["Goals running", F.goals_running], ["Goals done", F.goals_done], ["Goals failed", F.goals_failed]] as [string, number][]).map(([l, v]) => <div key={l}><p className="text-[11.5px] text-muted-foreground">{l}</p><p className="mt-1 font-display text-[32px] leading-none tabular-nums">{fmtN(v)}</p></div>)}</div>
-      {!ms.length ? <Empty>No client delivery yet.</Empty> : <ul className="grid gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums">{m.fulfilment!.clients} clients · {m.fulfilment!.deliverables} assets{m.fulfilment!.goals_running ? ` · ${m.fulfilment!.goals_running} running` : ""}</span></li>)}</ul>}
+      {!ms.length ? <Empty>No client delivery yet.</Empty> : <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums">{m.fulfilment!.clients} clients · {m.fulfilment!.deliverables} assets{m.fulfilment!.goals_running ? ` · ${m.fulfilment!.goals_running} running` : ""}</span></li>)}</ul>}
     </Section>
   );
 }
