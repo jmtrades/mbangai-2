@@ -300,6 +300,9 @@ def queue(ev, kind, user, base="", seg=None, thread_id=None):
     if not ds: return {"status": "empty", "count": 0}
     op = {"invite": "invite", "reminders": "reminders", "followup": "followup"}[kind]
     a = hub.propose("webinar", op, {"event": ev["id"], "segment": seg, "messages": ds[:500], "title": ev["plan"]["title"]}, user, thread_id)
+    if a.get("mode") == "setup":   # real workspace with no email provider: say so honestly, keep the drafts on the event for review
+        ev = load(ev["id"]); ev.setdefault("held_drafts", []).append({"kind": kind, "segment": seg, "messages": ds[:500], "at": time.time()}); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": "needs_email_connected", "at": time.time()}); save(ev)
+        return {"status": "needs_email_connected", "count": len(ds), "action": a.get("id"), "mode": "setup", "note": "Nothing sent. Connect an email provider, then queue again for approval."}
     ev = load(ev["id"]); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": a.get("status"), "at": time.time()}); save(ev)
     return {"status": a.get("status"), "count": len(ds), "action": a.get("id"), "mode": a.get("mode")}
 
@@ -417,7 +420,13 @@ def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
 @router.post("/api/webinar")
 def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
-    return public(create(str(b.get("request") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo"))))
+    ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")))
+    if b.get("build_pages", True):   # the registration / confirm / replay pages, wired to lead capture (extends sites.py, no new page builder)
+        try:
+            from . import sites as _s
+            ev["site"] = _s.build("webinar", u, "# " + ev["plan"]["title"] + "\n\n" + ev["plan"]["promise"], ev["plan"]["title"]); save(ev)
+        except Exception as e: ev["site_error"] = str(e)[:200]; save(ev)
+    return public(ev)
 @router.post("/api/webinar/{eid}/schedule")
 def api_schedule(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     ev = _own(eid, u); tz = str(b.get("tz") or ev["when"]["tz"])
