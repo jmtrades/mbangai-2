@@ -93,6 +93,14 @@ def _sqlite_info(p, quick=True):
         finally: c.close()
     except Exception as e: return {"integrity": f"error: {type(e).__name__}: {e}"}
 
+def _policy_excluded(stem):
+    """Why a course transcript is deliberately kept out of the index (content_policy.py, Junior's 21 Oct exclusions), or ''."""
+    from . import content_policy as P
+    if stem in P.EXCLUDED: return "excluded whole: " + P.EXCLUDED[stem]
+    if stem in getattr(P, "SEGMENTS", {}):
+        return "has excluded segments but this course copy has no timestamps, so policy drops the whole copy (" + "; ".join(r[2] for r in P.SEGMENTS[stem]) + ")"
+    return ""
+
 def kb_status():
     try:
         from . import index
@@ -109,7 +117,7 @@ def kb_status():
         tx_files = {os.path.basename(f).split(".")[0] for f in _files(tr)}   # transcripts are indexed from the course dir or their Kajabi copy (same media id)
         tx_indexed = {os.path.basename(str(g(ch, "path") or "")).split(".")[0] for ch in chunks if g(ch, "corpus") in ("course", "kajabi")}
         return {"ok": bool(chunks), "chunks": len(chunks), "docs": len(docs), "course_transcript_docs": len(course_docs), "course_docs_all": len(course_all),
-                "transcript_files": len(tx_files), "transcripts_missing": sorted(tx_files - tx_indexed),
+                "transcript_files": len(tx_files), "transcripts_missing": sorted(x for x in tx_files - tx_indexed if not _policy_excluded(x)), "transcripts_excluded_by_policy": {x: _policy_excluded(x) for x in sorted(tx_files - tx_indexed) if _policy_excluded(x)},
                 "sops_missing": sorted({os.path.basename(f) for f in _files(sp) if f.endswith(".txt")} - {os.path.basename(str(g(ch, "path"))) for ch in chunks if str(g(ch, "path") or "").startswith(sp)}), "transcript_files_indexed": len(tx_files & tx_indexed), "sop_docs": len(sop_docs), "by_corpus_chunks": corp, "signature": index.signature()}
     except Exception as e: return {"ok": False, "error": f"{type(e).__name__}: {e}"}
 
@@ -140,7 +148,8 @@ def check(deep=False, kb=True):
     ks = kb_status() if kb else {"skipped": True}
     if kb and not ks.get("ok"): problems.append(f"kb_index: {ks.get('error') or 'empty'}")
     if kb and ks.get("ok") and ks.get("transcript_files") and ks["transcript_files_indexed"] < ks["transcript_files"]:
-        warnings.append(f"kb_index: {ks['transcript_files_indexed']}/{ks['transcript_files']} course transcripts are in the index; missing: {', '.join(ks.get('transcripts_missing', [])[:10])}")
+        warnings.append(f"kb_index: {ks['transcript_files_indexed']}/{ks['transcript_files']} course transcripts are in the index; "
+                        f"excluded by content policy (by design): {', '.join(ks.get('transcripts_excluded_by_policy', {}))}; unexplained gaps: {', '.join(ks.get('transcripts_missing', [])[:10]) or 'none'}")
     if kb and ks.get("ok") and ks.get("sop_docs", 0) < len([f for f in _files(str(config.SOPS_DIR)) if f.endswith(".txt")]):
         warnings.append(f"kb_index: {ks['sop_docs']} SOP documents are in the index; not indexed: {', '.join(ks.get('sops_missing', [])[:10])}")
     return {"ok": not problems, "problems": problems, "warnings": warnings, "stores": cat, "kb": ks, "at": time.time()}

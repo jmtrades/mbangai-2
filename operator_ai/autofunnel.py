@@ -11,7 +11,7 @@ Copy rules carried over from sites.py: AI-disclosed footer, no named people, no 
 marked placeholder."""
 from __future__ import annotations
 import io, json, re, time, zipfile
-from . import config, domain_agent as da, sites, tenancy
+from . import config, domain_agent as da, name_scrub, sites, tenancy
 
 PROOF_PLACEHOLDER = ('<section class="proof-ph" style="border:2px dashed #b45309;background:#fffbeb;padding:18px;border-radius:12px;margin:22px auto;max-width:760px">'
                      '<b>[Proof placeholder]</b> Add real, verified client results here before going live. No results, testimonials or earnings '
@@ -26,6 +26,25 @@ def _is_owner(user):
     t = tenancy.current()
     return (not t or t.get("kind") == "owner") and (user or {}).get("role") in ("owner", None)
 
+_FILLER = re.compile(r"\b(?:yeah|yo|bro|man|guys|um+|uh+|okay|ok|like|literally|gonna|wanna|kinda|right\?|you know|what's up|hey|lol|haha)\b", re.I)
+def noise(text):
+    """0 (clean written SOP prose) .. 1 (live Q&A chatter): filler-word density, question density and very short utterances."""
+    t = text or ""; w = max(1, len(t.split()))
+    filler = len(_FILLER.findall(t)) / w
+    qs = t.count("?") / max(1, len(re.findall(r"[.!?]", t)))
+    short = sum(len(x.split()) < 5 for x in re.split(r"[.!?\n]+", t) if x.strip()) / max(1, len([x for x in re.split(r"[.!?\n]+", t) if x.strip()]))
+    return min(1.0, filler * 6 + qs * 0.4 + short * 0.4)
+def source_of(path):
+    p = str(path or "")
+    if p.startswith(str(config.SOPS_DIR)): return "sop"
+    if p.startswith(str(config.TRANSCRIPTS_DIR)) or p.startswith(str(config.COURSE_DIR) + "/"): return "course"
+    return "kajabi"
+SOURCE_WEIGHT = {"sop": 1.35, "course": 1.1, "kajabi": 0.8}   # clean written method first, live-call Q&A last
+def rank_score(bm25, g):
+    """Grounding rank: BM25 x source weight x (1 - noise penalty). Kajabi live-call chatter only wins when nothing cleaner matches."""
+    q = 0.6 if g("quality") == "garbled" else 0.85 if g("quality") == "partial" else 1.0
+    return float(bm25 or 0) * SOURCE_WEIGHT.get(source_of(g("path")), 0.8) * q * (1 - 0.6 * noise(g("text")))
+
 def ground(kind, owner=True, k=4):
     """Course KB + SOP grounding for the funnel. Owner view: cited (title, path:lines). Member view: neutral 'built-in guide' labels, names scrubbed."""
     out, seen = [], set()
@@ -39,18 +58,23 @@ def ground(kind, owner=True, k=4):
     for q in QUERIES.get(kind, QUERIES["vsl"]):
         try: hits = ix.search(q, k=40)
         except Exception: hits = []
-        per = 0
+        ranked = []
         for h in hits:
             ch = h.get("chunk") if isinstance(h, dict) else h
-            g = (lambda k: ch.get(k)) if isinstance(ch, dict) else (lambda k: getattr(ch, k, None))
-            if g("id") in seen or not str(g("path") or "").startswith(roots): continue   # course transcripts + SOPs only
+            g = (lambda k, ch=ch: ch.get(k)) if isinstance(ch, dict) else (lambda k, ch=ch: getattr(ch, k, None))
+            if not str(g("path") or "").startswith(roots): continue   # course transcripts + SOPs only
+            ranked.append((rank_score(h.get("score", 0) if isinstance(h, dict) else 0, g), g))
+        ranked.sort(key=lambda x: -x[0])
+        per = 0
+        for _, g in ranked:
+            if g("id") in seen: continue
             seen.add(g("id")); per += 1
             txt = re.sub(r"\s+", " ", g("text") or "")[:260]
-            row = {"query": q, "kind": g("kind"), "excerpt": txt}
+            row = {"query": q, "kind": g("kind"), "source": source_of(g("path")), "excerpt": txt}
             if owner: row.update(title=g("title"), path=g("path"), lines=f"{g('line_start')}-{g('line_end')}")
             else:
                 from . import agent
-                row.update(title=g("method_label") or "Built-in guide", excerpt=agent.client_net(agent.safe(txt)))
+                row.update(title=name_scrub.scrub(g("method_label") or "Built-in guide"), excerpt=name_scrub.scrub(agent.client_net(agent.safe(txt))))
             out.append(row)
             if len(out) >= 8: return out, "ok"
             if per >= 3: break
@@ -71,7 +95,7 @@ def brief(brand, offer, niche, audience, kind, grounding):
              "- A call to map out your next steps (no obligation)", "",
              "## Who this is for", f"- {who.capitalize()} who are ready to put in the work", "- People who want a plan, not a pile of tips", ""]
     if grounding:
-        lines += ["## Framework notes (internal, from the course material)"] + [f"- {g['excerpt'][:160]}" for g in grounding[:3]]
+        lines += ["## Framework notes (internal, from the course material)"] + [f"- {name_scrub.scrub(g['excerpt'])[:200]}" for g in grounding[:4]]
     return "\n".join(lines)
 
 def run(user, brand, offer="", niche="", audience="", kind=None, registrar=None, checker=None, thread_id=None, price_lookup=True):
@@ -82,7 +106,8 @@ def run(user, brand, offer="", niche="", audience="", kind=None, registrar=None,
     d = acq["domain"]; owner = _is_owner(user)
     g, gnote = ground(kind, owner=owner)
     md = brief(brand, offer, niche, audience, kind, g)
-    site = sites.build(kind, user, md, title=f"{brand} {offer}".strip()[:80], thread_id=thread_id)
+    lock = {k: v for k, v in (("brand", brand), ("offer", offer)) if v}
+    site = sites.build(kind, user, md, title=f"{brand}: {offer}".strip(": ")[:80], thread_id=thread_id, lock=lock, ask=f"for {brand}")
     slug = site["slug"]
     m = sites._meta(slug); m["domain_funnel"] = {"domain": d, "sandbox": acq["sandbox"], "brand": brand, "offer": offer, "niche": niche,
                                                 "grounding": g if owner else [{"title": x["title"]} for x in g], "built": time.time()}

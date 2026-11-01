@@ -104,6 +104,7 @@ def copy_for(kind, md, prof, lock, title, ask=""):
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
         or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or "Your programme"
+    if (lock or {}).get("brand"): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
     def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
