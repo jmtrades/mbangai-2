@@ -68,7 +68,7 @@ def t_media_buyer(turn, sid, c, user):
     try:
         if turn.tid: sch = MB.daily_loop(user, turn.tid); md += "\n- Daily optimiser scheduled 08:00 UK (in-app, proposes only; pause it in Schedules)"
     except Exception: traceback.print_exc()
-    did = core.save(user, "media_buyer", f"Media plan: {p['offer']} ({p['platform']})", req, md, meta={"plan": {k: p[k] for k in ("platform", "objective", "daily_budget")}, "build": b}, demo=True)
+    did = core.save(user, "media_buyer", f"Media plan: {p['offer']} ({MB.PLATFORMS.get(p['platform'], p['platform'])})", req, md, meta={"plan": {k: p[k] for k in ("platform", "objective", "daily_budget")}, "build": b}, demo=True)
     core.emit_deliverable(turn, did, user)
     turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({p['daily_budget']:g}/day practice money). Nothing launched."})
     _ok(turn, sid, "Campaign planned and built (paused)", f"{b['adsets']} ad sets · {b['ads']} ads · launch waiting for approval")
