@@ -2,6 +2,7 @@
  - idempotency: every job has a unique idem_key; enqueueing the same key returns the existing job (no duplicate work)
  - retries: failed jobs retry with exponential backoff up to max_attempts; handlers are written to be idempotent
  - concurrency: N worker threads (settings.llm_concurrency); the LLM is the bottleneck, SQLite writes are serialized by db._lock"""
+import os
 import json, threading, time, traceback
 from . import db
 
@@ -33,7 +34,10 @@ def _claim(name):
 def _loop(name, _db=None):
     if _db: db.bind(_db)        # job workers serve the database that started them (the demo one in production)
     while not _stop.is_set():
-        j = _claim(name)
+        try: j = _claim(name)
+        except Exception:   # ent-v1: a busy/locked db used to kill this worker thread for good; back off and retry instead.
+            if _db and not os.path.exists(_db): return   # its database was removed (test teardown, wiped workspace): stop quietly
+            _stop.wait(min(5.0, 0.5 * (2 ** min(getattr(_loop, "_fails", 0), 3)))); continue
         if not j: time.sleep(0.3); continue
         try:
             res = HANDLERS[j["kind"]](json.loads(j["payload"]))
