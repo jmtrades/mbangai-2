@@ -258,17 +258,35 @@ def empty():
     except Exception: return False
 
 def debit(kind, qty=1, detail=""):
-    """Post-paid metering (AI tokens and other usage only known afterwards): the allowance first, then top-ups. This can take the
-    balance a little below zero; after that check()/reserve() refuse. Prepaid actions use reserve()/charge()/hold() instead."""
+    """Post-paid metering (AI tokens and other usage only known afterwards): the allowance first, then top-ups. The balance never
+    goes below zero: the read and the write happen in one SQLite IMMEDIATE transaction (safe across threads AND processes) and the
+    charge is capped at what's left; any shortfall is written on the ledger line as uncollected. After that check()/reserve() refuse."""
     if not _charged(): return 0
     amt = cost(kind, qty)
     if amt <= 0: return 0
+    from . import usage
     with _lock:
-        w = _wallet(); a = min(max(0.0, w["allowance_left"]), amt); rest = amt - a
-        db.x("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, rest, time.time()))
-        _ledger("debit", -amt, "allowance" if not rest else ("topup" if not a else "both"), kind, f"{_q(qty)} {kind} {detail}"[:200])
+        _wallet(); now = time.time()
+        with db._lock:
+            c = db.conn(); c.isolation_level = None
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                r = c.execute("SELECT allowance_left a, topup_left t FROM credit_wallet WHERE id=1").fetchone()
+                av_a, av_t = max(0.0, r["a"]), max(0.0, r["t"])
+                take = min(amt, av_a + av_t); a = min(av_a, take); rest = take - a
+                c.execute("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, rest, now))
+                short = f" (uncollected {round(amt - take, 4):g}: balance empty)" if take < amt - 1e-9 else ""
+                c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                          (now, "debit", round(-take, 4), "allowance" if not rest else ("topup" if not a else "both"), usage.user(), kind,
+                           f"{_q(qty)} {kind} {detail}{short}"[:200]))
+                c.execute("COMMIT")
+            except Exception:
+                try: c.execute("ROLLBACK")
+                except Exception: pass
+                raise
+            finally: c.close()
         _warn_if_low()
-    return amt
+    return take
 
 # ---------------------------------------------------------------- reserve-then-commit (no parallel overdraw)
 HOLD_TTL = 3600   # a hold nobody committed or released (crash) is released after an hour
@@ -432,10 +450,25 @@ def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
         if o["status"] == "paid": return {"order": order_id, "duplicate": True, **balance()}
         if session_id and o["session_id"] and session_id != o["session_id"]: raise PermissionError("session doesn't match this order")
         if not paid: return {"order": order_id, "status": o["status"]}
-        _wallet(); db.x("UPDATE credit_orders SET status='paid', paid=?, payment_intent=? WHERE id=?", (time.time(), payment_intent or None, order_id))
-        db.x("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (o["credits"], time.time()))
-        lab = " (TEST, no charge)" if o["mode"] in ("setup", "test", "blocked") else ""
-        _ledger("topup", o["credits"], "topup", order_id, f"{o['pack']}{lab}", o["username"])
+        _wallet(); lab = " (TEST, no charge)" if o["mode"] in ("setup", "test", "blocked") else ""
+        # exactly once, even when the same webhook is replayed into several processes at the same moment
+        with db._lock:
+            c = db.conn(); c.isolation_level = None
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                won = c.execute("UPDATE credit_orders SET status='paid', paid=?, payment_intent=? WHERE id=? AND status<>'paid'",
+                                (time.time(), payment_intent or None, order_id)).rowcount == 1
+                if won:
+                    c.execute("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (o["credits"], time.time()))
+                    c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                              (time.time(), "topup", round(o["credits"], 4), "topup", o["username"], order_id, f"{o['pack']}{lab}"[:200]))
+                c.execute("COMMIT")
+            except Exception:
+                try: c.execute("ROLLBACK")
+                except Exception: pass
+                raise
+            finally: c.close()
+        if not won: return {"order": order_id, "duplicate": True, **balance()}
     db.audit(by, "credits_topup_paid", order_id, f"{o['credits']} credits {o['mode']}"); return {"order": order_id, "credited": o["credits"], **balance()}
 
 def simulate_paid(order_id, username):

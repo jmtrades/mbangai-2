@@ -41,7 +41,9 @@ def test_ask_first_pauses_until_go(monkeypatch):
         assert len(ran) == 1 and ran[0]["q"] == "Dig into what busy dads struggle with" and "found" in m["text"]
         assert o.put("/api/office/automation/research", json={"mode": "auto"}).json()["mode"] == "auto"
         tid, m = turn(o, "Dig into gym habits", tid); assert len(ran) == 2
-        with db.use(db.DB):
-            assert db.q("SELECT COUNT(*) n FROM audit WHERE action='automation_set' AND target='research'", one=True)["n"] >= 2
+        n = 0
+        for d in {str(db.DB), str(db.DEMO_DB)}:                  # the demo owner's audit lands in whichever DB that request used
+            with db.use(d): n += db.q("SELECT COUNT(*) n FROM audit WHERE action='automation_set' AND target='research'", one=True)["n"]
+        assert n >= 2
     finally:
         o.put("/api/office/automation/research", json={"mode": "auto"})
