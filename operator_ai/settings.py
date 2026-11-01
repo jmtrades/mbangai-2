@@ -12,7 +12,14 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
 LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enabled", "live_slack_enabled", "live_whatsapp_enabled",
                  "live_ghl_enabled", "live_voice_enabled", "live_voice_clone_enabled", "live_web_read_enabled")
 BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES}   # never writable over HTTP
-def _init(): db.x("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
+_ready = {}
+def _init():
+    """Once per database file per process (was a CREATE TABLE write-statement on EVERY settings read). A replaced file re-inits."""
+    p = str(db.path()); k = db._key(p)
+    if k is not None and _ready.get(p) == k[:2]: return
+    db.x("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
+    k = db._key(p)
+    if k: _ready[p] = k[:2]
 def get(k, default=None):
     _init(); r = db.q("SELECT v FROM settings WHERE k=?", (k,), one=True)
     return json.loads(r["v"]) if r else DEFAULTS.get(k, default)
