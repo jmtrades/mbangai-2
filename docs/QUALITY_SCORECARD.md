@@ -33,7 +33,7 @@ Evidence (all on the box):
 | 19 | Schedules / recurring reports | 8.5 → 9 | 9 → 9.5 | "Every Monday 8am…" is created in one request. |
 | 20 | Mobile (390px) | 7 → 9 | n/a | 19 app screens, the live funnel and the mini-app login show no horizontal overflow (`ten_*_mobile_*.png`). Dense tables still scroll sideways inside their own container. |
 | 21 | Error / empty states | 7 → 8.5 | 7 → 9 | Honest empty states for pipeline, ads, approvals and team. Fixed: fast navigation could show a raw "Too many requests". Assets no longer count toward the per-IP budget, reads retry quietly with backoff, and a friendly "busy" message is the last resort. A failed step says what didn't finish and that nothing was sent, then reruns only that part. No fault-injection suite yet. |
-| 22 | Speed | 8 → 8.5 | n/a | Time to first token about 0.05s, API endpoints under 100ms (/api/live/summary up to 561ms). Long builds take 25–45s, with streamed steps. |
+| 22 | Speed | 8 → 8.5 | n/a | Time to first token about 0.05s, API endpoints under 100ms (/api/live/summary up to 561ms). Long builds take 25–45s, with streamed steps. Scale pass (staging, 5,128 workspaces): 150 members chatting at once now get a first reply in 4.4s p50 with 0 errors (was 63s, 17 failed). 300 at once all finish with 0 errors but queue ~2.5 min; that's the one-process ceiling (see `docs/SCALE_REPORT.md`). |
 
 ## Still below 9, and exactly why
 - **Ad analysis (7):** needs real running campaigns on Junior's own Meta account. No code fix can create data honestly.
@@ -94,3 +94,12 @@ Scores in the table above are unchanged except where noted here: this pass was a
 - Backups live on the same disk as the app. `deploy/offsite_backup.sh` exists but needs a destination from Junior.
 - Stray `web/dist.bak-prelaunch-0432/0454` folders remain, and so does a stale `health_until_0930.sh` cron entry. Both are harmless, and were left for Junior to remove.
 - On ngrok free, about 100 members can use up the 20k requests a month cap. See `docs/LAUNCH_BLOCKERS.md` §1 for the recommendation.
+
+## Scale pass (1 Nov 2026, 14:21 UK; live at 1fdf9c3, tag pre-promote-1420)
+Full numbers, bottlenecks and costed roadmap: `docs/SCALE_REPORT.md`. Chart: `agent11/final_scale_ramp.png`.
+- **Agents under load (staging, stub AI):** at 50 members at once, first reply p50 went 12.4s → 0.86s; at 150, 63.3s → 4.4s with 150/150 finished (was 133/150). At 300, 300/300 finish with 0 errors but queue ~2.5 min. At 500 most chats don't finish within 40s. **Honest score for "thousands of members at once": 5/10.** It's built for one box and one process. **For the 100+ member launch: 8.5/10.**
+- **Owner dashboard at 5k workspaces:** warm p50 78 ms with exact counts (9/10). Cold for the first minute after a restart: 330–800 ms.
+- **Credits under concurrency:** atomic, never negative, no double charges across processes (9.5/10, test-proven).
+- **Approval gate:** every outward and spend path is gated and test-enforced, mutation-checked (10/10 for the rule "nothing sends without the owner").
+- **Single points of failure still open:** one box, SQLite, free ngrok, one uvicorn worker, in-process queues, provider rate limits, and backups on the same disk. None is fixable without infrastructure spend or a migration, and there are no migrations during launch week.
+- Tests run for this promote, one file group at a time (the full 134-file suite was not rerun in one go, to protect live memory): db_conn_cache+pathlock 6, schema_stamp 1, credits 7, credits_concurrency 1, viktor_credits 1, creative_jobs_view 1, public_proxy 7, outgoing_paths 7, automation 3, agent 24, agent_exec 5, crm_read 2, tenancy 8. **73/73 passed.** Some files abort *after* passing, when daemon job threads hit a deleted temp DB at interpreter exit. That's pre-existing teardown noise, not a failure.
