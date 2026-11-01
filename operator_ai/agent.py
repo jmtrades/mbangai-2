@@ -408,6 +408,11 @@ def plan(text, tid, user):
     cg = _claim_guard(t0, owner)
     if cg: return cg
     from . import agent_plus, agent_web, goals as _goals
+    try:   # roles-v1: explicit growth-team role requests
+        from .roles import chat as _roles
+        rr = _roles.route(text, tid, user)
+        if rr: return rr
+    except ImportError: pass
     gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
     wp = agent_web.fast(text, tid, user)
@@ -1048,6 +1053,10 @@ def _register_plus():
     try:
         from . import agent_video
         if hasattr(agent_video, "register"): agent_video.register()
+    except ImportError: pass
+    try:
+        from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
+        roles.register()
     except ImportError: pass
 
 def _question(self, text, options):
