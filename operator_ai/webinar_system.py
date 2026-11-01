@@ -113,7 +113,7 @@ def plan(text, user, owner=None, prof=None):
     S("story", "Where I started", [PH.format(x="origin story"), "The moment it clicked"], "Tell your real story in under 3 minutes: the struggle, the turning point, what you do differently now. Only true facts.")
     S("story", "Proof", [PH.format(x="client result or screenshot (with permission)"), "No income claims"], "Show only real, verifiable proof you have permission to share. If you have none yet, skip this slide.")
     for i, sh in enumerate(shifts):
-        S("content", sh.split(": ", 1)[1].capitalize(), ["The old belief", "The new belief", "One example from your work"],
+        S("content", (lambda x: x[:1].upper() + x[1:])(sh.split(": ", 1)[1]), ["The old belief", "The new belief", "One example from your work"],
           f"Teach the WHAT and the WHY, not every HOW. Install the new belief with one example. ({['Vehicle', 'Internal', 'External'][i]} belief shift.)")
     S("beliefs", "What usually stops people", ["'I don't have time'", "'I tried before'", "'It won't work for me'"], "Name the objections before they do and answer each in one line.")
     S("offer", f"Introducing {offer}", ["What it is", "Who it's for", "How it works: 3 steps"], f"Transition: 'If you want help putting this in place, here's how we work together.' Then present {offer}.")
@@ -258,9 +258,11 @@ def deck_pptx(ev):
         box(sl, Inches(.45), Inches(.45), W - Inches(.9), H - Inches(.9), None, "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE).adjustments[0] = .04
         box(sl, Inches(.45), Inches(.9), Inches(.09), H - Inches(1.8), c)
         text(sl, Inches(1.1), Inches(1.0), Inches(8), Inches(.4), ("● " + s["segment"]).upper(), 13, c, True)
-        big = i == 0
-        text(sl, Inches(1.1), Inches(1.55), Inches(10.6), Inches(1.9 if big else 1.4), s["title"], 46 if big else 36, "#eef1f6", True, anchor=MSO_ANCHOR.TOP)
-        y = Inches(3.75 if big else 3.15)
+        big = i == 0; L = len(s["title"])
+        ts = (46 if L <= 45 else 38 if L <= 70 else 32) if big else (36 if L <= 50 else 30 if L <= 80 else 26)   # long titles shrink so they never run into the bullets
+        lines = max(1, -(-L // int(1150 / ts)))
+        text(sl, Inches(1.1), Inches(1.55), Inches(10.6), Inches(lines * ts / 60 + .2), s["title"], ts, "#eef1f6", True, anchor=MSO_ANCHOR.TOP)
+        y = max(Inches(3.75 if big else 3.15), Inches(1.55 + lines * ts / 60 + .45))
         for j, b in enumerate(s["bullets"][:5], 1):
             chip = box(sl, Inches(1.1), y, Inches(.55), Inches(.48), "#191d26", "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE)
             tf = chip.text_frame; tf.margin_left = tf.margin_right = 0; r = tf.paragraphs[0].add_run(); r.text = f"{j:02d}"; r.font.size = Pt(12); r.font.bold = True; r.font.color.rgb = rgb(c); r.font.name = "Inter"
