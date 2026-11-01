@@ -56,7 +56,8 @@ def domains_netlify(domain: str, u=Depends(R("mbang"))):
     r = _mine(domain, u)
     if not r.get("slug"): raise HTTPException(400, "No funnel on this domain yet")
     from . import exec_hub as hub
-    return hub.propose("publish_site", "publish", {"slug": r["slug"]}, u, None)
+    title = ((sites._meta(r["slug"]) or {}).get("title") or domain)[:80]   # the card names the real funnel, not 'your funnel'
+    return hub.propose("publish_site", "publish", {"slug": r["slug"], "title": title}, u, None)
 
 def _serve(domain, page, base, e=""):
     r, m = _site_for(domain)

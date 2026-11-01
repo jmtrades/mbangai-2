@@ -29,7 +29,7 @@ Coverage today (honest): **98 of 100 transcript media ids are indexed** (missing
 `scripts/backup_retention.py` (grandfather-father-son): keep the newest 20, plus the newest per day for 14 days, per ISO week for 8 weeks, and per month for 12 months. It only touches `data_*.tgz`. Use `--dry-run` to preview.
 
 ## Restore drill
-`scripts/restore_drill.py [archive]` unpacks into a fresh scratch dir (never the live dir) and checks integrity and checksums for each DB and the corpus counts. It then boots the app in a separate process on the restored data and checks `/api/health`, every funnel, every registered domain and `data_layer.check`. It writes `restore_drill_<ts>.json` next to the archive and deletes the scratch dir. The last run against the staging copy passed 15/15 checks.
+`scripts/restore_drill.py [archive]` unpacks into a fresh scratch dir (never the live dir) and checks integrity and checksums for each DB and the corpus counts. It then boots the app in a separate process on the restored data and checks `/api/health`, every funnel, every registered domain and `data_layer.check`. It writes `restore_drill_<ts>.json` next to the archive and deletes the scratch dir. It also copies the cached index in and reports whether the first start was warm. The last run against the staging copy (1 Nov, 15:17 UK) passed 18/18 checks in about 6 s with a warm index (92,359 chunks).
 
 ## KB retrieval (who sees what)
 `autofunnel.ground()` only cites course transcripts, the kajabi course copies and SOPs. The **owner** view shows title, path and line numbers (citations). The **member/buyer** view shows only the method label, and the text goes through `client_net`/`safe` scrubbing, so no MBang, Haynes, Fladlien, Devin or other names reach buyer tenants. The course KB stays owner-only.
@@ -37,5 +37,5 @@ Coverage today (honest): **98 of 100 transcript media ids are indexed** (missing
 ## Not done yet (honest)
 - **Backups sit on the same disk as the live data. There is no off-site or second-machine target yet.** If the disk is lost, the backups are lost with it. The next step is an encrypted off-site copy, and that needs Junior's choice of provider and approval.
 - There is no point-in-time recovery between archives (up to 1–2 h of loss).
-- The KB index is rebuilt rather than restored, so the first start after a restore is slow.
+- The KB search index (~220 MB, derived) is not inside each archive. `backup.sh` keeps one copy of the newest index in `<backups>/index_cache/` (0600, older ones pruned) and records it in the manifest. `restore.sh` and the restore drill copy it back, so the first start after a restore loads it instead of rebuilding. If the cache is missing or the corpus changed (signature mismatch), it rebuilds as before. The cache sits on the same disk as the backups.
 - Two transcripts are still not indexed.

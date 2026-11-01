@@ -37,3 +37,14 @@ def test_brand_lock_wins():
     from operator_ai import sites
     c, _ = sites.copy_for("vsl", "# Plan\n\nSome text", {}, {"brand": "Northbeam Coaching", "offer": "Client Engine"}, "Northbeam Coaching: Client Engine programme for coaches")
     assert c["brand"] == "Northbeam Coaching"
+
+
+def test_brief_is_a_copy_brief_not_template_copy():
+    from operator_ai import autofunnel as F
+    b = F.brief("Brightwell Physio", "Pain-Free Running Plan", "physio", "runners with knee pain", "vsl",
+                [{"excerpt": "According to Sarah Jones, lead with the problem."}])
+    assert "Brightwell Physio" in b and "Pain-Free Running Plan" in b and "runners with knee pain" in b
+    assert "Your programme" not in b and "Sarah" not in b and "Jones" not in b
+    assert "Do not write results, testimonials" in b
+    w = F.brief("Ledgerly", "Bookkeeping Rescue Workshop", "", "", "webinar", [])
+    assert "free live training" in w and "Framework notes" not in w

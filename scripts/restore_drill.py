@@ -24,6 +24,10 @@ def main():
         mp = os.path.join(scratch, "MANIFEST.json")
         ok("manifest present", os.path.exists(mp), "archives made before domains-v1 have none")
         if os.path.exists(mp): man = json.load(open(mp))
+        kx = (man.get("kb_index") or {})
+        if kx.get("cached"):   # warm start: the cached index sits beside the archives, not inside them
+            src = os.path.join(os.path.dirname(arc), kx["cached"])
+            if ok("kb index cache present", os.path.exists(src), kx["cached"]): import shutil; shutil.copy2(src, os.path.join(scratch, kx["newest"]))
         dbs = glob.glob(os.path.join(scratch, "**", "*.db"), recursive=True)
         ok("owner db present", os.path.exists(os.path.join(scratch, "operator.db")))
         for p in dbs:
@@ -55,6 +59,9 @@ out["sites"] = {s: c.get(f"/s/{s}").status_code for s in json.loads(sys.argv[1])
 out["sites_page"] = {s: c.get(c.get(f"/s/{s}").headers.get("location", f"/s/{s}/x")).status_code for s in json.loads(sys.argv[1])}
 out["domains"] = {d: c.get(f"/d/{d}/", ).status_code for d in json.loads(sys.argv[2])}
 from operator_ai import data_layer as L
+import time as _t; from operator_ai import index as _ix, config as _cf
+_s = _ix.signature(); out["kb_index_warm"] = (_cf.DATA_DIR / (f"index_{_s}.pkl" if _s else "index.pkl")).exists()
+_t0 = _t.time(); out["kb_chunks"] = len(getattr(_ix.get_index(), "chunks", []) or []); out["kb_index_s"] = round(_t.time() - _t0, 1)
 r = L.check(kb=False); out["data_layer_ok"] = r["ok"]; out["data_layer_problems"] = r["problems"]
 print("DRILL" + json.dumps(out))
 '''

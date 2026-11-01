@@ -84,18 +84,25 @@ def pick_kind(offer, niche=""):
     return "webinar" if re.search(r"webinar|masterclass|live training|workshop|challenge", f"{offer} {niche}", re.I) else "vsl"
 
 def brief(brand, offer, niche, audience, kind, grounding):
-    """The markdown the funnel builder reads. Structure follows the course framework (problem -> mechanism -> qualify -> call); no claims."""
+    """The document the funnel builder's copywriter reads: facts + a copy brief + the course framework, not finished copy.
+    (Spot checks on 1 Nov showed a templated brief gets parroted word for word on every niche, so this gives the model the
+    audience and the job, and leaves the words to it.) Structure follows the course framework (problem -> mechanism -> qualify -> call); no claims."""
     who = audience or (f"{niche} business owners" if niche else "the people this offer is for")
-    lines = [f"# {offer or brand}: a clear plan for {who}", "",
-             f"{brand} helps {who} get to the result in {offer or 'this programme'} with a simple, repeatable plan instead of guesswork.", "",
-             "## What you get",
-             f"- A step-by-step plan built for {who}",
-             "- The exact order to do things in, so nothing is wasted",
-             "- A short application so we only talk to people we can genuinely help",
-             "- A call to map out your next steps (no obligation)", "",
-             "## Who this is for", f"- {who.capitalize()} who are ready to put in the work", "- People who want a plan, not a pile of tips", ""]
+    flow = ("webinar: free registration page -> confirmation -> replay -> application for a call" if kind == "webinar"
+            else "VSL: watch page (video + headline) -> short application -> confirmation")
+    lines = [f"# {brand}: {offer or 'offer'}", "",
+             f"- Brand: {brand}", f"- Offer: {offer or brand}", f"- Market: {niche or 'not given'}", f"- Audience: {who}", f"- Funnel: {flow}", "",
+             "## Copy brief (write fresh, specific copy for this audience; do not copy these instructions onto the page)",
+             f"- Headline: the specific result {who} want from {offer or brand}, in their own words. No hype, no numbers, no promises.",
+             f"- Sub: the real problem {who} have today and why the usual fixes in {niche or 'this market'} don't stick.",
+             f"- Bullets: 4 concrete things {who} learn or get, specific to {niche or 'their situation'} (name the actual topics, not 'a step-by-step plan').",
+             f"- For who: 3 specific signs someone is a fit (their situation, not their mindset).",
+             "- Application questions: 4 that qualify fit and readiness (situation, what they tried, goal, timing). No budget or income questions.",
+             ("- The registration page offers a free live training; the application only comes after the replay." if kind == "webinar" else
+              "- The application is short and the call is free with no obligation."),
+             "- Proof: none is available yet. Do not write results, testimonials, client counts, guarantees or dates.", ""]
     if grounding:
-        lines += ["## Framework notes (internal, from the course material)"] + [f"- {name_scrub.scrub(g['excerpt'])[:200]}" for g in grounding[:4]]
+        lines += ["## Framework notes (internal, from the course material; method only)"] + [f"- {name_scrub.scrub(g['excerpt'])[:200]}" for g in grounding[:4]]
     return "\n".join(lines)
 
 def run(user, brand, offer="", niche="", audience="", kind=None, registrar=None, checker=None, thread_id=None, price_lookup=True):

@@ -3,14 +3,14 @@
 # under tenants/ (registry + per-tenant). Keeps the newest 20. Archives are created 0600 (they hold user data).
 # Also copies the small member-content dirs (funnel pages, deliverable files, uploads, video ads, invites, playbooks,
 # schedules, render job state, per-tenant kb/schedules). Never any secrets/ dir.
-# Not included on purpose: creatives/files (large re-renderable media), demo.db (re-seeded), search caches (rebuilt), secrets (re-enter keys; never copied around).
+# Not included on purpose: creatives/files (large re-renderable media), demo.db (re-seeded), search caches inside the archive (the newest KB index is kept once in <backups>/index_cache instead), secrets (re-enter keys; never copied around).
 set -euo pipefail
 umask 077
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 DATA="${OPERATOR_DATA_DIR:-$ROOT/data}"; BK="${OPERATOR_BACKUP_DIR:-$ROOT/backups}"
 PY="${OPERATOR_PY:-$ROOT/.venv/bin/python}"; [ -x "$PY" ] || PY=python3
 mkdir -p "$BK"; ts=$(date +%Y%m%d_%H%M%S_%N | cut -c1-19); tmp=$(mktemp -d)
-"$PY" - "$DATA" "$tmp" <<'PY'
+BK="$BK" "$PY" - "$DATA" "$tmp" <<'PY'
 import sqlite3, sys, os, glob
 data, out = sys.argv[1], sys.argv[2]
 dbs = [os.path.join(data, "operator.db")] + sorted(glob.glob(os.path.join(data, "tenants", "**", "*.db"), recursive=True)) + sorted(glob.glob(os.path.join(data, "domains", "*.db")))
@@ -47,7 +47,18 @@ for name in ("course_transcripts", "sops"):
     root = os.path.join(out, "_corpus", name); fs = sorted(glob.glob(os.path.join(root, "**", "*"), recursive=True)) if os.path.isdir(root) else []
     man["corpus"][name] = len([x for x in fs if os.path.isfile(x)])
 idx = sorted(glob.glob(os.path.join(data, "index_*.pkl")), key=os.path.getmtime)
-man["kb_index"] = {"newest": os.path.basename(idx[-1]) if idx else None, "note": "derived; rebuilt from course + SOPs + kb sources, not archived"}
+# the built search index (derived, ~200 MB) is kept ONCE beside the archives in index_cache/ (newest only, not per archive),
+# so the first start after a restore loads it instead of rebuilding. restore.sh copies it back when the name matches.
+bk = os.environ["BK"]; cache = os.path.join(bk, "index_cache"); cached = None
+if idx:
+    os.makedirs(cache, exist_ok=True); name = os.path.basename(idx[-1]); dst = os.path.join(cache, name)
+    if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(idx[-1])):
+        shutil.copy2(idx[-1], dst + ".part"); os.chmod(dst + ".part", 0o600); os.replace(dst + ".part", dst)
+    for old in glob.glob(os.path.join(cache, "index_*.pkl")):
+        if os.path.basename(old) != name: os.remove(old)
+    cached = os.path.relpath(dst, bk)
+man["kb_index"] = {"newest": os.path.basename(idx[-1]) if idx else None, "cached": cached,
+                   "note": "derived; one copy in <backups>/index_cache (not inside the archive); rebuilt if missing or stale"}
 open(os.path.join(out, "MANIFEST.json"), "w").write(json.dumps(man, indent=1))
 PY
 tar czf "$BK/data_$ts.tgz" -C "$tmp" . && rm -rf "$tmp"
