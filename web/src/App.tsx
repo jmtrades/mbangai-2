@@ -245,7 +245,7 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
 export default function App() {
   const [me, setMe] = React.useState<Me | null | undefined>(undefined);
   const [err, setErr] = React.useState<unknown>();
-  const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? m : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
+  const load = React.useCallback(() => api<Me>("/api/me").then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
   const hash = useHash();
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;

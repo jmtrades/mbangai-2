@@ -164,3 +164,10 @@ def test_search_falls_back_when_first_engine_is_empty(monkeypatch):
     monkeypatch.setattr(browse, "_bing", lambda q, n, hx: [])
     assert browse.search("zz unique q")[0]["url"] == "https://example.com"   # cached
     browse._SCACHE.clear()
+
+
+def test_buyer_scrub_keeps_feature_key_and_api_paths_working():
+    from operator_ai.app import client_scrub_text as f
+    out = f('{"features":["leads","mbang"],"u":"/api/mbang/agent/uploads/3","t":"MBang and Haynes said"}')
+    assert '"assistant"' in out and "/api/assistant/agent/uploads/3" in out
+    assert "mbang" not in out.lower() and "Haynes" not in out
