@@ -395,6 +395,9 @@ def execute_launch(aid, spec, m):
         for i, c in enumerate(spec["creatives"]):
             if c["kind"] == "video":
                 v = g.upload_video(c["path"], idem=f"{aid}-v{i}")
+                if v.get("ready") is False:   # an ad built on a still-processing video is rejected by Meta (or runs blank)
+                    raise MetaError("Meta is still processing one of the videos, so I stopped before creating anything.",
+                                    fix="Approve again in a few minutes; the upload is kept, so it won't upload twice.", kind="upload")
                 th = g.upload_image(c["thumb"], idem=f"{aid}-t{i}") if c.get("thumb") else None
                 if not th: raise MetaError("A video ad needs a thumbnail image.", fix="Re-render the video so a thumbnail can be cut from it.", kind="upload")
                 assets_.append({"video_id": v["id"], "hash": th["hash"]})
