@@ -1085,6 +1085,25 @@ def run_turn(tid, mid, user, text):
             turn.say("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not him, and I'm not a person. I learn from his lessons, SOPs and "
                      "call breakdowns, and I cite the lesson when I use one. Nothing I write goes out without your approval. What do you want built first?"
                      if not client() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+        from . import agent_lead
+        if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
+            from . import member_memory
+            got = member_memory.extract(text)
+            turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [x[1] for x in got]})
+            turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {x[1]}" for x in got) +
+                     "\n\nI'll use this in every chat from now on. You can see, edit or delete it any time in your memory settings. What should I build first?")
+            return turn.finish()
+        if agent_lead.LEAD_Q.search(text) and len(text) < 3000:
+            turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
+            turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
+            agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
+        rk = agent_lead.review_kind(text)
+        if rk and not getattr(turn, "att_kinds", None):
+            turn.emit({"t": "plan", "how": "rules", "tools": ["Review"]})
+            turn.step("s1", label="Review", tool="review_work", status="running")
+            r = t_review_work(turn, "s1", {"kind": rk}, user)
+            if r and not r.get("final"): _wrap(turn, [r])
+            return turn.finish()
         if (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()

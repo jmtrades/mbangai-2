@@ -1,0 +1,73 @@
+"""Chat routes that do the work end to end (agentic-v1 audit, 1 Nov):
+  * 'qualify this lead …' runs the sales agent (agents/sales.run): the lead is saved to the pipeline (leads table), scored hot/warm/cold,
+    and the reply, the proposed call booking and the follow-ups are queued as DRAFTS in the approval queue. Nothing is sent.
+  * 'review my funnel / VSL script / ad: <pasted copy>' goes straight to the reviewer (it used to be caught by 'launch' or 'call review').
+  * a message that only tells the agent about the member ('my niche is…, my goal is…') is saved to memory and acknowledged, instead of
+    kicking off three builds."""
+import re
+from . import db
+
+LEAD_Q = re.compile(r"\b(?:qualify|score|assess)\b[^.\n]{0,40}\b(?:lead|prospect|applicant)\b|\b(?:new|inbound|hot) lead\b[^.\n]{0,60}\b(?:book|qualify|score)\b|\bbook (?:them|him|her) in\b[^.\n]{0,80}\blead\b", re.I)
+REVIEW_PASTE = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|rate|score|audit|check|give me feedback on)\s+(?:my|this|our)\s+"
+                          r"(?P<what>vsl(?: script)?|video sales letter|funnel(?: page)?|landing page|sales page|opt-?in(?: page)?|webinar(?: script)?|ad(?: copy)?|ads|email|script)\b", re.I)
+KIND = {"vsl": "vsl", "video": "vsl", "funnel": "landing", "landing": "landing", "sales": "landing", "opt": "landing", "optin": "landing", "webinar": "webinar", "ad": "ad", "ads": "ad", "email": "email", "script": "vsl"}
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+
+def review_kind(text):
+    m = REVIEW_PASTE.match(text or "")
+    if not m: return None
+    body = (text or "")[m.end():]
+    if len(body.split()) < 20 and not re.search(r"https?://", body): return None   # nothing pasted: let the normal planner ask / open their page
+    w = m.group("what").lower().replace("-", "")
+    return KIND.get(w.split()[0], "auto")
+
+def parse_lead(text):
+    t = text or ""
+    body = t.split(":", 1)[1] if ":" in t[:80] else t
+    name = re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead"
+    em = EMAIL.search(t)
+    low = t.lower()
+    from .agents.sales import money
+    rev = None
+    m = re.search(r"(?:revenue|turnover|making|makes|doing)\D{0,20}([£$€]?\s?[\d,.]+\s?k?)\s*(?:/|per|a)?\s*(month|mo|year|yr)?", low)
+    if m: rev = m.group(0)
+    spend = re.search(r"(?:spend|spends|spending|budget)\D{0,15}([£$€]?\s?[\d,.]+\s?k?)\s*(?:/|per|a)?\s*(month|mo)?", low)
+    capital = "yes" if spend and money(spend.group(0)) >= 1000 else "some" if spend else ("yes" if re.search(r"\b(?:has|got) (?:the )?(?:budget|money|capital)\b", low) else "")
+    timeline = "now" if re.search(r"\b(?:now|asap|this week|next week|in (?:1|2|one|two|a couple of) weeks?|immediately|ready to start)\b", low) else \
+               "1-3 months" if re.search(r"\b(?:next month|in (?:1|2|3|one|two|three) months?|this quarter)\b", low) else ""
+    decision = "yes" if re.search(r"\b(?:owner|founder|ceo|director|decision[- ]maker|runs the|sole)\b", low) else "shared" if re.search(r"\b(?:partner|board|wife|husband)\b", low) else ""
+    want = re.search(r"\b(?:wants?|needs?|looking for|struggl\w+ with|problem is|bottleneck is)\s+([^.\n]{4,140})", t, re.I)
+    answers = {"revenue": rev or (spend.group(0) if spend else ""), "capital": capital, "timeline": timeline, "decision": decision,
+               "bottleneck": (want.group(1).strip() if want else "")}
+    return {"name": name, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
+
+def t_qualify_lead(turn, sid, c, user):
+    from .agents import sales
+    from .agent import _tail, safe
+    lead = parse_lead(turn.user_text); lead["demo"] = 1 if (db.is_demo_db() or "/demo-" in str(db.path())) else 0
+    out, rid = _tail(turn, sid, f"Qualifying {lead['name']}", sales.run, lead)
+    sc = out.get("score") or {}
+    tier = sc.get("tier") if isinstance(sc, dict) else out.get("tier")
+    pts = sc.get("score") if isinstance(sc, dict) else sc
+    lid = (db.q("SELECT id FROM leads ORDER BY id DESC LIMIT 1", one=True) or {}).get("id")
+    q = db.q("SELECT id, kind, channel, subject FROM queue WHERE run_id=? ORDER BY id", (rid,)) if rid else []
+    turn.step(sid, label=f"Qualified {lead['name']}: {tier} ({pts} pts)", status="done", run_id=rid)
+    turn.emit({"t": "card", "kind": "lead", "lead_id": lid, "name": lead["name"], "tier": tier, "score": pts,
+               "breakdown": (sc.get("breakdown") if isinstance(sc, dict) else []) or [], "queued": [{"id": r["id"], "kind": r["kind"], "subject": r["subject"]} for r in q],
+               "label": "Saved to your pipeline. The reply, the call booking and the follow-ups are drafts in your approval queue; nothing is sent until you approve."})
+    kinds = ", ".join(r["kind"] for r in q) or "nothing"
+    missing = [k for k, v in lead["answers"].items() if not v]
+    turn.say(safe(f"**{lead['name']}** is in your pipeline as a **{tier}** lead ({pts} points).\n\n"
+                  f"Queued for your approval: {kinds}. " + ("A call booking with proposed slots is in there too. " if any(r['kind'] == 'booking' for r in q) else "Not booking a call yet: they don't qualify for one. ") +
+                  "Nothing has been sent; approve them in your approval queue." +
+                  (f"\n\nTo score them more accurately, tell me their {', '.join(missing)}." if missing else "")))
+    return {"tool": "qualify_lead", "tier": tier, "final": True}
+
+def context_only(text):
+    """True when the message only tells us about the member (2+ memory facts, no request in it)."""
+    from . import member_memory
+    t = text or ""
+    if len(t) > 700 or "?" in t or re.match(r"^\s*(?:remember|forget|note|save)\b", t, re.I) or URL_OR_ATT.search(t): return False
+    if re.search(r"\b(?:build|make|write|create|draft|plan|review|find|give|show|design|generate|launch|send|book|help me|can you|could you|please)\b", t, re.I): return False
+    return len(member_memory.extract(t)) >= 2
+URL_OR_ATT = re.compile(r"https?://|\[Attached ", re.I)

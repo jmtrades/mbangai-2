@@ -154,7 +154,9 @@ def after_turn(turn, status="done"):
         if not u or status == "stopped" or not getattr(turn, "tid", None): return
         txt = getattr(turn, "user_text", "") or ""
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
-        for kind, t, key in extract(txt):
+        pasted = bool(re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on|qualify|rewrite|edit|improve)\b", txt, re.I)) or \
+                 "[Attached " in txt or len(txt) > 1500   # their copy / a lead's details / a transcript: not facts about the member
+        for kind, t, key in ([] if pasted else extract(txt)):
             try: save(u, kind, t, "auto", turn.tid, key)
             except ValueError: pass
         evs = getattr(turn, "events", []) or []
