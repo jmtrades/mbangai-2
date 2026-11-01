@@ -113,6 +113,16 @@ def score(d, brand="", offer="", niche=""):
     if any(name.endswith(x) for x in SUFFIX): s -= 4
     return round(s, 1)
 
+def held_elsewhere(d, tenant):
+    """Registered here (sandbox or real) by a different workspace, or a real registration: this member can't take it."""
+    try:
+        with _L:
+            c = _c()
+            try: ex = c.execute("SELECT tenant, sandbox FROM domain_registry WHERE domain=?", (d,)).fetchone()
+            finally: c.close()
+    except Exception: return False
+    return bool(ex) and (ex["tenant"] != tenant or not ex["sandbox"])
+
 def check_all(ds, checker=None, workers=8):
     chk = checker or domains.availability
     with ThreadPoolExecutor(workers) as ex: return dict(zip(ds, ex.map(lambda d: chk(d), ds)))
@@ -192,21 +202,36 @@ def acquire(brand, offer="", niche="", *, tenant="main", username="owner", user=
     ranked = sorted(cands, key=lambda d: -score(d, brand, offer, niche))[:max_checks]
     avail = check_all(ranked, checker)
     rows = [{"domain": d, "score": score(d, brand, offer, niche), "status": avail.get(d, "unknown")} for d in ranked]
+    for r in rows:   # public RDAP says free but another workspace already holds it here: not available to this member
+        if r["status"] == "available" and held_elsewhere(r["domain"], tenant): r["status"] = "held"
     free = [r for r in rows if r["status"] == "available"]
-    step("availability", f"{len(free)} of {len(rows)} available via public RDAP (read-only)")
+    held = [r["domain"] for r in rows if r["status"] == "held"]
+    step("availability", f"{len(free)} of {len(rows)} available via public RDAP (read-only)" + (f"; {len(held)} already held in another workspace" if held else ""))
     if not free:
-        return {"ok": False, "why": "None of the candidate names are available (or the RDAP lookup could not confirm). I never register an unconfirmed name.",
-                "candidates": rows, "steps": steps}
-    pick = max(free, key=lambda r: r["score"])
-    reason = f"highest score of the available names ({pick['score']}): " + ", ".join(x for x in [
-        ".com" if pick["domain"].endswith(".com") else f".{pick['domain'].split('.', 1)[1]}", f"{len(pick['domain'].split('.')[0])} letters",
-        "contains the brand" if "".join(_words(brand)) in pick["domain"] else ""] if x)
-    step("pick", f"{pick['domain']}: {reason}")
+        return {"ok": False, "why": ("Those names are already taken or held in another workspace. Give me another brand word or a name you like and I'll check it."
+                                     if held else "None of the candidate names are available (or the RDAP lookup could not confirm). I never register an unconfirmed name."),
+                "candidates": rows, "held": held, "alternatives": [], "steps": steps}
+    free.sort(key=lambda r: -r["score"])
     ad = adapter(registrar)
     ctx = {"tenant": tenant, "username": username, "user": user, "slug": slug, "thread_id": thread_id, "price_lookup": price_lookup}
     if not ad.sandbox and not ad.configured():
         step("registrar", "real registrar not connected: falling back to the sandbox registrar"); ad = SandboxRegistrar()
-    reg = ad.register(pick["domain"], ctx)
+    reg = None
+    for i, pick in enumerate(free[:5]):   # first choice taken in another workspace meanwhile: move to the next best available name
+        try: reg = ad.register(pick["domain"], ctx); break
+        except ValueError as e:
+            if "already held" not in str(e): raise
+            pick["status"] = "held"; held.append(pick["domain"]); step("held", f"{pick['domain']} is already held in another workspace; trying the next best name")
+    if reg is None:
+        alts = [r["domain"] for r in free if r["status"] == "available"][:5]
+        return {"ok": False, "why": f"{', '.join(held[:3])} {'is' if len(held) == 1 else 'are'} already held in another workspace."
+                + (f" Available alternatives: {', '.join(alts)}. Tell me which one to use." if alts else " Give me another name to check."),
+                "candidates": rows, "held": held, "alternatives": alts, "steps": steps}
+    reason = f"highest score of the available names ({pick['score']}): " + ", ".join(x for x in [
+        ".com" if pick["domain"].endswith(".com") else f".{pick['domain'].split('.', 1)[1]}", f"{len(pick['domain'].split('.')[0])} letters",
+        "contains the brand" if "".join(_words(brand)) in pick["domain"] else ""] if x)
+    if held: reason += f" ({', '.join(held[:2])} {'is' if len(held) == 1 else 'are'} already held in another workspace)"
+    step("pick", f"{pick['domain']}: {reason}")
     step("register", f"{reg['registrar']}: {reg['status']}" + (" (SANDBOX)" if reg.get("sandbox") else ""))
     host = funnel_host()
     recs = [{"type": "A", "host": "@", "value": "203.0.113.10", "ttl": 3600, "note": "sandbox placeholder (TEST-NET-3), staging serves it by Host header"},

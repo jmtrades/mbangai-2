@@ -248,6 +248,18 @@ def _latest_deliverable(tid):
         if h["deliverables"]: return h["deliverables"][-1]
     return None
 
+_PARTS = re.compile(r"\b(?:headlines?|sub-?head(?:line)?s?|buttons?|cta|forms?|fields?|testimonials?|hooks?|bullets?|guarantee|video|vsl|offer|price|opt-?in|hero|above the fold|scarcity|bonus(?:es)?|faq)\b", re.I)
+def given_details(text):
+    """The page/ad details a member described in the message itself (quoted lines, 'headline X, button Y, a 12-field form'), or ''."""
+    t = (text or "").strip()
+    if len(t.split()) < 10: return ""
+    quoted = re.findall(r"[\"“‘']([^\"”’']{2,200})[\"”’']", t)
+    parts = {p.lower() for p in _PARTS.findall(t)}
+    tail = t.split(":", 1)[1] if ":" in t else ""
+    if (quoted and parts) or len(parts) >= 2 or len(tail.split()) >= 8:
+        return "What the member told me about it (described in chat, not pasted):\n" + t[:4000]
+    return ""
+
 def _pasted(tid, min_words):
     """The longest recent user message with enough words (a transcript / asset pasted earlier in the thread counts)."""
     best = ""
@@ -765,6 +777,10 @@ def t_review_work(turn, sid, c, user):
             turn.step(sid, label="Couldn't open the page", status="blocked", detail=safe(str(e))[:160])
             turn.say(f"{safe(str(e))} Paste the copy here and I'll review it straight away.")
             return {"tool": "review_work", "blocked": "link_error", "final": True}
+    if len((text or "").split()) < 15 and not m:   # details given in the message itself ("headline 'Get fit fast', a 12-field form, button 'Submit'")
+        det = given_details(turn.user_text)
+        if det:
+            text = det; turn.step(sid, label="Reviewing the details you gave", status="running")
     if len((text or "").split()) < 15 and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):
         try:   # "review my funnel" with nothing pasted: review the member's own newest published page
             from . import sites

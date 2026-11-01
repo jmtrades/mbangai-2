@@ -43,6 +43,18 @@ def _migrate(user):
     except Exception: pass
 
 def _clean(t, n=400): return re.sub(r"\s+", " ", str(t or "")).strip()[:n]
+# Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
+PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
+def placeholder_only(t):
+    """True when, after removing template slots and a leading 'Label:', fewer than two real words are left."""
+    rest = PLACEHOLDER.sub("", str(t or "")).strip()
+    rest = re.sub(r"^[\s\-*>]*(?:\*\*)?[\w /]{1,40}:(?:\*\*)?", "", rest)
+    return len(rest.strip(" -:;,.*").split()) < 2
+def scrub(t):
+    """Remove template slots; None if nothing real is left."""
+    if not PLACEHOLDER.search(str(t or "")): return t
+    if placeholder_only(t): return None
+    return re.sub(r"\s{2,}", " ", PLACEHOLDER.sub("", t)).strip(" ;,")
 def _row(r): return {"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
                      "at": r["updated"] or r["created"], "created": r["created"]}
 
@@ -58,6 +70,8 @@ def save(user, kind, text, source="chat", tid=None, key=None):
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
+    text = scrub(text)
+    if text is None: return None   # a policy placeholder / template slot, not something the member said
     if len(text) < 3: raise ValueError("Nothing to remember.")
     if _secret(text): raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
@@ -77,7 +91,12 @@ def list_(user, kinds=None, limit=500):
     ensure(); _migrate(user)
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
-    return [_row(r) for r in rows]
+    out = []
+    for r in rows:   # never surface a template slot (rows saved before the save-time filter)
+        x = _row(r); t = scrub(x["text"])
+        if t is None: continue
+        x["text"] = x["fact"] = t; out.append(x)
+    return out
 
 def get(user, mid):
     ensure(); r = db.q("SELECT * FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
@@ -87,6 +106,7 @@ def edit(user, mid, text):
     ensure()
     if not get(user, mid): return None   # someone else's (or a missing) row: same answer either way
     text = _clean(text, 600)
+    if PLACEHOLDER.search(text): raise ValueError("That reads like a template slot, not something to remember. Write it in your own words.")
     if len(text) < 3: raise ValueError("Nothing to remember.")
     if _secret(text): raise ValueError("I don't store passwords, keys, card numbers or codes.")
     ensure()

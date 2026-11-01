@@ -62,6 +62,9 @@ def chat(X):
         turn.step(sid, label=f"Finding a domain for {brand}", status="running")
         res = autofunnel.run(user, brand, offer or "", c.get("niche") or "", thread_id=turn.tid)
         if not res.get("ok"):
+            if res.get("candidates"):
+                X.table_card(turn, "domain_registrar", f"Domains checked for {brand}", ["Domain", "Score", "Status"],
+                             [[r["domain"], r["score"], r["status"]] for r in res["candidates"]], note="Nothing registered. Pick an available name and I'll use it.")
             turn.step(sid, label="No domain registered", status="failed", detail=res.get("why", "")[:200]); turn.say(res.get("why") or "I couldn't secure a domain."); return {"tool": "domain_funnel_auto", "final": True}
         acq = res["acquisition"]
         X.table_card(turn, "domain_registrar", f"Domains checked for {brand}", ["Domain", "Score", "Status"],
