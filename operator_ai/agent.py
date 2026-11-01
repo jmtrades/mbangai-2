@@ -360,6 +360,7 @@ CLAIM_REQ = re.compile(
 WRITE_REQ = re.compile(r"\b(write|make|create|build|draft|give me|ad|ads|copy|headline|hook|email|post|script|page|dm|caption)\b", re.I)
 
 def _claim_guard(text, owner):
+    if re.match(r"\s*(?:editor|scorecard)\b", text or "", re.I): return None   # roles-v1: the editor scores pasted copy and strips the claims itself
     if not (CLAIM_REQ.search(text or "") and WRITE_REQ.search(text or "")): return None
     if client():
         say = ("I won't write made-up earnings numbers, promised results or fake urgency: they can't be backed up and they get ad accounts shut down. "

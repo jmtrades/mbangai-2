@@ -55,7 +55,8 @@ def t_media_buyer(turn, sid, c, user):
         q = sum(1 for a in o["actions"] if a[4] == "awaiting_approval")
         if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} ad change{'s' if q != 1 else ''} waiting for your approval. Nothing changed yet."})
         _ok(turn, sid, f"{len(o['actions'])} optimisation actions proposed", f"{q} waiting for approval · practice account")
-        return {"tool": "media_buyer", "mode": "optimise", "proposed": len(o["actions"]), "queued": q}
+        turn.say(f"Checked the practice account ({core.DEMO}). I've proposed {len(o['actions'])} change{'s' if len(o['actions']) != 1 else ''}; {q} need your approval in Approvals and nothing has changed yet. Full reasoning is in the saved report.")
+        return {"tool": "media_buyer", "mode": "optimise", "proposed": len(o["actions"]), "queued": q, "final": True}
     turn.step(sid, label="Planning objective, audiences, budgets, bidding and the testing matrix", status="running")
     p = MB.plan(req, user["username"])
     turn.step(sid, label="Building the campaign on the practice ad account (paused, no spend)", status="running")
@@ -71,7 +72,10 @@ def t_media_buyer(turn, sid, c, user):
     core.emit_deliverable(turn, did, user)
     turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({p['daily_budget']:g}/day practice money). Nothing launched."})
     _ok(turn, sid, "Campaign planned and built (paused)", f"{b['adsets']} ad sets · {b['ads']} ads · launch waiting for approval")
-    return {"tool": "media_buyer", "mode": "plan", **b, "scheduled": bool(sch), "ids": [did]}
+    turn.say(f"Your {p['platform'].title()} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {p['daily_budget']:g}/day split for testing. "
+             f"I built it on the practice ad account ({core.DEMO}): {b['adsets']} ad sets and {b['ads']} ads, all paused with no spend. Go-live waits for your approval"
+             + (", and a daily optimiser will propose kills and scales every morning at 08:00 UK." if sch else "."))
+    return {"tool": "media_buyer", "mode": "plan", **b, "scheduled": bool(sch), "ids": [did], "final": True}
 
 def t_copywriter(turn, sid, c, user):
     req = c.get("request") or turn.user_text
@@ -80,7 +84,8 @@ def t_copywriter(turn, sid, c, user):
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
     _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
-    return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev)}
+    turn.say(f"Your {title.lower()} is written and saved, built from {len(ev)} playbook section{'s' if len(ev) != 1 else ''}. It's marked as AI-written, with no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+    return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):
     req = c.get("request") or turn.user_text
@@ -93,7 +98,8 @@ def t_ad_designer(turn, sid, c, user):
         core.emit_deliverable(turn, did, user)
         if j: turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"], "angle": "Storyboard cut", "spec": "In-house kinetic cut · 9:16", "credits": 0})
         _ok(turn, sid, "Storyboard saved; video cut rendering in-house", "lands in this chat when done")
-        return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id")}
+        turn.say("Storyboard saved. The 9:16 video cut is rendering in-house (no credits) and will appear here when it's done.")
+        return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id"), "final": True}
     asp = "1:1" if "1:1" in req or "square" in req.lower() else "9:16" if re.search(r"9:16|story|reel", req, re.I) else "4:5"
     turn.step(sid, label="Rendering the variation set in-house (1:1, 4:5, 9:16 + layouts)", status="running")
     done = DS.make_images(user, asp, n=2)
@@ -106,14 +112,16 @@ def t_ad_designer(turn, sid, c, user):
     did = core.save(user, "ad_designer", "Ad variation set", req, md, meta={"jobs": [(j or {}).get("id") for _, j in done]})
     core.emit_deliverable(turn, did, user)
     _ok(turn, sid, f"{len(done)} variations rendered", f"{files} image files")
-    return {"tool": "ad_designer", "mode": "images", "files": files, "ids": [did]}
+    turn.say(f"Here's your variation set: {len(done)} angles rendered in-house as {files} image files across 1:1, 4:5 and 9:16. They're free and ready to download above.")
+    return {"tool": "ad_designer", "mode": "images", "files": files, "ids": [did], "final": True}
 
 def t_ideation(turn, sid, c, user):
     req = c.get("request") or turn.user_text
     md, ev, rows = ID.ideas(req, user)
     did = core.save(user, "ideation", "Ranked campaign + offer ideas", req, md, ev)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{len(rows)} ideas ranked")
-    return {"tool": "ideation", "ideas": len(rows), "ids": [did]}
+    turn.say(f"I've ranked {len(rows)} ideas by impact, confidence and ease. Top pick: {rows[0][2] if rows and len(rows[0]) > 2 else 'see the table'}. The reasons for each are in the saved table.")
+    return {"tool": "ideation", "ideas": len(rows), "ids": [did], "final": True}
 
 def t_editor(turn, sid, c, user):
     req = c.get("request") or turn.user_text
@@ -129,14 +137,16 @@ def t_editor(turn, sid, c, user):
     md, s = ED.review(body)
     did = core.save(user, "editor", "Editor scorecard + revision", req[:300], md, meta=s)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"Scored {s['before']}/{s['max']} -> {s['after']}/{s['max']}", f"{s['edits']} line edits")
-    return {"tool": "editor", **s, "ids": [did]}
+    turn.say(f"Scored it {s['before']}/{s['max']} and made {s['edits']} line edits. The revised version scores {s['after']}/{s['max']}. Both the scorecard and the rewrite are saved.")
+    return {"tool": "editor", **s, "ids": [did], "final": True}
 
 def t_growth_task(turn, sid, c, user):
     req = c.get("request") or turn.user_text; key = c.get("key") or EX.match(req) or "offer"
     title, md, ev = EX.run(key, req, user)
     did = core.save(user, f"growth_{key}", title, req, md, ev, demo=core.DEMO in md)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{title} ready")
-    return {"tool": "growth_task", "key": key, "ids": [did]}
+    turn.say(f"Your {title.lower()} is ready and saved." + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))
+    return {"tool": "growth_task", "key": key, "ids": [did], "final": True}
 
 TOOLS = {"growth_team": t_growth_team, "media_buyer": t_media_buyer, "copywriter": t_copywriter, "ad_designer": t_ad_designer, "ideation": t_ideation, "editor": t_editor, "growth_task": t_growth_task}
 LABELS = {"growth_team": "Growth team", "media_buyer": "Media buyer", "copywriter": "Copywriter", "ad_designer": "Ad designer", "ideation": "Ideation", "editor": "Editor", "growth_task": "Growth ops"}

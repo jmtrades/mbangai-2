@@ -69,3 +69,8 @@ def test_swarm_registration():
     steps = goals.plan("growth team", "growth")
     assert [s[1] for s in steps][1:6] == ["role_ideas", "role_copy", "role_design", "role_edit", "role_media_plan"]
     assert all(s[1] in goals.TOOLS for s in steps)
+
+def test_editor_not_hijacked_by_claim_guard():
+    t = "editor: Our programme is guaranteed to make you lose 20kg. Click here or book a call or DM us."
+    assert agent._claim_guard(t, True) is None
+    assert chat.route(t, None, U)[0]["calls"][0]["tool"] == "editor"
