@@ -38,11 +38,11 @@ def test_ui_design_and_naming_checks_pass():
     assert r.returncode == 0, r.stdout + r.stderr
 
 def test_preview_screens_use_existing_role_features():
-    """Each preview screen is gated by an existing auth feature, so roles see exactly what the API allows."""
+    """Each preview screen is gated by an existing auth feature, so roles see exactly what the API allows (several screens may share one)."""
     from operator_ai import auth
     app = (WEB / "src" / "App.tsx").read_text()
     feats = re.findall(r'feature: "(\w+)"', app)
-    assert len(feats) == len(set(feats)) and {"dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings", "handover", "review", "critique"} <= set(feats)
+    assert {"dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings", "handover", "review", "critique"} <= set(feats)
     for f in feats: assert f in auth.ACCESS
 
 def test_diagnostic_wording_is_neutralised_by_the_preview():

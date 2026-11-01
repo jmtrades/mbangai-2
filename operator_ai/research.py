@@ -67,6 +67,8 @@ def summarise(goal, sources):
         except Exception: pass
     return _extract(goal, sources), "extractive"
 
+BROWSER_WAIT_S = 15
+
 def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None, search=None):
     """Returns {goal, queries, results, sources[{n,title,url,snippet,text,shots,wall}], summary, mode, skipped[], blocked[]}."""
     step = on_step or (lambda *a: None); search = search or _search
@@ -80,22 +82,33 @@ def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None,
             if u in seen: continue
             seen.add(u); results.append({**h, "query": q})
     sources, skipped, blocked = [], [], []
+    def read_all(reader):
+        for h in results:
+            if len(sources) >= max_sources: break
+            try:
+                step("read", f"Reading {h['url'][:90]}")
+                p = reader(h["url"], shots and len(sources) < 2)
+            except bs.BrowseError as e:
+                skipped.append({"url": h["url"], "why": str(e)})
+                if e.kind == "budget": break
+                continue
+            if p.get("wall") or len(p.get("text", "")) < 200:
+                skipped.append({"url": h["url"], "why": p.get("wall") or "too little readable text"}); continue
+            sources.append({"n": len(sources) + 1, "title": p.get("title") or h["title"], "url": p.get("final_url") or h["url"], "snippet": h.get("snippet", ""),
+                            "text": p["text"][:8000], "shots": p.get("shots") or {}, "wall": p.get("wall")})
     if results:
-        with bs.Session(tenant, max_pages=max_sources + 3) as s:
-            for h in results:
-                if len(sources) >= max_sources: break
-                try:
-                    step("read", f"Reading {h['url'][:90]}")
-                    p = s.read(h["url"], shots=shots and len(sources) < 2, phone=False)
-                except bs.BrowseError as e:
-                    skipped.append({"url": h["url"], "why": str(e)});
-                    if e.kind == "budget": break
-                    continue
-                if p.get("wall") or len(p.get("text", "")) < 200:
-                    skipped.append({"url": h["url"], "why": p.get("wall") or "too little readable text"}); continue
-                sources.append({"n": len(sources) + 1, "title": p.get("title") or h["title"], "url": p["final_url"], "snippet": h.get("snippet", ""),
-                                "text": p["text"][:8000], "shots": p.get("shots") or {}, "wall": p.get("wall")})
-            blocked = list(s.blocked)
+        try:
+            with bs.Session(tenant, max_pages=max_sources + 3, wait_s=BROWSER_WAIT_S) as s:
+                read_all(lambda u, sh: s.read(u, shots=sh, phone=False)); blocked = list(s.blocked)
+        except bs.BrowseError as e:
+            if e.kind != "busy": raise
+            # every browser is in use (launch-day load): still answer with citations, reading the pages as plain HTML (no JS, no screenshots)
+            step("read", "All browsers are busy, so I'm reading the sources as plain pages instead")
+            def plain(u, sh):
+                try: return bs.fetch(u, tenant)
+                except bs.BrowseError: raise
+                except Exception as x: raise bs.BrowseError(f"Couldn't read that page ({type(x).__name__}).", "fetch")
+            read_all(plain)
     summary, mode = summarise(goal, sources) if sources else ("I couldn't read any of the search results (see skipped).", "none")
     return {"goal": goal, "queries": queries, "results": results[:15], "sources": sources, "summary": summary, "mode": mode,
             "skipped": skipped, "blocked": blocked[:20], "secs": round(time.time() - t0, 1)}

@@ -16,6 +16,7 @@ Guarantees (each one is tested in tests/test_browser_service.py):
   never a bot-check bypass: a captcha / login wall is reported as such and the page is skipped).
 Public API (also exposed as clean tool functions in web_tools.py): guard_url, fetch, robots_allowed, Session, read_page, usage_today."""
 from __future__ import annotations
+import subprocess
 import contextvars, hashlib, json, html as _html, ipaddress, os, re, socket, threading, time, urllib.parse, urllib.robotparser
 from pathlib import Path
 from . import config
@@ -28,6 +29,7 @@ MAX_TEXT = 20000
 MAX_REDIRECTS = 5
 PAGE_TIMEOUT_S = 20
 SESSION_DEADLINE_S = 120
+WATCHDOG_GRACE_S = 60
 SESSION_PAGES = 12
 DAILY_PAGES = 300
 GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "1"))
@@ -230,16 +232,17 @@ def shots_dir():
 class Session:
     """with Session(tenant, max_pages=6) as s: page = s.read(url, shots=True)
     One fresh incognito context per session, closed on exit. Never shared across tenants or jobs."""
-    def __init__(self, tenant=None, max_pages=SESSION_PAGES, deadline_s=SESSION_DEADLINE_S, page_timeout_s=PAGE_TIMEOUT_S, viewport=(1366, 900)):
+    def __init__(self, tenant=None, max_pages=SESSION_PAGES, deadline_s=SESSION_DEADLINE_S, page_timeout_s=PAGE_TIMEOUT_S, viewport=(1366, 900), wait_s=90):
         self.tenant = _tenant_key(tenant); self.max_pages, self.deadline_s, self.page_timeout_s = max_pages, deadline_s, page_timeout_s
+        self.wait_s = wait_s; self._wd = None; self.killed = False
         self.viewport = viewport; self.pages = 0; self.blocked: list[str] = []; self._pw = self._b = self._ctx = None
         self.context_id = hashlib.sha1(f"{self.tenant}{time.time()}{os.getpid()}{id(self)}".encode()).hexdigest()[:12]
 
     def __enter__(self):
         with _TL: lk = _TENANT_LOCKS.setdefault(self.tenant, threading.Lock())
-        if not lk.acquire(timeout=90): raise BrowseError("This workspace's browser is busy with another job. Try again in a minute.", "busy")
+        if not lk.acquire(timeout=self.wait_s): raise BrowseError("This workspace's browser is busy with another job. Try again in a minute.", "busy")
         self._tlock = lk
-        if not _GLOBAL.acquire(timeout=90):
+        if not _GLOBAL.acquire(timeout=self.wait_s):
             lk.release(); raise BrowseError("All browsers are busy right now. Try again in a minute.", "busy")
         self.t0 = time.time()
         try:
@@ -247,7 +250,12 @@ class Session:
             self._pw = sync_playwright().start()
             self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True,
                                                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
-                                                     "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256"])
+                                                     "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256",
+                                                     f"--opai-session={self.context_id}"])
+            # Hard watchdog: Playwright's evaluate()/screenshot() have no timeout, so a hung renderer could hold a browser slot forever
+            # and block every member's research. At deadline + 60s this session's own Chrome (tagged above) is killed; the pending call
+            # then raises, __exit__ runs and the slot is freed.
+            self._wd = threading.Timer(self.deadline_s + WATCHDOG_GRACE_S, self._kill); self._wd.daemon = True; self._wd.start()
             self._ctx = self._b.new_context(viewport={"width": self.viewport[0], "height": self.viewport[1]}, user_agent=UA, accept_downloads=False,
                                             java_script_enabled=True, service_workers="block", permissions=[], ignore_https_errors=False)
             self._ctx.set_default_timeout(self.page_timeout_s * 1000)
@@ -258,7 +266,13 @@ class Session:
 
     def __exit__(self, *a): self._close()
 
+    def _kill(self):
+        self.killed = True
+        try: subprocess.run(["pkill", "-9", "-f", f"opai-session={self.context_id}"], timeout=10, capture_output=True)
+        except Exception: pass
+
     def _close(self):
+        if self._wd: self._wd.cancel()
         for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
             try: f()
             except Exception: pass

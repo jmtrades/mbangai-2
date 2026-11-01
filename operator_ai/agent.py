@@ -790,7 +790,7 @@ def t_research(turn, sid, c, user):
     turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
     try: hits = browse.search(q, n=6)
     except browse.BrowseError as e:
-        turn.step(sid, label="Web search didn't answer", status="blocked", detail=safe(str(e))[:140]); turn.say(f"{safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
+        turn.step(sid, label="Web search didn't answer", status="blocked", detail=safe(str(e))[:140]); turn.say(safe(str(e)) if "minute" in str(e) else f"{safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     if not hits:
         turn.step(sid, label="No results", status="done"); return {"tool": "research", "query": q, "sources": [], "answer": ""}
     reads = []

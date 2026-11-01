@@ -100,7 +100,7 @@ def t_research(turn, sid, c, user):
     step = lambda kind, d: turn.step(sid, label="Searching the web" if kind == "search" else "Reading sources", status="running", detail=A.safe(d)[:140])
     try: r = bs.run_in_thread(research.run, q, 4, 5, True, None, step)
     except bs.BrowseError as e:
-        turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
+        turn.step(sid, label="Research didn't run", status="blocked", detail=A.safe(str(e))[:140]); turn.say(A.safe(str(e)) if "minute" in str(e) else f"{A.safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     src = r["sources"]
     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(s["title"])[:150], "url": s["url"], "snippet": A.safe(s["snippet"])[:240]} for s in src]
                or [{"title": A.safe(h["title"]), "url": h["url"], "snippet": A.safe(h["snippet"])} for h in r["results"][:6]]})

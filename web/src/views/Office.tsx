@@ -1,7 +1,7 @@
 /* The office layer (operator_ai/office.py via /api/office): Today, Usage, Playbooks, Approval rules, Pipeline, Finance, Workspace data, Tools.
    Every empty state is honest: no sample numbers, no invented people. */
 import * as React from "react";
-import { ArrowRight, BookMarked, Check, ExternalLink, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowRight, BookMarked, Check, ExternalLink, Lock, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -171,7 +171,7 @@ function Automation() {
           {d.data.locked.map((r) => (
             <div key={r.id} title={r.why} className="flex flex-wrap items-center justify-between gap-3 border-b border-rule/60 py-3 last:border-0">
               <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{r.label}</p><p className="text-[12.5px] text-muted-foreground">{r.hint}</p></div>
-              <Badge tone="warn">🔒 Locked to approval</Badge>
+              <Badge tone="warn"><Lock className="mr-1 inline size-3" aria-hidden />Locked to approval</Badge>
             </div>))}
           <p className="mt-3 text-[12px] text-muted-foreground">{d.data.locked[0]?.why}</p>
         </div>
