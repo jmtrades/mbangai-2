@@ -88,7 +88,8 @@ def _cached():
     cache = getattr(_TL, "c", None)
     if cache is None: cache = _TL.c = {}
     hit = cache.get(p)
-    if hit and k is not None and hit[0] == k:
+    if hit and k is not None and hit[0][:2] == k[:2]:   # same file (ino, dev): another thread's write/checkpoint moving mtime is not a reason to reopen.
+        # (an open connection pins the inode, so a deleted-and-recreated file always gets a new inode and is caught here)
         cache[p] = cache.pop(p); return hit[1]   # most recently used last
     if hit:
         cache.pop(p, None)
