@@ -791,10 +791,13 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
     except Exception: k = None
     if k:
         turn.step("tool", label=f"Building your {tools_builder.KINDS[k].lower()}", status="running")
-        s = tools_builder.build(user, t, tid, k); turn.step("tool", status="done")
+        try: s = tools_builder.build(user, t, tid, k)
+        except ValueError as e:
+            turn.step("tool", status="blocked"); turn.say(str(e)); return True
+        turn.step("tool", status="done")
         turn.emit({"t": "card", "kind": "site", "site": s, "label": "A working mini-app on its own link. It runs sandboxed; any entries are stored in your workspace and nothing is emailed or sent."})
         turn.say(f"Built: **{s['title']}**. It's live on its own link above, works on mobile, and anyone you share it with can use it. "
-                 "Change any number and it updates instantly." + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
+                 + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + " Want a different version? Tell me what to change and I'll rebuild it.")
         return True
     return None

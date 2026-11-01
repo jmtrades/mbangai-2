@@ -9,7 +9,7 @@ from . import sites
 # No form-action: inside the sandbox the page has an opaque origin, so 'self' would block its own submit. The only form target is our fixed /s/<slug>/submit.
 TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
             "frame-ancestors 'self'; base-uri 'none'; connect-src 'none'")
-KINDS = {"roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker"}
+KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker"}
 ASK = re.compile(r"\b(?:build|make|create|give)\b(?:\s+me)?\s+(?:an?\s+|my\s+|the\s+)?(?:[\w£$%-]+\s+){0,4}?(calculator|quiz|checklist|check-list|tracker|intake form|"
                  r"onboarding form|application form|planner|mini[- ]?app|tool|web ?app)\b", re.I)
 NOT_TOOL = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|ads? creative|script|email|deck)\b", re.I)
@@ -25,7 +25,8 @@ def detect(text):
     if re.search(r"check-?list", low): return "checklist"
     if re.search(r"intake|onboarding form|application form|questionnaire", low): return "intake"
     if re.search(r"tracker|kpi|habit|log\b", low): return "kpi"
-    if "calculator" in low: return "roi"
+    if re.search(r"calor|macro|tdee|\bbmr\b|kcal", low): return "calories"
+    if "calculator" in low: return "calc"   # anything else gets a calculator designed for what was asked, not a generic ROI one
     return "checklist" if re.search(r"\bsteps?\b", low) else None
 
 def _num(rx, t, default):
@@ -40,6 +41,8 @@ def params(kind, text):
     if kind == "roi": p.update(price=price or 2000, close=_num(r"([\d.]+)\s?%\s*close", t, 20), calls=_num(r"(\d+)\s*(?:sales )?calls", t, 10))
     if kind == "ads": p.update(price=price or 2000, cpl=_num(r"cpl\s*(?:of|is|=)?\s*[£$€]?([\d.]+)", t, 15), close=_num(r"([\d.]+)\s?%\s*close", t, 20),
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
+    if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
+    if kind == "calc": p["spec"] = calc_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
         items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"[,;\n]|\band\b", m.group(1))] if m else []
@@ -49,7 +52,44 @@ def params(kind, text):
     p["for"] = sites._clean(m.group(1), 60) if m else ""
     return p
 
+CALC_SYS = ("Design a simple web calculator for the request. Return JSON {\"title\": str (max 50 chars), \"sub\": str (one line), \"inputs\": [{\"id\": a-z identifier, \"label\": str, \"default\": number}], "
+            "\"outputs\": [{\"label\": str, \"expr\": str, \"fmt\": \"number\"|\"money\"|\"percent\"|\"decimal\"}], \"note\": str}. 2-7 inputs, 1-5 outputs. expr uses ONLY input ids, numbers, + - * / ( ) "
+            "and the functions min(a,b) max(a,b) round(a) pow(a,b). Formulas must be standard and correct for the domain. No health or income promises in the note.")
+_TOK = re.compile(r"\s*(?:(\d+(?:\.\d+)?)|([a-z_][a-z0-9_]*)|([-+*/(),]))", re.I)
+
+def _expr_ok(expr, ids):
+    pos, depth = 0, 0
+    while pos < len(expr):
+        m = _TOK.match(expr, pos)
+        if not m: return False
+        if m.group(2) and m.group(2) not in ids and m.group(2) not in ("min", "max", "round", "pow"): return False
+        if m.group(3) == "(": depth += 1
+        if m.group(3) == ")": depth -= 1
+        if depth < 0: return False
+        pos = m.end()
+    return depth == 0 and bool(expr.strip())
+
+def calc_spec(text):
+    from . import llm
+    try: out, _ = llm.chat(CALC_SYS, (text or "")[:600], json_mode=True, max_tokens=700, temperature=0.1)
+    except Exception: out = {}
+    ins = []
+    for x in (out.get("inputs") or [])[:7]:
+        i = re.sub(r"[^a-z0-9_]", "", str(x.get("id") or "").lower())[:24]
+        if not i or i[0].isdigit() or i in ("min", "max", "round", "pow") or any(i == y["id"] for y in ins): continue
+        try: dv = float(x.get("default") or 0)
+        except (TypeError, ValueError): dv = 0
+        ins.append({"id": i, "label": sites._clean(str(x.get("label") or i), 60), "default": dv})
+    ids = {x["id"] for x in ins}; outs = []
+    for o in (out.get("outputs") or [])[:5]:
+        e = str(o.get("expr") or "")[:300]
+        if _expr_ok(e, ids): outs.append({"label": sites._clean(str(o.get("label") or "Result"), 50), "expr": e, "fmt": o.get("fmt") if o.get("fmt") in ("number", "money", "percent", "decimal") else "number"})
+    if not ins or not outs: return None
+    return {"title": sites._clean(str(out.get("title") or ""), 50), "sub": sites._clean(str(out.get("sub") or ""), 120), "inputs": ins, "outputs": outs,
+            "note": sites._clean(str(out.get("note") or ""), 200)}
+
 def title_for(kind, p):
+    if kind == "calc" and (p.get("spec") or {}).get("title"): return p["spec"]["title"]
     base = KINDS[kind]
     if not (p.get("for") and len(p["for"]) < 40): return base[:80]
     b = re.sub(r"\b(roi|kpi)\b", lambda m: m.group(1).upper(), base.lower())
@@ -58,7 +98,9 @@ def title_for(kind, p):
 def build(user, text, thread_id=None, kind=None):
     kind = kind or detect(text)
     if kind not in KINDS: raise ValueError("I can build calculators, quizzes, checklists, intake forms and trackers.")
-    p = params(kind, text); title = sites._clean(title_for(kind, p), 80) or KINDS[kind]
+    p = params(kind, text)
+    if kind == "calc" and not p.get("spec"): raise ValueError("I couldn't design that calculator. Tell me the inputs and what it should work out, e.g. \"a pricing calculator: hours, hourly rate, margin\".")
+    title = sites._clean(title_for(kind, p), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": ""}
@@ -113,6 +155,41 @@ def render(m, page):
               "document.getElementById('o2').textContent=f(r);document.getElementById('o3').textContent=f(r-v('cost'));document.getElementById('o4').textContent=v('calls')?f(r/v('calls')):'-'}"
               "document.querySelectorAll('input').forEach(function(x){x.addEventListener('input',go)});go()")
         return _page(t, "Calculator", "Change any number and the results update instantly.", body, js)
+    if k == "calories":
+        body = ("<div class='card'><div class='grid'><div><label for='sex'>Sex</label><select id='sex'><option value='m'>Male</option><option value='f'>Female</option></select></div>"
+                "<div><label for='age'>Age</label><input id='age' type='number' min='14' max='100' value='40'></div>"
+                "<div><label for='wt'>Weight (kg)</label><input id='wt' type='number' min='30' max='300' step='0.5' value='90'></div>"
+                "<div><label for='ht'>Height (cm)</label><input id='ht' type='number' min='120' max='230' value='178'></div>"
+                "<div><label for='act'>Activity</label><select id='act'><option value='1.2'>Desk job, little exercise</option><option value='1.375' selected>Light: 1-3 workouts a week</option>"
+                "<option value='1.55'>Moderate: 3-5 workouts a week</option><option value='1.725'>Very active: 6-7 a week</option></select></div>"
+                f"<div><label for='goal'>Goal</label><select id='goal'><option value='lose'{' selected' if p.get('goal') != 'gain' else ''}>Lose fat (about 0.5 kg a week)</option><option value='keep'>Maintain</option>"
+                f"<option value='gain'{' selected' if p.get('goal') == 'gain' else ''}>Build muscle (slow gain)</option></select></div></div></div>"
+                "<div class='card'><div class='tiles'><div class='tile'><p>Daily calories</p><b id='o1'>-</b></div><div class='tile'><p>Protein</p><b id='o2'>-</b></div>"
+                "<div class='tile'><p>Fat</p><b id='o3'>-</b></div><div class='tile'><p>Carbs</p><b id='o4'>-</b></div><div class='tile'><p>Maintenance</p><b id='o5'>-</b></div></div>"
+                "<p class='muted' style='margin-top:12px'>Mifflin-St Jeor estimate. A starting point, not medical advice: adjust after two weeks based on your scale and energy, and check with your GP if you have a health condition.</p></div>")
+        js = ("function v(i){return parseFloat(document.getElementById(i).value)||0}function go(){var b=10*v('wt')+6.25*v('ht')-5*v('age')+(document.getElementById('sex').value==='m'?5:-161),"
+              "m=b*v('act'),g=document.getElementById('goal').value,k=Math.max(1200,g==='lose'?m-500:g==='gain'?m+250:m),pr=2*v('wt'),ft=k*0.25/9,cb=Math.max(0,(k-pr*4-ft*9)/4);"
+              "document.getElementById('o1').textContent=Math.round(k).toLocaleString()+' kcal';document.getElementById('o2').textContent=Math.round(pr)+' g';"
+              "document.getElementById('o3').textContent=Math.round(ft)+' g';document.getElementById('o4').textContent=Math.round(cb)+' g';document.getElementById('o5').textContent=Math.round(m).toLocaleString()+' kcal'}"
+              "document.querySelectorAll('input,select').forEach(function(x){x.addEventListener('input',go);x.addEventListener('change',go)});go()")
+        return _page(t, "Calculator", "Your daily calories and macros in ten seconds. Change anything and it updates.", body, js)
+    if k == "calc" and p.get("spec"):
+        sp = p["spec"]
+        ins = "".join(f"<div><label for='i_{x['id']}'>{E(x['label'])}</label><input id='i_{x['id']}' data-k='{x['id']}' type='number' step='any' value='{x['default']:g}'></div>" for x in sp["inputs"])
+        outs = "".join(f"<div class='tile'><p>{E(o['label'])}</p><b id='o{i}'>-</b></div>" for i, o in enumerate(sp["outputs"]))
+        body = (f"<div class='card'><div class='grid'>{ins}</div></div><div class='card'><div class='tiles'>{outs}</div>"
+                f"<p class='muted' style='margin-top:12px'>{E(sp.get('note') or 'Uses only the numbers you type.')}</p></div>")
+        js = (f"var O={_j(sp['outputs'])},C={_j(cur)};"
+              "function P(s,V){var i=0;function sp(){while(s[i]===' ')i++}function num(){sp();var m=/^\\d+(\\.\\d+)?/.exec(s.slice(i));if(m){i+=m[0].length;return parseFloat(m[0])}"
+              "var w=/^[a-z_][a-z0-9_]*/i.exec(s.slice(i));if(w){i+=w[0].length;sp();if(s[i]==='('){i++;var a=[ex()];sp();while(s[i]===','){i++;a.push(ex());sp()}i++;"
+              "return w[0]==='min'?Math.min.apply(0,a):w[0]==='max'?Math.max.apply(0,a):w[0]==='round'?Math.round(a[0]):w[0]==='pow'?Math.pow(a[0],a[1]):NaN}return V[w[0]]||0}"
+              "if(s[i]==='('){i++;var r=ex();sp();i++;return r}if(s[i]==='-'){i++;return -num()}return NaN}"
+              "function te(){var r=num();sp();while(s[i]==='*'||s[i]==='/'){var o=s[i++],b=num();r=o==='*'?r*b:r/b;sp()}return r}"
+              "function ex(){var r=te();sp();while(s[i]==='+'||s[i]==='-'){var o=s[i++],b=te();r=o==='+'?r+b:r-b;sp()}return r}return ex()}"
+              "function F(n,f){if(!isFinite(n))return '-';return f==='money'?C+Math.round(n).toLocaleString():f==='percent'?(Math.round(n*10)/10)+'%':f==='decimal'?(Math.round(n*100)/100).toLocaleString():Math.round(n).toLocaleString()}"
+              "function go(){var V={};document.querySelectorAll('[data-k]').forEach(function(x){V[x.dataset.k]=parseFloat(x.value)||0});O.forEach(function(o,i){document.getElementById('o'+i).textContent=F(P(o.expr,V),o.fmt)})}"
+              "document.querySelectorAll('input').forEach(function(x){x.addEventListener('input',go)});go()")
+        return _page(t, "Calculator", sp.get("sub") or "Change any number and the results update instantly.", body, js)
     if k == "ads":
         body = (f"<div class='card'><div class='grid'><div><label>Target new clients / month</label><input id='goal' type='number' min='0' value='4'></div>"
                 f"<div><label>Price per client ({E(cur)})</label><input id='price' type='number' min='0' value='{p.get('price', 2000):g}'></div>"

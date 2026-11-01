@@ -32,7 +32,11 @@ def parse(text, user):
     if not t or len(t) > 600: return None, None
     for rx in R_ADD:
         m = rx.match(t)
-        if m: return "client_add", {"name": m.group("name"), "website": m.groupdict().get("url")}
+        if m:   # "Add a new client called Sam Patel. He prefers morning calls." -> name Sam Patel + that sentence kept as a note
+            nm, note = m.group("name"), None
+            sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*)(.+)$", nm)
+            if sp: nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
+            return "client_add", {"name": nm, "website": m.groupdict().get("url"), **({"note": note} if note else {})}
     if R_LIST.match(t): return "client_list", {}
     for rx in R_REMOVE:
         m = rx.match(t)
@@ -67,10 +71,14 @@ def chat(X):
         a = _args(turn, c, user, "client_add")
         try: cl, created = CM.add(user, a.get("name"), a.get("website"))
         except ValueError as e: turn.say(str(e)); return {"tool": "client_add", "final": True}
+        if a.get("note"):
+            try: CM.add_note(user, cl["id"], a["note"]); cl = CM._get(CM._who(user), cl["id"]) or cl
+            except Exception: pass
         r = cl["research_status"]
         turn.say((f"Added {cl['name']} as a client." if created else f"{cl['name']} is already on your list" + (" (added back)." if cl["history"] and cl["history"][0]["kind"] == "restored" else "."))
                  + (" I'm reading their public website and search results now (read-only) to fill in the profile; I'll recall it whenever you mention them." if r == "running"
                     else " Public research is done; here's the profile." if r == "done" else "")
+                 + (f" Noted: \"{a['note']}\"." if a.get("note") else "")
                  + " Tell me their offer, audience or funnel in your words any time and that takes priority.")
         _profile_card(turn, cl)
         return {"tool": "client_add", "id": cl["id"], "final": True}
