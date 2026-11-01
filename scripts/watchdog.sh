@@ -46,7 +46,7 @@ while true; do
     pkill -f "$PAT" 2>/dev/null; for i in $(seq 1 10); do pgrep -f "$PAT" >/dev/null || break; sleep 1; done
     pkill -9 -f "$PAT" 2>/dev/null
     log "(re)starting on $PORT: $reason"
-    OPERATOR_PORT=$PORT OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}" nohup scripts/run.sh >> "$LOG/server$SFX.log" 2>&1 &
+    OPERATOR_PORT=$PORT OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}" nohup scripts/run.sh >> "$LOG/server$SFX.log" 2>&1 8>&- &   # 8>&-: the server must not inherit the watchdog lock (a restarted watchdog could not take it)
     restarts+=("$(date +%s)"); fails=0
     up=0; for i in $(seq 1 $((STARTUP_WAIT / 3))); do sleep 3; curl -fsS -m 5 "http://127.0.0.1:$PORT/ready" >/dev/null 2>&1 && { up=1; break; }; done
     (( up )) || log "not ready after ${STARTUP_WAIT}s; giving it the grace period"
