@@ -178,8 +178,20 @@ def plan_ai(goal, kind, budget):
     return steps, min(used, cap_), ("AI plan" if steps else "AI plan didn't validate")
 
 # ---------------- runs ----------------
+_plugged = False
+def _plugins():
+    """Plug-in members (roles-v1 role_*, growth classify/plan) register when agent is imported. The app always does that,
+    but a bare process that only imports goals (a ticker, a QA script) may not have yet, so load them once here."""
+    global _plugged
+    if _plugged: return
+    _plugged = True
+    try:
+        from . import agent as _agent, roles as _roles  # noqa: F401  (agent's import side effect registers every plug-in tool)
+        _roles.register()
+    except Exception as e: print("goal plug-ins:", type(e).__name__, e)
+
 def start(user, goal, thread_id=None, budget=None, test=False):
-    _ensure()
+    _ensure(); _plugins()
     goal = re.sub(r"\s+", " ", goal or "").strip()[:500]
     if not goal: raise ValueError("Give me the goal in one sentence.")
     if user.get("role") not in ("owner", "coach"): raise PermissionError("Goal runs act for the whole workspace, so they're for the owner (or a coach).")
@@ -671,6 +683,7 @@ def _exec_step(rid, sid):
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
     step = db.q("SELECT * FROM goal_steps WHERE id=?", (sid,), one=True)
     t0 = time.time()
+    if step["tool"] not in TOOLS: _plugins()
     try:
         out = TOOLS[step["tool"]](run, step)
         db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), time.time(), sid))

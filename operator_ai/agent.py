@@ -393,6 +393,7 @@ CLAIM_REQ = re.compile(
 WRITE_REQ = re.compile(r"\b(write|make|create|build|draft|give me|ad|ads|copy|headline|hook|email|post|script|page|dm|caption)\b", re.I)
 
 def _claim_guard(text, owner):
+    if re.match(r"\s*(?:editor|scorecard)\b", text or "", re.I): return None   # roles-v1: the editor scores pasted copy and strips the claims itself
     if not (CLAIM_REQ.search(text or "") and WRITE_REQ.search(text or "")): return None
     if client():
         say = ("I won't write made-up earnings numbers, promised results or fake urgency: they can't be backed up and they get ad accounts shut down. "
@@ -441,6 +442,11 @@ def plan(text, tid, user):
     cg = _claim_guard(t0, owner)
     if cg: return cg
     from . import agent_plus, agent_web, goals as _goals
+    try:   # roles-v1: explicit growth-team role requests
+        from .roles import chat as _roles
+        rr = _roles.route(text, tid, user)
+        if rr: return rr
+    except ImportError: pass
     gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
     wp = agent_web.fast(text, tid, user)
@@ -1086,6 +1092,10 @@ def _register_plus():
     try:
         from . import agent_video
         if hasattr(agent_video, "register"): agent_video.register()
+    except ImportError: pass
+    try:
+        from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
+        roles.register()
     except ImportError: pass
 
 def _question(self, text, options):
