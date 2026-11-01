@@ -47,7 +47,7 @@ def posts(fake, rx=""):
 def go_live(t):
     with tenancy.use(t):
         connections.save("meta_ads", {"access_token": TOKEN, "app_secret": SECRET, "ad_account_id": "act_111", "page_id": "pg_1", "pixel_id": "px_1"}, "test")
-        settings.put("meta_allowlist", ["act_111"], "test"); settings.put("live_meta_enabled", True, "test")
+        settings.put("meta_allowlist", ["act_111"], "test"); settings.put("live_meta_enabled", True, "test"); settings.put("meta_read_only", False, "test")
 
 # ---------------------------------------------------------------- plan + approval
 def test_default_is_practice_and_plan_makes_no_calls(env):
@@ -71,7 +71,7 @@ def test_tiny_budget_uses_fewer_adsets_and_missing_link_is_flagged(env):
         spec = meta_ads.build_spec(OWNER, "run at £8/day", creatives(env, 3), {})
         assert spec["mode"] == "practice" and len(spec["creatives"]) == 1 and spec["per_adset"] == 8
         settings.put("live_meta_enabled", True, "t"); connections.save("meta_ads", {"app_secret": SECRET, "ad_account_id": "act_111", "page_id": "pg"}, "t")
-        settings.put("meta_allowlist", ["act_111"], "t")
+        settings.put("meta_allowlist", ["act_111"], "t"); settings.put("meta_read_only", False, "t")
         spec = meta_ads.build_spec(OWNER, "run at £8/day", creatives(env, 1), {})
         assert spec["mode"] == "live" and any("landing page" in p for p in spec["problems"])
 
@@ -219,7 +219,7 @@ def test_video_ad_uploads_video_and_thumbnail(env):
 
 def test_video_processing_error_is_explained(env):
     with tenancy.use(tenant()):
-        meta_ads.init()
+        meta_ads.init(); settings.put("meta_read_only", False, "t")
         def t(req):
             if req.method == "POST": return httpx.Response(200, json={"id": "v9"})
             return httpx.Response(200, json={"id": "v9", "status": {"video_status": "error"}})

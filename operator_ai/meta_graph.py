@@ -104,6 +104,11 @@ class Graph:
     def request(self, method, path, *, op="", params=None, data=None, files=None, write=None, idem=None, lookup=None):
         """One Graph call with backoff and audit. lookup(): for creates whose outcome is unknown, returns the object if it exists."""
         write = (method != "GET") if write is None else write
+        if write and self.mode == "live" and op != "revoke_permissions":   # revoking our own grant only ever reduces access
+            from .live import meta as _LM
+            if _LM.read_only():
+                self._log(op=op, method=method, path=re.sub(r"^https?://[^/]+", "", path), status=0, error="blocked: Meta read-only")
+                raise MetaError(str(_LM.MetaReadOnly()), status=None, fix="Turn on Meta changes in Settings; each change still waits for your approval.", kind="read_only")
         url = path if path.startswith("http") else f"{BASE}/{self.version}/{path.lstrip('/')}"
         lpath = re.sub(r"^https?://[^/]+", "", url)
         keys = ",".join(sorted((params or data or {}).keys()))[:300]

@@ -43,6 +43,19 @@ def gates(account_id=None):
     except connections.VaultError: r.append("tenant vault failed its integrity check")
     return {"ok": not r, "reasons": r, "allowlist_size": len(al)}
 
+def read_only():
+    """Meta connections are READ-ONLY until the owner switches writes on (setting meta_read_only, default True): insights and
+    analysis reads work; every create/pause/scale/launch/budget call is refused here, before any request leaves the box. With writes
+    switched on they still run only from an owner-approved action (operator_ai.actions / meta_ads approvals); nothing spends on its own."""
+    try:
+        from .. import settings
+        return settings.get("meta_read_only", True) is not False
+    except Exception: return True
+
+class MetaReadOnly(Exception):
+    def __init__(self): super().__init__("Meta is connected read-only: I can read and analyse the account, but changes are switched off. "
+                                         "Turn on Meta changes in Settings (each change still waits for your one-tap approval).")
+
 def client_for_tenant(account_id=None):
     from .. import connections, tenancy
     g = gates(account_id)
@@ -101,6 +114,7 @@ class MetaClient:
             j = self.get(path, **{**params, "after": nxt})
         return out
     def post(self, path, **data):
+        if read_only(): raise MetaReadOnly()
         return self._call("POST", self._url(path), data={**{k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in data.items()}, **self._auth()})
 
     # ---- reads

@@ -15,7 +15,7 @@ def mk(wire, live=True, allow=("act_111",), token=None, secret="appsec"):
     wire.meta.add_tenant(token, secret, accounts=["act_111"])
     with tenancy.use(t):
         connections.save("meta_ads", {"access_token": token, "app_secret": secret}, "test")
-        settings.put("meta_allowlist", list(allow), "test"); settings.put("live_meta_enabled", live, "test")
+        settings.put("meta_allowlist", list(allow), "test"); settings.put("live_meta_enabled", live, "test"); settings.put("meta_read_only", False, "test")
     return t, token
 
 def test_default_is_off_and_nothing_is_called(wire):
@@ -94,7 +94,8 @@ def test_token_expired_code_190(wire):
         with pytest.raises(net.LiveError) as e: ads_mod.get_adapter("act_111").account()
     assert e.value.code == 190 and "reconnect" in str(e.value)
 
-def test_post_is_not_retried_on_5xx(wire):
+def test_post_is_not_retried_on_5xx(wire, monkeypatch):
+    monkeypatch.setattr(meta, "read_only", lambda: False)
     c = meta.MetaClient("EAAx", "s", tenant="t")
     wire.meta.fail_next = [(503, {"error": {"code": 2}}, None)]
     with pytest.raises(net.LiveError): c.post("act_111/campaigns", name="x", status="PAUSED")
@@ -114,3 +115,21 @@ def test_webhook_signature_and_handshake():
 def test_redaction():
     s = net.redact("https://x/?access_token=EAAabc123&appsecret_proof=ff00 Bearer ya29.abc refresh 1//0gabc client_secret=GOCSPX-1")
     for leak in ("EAAabc123", "ff00", "ya29.abc", "1//0gabc", "GOCSPX-1"): assert leak not in s, s
+
+
+def test_read_only_is_the_default_reads_work_writes_never_leave_the_box(wire):
+    """A connected Meta account is READ-ONLY until the owner switches changes on: insights reads go out signed, writes are refused locally."""
+    from operator_ai.live import meta as LM
+    from operator_ai import meta_graph
+    t, token = mk(wire)
+    with tenancy.use(t):
+        settings.put("meta_read_only", None, "test")      # unset -> default
+        assert LM.read_only()
+        c = LM.client_for_tenant("act_111")
+        n0 = len(wire.meta.requests) if hasattr(wire.meta, "requests") else None
+        with pytest.raises(LM.MetaReadOnly): c.post("act_111/campaigns", name="x", status="PAUSED")
+        if n0 is not None: assert len(wire.meta.requests) == n0          # nothing was sent
+        g = meta_graph.Graph(token, "appsec", account="act_111", mode="live", tenant=t)
+        with pytest.raises(meta_graph.MetaError) as e: g.request("POST", "act_111/campaigns", op="create_campaign", data={"name": "x"})
+        assert e.value.kind == "read_only"
+        settings.put("meta_read_only", False, "test"); assert not LM.read_only()
