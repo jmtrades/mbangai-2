@@ -101,9 +101,9 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                 if lv.done and i >= len(lv.events): return
                 if await request.is_disconnected(): return
                 idle = 0 if evs else idle + 1
-                if idle and idle % 15 == 0: yield ": ping\n\n"
+                if idle and idle % 50 == 0: yield ": ping\n\n"
                 if not evs:
-                    try: await asyncio.wait_for(wake.wait(), 1.0)   # 1s safety net in case a wake-up is ever missed
+                    try: await asyncio.wait_for(wake.wait(), 0.3)   # safety net: throttled delta wake-ups / a missed wake-up
                     except asyncio.TimeoutError: pass
                 else: await asyncio.sleep(0.05)   # let a burst of deltas coalesce
         finally:

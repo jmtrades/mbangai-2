@@ -37,7 +37,10 @@ SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|g
 _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
+_NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
 def client_net(s):
+    low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
+    if not any(h in low for h in _NET_HINTS): return s
     for rx, rep in _NET: s = rx.sub(rep, s)
     return s
 
@@ -101,7 +104,11 @@ class Turn:
 
     def emit(self, ev, save=True):
         with self._lock: out = self._emit(ev, save)
-        self.wake(); return out
+        if ev.get("t") != "delta": self.wake()
+        else:   # word-by-word deltas: wake streams at most every 40ms (the stream also re-checks every 0.3s while a turn runs)
+            now = time.time()
+            if now - getattr(self, "_woke", 0.0) > 0.04: self._woke = now; self.wake()
+        return out
 
     def wake(self):
         """Tell every open stream of this turn there is something new (no polling on the event loop)."""
