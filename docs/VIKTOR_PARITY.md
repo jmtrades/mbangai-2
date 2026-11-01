@@ -37,14 +37,24 @@ Status: **HAVE** = shipped on master, **BUILT** = added on `viktor-v1` (see HAND
 | Learns the team (skills) | PARTIAL (memory facts) | BUILT | Playbooks page: learned facts + saved playbooks ("save this as a playbook"), view / run / delete |
 | Work you didn't ask for | MISSING | BUILT | Suggestion cards in the feed (rule-based, dismissible, never act on their own) |
 | Per-tool approval rules | PARTIAL (standing permission) | BUILT | Per area: Ask (default) / Always ask (even reads) / Block. Tightening only, enforced in exec_hub.propose |
-| Audit logs | HAVE | HAVE (+export) | Audit page; CSV export added |
-| Usage page: where credits went | PARTIAL (/api/usage counts) | BUILT | Credits by feature and by day, run-rate forecast, days left, low warning |
+| Audit logs | HAVE | HAVE (+export) | Audit page; PDF/XLSX/CSV export (owner only); rule changes logged as `tool_rule_set` |
+| Usage page: where credits went | PARTIAL (/api/usage counts) | BUILT | Usage screen: credits by feature / day / teammate (7/30/90d), 7-day run-rate forecast, days left, runs-out-before-renewal warning, PDF/XLSX/CSV, plain-English rollover policy |
 | Credits roll over 1 month, top-ups never expire | PARTIAL (top-ups roll, allowance expires) | BUILT (flag OFF) | `rollover_months` config (0 = today's behaviour); FIFO, rolled credits expire after one cycle |
 | Clean-workspace data wipe | PARTIAL (deletion request page) | BUILT (flag OFF) | Client workspace only, typed confirm, snapshot first; owner workspace refused |
-| Full account delete | PARTIAL (request form) | BUILT (flag OFF) | Client workspace only; logs request and suspends; owner refused |
+| Full account delete | PARTIAL (request form) | BUILT | Client workspace only, typed `DELETE MY ACCOUNT`; files a request with a WD reference (completed within 30 days). Suspends immediately only when OPERATOR_VIKTOR_WIPE is on; owner refused |
 | Workspace isolation | HAVE | HAVE | tenancy: own DB + files per buyer |
 | Slack / Teams / Discord presence | PARTIAL (Telegram, web) | PARTIAL | Slack switch exists box-only; Teams/Discord MISSING |
 | Notion-like intranet (Me / Company / People / OS sections) | PARTIAL (sidebar groups) | PARTIAL | Department "OS" = our Grow/Build/Ads groups; Directory/Who to ask/Days off MISSING |
+
+## Where it lives (branch `viktor-v1`)
+- Backend: `operator_ai/office.py` (logic), `api_office.py` (`/api/office/*`), `pdfout.py` (PDF writer, no new dependency), `tools_builder.py` (mini-apps on `/s/{slug}/app`, CSP `sandbox`), `exec_hub.propose` (rules), `credits.rollover_months`.
+- Chat: `office.chat_turn` hook in `agent.run_turn` handles "my pulse", "plan my day", "export … as pdf/excel/csv", "save this as a playbook", "run my … playbook", "build me a calculator/quiz/checklist/form/tracker". Cards: `pulse`, `dayplan`, `files`, `playbook(s)`, `site`.
+- Web screens (`web/src/views/Office.tsx`): Today (Start), Tools + Playbooks (Ask), Pipeline (Get clients), Approval rules (Control), Usage, Finance, Workspace data (Workspace). Chat cards in `components/OfficeCards.tsx`.
+- Flags (default OFF): `credits.rollover_months = 0`, `OPERATOR_VIKTOR_WIPE` unset.
+- Tests: `tests/test_viktor_office.py`, `tests/test_viktor_credits.py`.
+
+## Still missing / later
+QuickBooks/NetSuite/GA finance; Teams/Discord presence; board-pack template; end-user auth on mini-apps; people directory / days off; Stripe finance tested only against the not-connected and practice states (no live key on the box).
 
 ## Not copied on purpose
 No mascot, no Viktor branding or copy. Premium MBang AI look (font-display, signal accent, 18px cards).
