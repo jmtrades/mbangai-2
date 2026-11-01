@@ -2,7 +2,7 @@
 It forwards to the existing owner app, so there is ONE app process and ONE writer on the owner DB (no duplicate scheduler/workers).
 
 What it enforces (the owner app is unchanged):
-- Nothing but the sign-in page, its static assets, /api/me, login/logout, /health, /ready and /robots.txt works without a valid
+- Nothing but the sign-in page, its static assets, /api/me, login/logout, /health, /ready, /healthz, /readyz and /robots.txt works without a valid
   REAL (non-demo) owner session. Every other path (course KB, sources, corpus, live data, settings, AI) needs that session,
   checked against the owner app's /api/me and cached briefly.
 - Sign-in for the allow-listed real owner username(s) (OPERATOR_PUBLIC_LOGIN_USERS, default owner-live) AND for buyers' own
@@ -14,6 +14,7 @@ What it enforces (the owner app is unchanged):
   transcript-window reads per IP per hour, request body size.
 - Session cookies are forced Secure; HSTS, nosniff, frame-deny, no-referrer and noindex headers; no Server header.
 """
+import asyncio
 import hashlib, json, os, re, time, threading
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from collections import defaultdict, deque
@@ -146,6 +147,13 @@ async def app(scope, receive, send):
     if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
     if path == "/api/door":   # tells the sign-in page it is on the locked public door (hides the pitch-demo panel and the classic link)
         return await _send(send, 200, {"public": True})
+    if path in ("/healthz", "/readyz"):   # ent-v1: every app worker, without exposing any detail beyond up/ready counts
+        async def _one(c):
+            try: return (await c.get(path, timeout=5)).status_code == 200
+            except Exception: return False
+        res = await asyncio.gather(*[_one(c) for c in [client, *_EXTRA]])
+        ok = res[0] and (path == "/healthz" or sum(res) * 2 > len(res))
+        return await _send(send, 200 if ok else 503, {"ok": ok, "workers": len(res), "workers_ok": sum(res)})
     if path in ("/health", "/ready"):
         try: ok = (await client.get("/api/me", timeout=5)).status_code == 200
         except Exception: ok = False

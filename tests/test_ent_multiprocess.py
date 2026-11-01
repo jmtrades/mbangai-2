@@ -78,3 +78,27 @@ def test_debounced_save_still_saves_the_final_scrubbed_reply(monkeypatch):
     assert "$40k in 30 days" not in low and "only 3 spots left" not in low   # final text fully scrubbed
     assert final == agent.safe(final)                        # nothing left for the scrubber to remove
     assert any(e["t"] == "final_text" for e in t.events)
+
+def test_healthz_and_readyz_report_db_disk_memory_queue_and_role():
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    with TestClient(app) as c:
+        h = c.get("/healthz"); assert h.status_code == 200 and h.json()["ok"] is True and h.json()["role"] in ("leader", "follower", "off")
+        r = c.get("/readyz"); j = r.json()
+        assert set(j["checks"]) == {"db", "disk", "memory", "workers"} and j["checks"]["db"] is True
+        for k in ("disk_free_mb", "mem_avail_mb", "queue_depth", "job_workers", "role", "pid"): assert k in j
+        assert "Traceback" not in r.text
+
+def test_proxy_healthz_counts_workers_without_detail():
+    import asyncio, httpx
+    async def up(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": b'{"ok": true, "secret_detail": 1}'})
+    async def go(monkeypatch_client):
+        t = httpx.AsyncClient(transport=httpx.ASGITransport(app=pp.app), base_url="http://t")
+        return await t.get("/readyz")
+    old = pp.client
+    pp.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=up), base_url="http://u")
+    try: r = asyncio.run(go(None))
+    finally: pp.client = old
+    assert r.status_code == 200 and r.json() == {"ok": True, "workers": 1, "workers_ok": 1}

@@ -1,6 +1,6 @@
 """Operator AI web app (FastAPI). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
 the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
-import asyncio, json, threading, time
+import asyncio, json, os, threading, time
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -349,6 +349,37 @@ def ready():
               "llm": llm.status(probe=False)["state"], **_live_status()}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
+def _sys_metrics():
+    """Box disk/memory, job queue depth and this process's role (ent-v1 /readyz and the owner command centre tiles)."""
+    import shutil as _sh, os as _os
+    from . import leader as _ld
+    out = {"pid": _os.getpid(), "role": _ld.role(), "threads": threading.active_count()}
+    try: du = _sh.disk_usage(str(config.DATA_DIR)); out["disk_free_mb"] = du.free // 2**20; out["disk_used_pct"] = round(100 * du.used / du.total, 1)
+    except Exception: out["disk_free_mb"] = None
+    try:
+        mi = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo") if l.split(":")[0] in ("MemAvailable", "MemTotal")}
+        out["mem_avail_mb"] = mi["MemAvailable"] // 1024; out["mem_total_mb"] = mi["MemTotal"] // 1024
+    except Exception: out["mem_avail_mb"] = None
+    try: out["queue_depth"] = (db.q("SELECT COUNT(*) n FROM jobs WHERE status IN ('queued','running')", one=True) or {}).get("n", 0)
+    except Exception: out["queue_depth"] = None
+    out["job_workers"] = jobs.alive()
+    return out
+READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
+READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
+@app.get("/healthz")
+async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated
+    from . import leader as _ld
+    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "role": _ld.role()}
+@app.get("/readyz")
+def readyz():
+    m = _sys_metrics()
+    try: dbok = bool(db.q("SELECT 1 x", one=True))
+    except Exception: dbok = False
+    checks = {"db": dbok, "disk": (m.get("disk_free_mb") or 0) >= READY_MIN_DISK_MB, "memory": (m.get("mem_avail_mb") or 0) >= READY_MIN_MEM_MB,
+              # job workers run only in the leader process; followers are ready without them
+              "workers": m["job_workers"] > 0 or m["role"] != "leader"}
+    ok = all(checks.values())
+    return JSONResponse({"ready": ok, "checks": checks, **m}, status_code=200 if ok else 503)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
     return {"public": False}
