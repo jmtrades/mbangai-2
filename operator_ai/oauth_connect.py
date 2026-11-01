@@ -65,8 +65,11 @@ def public_base(request=None):
     b = env("OPERATOR_PUBLIC_URL").rstrip("/")
     if b: return b
     try:
-        u = (config.DATA_DIR / "public_prod" / "url").read_text().strip().rstrip("/")
-        if u.startswith("https://"): return u
+        for f in ("primary_url", "url"):   # primary_url (optional, scripts/public_ts.sh make-primary): the member-facing Tailscale Funnel link
+            pf = config.DATA_DIR / "public_prod" / f
+            if pf.exists():
+                u = pf.read_text().strip().rstrip("/")
+                if u.startswith("https://"): return u
     except Exception: pass
     if request is not None:
         # Host-header fallback only for allowed hosts (redirect validation, W6): a spoofed Host / X-Forwarded-Host can't make us

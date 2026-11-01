@@ -32,6 +32,7 @@ ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
 STALE_OK_S = 600   # how long a verified session is trusted while the app is too busy to re-check it (the app still checks every request itself)
 BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
+TRUST_CF = os.environ.get("OPERATOR_PUBLIC_TRUST_CF", "") == "1"   # off: no Cloudflare tunnel can reach the edge from this box
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   # per IP; the app also caps sign-ups at 150/IP/h
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
@@ -81,7 +82,9 @@ def _prune(q, window, now):
 def _ip(scope, h):
     peer = (scope.get("client") or ("?",))[0]
     if peer in ("127.0.0.1", "::1"):
-        if h.get("cf-connecting-ip"): return h["cf-connecting-ip"].strip()[:64]
+        # CF-Connecting-IP is only trustworthy when a Cloudflare tunnel is the sole local client; ngrok and Tailscale Funnel pass
+        # client-supplied headers through (checked 1 Nov 2026), so trusting it there would let anyone pick their own rate-limit bucket.
+        if TRUST_CF and h.get("cf-connecting-ip"): return h["cf-connecting-ip"].strip()[:64]
         if h.get("x-forwarded-for"): return h["x-forwarded-for"].split(",")[-1].strip()[:64]   # rightmost = added by the tunnel edge
     return peer
 

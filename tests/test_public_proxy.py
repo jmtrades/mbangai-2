@@ -127,3 +127,22 @@ def test_slow_app_never_signs_a_member_out():
         pp.client = real
         assert (await c.get("/api/corpus", headers={"x-session": "demo"})).status_code == 401       # real "no" still 401
     run(go())
+
+
+def test_cf_connecting_ip_not_trusted_by_default():
+    # ngrok / Tailscale Funnel pass client headers through: a spoofed CF-Connecting-IP must not pick the rate-limit bucket
+    from operator_ai import public_proxy as pp
+    scope = {"client": ("127.0.0.1", 5555)}
+    assert pp._ip(scope, {"cf-connecting-ip": "6.6.6.6", "x-forwarded-for": "1.2.3.4"}) == "1.2.3.4"
+    assert pp._ip(scope, {"x-forwarded-for": "9.9.9.9, 1.2.3.4"}) == "1.2.3.4"   # rightmost = added by the tunnel
+    assert pp._ip({"client": ("8.8.8.8", 1)}, {"x-forwarded-for": "1.2.3.4"}) == "8.8.8.8"
+
+
+def test_public_base_prefers_primary_url(tmp_path, monkeypatch):
+    from operator_ai import oauth_connect as oc, config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path); monkeypatch.delenv("OPERATOR_PUBLIC_URL", raising=False)
+    monkeypatch.setattr(oc, "env", lambda n: "")
+    (tmp_path / "public_prod").mkdir(); (tmp_path / "public_prod" / "url").write_text("https://a.ngrok-free.dev\n")
+    assert oc.public_base(None) == "https://a.ngrok-free.dev"
+    (tmp_path / "public_prod" / "primary_url").write_text("https://mbang-ai.example.ts.net\n")
+    assert oc.public_base(None) == "https://mbang-ai.example.ts.net"
