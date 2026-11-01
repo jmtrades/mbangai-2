@@ -23,7 +23,7 @@ echo "1. app as the systemd unit runs it (port $APORT, temp data dir)"
 mkdir -p "$TMP/data" "$TMP/backups"
 ( export OPERATOR_DATA_DIR="$TMP/data" OPERATOR_BACKUP_DIR="$TMP/backups" OPERATOR_PORT="$APORT" OPERATOR_COOKIE_SECURE=1 \
          OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
-  exec .venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port "$APORT" --proxy-headers --forwarded-allow-ips 127.0.0.1 ) \
+  exec "${VENV:-.venv}"/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port "$APORT" --proxy-headers --forwarded-allow-ips 127.0.0.1 ) \
   > "$TMP/app.log" 2>&1 & PIDS+=($!)
 for i in $(seq 1 120); do curl -fsS -m 5 "http://127.0.0.1:$APORT/ready" 2>/dev/null | grep -q '"ready":true' && break; sleep 2; done
 check "app reaches /ready" bash -c "curl -fsS -m 5 http://127.0.0.1:$APORT/ready | grep -q '\"ready\":true'"
@@ -67,7 +67,7 @@ if command -v systemd-analyze >/dev/null; then
   out=$(XDG_RUNTIME_DIR="$TMP/rt" systemd-analyze --user verify deploy/systemd/*.service deploy/systemd/*.timer 2>&1 | grep -vE "Command /srv/operator-ai/.* is not executable" || true)
   check "systemd units: no syntax errors" test -z "$out"; [ -n "$out" ] && echo "$out" | head -5
 fi
-check "docker-compose.yml parses with app + caddy + backup" .venv/bin/python -c "import yaml,sys; d=yaml.safe_load(open('deploy/docker-compose.yml')); assert {'app','caddy','backup'} <= set(d['services'])"
+check "docker-compose.yml parses with app + caddy + backup" "${VENV:-.venv}"/bin/python -c "import yaml,sys; d=yaml.safe_load(open('deploy/docker-compose.yml')); assert {'app','caddy','backup'} <= set(d['services'])"
 check ".env.template has every key preflight needs" bash -c "for k in OPERATOR_DOMAIN ACME_EMAIL OPERATOR_COOKIE_SECURE XAI_API_KEY OPERATOR_SECRETS_FILE OPERATOR_OFFSITE_BACKUP; do grep -q \"^\$k=\" deploy/.env.template || exit 1; done"
 check "deploy/.env is gitignored" git check-ignore -q deploy/.env
 
