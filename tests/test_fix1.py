@@ -48,3 +48,15 @@ def test_domain_all_held_returns_alternatives_not_an_exception(_offline, monkeyp
     monkeypatch.setattr(da.SandboxRegistrar, "register", boom)
     r = da.acquire(b, tenant="tMine", checker=lambda d: "available")
     assert not r["ok"] and "already held in another workspace" in r["why"] and r["alternatives"] and "Available alternatives" in r["why"]
+
+def test_memory_echo_never_becomes_a_placeholder_in_chat():
+    from operator_ai.agent import safe
+    f = "My business: I coach busy dads to get fit in 6 weeks, £497 programme, for dads aged 35-50 with desk jobs"
+    shown = safe("Got it, saved to your memory:\n- " + MM.echo(f) + "\n- " + MM.echo("My niche is dad fitness"))
+    assert "[rewrite" not in shown and "£497 programme" in shown and "dad fitness" in shown
+    assert MM.echo("My niche is dad fitness") == "My niche is dad fitness"
+
+def test_context_only_ack_shows_no_placeholder():
+    txt = "My business: I coach busy dads to get fit in 6 weeks, £497 programme, for dads aged 35-50 with desk jobs. My niche is dad fitness."
+    got = MM.extract(txt)
+    assert got and all("[" not in MM.echo(x[1]) for x in got)

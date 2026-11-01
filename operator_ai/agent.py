@@ -1149,8 +1149,8 @@ def run_turn(tid, mid, user, text):
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
-            turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [x[1] for x in got]})
-            turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {x[1]}" for x in got) +
+            turn.emit({"t": "card", "kind": "memory", "title": "Saved to your memory", "items": [member_memory.echo(x[1]) for x in got]})
+            turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {member_memory.echo(x[1])}" for x in got) +
                      "\n\nI'll use this in every chat from now on. You can see, edit or delete it any time in your memory settings. What should I build first?")
             return turn.finish()
         if agent_lead.LEAD_Q.search(text) and len(text) < 3000:
@@ -1269,8 +1269,9 @@ def _memory_turn(turn, text, user):
     if m:
         try: f = agent_memory.add(user["username"], m.group(1))
         except ValueError as e: turn.say(str(e)); return True
-        turn.emit({"t": "card", "kind": "memory", "items": [x["fact"] for x in agent_memory.items(user["username"])][-12:], "added": f})
-        shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", f)), flags=re.I)   # echo it back in second person
+        from . import member_memory as _mm
+        turn.emit({"t": "card", "kind": "memory", "items": [_mm.echo(x["fact"]) for x in agent_memory.items(user["username"])][-12:], "added": _mm.echo(f)})
+        shown = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\bI(?:'m| am)\b", "you're", re.sub(r"\b(?:I|we)\b", "you", _mm.echo(f))), flags=re.I)   # echo it back in second person
         turn.say(f"Got it. I'll remember: {shown}. It goes into everything I build for you from now on, in every chat. Say \"forget {f.split()[0].lower()}…\" to drop it."); return True
     m = FORGET.match(text)
     if m:
@@ -1286,7 +1287,7 @@ def _memory_turn(turn, text, user):
         if member_memory.LAST_TIME.search(text) and not RECALL.search(text):
             a = member_memory.recall_answer(user["username"], turn.tid)
             if a:
-                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [r["text"] for r in member_memory.list_(user["username"], None, 8)]})
+                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [member_memory.echo(r["text"]) for r in member_memory.list_(user["username"], None, 8)]})
                 turn.say(a); return True
     except Exception: pass
     if RECALL.search(text):

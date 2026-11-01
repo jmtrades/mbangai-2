@@ -45,6 +45,16 @@ def _migrate(user):
 def _clean(t, n=400): return re.sub(r"\s+", " ", str(t or "")).strip()[:n]
 # Policy placeholders / template slots ("[rewrite without an outcome claim]", "[Proof: ...]", "[your niche]") are never member facts.
 PLACEHOLDER = re.compile(r"\[(?:rewrite\b[^\[\]\n]*|proof:[^\[\]\n]*|(?:your|insert|add|enter|client|business|name|niche|price|offer|placeholder|tbd|todo|x)\b[^\[\]\n]{0,60})\](?!\()", re.I)
+def echo(t):
+    """A member's own saved line, shown back without any result/outcome clause (so the claim filter never turns it into a placeholder)."""
+    from . import mbang
+    t = str(t or "")
+    if not mbang._outcome(t): return t
+    m = re.match(r"^([\w ']{1,40}:)\s*(.*)$", t, re.S); lead, body = (m.group(1), m.group(2)) if m else ("", t)
+    keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
+    if keep: return (lead + " " if lead else "") + ", ".join(keep)
+    return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
+
 def placeholder_only(t):
     """True when, after removing template slots and a leading 'Label:', fewer than two real words are left."""
     rest = PLACEHOLDER.sub("", str(t or "")).strip()
@@ -244,7 +254,7 @@ def recall_answer(user, tid=None):
     about = list_(user, ABOUT, 8); coach = list_(user, ["coaching"], 2); dls = list_(user, ["deliverable"], 4)
     if not (conv or about or coach or dls): return None
     parts = []
-    if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {r['text']}" for r in about))
+    if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
     if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {r['text']}" for r in dls))
