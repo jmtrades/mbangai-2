@@ -120,3 +120,14 @@ def test_a_stated_price_is_not_a_promise():
     out = coach.drop_promise_examples(t)
     assert "£1,500" in out and "$10,000" not in out
     assert coach._safe_examples(["It's £1,500, and here's exactly what that covers"]) == ["It's £1,500, and here's exactly what that covers"]
+
+def test_member_workspace_gets_labelled_general_guidance_not_a_refusal(monkeypatch):
+    from operator_ai import tenancy
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"answer": "Pick one niche. Message 20 people you know today. Your move today: write the list."}, 0.01))
+    out = coach._best_practice("How do I get my first 3 clients?")
+    assert out and out.startswith(coach.CLIENT_BP_LABEL) and "20 people" in out
+    for bad in ["MBang says pick one niche.", "The course covers this: pick a niche.", "Haynes would say pick a niche."]:
+        monkeypatch.setattr(llm, "chat", lambda *a, _b=bad, **k: ({"answer": _b + " Your move today: act."}, 0.01))
+        assert coach._best_practice("How do I get my first 3 clients?") is None

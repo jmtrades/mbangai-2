@@ -243,11 +243,21 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
+CLIENT_BP_LABEL = "_General guidance, not from your workspace docs yet. Add your own material under Your knowledge for answers grounded in it._"
+CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question yet. Answer it fully anyway from solid, mainstream business and coaching "
+             "best practice, practical and specific, like an experienced operator on a call. Short punchy lines, no 'Great question', no em dashes. "
+             "HARD RULES: never name or quote any real person, coach, author, course or programme; never say 'the course', 'the lessons' or 'the programme'; "
+             "no [S#] refs; no statistics or benchmarks presented as facts unless common knowledge, and hedge them ('a common rule of thumb is...'); "
+             "no income claims, guarantees or results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a "
+             "qualified professional. Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+_CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\b(?:the\s+)?(?:lessons?|course|programme)\b", re.I)
+
 def _best_practice(question, r=None):
     from .. import tenancy, voice_style
-    if tenancy.is_client() or not llm.available(): return None
+    if not llm.available(): return None
+    client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
-        call = lambda: llm.chat(tools.persona() + BP_PROMPT, f"QUESTION: {question}", json_mode=True, max_tokens=600, temperature=0.3)
+        call = lambda: llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT), f"QUESTION: {question}", json_mode=True, max_tokens=600, temperature=0.3)
         if r is None: out, _ = call()
         else:
             out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it"}, call, summarize=lambda o: {"seconds": o[1]})
@@ -257,9 +267,9 @@ def _best_practice(question, r=None):
         return None
     ans, red = guardrails.redact_deceptive(ans)
     ans = voice_style.depersonalise(ans)
-    if not ans or _BP_BAD.search(ans) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
+    if not ans or _BP_BAD.search(ans) or (client and _CLIENT_BP_BAD.search(ans)) or voice_style.first_person_claims(ans) or voice_style.profanity(ans) or \
        [f for f in guardrails.scan(voice_style.brand_safe(ans)) if f["group"] in ("claims", "identity")]:   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
         if r: r.note("Best-practice answer failed the attribution/guardrail checks; showing the not-covered answer instead.")
         return None
     if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
-    return f"{BP_LABEL}\n\n{ans}"
+    return f"{CLIENT_BP_LABEL if client else BP_LABEL}\n\n{ans}"
