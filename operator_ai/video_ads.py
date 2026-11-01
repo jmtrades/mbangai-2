@@ -399,6 +399,35 @@ def copy_for(hook, profile, n, cache=None):
     if cache is not None: cache[key] = dict(base)
     return base
 
+# ------------------------------------------------------------------ signed links (TikTok downloads the video from a public https URL)
+LINK_TTL = 3 * 3600
+def _link_key():
+    from . import config as _c
+    p = Path(_c.DATA_DIR) / "video_ads_link.key"
+    if not p.exists():
+        p.write_text(secrets.token_hex(32)); os.chmod(p, 0o600)
+    return p.read_text().strip().encode()
+
+def sign_link(user, pid, name, ttl=LINK_TTL, now=None):
+    """Short-lived, single-file link on the workspace's public address, made only when an approved launch runs. None without a public https address."""
+    import base64, hashlib, hmac
+    from . import oauth_connect, tenancy
+    base = oauth_connect.public_base(None) or ""
+    if not base.startswith("https://") or not file(user, pid, name): return None
+    body = json.dumps({"t": (tenancy.current() or {}).get("id"), "u": user, "p": pid, "n": name, "x": int((now or time.time()) + ttl)}, separators=(",", ":")).encode()
+    b = base64.urlsafe_b64encode(body).decode().rstrip("=")
+    sig = hmac.new(_link_key(), b.encode(), hashlib.sha256).hexdigest()[:32]
+    return f"{base}/api/assistant/agent/video_ads/pub/{b}.{sig}/{name}"
+
+def check_link(token, now=None):
+    import base64, hashlib, hmac
+    try:
+        b, sig = token.rsplit(".", 1)
+        if not hmac.compare_digest(hmac.new(_link_key(), b.encode(), hashlib.sha256).hexdigest()[:32], sig): return None
+        d = json.loads(base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)))
+        return d if d.get("x", 0) >= (now or time.time()) else None
+    except Exception: return None
+
 # ------------------------------------------------------------------ packages (one per uploaded video)
 def _root(user):
     from .agent_memory import scope_dir
