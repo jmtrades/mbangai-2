@@ -93,3 +93,16 @@ def test_buyer_failures_dont_lock_the_owner_out():
             await c.post("/api/auth/login", json={"username": f"buyer{i}", "password": "x"}, headers={"x-forwarded-for": f"7.7.7.{i}"})
         assert (await c.post("/api/auth/login", json={"username": "owner-live", "password": "right"}, headers={"x-forwarded-for": "6.6.6.6"})).status_code == 200
     run(go())
+
+def test_static_assets_dont_eat_the_request_budget():
+    async def go():
+        old = pp.RPM; pp.RPM = 3; pp._hits.clear()
+        try:
+            c = await _client(); pp.RPM = 3
+            if True:
+                h = {"x-forwarded-for": "9.9.9.1"}
+                for _ in range(6): assert (await c.get("/assets/x.js", headers=h)).status_code != 429
+                codes = [(await c.get("/api/me", headers=h)).status_code for _ in range(4)]
+                assert codes[-1] == 429 and 429 not in codes[:3]
+        finally: pp.RPM = old; pp._hits.clear()
+    run(go())

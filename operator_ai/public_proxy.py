@@ -107,10 +107,12 @@ async def app(scope, receive, send):
     h = {k.decode().lower(): v.decode("latin-1") for k, v in scope["headers"]}
     path, method, now = scope["path"], scope["method"], time.time()
     ip = _ip(scope, h)
-    with _lock:
+    static = method == "GET" and (path == "/" or path.startswith(("/assets/", "/preview/")) or path.endswith((".js", ".css", ".png", ".svg", ".ico", ".woff2", ".webp", ".jpg", ".webmanifest")))
+    with _lock:   # app-shell assets don't count toward the per-IP request budget: one page load fetches dozens of chunks
         q = _prune(_hits[ip], 60, now)
-        if len(q) >= RPM: return await _send(send, 429, {"detail": "Too many requests"}, extra=[(b"retry-after", b"60")])
-        q.append(now)
+        if static: pass
+        elif len(q) >= RPM: return await _send(send, 429, {"detail": "Busy for a moment: too many requests in the last minute. Try again shortly."}, extra=[(b"retry-after", b"5")])
+        else: q.append(now)
         if len(_hits) > 20000: _hits.clear()
     if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
     if path == "/api/door":   # tells the sign-in page it is on the locked public door (hides the pitch-demo panel and the classic link)

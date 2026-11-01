@@ -20,16 +20,21 @@ async function fail(r: Response): Promise<never> {
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
   noteCredits(r, j);
-  throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
+  throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? "Busy for a moment. Give it a few seconds and try again." : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
 
 export async function api<T = unknown>(url: string, body?: unknown): Promise<T> {
   let r: Response;
-  try {
-    r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
-      { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  } catch {
-    throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
+  for (let i = 0; ; i++) {
+    try {
+      r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
+        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    } catch {
+      throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
+    }
+    // Busy (rate limit): reads retry quietly with backoff instead of showing an error; writes never auto-repeat.
+    if (r.status !== 429 || body !== undefined || i >= 3) break;
+    await new Promise((z) => setTimeout(z, 1500 * 2 ** i));
   }
   if (!r.ok) return fail(r);
   noteCredits(r);
