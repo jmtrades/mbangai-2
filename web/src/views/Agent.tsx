@@ -642,7 +642,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
             {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Higgsfield{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
-          {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "Higgsfield couldn't render it"}, so this one was built in-house from your copy with real type. Not made on Higgsfield.</p>
+          {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "Higgsfield couldn't render it"}, so this one was built in-house from your copy with real type. Not made on Higgsfield.`}</p>
             : card?.angle ? <p className="mt-0.5 text-[12.5px] text-muted-foreground">Angle: {String(card.angle)}</p> : null}
         </div>
       </div>
