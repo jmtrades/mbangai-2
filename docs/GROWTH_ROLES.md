@@ -40,3 +40,6 @@ Each is a saved artifact from a plain request ("build me a retargeting plan", et
 - With the LLM off/stubbed, copy and ideas fall back to rules templates, so they are more generic.
 - Video cut is the in-house kinetic render; editing real member footage uses the existing video-ad pipeline (upload a clip in chat).
 - The daily optimiser posts into the chat thread in-app; it never applies changes.
+- Member workspaces never load the course index (licence: not for resale), so member copy and ideas are grounded in the member's own material plus the built-in method. Only owner/coach output carries course citations.
+- The practice account is the shared labelled `act_DEMO_0001` mock. Role work on it is labelled `[PRACTICE]` and is never real spend.
+- The full `growth` goal swarm is unit-tested (plan, wiring and tools registered) but has not been run end to end on staging.
