@@ -45,7 +45,8 @@ def _bad(text):
 
 def _clean(text, ev, n=600):
     from .mbang import _deurge, _deoutcome
-    t = TAG.sub("", guardrails.strip_invented_results(_deoutcome(_deurge(str(text or "")))))[:n]
+    from .mbang import chat_clean
+    t = TAG.sub("", chat_clean(guardrails.strip_invented_results(_deoutcome(_deurge(str(text or "")), fill=False))))[:n]
     t, used, _ = tools.verify_citations(t, ev)
     t = re.sub(r"[^.!?\n]*" + SWEAR.pattern + r"[^.!?\n]*[.!?]?", "", t, flags=re.I)   # blunt, never crude: drop the sentence
     if _client():

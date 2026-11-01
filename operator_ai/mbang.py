@@ -363,17 +363,41 @@ def _outcome(x):
     return False
 _ITEM_LEAD = re.compile(r"\s*(?:[-*>]|\d+[.)])?\s*(?:\*\*[^*\n]{1,60}\*\*(?:\s*\([^)\n]{0,30}\))?:?\s*)?")   # '1. **Angle name** (static): ' survives a dropped sentence
 _LABEL = re.compile(r"\s*(?:[-*>]\s*)?(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*")
-def _deoutcome(t):
+_TIMEBOX = re.compile(r",?\s*\b(?:in|within)\s+(?:just\s+|only\s+|as\s+little\s+as\s+)?\d+(?:\s*[-–]\s*\d+)?\s*(?:days|weeks|months)\b", re.I)
+_SOFT_NO = re.compile(r"\b(?:kill|beat|end|fix|shift|melt|burn|lose|losing|lost|drop|crush|smash|shed|transform)\w*\b|\bdad\s?bod\b", re.I)   # still implies a body result once the time goes
+def _soften(x):
+    """Cheap clean rewrite of a claim sentence: drop the 'in N weeks' time promise / 'guaranteed'. Kept only if what's left is no longer a claim."""
+    y = re.sub(r"\bguaranteed\s+", "", _TIMEBOX.sub("", x), flags=re.I)
+    y = re.sub(r"\s+([.!?,])", r"\1", y).strip()
+    return y if y != x.strip() and len(y.split()) >= 3 and not _outcome(y) and not _SOFT_NO.search(y) else None
+def _deoutcome(t, fill=True):
+    """fill=True (copy deliverables): a labelled field that empties gets a '[rewrite ...]' fill-in for the member to write.
+    fill=False (chat/coaching replies): never a bracketed placeholder; the claim sentence is softened or dropped cleanly."""
     out = []
-    t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if _outcome(m.group(0)) or re.search(r"\d|result|transform|\blost\b|\blose\b|\bdrop", m.group(0), re.I) else m.group(0), t or "")
+    t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if _outcome(m.group(0)) or re.search(r"\d|result|transform|\blost\b|\blose\b|\bdrop", m.group(0), re.I) else m.group(0), t or "") if fill \
+        else re.sub(r"[ \t]*" + PROOF_TAG.pattern, "", t or "", flags=re.I)
+    fix = lambda xs: [y for y in ((x if not _outcome(x) else _soften(x)) for x in xs) if y]
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not _outcome(line): out.append(line); continue
         if line.lstrip().startswith("|"):
-            out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not _outcome(x)) or '[rewrite: no outcome claim]'} " if c.strip() else c) for c in line.split("|"))); continue
+            out.append("|".join((f" {' '.join(fix(_SENT.split(c.strip()))) or ('[rewrite: no outcome claim]' if fill else '-')} " if c.strip() else c) for c in line.split("|"))); continue
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
-        keep = [x for x in _SENT.split(body) if not _outcome(x)]
+        keep = fix(_SENT.split(body))
         if keep: out.append(lead + " ".join(keep))
-        elif _LABEL.match(line) or "**" in lead: out.append(lead.rstrip() + " [rewrite without an outcome claim]")
+        elif fill and (_LABEL.match(line) or "**" in lead): out.append(lead.rstrip() + " [rewrite without an outcome claim]")
+    return "\n".join(out)
+# Filter fill-ins that belong in copy deliverables only; a chat/coaching reply never shows one.
+CHAT_PLACEHOLDER = re.compile(r"\[(?:rewrite(?: without an outcome claim|: no outcome claim)|cut: a claim you can't back up[^\]]*|insert a real, verifiable result|Proof:[^\]\n]*|average client value)\]", re.I)
+def chat_clean(t):
+    """Drop any sentence carrying a filter placeholder; a line left with only its label/bullet goes; table cells get '-'."""
+    if not CHAT_PLACEHOLDER.search(t or ""): return t
+    out = []
+    for line in t.split("\n"):
+        if not CHAT_PLACEHOLDER.search(line): out.append(line); continue
+        if line.lstrip().startswith("|"): out.append("|".join((" - " if CHAT_PLACEHOLDER.search(c) and not CHAT_PLACEHOLDER.sub("", c).strip(" -:*") else CHAT_PLACEHOLDER.sub("", c)) for c in line.split("|"))); continue
+        m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
+        keep = [x for x in _SENT.split(body) if not CHAT_PLACEHOLDER.search(x)] or [y for y in [re.sub(r"\s{2,}", " ", CHAT_PLACEHOLDER.sub("", body)).strip(" :-")] if len(y.split()) >= 3]
+        if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
 # Ads only: no before/after or body-transformation imagery (Meta personal-health policy). Removed clause by clause in briefs and image prompts.
 BEFORE_AFTER = re.compile(r"before[\s/-]*(?:and|&|/|-|vs\.?)?[\s/-]*after|\btransformations?\b|\boverweight\b|\bvs\.?\s+(?:the\s+)?same\b|\b\d+\s+(?:days|weeks|months)\s+later\b|\bthen\s+(?:the\s+|a\s+)?[\w -]{0,25}\bversion\b|\bin\s+(?:the\s+)?mirror\b|\bdad\s?bod\b|\b(?:being|so|too|getting)\s+(?:fat|flabby|chubby)\b|\b(?:body\s+)?silhouette\s+(?:tightening|shrinking|slimming)|\bresults?\s+(?:appear|reveal)|\bweight[- ]loss\b|\bslimmer\b|\btighter\s+(?:body|waist|stomach)", re.I)

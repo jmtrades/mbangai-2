@@ -71,7 +71,9 @@ def safe(text):
     t, _ = guardrails.redact_deceptive(t)
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
-    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))))
+    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
+    t = mbang.chat_clean(t)
+    if len(t.split("\n")) != len(kept): t = "\n".join(_renumber(t.split("\n")))
     t = voice_style.depersonalise(t)
     t = re.sub(r"(^|\n\n)(?:Listen|Look|Right|Okay|So)[.,!:]\s+(\w)", lambda m: m.group(1) + m.group(2).upper(), t)
     t = re.sub(r"\s*\bLet's go[.!]*\s*$", "", t)
