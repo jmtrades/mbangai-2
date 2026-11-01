@@ -116,3 +116,18 @@ def test_deck_is_styled_16x9_with_notes():
     prs = Presentation(io.BytesIO(W.deck_pptx(ev)))
     assert abs(prs.slide_width / prs.slide_height - 16 / 9) < 0.01 and all(s.notes_slide.notes_text_frame.text for s in prs.slides)
     assert any("PLACEHOLDER" in sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)
+
+def test_ai_polish_merges_good_fields_and_rejects_claims(monkeypatch):
+    from operator_ai import llm
+    good = {"title": "Get booked calls from Instagram without cold DMs", "hook": "For coaches tired of posting with no calls.",
+            "promise": "Leave with a 3-step plan to turn followers into booked calls this week.",
+            "shifts": [{"title": f"Shift {i}", "old": "More posts means more clients", "new": "One clear offer post beats ten tips", "example": "A hypothetical coach swaps daily tips for one offer post."} for i in range(3)],
+            "objections": [{"q": "I don't have time", "a": "It takes 20 minutes a day."}] * 3, "close": "Book a call using the button below.",}
+    bad = dict(good, title="Make $10k a month guaranteed", hook="Mentored by MBang himself")
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (good, {}))
+    p = W.plan(REQ, {"role": "owner", "username": "boss"}, owner=True)
+    assert p["copy_source"] == "ai" and p["title"] == good["title"] and p["slides"][4]["bullets"][0].startswith("Old belief")
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (bad, {}))
+    p = W.plan(REQ, {"role": "owner", "username": "boss"}, owner=True)
+    assert "$10k" not in p["title"] and "MBang" not in p["hook"] and p["title"].startswith("Free live workshop")

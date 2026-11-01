@@ -92,9 +92,9 @@ def _parse_req(text):
     t = re.sub(r"\s+", " ", text or "").strip()
     topic = re.search(r"\b(?:webinar|workshop|masterclass|training)\s+(?:on|about|for teaching|teaching)\s+(.+?)(?=\s+(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)|[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
     offer = re.search(r"\b(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)\s*[:\-]?\s*['\"]?(.+?)['\"]?(?=[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
-    price = re.search(r"\$\s?([\d,]{3,7})", t)
+    price = re.search(r"([$£€])\s?([\d,]{3,7})", t)
     return {"topic": (topic.group(1).strip() if topic else "how to get your first clients online")[:140],
-            "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(1).replace(",", "")) if price else None}
+            "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(2).replace(",", "")) if price else None, "cur": price.group(1) if price else "$"}
 
 def plan(text, user, owner=None, prof=None):
     owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
@@ -118,7 +118,7 @@ def plan(text, user, owner=None, prof=None):
     S("beliefs", "What usually stops people", ["'I don't have time'", "'I tried before'", "'It won't work for me'"], "Name the objections before they do and answer each in one line.")
     S("offer", f"Introducing {offer}", ["What it is", "Who it's for", "How it works: 3 steps"], f"Transition: 'If you want help putting this in place, here's how we work together.' Then present {offer}.")
     S("offer", "Everything you get", [PH.format(x="deliverable 1"), PH.format(x="deliverable 2"), PH.format(x="bonus for attending live")], "Stack each piece with the outcome it gives, not the feature.")
-    S("offer", "Investment", [f"${r['price']:,}" if r["price"] else PH.format(x="price"), "Payment options if any"], "State the price plainly. No fake scarcity: only real deadlines or real limits.")
+    S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), "Payment options if any"], "State the price plainly. No fake scarcity: only real deadlines or real limits.")
     S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat, then go to Q&A.")
     S("qa", "Your questions", ["Ask anything in the chat"], "Answer objections as questions. Restate the CTA every 2-3 answers.")
     segs = []
@@ -129,8 +129,51 @@ def plan(text, user, owner=None, prof=None):
          "run_of_show": segs, "total_min": t, "slides": slides, "offer_stack": [s for s in slides if s["segment"] == "offer"], "cta": "Book a call",
          "sequence": seq, "cites": {k: cite(k, 2, owner) for k in ("registration", "showup", "replay")}, "disclosure": DISCLOSE, "owner_view": bool(owner),
          "method_label": "Webinar method taught in the course" + ("" if not owner else " (SOP + transcripts, cited)")}
+    p["copy_source"] = "rules"
+    _ai_polish(p, r)
     if not owner: p = json.loads(NAMES.sub("the course", json.dumps(p)))
     return p
+
+POLISH_SYS = """You write webinar copy for a coach/consultant. Return JSON only:
+{"title": str (<=70 chars, specific outcome, no hype), "hook": str (<=160, names the audience's real frustration and the outcome),
+ "promise": str (<=140, what they will be able to DO after, concrete), "shifts": [3 x {"title": str (<=60), "old": str (<=110, the belief they hold now),
+ "new": str (<=110, the replacement belief), "example": str (<=130, a plain illustrative example, clearly hypothetical, no numbers about money)}],
+ "objections": [3 x {"q": str (<=60, said in their words), "a": str (<=150, one honest answer)}], "close": str (<=140, one clear call to action)}
+Rules: the method is the classic webinar structure (vehicle, internal, external belief shifts; teach what and why, not every how).
+Never invent testimonials, client results, income or earnings figures, guarantees, or fake scarcity. Never name any real person or course creator.
+Plain British English. No emojis. No 'unlock', 'game-changer', 'secret', 'skyrocket'."""
+_BAD = re.compile(r"guarantee|\b\d+\s?k\b|[$£€]\s?\d|income|earn(?:ed|ing)? \d|millionaire|spots? (?:are )?limited|only \d+ (?:spots|places)|ends tonight|unlock|game.?changer|skyrocket|secret", re.I)
+
+def _ok(x, n):
+    return isinstance(x, str) and 3 <= len(x.strip()) <= n and not _BAD.search(x) and not NAMES.search(x)
+
+def _ai_polish(p, r):
+    """Optional AI pass on the plan copy (same gate as the page builder: AI budget > 0, so the owner's budget setting is respected).
+    Every field is checked (length, no names, no claims/scarcity); anything that fails keeps the rules copy."""
+    from . import llm
+    if llm.budget_zero() or not (llm.available() or llm._proxied()): return
+    try:
+        j, _ = llm.chat(POLISH_SYS, json.dumps({"topic": p["topic"], "offer": p["offer"], "audience": p["audience"], "price": r.get("price")}), json_mode=True, max_tokens=900, temperature=0.4)
+    except Exception: return
+    if not isinstance(j, dict): return
+    used = False
+    for k, n in (("title", 70), ("hook", 160), ("promise", 140)):
+        if _ok(j.get(k), n): p[k] = j[k].strip(); used = True
+    if p["slides"]: p["slides"][0]["title"] = p["title"]; p["slides"][0]["bullets"][0] = p["promise"]
+    sh = [x for x in (j.get("shifts") or []) if isinstance(x, dict) and all(_ok(x.get(f), m) for f, m in (("title", 60), ("old", 110), ("new", 110), ("example", 130)))]
+    content = [s for s in p["slides"] if s["segment"] == "content"]
+    if len(sh) >= len(content) == 3:
+        for s, x, lab in zip(content, sh, ("Vehicle", "Internal", "External")):
+            s["title"] = x["title"].strip(); s["bullets"] = [f"Old belief: {x['old'].strip()}", f"New belief: {x['new'].strip()}", f"Example: {x['example'].strip()}"]
+            s["notes"] = f"Teach the what and the why, not every how. Install the new belief with the example; swap in a real one from your own work if you have it. ({lab} belief shift.)"
+        p["shifts"] = [f"Shift {i}: {x['title'].strip()}" for i, x in enumerate(sh[:3], 1)]; used = True
+    ob = [x for x in (j.get("objections") or []) if isinstance(x, dict) and _ok(x.get("q"), 60) and _ok(x.get("a"), 150)]
+    bl = next((s for s in p["slides"] if s["segment"] == "beliefs"), None)
+    if bl and len(ob) >= 3:
+        bl["bullets"] = [f"'{x['q'].strip().strip(chr(39))}'" for x in ob[:3]]; bl["notes"] = "Name the objections before they do. " + " ".join(f"{x['q'].strip()} → {x['a'].strip()}" for x in ob[:3]); used = True
+    cl = next((s for s in p["slides"] if s["segment"] == "close"), None)
+    if cl and _ok(j.get("close"), 140): cl["notes"] = j["close"].strip() + " Give ONE call to action, repeat it, pin it in chat, then go to Q&A."; used = True
+    if used: p["copy_source"] = "ai"; p["sequence"] = sequence(p["title"])
 
 def sequence(title):
     """Registration + show-up + post-webinar drafts. Drafts only: they go out one-by-one through the approval queue."""
