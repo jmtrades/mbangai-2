@@ -210,7 +210,7 @@ def _phone(k, c):
     a = k["accent"]; rows = (c.get("steps") or [])[:3]
     items = "".join(f"<div class='row'><span class='ck' style='background:{a};color:{on(a)}'>✓</span><div><b>{E(s.get('t'))}</b><i>{E(s.get('d'))}</i></div></div>" for s in rows)
     return (f"<div class='device'><div class='frame'><div class='notch'></div><div class='scr'>"
-            f"<div class='apphd'><span class='appdot' style='background:{a}'></span>{E(c.get('offer'))}</div>"
+            f"<div class='apphd'><span class='appdot' style='background:{a}'></span>{E(brand_name(k, c) or c.get('eyebrow') or '')}</div>"
             f"<div class='player' style='background:linear-gradient(135deg,{shade(a, l=.30)},{k['ink']})'><span class='play' style='background:{a};color:{on(a)}'>▶</span><em>Module 1</em></div>"
             f"{items}<div class='appbtn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div></div></div>")
 
@@ -271,9 +271,11 @@ def _wrap(k, w, h, body, extra=""):
 # ---------------------------------------------------------------- the four layouts
 def tpl(layout, c, k, w, h):
     a, ink = k["accent"], k["ink"]; tall, square = h / w > 1.6, abs(h - w) < 10
+    off = E(brand_name(k, c) or c.get('eyebrow') or '')
+    sm = E(c.get('eyebrow') if brand_name(k, c) else _short(c.get('sub'), 60))   # no repeated line when the eyebrow stands in for the name   # CTA bar names the real business/offer, never a placeholder like 'the programme'
     disc = "<div class='disc'>Illustrative mockup of the programme</div>"
     cta = (f"<div class='cta' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)'>"
-           f"<div class='o' style='color:#fff'>{E(c.get('offer'))}<small>{E(c.get('eyebrow'))}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
+           f"<div class='o' style='color:#fff'>{off}<small>{sm}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
     if layout == "mockup":
         extra = (".mk .grid{flex:1;display:grid;gap:30px;min-height:0}.mk h1{color:#fff;flex:1}.mk h1 em{color:var(--hid)}"
                  ".mk .pv{display:flex;justify-content:center;align-items:center;min-height:0;height:100%;padding:8px 0}"
@@ -299,7 +301,7 @@ def tpl(layout, c, k, w, h):
                  ".tall .co .li{font-size:40px}.tall .co .col{padding:36px}.sq .co .li{font-size:27px}.sq .co .col{padding:22px 26px;gap:14px}.sq .co .vs{margin-top:26px}.sq .co .cta{padding:18px 26px;margin-top:20px!important}.sq .co .top{margin-bottom:22px!important}.sq .co .li span{width:32px;height:32px}.co .sub{margin-top:14px}")
         cols = (f"<div class='col bad' style='background:#ece8de'><h3>The old way</h3>" + "".join(f"<div class='li'><span style='background:#d9d3c5'>✕</span>{E(x)}</div>" for x in bad) + "</div>"
                 f"<div class='col good' style='background:{ink};color:#fff'><h3 style='color:{k['accent2']}'>The new way</h3>" + "".join(f"<div class='li'><span style='background:{a};color:{on(a)}'>✓</span>{E(x)}</div>" for x in good) + "</div>")
-        ctab = (f"<div class='cta' style='background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:28px'><div class='o'>{E(c.get('offer'))}<small>{E(_short(c.get('sub'), 70))}</small></div>"
+        ctab = (f"<div class='cta' style='background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:28px'><div class='o'>{off}<small>{E(_short(c.get('sub'), 70))}</small></div>"
                 f"<div class='btn' style='background:{ink};color:#fff'>{E(c.get('cta'))}</div></div>")
         body = (f"<div class='safe co' style='--on:{on(a)}'><div class='top' style='margin-bottom:34px'>{_mark(k, c, light=False)}</div>"
                 f"<div class='hook fit' data-min='60' data-max='{150 if not tall else 160}' style='height:{250 if square else 380 if not tall else 520}px;flex:none'><div class='in'><h2>{E(c.get('pain'))}</h2></div></div>"
@@ -314,9 +316,9 @@ def tpl(layout, c, k, w, h):
                  ".sp .st i{display:block;font:400 26px/1.3 'DM Sans';font-style:normal;opacity:.65;margin-top:6px}"
                  ".sp .bg{position:absolute;inset:0;background-image:linear-gradient(rgba(16,18,24,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(16,18,24,.05) 1px,transparent 1px);background-size:54px 54px}"
                  ".sp .blob{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;right:-25%;top:-18%;background:radial-gradient(circle,var(--accent2) 0%,transparent 65%);opacity:.55}"
-                 ".sq .sp .st{padding:18px 26px}.sq .sp .n{font-size:64px;width:70px}.sq .sp .st b{font-size:30px}.sq .sp .st i{font-size:22px}")
+                 ".sp .st>div{min-width:0}.sp .st b,.sp .st i{white-space:normal;overflow:visible;overflow-wrap:break-word}.sq .sp .st{padding:18px 26px}.sq .sp .n{font-size:64px;width:70px}.sq .sp .st b{font-size:30px}.sq .sp .st i{font-size:22px}")
         steps = "".join(f"<div class='st'><div class='n'>0{i + 1}</div><div><b>{E(s.get('t'))}</b><i>{E(s.get('d'))}</i></div></div>" for i, s in enumerate(st))
-        ctab = (f"<div class='cta' style='background:{ink}'><div class='o' style='color:#fff'>{E(c.get('offer'))}<small>{E(c.get('eyebrow'))}</small></div>"
+        ctab = (f"<div class='cta' style='background:{ink}'><div class='o' style='color:#fff'>{off}<small>{sm}</small></div>"
                 f"<div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
         body = (f"<div class='bg'></div><div class='blob'></div><div class='safe sp'><div class='top'>{_mark(k, c, light=False)}"
                 f"<div class='pill' style='background:{ink};color:#fff;font-size:22px'>How it works</div></div>"
