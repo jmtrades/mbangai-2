@@ -4,7 +4,7 @@ import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { CheckCircle2, Download, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
-import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
 import { Md } from "@/components/agent";
 import type { Deliverable } from "@/lib/ask";
 import { Customise, FallbackNotice } from "@/components/Customise";
@@ -95,6 +95,7 @@ export function AdCards({ did }: { did: number }) {
       setJobs((c) => ({ ...c, ...Object.fromEntries(next) }));
     }, 3000); return () => clearTimeout(t);
   }, [jobs]);
+  const ws = React.useContext(WorkspaceContext); const [copied, setCopied] = React.useState<number | null>(null);
   if (!items?.length) return null;
   const gen = async (i: number, a: AdItem) => {
     const kind = a.kind === "video" ? "video" : "image"; const aspect = kind === "video" ? "9:16" : (["1:1", "9:16", "16:9"].includes(a.aspect) ? a.aspect : a.aspect === "4:5" ? "1:1" : "16:9");
@@ -104,7 +105,7 @@ export function AdCards({ did }: { did: number }) {
   };
   return (
     <div className="mb-5">
-      <p className="mb-2 text-[12.5px] font-medium">Creatives · {items.length} ready to generate {configured === false && <span className="font-normal text-muted-foreground">(image/video generation needs the Higgsfield key in Settings; the briefs and prompts are ready)</span>}</p>
+      <p className="mb-2 text-[12.5px] font-medium">Creatives · {items.length} {ws ? <span className="font-normal text-muted-foreground">briefs with image prompts. Copy a prompt into your design or image tool.</span> : "ready to generate"} {!ws && configured === false && <span className="font-normal text-muted-foreground">(image/video generation needs the Higgsfield key in Settings; the briefs and prompts are ready)</span>}</p>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {items.map((a, i) => { const j = jobs[i]; return (
           <div key={i} className="rounded-[12px] p-3 text-[12.5px] ring-1 ring-border">
@@ -113,7 +114,8 @@ export function AdCards({ did }: { did: number }) {
             {a.headline && <p className="mt-1 text-muted-foreground">Headline: {a.headline}{a.cta ? ` · ${a.cta}` : ""}</p>}
             <p className="mt-1 line-clamp-3 text-[11.5px] text-muted-foreground">{a.image_prompt}</p>
             <div className="mt-2">
-              {!j ? <Button size="sm" onClick={() => gen(i, a)}>Generate {a.kind === "video" ? "video" : "image"}</Button>
+              {ws ? <Button size="sm" variant="default" onClick={() => { void navigator.clipboard?.writeText(`${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}`).then(() => setCopied(i)).catch(() => setCopied(null)); }}>{copied === i ? "Prompt copied" : "Copy prompt"}</Button>
+                : !j ? <Button size="sm" onClick={() => gen(i, a)}>Generate {a.kind === "video" ? "video" : "image"}</Button>
                 : LIVE.includes(j.status) ? <p className="flex items-center gap-1.5 text-signal"><Loader2 size={13} className="animate-spin" />Generating… {j.stage ?? ""}{j.kind === "video" ? " (videos take a few minutes)" : ""}</p>
                 : j.status === "done" && j.url ? (j.kind === "video" ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={a.hook} className="w-full rounded" />)
                 : <><p className="text-amber-800">{j.message || SOFT}</p><button className="mt-1 underline" onClick={() => gen(i, a)}>Try again</button></>}

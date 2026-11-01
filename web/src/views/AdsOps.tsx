@@ -3,7 +3,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo, WorkspaceContext } from "@/components/ui";
 import AdGenerator from "@/components/AdGenerator";
 import { AdCards, BuildPanel } from "@/components/BuildPanel";
 import { AiOffNote, EvidenceList, ExternalList, Md, RunLabel, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
@@ -20,7 +20,7 @@ const MODES: [string, string, string][] = [["diagnose", "Diagnose", "Read-only: 
 const FLAG: Record<string, string> = { ctr_low: "Click rate low", loser: "Spending without booked calls", freq_low: "Too few impressions per lead", winner: "Winner", freq_high: "Shown too often" };
 
 export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) {
-  const pitch = useIsDemo();
+  const pitch = useIsDemo(); const ws = React.useContext(WorkspaceContext);
   const acct = useAsync(() => api<{ account: { id: string; name: string } | null; mode: string; allowlist?: string[]; needs?: string }>("/api/ads/account"));
   const latest = useLatestRun<AdsOut>("ads_ops");
   const [brief, setBrief] = React.useState(pitch ? "DEMO coaching programme: webinar registrations + booked strategy calls" : "");
@@ -41,7 +41,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
       <div className="mb-6"><BuildPanel skill="ads" title="Make ads" button="Make ads"
         hint="Builds the full package: 3 angles with 3 finished ads each (hook, primary text, headline, CTA per placement), video scripts with shot lists, creative briefs, a hook bank and a test plan. Then generate the images and videos right here."
         defaultText="Make ads for my main offer: cold traffic to the webinar / booked call" extra={(d) => <AdCards did={d.id} />} /></div>
-      {me.user.role === "owner" || me.user.role === "coach" ? <AdGenerator /> : null}
+      {!ws && (me.user.role === "owner" || me.user.role === "coach") ? <AdGenerator /> : null}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Run the agent" />
