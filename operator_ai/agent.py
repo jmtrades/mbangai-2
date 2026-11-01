@@ -1192,6 +1192,8 @@ def run_turn(tid, mid, user, text):
             r = t_review_work(turn, "s1", {"kind": rk}, user)
             if r and not r.get("final"): _wrap(turn, [r])
             return turn.finish()
+        from . import nav_intent   # fix3 #2: "take me to my funnels" / "open settings" navigates instead of building or coaching
+        if not getattr(turn, "att_kinds", None) and nav_intent.turn(turn, text, user): return turn.finish()
         if (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()

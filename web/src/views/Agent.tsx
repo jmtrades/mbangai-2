@@ -732,6 +732,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
+  if (c.kind === "nav") return <NavCard c={c} />;
   if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
@@ -842,4 +843,16 @@ function LibraryView({ open }: { open: (id: number) => void }) {
         </div>}
     </div>
   );
+}
+
+/** fix3 #2: "take me to my funnels" in chat. A fresh nav card follows its link once (old cards in history only show the link). */
+function NavCard({ c }: { c: Record<string, unknown> }) {
+  const href = String(c.href || "#/start"); const label = String(c.label || "that screen");
+  React.useEffect(() => {
+    const fresh = !!c.auto && typeof c.issued === "number" && Date.now() / 1000 - (c.issued as number) < 30;
+    if (!fresh) return;
+    const t = setTimeout(() => { if (location.hash !== href) location.hash = href.replace(/^#/, ""); }, 700);
+    return () => clearTimeout(t);
+  }, [c.auto, c.issued, href]);
+  return <a href={href} className="flex items-center gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] hover:border-foreground/30"><ExternalLink size={15} className="text-muted-foreground" /><span className="flex-1">Open {label}</span><ChevronRight size={15} className="text-muted-foreground" /></a>;
 }

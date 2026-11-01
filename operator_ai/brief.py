@@ -29,7 +29,8 @@ def build(now=None):
         items.append({"key": "funnel", "screen": "studio", "weight": 70,
                       "title": f"Fix {na['stage']} first ({na.get('rate_pct') or 0:g}%)",
                       "why": f"{na['why']} Run {na['domain_label']} in the Studio. Source: {na['source']}."})
-    s = readiness.scorecard()
+    from . import tenancy
+    s = readiness.scorecard() if not tenancy.is_client() else {"logins": []}   # fix3 #2: the platform's own logins; a member's "scorecard" link landed on Get started
     waiting = [k for k in s["logins"] if k["state"] == "waiting for the key"]
     if waiting:
         items.append({"key": "logins", "screen": "scorecard", "weight": 40,

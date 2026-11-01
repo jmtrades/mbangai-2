@@ -275,18 +275,45 @@ export default function App() {
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant));
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
-  const cur = allowed.find((s) => s.key === hash) ?? first ?? allowed[0];
+  // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
+  // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else says plainly it isn't available.
+  const has = (k: string) => allowed.some((s) => s.key === k.split("?")[0]);
+  const alias = hash && !has(hash) ? aliasFor(hash, has) : undefined;
+  const missing = !!hash && !has(hash) && !alias;
+  const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
   setOwnerVoice(!me.tenant);
   return (
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
     <OAuthReturn />
+    {alias && <Forward to={alias} />}
     {cur?.key === "agent"
       ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
     </WorkspaceContext.Provider></DemoContext.Provider>
   );
+}
+
+/** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
+const ALIASES: Record<string, string[]> = {
+  funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
+  sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
+  emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
+  approvals: ["queue"], approval: ["queue"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
+  domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
+  terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
+  memory: ["settings"], plan: ["billing"], pricing: ["billing"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["accountability"],
+};
+function aliasFor(h: string, has: (k: string) => boolean) { return (ALIASES[h.toLowerCase()] ?? []).find(has); }
+function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
+function notHere(h: string): Screen {
+  return { key: "__missing", label: "Not available", feature: "", group: "", el: ({ go }) => (
+    <div role="alert" className="max-w-[56ch]">
+      <h1 className="font-display text-[34px] leading-tight">That screen isn't here</h1>
+      <p className="mt-3 text-[14px] text-muted-foreground">There's no “{h.slice(0, 40)}” screen in your workspace for your role, so nothing has moved. Pick where you want to go.</p>
+      <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => go("start")}>Home (all tools)</Button><Button onClick={() => go("agent")}>AI chat</Button><Button onClick={() => history.back()}>Go back</Button></div>
+    </div>) };
 }
 
 function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cur?: Screen; go: (k: string) => void; logout: () => void }) {
