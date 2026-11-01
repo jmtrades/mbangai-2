@@ -15,6 +15,7 @@ import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/Meta
 import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards";
 import { GoalCard } from "@/components/GoalCard";
 import { AdsAnalysisCard, ClientsCard } from "@/components/AnalysisCards";
+import { VideoAdsCard } from "@/components/VideoAdsCard";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
@@ -707,6 +708,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
+  if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;

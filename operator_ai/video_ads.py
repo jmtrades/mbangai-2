@@ -9,6 +9,8 @@ import contextvars, json, math, os, re, secrets, shutil, subprocess, tempfile, t
 from pathlib import Path
 from . import config
 
+import logging
+log = logging.getLogger("operator.video_ads")
 NICE = ["nice", "-n", "15"]
 THREADS = os.environ.get("OPERATOR_FFMPEG_THREADS", "2")
 MIN_SECS = 3.0
@@ -146,23 +148,44 @@ def sentences(words, gap=0.7):
     return out
 
 # ------------------------------------------------------------------ hooks
-INTERRUPT = re.compile(r"^(?:stop|here'?s|the truth|the (?:biggest|real|number one|#1)|most (?:people|coaches)|why|what if|imagine|nobody|no one|"
-                       r"if you|you(?:'re| are)|don'?t|never|forget|this is|i was|i used to|the mistake|the secret|want to|ever)\b", re.I)
+INTERRUPT = re.compile(r"^(?:stop|here'?s (?:why|what|the (?:truth|mistake|problem|catch))|the truth|the (?:biggest|real|number one|#1)|most (?:people|coaches)|why|what if|imagine|nobody|no one|"
+                       r"if you(?:'re| are)|you(?:'re| are)|don'?t|never|forget|this is (?:why|the)|i was|i used to|the mistake|the secret|ever)\b", re.I)
 CONTRAST = re.compile(r"\b(?:but|instead|without|actually|wrong|mistake|myth|truth|nobody|never|stop)\b", re.I)
+MIDTHOUGHT = re.compile(r"^(?:then|and|so|but|that|it|also|next|because|after that|you pick|first,)\b", re.I)
+_LEADFILL = re.compile(r"^(?:(?:um+|uh+|erm+|er|ah+|like|so|okay|ok|well|right)[,.]?\s+)+", re.I)
+def defill(t): return re.sub(r"\s{2,}", " ", re.sub(r"\b(?:um+|uh+|erm+)\b[,.]?\s*", "", _LEADFILL.sub("", t.strip()))).strip()
+CTA_LINE = re.compile(r"\b(?:tap|click|link|button|below|dm me|comment|sign up|subscribe|book (?:a|your)|grab (?:it|the|your)|download|follow (?:me|for))\b", re.I)
+INTRO = re.compile(r"^(?:this is an? (?:demo|test|quick|short)?\s*(?:test |demo )?video|hi\b|hey\b|hello\b|welcome|in this video|today i|so,? today|my name is|thanks for)", re.I)
+PAIN = re.compile(r"\b(?:no|zero|still|struggl\w*|stuck|problem|can'?t|waste\w*|losing|lose|nobody|tired of|frustrat\w*)\b", re.I)
+# Lines that could open any video: no subject, no pain, no promise. They read as filler in the first 2 seconds.
+GENERIC = re.compile(r"^(?:here'?s (?:the thing|the deal|how it works|what (?:i|we) (?:do|did)|my point)|the thing is|let me (?:explain|tell you|show you)|listen( up)?|"
+                     r"check (?:this|it) out|let'?s (?:go|get (?:into it|started)|dive in|talk about (?:it|this))|you know what|look|okay|right|"
+                     r"so,? (?:yeah|anyway)|anyway|that'?s (?:it|all|the thing)|it'?s (?:simple|easy|that simple)|trust me|think about it)[.!?,]*$", re.I)
+_STOP = set("a an the and or but so to of for in on at it its it's is are was be this that these those here there what how why who i you we they me my your our "
+            "do does did just really very thing things it's here's let's let me show tell explain look listen okay ok right know yeah".split())
+def content_words(t): return [w for w in re.findall(r"[a-z']+", t.lower()) if w not in _STOP and len(w) > 2]
 BANNED = re.compile(r"(?:£|\$|€)\s?\d|\b\d+\s?(?:k|grand|figures?)\b|\b(?:guarantee|guaranteed|get rich|quit your job|passive income|overnight)\b", re.I)
 
 def score(sent, n_total):
-    t, words = sent["text"], len(sent["text"].split())
+    t = defill(sent["text"]); words = len(t.split())
     s, why = 0.0, []
     if t.rstrip().endswith("?"): s += 3; why.append("asks a question the viewer wants answered")
     if re.search(r"\byou(?:r|'re|'ll)?\b", t, re.I): s += 2; why.append("speaks straight to the viewer")
     if INTERRUPT.search(t): s += 2; why.append("opens with a pattern-interrupt")
     if CONTRAST.search(t): s += 1; why.append("sets up a contrast or myth")
-    if re.search(r"\b\d+\b|\b(?:three|five|seven|one|two)\b", t, re.I): s += 1; why.append("promises something specific")
+    if PAIN.search(t): s += 1.5; why.append("names a problem the viewer already feels")
+    if CTA_LINE.search(t): s -= 5; why = [w for w in why if "pattern" not in w]   # a closing call to action, not an opener
+    if INTRO.search(t): s -= 4; why = []                                           # throat-clearing / meta intro
+    if re.search(r"\b\d+\b|\b(?:three|five|seven|ten)\b", t, re.I): s += 1; why.append("promises something specific")
+    if GENERIC.search(t) or len(content_words(t)) < 2:   # 'Here's the thing.' says nothing on its own
+        s -= 5; why = []
+    if MIDTHOUGHT.search(t): s -= 2.5   # 'then/and/so…' leans on the line before it, so it can't open an ad
     if 4 <= words <= 16: s += 2; why.append(f"short enough to land in {max(1, round(sent['e'] - sent['s']))}s")
-    elif words < 4: s -= 2
+    elif words == 3 and len(content_words(t)) >= 2: s += 1; why.append("punchy at three words")
+    elif words < 3: s -= 2
     else: s -= min(3, (words - 16) / 4)
-    if n_total and sent["i"] <= max(1, n_total // 5): s += 0.5
+    if n_total and sent["i"] <= max(1, n_total // 4): s += 1.5; why.append("comes early, where the speaker sets up the problem")
+    if n_total >= 5 and sent["i"] >= n_total - max(1, n_total // 5): s -= 1   # the closing stretch is usually the pitch
     return round(s, 2), why
 
 def find_hooks(sents, k=5):
@@ -172,10 +195,13 @@ def find_hooks(sents, k=5):
     for st in sents:
         if BANNED.search(st["text"]): skipped.append({"text": st["text"][:120], "why": "skipped: sounds like an income or results claim"}); continue
         sc, why = score(st, len(sents))
-        ranked.append({**{x: st[x] for x in ("i", "s", "e", "text")}, "score": sc, "why": why})
+        txt = defill(st["text"]); txt = txt[:1].upper() + txt[1:]
+        ranked.append({**{x: st[x] for x in ("i", "s", "e")}, "text": txt, "score": sc, "why": why})
     ranked.sort(key=lambda h: (-h["score"], h["s"]))
-    picks = ranked[:k]
-    if _llm_ok() and len(ranked) > 3: picks = _llm_rerank(ranked[:12], k) or picks
+    MIN_HOOK = 2.0   # below this a line reads as filler, a mid-thought or a pitch; better 3 strong hooks than 5 padded ones
+    good = [h for h in ranked if h["score"] >= MIN_HOOK]
+    picks = (good or [h for h in ranked[:1] if h["score"] > -2])[:k]
+    if _llm_ok() and len(good) > 3: picks = _llm_rerank(good[:12], k) or picks
     for n, h in enumerate(picks, 1):
         h["n"] = n; h["overlay"] = _clean(_overlay(h["text"]), 60)
         h["reason"] = h.get("reason") or ("Chosen because it " + _join(h["why"][:3]) + "." if h["why"] else "Chosen as the clearest opening line in the video.")
@@ -191,15 +217,24 @@ def _llm_ok():
     try: return (llm.available() or llm._proxied()) and not config.DISABLE_LLM
     except Exception: return False
 
+def _ask(system, user, **kw):
+    """llm.chat returns (data, cost); always hand back a dict (or raise)."""
+    from . import llm
+    r = llm.chat(system, user, json_mode=True, **kw)
+    if isinstance(r, tuple): r = r[0]
+    if isinstance(r, str): r = json.loads(r)
+    if not isinstance(r, dict): raise ValueError("not json")
+    return r
+
 def _llm_rerank(cands, k):
     from . import llm
     lines = "\n".join(f"{c['i']}: {c['text']}" for c in cands)
     try:
-        j = llm.chat("You pick hook lines for short-form video ads (Reels/TikTok). The hook is the first 2-3 seconds. Prefer lines that stop the scroll: a question, a bold "
+        j = _ask("You pick hook lines for short-form video ads (Reels/TikTok). The hook is the first 2-3 seconds. Prefer lines that stop the scroll: a question, a bold "
                      "contrarian statement, a specific promise, speaking to 'you'. Never pick income claims, guarantees or testimonials. Return JSON "
                      '{"picks":[{"i":<sentence id>,"reason":"<one sentence, plain English, why this stops the scroll>"}]} with 3 to 5 picks, best first.',
-                     f"Candidate lines (id: text):\n{lines}", json_mode=True, max_tokens=500, temperature=0.2)
-        j = json.loads(j) if isinstance(j, str) else j
+                     "Never pick generic filler that could open any video ('Here's the thing', 'Let me explain'). "
+                     f"Candidate lines (id: text):\n{lines}", max_tokens=500, temperature=0.2)
         by = {c["i"]: c for c in cands}; out = []
         for p in (j.get("picks") or [])[:k]:
             c = by.get(int(p.get("i", -1)))
@@ -310,22 +345,58 @@ def thumbnail(mp4, out_jpg, at=0.6):
 
 # ------------------------------------------------------------------ copy
 CTA = "Learn More"
-def copy_for(hook, profile, n):
+_DANGLE = re.compile(r"\s+(?:a|an|the|and|or|but|to|of|for|with|in|on|at|it'?s|is|that|if|you|your|tap|so|still|just|really|every|very|no|get|got)$", re.I)
+def _headline(t, limit=48):
+    """The hook as a headline: whole words, no dangling 'the/and/tap' at the end, no ellipsis."""
+    from .creative_cut import _clean
+    t = re.sub(r"[\"“”]", "", t).strip().rstrip(".!")
+    first = re.split(r"(?<=[.!?,;:])\s+", t)[0].rstrip(",;:")
+    out = first if len(first) <= limit else first[:limit].rsplit(" ", 1)[0]
+    while _DANGLE.search(out): out = _DANGLE.sub("", out)
+    return _clean(out[:1].upper() + out[1:], limit) or "Watch this first"
+
+TESTIMONIAL = re.compile(r"\b(?:testimonial|clients? (?:say|said|told)|(?:he|she|they|[A-Z][a-z]+) went from|before\s*(?:/|and|&)\s*after|results? (?:like|from) (?:my|our) clients|"
+                         r"\d+\s?(?:x|%)\s+(?:more|growth|increase)|\d+\s+(?:clients?|calls?|leads?|sales)\s+(?:in|per|a)\s+\w+|"
+                         r"(?:only|just)\s+\d+\s+(?:spots?|places?|seats?)|ends? (?:tonight|soon|at midnight)|last chance|hurry|act now|limited time)\b", re.I)
+CTAS = ("Learn More", "Sign Up", "Book Now", "Get Offer", "Watch More")
+
+def copy_flags(text):
+    """Why a piece of ad copy can't run: income/result claims, guarantees, testimonials, fake urgency, made-up numbers."""
+    from . import runtime, guardrails
+    t = text or ""; out = []
+    if BANNED.search(t) or runtime.INCOME_CLAIM.search(t): out.append("income or results claim")
+    if re.search(r"\bguarantee", t, re.I): out.append("guarantee")
+    if TESTIMONIAL.search(t): out.append("testimonial, made-up number or fake urgency")
+    try:
+        if guardrails.deception_flags(t): out.append("deceptive framing")
+    except Exception: pass
+    return out
+
+def _template_copy(hook, offer):
+    from .creative_cut import _clean
+    return {"headline": _headline(hook["text"]), "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
+
+def copy_for(hook, profile, n, cache=None):
+    """Ad copy for one hook. AI-written when the AI is on; every AI line passes the claims guard or the template is used (and the reason kept)."""
     from .creative_cut import _clean
     offer = (profile or {}).get("offer") or "the free training"
-    base = {"headline": _clean(_overlay(hook["text"]).rstrip("…"), 40) or "Watch this first",
-            "text": _clean(f"{hook['text']} Watch to the end, then tap below to see {offer}.", 220), "cta": CTA, "source": "template"}
-    if _llm_ok():
-        from . import llm
+    key = (hook.get("text"), offer)
+    if cache is not None and key in cache: return dict(cache[key])
+    base = _template_copy(hook, offer)
+    if _llm_ok() and hook.get("text"):
         try:
-            j = llm.chat("You write Meta video ad copy for a UK coaching business. Plain, honest, no hype. NEVER: income or earnings claims, guarantees, "
-                         "testimonials, before/after, fake urgency, made-up numbers or people. Return JSON {\"headline\":<=40 chars,\"text\":<=200 chars,\"cta\":one of "
-                         "Learn More|Sign Up|Book Now|Get Offer|Watch More}.",
-                         f"Hook line spoken in the first seconds: {hook['text']}\nOffer: {offer}\nVariant {n}.", json_mode=True, max_tokens=220, temperature=0.5)
-            j = json.loads(j) if isinstance(j, str) else j
+            j = _ask("You write Meta/TikTok video ad copy for a UK coaching business. Plain, honest, specific, no hype, British spelling. NEVER: income or earnings "
+                     "claims, results promises, guarantees, testimonials or quotes from clients, before/after, fake urgency or scarcity, made-up numbers or people. "
+                     "The headline must not just repeat the hook word for word. Return JSON {\"headline\":<=40 chars,\"text\":<=200 chars (primary text, ends by "
+                     "telling them what they get when they tap),\"cta\":one of " + "|".join(CTAS) + "}.",
+                     f"Hook line spoken in the first seconds of the video: {hook['text']}\nOffer behind the button: {offer}\nVariant {n}.", max_tokens=220, temperature=0.5)
             h, t = _clean(j.get("headline"), 40), _clean(j.get("text"), 220)
-            if h and t: base = {"headline": h, "text": t, "cta": j.get("cta") if j.get("cta") in ("Learn More", "Sign Up", "Book Now", "Get Offer", "Watch More") else CTA, "source": "ai"}
-        except Exception: pass
+            bad = copy_flags(f"{j.get('headline') or ''}\n{j.get('text') or ''}\n{h}\n{t}")   # raw AI text too: cleaning must not launder a claim
+            if h and t and not bad: base = {"headline": h, "text": t, "cta": j.get("cta") if j.get("cta") in CTAS else CTA, "source": "ai"}
+            elif bad: base["guard"] = "AI copy dropped (" + ", ".join(bad) + "); using the plain version."
+        except Exception as e:
+            log.info("ai copy fell back to template: %s", type(e).__name__)
+    if cache is not None: cache[key] = dict(base)
     return base
 
 # ------------------------------------------------------------------ packages (one per uploaded video)
@@ -411,14 +482,14 @@ def analyse(pkg, profile=None, words_cache=None):
             sents, speech_secs = [], info["used"]
         pkg["speech_secs"] = round(speech_secs, 1)
         pkg["hooks"] = [{k: h.get(k) for k in ("n", "s", "e", "text", "overlay", "reason", "score", "music")} for h in hooks]
-        variants = []
+        variants, cc = [], {}
         for hn, aspect, L in matrix(hooks, speech_secs, kind):
             h = next(x for x in hooks if x["n"] == hn)
             p = plan(h, sents, L or 999, info["used"]) if kind == "speech" else music_plan(h["s"], L or info["used"], info["used"])
             if not p["clips"] or p["duration"] < 2: continue
             key = f"h{hn}-{aspect.replace(':', 'x')}-{L or 'full'}"
             variants.append({"key": key, "hook": hn, "aspect": aspect, "length": L or round(p["duration"]), "duration": p["duration"], "plan": p, "status": "queued",
-                             "file": key + ".mp4", "thumb": key + ".jpg", "hook_text": h["overlay"], "reason": h["reason"], "copy": copy_for(h, profile, hn)})
+                             "file": key + ".mp4", "thumb": key + ".jpg", "hook_text": h["overlay"], "reason": h["reason"], "copy": copy_for(h, profile, hn, cc)})
         pkg["variants"] = variants; pkg["status"] = "rendering"; pkg["stage"] = f"Editing {len(variants)} variants"
         _save(pkg); return pkg
     except VideoError as e:
@@ -433,12 +504,15 @@ def render_all(user, pid, only=None):
         for v in pkg["variants"]:
             if v["status"] == "done" or (only and v["key"] not in only): continue
             v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
-            try:
-                render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
-                thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
-                v["status"] = "done"
-            except Exception as e:
-                v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
+            for attempt in (1, 2):   # one quiet retry: a busy box can kill a single ffmpeg run
+                try:
+                    render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
+                    thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
+                    v["status"], v["error"] = "done", None; break
+                except Exception as e:
+                    cause = e.__cause__ or e
+                    log.warning("video_ads render %s/%s attempt %d failed: %s", pid, v["key"], attempt, str(cause)[-300:])
+                    v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
             _save(pkg)
     ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
     pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")

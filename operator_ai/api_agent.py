@@ -126,6 +126,20 @@ async def voice_tts(p: dict = Body(...), u=Depends(R("mbang"))):
 # ---------------- attachments ----------------
 @router.post("/api/mbang/agent/uploads")
 async def upload(request: Request, name: str = "file", u=Depends(R("mbang"))):
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext in uploads.MOVIE_EXT:   # videos stream straight to disk (up to 1 GB), never held in memory
+        import secrets
+        from . import video_ads
+        tmp = uploads._dir(u["username"]) / f".in-{secrets.token_hex(6)}"; n = 0
+        try:
+            with open(tmp, "wb") as f:
+                async for chunk in request.stream():
+                    n += len(chunk)
+                    if n > video_ads.MAX_BYTES: raise HTTPException(413, "That video is over 1 GB. Export a smaller version (1080p H.264 is plenty).")
+                    f.write(chunk)
+            return await asyncio.to_thread(uploads.save_video, u["username"], name[:200], tmp)
+        except uploads.UploadError as e: raise HTTPException(400, str(e))
+        finally: tmp.unlink(missing_ok=True)
     data = await _body(request, uploads.MAX_BYTES + 1)
     try: return await asyncio.to_thread(uploads.save, u["username"], name[:200], data, request.headers.get("content-type", ""))
     except uploads.UploadError as e: raise HTTPException(400, str(e))

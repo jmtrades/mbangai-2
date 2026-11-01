@@ -189,7 +189,7 @@ def tool_doc(owner):
 
 def _ops_doc():
     try:
-        from . import agent_ops, agent_meta, agent_exec, agent_research_ads; return agent_ops.TOOL_DOC + "\n" + agent_meta.TOOL_DOC + "\n" + agent_exec.TOOL_DOC + "\n" + agent_research_ads.TOOL_DOC
+        from . import agent_ops, agent_meta, agent_exec, agent_research_ads, agent_video; return "\n".join(m.TOOL_DOC for m in (agent_ops, agent_meta, agent_exec, agent_research_ads, agent_video))
     except Exception: return ""
 
 def _hist(tid, limit=10):
@@ -1001,6 +1001,10 @@ def _register_plus():
         from . import agent_web   # w5: guarded browser, cited research, prospects, hiring
         if hasattr(agent_web, "register"): agent_web.register()
     except ImportError: pass
+    try:
+        from . import agent_video
+        if hasattr(agent_video, "register"): agent_video.register()
+    except ImportError: pass
 
 def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
@@ -1020,7 +1024,8 @@ def _executor_routed(text, tid, user):
         fp = agent_plus.fast_plan(text, tid, user)
         if fp and fp[1] == "funnel": return True
         calls = ((fp or [None])[0] or {}).get("calls") or []
-        return bool(calls) and all(c.get("tool") in agent_exec.TOOLS or str(c.get("tool") or "").startswith("meta_") for c in calls)
+        from . import agent_video
+        return bool(calls) and all(c.get("tool") in agent_exec.TOOLS or c.get("tool") in agent_video.GATED or str(c.get("tool") or "").startswith("meta_") for c in calls)
     except Exception: return False
 
 # ---------------- the turn ----------------
@@ -1101,6 +1106,8 @@ def run_turn(tid, mid, user, text):
 def _attachment_plan(turn):
     kinds = getattr(turn, "att_kinds", None) or []
     if not kinds: return None
+    from . import agent_video
+    if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
     t = turn.raw_text or ""
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
     speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
@@ -1323,7 +1330,7 @@ def post(tid, user, text, attachments=None, regen=False):
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
     mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], **({"assistant": helper["name"]} if helper else {})})
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
-    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.assistant = helper["name"] if helper else None
+    turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
     agent_assistants.ACTIVE.reset(tok)
