@@ -255,6 +255,10 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
     return text, round(time.time() - t, 1)
 
 
+class _Retry(Exception): pass
+STREAM_TRIES = max(1, int(os.environ.get("OPERATOR_LLM_STREAM_TRIES", "2")))
+STREAM_BACKOFF_S = float(os.environ.get("OPERATOR_LLM_STREAM_BACKOFF_S", "1.5"))
+
 def stream(system, user, temperature=0.4, max_tokens=900, model=None):
     """Token stream for the chat-first agent (fast first token). Same gates as chat(): offline / budget 0 / demo proxy / credits
     cooldown. Anything that can't stream (proxy, error mid-stream) falls back to one chat() call yielded whole. Yields text pieces."""
@@ -274,10 +278,13 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
             "stream_options": {"include_usage": True},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     got = False
-    try:
+    for attempt in range(STREAM_TRIES):   # ent-v1: retry with backoff on 429/5xx/connection errors, only before the first token
+      try:
         with _slot(), httpx.stream("POST", BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT) as r:
             if r.status_code != 200:
-                r.read(); _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+                r.read()
+                if r.status_code in (429, 500, 502, 503, 504) and attempt + 1 < STREAM_TRIES: raise _Retry()
+                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
             for line in r.iter_lines():
                 if not line.startswith("data:"): continue
                 data = line[5:].strip()
@@ -290,12 +297,16 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 for ch in j.get("choices") or []:
                     piece = (ch.get("delta") or {}).get("content")
                     if piece: got = True; yield piece
-        _record(True)
-    except LLMError:
+        _record(True); return
+      except _Retry:
+        time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
+      except LLMError:
         if got: return
         raise
-    except Exception as e:
+      except Exception as e:
         if got: return
+        if attempt + 1 < STREAM_TRIES and isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError)):
+            time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
         raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
 
 

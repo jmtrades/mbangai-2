@@ -102,3 +102,24 @@ def test_proxy_healthz_counts_workers_without_detail():
     try: r = asyncio.run(go(None))
     finally: pp.client = old
     assert r.status_code == 200 and r.json() == {"ok": True, "workers": 1, "workers_ok": 1}
+
+def test_ai_stream_retries_a_transient_503_then_streams(monkeypatch):
+    import contextlib
+    from operator_ai import llm, media_providers
+    calls = []
+    class R:
+        def __init__(self, code): self.status_code, self.text = code, "busy"
+        def read(self): pass
+        def iter_lines(self): return iter(['data: {"choices":[{"delta":{"content":"hello"}}]}', "data: [DONE]"])
+    @contextlib.contextmanager
+    def fake_stream(*a, **k):
+        calls.append(1); yield R(503 if len(calls) == 1 else 200)
+    for n, v in (("_proxied", lambda: False), ("_off", lambda: False), ("_stub_on", lambda: False), ("_load_key", lambda: "k")):
+        monkeypatch.setattr(llm, n, v)
+    monkeypatch.setattr(media_providers, "guard_model", lambda m: None)
+    monkeypatch.setattr(llm.httpx, "stream", fake_stream)
+    monkeypatch.setattr(llm, "STREAM_BACKOFF_S", 0.01)
+    assert "".join(llm.stream("s", "u")) == "hello" and len(calls) == 2
+    calls.clear(); monkeypatch.setattr(llm, "STREAM_TRIES", 1)
+    try: list(llm.stream("s", "u")); assert False
+    except llm.LLMError as e: assert "503" in str(e) and len(calls) == 1   # no retry left -> clean error, the turn shows its fallback
