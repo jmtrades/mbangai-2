@@ -198,6 +198,7 @@ def find_hooks(sents, k=5):
         txt = defill(st["text"]); txt = txt[:1].upper() + txt[1:]
         ranked.append({**{x: st[x] for x in ("i", "s", "e")}, "text": txt, "score": sc, "why": why})
     ranked.sort(key=lambda h: (-h["score"], h["s"]))
+    ranked = _dedupe(ranked)   # people repeat their best line (and looped/re-recorded takes repeat everything): one hook per idea
     MIN_HOOK = 2.0   # below this a line reads as filler, a mid-thought or a pitch; better 3 strong hooks than 5 padded ones
     good = [h for h in ranked if h["score"] >= MIN_HOOK]
     picks = (good or [h for h in ranked[:1] if h["score"] > -2])[:k]
@@ -206,6 +207,15 @@ def find_hooks(sents, k=5):
         h["n"] = n; h["overlay"] = _clean(_overlay(h["text"]), 60)
         h["reason"] = h.get("reason") or ("Chosen because it " + _join(h["why"][:3]) + "." if h["why"] else "Chosen as the clearest opening line in the video.")
     return picks, skipped
+
+def _dedupe(hooks):
+    """Drop a hook whose content words mostly match a stronger one already kept (same line said twice, or a near-identical retake)."""
+    kept, seen = [], []
+    for h in hooks:
+        w = set(content_words(h["text"])) or {h["text"].lower()}
+        if any(len(w & o) / max(1, len(w | o)) >= 0.75 for o in seen): continue
+        kept.append(h); seen.append(w)
+    return kept
 
 def _join(xs): return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 def _overlay(t):
@@ -398,6 +408,35 @@ def copy_for(hook, profile, n, cache=None):
             log.info("ai copy fell back to template: %s", type(e).__name__)
     if cache is not None: cache[key] = dict(base)
     return base
+
+# ------------------------------------------------------------------ signed links (TikTok downloads the video from a public https URL)
+LINK_TTL = 3 * 3600
+def _link_key():
+    from . import config as _c
+    p = Path(_c.DATA_DIR) / "video_ads_link.key"
+    if not p.exists():
+        p.write_text(secrets.token_hex(32)); os.chmod(p, 0o600)
+    return p.read_text().strip().encode()
+
+def sign_link(user, pid, name, ttl=LINK_TTL, now=None):
+    """Short-lived, single-file link on the workspace's public address, made only when an approved launch runs. None without a public https address."""
+    import base64, hashlib, hmac
+    from . import oauth_connect, tenancy
+    base = oauth_connect.public_base(None) or ""
+    if not base.startswith("https://") or not file(user, pid, name): return None
+    body = json.dumps({"t": (tenancy.current() or {}).get("id"), "u": user, "p": pid, "n": name, "x": int((now or time.time()) + ttl)}, separators=(",", ":")).encode()
+    b = base64.urlsafe_b64encode(body).decode().rstrip("=")
+    sig = hmac.new(_link_key(), b.encode(), hashlib.sha256).hexdigest()[:32]
+    return f"{base}/api/assistant/agent/video_ads/pub/{b}.{sig}/{name}"
+
+def check_link(token, now=None):
+    import base64, hashlib, hmac
+    try:
+        b, sig = token.rsplit(".", 1)
+        if not hmac.compare_digest(hmac.new(_link_key(), b.encode(), hashlib.sha256).hexdigest()[:32], sig): return None
+        d = json.loads(base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)))
+        return d if d.get("x", 0) >= (now or time.time()) else None
+    except Exception: return None
 
 # ------------------------------------------------------------------ packages (one per uploaded video)
 def _root(user):

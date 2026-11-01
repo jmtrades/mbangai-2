@@ -7,6 +7,9 @@ VIDEO_INTENT = re.compile(r"\b(?:ads?|hooks?|cut|cuts|edit|edits|variants?|versi
 LAUNCH = re.compile(r"(?:\b(?:launch|run|start|set up|build|queue|test)\b.{0,40}\b(?:hook test|a/?b(?: hook)? test|hooks? against each other|video (?:ads|variants|cuts))\b)"
                     r"|(?:\ba/?b test (?:the |these |my )?(?:hooks|video))|(?:\b(?:launch|run)\b.{0,20}\b(?:these|the) (?:cuts|variants)\b)", re.I)
 
+TIKTOK = re.compile(r"\btik ?toks?\b", re.I)
+TT_GO = re.compile(r"\b(?:launch|run|start|test|queue|upload|put|post|push|send|try)\b", re.I)
+
 def _video_att(turn, user):
     """The video attached to this message, else the most recent video attached earlier in this chat."""
     from . import db
@@ -22,17 +25,21 @@ def _video_att(turn, user):
 
 def wants_cut(turn):
     atts = getattr(turn, "atts", None) or []
-    if not any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return False
-    return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    # a GIF or other non-video sent with a clear "cut this into ads": answer straight (it isn't a video) instead of a planner guess
+    img = [a for a in atts if a.get("kind") == "image" or (a.get("ext") or "").lower() in ("gif", "png", "jpg", "jpeg", "webp", "heic")]
+    return bool(img) and bool(re.search(r"\bcut\b.{0,30}\b(?:ads?|reels?|variants?|hooks?|clips?)\b", turn.raw_text or "", re.I))
 
 def fast(text, tid, user):
     """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
     t = text or ""
-    if "[Attached " in t or len(t) > 400 or not LAUNCH.search(t): return None
+    if "[Attached " in t or len(t) > 400: return None
+    tt = TIKTOK.search(t) and TT_GO.search(t) and re.search(r"\b(?:hooks?|variants?|cuts?|these|video|them|a/?b)\b", t, re.I)
+    if not (LAUNCH.search(t) or tt): return None
     try:
         if not VA.latest(user["username"], tid): return None
     except Exception: return None
-    return {"action": "tools", "say": "", "calls": [{"tool": "video_ads_launch"}]}, "fast"
+    return {"action": "tools", "say": "", "calls": [{"tool": "video_ads_tiktok" if TIKTOK.search(t) else "video_ads_launch"}]}, "fast"
 
 def _profile(user):
     from . import workers
@@ -42,7 +49,13 @@ def _profile(user):
 def t_video_ads(turn, sid, c, user):
     att = _video_att(turn, user)
     if not att:
+        other = [a for a in (getattr(turn, "atts", None) or []) if (a.get("ext") or "").lower() not in VA.VIDEO_EXT]
         turn.step(sid, label="No video attached", status="blocked")
+        if other:
+            x = other[0]; ext = (x.get("ext") or "file").upper()
+            turn.say(f"{x.get('name') or 'That file'} is a{'n' if ext[:1] in 'AEIOU' else ''} {ext}, not a video I can cut (I need an MP4 or MOV with sound, up to 1 GB). "
+                     "Export the original as MP4 from your phone or editor, attach it and say 'cut this into ads'.")
+            return {"tool": "video_ads", "status": "wrong_format", "final": True}
         turn.say("Attach the raw video (MP4 or MOV, up to 1 GB) and say 'cut this into ads'. I'll find the strongest hooks and edit the variants.")
         return {"tool": "video_ads", "status": "no_video", "final": True}
     path = uploads.file_path(user["username"], att["id"])
@@ -67,7 +80,7 @@ def t_video_ads(turn, sid, c, user):
     turn.say(f"I found {len(hooks)} hook{'s' if len(hooks) != 1 else ''} worth testing:\n" + "\n".join(lines) +
              f"\n\nI'm editing {len(pkg['variants'])} variants now (hook first, fillers and dead air cut, captions burned in, 9:16 plus 1:1 and 4:5 for the top hook, "
              f"and the lengths your footage supports). They'll play in the card as each one finishes.{warn} Nothing is uploaded anywhere until you approve a launch.")
-    turn.emit({"t": "suggest", "items": ["Launch the A/B hook test", "Launch the A/B hook test in 4:5"]})
+    turn.emit({"t": "suggest", "items": ["Launch the A/B hook test", "Launch the A/B hook test in 4:5", "Test the hooks on TikTok"]})
     return {"tool": "video_ads", "status": "rendering", "pkg": pkg["id"], "hooks": len(hooks), "variants": len(pkg["variants"]), "final": True}
 
 def t_video_ads_launch(turn, sid, c, user):
@@ -111,13 +124,56 @@ def t_video_ads_launch(turn, sid, c, user):
              f"build the campaign paused, check it, then switch it on. Nothing has been uploaded or spent yet. {AM._mode_line(ma)}")
     return {"tool": "video_ads_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
-GATED = {"video_ads_launch"}   # queues behind the one-tap approval card, so the blanket "I don't send" reply must not swallow it
+def t_video_ads_tiktok(turn, sid, c, user):
+    """The same A/B hook test on TikTok through the executor hub: one ad group per hook, always behind the owner's tap (practice unless TikTok is connected + live)."""
+    from . import agent_meta as AM, agent_exec as X, exec_hub as hub, meta_ads
+    if not AM._guard(turn, sid, user, "Launching TikTok ads"): return {"tool": "video_ads_tiktok", "status": "not_allowed", "final": True}
+    pkg = VA.latest(user["username"], turn.tid)
+    if not pkg:
+        turn.step(sid, label="No video ads in this chat yet", status="blocked"); turn.say("Attach a video and say 'cut this into ads' first.")
+        return {"tool": "video_ads_tiktok", "status": "no_package", "final": True}
+    crs = [x for x in VA.launch_creatives(pkg, "9:16") if x.get("job")]
+    vs = {v["key"]: v for v in pkg["variants"]}
+    if len(crs) < 2:
+        busy = pkg["status"] in ("analysing", "rendering")
+        turn.step(sid, label="Variants still editing" if busy else "Not enough finished 9:16 cuts", status="blocked")
+        turn.say("The variants are still being edited. Ask again when the card shows them ready." if busy else "A hook test needs at least two finished 9:16 cuts.")
+        return {"tool": "video_ads_tiktok", "status": "not_ready", "final": True}
+    hub.load_areas(); r = meta_ads.parse_request(turn.user_text or ""); prof = _profile(user)
+    link = next(iter(re.findall(r"https://\S+", turn.user_text or "")), "") or prof.get("website") or ""
+    if hub.mode("tiktok_ads") == "practice": link = link or "https://example.com/your-landing-page"
+    ads = []
+    for x in crs[:5]:
+        v = vs[x["job"].split(":", 1)[1]]
+        txt = re.sub(r"[#{}]", "", x["text"]).strip()
+        if len(txt) > 100: txt = txt[:100].rsplit(" ", 1)[0].rstrip(",;:") + "."
+        ads.append({"hook": x["hook"], "file": v["file"], "thumb": v["thumb"], "duration": v["duration"], "ad_text": txt, "headline": x["headline"]})
+    biz = (prof.get("business_name") or "My business")[:40]
+    payload = {"name": f"Hook test · {biz} · {time.strftime('%d %b %Y')} · TikTok", "user": user["username"], "pkg": pkg["id"], "ads": ads,
+               "per_adgroup": max(20, (r.get("daily") or 0) / max(1, len(ads))), "days": r.get("days") or 7, "countries": r.get("countries") or ["GB"],
+               "landing_url": link, "display_name": biz}
+    from .areas import tiktok_ads as TT
+    from . import oauth_connect
+    errs = TT.validate_hook_test(payload)
+    if hub.mode("tiktok_ads") == "live" and not (oauth_connect.public_base(None) or "").startswith("https://"):
+        errs.append("TikTok downloads each video from a public https link, and this workspace has no public address yet "
+                    "(publish it on its https address, or upload the MP4s in TikTok Ads Manager yourself).")
+    if errs:
+        turn.step(sid, label="TikTok hook test needs a fix first", status="blocked", detail=errs[0][:160]); X.connect_card(turn, "tiktok_ads", user)
+        turn.say("Before I can queue the TikTok hook test: " + " ".join(errs)); return {"tool": "video_ads_tiktok", "status": "needs_fix", "final": True}
+    a = X.propose_and_report(turn, sid, user, "tiktok_ads", "hook_test", payload, "TikTok hook test")
+    if hub.mode("tiktok_ads") == "live" and a["status"] == "awaiting":
+        turn.say("TikTok fetches each video from a link, so when you approve I'll hand it a private link to each cut that expires in 3 hours.")
+    return {"tool": "video_ads_tiktok", "status": a["status"], "action": a["id"], "final": True}
+
+GATED = {"video_ads_launch", "video_ads_tiktok"}   # queues behind the one-tap approval card, so the blanket "I don't send" reply must not swallow it
 
 TOOL_DOC = """- video_ads: cut the attached raw video into ad variants (hooks, crops, captions, lengths, thumbnails, copy). Use when a video is attached with "cut this into ads", "make reels from this". args: none
+- video_ads_tiktok: the same A/B hook test on TikTok (one ad group per hook) behind one-tap approval. "test the hooks on TikTok". args: none
 - video_ads_launch: queue an A/B hook test of this chat's video variants on Meta behind one-tap approval. "launch the A/B hook test". args: none"""
 
 def register():
-    agent.TOOLS.update({"video_ads": t_video_ads, "video_ads_launch": t_video_ads_launch})
-    agent.LABELS.update({"video_ads": "Video ads", "video_ads_launch": "Hook test"})
+    agent.TOOLS.update({"video_ads": t_video_ads, "video_ads_launch": t_video_ads_launch, "video_ads_tiktok": t_video_ads_tiktok})
+    agent.LABELS.update({"video_ads": "Video ads", "video_ads_launch": "Hook test", "video_ads_tiktok": "TikTok hook test"})
 
 register()

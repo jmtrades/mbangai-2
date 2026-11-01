@@ -102,6 +102,54 @@ def run_budget(h, p, ctx):
     call(h, ctx["conn"], "POST", "adgroup/budget/update/", {"advertiser_id": _adv(ctx), "budget": [{"adgroup_id": p["adgroup_id"], "budget": new}]})
     return {"adgroup_id": p["adgroup_id"], "was": was, "now": new}
 
+# ---- A/B hook test from the video pipeline: one ad group per hook (same audience + budget), all DISABLED until everything exists
+def validate_hook_test(p):
+    errs = []
+    if not str(p.get("landing_url", "")).startswith("https://"): errs.append("The landing page must be an https:// link.")
+    ads = p.get("ads") or []
+    if not 2 <= len(ads) <= 5: errs.append("A hook test needs 2 to 5 finished 9:16 cuts.")
+    for a in ads:
+        t = str(a.get("ad_text", "")).strip()
+        if not (1 <= len(t) <= 100) or re.search(r"[{}#]", t): errs.append(f"Ad text for hook {a.get('hook')} must be 1-100 characters with no # or braces."); break
+        if not 5 <= float(a.get("duration") or 0) <= 60.5: errs.append(f"Hook {a.get('hook')}'s cut is {a.get('duration')}s; TikTok takes 5-60s."); break
+    if not (float(p.get("per_adgroup") or 0) >= 20): errs.append("TikTok's minimum ad group daily budget is 20 (account currency), per hook.")
+    return errs
+
+def _media_urls(h, p, a):
+    if h.mode != "live":   # practice: labelled placeholders, never fetched by anyone
+        return f"https://practice.invalid/{p['pkg']}/{a['file']}", f"https://practice.invalid/{p['pkg']}/{a['thumb']}"
+    from .. import video_ads as VA
+    v, c = VA.sign_link(p["user"], p["pkg"], a["file"]), VA.sign_link(p["user"], p["pkg"], a["thumb"])
+    if not (v and c): raise hub.ExError("TikTok downloads each video from a public https link, and this workspace has no public address yet, so nothing was created.",
+                                        "Publish the workspace on its https address (or upload the MP4s in TikTok Ads Manager yourself), then approve again.", "setup")
+    return v, c
+
+def run_hook_test(h, p, ctx):
+    errs = validate_hook_test(p)
+    if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
+    c, adv = ctx["conn"], _adv(ctx); days = int(p.get("days") or 7); start = dt.datetime.combine(dt.date.today() + dt.timedelta(days=1), dt.time())
+    media = [_media_urls(h, p, a) for a in p["ads"]]          # resolve every link first: no half-built campaign if one is missing
+    camp = call(h, c, "POST", "campaign/create/", {"advertiser_id": adv, "campaign_name": p["name"][:512], "objective_type": "TRAFFIC",
+                                                  "budget_mode": "BUDGET_MODE_INFINITE", "operation_status": "DISABLE"})["campaign_id"]
+    groups = []
+    for a, (vurl, curl) in zip(p["ads"], media):
+        ag = call(h, c, "POST", "adgroup/create/", {"advertiser_id": adv, "campaign_id": camp, "adgroup_name": f"{p['name']} · hook {a['hook']}"[:512],
+            "promotion_type": "WEBSITE", "placement_type": "PLACEMENT_TYPE_NORMAL", "placements": ["PLACEMENT_TIKTOK"],
+            "location_ids": [LOC[x.upper()] for x in p.get("countries", ["GB"]) if x.upper() in LOC] or [LOC["GB"]],
+            "budget_mode": "BUDGET_MODE_DAY", "budget": float(p["per_adgroup"]), "schedule_type": "SCHEDULE_START_END",
+            "schedule_start_time": start.strftime("%Y-%m-%d %H:%M:%S"), "schedule_end_time": (start + dt.timedelta(days=days) - dt.timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S"),
+            "optimization_goal": "CLICK", "billing_event": "CPC", "bid_type": "BID_TYPE_NO_BID", "pacing": "PACING_MODE_SMOOTH", "operation_status": "DISABLE"})["adgroup_id"]
+        vd = call(h, c, "POST", "file/video/ad/upload/", {"advertiser_id": adv, "upload_type": "UPLOAD_BY_URL", "video_url": vurl, "file_name": a["file"]})
+        vid = (vd[0] if isinstance(vd, list) else vd)["video_id"]
+        img = call(h, c, "POST", "file/image/ad/upload/", {"advertiser_id": adv, "upload_type": "UPLOAD_BY_URL", "image_url": curl})["image_id"]
+        ad = call(h, c, "POST", "ad/create/", {"advertiser_id": adv, "adgroup_id": ag, "creatives": [{"ad_name": f"{p['name']} · hook {a['hook']}"[:512], "ad_format": "SINGLE_VIDEO",
+            "video_id": vid, "image_ids": [img], "ad_text": a["ad_text"], "call_to_action": "LEARN_MORE", "landing_page_url": p["landing_url"],
+            "identity_type": "CUSTOMIZED_USER", "display_name": (c.get("identity_name") or p.get("display_name") or "Our team")[:40]}]})["ad_ids"]
+        groups.append({"hook": a["hook"], "adgroup_id": ag, "video_id": vid, "ad_ids": ad})
+    call(h, c, "POST", "adgroup/status/update/", {"advertiser_id": adv, "adgroup_ids": [g["adgroup_id"] for g in groups], "operation_status": "ENABLE"})
+    call(h, c, "POST", "campaign/status/update/", {"advertiser_id": adv, "campaign_ids": [camp], "operation_status": "ENABLE"})
+    return {"campaign_id": camp, "adgroups": groups, "status": "ENABLE", "start": str(start.date()), "days": days}
+
 _SEQ = {"n": 0}
 def _id(): _SEQ["n"] += 1; return f"17{_SEQ['n']:017d}"
 def practice(method, url, body):
@@ -127,6 +175,9 @@ hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
     "launch": {"gate": "spend", "run": run_launch, "money": _money,
                "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {hub.fmt_money(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
                                      f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), 1 video ad, to {p.get('landing_url')}"},
+    "hook_test": {"gate": "spend", "always_ask": True, "run": run_hook_test, "money": lambda p: float(p.get("per_adgroup") or 0) * len(p.get("ads") or []),
+                  "describe": lambda p: f"A/B hook test on TikTok: {len(p.get('ads') or [])} ad groups (one per hook) at {hub.fmt_money(p.get('per_adgroup'))}/day each for "
+                                        f"{p.get('days', 7)} days (most it can spend: {hub.fmt_money(float(p.get('per_adgroup') or 0) * len(p.get('ads') or []) * int(p.get('days') or 7))}), to {p.get('landing_url')}"},
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},

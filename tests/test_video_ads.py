@@ -174,3 +174,12 @@ def test_ai_copy_guarded_with_template_fallback(monkeypatch):
     monkeypatch.setattr(VA, "_ask", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
     assert VA.copy_for(hook, {}, 1)["source"] == "template"
     assert VA.copy_flags("See the free training.") == []
+
+
+def test_repeated_line_becomes_one_hook():
+    lines = ["Most coaches post every day and still get no calls booked.", "Start ending every post with one clear question.",
+             "Stop posting more.", "Start ending every post with one clear question!", "The problem isn't the content, it's that nobody knows what to do next."]
+    sents = [{"i": i, "s": i * 5.0, "e": i * 5.0 + 4, "text": t} for i, t in enumerate(lines)]
+    picks, _ = VA.find_hooks(sents)
+    texts = [h["text"].rstrip("!.").lower() for h in picks]
+    assert len(texts) == len(set(texts)) and sum("one clear question" in t for t in texts) == 1

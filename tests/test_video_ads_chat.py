@@ -112,3 +112,36 @@ def test_student_cannot_launch_but_can_cut(env):
 def test_no_video_attached(env):
     with tenancy.use(tenant()):
         t = T("cut this into ads"); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "no_video"
+        gif = [{"id": "g", "name": "DEMO_wrong_format.gif", "ext": "gif", "kind": "image"}]
+        assert agent._attachment_plan(T("Cut this into ads", atts=gif))[0]["calls"][0]["tool"] == "video_ads"
+        t = T("Cut this into ads", atts=gif); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "wrong_format"
+        assert "is a GIF, not a video" in t.said[0] and "MP4" in t.said[0]
+
+def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypatch):
+    from operator_ai import exec_hub as hub, oauth_connect
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    t0 = tenant()
+    with tenancy.use(t0):
+        m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+        plan = AP.fast_plan("Test the hooks on TikTok", 1, OWNER)[0]; assert plan["calls"][0]["tool"] == "video_ads_tiktok"
+        assert AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] == "video_ads_launch"
+        assert agent._executor_routed("Test the hooks on TikTok", 1, OWNER)
+        t = T("Test the hooks on TikTok at £60/day"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
+        assert out["status"] == "awaiting", (out, t.said)
+        d = hub.decide(out["action"], "approved", OWNER); assert d["status"] == "done" and len(d["result"]["adgroups"]) >= 2, d
+        assert AV.t_video_ads_tiktok(T("test the hooks on tiktok"), "s", {}, STUDENT)["status"] == "not_allowed"
+        monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "https://ops.demo.example")
+        v = VA.get("boss", r["pkg"])["variants"][0]; url = VA.sign_link("boss", r["pkg"], v["file"])
+    c = TestClient(app); path = url.split("ops.demo.example", 1)[1]
+    res = c.get(path); assert res.status_code == 200 and res.headers["content-type"] == "video/mp4" and len(res.content) > 1000
+    assert c.get(path.replace(v["file"], v["thumb"])).status_code == 404          # the link is for one file only
+    assert c.get(path[:-len(v["file"]) - 3] + "00/" + v["file"]).status_code == 404 # tampered signature
+
+def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeypatch):
+    from operator_ai import exec_hub as hub, oauth_connect
+    with tenancy.use(tenant()):
+        m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+        monkeypatch.setattr(hub, "mode", lambda aid: "live"); monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "")
+        t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
+        assert out["status"] == "needs_fix" and "public https link" in t.said[-1]

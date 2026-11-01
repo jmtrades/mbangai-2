@@ -228,7 +228,7 @@ def propose(aid, op, payload, user, thread_id=None):
         db.audit("exec_hub", "ex_setup_needed", xid, f"{aid}.{op}")
         return public(xid)
     gate = o.get("gate"); st = standing(aid); auto = False
-    if gate:
+    if gate and not o.get("always_ask"):   # uploads of new creatives always wait for the tap, standing permission or not
         if st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
     status = "awaiting" if gate and not auto else "running"
     xid = "ex_" + secrets.token_hex(5)
