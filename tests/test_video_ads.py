@@ -147,3 +147,30 @@ def test_hooks_skip_ctas_intros_and_mid_thought_lines():
     assert all(not t.lower().startswith(("uh", "um")) for t in texts)
     assert all(h["reason"].startswith("Chosen because") for h in hooks)
     hl = VA._headline(texts[0]); assert len(hl) <= 48 and not hl.endswith((" no", " and", " still", "…"))
+
+def test_generic_lines_rank_low():
+    L = ["Most coaches post every day and still get no calls booked.", "Here's the thing.", "Here's how it works.", "Let me explain.",
+         "Stop posting more.", "The problem isn't the content, it's that nobody knows what to do next.", "You pick one problem your client has.",
+         "Ask them to reply with one word.", "That one word starts a real conversation."]
+    sents = [{"i": i, "s": i * 2.5, "e": i * 2.5 + 2.4, "text": t} for i, t in enumerate(L)]
+    hooks, _ = VA.find_hooks(sents)
+    texts = [h["text"] for h in hooks]
+    assert not any(t in ("Here's the thing.", "Here's how it works.", "Let me explain.") for t in texts), texts
+    assert VA.score(sents[1], 9)[0] < VA.score(sents[4], 9)[0] < VA.score(sents[0], 9)[0]
+
+def test_ai_copy_guarded_with_template_fallback(monkeypatch):
+    hook = {"text": "Most coaches post every day and still get no calls booked."}
+    monkeypatch.setattr(VA, "_llm_ok", lambda: True)
+    calls = []
+    def good(sys, user, **kw): calls.append(1); return {"headline": "Posting more isn't the fix", "text": "Daily posts but an empty calendar? See the simple next step to give viewers. Tap to watch the free training.", "cta": "Watch More"}
+    monkeypatch.setattr(VA, "_ask", good)
+    cache = {}
+    c = VA.copy_for(hook, {}, 1, cache); assert c["source"] == "ai" and c["cta"] == "Watch More"
+    VA.copy_for(hook, {}, 2, cache); assert len(calls) == 1            # one AI call per hook, not per variant
+    for bad in ("I made £10k in a week with this.", "Guaranteed 20 booked calls.", "Sarah went from stuck to fully booked.", "Only 3 spots left, ends tonight."):
+        monkeypatch.setattr(VA, "_ask", lambda s, u, b=bad, **kw: {"headline": "Try this", "text": b, "cta": "Learn More"})
+        c = VA.copy_for(hook, {}, 1)
+        assert c["source"] == "template" and "guard" in c and bad not in c["text"], bad
+    monkeypatch.setattr(VA, "_ask", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("down")))
+    assert VA.copy_for(hook, {}, 1)["source"] == "template"
+    assert VA.copy_flags("See the free training.") == []
