@@ -8,7 +8,8 @@ from . import agent_memory, db
 
 TZ = ZoneInfo("Europe/London")
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-SCHEDULE = re.compile(r"\b(?:every|each)\s+(?:day|weekday|morning|evening|week|month|" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)\b|\b(?:daily|weekly|monthly)\s+(?:summary|report|digest|reminder|check[- ]?in|numbers)\b|"
+SCHEDULE = re.compile(r"\b(?:every|each)\s+(?:day|weekday|morning|evening|week|month|" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)\b|\b(?:daily|weekly|monthly)\s+(?:[\w-]+\s+){0,2}(?:summary|report|digest|reminder|check[- ]?ins?|numbers)\b|"
+                      r"\b(?:" + "|".join(DAYS) + r")\s+(?:accountability\s+)?check[- ]?ins?\b|"
                       r"\b(?:remind me|send me|give me|show me|email me|text me)\b[^.?!\n]{0,60}\b(?:every|each|daily|weekly|monthly|weekdays)\b|"
                       r"^\s*(?:on\s+)?(?:weekdays|daily|weekly|monthly|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\b[^.?!\n]{0,40}\b(?:remind me|send me|give me|show me)\b", re.I)
 VERB = re.compile(r"\b(?:send|give|show|remind|email|text|make|write|run|post|create|build|schedule|draft|check|review|summari[sz]e|report|set up)\b", re.I)
@@ -57,7 +58,8 @@ def parse(text):
         kind, title = "prompt", f"{who + ' a' if who else 'A'}ccountability check-in"
         prompt = (f"Write this week's {who.lower() + ' ' if who else ''}accountability check-in for me to post to {('my ' + who.lower() + 's') if who else 'myself'}: "
                   "three short questions (what got done, the number that moved, what's stuck), a line celebrating wins without inventing any, and the one action for next week. "
-                  "It's a draft for me to post; don't send it to anyone.")
+                  + ("Also draft a short, friendly nudge for anyone who missed last week's check-in (no guilt, one easy next step). " if re.search(r"\bmiss(?:ed|es|ing)?\b|didn'?t (?:check|reply|show)", low) else "")
+                  + "It's a draft for me to post; don't send it to anyone.")
     elif re.match(r"(?i).*\bremind me\b", t): kind, title, prompt = "reminder", ("Reminder: " + body)[:70] if body else "Reminder", body or "your reminder"
     else: kind, title, prompt = "prompt", (body[:1].upper() + body[1:])[:70] if body else "Scheduled request", body or t
     if kind == "prompt" and len(prompt.split()) < 2: return None

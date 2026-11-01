@@ -58,3 +58,24 @@ def test_copywriter_write_respects_count_without_ai(monkeypatch):
     monkeypatch.setattr(core, "ai_json", lambda *a, **k: {"title": "t", "markdown": "intro line here\n" + "\n".join(f"- **Pain:** hook number {i} for busy mums who want results" for i in range(12))})
     kind, title, md, ev, ai = cw.write("write me 4 hooks", {"username": "demo_x"})
     assert ai and md.count("\n- **") == 4
+
+
+def test_weekly_day_checkin_is_a_schedule():
+    from operator_ai import agent_schedules as AS
+    p = AS.parse("Set up a weekly Friday check-in for my clients and draft follow-ups for anyone who missed last week.")
+    assert p and p["freq"] == "weekly" and p["dow"] == 4 and "Client" in p["title"] and "missed" in p["prompt"]
+    assert AS.parse("what is a weekly report?") is None
+
+
+def test_quickwin_sentence_parses_without_ai():
+    from operator_ai import office_chat as o
+    r = o._biz_rules("My business: DEMO Dad Fit. I sell 6-week fat loss coaching to busy dads 35-50 with desk jobs at £497. Save that as my business profile and give me my first win.")
+    assert r == {"name": "DEMO Dad Fit", "offer": "6-week fat loss coaching", "icp": "busy dads 35-50 with desk jobs", "price": "£497"}
+    r = o._biz_rules("My business: I coach busy dads to get fit in 6 weeks, £497, for dads 35-50 with desk jobs.")
+    assert r["price"] == "£497" and r["offer"].startswith("Coaching busy dads") and o._biz_rules("hello") == {}
+
+
+def test_client_no_cover_is_not_a_dead_end():
+    from operator_ai.agents import coach
+    a = coach._client_no_cover("what is love")
+    assert "build" in a and "Your knowledge" in a

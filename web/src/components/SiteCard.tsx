@@ -46,11 +46,12 @@ function WhenRow({ slug, when, onSaved }: { slug: string; when: SiteWhen; onSave
 }
 interface Sub { page: string; fields: Record<string, string>; at: number }
 
-/** Live, scaled preview of one built page. The page itself runs no scripts; the frame is display-only. */
+/** Live, scaled preview of one built page. Scripts may run (mini-apps render with JS) but the frame has an opaque origin
+ *  (no allow-same-origin), so it cannot read cookies or the app; pointer-events are off, so it is display-only. */
 export function PageThumb({ url, label, className }: { url: string; label: string; className?: string }) {
   return (
     <div className={cn("relative overflow-hidden rounded-[10px] border border-border bg-background", className)}>
-      <iframe title={label} src={url} loading="lazy" tabIndex={-1} aria-hidden="true" sandbox=""
+      <iframe title={label} src={url} loading="lazy" tabIndex={-1} aria-hidden="true" sandbox="allow-scripts"
         className="pointer-events-none absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.3333] border-0" />
     </div>
   );

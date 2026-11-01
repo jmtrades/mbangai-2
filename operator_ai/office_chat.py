@@ -327,6 +327,32 @@ BIZ_SYS = ("Extract the user's business profile from their message. Return JSON 
            "name = business or brand name if given, else a short plain descriptor of the business (e.g. 'Busy Dad Fitness Coaching'); offer = what they sell and the result, one sentence; "
            "icp = who it's for; price = the price as written (e.g. '£497'), '' if none; goal = their stated goal, '' if none. Use only what the message says.")
 
+_BIZ_RULE = re.compile(r"(?:my business\s*:\s*)?(?:(?P<name>[^.\n]{2,80})\.\s+)?(?:i|we)\s+(?:sell|offer|coach|run|do|provide)\s+(?P<offer>.{3,300}?)\s+(?:to|for)\s+(?P<icp>.{3,200}?)(?:\s+(?:at|for|priced at)\s+(?P<price>[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s*/\s*\w+)?))?\s*(?:[.,;]|$)", re.I)
+
+def _biz_rules(text):
+    """No-AI parse of 'My business: Name. I sell X to Y at £P.' (the first-win form's exact shape) and plain 'I sell X to Y'."""
+    t = re.sub(r"\s+", " ", text or "").strip()
+    c = re.search(r"(?i)\b(?:i|we)\s+coach\s+(?P<who>[^,.;]{3,120}?)\s+to\s+(?P<res>[^,.;]{3,160})", t)
+    if c:
+        out = {"offer": f"Coaching {c.group('who').strip()} to {c.group('res').strip()}", "icp": c.group("who").strip()}
+        f = re.search(r"(?i)\bfor\s+([^,.;]{3,160})", t[c.end():])
+        if f: out["icp"] = f.group(1).strip()
+        pm = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?", t)
+        if pm: out["price"] = pm.group(0).replace(" ", "").rstrip(",")
+        return out
+    m = _BIZ_RULE.search(t)
+    if not m: return {}
+    name = (m.group("name") or "").strip()
+    if re.match(r"(?i)(?:my business\s*:?\s*)$", name): name = ""
+    name = re.sub(r"(?i)^my business\s*:\s*", "", name).strip()
+    if re.search(r"(?i)\b(?:i|we)\s+(?:sell|offer|coach)\b", name) or len(name.split()) > 8: name = ""
+    out = {"offer": m.group("offer").strip(" ."), "icp": m.group("icp").strip(" ."), "price": (m.group("price") or "").replace(" ", "").rstrip(",")}
+    if not out["price"]:
+        pm = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?", t)
+        if pm: out["price"] = pm.group(0).replace(" ", "").rstrip(",")
+    if name: out["name"] = name
+    return {k: v for k, v in out.items() if v}
+
 def business_turn(turn, text, user):
     from . import llm, tenancy
     if (tenancy.current() or {}).get("sample"):
@@ -334,6 +360,9 @@ def business_turn(turn, text, user):
     turn.step("bz", label="Saving your business profile", tool="business_profile", status="running")
     try: out, _ = llm.chat(BIZ_SYS, text[:1500], json_mode=True, max_tokens=300, temperature=0)
     except Exception: out = {}
+    if not isinstance(out, dict): out = {}
+    rb = _biz_rules(text)   # perfect-v1: the first-win form's own sentence must save even when the AI is busy or returns nothing usable
+    out = {**rb, **{k: v for k, v in out.items() if isinstance(v, str) and v.strip()}}
     from . import workers
     from .runtime import scrub
     prof = workers.get_profile(user["username"])["data"]

@@ -74,7 +74,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
-        answer = (("Not enough in this workspace yet to answer that one properly. Add a doc on it under Your knowledge and ask again, or take it to your coach.") if _ten.is_client() else
+        answer = (_client_no_cover(question) if _ten.is_client() else
                   ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
         bp = _best_practice(question, r, history)
@@ -298,6 +298,19 @@ def _member_memory(history):
         if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper()):
             return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:1400]
     return ""
+
+def _client_no_cover(question):
+    """perfect-v1: a member's question with nothing in their docs and no AI answer available: never a dead end. Name what was missing and
+    offer the build that fits (rules routing, no AI), so the next tap does real work."""
+    from .. import mbang
+    ks, _ = mbang.route_rules(question)
+    head = "I couldn't find this in your workspace docs, and I won't guess at an answer."
+    if ks and ks[0] in mbang.BY:
+        s = mbang.BY[ks[0]]
+        return (f"{head} What I can do right now is build your **{s['title'].lower()}** ({s['makes'][:120].rstrip('.')}). "
+                f"Say 'build my {s['title'].lower()}' and I'll make it from your profile. To get cited answers on this, add a doc on it under Your knowledge.")
+    return (f"{head} Add a doc on it under Your knowledge and ask again for a cited answer, or tell me what to build "
+            "(for example 'build my offer', 'write me 10 hooks' or 'plan my webinar') and I'll make it from your profile.")
 
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style

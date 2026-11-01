@@ -108,10 +108,10 @@ function RecentRuns({ go }: { go: (k: string) => void }) {
       <h1 className="font-display text-[44px]">Watch it work</h1>
       <p className="mt-3 text-muted-foreground">Pick a recent job to replay its plan and every step, or start a new one from Home.</p>
       <button type="button" className="mt-4 underline" onClick={() => go("start")}>Start a job from Home</button>
-      <ul className="mt-8 grid gap-1 border-t border-rule pt-4">
+      <ul className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-1 border-t border-rule pt-4">
         {rows === null ? <li className="text-[13px] text-muted-foreground">Loading recent jobs…</li>
           : rows.length ? rows.map((r) => (
-            <li key={r.id}><a href={`#/watch?id=${r.id}`} className="flex items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
+            <li key={r.id} className="min-w-0"><a href={`#/watch?id=${r.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 hover:bg-[color-mix(in_oklab,var(--foreground)_4%,transparent)]">
               <span className="min-w-0 truncate text-[13.5px] font-medium">{r.title ? cleanTitle(r.title) : r.agent.replace(/_/g, " ")}</span>
               <span className="shrink-0 text-[12px] text-muted-foreground">{r.status === "done" ? "Finished" : r.status === "running" ? "Running" : "Stopped"} · {new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
             </a></li>))
