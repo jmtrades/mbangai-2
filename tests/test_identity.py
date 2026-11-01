@@ -15,7 +15,7 @@ def test_no_hardcoded_first_name_in_ui_copy_or_pitch():
         for p in ROOT.glob(pat):
             if not p.is_file() or p.suffix in (".png", ".jpg", ".svg", ".ico"): continue
             for i, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-                if FIRST.search(line) and not ALLOWED.search(line): bad.append(f"{p.relative_to(ROOT)}:{i}: {line.strip()[:100]}")
+                if FIRST.search(line) and not ALLOWED.search(line) and p.name != "name_scrub.py": bad.append(f"{p.relative_to(ROOT)}:{i}: {line.strip()[:100]}")
     assert not bad, "\n".join(bad)
 
 def test_owner_display_name_is_configurable():

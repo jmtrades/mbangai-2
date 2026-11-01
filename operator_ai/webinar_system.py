@@ -552,7 +552,7 @@ def api_list(u=Depends(R("mbang"))): return {"webinars": mine(u)}
 @router.get("/api/webinar/{eid}")
 def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
-@router.post("/api/webinar")
+@router.post("/api/webinar/create")   # was /api/webinar: shadowed the Webinar ops run (app.py api_web), breaking its run_id contract
 def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
     ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")))
     if b.get("build_pages", True):   # the registration / confirm / replay pages, wired to lead capture (extends sites.py, no new page builder)

@@ -39,7 +39,7 @@ def test_ui_design_and_naming_checks_pass():
 
 def test_preview_screens_use_existing_role_features():
     """Each preview screen is gated by an existing auth feature, so roles see exactly what the API allows (several screens may share one)."""
-    from operator_ai import auth
+    from operator_ai import auth, app as _app   # importing the app registers every router's features (e.g. office)
     app = (WEB / "src" / "App.tsx").read_text()
     feats = re.findall(r'feature: "(\w+)"', app)
     assert {"dashboard", "coach", "coaching", "students", "leads", "queue", "chain", "diagnostic", "actions", "settings", "handover", "review", "critique"} <= set(feats)
