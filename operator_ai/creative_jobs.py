@@ -37,6 +37,15 @@ DEFAULT = {
 }
 
 def _load(): return C._load(JOBS, {})
+_VIEW = {"k": None, "d": {}}; _VIEW_LOCK = threading.Lock()
+def _view():
+    """READ-ONLY parsed jobs, re-parsed only when the file changes. Every in-flight chat's watcher polls its job every 6s: parsing the
+    whole box-wide file each time (1.6MB after a 500-member burst) pinned the CPU and slowed every other reply. Never mutate the result."""
+    try: st = JOBS.stat(); k = (st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError: return {}
+    with _VIEW_LOCK:
+        if _VIEW["k"] != k: _VIEW.update(k=k, d=C._load(JOBS, {}))
+        return _VIEW["d"]
 def _save(d):
     C.ROOT.mkdir(parents=True, exist_ok=True)
     tmp = JOBS.with_suffix(".tmp"); tmp.write_text(json.dumps(d, indent=1)); os.replace(tmp, JOBS)
@@ -54,7 +63,7 @@ def public(j):
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
     return out
 
-def get(jid): j = _load().get(jid); return public(j) if j else None
+def get(jid): j = _view().get(jid); return public(j) if j else None
 
 def _tenant_id():
     """The member workspace a job was made in (None for the owner's own workspace)."""
@@ -69,7 +78,7 @@ def owned_by_current(name_or_jid):
     if not m: return False
     j = _load().get(m.group(1)); tid = _tenant_id()
     return bool(j and tid and j.get("tenant") == tid)
-def recent(limit=10): return [public(j) for j in sorted(_load().values(), key=lambda j: -j.get("created", 0))[:limit]]
+def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 INHOUSE_WHY = {"no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
                "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house"}
@@ -203,7 +212,7 @@ def _run_inhouse(jid, reason=None):
     try:
         copy = _copy_for(j)
         _set(jid, copy=copy, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
-        n_prev = sum(1 for x in _load().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
+        n_prev = sum(1 for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
         aspect = j.get("want_aspect") if j.get("want_aspect") in I.SIZES else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
         order = I.D.research_order()[0]   # lead with what this market's winners do, then rotate so each new ad looks different
         out = I.make(j["kind"], aspect, copy, jid, layout=order[n_prev % len(order)], dur=I.want_secs(j.get("ask")), user=j.get("user"))

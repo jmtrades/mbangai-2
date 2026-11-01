@@ -83,7 +83,7 @@ def _thread_jobs(tid):
 
 def _recent_jobs(user, hours=24):
     from . import creative_jobs
-    try: raw = creative_jobs._load()
+    try: raw = creative_jobs._view()   # read-only cached parse
     except Exception: return []
     xs = [j for j in raw.values() if j.get("user") == user.get("username") and j.get("status") == "done" and time.time() - j.get("created", 0) < hours * 3600]
     return [(j["id"], "", "") for j in sorted(xs, key=lambda j: -j.get("created", 0))[:4]]
