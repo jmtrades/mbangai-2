@@ -1,0 +1,75 @@
+"""fix3: the MEMBER METHOD layer. A member (client tenant) has no docs of their own on day one, so before fix3 every member answer was
+generic "general guidance" under the same banner. This layer gives member answers and builds the programme's METHOD (principles,
+order, frameworks) without the course itself reaching them:
+
+- passages come from the owner's course transcripts + SOPs only (never third-party material), via index.course_index();
+- they are scrubbed (no MBang/Haynes/Fladlien/Devin or other names) and only ever go into the PROMPT as hidden guidance;
+- the model is told to apply the ideas in its own words: no quotes, no [S#], no titles, no paths, no 'the course says';
+- answers are checked for copied runs (copied()) and for names before they are shown (coach._best_practice).
+Member retrieval, citations and the Knowledge screen are unchanged: members still only see and cite their own material.
+Switch off with OPERATOR_MEMBER_METHOD=0 (members then get general guidance, as before)."""
+import os, re
+
+def on(): return os.environ.get("OPERATOR_MEMBER_METHOD", "1") != "0"
+
+def _roots():
+    from . import config
+    r = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(config.KB_DIR / "kajabi"), "/workspace/operator-ai/data/kb/kajabi")
+    return tuple(dict.fromkeys(r))
+
+_OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|joke|poem|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)
+_BIZ = re.compile(r"\b(?:client|customer|patient|lead|sale|sell|offer|price|pricing|ad|ads|funnel|webinar|vsl|email|content|post|hook|call|close|closing|"
+                  r"follow[- ]?up|appointment|book|booking|show rate|team|hire|setter|closer|revenue|business|market|niche|brand|cold|dm|outreach|"
+                  r"script|objection|retention|referral|scale|growth|marketing|launch|landing|page|copy|headline|cpl|cpa|roas|budget|mindset|goal|plan)s?\b", re.I)
+
+def is_business(q):
+    """Off-topic ('capital of France') questions get a plain answer: no method notes, no pivot onto the member's offer, no citations."""
+    q = q or ""
+    return not (_OFFTOPIC.search(q) and not _BIZ.search(q))
+
+def _clean(t):
+    from . import name_scrub, agent
+    t = re.sub(r"\s+", " ", t or "")
+    t = re.sub(r"\[\s*\d{1,2}:\d{2}(?::\d{2})?\s*\]|\b\d{1,2}:\d{2}:\d{2}\b", "", t)   # transcript timestamps
+    return name_scrub.scrub(agent.client_net(agent.safe(t))).strip()
+
+def notes(question, k=5, maxc=520):
+    """Up to k scrubbed method passages for a member question ([] when off, off-topic or nothing relevant). Prompt-only."""
+    if not on() or not is_business(question): return []
+    try:
+        from . import index, guardrails
+        ix = index.course_index()
+        hits = ix.search(question, k=40)
+    except Exception:
+        return []
+    roots = _roots()
+    hits = [h for h in hits if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
+    hits, _ = guardrails.screen_results(hits)
+    top = max([h.get("score", 0) for h in hits] or [0])
+    out, per = [], {}
+    for h in sorted(hits, key=lambda h: -h.get("score", 0)):
+        c = h["chunk"]
+        if h.get("score", 0) < top * 0.45: break
+        if getattr(c, "quality", "ok") == "garbled": continue
+        d = getattr(c, "doc_id", c.path)
+        if per.get(d, 0) >= 2: continue
+        per[d] = per.get(d, 0) + 1
+        t = _clean(c.text)[:maxc]
+        if len(t) > 80: out.append(t)
+        if len(out) >= k: break
+    return out
+
+PROMPT = ("\n\nMETHOD NOTES (private guidance from this workspace's built-in growth method; the member never sees them): base your answer on the "
+          "principles, order and frameworks in these notes and apply them to the member's situation. Put every idea in your own words: never quote "
+          "or copy a sentence, never mention notes, sources, lessons, a course, a programme or any person, never add [S#] refs. If the notes don't "
+          "fit the question, answer from solid practice instead.\n")
+
+def fmt(ns): return "".join(f"\n[note {i}] {n}" for i, n in enumerate(ns, 1))
+
+def copied(answer, ns, n=9):
+    """True if the answer repeats an n-word run from a method note (the course is not for resale: ideas yes, wording no)."""
+    def grams(t):
+        w = re.findall(r"[a-z0-9']+", (t or "").lower())
+        return {" ".join(w[i:i + n]) for i in range(max(0, len(w) - n + 1))}
+    a = grams(answer)
+    return bool(a) and any(a & grams(x) for x in ns)

@@ -33,6 +33,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.note("Identity question: answered with the fixed AI-assistant disclosure.")
         return r.finish({**(lang or {}), "answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "coverage_signal": "identity",
                          "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
+    from .. import member_method
+    if not member_method.is_business(question) and not _prev_turn(history)[0] and llm.available():
+        plain = _plain(question)
+        if plain:   # fix3: off-topic -> a plain short answer: no retrieval, no [S#], no pivot onto the member's offer, no 'Your move today'
+            r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student}, subject=student or "")
+            if _started: _started(r.id)
+            r.note("Not a business question: answered plainly, no lessons searched, no citations.")
+            return r.finish({**(lang or {}), "answer": plain, "covered": "no", "best_practice": True, "coverage_signal": "off_topic", "provenance": "general",
+                             "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
     r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
@@ -167,9 +176,11 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
             lang = {"language": {**lang["language"], "answer_translated": False, "note": _tr.NOTE[src_lang]}}
-    bp_flags = {**({"best_practice": True} if (answer or "").startswith(BP_LABEL) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {})}
+    client_bp = tenancy_client() and covered == "no" and bool(answer) and not answer.startswith("I couldn't find this")
+    bp_flags = {**({"best_practice": True} if (answer or "").startswith((BP_LABEL, CLIENT_BP_LABEL)) or client_bp else {}),
+                **({"method": True} if client_bp and getattr(r, "method_n", 0) else {}), **({"best_practice_addendum": True} if BP_LABEL in (answer or "") and not (answer or "").startswith(BP_LABEL) else {})}
     # 03:11 order: never tell the user 'not covered'. Provenance stays as metadata (owner/coach-visible chip); the text just answers, typed like him.
-    prov = "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
+    prov = "method" if bp_flags.get("method") else "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
     if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
@@ -246,6 +257,15 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "never as a precise market fact, and never invent a source or study. "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
+def _plain(question):
+    try:
+        out, _ = llm.chat("You are a helpful assistant. Answer the question directly and briefly (1-3 sentences), British spelling, no em dashes. "
+                          "Don't relate it to business, offers or coaching unless asked. No sources, no [S#]. Return JSON: {\"answer\": \"text\"}",
+                          f"QUESTION: {question}", json_mode=True, max_tokens=200, temperature=0.2)
+        a = (out.get("answer") or "").strip()
+        return None if (not a or _CLIENT_BP_BAD.search(a) or guardrails.scan(a) and [f for f in guardrails.scan(a) if f["group"] in ("claims", "identity")]) else a
+    except Exception:
+        return None
 CLIENT_BP_LABEL = "_General guidance, not from your workspace docs yet. Add your own material under Your knowledge for answers grounded in it._"
 CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question yet. Answer it fully anyway from solid, mainstream business and coaching "
              "best practice, the way a top operator-coach answers on a live call: open on the direct answer in one line, then the how. Use the lenses "
@@ -261,7 +281,7 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
              "never as a precise market fact, and never invent a source or study. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
              "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
-             "120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+             "Vary how you open: answer THIS question first, never a stock opener. 120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
 def _client_business():
@@ -299,11 +319,36 @@ def _member_memory(history):
             return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:1400]
     return ""
 
+METHOD_CARDS = [   # fix3: rules-only method cards (no AI). Generic operating principles in our own words; nothing quoted, nobody named.
+    (r"\bpric|charge|expensive|cheap|discount|payment plan", "How to set your price", ["Work back from the result: what is the outcome worth to the client in money or time?", "Pick one core offer and one price; drop the menu of options.", "Say the price once, plainly, then stop talking and let them answer.", "If most people say yes straight away, the price is probably too low; test the next step up."]),
+    (r"\boffer\b|package|what (?:should|do) i sell|program(?:me)? structure", "How to shape your offer", ["Name one specific person and the one problem you solve for them.", "State the result in their words, then the mechanism: why your way works when the usual fixes don't.", "List what they get, in the order they use it.", "Add a clear next step: the call, the application or the checkout."]),
+    (r"\bad(?:s|vert)?\b|facebook|meta|instagram ads|cpl|cost per lead|creative", "How to run ads without wasting money", ["Do the maths first: what can you pay for a lead and still profit after your show and close rates?", "Test a few hooks on the same offer; change one thing at a time.", "Judge on cost per booked call, not likes or clicks.", "Kill losers fast, give winners more budget slowly, and fix the funnel before you scale spend."]),
+    (r"webinar|masterclass|workshop|live training", "How to plan a webinar that books calls", ["Teach one big idea that changes how they see the problem.", "Break three false beliefs that stop them buying, one story or example each.", "Show what working with you looks like, then make one clear offer: the call.", "Follow up the same day with the replay and the booking link."]),
+    (r"funnel|landing page|opt[- ]?in|vsl|sales page", "How to build a funnel that converts", ["One page, one job: the visitor should know what to do in five seconds.", "Headline = the result they want; sub = the real problem; then why your way works.", "Qualify with a short application so your calendar fills with fits, not tyre-kickers.", "Track each step (visit, opt-in, booked, showed, closed) and fix the weakest one first."]),
+    (r"show[- ]?rate|no[- ]?show|didn'?t show|reminder", "How to lift your show rate", ["Confirm within minutes of booking, from a real person if you can.", "Send a short reason to show up: what they'll walk away with.", "Remind the day before and an hour before, by the channel they actually read.", "Keep the gap between booking and call short; long gaps kill attendance."]),
+    (r"clos|sales call|objection|follow[- ]?up|sales script|discovery", "How to run the sales call", ["Lead with questions: where are they now, where do they want to be, what's stopping them?", "Get them to say the cost of staying put in their own words.", "Present only the part of your offer that solves what they told you.", "Handle the real objection by asking what it is, then close or book a clear next step."]),
+    (r"content|post|hook|reel|tiktok|youtube|linkedin|organic|audience", "How to make content that brings in leads", ["Talk to one person with one problem in every piece.", "Open with a hook that names their situation, then give one useful idea.", "End with one call to action, every time.", "Post on a schedule you can keep; volume and consistency beat polish."]),
+    (r"lead|prospect|outreach|cold|dm|book(?:ing)? (?:calls|appointments)|appointments?|get (?:more )?(?:clients|patients|customers)", "How to get more conversations booked", ["Do the maths: how many calls do you need a week to hit your goal at your close rate?", "Pick the one channel you can work daily and go deep on it.", "Start real conversations, then offer the call once you know it's a fit.", "Track it daily and fix the one step where most people drop off."]),
+    (r"hire|team|setter|closer|va\b|delegate|staff", "How to hire for growth", ["Write down the exact task and what good looks like before you hire.", "Hire for the bottleneck first: the step that limits everything else.", "Pay for results where it's legal and fair, and agree it in writing.", "Review the numbers weekly with them, not just the effort."]),
+    (r"mindset|motivation|stuck|overwhelm|consisten|procrastinat|focus|goal", "How to get unstuck this week", ["Pick one number that matters (calls booked, offers made) and set this week's target.", "Find the one bottleneck between you and that number.", "Do the uncomfortable task first each day, before anything else.", "Review on Friday: what worked, what didn't, what changes next week."]),
+]
+
+def _method_card(question):
+    for rx, title, steps in METHOD_CARDS:
+        if re.search(rx, question or "", re.I): return title, steps
+    return None
+
 def _client_no_cover(question):
     """perfect-v1: a member's question with nothing in their docs and no AI answer available: never a dead end. Name what was missing and
     offer the build that fits (rules routing, no AI), so the next tap does real work."""
     from .. import mbang
     ks, _ = mbang.route_rules(question)
+    card = _method_card(question)
+    if card:   # fix3: no AI available -> the built-in method for this topic (rules, our own wording, no names), not one stock line
+        title, steps = card
+        tail = ""
+        if ks and ks[0] in mbang.BY: tail = f"\n\nWant it done for you? Say 'build my {mbang.BY[ks[0]]['title'].lower()}' and I'll make it from your profile."
+        return f"**{title}**\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1)) + tail
     head = "I couldn't find this in your workspace docs, and I won't guess at an answer."
     if ks and ks[0] in mbang.BY:
         s = mbang.BY[ks[0]]
@@ -317,10 +362,15 @@ def _best_practice(question, r=None, history=None):
     if not llm.available(): return None
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
+        from .. import member_method
         biz = (_client_business() + _member_memory(history)) if client else ""
-        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}", json_mode=True, max_tokens=750, temperature=0.3)
+        ns = member_method.notes(question) if client else []
+        if r is not None: r.method_n = len(ns)
+        if ns and r: r.note(f"Member method layer: {len(ns)} built-in method note(s) used as private guidance (names scrubbed, never quoted or cited).")
+        mtxt = (member_method.PROMPT + member_method.fmt(ns)) if ns else ""
+        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=0.4 if client else 0.3)
         def bad(a):
-            return (not a or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
+            return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
                     [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")])   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
         ans = None
         for attempt in range(2):   # one automatic retry with a stricter reminder before falling back to the not-covered line
@@ -346,4 +396,4 @@ def _best_practice(question, r=None, history=None):
         if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
         return None
     if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
-    return f"{CLIENT_BP_LABEL if client else BP_LABEL}\n\n{ans}"
+    return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

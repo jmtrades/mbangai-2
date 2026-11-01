@@ -132,6 +132,19 @@ def get_index(rebuild=False):
     (an empty index until it adds some) -- the course-derived KB is never loaded for a client (tenancy.py, 'not for resale')."""
     from . import tenancy
     if tenancy.is_client(): return _tenant_index(tenancy.current()["id"])
+    return _owner_index(rebuild)
+
+def course_index():
+    """fix3: the owner's course index for the MEMBER METHOD layer (member_method.py) only. Never returned by get_index() to a client:
+    member retrieval, citations and the Knowledge screen stay on the member's own material. Loaded with no tenant bound, so a member
+    request reuses the worker's already-loaded owner index instead of building one from the member's settings."""
+    if _INDEX is not None: return _INDEX
+    from . import tenancy, db
+    tok = tenancy._CUR.set(None); dtok = db.bind(__import__("pathlib").Path(db.DB))
+    try: return _owner_index(False)
+    finally: db.unbind(dtok); tenancy._CUR.reset(tok)
+
+def _owner_index(rebuild=False):
     global _INDEX
     sig = signature()
     p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
