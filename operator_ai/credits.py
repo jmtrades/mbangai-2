@@ -403,8 +403,8 @@ def checkout(pack_id, username, base_url, transport=None):
     if m in ("setup", "blocked"):
         db.audit(username, "credits_checkout_setup", oid, pack_id)
         return {"order": oid, "mode": m, "checkout_url": None,
-                "message": ("Card payments aren't switched on yet, so nothing was charged. The platform owner needs to connect Stripe "
-                            "(see docs/CONNECT_SETUP.md). Your order is saved." if m == "setup" else
+                "message": ("Card payments aren't switched on yet, so nothing was charged. Your order is saved, and the team "
+                            "will let you know as soon as top-ups are live." if m == "setup" else
                             "A live Stripe key is present, but live credit sales aren't switched on, so nothing was charged.")}
     import requests
     send = transport or requests.request

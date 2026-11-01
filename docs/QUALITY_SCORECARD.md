@@ -52,3 +52,45 @@ Evidence (all on the box):
   - 9 read-only chat requests passed: today, coach, coach with citations ([S1]/[S2] plus a "Grounded in 3 sources" panel), ad analysis, credits, approvals, pipeline, team, research.
   - 24 screens are clean on desktop and at 390px. 0 issues, 0 console errors.
 - Screenshots: `/workspace/strategy/MBANG_PITCH/redesign/progress/agent11/ten_{member,owner}_*.png`
+
+## Launch-readiness pass for 100+ members (1 Nov 2026, branch launch-v1)
+Scores in the table above are unchanged except where noted here: this pass was about running 100+ members at once safely, not new features.
+
+**Fixes in this pass**
+- Ads (5) and video ads (6): rendered ad copy now drops weight-loss, body-change, before/after and "fix it in N days" wording (Meta personal-health policy), and falls back to neutral copy instead of shipping it. Motion-ad lines now come from the member's own hook, split at natural pauses into short beats, instead of the generic "Still posting and hoping" lines. No more lines cut mid-word or wrapped in stray quotes, and the copy uses the member's niche, not a raw "avatar" field. Quality is still 8.5 / 8. A real photo or brand kit from the member is what lifts it further.
+- Coach (3): answers stay tidy markdown after the claim filters run (no orphan bullets or empty bold).
+- Credits / top-up (13): "buy more credits" now gives the real balance and the three packs (1,000 for £15, 5,000 for £65, 20,000 for £240). While Stripe is in setup mode it says payments open soon, not a raw error.
+- Cost control: LLM calls are capped at 32 in flight and 3 per workspace, renders at 2, with per-plan credit budgets (starter 5,000 / growth 20,000 / scale 60,000). A member at zero credits is stopped with a friendly message.
+- Shared venue wifi: the per-IP proxy limit is now 900 requests a minute, buyer actions 200 an hour and login failures 40 per IP per 15 min (still 8 per username, still 6 for the owner name from any IP). registry.db uses WAL and busy_timeout. Backups now include member files and exclude secrets.
+- ngrok budget: the notification bell polls every 60s, and only while the tab is visible (it used to poll constantly).
+- Two stale tests were updated to the current behaviour: the `site_page` signature and the 40-per-IP login limit.
+
+**Staging evidence** (worktree `/workspace/operator-ai-launch`, :8873, data `/workspace/stage-data`)
+- Targeted member E2E, `/workspace/launch-e2e/final/final_stage2_member.json` and `stage3_member.log`:
+  - signup, then QuickWin (27.7s)
+  - static ads: 4 creative cards (30.5s)
+  - video ads: 4 cards (37.9–43.4s)
+  - hooks (20.6–22.8s)
+  - top-up shows the real balance and packs (5.1s)
+  - all screens clean on desktop and 390px, 0 issues, 0 console errors
+- Load test, `/workspace/launch-e2e/final/load_stage.log`:
+  - **120 signups at once:** 120/120 returned 200, with p50 30.4s and p95 31.5s.
+    - Tenant creation is serialised, about 0.26s each.
+    - That is fine for real arrivals spread over minutes, but a room all hitting "join" in the same second waits up to about 30s.
+  - **60s of browsing:**
+    - 2,621 requests, all returned 200, with 0 server errors.
+    - p50 25ms, p95 3.0s, max 4.4s, about 41 req/s, load average 2.7.
+  - **15 concurrent coach chats:**
+    - all 15 replies were persisted.
+    - first event p50 4.5s, done p50 8.1s.
+    - The script counted 3 as empty because of a stream-timing race in the harness, not the app.
+- **Unit tests (per-file run):** all suites pass except two environment-only cases. They fail in the worktree but pass on master:
+  - `test_content_policy` needs `data/kb/kajabi`.
+  - `test_deploy_bundle` needs `.venv` in the repo root. With the venv linked in, all 5 pass.
+- **Secret scan of logs:** 0 matches.
+
+**Known, not fixed (honest)**
+- Signup is serialised (see above). Splitting the lock is possible but risky the day before launch.
+- Backups live on the same disk as the app. `deploy/offsite_backup.sh` exists but needs a destination from Junior.
+- Stray `web/dist.bak-prelaunch-0432/0454` folders remain, and so does a stale `health_until_0930.sh` cron entry. Both are harmless, and were left for Junior to remove.
+- On ngrok free, about 100 members can use up the 20k requests a month cap. See `docs/LAUNCH_BLOCKERS.md` §1 for the recommendation.

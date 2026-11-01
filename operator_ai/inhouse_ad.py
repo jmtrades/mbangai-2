@@ -30,20 +30,34 @@ def clean(s, n=200):
     s = _SWEAR.sub("", _NAMES.sub("", _CLAIMS.sub("", str(s or ""))))
     s = re.sub(r"\b(No|no)\s*([.!?]|$)", "", s)
     s = re.sub(r"\s+", " ", s).strip(" -–,.;:") if s else ""
-    return s[:n].strip()
+    if len(s) > n: s = (s[:n + 1].rsplit(" ", 1)[0] if " " in s[:n + 1] else s[:n]).rstrip(" -–,;:")   # cut at a word, never mid-word
+    if len(s) > 2 and s[0] in "\"“'" and s[-1] in "\"”'" and s.count(s[0]) <= 2: s = s[1:-1].strip()   # a line wrapped in quotes reads as a fake testimonial
+    if s.count("“") != s.count("”"): s = s.replace("“", "").replace("”", "")
+    if s.count('"') % 2: s = s.replace('"', "")
+    return s.strip()
+
+_HEALTH = re.compile(r"\b(?:lose|losing|drop|dropping|shed|burn|melt|torch)\b[^.!?\n]{0,15}\b(?:fat|weight|belly|pounds|lbs|kg|kilos|stone|inches)\b"
+                     r"|\b(?:fix|fixes|sort|sorts|change|changes|solve|solves)\b[^.!?\n]{0,20}\b(?:in|within)\s+(?:a|one|two|three|four|five|six|seven|eight|ten|twelve|\d+)\s+(?:days?|weeks?|months?)\b", re.I)
+def _health_flag(x):
+    """Rendered ad lines follow the same Meta personal-health / outcome rules as the written ads (mbang._outcome, BEFORE_AFTER)."""
+    try:
+        from . import mbang
+        return bool(_HEALTH.search(x or "") or mbang._outcome(x) or mbang.BEFORE_AFTER.search(x))
+    except Exception: return False
 
 def default_copy(offer="the programme", niche="business owners", req=""):
+    """Neutral fallback copy: works for any coaching offer (fitness, business, life) without promising an outcome."""
     offer = clean(offer, 60) or "The Programme"
     niche = clean(niche, 60) or "business owners"
-    return {"eyebrow": f"For {niche}"[:48], "headline": "Stop guessing. Run the plan that's already proven to convert.",
-            "highlight": "plan", "sub": f"{offer} gives you the offer, the ads and the sales process in one place, step by step.",
-            "bullets": ["One clear offer people actually want", "Ads that bring in the right calls", "A sales process you can repeat"],
+    return {"eyebrow": f"For {niche}"[:48], "headline": "Stop guessing. Follow one clear plan.",
+            "highlight": "plan", "sub": f"{offer}: one clear plan, step by step, built around your week.",
+            "bullets": ["One clear plan, step by step", "Built around your real week", "Support when you get stuck"],
             "cta": "Watch the free training", "offer": offer,
-            "hook_lines": ["Still posting and hoping?", "No plan. No pipeline.", "Here's the fix:", "One offer. One ad. One process.", offer, "Watch the free training"],
-            "vo": f"Still posting and hoping it works? Here's the fix. {offer}: one clear offer, ads that bring the right calls, and a sales process you can repeat. Watch the free training.",
-            "pain": "Still posting and hoping it works?", "old_way": ["Posting daily and hoping", "Vague offer, vague ads", "Chasing every lead"],
-            "steps": [{"t": "Sharpen the offer", "d": "One promise for one kind of client"}, {"t": "Run one clear ad", "d": "Speaks to the problem they feel"},
-                      {"t": "Book the right calls", "d": "A simple flow you can repeat"}]}
+            "hook_lines": ["Working hard but stuck?", "Stop guessing.", "Follow one clear plan.", "Step by step, built for your week.", offer, "Watch the free training"],
+            "vo": f"Working hard but still stuck? Stop guessing. {offer} gives you one clear plan, step by step, built around your week. Watch the free training.",
+            "pain": "Working hard but still stuck?", "old_way": ["Guessing what to do next", "Starting over every Monday", "Doing it all alone"],
+            "steps": [{"t": "Start with the basics", "d": "One clear first step for your week"}, {"t": "Follow the plan", "d": "Simple steps in the right order"},
+                      {"t": "Check in and adjust", "d": "Keep what works, fix what doesn't"}]}
 
 def norm_copy(c, base=None):
     """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
@@ -51,10 +65,11 @@ def norm_copy(c, base=None):
     c = c if isinstance(c, dict) else {}
     out = {}
     for k, n in (("eyebrow", 48), ("headline", 90), ("highlight", 24), ("sub", 150), ("cta", 34), ("offer", 60), ("vo", 420)):
-        out[k] = clean(c.get(k), n) or b[k]
-    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52)]
+        v = clean(c.get(k), n)
+        out[k] = v if v and (k in ("offer", "highlight") or not _health_flag(v)) else b[k]
+    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x)]
     out["bullets"] = (bl + b["bullets"])[:3]
-    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46)]
+    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
     out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
@@ -77,6 +92,7 @@ def write_copy(kind, req, context, offer, niche):
     if not (llm.available() or llm._proxied()): return base, False
     sysm = ("You write the copy for ONE paid-social ad for a coaching/consulting offer, in a direct, plain-spoken, no-fluff style: short punchy lines, "
             "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no swearing, no income figures or money amounts, no results, "
+            "no body-change or weight-loss promises and no before/after wording (Meta personal-health policy: never 'lose fat', 'dad bod', 'transformation', 'in 6 weeks you will'), "
             "no testimonials, no guarantees, no scarcity or countdowns, no real person's name, no emoji. Return JSON: "
             '{"eyebrow": "who it is for, max 5 words", "headline": "max 9 words, the hook", "highlight": "ONE word from the headline to colour", '
             '"sub": "max 16 words, what they get", "bullets": ["3 items, max 6 words each"], "cta": "max 4 words", "offer": "offer name", '

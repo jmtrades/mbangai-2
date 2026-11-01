@@ -553,16 +553,31 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
     return out
 
 _GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
+def _kinetic_lines(hook, head, offer, cta):
+    """The 12 s motion ad's lines come from THIS ad (hook, headline, offer, CTA). Fewer than 4 used to fall back to a generic
+    'Still posting and hoping?' template that had nothing to do with the member's offer (launch QA, 1 Nov)."""
+    lines = []
+    for sent in [x.strip() for x in re.split(r"(?<=[.?!])\s+", hook or "") if x.strip()]:
+        parts = [x.strip() for x in re.split(r"(?<=[,;:])\s+|\s+[-–—]\s+", sent) if x.strip()]
+        for part in parts:   # kinetic lines are short: split a long clause into ~6-word beats instead of clipping it mid-sentence
+            w = part.split()
+            while len(w) > 7: lines.append(" ".join(w[:6])); w = w[6:]
+            if w: lines.append(" ".join(w))
+    lines = lines[:4]
+    if head and re.sub(r"\W", "", head.lower()) not in {re.sub(r"\W", "", x.lower()) for x in lines}: lines.append(head.strip())
+    if len(lines) < 2: lines.append("Here's the plan:")
+    return lines[:5] + [offer, cta]
+
 def _ad_copy(item, prof):
     from . import inhouse_ad as I
-    offer = str(prof.get("offer") or "the programme"); niche = str(prof.get("niche") or "business owners")
+    offer = str(prof.get("offer") or "the programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
     base = I.default_copy(offer, niche)
     hook = str(item.get("hook") or ""); head = str(item.get("headline") or "") or hook
     if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
         if _GUAR.search(head): head = hook if hook and not _GUAR.search(hook) else base["headline"]
         if _GUAR.search(hook): hook = ""
     c = {"eyebrow": str(item.get("angle") or f"For {niche}")[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
-         "offer": offer, "bullets": base["bullets"], "hook_lines": [x for x in re.split(r"(?<=[.?!])\s+", hook) if x][:5] + [offer, item.get("cta") or base["cta"]],
+         "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
     return I.norm_copy(c, base)
 
@@ -575,9 +590,9 @@ def _render_ad_set(turn, sid, did, user):
     try: prof = workers.get_profile(user["username"])["data"]
     except Exception: prof = {}
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
-        niche = str(prof.get("niche") or "business owners"); result = str(prof.get("result") or "more of the right clients"); offer = str(prof.get("offer") or "the programme")
+        niche = str(prof.get("niche") or prof.get("avatar") or "business owners"); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
         pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
-               {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}", "aspect": "1:1"},
+               {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
                {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
     seen, picks = set(), []
     for it in pkg:
@@ -864,7 +879,7 @@ def _creative_brief(kind, req, user):
     from . import workers
     try: prof = workers.get_profile(user["username"])["data"]
     except Exception: prof = {}
-    offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or "business owners")
+    offer = str(prof.get("offer") or "a coaching programme"); niche = str(prof.get("niche") or prof.get("avatar") or "business owners")
     fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
     fallback = ({"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
                            "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
@@ -927,7 +942,7 @@ def t_creative(turn, sid, c, user):
             try: prof = workers.get_profile(user["username"])["data"]
             except Exception: prof = {}
             turn.step(sid, label="Planning the 10-15 s cut: hook, shots, captions, voice-over", status="running")
-            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"), aspect)
+            cp = creative_cut.plan(req, mbang._context(user["username"]), str(prof.get("offer") or "the programme"), str(prof.get("niche") or prof.get("avatar") or "business owners"), aspect)
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()

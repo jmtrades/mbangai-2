@@ -9,6 +9,7 @@ from . import db, settings
 
 TZ = ZoneInfo("Europe/London")
 
+R_TOPUP = re.compile(r"\b(?:top[- ]?up|buy|purchase|get|add|more)\b[^.?!\n]{0,25}\bcredits?\b(?!\s*cards?)|\bcredits?\s+packs?\b|\b(?:running|run|ran|low|out)\s+(?:low\s+)?(?:on|of)\s+credits?\b|\btop[- ]?up\b", re.I)
 R_CREDITS = re.compile(r"\b(?:how many|how much|what(?:'s| is| are)?|show|check|see|my|any)\b[^.?!\n]{0,40}\bcredits?\b(?!\s*cards?)|\b(?:my|show|check)\s+(?:my\s+)?usage\b|\bwhat\s+(?:have|did)\s+i\s+(?:spent|spend|used|use)\b[^.?!\n]{0,30}\b(?:credits?|on)\b", re.I)
 R_WAITING = re.compile(r"\b(?:what(?:'s| is)?|anything|is there anything|show(?: me)?|list)\b[^.?!\n]{0,25}\b(?:waiting|pending|needs?\s+(?:my|me)|to approve|for (?:my )?approval|approvals?(?:\s+queue)?)\b|^\s*(?:my\s+)?approvals?(?:\s+queue)?\s*\??\s*$", re.I)
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|revenue|finances?|financials|mrr|cash ?flow|sales numbers|money coming in)\b", re.I)
@@ -43,6 +44,7 @@ def route(turn, text, user, tid=None):
     if len(t) > 300: return None
     if (R_OFF.match(t) or R_DIR_ADD.search(t)) and admin: return directory_edit_turn(turn, t, user)
     if R_TEAM.search(t) and not re.search(r"\b(?:hire|hiring|recruit|job (?:ad|description)|how (?:do|should|can) i)\b", t, re.I): return team_turn(turn, t, user)
+    if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t): return waiting_turn(turn, user)
     if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I): return pipeline_turn(turn, user)
@@ -70,6 +72,28 @@ def credits_turn(turn, user):
     turn.emit({"t": "card", "kind": "files", "title": "Usage and credits, last 30 days", "files": [{"fmt": f.upper(), "url": f"/api/office/export/usage.{f}"} for f in ("pdf", "xlsx", "csv")]})
     turn.say("\n\n".join(lines))
     turn.emit({"t": "suggest", "items": ["What's waiting for my approval?", "Plan my day", "Every Monday at 8am send me my credit usage"]}); return True
+
+def topup_turn(turn, user):
+    """'How do I buy more credits?': the real balance, the real packs and prices, and where to buy. Never invented numbers (launch QA, 1 Nov)."""
+    from . import credits as C
+    turn.step("tu", label="Reading your balance and the credit packs", tool="usage", status="running")
+    try: b = C.balance()
+    except Exception: b = {}
+    packs = C.packs(); mode = C.stripe_mode(); turn.step("tu", status="done")
+    sym = {"gbp": "£", "usd": "$", "eur": "€"}
+    if not C._charged():
+        turn.say("This workspace isn't charged credits, so there's nothing to top up."); return True
+    lines = []
+    if b.get("balance") is not None: lines.append(f"You have **{b['balance']:,.0f} credits** left right now.")
+    if packs:
+        rows = [f"- **{p['credits']:,} credits** for {sym.get(p.get('currency'), '')}{p['price_minor'] / 100:,.2f}".replace(".00", "")
+                for k, p in sorted(packs.items(), key=lambda kv: kv[1]["credits"])]
+        lines.append("Top-up packs (one-off, they don't expire with your monthly allowance):\n" + "\n".join(rows))
+    lines.append("To buy one, open [Credits](#/credits), pick a pack and press **Buy**. Payment happens on Stripe's secure checkout page; your card never touches this app.")
+    if mode in ("setup", "blocked"): lines.append("Card payments aren't switched on yet, so pressing Buy saves your order without charging anything, and the team will let you know when top-ups are live.")
+    lines.append("If you do run out, AI work (builds, research, renders) pauses until you top up or your monthly allowance refreshes; nothing is lost. Builds and video use the most credits.")
+    turn.say("\n\n".join(lines))
+    turn.emit({"t": "suggest", "items": ["How many credits do I have left and what have I spent them on?", "Plan my day"]}); return True
 
 # ------------------------------------------------------------------ approvals
 def waiting_turn(turn, user):

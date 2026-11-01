@@ -84,7 +84,7 @@ def test_reset_with_recovery_code_and_owner_code(env):
 def test_login_throttle_is_per_real_ip(env):
     from operator_ai import auth; auth._FAILS.clear()
     c = TestClient(env["app"]); c.__enter__()
-    for i in range(9):
+    for i in range(auth.FAIL_LIMIT_IP):   # a shared room IP gets FAIL_LIMIT_IP (default 40) tries, not 8
         c.post("/api/auth/login", json={"username": f"nobody{i}", "password": "x" * 12}, headers={"x-forwarded-for": "203.0.113.9"})
     assert c.post("/api/auth/login", json={"username": "nobody", "password": "x" * 12}, headers={"x-forwarded-for": "203.0.113.9"}).status_code == 429
     # a different visitor behind the same proxy is NOT locked out

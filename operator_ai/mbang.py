@@ -361,6 +361,7 @@ def _outcome(x):
     for m in OUTCOME.finditer(x):
         if not NEG.search(x[:m.start()]): return True   # "zero real results from quick fixes" is the prospect's pain, not a promise
     return False
+_ITEM_LEAD = re.compile(r"\s*(?:[-*>]|\d+[.)])?\s*(?:\*\*[^*\n]{1,60}\*\*(?:\s*\([^)\n]{0,30}\))?:?\s*)?")   # '1. **Angle name** (static): ' survives a dropped sentence
 _LABEL = re.compile(r"\s*(?:[-*>]\s*)?(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*")
 def _deoutcome(t):
     out = []
@@ -369,10 +370,10 @@ def _deoutcome(t):
         if line.lstrip().startswith("#") or not _outcome(line): out.append(line); continue
         if line.lstrip().startswith("|"):
             out.append("|".join((f" {' '.join(x for x in _SENT.split(c.strip()) if not _outcome(x)) or '[rewrite: no outcome claim]'} " if c.strip() else c) for c in line.split("|"))); continue
-        m = _LABEL.match(line) or re.match(r"\s*(?:[-*>]|\d+[.)])?\s*", line); lead = m.group(0); body = line[len(lead):]
+        m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
         keep = [x for x in _SENT.split(body) if not _outcome(x)]
         if keep: out.append(lead + " ".join(keep))
-        elif _LABEL.match(line): out.append(lead + "[rewrite without an outcome claim]")
+        elif _LABEL.match(line) or "**" in lead: out.append(lead.rstrip() + " [rewrite without an outcome claim]")
     return "\n".join(out)
 # Ads only: no before/after or body-transformation imagery (Meta personal-health policy). Removed clause by clause in briefs and image prompts.
 BEFORE_AFTER = re.compile(r"before[\s/-]*(?:and|&|/|-|vs\.?)?[\s/-]*after|\btransformations?\b|\boverweight\b|\bvs\.?\s+(?:the\s+)?same\b|\b\d+\s+(?:days|weeks|months)\s+later\b|\bthen\s+(?:the\s+|a\s+)?[\w -]{0,25}\bversion\b|\bin\s+(?:the\s+)?mirror\b|\bdad\s?bod\b|\b(?:being|so|too|getting)\s+(?:fat|flabby|chubby)\b|\b(?:body\s+)?silhouette\s+(?:tightening|shrinking|slimming)|\bresults?\s+(?:appear|reveal)|\bweight[- ]loss\b|\bslimmer\b|\btighter\s+(?:body|waist|stomach)", re.I)
@@ -478,7 +479,7 @@ def _scrub_claims(t):
     out = []
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
-        lead = re.match(r"\s*(?:[-*]|\d+[.)])?\s*", line).group(0); body = line[len(lead):]
+        lead = _ITEM_LEAD.match(line).group(0); body = line[len(lead):]
         keep = [x for x in _SENT.split(body) if not [f for f in guardrails.scan(x) if f["group"] == "claims"]]
         if keep: out.append(lead + " ".join(keep))
     return "\n".join(out)
@@ -503,6 +504,38 @@ def _ad_safe(t, allow_guarantee=False):
         elif "**" in lead: out.append(lead + note)
     return "\n".join(out)
 
+_HR = re.compile(r"^\s*(?:-{3,}|\*{3,}|_{3,})\s*$")
+_EMPTY_ITEM = re.compile(r"^\s*(?:[-*]|\d+[.)])(?:\s*[\"'“”‘’*_.,;:–-])*\s*$")
+_NUM = re.compile(r"^(\d+)([.)])(\s+)")
+_ITAL = re.compile(r"(?<!\w)_(?=\S)|(?<=\S)_(?!\w)")
+def _tidy(t):
+    """After the claim filters drop sentences (launch QA, 1 Nov): no empty list items ('1.' alone), no stray **/_/quote marks left
+    from a half-removed line, and ordered lists renumbered 1..n so a dropped hook doesn't leave '1, 2, 4, 5'. Tables/code untouched."""
+    out, n, fence = [], 0, False
+    for line in (t or "").split("\n"):
+        st = line.strip()
+        if st.startswith("```"): fence = not fence; out.append(line); continue
+        if fence or st.startswith("|"): out.append(line); n = 0 if st.startswith("|") else n; continue
+        if not st: out.append(""); continue
+        if _HR.match(line): out.append(line); n = 0; continue
+        if _EMPTY_ITEM.match(line): continue
+        if line.count("**") % 2: line = line.replace("**", "")
+        if len(_ITAL.findall(line)) % 2: line = _ITAL.sub("", line)
+        if line.count("“") != line.count("”"): line = line.replace("“", "").replace("”", "")
+        if line.count('"') % 2: line = line.replace('"', "")
+        line = re.sub(r"[ \t]+$", "", line)
+        if not line.strip() or _EMPTY_ITEM.match(line): continue
+        m = _NUM.match(line)
+        if m: n += 1; line = f"{n}{m.group(2)}{m.group(3)}" + line[m.end():]
+        elif not line.startswith((" ", "\t")): n = 0
+        out.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
+
+def _md_text(v):
+    """best_practice / summary sometimes come back as a JSON list: render bullets, never a Python list repr."""
+    if isinstance(v, (list, tuple)): return "\n".join(f"- {str(x).strip().lstrip('-* ').strip()}" for x in v if str(x).strip())
+    return str(v or "")
+
 def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     from . import voice_style
     t = text or ""
@@ -514,7 +547,7 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t)))))
     if ads: t = _ad_safe(_de_before_after(t), allow_guarantee)
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
-    return scrub(t).strip()
+    return _tidy(scrub(t)).strip()
 
 def _today():
     import datetime as _dt
@@ -571,7 +604,7 @@ def _unbranded(md):
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
-    if d.get("summary") and not script_first: md += [_clean(d["summary"], ev), ""]
+    if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
     if script_first:   # any operator note / overview section the model put first goes after the script
         _note = re.compile(r"\b(overview|summary|notes?|about this|before you|how to use|context|strategy)\b", re.I)
@@ -579,7 +612,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     for s in secs:
         md += [f"## {scrub(_declaim(_deurge(str(s.get('heading') or ''))))}", "", _clean(str(s.get("body") or ""), ev, ads=skill["key"] in ADS_KEYS, allow_guarantee=allow_guarantee), ""]
     if d.get("summary") and script_first: md += ["## Notes", "", _clean(d["summary"], ev), ""]
-    bp = _clean(_bp_clean(str(d.get("best_practice") or "")), ev, allow_refs=False)
+    bp = _clean(_bp_clean(_md_text(d.get("best_practice"))), ev, allow_refs=False)
     if bp: md += [f"## {BP}", "", bp, ""]
     ns = [scrub(str(x)) for x in (d.get("next_steps") or []) if str(x).strip()][:5]
     if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
@@ -707,6 +740,7 @@ def ask(text, user, skills=None, _started=None):
         if work:
             ws = _deoutcome(_deproof(_scrub_claims(showwork.section(k, work))))
             if k in ADS_KEYS: ws = _de_before_after(ws)
+            ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)
             meta["work"] = {"angle": showwork.angle(work), "page": (work.get("page") or {}).get("url"), "image_briefs": len(work.get("image_briefs") or [])}
         if k == "outreach" and not tenancy.is_client():

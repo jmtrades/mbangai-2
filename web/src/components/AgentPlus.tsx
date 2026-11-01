@@ -390,7 +390,11 @@ export function NotificationBell() {
   const close = React.useCallback(() => setOpen(false), []);
   useOutside(box, close, open);
   const load = React.useCallback(() => { api<{ items: Note[]; unread: number }>(`${AG}/notifications`).then(setD).catch(() => null); }, []);
-  React.useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
+  React.useEffect(() => {   // hidden tabs don't poll (each poll is a tunnel request); catch up the moment the tab is visible again
+    load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
+    const vis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", vis); return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
+  }, [load]);
   const toggle = () => { const o = !open; setOpen(o); if (o && d.unread) api(`${AG}/notifications/read`, {}).then(() => setD((x) => ({ ...x, unread: 0 }))).catch(() => null); };
   return (
     <div ref={box} className="relative">

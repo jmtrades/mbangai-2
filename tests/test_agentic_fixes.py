@@ -222,11 +222,11 @@ def test_ad_research_prefers_english_ads_for_a_uk_market():
 def test_funnel_thank_you_aliases_redirect_to_confirm(monkeypatch):
     from operator_ai import sites
     monkeypatch.setattr(sites, "_meta", lambda slug: {"pages": ["watch", "apply", "confirm"], "kind": "vsl", "copy": {}})
-    r = sites.site_page("abc", "thank-you"); assert r.status_code in (302, 307) and r.headers["location"] == "/s/abc/confirm"
-    r = sites.site_page("abc", "thanks"); assert r.headers["location"] == "/s/abc/confirm"
+    r = sites.site_page("abc", "thank-you", None); assert r.status_code in (302, 307) and r.headers["location"] == "/s/abc/confirm"
+    r = sites.site_page("abc", "thanks", None); assert r.headers["location"] == "/s/abc/confirm"
     import pytest
     from fastapi import HTTPException
-    with pytest.raises(HTTPException): sites.site_page("abc", "nope")
+    with pytest.raises(HTTPException): sites.site_page("abc", "nope", None)
 
 def test_background_threads_keep_the_member_workspace():
     import contextvars

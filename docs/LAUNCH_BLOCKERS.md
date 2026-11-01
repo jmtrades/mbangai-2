@@ -2,15 +2,34 @@
 
 Nothing here was bought or sent. Each item says what it costs and how to do it.
 
-## 1. CRITICAL: ngrok free tier will not carry 100+ members
-- Public URL today: https://charging-snowy-corny.ngrok-free.dev (free plan).
-- Free plan: 20,000 HTTP requests/month, 1 GB, browser interstitial page, stops when exhausted. One member session in the SPA makes
-  roughly 100-300 requests (assets + polling), so 100 members exhaust the month on launch day and the site goes dark.
-- Fix (verified at ngrok.com/pricing, 1 Nov 2026):
-  - **Hobbyist $10/month ($8/month annual)**: 100k requests, 5 GB, no interstitial, 20k req/min. It stops at the cap.
-  - **Pay-as-you-go $20/month (includes $20 usage)**: 100k requests, then $1 per 100k and $0.10/GB; custom domains. **Recommended for launch** (doesn't hard-stop).
-- Steps: dashboard.ngrok.com → Billing → choose the plan → add a card. The same authtoken keeps working. Optionally reserve a domain and
-  restart the tunnel with `--url=<domain>`. Then re-share the signup link with the new host if it changed.
+## 1. CRITICAL: ngrok free tier will not carry 100+ members (owner decision, nothing bought)
+- Public URL today: https://charging-snowy-corny.ngrok-free.dev (free plan, $5 one-time credit).
+- Free plan (ngrok.com/pricing, re-checked 1 Nov 2026 10:30 GMT): 20,000 HTTP/S requests/month, 1 GB transfer, a browser
+  interstitial ("You are about to visit…") on every new visitor, and **endpoints stop when the allowance is used up**.
+- Request budget: a member session makes about 100-300 requests (first load + API reads + chat streams); an open tab polls
+  notifications. From launch-v1 that poll runs every 60s and **pauses in hidden tabs** (was every 30s, always on). 100 members
+  doing 2-3 sessions on launch day is roughly 30k-90k requests: the free month is gone on day 1 and the site goes dark.
+- Options (USD, ex-VAT):
+
+| Plan | Price | Included | Over the cap | Fit for launch |
+|---|---|---|---|---|
+| Free | $0 | 20k requests, 1 GB, interstitial | stops | No |
+| Hobbyist | $10/mo, or $96/yr ($8/mo) | 100k requests, 5 GB, no interstitial, 10 ngrok-branded domains | **stops until the cycle resets** | Risky: about 1-3 days of launch traffic |
+| **Pay-as-you-go (recommended)** | **$20/mo** (includes $20 of usage) | 100k requests, 5 GB, no interstitial, own domain ($0.01/active hour) | $1 per 100k requests, $0.10/GB; keeps serving | Yes |
+
+- Estimate on Pay-as-you-go for 100-150 active members: about 1-2M requests and 10-30 GB a month, so $20 + $9-19 requests + $0.50-2.50
+  transfer = **roughly $30-42/month**. Set a usage alert in the ngrok dashboard.
+- Steps (Junior only): dashboard.ngrok.com → Billing → Pay-as-you-go → add a card. The same authtoken keeps working and the
+  current URL stays the same. Not done, per "Don't upgrade ngrok yet".
+
+### Free stable-URL alternatives (researched only, the live URL was NOT changed)
+- **Tailscale Funnel**: free on the Personal plan; stable `https://<machine>.<tailnet>.ts.net` URL with no interstitial.
+  Needs a Tailscale login on the box and `tailscale funnel 8860`. Bandwidth is shared relay and not meant for heavy production
+  traffic, but it holds a community of this size. Best free option.
+- **Cloudflare Tunnel (named)**: free, no request cap, no interstitial, but needs a domain on Cloudflare (about $10/year).
+  Cloudflare *quick* tunnels (`trycloudflare.com`) are free but the URL changes on every restart, which breaks shared links.
+- **localtunnel / serveo**: free but unstable and some show an interstitial. Not suitable.
+- Whichever is chosen: set `OPERATOR_PUBLIC_URL` (or `data/public_prod/url`) to the new https host, add `<host>/api/oauth/callback/meta` as a Meta redirect URI, then re-share the invite link.
 
 ## 2. Venue / shared-wifi limits (fixed in code, tunable)
 - `OPERATOR_SIGNUP_PER_IP_HOUR` (default 150): signups per IP per hour.
