@@ -83,3 +83,11 @@ def test_chat_practice_post_inbox_reply(net):
         tr = T("reply to my dms"); X.TOOLS["social_reply"](tr, 1, {}, OWNER)
         r = tr.cards("ex_action")[0]["action"]; assert r["status"] == "awaiting" and [x["name"] for x in r["payload"]["replies"]] == ["Demo: Sam"]   # Jo is outside 24h
     assert net.calls == []
+
+
+def test_content_question_is_not_a_publish():
+    from operator_ai import agent_plus as AP, agent_exec as AX
+    from tests.exec_fakes import OWNER
+    AX._load_area_chat()
+    assert AP.fast_plan("What should I post on Instagram this week to get coaching leads?", 1, OWNER) is None or \
+        AP.fast_plan("What should I post on Instagram this week to get coaching leads?", 1, OWNER)[0]["calls"][0]["tool"] != "social_post"

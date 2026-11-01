@@ -189,7 +189,9 @@ def chat(X):
 
     def fast(t, tid, user):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
-        if R_POST.search(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I): return go("social_post")
+        if (R_POST.search(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I)
+                and not re.search(r"^\s*(?:what|which|how|why|when|should|any|give me|ideas?)\b|\b(?:ideas?|what (?:should|do|can|to)|should i)\b", t, re.I)):   # "what should I post on Instagram?" is a content question, not a publish
+            return go("social_post")
         if SOCIAL.search(t) and R_REPLY.search(t): return go("social_reply")
         if SOCIAL.search(t) and R_INBOX.search(t): return go("social_inbox")
     X.add_area_chat({"social_post": t_post, "social_inbox": t_inbox, "social_reply": t_reply}, "Instagram + Facebook", fast,
