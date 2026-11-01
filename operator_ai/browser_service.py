@@ -32,7 +32,7 @@ SESSION_DEADLINE_S = 120
 WATCHDOG_GRACE_S = 60
 SESSION_PAGES = 12
 DAILY_PAGES = 300
-GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "1"))
+GLOBAL_BROWSERS = int(os.environ.get("OPERATOR_BROWSERS", "3"))   # 8-core / 16 GB box: ~400 MB per Chrome; overflow falls back to plain reads
 HOST_GAP_S = 1.5
 FAKE_IP = ipaddress.ip_network("198.18.0.0/15")   # the box's egress tunnel answers DNS with addresses here; it resolves for real outside
 

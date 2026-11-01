@@ -2,11 +2,12 @@
 no form submits), reads the visible text and takes desktop + phone screenshots so the reviewers can work on the real page.
 SSRF guard: http(s) on 80/443 only, public addresses only, every request the page makes is re-checked; one browser at a time.
 Also: plain web research (DuckDuckGo HTML results), read-only."""
-import hashlib, html, re, threading, time, urllib.parse
+import hashlib, html, os, re, threading, time, urllib.parse
 from pathlib import Path
 from . import config, settings, workspace
 
-_SEM = threading.Semaphore(1)
+_SEM = threading.Semaphore(max(1, int(os.environ.get("OPERATOR_BROWSERS", "3"))))
+HARD_LIMIT_S = 90   # a single page read is killed after this (a hung renderer must not hold the slot)
 CHROME = "/usr/bin/google-chrome"
 MAX_TEXT = 20000
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
@@ -55,12 +56,15 @@ def read(url, shots=True, timeout_s=25):
     try: _um.record("browser_page", 1, url[:120], enforce=True)
     except _um.UsageLimit as e: raise BrowseError(str(e)) from None
     if not _SEM.acquire(timeout=90): raise BrowseError("The browser is busy with another page. Try again in a minute.")
-    t0 = time.time()
+    t0 = time.time(); tag = "opai-read=" + hashlib.sha1(f"{url}{t0}{threading.get_ident()}".encode()).hexdigest()[:12]
+    import subprocess
+    wd = threading.Timer(HARD_LIMIT_S, lambda: subprocess.run(["pkill", "-9", "-f", tag], timeout=10, capture_output=True)); wd.daemon = True
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
             b = p.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio",
-                                  "--disable-extensions", "--js-flags=--max-old-space-size=256"])
+                                  "--disable-extensions", "--js-flags=--max-old-space-size=256", "--" + tag])
+            wd.start()
             try:
                 ctx = b.new_context(viewport={"width": 1366, "height": 900}, user_agent=UA, accept_downloads=False, java_script_enabled=True,
                                     service_workers="block", permissions=[])
@@ -95,7 +99,7 @@ def read(url, shots=True, timeout_s=25):
     except Exception as e:
         raise BrowseError("I couldn't open that page just now. Paste the copy instead and I'll review it.") from e
     finally:
-        _SEM.release()
+        wd.cancel(); _SEM.release()
     out["words"] = len(out["text"].split()); out["ms"] = int((time.time() - t0) * 1000)
     return out
 
