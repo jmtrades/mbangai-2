@@ -150,13 +150,14 @@ def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeyp
 def test_pending_approval_wording_says_waiting_and_where_it_will_run(env):
     from operator_ai import exec_hub as hub
     with tenancy.use(tenant()):
+        hub.load_areas(); hub.set_practice("tiktok_ads", True, OWNER)   # real workspaces only simulate after the owner opts in
         m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
         t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
         assert out["status"] == "awaiting" and hub.mode("tiktok_ads") == "practice"
         said = t.said[-1]
         assert "waiting for your approval" in said and "once approved it runs on the PRACTICE simulator" in said, said
         assert "ran on" not in said                     # nothing has run before the tap
-        d = hub.decide(out["action"], "approved", OWNER); assert d["status"] == "done"
+        d = hub.decide(out["action"], "approved", OWNER, wait=True); assert d["status"] == "done"
 
 def test_tiktok_live_without_landing_page_asks_for_it(env, monkeypatch):
     from operator_ai import exec_hub as hub, oauth_connect
