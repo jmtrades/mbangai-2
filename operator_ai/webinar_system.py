@@ -136,16 +136,21 @@ def plan(text, user, owner=None, prof=None):
 
 POLISH_SYS = """You write webinar copy for a coach/consultant. Return JSON only:
 {"title": str (<=70 chars, specific outcome, no hype), "hook": str (<=160, names the audience's real frustration and the outcome),
- "promise": str (<=140, what they will be able to DO after, concrete), "shifts": [3 x {"title": str (<=60), "old": str (<=110, the belief they hold now),
+ "promise": str (<=140, what they will be able to DO after, concrete), "shifts": [3 x {"title": str (<=60, a specific teaching headline about the topic, e.g. 'Why posting more is not the bottleneck'; never just 'The vehicle shift'), "old": str (<=110, the belief they hold now),
  "new": str (<=110, the replacement belief), "example": str (<=130, a plain illustrative example, clearly hypothetical, no numbers about money)}],
- "objections": [3 x {"q": str (<=60, said in their words), "a": str (<=150, one honest answer)}], "close": str (<=140, one clear call to action)}
+ "objections": [3 x {"q": str (<=60, said in their words), "a": str (<=150, one honest answer)}], "close": str (<=140, invite attendees who want help implementing to book a call about the paid offer; they are already on the webinar)}
 Rules: the method is the classic webinar structure (vehicle, internal, external belief shifts; teach what and why, not every how).
 Never invent testimonials, client results, income or earnings figures, guarantees, or fake scarcity. Never name any real person or course creator.
 Plain British English. No emojis. No 'unlock', 'game-changer', 'secret', 'skyrocket'."""
 _BAD = re.compile(r"guarantee|\b\d+\s?k\b|[$£€]\s?\d|income|earn(?:ed|ing)? \d|millionaire|spots? (?:are )?limited|only \d+ (?:spots|places)|ends tonight|unlock|game.?changer|skyrocket|secret", re.I)
 
+_REJ = []
 def _ok(x, n):
-    return isinstance(x, str) and 3 <= len(x.strip()) <= n and not _BAD.search(x) and not NAMES.search(x)
+    """Accept AI copy up to ~1.6x the asked length (models overshoot); reject names, money claims, scarcity, hype."""
+    why = ("missing" if not isinstance(x, str) or len(x.strip()) < 3 else "too long" if len(x.strip()) > int(n * 1.6)
+           else ("claim/hype: " + _BAD.search(x).group(0)) if _BAD.search(x) else "name" if NAMES.search(x) else "")
+    if why: _REJ.append(f"{why}: {str(x)[:60]}")
+    return not why
 
 def _ai_polish(p, r):
     """Optional AI pass on the plan copy (same gate as the page builder: AI budget > 0, so the owner's budget setting is respected).
@@ -153,14 +158,15 @@ def _ai_polish(p, r):
     from . import llm
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return
     try:
-        j, _ = llm.chat(POLISH_SYS, json.dumps({"topic": p["topic"], "offer": p["offer"], "audience": p["audience"], "price": r.get("price")}), json_mode=True, max_tokens=900, temperature=0.4)
+        j, _ = llm.chat(POLISH_SYS, "Write the full JSON copy (every key filled, exactly 3 shifts and 3 objections) for this free live webinar.\n"
+                        f"Topic: {p['topic']}\nPaid offer it leads to: {p['offer']}\nAudience: {p['audience']}\nReturn only the JSON object.", json_mode=True, max_tokens=1100, temperature=0.4)
     except Exception: return
     if not isinstance(j, dict): return
-    used = False
+    _REJ.clear(); used = False
     for k, n in (("title", 70), ("hook", 160), ("promise", 140)):
         if _ok(j.get(k), n): p[k] = j[k].strip(); used = True
     if p["slides"]: p["slides"][0]["title"] = p["title"]; p["slides"][0]["bullets"][0] = p["promise"]
-    sh = [x for x in (j.get("shifts") or []) if isinstance(x, dict) and all(_ok(x.get(f), m) for f, m in (("title", 60), ("old", 110), ("new", 110), ("example", 130)))]
+    sh = [x for x in (j.get("shifts") or []) if isinstance(x, dict) and not re.fullmatch(r"(?i)(the\s+)?(vehicle|internal|external)(\s+belief)?\s+shift", str(x.get("title", "")).strip()) and all(_ok(x.get(f), m) for f, m in (("title", 60), ("old", 110), ("new", 110), ("example", 130)))]
     content = [s for s in p["slides"] if s["segment"] == "content"]
     if len(sh) >= len(content) == 3:
         for s, x, lab in zip(content, sh, ("Vehicle", "Internal", "External")):
@@ -173,6 +179,7 @@ def _ai_polish(p, r):
         bl["bullets"] = [f"'{x['q'].strip().strip(chr(39))}'" for x in ob[:3]]; bl["notes"] = "Name the objections before they do. " + " ".join(f"{x['q'].strip()} → {x['a'].strip()}" for x in ob[:3]); used = True
     cl = next((s for s in p["slides"] if s["segment"] == "close"), None)
     if cl and _ok(j.get("close"), 140): cl["notes"] = j["close"].strip() + " Give ONE call to action, repeat it, pin it in chat, then go to Q&A."; used = True
+    p["polish_rejected"] = _REJ[:12]
     if used: p["copy_source"] = "ai"; p["sequence"] = sequence(p["title"])
 
 def sequence(title):
