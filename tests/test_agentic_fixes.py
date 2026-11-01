@@ -208,3 +208,13 @@ def test_room_on_one_wifi_is_not_locked_out_by_a_few_typos():
     assert auth.throttled(ip, "member99") == 0                       # nobody else in the room is blocked
     for _ in range(auth.FAIL_LIMIT): auth.note_failure("198.51.100.9", "victim")
     assert auth.throttled("198.51.100.10", "victim") > 0             # per-username lock still holds from any IP
+
+
+def test_ad_research_prefers_english_ads_for_a_uk_market():
+    from operator_ai import ad_research as R
+    de = {"advertiser": "Freeletics", "body": "Hol dir deinen personalisierten Training Coach und komm in die Form deines Lebens.", "headline": "", "days": 309, "multi_versions": True, "copies": 3}
+    en = [{"advertiser": f"Coach {i}", "body": f"Busy dads: get fit in 20 minutes a day with your own fitness coach {i}.", "headline": "", "days": 40 + i, "multi_versions": False, "copies": 1} for i in range(3)]
+    ws = R.winners([de] + en, "fitness coach", country="GB")
+    assert ws[0]["advertiser"].startswith("Coach") and all(not w["foreign"] for w in ws)
+    assert not any(w["foreign"] for w in R.winners([de] + en, "fitness coach", country="DE"))   # no language demotion outside English markets
+    assert not R.foreign("Tired of feeling like a spectator in your own life? Get your energy back.")

@@ -184,7 +184,16 @@ def relevance(ad, niche):
 
 _STOP = set("the and for with who want wants that this your you are from into help helps people their them busy more less get".split())
 
-def winners(ads, niche, n=5):
+_EN_W = set("the and you your to for of in is it with this on are get not be can what how my we our just if all now".split())
+_FX_W = set("der die das und ist nicht mit für dein deine deinen ein eine zu auf sich von le la les et des une pour avec vous votre est el los las del por para con tu tus una que het een voor je jouw og er til af på il di della per che non".split())
+EN_COUNTRIES = {"GB", "UK", "US", "IE", "AU", "NZ", "CA"}
+def foreign(text):
+    """True when an ad's copy is clearly not English (more common foreign function words than English ones)."""
+    ws = re.findall(r"[a-zà-ÿäöüß]+", (text or "").lower())
+    en, fx = sum(w in _EN_W for w in ws), sum(w in _FX_W for w in ws)
+    return fx >= 2 and fx > en
+
+def winners(ads, niche, n=5, country="GB"):
     """Collapse duplicates (same advertiser + same opening), score on longevity / versions / duplicates, keep the relevant ones first."""
     groups = {}
     for a in ads:
@@ -199,14 +208,16 @@ def winners(ads, niche, n=5):
         g["advertiser_ads"] = adv[g["advertiser"].lower()]
         g["relevance"] = relevance(g, niche); g["score"] = round(score(g), 1)
         out.append(g)
-    out.sort(key=lambda g: (min(g["relevance"], 2), g["score"]), reverse=True)   # a full niche match beats a one-word match, then longevity
+    en = (country or "GB").upper() in EN_COUNTRIES
+    for g in out: g["foreign"] = bool(en and foreign(g.get("body", "") + " " + g.get("headline", "")))
+    out.sort(key=lambda g: (not g["foreign"], min(g["relevance"], 2), g["score"]), reverse=True)   # English copy first for an English market, then niche match, then longevity
     per, kept = {}, []
     for g in out:
         a = g["advertiser"].lower()
         if per.get(a, 0) >= 2: continue      # variety: at most 2 per advertiser
         per[a] = per.get(a, 0) + 1; kept.append(g)
         if len(kept) >= n: break
-    rel = [g for g in kept if g["relevance"] > 0]
+    rel = [g for g in kept if g["relevance"] > 0 and not g["foreign"]]
     return rel if len(rel) >= 3 else kept    # off-niche ads only pad a thin market, never crowd out on-niche ones
 
 def why(ad):
@@ -263,7 +274,7 @@ def _dir():
         from .agent_memory import scope_dir; d = Path(scope_dir("ad_research"))
     except Exception: d = Path(config.DATA_DIR) / "ad_research"
     d.mkdir(parents=True, exist_ok=True); return d
-def _key(niche, country): return hashlib.sha1(f"{(niche or '').lower().strip()}|{country}".encode()).hexdigest()[:16]
+def _key(niche, country): return hashlib.sha1(f"v2|{(niche or '').lower().strip()}|{country}".encode()).hexdigest()[:16]   # v2: English-first ranking
 def cache_get(niche, country="GB", ttl=TTL):
     p = _dir() / f"{_key(niche, country)}.json"
     try:
@@ -344,7 +355,7 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
             if buyer:
                 from .inhouse_ad import _NAMES
                 ads = [a for a in ads if not _NAMES.search(a["advertiser"] + " " + a["body"])]
-            ws = winners(ads, niche); used_kw = kw
+            ws = winners(ads, niche, country=country); used_kw = kw
             shot = ((r or {}).get("shots") or {}).get("desk")
             sources.append(_src("Meta Ad Library", "ok", f"{len(ads)} active ads read for '{kw}', {len(ws)} kept as winners", url)); break
         except TimeoutError as e:
