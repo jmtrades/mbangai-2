@@ -38,7 +38,7 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
       {note && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">{note}</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
       {!data.workspaces.length ? <Empty title="No client workspaces yet" /> :
-        <table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className={th}>Workspace</th><th className={th}>Plan</th><th className={`${th} text-right`}>Allowance left</th><th className={`${th} text-right`}>Top-ups</th><th className={`${th} text-right`}>Balance</th><th className={th}>Cycle ends</th><th className={th}>Adjust</th></tr></thead>
+        <table className="w-full text-left text-[13px] [&_td]:px-2 [&_th]:px-2"><thead className="text-muted-foreground"><tr><th className={th}>Workspace</th><th className={th}>Plan</th><th className={`${th} text-right`}>Allowance left</th><th className={`${th} text-right`}>Top-ups</th><th className={`${th} text-right`}>Balance</th><th className={th}>Cycle ends</th><th className={th}>Adjust</th></tr></thead>
           <tbody>{data.workspaces.map((w) => (
             <tr key={w.tenant} className="border-t border-rule align-middle">
               <td className="py-2.5"><p className="font-medium">{w.name ?? w.tenant}</p><p className="text-[11.5px] text-muted-foreground">{w.tenant}{w.status !== "active" && ` · ${w.status ?? w.error}`}</p></td>
@@ -107,7 +107,7 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
           <div key={k} className="grid grid-cols-[120px_1fr_1fr_140px] items-center gap-3"><code className="text-[12px] text-muted-foreground">{k}</code>
             {"credits" in r ? <>{n(r.credits, (x, v) => { x.rates[k] = { credits: v }; }, `${k} flat credits`)}<span className="text-[12.5px] text-muted-foreground">flat credits</span></>
               : <>{n(r.cost_usd, (x, v) => { x.rates[k].cost_usd = v; }, `${k} cost USD`)}{n(r.per, (x, v) => { x.rates[k].per = v; }, `${k} per units`, "1")}</>}
-            <span className="text-right text-[12.5px] tabular-nums text-muted-foreground">now {fmt(cfg.rate_credits[k])} cr{"cost_usd" in r ? " each" : ""}</span></div>))}
+            <span className="text-right text-[12.5px] tabular-nums text-muted-foreground">now {k === "tokens" ? `${fmt((cfg.rate_credits[k] ?? 0) * 1000)} cr per 1,000` : `${fmt(cfg.rate_credits[k])} cr each`}</span></div>))}
       </Sub>
       <Sub title="Stripe subscription prices → plan" hint="When a client's subscription renews or changes tier, the price id (or lookup key) decides their plan. Leave empty until the Stripe products exist.">
         {d.plan_prices.map(([price, plan], i) => (

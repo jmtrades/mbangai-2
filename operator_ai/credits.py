@@ -132,6 +132,7 @@ def rate(kind, c=None):
     if "credits" in r: return float(r["credits"])
     return float(r["cost_usd"]) / float(r.get("per") or 1) * (1 + float(c["margin"])) / float(c["credit_usd"])
 
+def _q(qty): return f"{qty:,.0f}" if float(qty) >= 1000 else f"{qty:g}"
 def cost(kind, qty=1): return round(rate(kind) * float(qty), 4)
 
 # ---------------------------------------------------------------- workspace wallet (tenant DB)
@@ -250,7 +251,7 @@ def debit(kind, qty=1, detail=""):
     with _lock:
         w = _wallet(); a = min(max(0.0, w["allowance_left"]), amt); rest = amt - a
         db.x("UPDATE credit_wallet SET allowance_left=allowance_left-?, topup_left=topup_left-?, updated=? WHERE id=1", (a, rest, time.time()))
-        _ledger("debit", -amt, "allowance" if not rest else ("topup" if not a else "both"), kind, f"{qty:g} {kind} {detail}"[:200])
+        _ledger("debit", -amt, "allowance" if not rest else ("topup" if not a else "both"), kind, f"{_q(qty)} {kind} {detail}"[:200])
         _warn_if_low()
     return amt
 
@@ -295,7 +296,7 @@ def commit(hid, detail=""):
         if not h or h["status"] != "held": return 0
         db.x("UPDATE credit_holds SET status='committed' WHERE id=? AND status='held'", (hid,))
         _ledger("debit", -h["amount"], "allowance" if not h["from_topup"] else ("topup" if not h["from_allow"] else "both"), h["kind"],
-                f"{h['qty']:g} {h['kind']} {detail or h['detail']}"[:200], h["username"])
+                f"{_q(h['qty'])} {h['kind']} {detail or h['detail']}"[:200], h["username"])
         _warn_if_low()
     return h["amount"]
 
