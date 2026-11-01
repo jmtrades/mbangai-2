@@ -170,6 +170,33 @@ async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc),
 @app.exception_handler(_UsageLimit)
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 
+# Unhandled errors: one line per crash in data/logs/errors.jsonl (path, workspace, type, short message, ref; never bodies or
+# headers), and the user gets a plain message with the ref instead of a bare "Internal Server Error". Owner reads /api/ops/errors.
+ERR_LOG = config.DATA_DIR / "logs" / "errors.jsonl"
+@app.exception_handler(Exception)
+async def _unhandled(request, exc):
+    import secrets as _sec, traceback as _tb
+    ref = _sec.token_hex(4)
+    try:
+        ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
+        fr = _tb.extract_tb(exc.__traceback__)[-1:] if exc.__traceback__ else []
+        rec = {"ts": time.time(), "ref": ref, "method": request.method, "path": request.url.path[:200],
+               "who": "member" if (request.headers.get("x-session") or request.cookies.get("opai_session") or "").startswith("T.") else "owner/staff",
+               "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{fr[0].filename.rsplit('/', 1)[-1]}:{fr[0].lineno}" if fr else ""}
+        with open(ERR_LOG, "a") as f: f.write(json.dumps(rec) + "\n")
+    except Exception: pass
+    return JSONResponse({"detail": f"Something went wrong on our side. It's logged (ref {ref}); please try again.", "ref": ref}, status_code=500)
+
+@app.get("/api/ops/errors")
+def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
+    try: lines = ERR_LOG.read_text().splitlines()[-max(1, min(500, limit)):]
+    except FileNotFoundError: lines = []
+    out = []
+    for l in reversed(lines):
+        try: out.append(json.loads(l))
+        except Exception: pass
+    return {"errors": out, "count": len(out), "file": "data/logs/errors.jsonl"}
+
 _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
 @app.middleware("http")
 async def _bind_db(request: Request, call_next):

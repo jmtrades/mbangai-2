@@ -185,3 +185,17 @@ def test_outline_fallback_says_out_of_credits_when_wallet_empty(monkeypatch):
     agent._wrap(_T(), [{"tool": "build", "ai": False, "deliverables": [{"title": "Ads & creative"}]}])
     txt = " ".join(said)
     assert "out of AI credits" in txt and "top up" in txt
+
+
+def test_unhandled_errors_are_logged_with_ref_and_friendly(tmp_path, monkeypatch):
+    import asyncio, json as _j
+    from operator_ai import app as A
+    monkeypatch.setattr(A, "ERR_LOG", tmp_path / "errors.jsonl")
+    class _R:
+        method = "POST"; headers = {"x-session": "T.demo.abc"}; cookies = {}
+        class url: path = "/api/x"
+    try: raise ValueError("boom secret=" + "x" * 500)
+    except ValueError as e: resp = asyncio.run(A._unhandled(_R(), e))
+    body = _j.loads(resp.body); rec = _j.loads((tmp_path / "errors.jsonl").read_text().splitlines()[0])
+    assert resp.status_code == 500 and body["ref"] == rec["ref"] and "went wrong" in body["detail"]
+    assert rec["who"] == "member" and rec["type"] == "ValueError" and len(rec["msg"]) <= 300 and rec["path"] == "/api/x"
