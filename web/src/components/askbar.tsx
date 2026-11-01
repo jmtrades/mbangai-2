@@ -6,7 +6,7 @@ import { ArrowUp, BookMarked, Check, Copy, CornerDownLeft, Download, FileDown, S
 import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, useBrand } from "@/components/ui";
+import { Badge, Button, useBrand, WorkspaceContext } from "@/components/ui";
 
 const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", "Do the media buying, £50/day", "Find me clients"];
 
@@ -43,7 +43,10 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   React.useEffect(() => { loadCaps().then((c) => setStarters(c.capabilities.map((x) => x.starters[0]).filter(Boolean).slice(0, 8))).catch(() => null); }, []);
   const ta = React.useRef<HTMLTextAreaElement>(null);
   React.useEffect(() => { if (autoFocus) ta.current?.focus(); }, [autoFocus]);
-  const go = () => { if (v.trim()) askAI(v); };
+  const [how, setHow] = React.useState<"" | "scratch" | "method">("");
+  const owner = !React.useContext(WorkspaceContext);
+  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? " Build it on MBang's method, step by step, with citations." : " Build it on the proven method, step by step." };
+  const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (
     <section aria-label={`Ask ${brand}`} className="relative">
       {title && <h1 className="font-display text-[40px] leading-[1.02] text-balance sm:text-[52px]">{title}</h1>}
@@ -54,7 +57,12 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
           placeholder="Tell it what you want done. “Make me 3 ads for my £2k fitness offer”, “do the media buying on £50 a day”, “build the funnel”…"
           className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
-          <p className="text-[11.5px] text-muted-foreground">Cited from the playbook · drafts only · nothing is sent without your approval</p>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground" role="radiogroup" aria-label="How the AI should build it">
+            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? "MBang's method" : "Proven method"]] as const).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)}
+                className={cn("rounded-full px-2 py-0.5 ring-1", how === k ? "bg-foreground text-background ring-foreground" : "ring-border hover:text-foreground")}>{l}</button>))}
+            <span className="hidden sm:inline">· drafts only · nothing is sent without your approval</span>
+          </div>
           <Button variant="primary" size="sm" onClick={go} disabled={!v.trim()} aria-label="Ask"><ArrowUp size={14} aria-hidden />Ask</Button>
         </div>
       </div>
