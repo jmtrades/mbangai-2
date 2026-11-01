@@ -51,7 +51,9 @@ def params(kind, text):
 
 def title_for(kind, p):
     base = KINDS[kind]
-    return (f"{p['for'][:1].upper()}{p['for'][1:]} {base.lower()}" if p.get("for") and len(p["for"]) < 40 else base)[:80]
+    if not (p.get("for") and len(p["for"]) < 40): return base[:80]
+    b = re.sub(r"\b(roi|kpi)\b", lambda m: m.group(1).upper(), base.lower())
+    return f"{p['for'][:1].upper()}{p['for'][1:]} {b}"[:80]
 
 def build(user, text, thread_id=None, kind=None):
     kind = kind or detect(text)
