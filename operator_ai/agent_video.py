@@ -155,6 +155,8 @@ def t_video_ads_tiktok(turn, sid, c, user):
     from .areas import tiktok_ads as TT
     from . import oauth_connect
     errs = TT.validate_hook_test(payload)
+    if not link: errs.insert(0, "Which page should the ads send people to? Reply with the https:// link "
+                                "(for example: test the hooks on TikTok to https://yoursite.com/offer).")
     if hub.mode("tiktok_ads") == "live" and not (oauth_connect.public_base(None) or "").startswith("https://"):
         errs.append("TikTok downloads each video from a public https link, and this workspace has no public address yet "
                     "(publish it on its https address, or upload the MP4s in TikTok Ads Manager yourself).")

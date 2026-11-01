@@ -146,3 +146,26 @@ def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeyp
         monkeypatch.setattr(hub, "mode", lambda aid: "live"); monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "")
         t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
         assert out["status"] == "needs_fix" and "public https link" in t.said[-1]
+
+def test_pending_approval_wording_says_waiting_and_where_it_will_run(env):
+    from operator_ai import exec_hub as hub
+    with tenancy.use(tenant()):
+        m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+        t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
+        assert out["status"] == "awaiting" and hub.mode("tiktok_ads") == "practice"
+        said = t.said[-1]
+        assert "waiting for your approval" in said and "once approved it runs on the PRACTICE simulator" in said, said
+        assert "ran on" not in said                     # nothing has run before the tap
+        d = hub.decide(out["action"], "approved", OWNER); assert d["status"] == "done"
+
+def test_tiktok_live_without_landing_page_asks_for_it(env, monkeypatch):
+    from operator_ai import exec_hub as hub, oauth_connect
+    with tenancy.use(tenant()):
+        m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+        monkeypatch.setattr(hub, "mode", lambda aid: "live"); monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "https://ops.demo.example")
+        before = len(hub.recent("tiktok_ads", 50))
+        t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
+        assert out["status"] == "needs_fix", out
+        assert "Which page should the ads send people to" in t.said[-1] and "https://" in t.said[-1], t.said
+        assert "example.com/your-landing-page" not in " ".join(t.said)   # live never uses the practice placeholder
+        assert len(hub.recent("tiktok_ads", 50)) == before                # nothing queued
