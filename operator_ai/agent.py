@@ -1201,8 +1201,12 @@ def _wrap(turn, results, locked=None):
     else:
         for r in built:
             if r.get("ai") is False:   # rules-only workspace (no AI spend approved): an honest outline, never presented as a finished build
-                _whyai = "AI writing is off on this workspace" if llm.budget_zero() else "The AI writer was unavailable for a moment"
-                _fix = "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft"
+                try:
+                    from . import credits as _cr; _out = _cr.empty()
+                except Exception: _out = False
+                _whyai = ("You're out of AI credits" if _out else "AI writing is off on this workspace" if llm.budget_zero() else "The AI writer was unavailable for a moment")
+                _fix = ("top up under Credits (or wait for your monthly allowance) and ask again for the full draft" if _out
+                        else "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft")
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}."); continue
             fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))

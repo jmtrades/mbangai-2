@@ -171,3 +171,17 @@ def test_buyer_scrub_keeps_feature_key_and_api_paths_working():
     out = f('{"features":["leads","mbang"],"u":"/api/mbang/agent/uploads/3","t":"MBang and Haynes said"}')
     assert '"assistant"' in out and "/api/assistant/agent/uploads/3" in out
     assert "mbang" not in out.lower() and "Haynes" not in out
+
+
+def test_outline_fallback_says_out_of_credits_when_wallet_empty(monkeypatch):
+    from operator_ai import agent, credits, llm
+    monkeypatch.setattr(credits, "empty", lambda: True)
+    monkeypatch.setattr(llm, "available", lambda: False); monkeypatch.setattr(llm, "_proxied", lambda: False)
+    said = []
+    class _T:
+        def say(self, t, pace=True): said.append(t)
+        def emit(self, ev, save=True): return ev
+        def step(self, *a, **k): pass
+    agent._wrap(_T(), [{"tool": "build", "ai": False, "deliverables": [{"title": "Ads & creative"}]}])
+    txt = " ".join(said)
+    assert "out of AI credits" in txt and "top up" in txt
