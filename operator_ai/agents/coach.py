@@ -77,7 +77,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = (("Not enough in this workspace yet to answer that one properly. Add a doc on it under Your knowledge and ask again, or take it to your coach.") if _ten.is_client() else
                   ("That one needs your actual numbers in front of you. Bring it to your next call with the numbers and work it through with your coach. I've flagged it for the team."))
         r.mark(4, "skipped"); r.mark(5, "skipped")
-        bp = _best_practice(question, r)
+        bp = _best_practice(question, r, history)
         if bp: answer = bp
     else:
         try:
@@ -134,7 +134,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
         if covered == "no" and not used:
-            bp = _best_practice(question, r)
+            bp = _best_practice(question, r, history)
             answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
@@ -259,7 +259,8 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
-             "never as a precise market fact, and never invent a source or study. "
+             "never as a precise market fact, and never invent a source or study. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
+             "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
              "120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
@@ -290,12 +291,20 @@ def _renumber(a):
         out.append(line)
     return "\n".join(out)
 
-def _best_practice(question, r=None):
+def _member_memory(history):
+    """The member's saved memory block (t_coach puts it first in history), so general guidance uses THEIR price/offer/goal, not invented ones."""
+    for h in (history or [])[:1]:
+        t = str(h.get("text") or "")
+        if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper()):
+            return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:1400]
+    return ""
+
+def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
     client = tenancy.is_client()   # members' own workspaces: neutral general guidance (no owner voice, no owner names), labelled as such
     try:
-        biz = _client_business() if client else ""
+        biz = (_client_business() + _member_memory(history)) if client else ""
         def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}", json_mode=True, max_tokens=750, temperature=0.3)
         def bad(a):
             return (not a or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or

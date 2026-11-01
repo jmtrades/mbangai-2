@@ -756,7 +756,11 @@ def t_review_work(turn, sid, c, user):
             "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
     turn.emit(card)
     turn.step(sid, label=f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100", status="done", run_id=rid)
-    return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3]}
+    return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
+            "note": "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
+                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. Don't paste back their copy or the whole rewrite, don't call the "
+                    "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
+                    "claim, just suggest a safer wording."}
 
 PAGE_SYS = ("You look at a screenshot of a marketing page (landing page, opt-in, VSL page, webinar registration, ad library). In 4-6 short lines: what's above the fold "
             "(headline, sub-headline, CTA button text, video or not, social proof shown), visual hierarchy, and the single biggest thing stopping a cold visitor converting. "
