@@ -5,7 +5,7 @@ Flow (background thread, one job per press, fresh Idempotency-Key per attempt, n
   -> checking (download + creative_gate) -> done | failed.  A failed gate retries up to max_retries with the retry ladder,
   then fails honestly; nothing below the gate is ever shown.  No key -> status "needs_key" with a friendly message.
 Safety: one running job per kind, a daily cap (HIGGSFIELD_DAILY_MAX, default 12), scrubbed prompts with the SAFE suffix."""
-import json
+import contextvars, json, re
 import os
 import random
 import threading
@@ -55,6 +55,20 @@ def public(j):
     return out
 
 def get(jid): j = _load().get(jid); return public(j) if j else None
+
+def _tenant_id():
+    """The member workspace a job was made in (None for the owner's own workspace)."""
+    try:
+        from . import tenancy
+        return tenancy.current()["id"] if tenancy.is_client() else None
+    except Exception: return None
+
+def owned_by_current(name_or_jid):
+    """A member may read only the jobs/files made in their own workspace (the owner's renders stay owner-only)."""
+    m = re.match(r"(hf\d+)", str(name_or_jid or ""))
+    if not m: return False
+    j = _load().get(m.group(1)); tid = _tenant_id()
+    return bool(j and tid and j.get("tenant") == tid)
 def recent(limit=10): return [public(j) for j in sorted(_load().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 INHOUSE_WHY = {"no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
@@ -70,7 +84,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     want = aspect
     base = {"id": jid, "kind": kind, "aspect": aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
-            "settings": {k: v for k, v in C.locked(kind, aspect).items() if k != "use_unlim"}, "attempts_made": 0, "progress": 0}
+            "settings": {k: v for k, v in C.locked(kind, aspect).items() if k != "use_unlim"}, "attempts_made": 0, "progress": 0,
+            "tenant": _tenant_id()}
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         if not M.configured():
@@ -92,10 +107,10 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if defer and j["status"] == "queued" and j.get("source") == "inhouse": return get(jid)   # the caller renders it (run_inhouse) in its own queue
     if j["status"] == "queued" and j.get("source") == "inhouse":
         if sync: run_inhouse(jid)
-        else: threading.Thread(target=run_inhouse, args=(jid,), daemon=True, name=f"inhouse-{jid}").start()
+        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_inhouse, jid), daemon=True, name=f"inhouse-{jid}").start()
     elif j["status"] == "queued":
         if sync: run(jid)
-        else: threading.Thread(target=run, args=(jid,), daemon=True, name=f"higgsfield-{jid}").start()
+        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run, jid), daemon=True, name=f"higgsfield-{jid}").start()
     return get(jid)
 
 class NoCredits(Exception):

@@ -947,7 +947,8 @@ def t_creative(turn, sid, c, user):
     where = "in-house" if inh else "on Higgsfield"
     nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
     if st in LIVE_JOB:
-        threading.Thread(target=_watch_creative, args=(turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
+        _wctx = __import__("contextvars").copy_context()   # the watcher patches the message in THIS workspace's database, never the owner's
+        threading.Thread(target=lambda: _wctx.run(_watch_creative, turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
         turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
         return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req)}
     turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),

@@ -487,6 +487,8 @@ def site_root(slug: str):
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, e: str = ""):
     m = _meta(slug)
+    alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
+    if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
     if page not in m["pages"]: raise HTTPException(404, "not found")
     def act(p): return f"/s/{slug}/{p}"
     h = finish(m, render(m["kind"], page, m["copy"], act))

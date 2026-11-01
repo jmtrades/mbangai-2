@@ -218,3 +218,20 @@ def test_ad_research_prefers_english_ads_for_a_uk_market():
     assert ws[0]["advertiser"].startswith("Coach") and all(not w["foreign"] for w in ws)
     assert not any(w["foreign"] for w in R.winners([de] + en, "fitness coach", country="DE"))   # no language demotion outside English markets
     assert not R.foreign("Tired of feeling like a spectator in your own life? Get your energy back.")
+
+def test_funnel_thank_you_aliases_redirect_to_confirm(monkeypatch):
+    from operator_ai import sites
+    monkeypatch.setattr(sites, "_meta", lambda slug: {"pages": ["watch", "apply", "confirm"], "kind": "vsl", "copy": {}})
+    r = sites.site_page("abc", "thank-you"); assert r.status_code in (302, 307) and r.headers["location"] == "/s/abc/confirm"
+    r = sites.site_page("abc", "thanks"); assert r.headers["location"] == "/s/abc/confirm"
+    import pytest
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException): sites.site_page("abc", "nope")
+
+def test_background_threads_keep_the_member_workspace():
+    import contextvars
+    from operator_ai import ad_research, db
+    seen = {}
+    with db.use("/tmp/opai-ctx-test.db"):
+        ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
+    assert seen["p"] == "/tmp/opai-ctx-test.db"

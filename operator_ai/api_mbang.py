@@ -93,15 +93,15 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs
-    j = None if tenancy.is_client() else creative_jobs.get(jid)
+    j = None if (tenancy.is_client() and not creative_jobs.owned_by_current(jid)) else creative_jobs.get(jid)
     if not j: raise HTTPException(404, "not found")
     return j
 
 @router.get("/api/mbang/creatives/{name}")
 def creative_file(name: str, u=Depends(R("mbang"))):
-    from . import creatives
-    # Generated creatives live in the owner workspace's shared store; a client workspace never reads them (isolation, W6).
-    p = None if tenancy.is_client() else creatives.path(name)
+    from . import creatives, creative_jobs
+    # Generated creatives live in one shared store; a member reads only the renders made in their own workspace (isolation, W6).
+    p = None if (tenancy.is_client() and not creative_jobs.owned_by_current(name)) else creatives.path(name)
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p)
 

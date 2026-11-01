@@ -317,7 +317,9 @@ def _timed(fn, secs):
     def run():
         try: box["r"] = fn()
         except Exception as e: box["e"] = e
-    t = threading.Thread(target=run, daemon=True); t.start(); t.join(secs)
+    import contextvars
+    ctx = contextvars.copy_context()   # keep the workspace binding: a member's landing-page shots land in (and are served from) their own folder
+    t = threading.Thread(target=lambda: ctx.run(run), daemon=True); t.start(); t.join(secs)
     if t.is_alive(): raise TimeoutError(f"no answer within {secs}s")
     if "e" in box: raise box["e"]
     return box.get("r")

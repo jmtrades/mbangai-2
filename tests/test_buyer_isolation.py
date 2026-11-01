@@ -191,3 +191,25 @@ def test_dashboard_is_per_workspace_and_not_labelled_demo(env, two):
     assert not LEAK.search(json.dumps(da)) and not LEAK.search(json.dumps(db_))
     # B has nobody; A counts only its own roster (the student who joined A earlier in this file), never the owner's or B's
     assert db_["kpis"]["students"] == 0 and da["kpis"]["students"] == len(two["a"].get("/api/students").json()) <= 1
+
+def test_member_sees_own_creatives_never_others_or_owners(two):
+    from operator_ai import creative_jobs as CJ, creatives as C, tenancy
+    from operator_ai.app import client_scrub_text  # noqa: F401  (app loaded)
+    with tenancy.use(tenancy.get(two["ta"])): own_tid = CJ._tenant_id()
+    assert own_tid == two["ta"]
+    C.FILES.mkdir(parents=True, exist_ok=True)
+    jobs = {"hf1000000000001111": two["ta"], "hf1000000000002222": None}      # Alpha's render, and an owner render
+    for jid, tid in jobs.items():
+        CJ._set(jid, id=jid, kind="image", status="done", file=f"{jid}.png", tenant=tid, created=0)
+        (C.FILES / f"{jid}.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    try:
+        a, b = two["a"], two["b"]
+        assert a.get("/api/assistant/creatives/jobs/hf1000000000001111").status_code == 200
+        assert a.get("/api/assistant/creatives/hf1000000000001111.png").status_code == 200
+        assert b.get("/api/assistant/creatives/hf1000000000001111.png").status_code == 404           # another member: never
+        assert b.get("/api/assistant/creatives/jobs/hf1000000000001111").status_code == 404
+        assert a.get("/api/assistant/creatives/hf1000000000002222.png").status_code == 404           # the owner's renders: never
+    finally:
+        with CJ._LOCK:
+            d = CJ._load(); [d.pop(j, None) for j in jobs]; CJ._save(d)
+        for j in jobs: (C.FILES / f"{j}.png").unlink(missing_ok=True)
