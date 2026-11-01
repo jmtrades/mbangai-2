@@ -65,3 +65,24 @@ def test_outgoing_actions_locked_to_approval(app, net):
         for aid in hub.AREAS:
             with pytest.raises(PermissionError): hub.set_standing(aid, True, OWNER, daily_cap=50)
             st = hub.standing(aid); assert st["on"] is False and st["locked"] is True
+
+def test_memo_reuses_until_a_workspace_changes(app, boss):
+    """Scale: build() is memoised per cache version; a new workspace or a changed db still shows on the next refresh."""
+    c, tid = owner(app)
+    calls = []; real = oc._build
+    def counted(now, stale): calls.append(1); return real(now, stale)
+    import unittest.mock as um
+    with um.patch.object(oc, "_build", counted), um.patch.object(oc, "refresh", lambda *a, **k: 0):
+        oc._MEMO["ver"] = -1; oc.build(); oc.build(); oc.build()
+    assert len(calls) == 1                                # memo hit while nothing changed
+    oc._BG["last"] = 0                                    # no fresh bg scan: request path does the full (budgeted) refresh
+    c2, tid2 = owner(app)                                 # brand-new workspace
+    oc._BG["last"] = time.time()                          # even with a fresh bg loop, new workspaces are picked up at once
+    assert any(m["id"] == tid2 for m in oc.build()["members"])
+    oc._BG["last"] = 0
+    before = next(m for m in oc.build()["members"] if m["id"] == tid)["chats"] or 0
+    with tenancy.use(tid):
+        th = db.x("INSERT INTO threads(username,title,created,updated) VALUES(?,?,?,?)", ("memo-x", "QA", time.time(), time.time()))
+        db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)", (th, "user", "memo check", "{}", time.time()))
+    time.sleep(0.05)
+    assert (next(m for m in oc.build()["members"] if m["id"] == tid)["chats"] or 0) == before + 1

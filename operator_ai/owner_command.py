@@ -21,6 +21,10 @@ FEED_ACTIONS = ("login", "profile_saved", "setup_step", "tenant_provisioned", "r
 _CACHE: dict = {}          # tid -> summary
 _L = threading.Lock()
 _BG = {"t": None, "last": 0.0}
+_VER = [0]                 # bumped on every cache write: build() output is memoised per version (and at most MEMO_S old)
+_MEMO = {"ver": -1, "at": 0.0, "out": None}
+MEMO_S = float(os.environ.get("OPERATOR_CC_MEMO_S", "5"))
+BG_FRESH_S = 20            # bg loop scanned this recently -> the request path only picks up brand-new workspaces
 
 def _owner_only():
     if tenancy.is_client(): raise HTTPException(403, "Not available in this workspace")
@@ -154,21 +158,34 @@ def summarise(t, now=None):
 def _members():
     return [t for t in tenancy.all_tenants() if t.get("kind") != "owner" and not t.get("legacy")]
 
-def refresh(budget=BUDGET_S, force=False):
-    """Re-summarise changed workspaces within the time budget. Returns how many are still stale."""
+def _path(t):
+    """tenant.db path without tenancy.tenant_dir's mkdir/chmod (two syscalls per workspace per scan at 5k workspaces)."""
+    if t.get("legacy"):
+        from . import db
+        return Path(db.DB)
+    if not tenancy.ID_RX.match(t.get("id") or ""): raise tenancy.TenantError("bad tenant id")
+    return Path(config.DATA_DIR) / "tenants" / t["id"] / "tenant.db"
+
+def refresh(budget=BUDGET_S, force=False, new_only=False):
+    """Re-summarise changed workspaces within the time budget. Returns how many are still stale.
+    new_only: just workspaces not yet in the cache (the bg loop is fresh and handles changes)."""
     t0 = time.time(); stale = 0; ts = _members(); ids = {t["id"] for t in ts}
     with _L:
-        for k in [k for k in _CACHE if k not in ids]: _CACHE.pop(k, None)
+        gone = [k for k in _CACHE if k not in ids]
+        for k in gone: _CACHE.pop(k, None)
+        if gone: _VER[0] += 1
     for t in sorted(ts, key=lambda t: (t["id"] in _CACHE, -(t.get("created") or 0))):   # never-seen first, then newest
         cur = _CACHE.get(t["id"])
+        if new_only and cur: break                      # sorted: everything after this is already cached
         if t.get("status") != "active":
-            with _L: _CACHE[t["id"]] = {"id": t["id"], "name": t.get("name") or t["id"], "status": t.get("status"), "demo": is_demo(t), "inactive": True, "created": t.get("created")}
+            if cur and cur.get("inactive") and cur.get("status") == t.get("status"): continue
+            with _L: _CACHE[t["id"]] = {"id": t["id"], "name": t.get("name") or t["id"], "status": t.get("status"), "demo": is_demo(t), "inactive": True, "created": t.get("created")}; _VER[0] += 1
             continue
-        if cur and not force and cur.get("sig") == _sig(tenancy.db_path(t)) and cur.get("status") == t.get("status"): continue
+        if cur and not force and cur.get("sig") == _sig(_path(t)) and cur.get("status") == t.get("status"): continue
         if budget is not None and time.time() - t0 > budget: stale += 1; continue
         try: s = summarise(t)
         except Exception as e: s = {"id": t["id"], "name": t.get("name") or t["id"], "error": type(e).__name__, "demo": is_demo(t)}
-        with _L: _CACHE[t["id"]] = s
+        with _L: _CACHE[t["id"]] = s; _VER[0] += 1
     return stale
 
 def _bg_loop():
@@ -222,8 +239,17 @@ def _signups(now):
     return rows
 
 def build(now=None):
-    now = now or time.time(); _ensure_bg()
-    stale = refresh()
+    """Memoised: re-aggregates only when the cache changed or the last result is older than MEMO_S."""
+    _ensure_bg(); t = time.time()
+    stale = refresh(new_only=True) if t - _BG["last"] < BG_FRESH_S else refresh()
+    m = _MEMO
+    if now is None and m["out"] is not None and m["ver"] == _VER[0] and t - m["at"] < MEMO_S:
+        return dict(m["out"], stale=stale)
+    ver = _VER[0]; out = _build(now or t, stale)
+    if now is None: _MEMO.update(ver=ver, at=t, out=out)
+    return out
+
+def _build(now, stale):
     with _L: cache = dict(_CACHE)
     live = [s for s in cache.values() if not s.get("inactive") and not s.get("error") and not s.get("empty")]
     real = [s for s in live if not s.get("demo")]
@@ -281,6 +307,17 @@ def command(u=Depends(R("usage_admin"))):
     out = _fix_credit_series(build())
     out["ms"] = round((time.time() - t0) * 1000, 1); return out
 
+_LOGMEMO = {"ver": -1, "rows": [], "areas": []}
+def _all_log():
+    """Every cached request/response, newest first, plus the area list: rebuilt only when the cache changed."""
+    if _LOGMEMO["ver"] != _VER[0]:
+        with _L: ver = _VER[0]; cache = dict(_CACHE)
+        rows = sorted((dict(e, tid=s["id"], workspace=s["name"], demo=s.get("demo"),
+                            _hay=(e.get("request", "") + " " + e.get("response", "") + " " + e.get("member", "") + " " + (s.get("name") or "")).lower())
+                       for s in cache.values() for e in s.get("log") or []), key=lambda e: -(e["ts"] or 0))
+        _LOGMEMO.update(ver=ver, rows=rows, areas=sorted({e["area"] for e in rows}))
+    return _LOGMEMO["rows"], _LOGMEMO["areas"]
+
 @router.get("/api/owner/command/log")
 def command_log(q: str = "", area: str = "", status: str = "", tid: str = "", page: int = Query(1, ge=1), per: int = Query(25, ge=1, le=100), u=Depends(R("usage_admin"))):
     """Agent request/response log. One workspace: full history from its db (paginated). All workspaces: the recent window from the cache."""
@@ -298,14 +335,12 @@ def command_log(q: str = "", area: str = "", status: str = "", tid: str = "", pa
         if status: rows = [r for r in rows if r["status"] == status]
         return {"rows": rows, "total": total, "page": page, "per": per, "scope": "workspace"}
     build()
-    with _L: cache = dict(_CACHE)
-    rows = sorted((dict(e, tid=s["id"], workspace=s["name"], demo=s.get("demo")) for s in cache.values() for e in s.get("log") or []), key=lambda e: -(e["ts"] or 0))
+    rows, areas = _all_log()
     ql = q.lower()
-    if ql: rows = [r for r in rows if ql in (r["request"] + " " + r["response"] + " " + r["member"] + " " + r["workspace"]).lower()]
+    if ql: rows = [r for r in rows if ql in r["_hay"]]
     if area: rows = [r for r in rows if r["area"] == area]
     if status: rows = [r for r in rows if r["status"] == status]
-    areas = sorted({e["area"] for s in cache.values() for e in s.get("log") or []})
-    return {"rows": rows[(page - 1) * per: page * per], "total": len(rows), "page": page, "per": per, "areas": areas, "scope": f"latest {LOG_PER_TENANT} per workspace"}
+    return {"rows": [{k: v for k, v in r.items() if k != "_hay"} for r in rows[(page - 1) * per: page * per]], "total": len(rows), "page": page, "per": per, "areas": areas, "scope": f"latest {LOG_PER_TENANT} per workspace"}
 
 @router.get("/api/owner/command/log/{tid}/{msg_id}")
 def command_log_item(tid: str, msg_id: int, u=Depends(R("usage_admin"))):
