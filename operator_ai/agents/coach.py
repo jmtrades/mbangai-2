@@ -241,6 +241,9 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "
              "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
+             "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
+             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
+             "never as a precise market fact, and never invent a source or study. "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
 CLIENT_BP_LABEL = "_General guidance, not from your workspace docs yet. Add your own material under Your knowledge for answers grounded in it._"
@@ -254,6 +257,9 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "HARD RULES: never name or quote any real person, coach, author, course or programme brand; never say 'the course says', 'the lessons' or "
              "'my programme'; no [S#] refs; benchmarks only as hedged rules of thumb ('a common rule of thumb is...'); no income claims, guarantees or "
              "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
+             "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
+             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
+             "never as a precise market fact, and never invent a source or study. "
              "120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
@@ -268,6 +274,21 @@ def _client_business():
         return ""
 
 _FILLER_OPEN = re.compile(r"^(?:(?:Listen|Look|So|Right|Okay|OK|Alright)[.,!:]\s+)+", re.I)
+
+def _renumber(a):
+    """Numbered steps come out 1, 2, 3 with no gaps (the model sometimes skips one: '1. ... 3.'), both as list lines and inline 'Steps: 1. x 3. y'."""
+    out, n, prev_list = [], 0, False
+    for line in a.split("\n"):
+        m = re.match(r"^(\s*)\d{1,2}([.)])\s+", line)
+        if m:
+            n = n + 1 if prev_list else 1; prev_list = True
+            line = f"{m.group(1)}{n}{m.group(2)} " + line[m.end():]
+        elif line.strip(): prev_list = False
+        inl = list(re.finditer(r"(?:(?<=\s)|^)(\d{1,2})\.\s+(?=[A-Z])", line))
+        if not m and len(inl) >= 2 and inl[0].group(1) == "1":
+            k = iter(range(1, 100)); line = re.sub(r"(?:(?<=\s)|^)(\d{1,2})\.(?=\s+[A-Z])", lambda _m: f"{next(k)}.", line)
+        out.append(line)
+    return "\n".join(out)
 
 def _best_practice(question, r=None):
     from .. import tenancy, voice_style
@@ -293,6 +314,7 @@ def _best_practice(question, r=None):
                 raise
             a = (out.get("answer") or "").strip()
             a = _FILLER_OPEN.sub("", a).lstrip()
+            a = _renumber(a)
             a, red = guardrails.redact_deceptive(a)
             a = voice_style.depersonalise(a)
             if not bad(a): ans = a; break
