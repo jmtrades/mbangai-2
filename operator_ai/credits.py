@@ -21,7 +21,7 @@ How it works:
 - Isolation: the wallet, ledger and orders live in each workspace's own DB. The platform config (plans, packs, rates) is one JSON
   file that only the owner can change. The owner's own workspace is never charged.
 """
-import calendar, contextlib, json, math, secrets, threading, time
+import calendar, contextlib, json, math, os, secrets, threading, time
 from pathlib import Path
 from . import db
 
@@ -233,11 +233,19 @@ def balance():
                              "renews": w["cycle_end"] if w.get("sub_id") else None,
                              "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]}}
 
+_STATE_CACHE, _STATE_TTL = {}, float(os.environ.get("OPERATOR_CREDIT_STATE_TTL", "3"))
 def state():
-    """'out', 'low' or '' for the response header (cheap enough for the middleware: one indexed row)."""
+    """'out', 'low' or '' for the response header. Runs in the HTTP middleware on the event loop for every API request, so the
+    answer is cached per workspace database for a few seconds (ent-v1). Only the banner header uses this; debits and checks
+    always read the real wallet."""
     try:
-        if not _charged(): return ""
-        b = balance(); return "out" if b["out"] else ("low" if b["low"] else "")
+        k = str(db.path()); now = time.time(); hit = _STATE_CACHE.get(k)
+        if hit and now - hit[0] < _STATE_TTL: return hit[1]
+        if not _charged(): v = ""
+        else:
+            b = balance(); v = "out" if b["out"] else ("low" if b["low"] else "")
+        if len(_STATE_CACHE) > 20000: _STATE_CACHE.clear()
+        _STATE_CACHE[k] = (now, v); return v
     except Exception: return ""
 
 def check(kind, need=1):

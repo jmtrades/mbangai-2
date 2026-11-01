@@ -73,26 +73,41 @@ def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}/stream")
 async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u=Depends(R("mbang"))):
-    _t(tid, u)
+    await asyncio.to_thread(_t, tid, u)   # DB read off the event loop
     net = agent.client_net if agent.client() else (lambda x: x)   # buyer tenants: same name safety net the JSON middleware applies
     async def gen():
+        # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
+        # every 80ms (300 streams = ~3.7k wake-ups a second on the one loop). Deltas that land together go out in one write.
         i, idle = max(0, after), 0
+        loop, wake = asyncio.get_running_loop(), asyncio.Event()
         yield ": open\n\n"
-        while True:
-            lv = agent.live(mid)
-            if lv is None:   # finished before this server started (or restarted): replay the saved events once
-                m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
-                if m:
-                    for e in (m["meta"].get("events") or [])[i:]: yield f"data: {net(json.dumps(e, default=str))}\n\n"
-                    yield f"data: {net(json.dumps({'t': 'final_text', 'text': m['text']}))}\n\n"
-                yield f"data: {json.dumps({'t': 'done'})}\n\n"; return
-            evs = lv.events[i:]
-            for e in evs: yield f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n"; i += 1
-            if lv.done and i >= len(lv.events): return
-            if await request.is_disconnected(): return
-            idle = 0 if evs else idle + 1
-            if idle and idle % 60 == 0: yield ": ping\n\n"
-            await asyncio.sleep(0.08)
+        lv0 = agent.live(mid); w = (loop, wake)
+        if lv0 is not None: lv0._waiters.add(w)
+        try:
+            while True:
+                lv = agent.live(mid)
+                if lv is None:   # finished before this server started (or restarted): replay the saved events once
+                    m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
+                    if m:
+                        for e in (m["meta"].get("events") or [])[i:]: yield f"data: {net(json.dumps(e, default=str))}\n\n"
+                        yield f"data: {net(json.dumps({'t': 'final_text', 'text': m['text']}))}\n\n"
+                    yield f"data: {json.dumps({'t': 'done'})}\n\n"; return
+                wake.clear()
+                evs = lv.events[i:]
+                if evs:
+                    out = []
+                    for e in evs: out.append(f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n"); i += 1
+                    yield "".join(out)
+                if lv.done and i >= len(lv.events): return
+                if await request.is_disconnected(): return
+                idle = 0 if evs else idle + 1
+                if idle and idle % 15 == 0: yield ": ping\n\n"
+                if not evs:
+                    try: await asyncio.wait_for(wake.wait(), 1.0)   # 1s safety net in case a wake-up is ever missed
+                    except asyncio.TimeoutError: pass
+                else: await asyncio.sleep(0.05)   # let a burst of deltas coalesce
+        finally:
+            if lv0 is not None: lv0._waiters.discard(w)
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 

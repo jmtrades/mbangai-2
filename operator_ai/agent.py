@@ -82,17 +82,33 @@ def safe(text):
 class Stopped(BaseException):
     """Raised inside a turn after the user presses Stop. BaseException so a tool's own `except Exception` can't swallow it."""
 
-_EMIT_LOCK = threading.RLock()   # launch pieces build in parallel; events and saves stay ordered
+_EMIT_LOCK = threading.RLock()   # legacy name, no longer taken on the hot path (see Turn._lock)
+# Scale (ent-v1): each turn has its OWN lock. Launch pieces inside one turn build in parallel, so events and saves stay ordered per
+# turn, but one member's turn (and its DB save) never waits behind another member's. The old single process-wide lock serialised
+# every event of every member: at 300 members at once the first "Reading your request" waited ~80s.
+RUN_SLOTS = max(4, int(os.environ.get("OPERATOR_AGENT_RUNS", "64")))   # turns doing work at once; the rest wait (cheap, blocked)
+RUNS_PER_WS = max(1, int(os.environ.get("OPERATOR_AGENT_RUNS_PER_WORKSPACE", "4")))
+_RUN_SEM = threading.BoundedSemaphore(RUN_SLOTS)
+_RUN_WS, _RUN_WSL = {}, threading.Condition()
 
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
         self.events, self.text, self.done = [], "", False
         self.deliverables, self.last_save = [], 0.0
+        self._lock, self._waiters = threading.RLock(), set()
         with _BL: _BUS[mid] = self
 
     def emit(self, ev, save=True):
-        with _EMIT_LOCK: return self._emit(ev, save)
+        with self._lock: out = self._emit(ev, save)
+        self.wake(); return out
+
+    def wake(self):
+        """Tell every open stream of this turn there is something new (no polling on the event loop)."""
+        for loop, ev in list(self._waiters):
+            if not ev.is_set():
+                try: loop.call_soon_threadsafe(ev.set)
+                except RuntimeError: self._waiters.discard((loop, ev))
 
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
@@ -154,7 +170,7 @@ class Turn:
         except Exception: pass
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
-        self.done = True; self.persist(status)
+        self.done = True; self.persist(status); self.wake()
 
 def live(mid):
     with _BL: return _BUS.get(mid)
@@ -1402,8 +1418,39 @@ def post(tid, user, text, attachments=None, regen=False):
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
     agent_assistants.ACTIVE.reset(tok)
-    threading.Thread(target=ctx.run, args=(run_turn, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
+    threading.Thread(target=ctx.run, args=(_run_gated, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
+
+def _ws_id():
+    try:
+        from . import tenancy
+        t = tenancy.current(); return t["id"] if t else "owner"
+    except Exception: return "owner"
+
+def _run_gated(tid, mid, user, text):
+    """Bounded, fair agent runs: at most RUN_SLOTS turns work at once for the whole server and RUNS_PER_WORKSPACE per member
+    workspace, so one busy member can't take every slot. A turn that has to wait says so straight away (immediate acknowledgement)
+    and starts the moment a slot frees up. Waiting threads are blocked on a lock and cost no CPU."""
+    turn = live(mid) or Turn(tid, mid, user); k = _ws_id(); queued = False
+    with _RUN_WSL:
+        while _RUN_WS.get(k, 0) >= RUNS_PER_WS:
+            if not queued: queued = True; turn.emit({"t": "status", "text": "In the queue: your other requests are still running. Starting in a moment."}, save=False)
+            _RUN_WSL.wait(2.0)
+        _RUN_WS[k] = _RUN_WS.get(k, 0) + 1
+    try:
+        if not _RUN_SEM.acquire(blocking=False):
+            if not queued: turn.emit({"t": "status", "text": "Lots of members are working right now. You're in the queue, starting in a moment."}, save=False)
+            _RUN_SEM.acquire()
+        try: return run_turn(tid, mid, user, text)
+        finally: _RUN_SEM.release()
+    finally:
+        with _RUN_WSL:
+            _RUN_WS[k] = max(0, _RUN_WS.get(k, 1) - 1)
+            if not _RUN_WS[k]: _RUN_WS.pop(k, None)
+            _RUN_WSL.notify_all()
+
+def run_capacity():
+    with _RUN_WSL: return {"slots": RUN_SLOTS, "free": _RUN_SEM._value, "per_workspace": RUNS_PER_WS, "workspaces_running": len(_RUN_WS)}
 
 def regenerate(tid, user, mid):
     """Answer the last request again. The old answer is kept but marked superseded (the UI hides it); only the latest answer can be redone."""
