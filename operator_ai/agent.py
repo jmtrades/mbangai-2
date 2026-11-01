@@ -155,6 +155,10 @@ class Turn:
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
         self.done = True; self.persist(status)
+        try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
+            from . import member_memory
+            member_memory.after_turn(self, status)
+        except Exception: pass
 
 def live(mid):
     with _BL: return _BUS.get(mid)
@@ -1198,6 +1202,14 @@ def _memory_turn(turn, text, user):
         ans, facts = d
         turn.emit({"t": "card", "kind": "memory", "items": facts[:6], "title": "From your saved business info"})
         turn.say(f"From your saved business info: {ans}.\n\nIt's already in everything I build for you. If it's changed, say \"remember my …\" and I'll update it."); return True
+    try:
+        from . import member_memory
+        if member_memory.LAST_TIME.search(text) and not RECALL.search(text):
+            a = member_memory.recall_answer(user["username"], turn.tid)
+            if a:
+                turn.emit({"t": "card", "kind": "memory", "title": "From your memory", "items": [r["text"] for r in member_memory.list_(user["username"], None, 8)]})
+                turn.say(a); return True
+    except Exception: pass
     if RECALL.search(text):
         it = [x["fact"] for x in agent_memory.items(user["username"])]
         prof = mbang._context(user["username"]).split("; also remember")[0]
