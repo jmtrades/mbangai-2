@@ -350,7 +350,8 @@ from fastapi.responses import HTMLResponse
 auth.ACCESS.update({"minis": {"owner", "coach"}})
 _MINI_HITS = {}
 def _mini_rate(request: Request, per_min=20):
-    ip = (request.client.host if request.client else "?"); now = time.time()
+    from .buyer import client_ip
+    ip = client_ip(request); now = time.time()
     hits = [t for t in _MINI_HITS.get(ip, []) if now - t < 60]
     if len(hits) >= per_min: raise HTTPException(429, "too many questions, try again in a minute")
     hits.append(now); _MINI_HITS[ip] = hits
@@ -366,7 +367,7 @@ def mini_status(mid: int, p: dict = Body(...), u=Depends(R("minis"))): return _e
 @router.post("/api/mini/{slug}/ask")
 def mini_ask(slug: str, request: Request, p: dict = Body(...)):
     _mini_rate(request)
-    try: return minis.ask(slug, p.get("visitor"), p.get("question"), net=(request.client.host if request.client else "?"))
+    try: return minis.ask(slug, p.get("visitor"), p.get("question"), net=__import__("operator_ai.buyer", fromlist=["client_ip"]).client_ip(request))
     except LookupError as e: raise HTTPException(404, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mini/{slug}/lead")

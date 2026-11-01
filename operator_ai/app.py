@@ -86,7 +86,7 @@ async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "
 # A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
 # lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
 # pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
-CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
@@ -314,7 +314,8 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     username, password = p.get("username", ""), p.get("password", "")
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
         raise HTTPException(400, "Enter a username and password")
-    ip = request.client.host if request.client else "?"
+    from .buyer import client_ip
+    ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
     wait = auth.throttled(ip, username)
     if wait: raise HTTPException(429, f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minute(s).", headers={"Retry-After": str(wait)})
     from . import tenancy
@@ -820,3 +821,17 @@ async def _assist_alias(request: Request, call_next):
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
         request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
     return await call_next(request)
+
+# ---- launch capacity (1 Nov 2026): compress JSON/HTML/JS/CSS (SSE, images and video are skipped by Starlette), and give sync
+# endpoints more worker threads than anyio's default 40 so 100+ members don't queue behind a few slow AI calls (those are capped
+# separately in llm._slot).
+from starlette.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+@app.on_event("startup")
+async def _threads():
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
+@app.get("/api/capacity")
+def capacity(u=Depends(auth.require("console"))):
+    import anyio
+    return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120"))}

@@ -27,7 +27,7 @@ SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
 MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
-BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample")   # buyer front door: invite sign-up, access request, team join, sample
+BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "60"))
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
@@ -44,7 +44,8 @@ _hits, _src, _fails_ip, _fails_all, _buyer = defaultdict(deque), defaultdict(deq
 _sess = {}   # sha256(token) -> (expires, ok)
 # NO cookie jar: a shared client must never remember a Set-Cookie (it would sign every visitor in as the owner).
 _NOJAR = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
-client = httpx.AsyncClient(base_url=UP, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5), follow_redirects=False)
+client = httpx.AsyncClient(base_url=UP, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5, pool=30), follow_redirects=False,
+                           limits=httpx.Limits(max_connections=int(os.environ.get("OPERATOR_PUBLIC_UPSTREAM_CONNS", "400")), max_keepalive_connections=64))   # 100+ members with open chat streams
 
 def _prune(q, window, now):
     while q and now - q[0] > window: q.popleft()
@@ -164,8 +165,10 @@ async def app(scope, receive, send):
     try:
         req = client.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
         r = await client.send(req, stream=True)
+    except httpx.PoolTimeout:
+        return await _send(send, 503, {"detail": "Busy right now: lots of people are signing in. Try again in a few seconds."}, extra=[(b"retry-after", b"10")])
     except Exception:
-        return await _send(send, 502, {"detail": "Upstream unavailable"})
+        return await _send(send, 502, {"detail": "The app is restarting. Try again in a few seconds."}, extra=[(b"retry-after", b"5")])
     if login:
         ok = r.status_code == 200
         if ok:

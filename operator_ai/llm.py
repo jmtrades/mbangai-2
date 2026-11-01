@@ -110,10 +110,11 @@ def real_available(): return (not _off()) and bool(_load_key())
 
 def friendly(e):
     f = _friendly(e)
-    return f if f.startswith("AI offline") else f + f" [detail: {redact(e)[:160]}]"
+    return f if f.startswith(("AI offline", "AI busy")) else f + f" [detail: {redact(e)[:160]}]"
 
 def _friendly(e):
     m = redact(e); low = m.lower()
+    if m.startswith("AI busy"): return BUSY
     if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: xAI credits / spending limit reached. Showing retrieval-only output."
     if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
     if "429" in m: return "AI rate-limited. Showing retrieval-only output."
@@ -156,6 +157,41 @@ def _add_usage(u):
                 for k2, v2 in v.items():
                     if isinstance(v2, (int, float)): USAGE[f"{k}.{k2}"] = USAGE.get(f"{k}.{k2}", 0) + v2
 
+# ---- capacity gate (launch, 1 Nov 2026): at most N model calls in flight for the whole server, and a few per member workspace,
+# so 100+ members at once queue briefly instead of piling up threads/timeouts. Waiting too long -> a friendly "busy" error that
+# every caller already turns into its labelled fallback.
+MAX_INFLIGHT = int(os.environ.get("OPERATOR_LLM_MAX_INFLIGHT", "32"))
+PER_WS_INFLIGHT = int(os.environ.get("OPERATOR_LLM_PER_WORKSPACE", "3"))
+SLOT_WAIT = float(os.environ.get("OPERATOR_LLM_SLOT_WAIT", "40"))
+BUSY = "AI busy: lots of people are using it right now. Try again in a minute."
+_GSEM = threading.BoundedSemaphore(MAX_INFLIGHT)
+_WS, _WSL = {}, threading.Lock()
+def _ws_key():
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return t["id"] if t and t.get("kind") == "client" else None
+    except Exception: return None
+class _slot:
+    def __enter__(self):
+        self.k = _ws_key(); deadline = time.time() + SLOT_WAIT
+        if self.k:
+            while True:
+                with _WSL:
+                    if _WS.get(self.k, 0) < PER_WS_INFLIGHT: _WS[self.k] = _WS.get(self.k, 0) + 1; break
+                if time.time() > deadline: raise LLMError(BUSY)
+                time.sleep(0.25)
+        if not _GSEM.acquire(timeout=max(0.1, deadline - time.time())):
+            self._ws_release(); raise LLMError(BUSY)
+        return self
+    def _ws_release(self):
+        if self.k:
+            with _WSL:
+                _WS[self.k] = max(0, _WS.get(self.k, 1) - 1)
+                if not _WS[self.k]: _WS.pop(self.k, None)
+    def __exit__(self, *a): _GSEM.release(); self._ws_release()
+def inflight(): return {"max": MAX_INFLIGHT, "free": _GSEM._value, "per_workspace": PER_WS_INFLIGHT, "workspaces_busy": len(_WS)}
+
 def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
     if _proxied():
         from . import demo_ai
@@ -177,7 +213,8 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
-    for attempt in range(2):  # one retry on transient errors
+    with _slot():
+      for attempt in range(2):  # one retry on transient errors
         try:
             r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)
         except Exception as e:
@@ -215,7 +252,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     got = False
     try:
-        with httpx.stream("POST", BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT) as r:
+        with _slot(), httpx.stream("POST", BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT) as r:
             if r.status_code != 200:
                 r.read(); _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
             for line in r.iter_lines():
@@ -250,7 +287,9 @@ def vision(system, prompt, images, max_tokens=900, temperature=0.2):
     content.append({"type": "text", "text": prompt})
     body = {"model": os.environ.get("OPERATOR_VISION_MODEL", config.LLM_MODEL), "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
-    try: r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))
+    try:
+        with _slot(): r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))
+    except LLMError: raise
     except Exception as e: raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
     if r.status_code != 200: _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
     _record(True)
