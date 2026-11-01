@@ -14,7 +14,9 @@ To take everything: `git merge viktor-v1`. All commits are small and independent
 | 7 | d3c81de | web: Office.tsx screens + OfficeCards.tsx chat cards + SCREENS entries; check.mjs exempts Office (own live data + demo badge) | UI only |
 | 8 | 9ba050f | mini-app titles capitalise ROI/KPI | none |
 | 9 | a315f1f | docs/VIKTOR_PARITY.md updated to reality | none |
-| 10 | (this file) | HANDOFF.md | none |
+| 10 | 4f2dc55 | HANDOFF.md | none |
+| 11 | b6628bd | fix: rules page showed "Standing OK on" for every area (dict truthiness); pipeline board wraps; "1 open deal" | low |
+| 12 | (this update) | HANDOFF.md: browser check notes | none |
 
 ## Flags (both default OFF; leave OFF for launch unless Junior says otherwise)
 - `credits.config()["rollover_months"] = 0`. Set to 1 to roll unused allowance one cycle.
@@ -26,6 +28,10 @@ Web: `npm run build` clean. `node scripts/check.mjs` fails only on views/Goals.t
 
 ## Smoke test (local :8883, fresh OPERATOR_DATA_DIR, LLM off)
 New client signup → all `/api/office/*` GETs 200; plan-day, add deal and pipeline.pdf work; Finance shows "not_connected"; Workspace data shows `enabled:false` (flag off); chat "Build me an ROI calculator…" → tool hosted at `/s/<slug>/app` with the sandbox CSP.
+
+## Browser check (system Chrome, one instance, launch worker idle)
+Today, Usage, Playbooks, Approval rules, Pipeline, Finance, Workspace data and Tools all render with no page errors. Screenshots: /workspace/strategy/MBANG_PITCH/redesign/progress/agent11/viktor_*.png.
+The hosted ROI mini-app's JS runs under the sandbox CSP: inputs recalculate live, and it says "Not a prediction or a promise". The chat deep link wasn't screenshotted on viktor-v1 because a buyer tenant's AI-chat feature key is fixed on launch-v1 (2a1c43f), not here. The merge-tree check against launch-v1 is clean.
 
 ## Not done / for after launch
 See "Still missing / later" in docs/VIKTOR_PARITY.md. Live Stripe finance is untested because there's no live key on the box.
