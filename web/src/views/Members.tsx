@@ -15,7 +15,7 @@ export default function Members(_: { me: Me; go: (k: string) => void }) {
   const [err, setErr] = React.useState<unknown>(); const [shown, setShown] = React.useState<{ code: string; link: string } | null>(null);
   const [reset, setReset] = React.useState(""); const [resetOut, setResetOut] = React.useState("");
   const [mx, setMx] = React.useState("500"); const [note, setNote] = React.useState("Community launch");
-  const make = async () => { setErr(undefined); try { const r = await api<{ code: string; link_path: string }>("/api/buyers/community", { max_uses: Number(mx), days: 30, note }); setShown({ code: r.code, link: location.origin + r.link_path }); o.reload(); } catch (e) { setErr(e); } };
+  const make = async () => { setErr(undefined); try { const r = await api<{ code: string; link_path: string; link_url?: string }>("/api/buyers/community", { max_uses: Number(mx), days: 30, note }); setShown({ code: r.code, link: r.link_url || (location.origin + r.link_path) }); o.reload(); } catch (e) { setErr(e); } };
   const revoke = async (hint: string) => { setErr(undefined); try { await api("/api/buyers/community/revoke", { hint }); o.reload(); } catch (e) { setErr(e); } };
   const issue = async () => { setErr(undefined); try { const r = await api<{ code: string; how: string }>("/api/buyers/reset-code", { username: reset.trim().toLowerCase() }); setResetOut(`${r.code}  (${r.how})`); } catch (e) { setErr(e); } };
   const suspend = async (tid: string, resume: boolean) => { setErr(undefined); try { await api("/api/buyers/suspend", { tid, resume }); o.reload(); } catch (e) { setErr(e); } };

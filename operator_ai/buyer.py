@@ -473,7 +473,13 @@ def new_community_code(note="", max_uses=500, days=30, by="cli"):
 def community_create(p: dict = Body(default={}), u=Depends(OWNER)):
     mx = max(1, min(5000, int(p.get("max_uses") or 500))); days = max(1, min(365, int(p.get("days") or 30)))
     code = new_community_code(_s(p, "note", 200), mx, days, u["username"])
-    return {"code": code, "max_uses": mx, "expires_days": days, "link_path": f"/?invite={code}#/signup",
+    path = f"/?invite={code}#/signup"
+    try:
+        from . import oauth_connect
+        base = oauth_connect.public_base(None) or ""   # primary_url (Tailscale Funnel), then ngrok url; never the browser's origin
+    except Exception: base = ""
+    return {"code": code, "max_uses": mx, "expires_days": days, "link_path": path,
+            "link_url": (base.rstrip("/") + path) if base.startswith("https://") else "",
             "note": "Shown once. Share the link yourself (nothing is sent). Each person who uses it gets their own private workspace."}
 
 @router.get("/api/buyers/community")

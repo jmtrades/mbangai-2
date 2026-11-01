@@ -146,3 +146,15 @@ def test_public_base_prefers_primary_url(tmp_path, monkeypatch):
     assert oc.public_base(None) == "https://a.ngrok-free.dev"
     (tmp_path / "public_prod" / "primary_url").write_text("https://mbang-ai.example.ts.net\n")
     assert oc.public_base(None) == "https://mbang-ai.example.ts.net"
+
+
+def test_community_invite_link_uses_public_base(tmp_path, monkeypatch):
+    from operator_ai import oauth_connect as oc, config, buyer
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path); monkeypatch.setattr(oc, "env", lambda n: "")
+    monkeypatch.setattr(buyer, "new_community_code", lambda *a, **k: "JOIN-test")
+    assert buyer.community_create({}, {"username": "owner"})["link_url"] == ""     # no public base -> frontend falls back
+    (tmp_path / "public_prod").mkdir(); (tmp_path / "public_prod" / "url").write_text("https://a.ngrok-free.dev\n")
+    assert buyer.community_create({}, {"username": "owner"})["link_url"] == "https://a.ngrok-free.dev/?invite=JOIN-test#/signup"
+    (tmp_path / "public_prod" / "primary_url").write_text("https://mbang-ai.example.ts.net\n")
+    r = buyer.community_create({}, {"username": "owner"})
+    assert r["link_url"] == "https://mbang-ai.example.ts.net/?invite=JOIN-test#/signup" and r["link_path"] == "/?invite=JOIN-test#/signup"
