@@ -112,6 +112,10 @@ def test_student_cannot_launch_but_can_cut(env):
 def test_no_video_attached(env):
     with tenancy.use(tenant()):
         t = T("cut this into ads"); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "no_video"
+        gif = [{"id": "g", "name": "DEMO_wrong_format.gif", "ext": "gif", "kind": "image"}]
+        assert agent._attachment_plan(T("Cut this into ads", atts=gif))[0]["calls"][0]["tool"] == "video_ads"
+        t = T("Cut this into ads", atts=gif); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "wrong_format"
+        assert "is a GIF, not a video" in t.said[0] and "MP4" in t.said[0]
 
 def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypatch):
     from operator_ai import exec_hub as hub, oauth_connect

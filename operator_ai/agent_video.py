@@ -25,8 +25,10 @@ def _video_att(turn, user):
 
 def wants_cut(turn):
     atts = getattr(turn, "atts", None) or []
-    if not any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return False
-    return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    if any((a.get("ext") or "").lower() in VA.VIDEO_EXT for a in atts): return bool(VIDEO_INTENT.search(turn.raw_text or ""))
+    # a GIF or other non-video sent with a clear "cut this into ads": answer straight (it isn't a video) instead of a planner guess
+    img = [a for a in atts if a.get("kind") == "image" or (a.get("ext") or "").lower() in ("gif", "png", "jpg", "jpeg", "webp", "heic")]
+    return bool(img) and bool(re.search(r"\bcut\b.{0,30}\b(?:ads?|reels?|variants?|hooks?|clips?)\b", turn.raw_text or "", re.I))
 
 def fast(text, tid, user):
     """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
@@ -47,7 +49,13 @@ def _profile(user):
 def t_video_ads(turn, sid, c, user):
     att = _video_att(turn, user)
     if not att:
+        other = [a for a in (getattr(turn, "atts", None) or []) if (a.get("ext") or "").lower() not in VA.VIDEO_EXT]
         turn.step(sid, label="No video attached", status="blocked")
+        if other:
+            x = other[0]; ext = (x.get("ext") or "file").upper()
+            turn.say(f"{x.get('name') or 'That file'} is a{'n' if ext[:1] in 'AEIOU' else ''} {ext}, not a video I can cut (I need an MP4 or MOV with sound, up to 1 GB). "
+                     "Export the original as MP4 from your phone or editor, attach it and say 'cut this into ads'.")
+            return {"tool": "video_ads", "status": "wrong_format", "final": True}
         turn.say("Attach the raw video (MP4 or MOV, up to 1 GB) and say 'cut this into ads'. I'll find the strongest hooks and edit the variants.")
         return {"tool": "video_ads", "status": "no_video", "final": True}
     path = uploads.file_path(user["username"], att["id"])
