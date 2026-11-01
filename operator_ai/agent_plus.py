@@ -188,9 +188,9 @@ def t_quick_answer(turn, sid, c, user):
         traceback.print_exc(); r, cached = {"ev": [], "covered": False}, False
     ev = r["ev"]
     if not r["covered"] or not llm.available():   # thin material or no AI: the full coach pipeline gives the honest not-covered / extractive answer
-        turn.step(sid, label="Checking the programme's lessons more deeply", status="running")
+        turn.step(sid, label="Thinking it through" if _ten.is_client() else "Checking the programme's lessons more deeply", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
-    turn.step(sid, label=f"Found {len(ev)} passages" + (" (cached)" if cached else ""), status="done", detail="Answering from the lessons")
+    turn.step(sid, label=f"Found {len(ev)} passages" + (" (cached)" if cached else ""), status="done", detail="Answering from your docs" if _ten.is_client() else "Answering from the lessons")
     src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)

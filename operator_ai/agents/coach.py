@@ -267,6 +267,8 @@ def _client_business():
     except Exception:
         return ""
 
+_FILLER_OPEN = re.compile(r"^(?:(?:Listen|Look|So|Right|Okay|OK|Alright)[.,!:]\s+)+", re.I)
+
 def _best_practice(question, r=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -281,11 +283,16 @@ def _best_practice(question, r=None):
         for attempt in range(2):   # one automatic retry with a stricter reminder before falling back to the not-covered line
             extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE (a name, an attribution, a first-person story or an income/results claim). "
                                              "Rewrite cleanly: no names, no 'the course/lessons', no results promises, no 'I' stories.")
-            if r is None: out, _ = call(extra)
-            else:
-                out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it", "attempt": attempt + 1}, lambda: call(extra), summarize=lambda o: {"seconds": o[1]})
-                if attempt == 0: r.llm_used.append("best_practice")
+            try:   # a transient model error gets the second attempt instead of dropping straight to the not-covered line
+                if r is None: out, _ = call(extra)
+                else:
+                    out, _ = r.tool("llm.best_practice", {"why": "lessons don't cover it", "attempt": attempt + 1}, lambda: call(extra), summarize=lambda o: {"seconds": o[1]})
+                    if attempt == 0: r.llm_used.append("best_practice")
+            except Exception:
+                if attempt == 0: continue
+                raise
             a = (out.get("answer") or "").strip()
+            a = _FILLER_OPEN.sub("", a).lstrip()
             a, red = guardrails.redact_deceptive(a)
             a = voice_style.depersonalise(a)
             if not bad(a): ans = a; break

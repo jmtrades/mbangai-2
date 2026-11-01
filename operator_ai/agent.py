@@ -667,6 +667,15 @@ def _enforce_lock(lock, dls):
         except Exception: traceback.print_exc()
     return n
 
+def _lab(tool):
+    """Step label for a tool. Members' own workspaces have no programme lessons, so lesson wording never shows there."""
+    lab = LABELS.get(tool, tool)
+    try:
+        from . import tenancy as _t
+        if _t.is_client(): lab = lab.replace(" from the lessons", "").replace("Checking the programme's lessons", "Thinking it through")
+    except Exception: pass
+    return lab
+
 def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
@@ -674,11 +683,13 @@ def t_coach(turn, sid, c, user):
     _mem = agent_memory.block(user["username"], q)
     hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
     if _mem: hist = [{"role": "student", "text": _mem}] + hist
-    out, rid = _tail(turn, sid, "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
+    from . import tenancy as _tn
+    _cl = _tn.is_client()
+    out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = safe(out.get("answer") or "")
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
-    turn.step(sid, label="Answered from the lessons", status="done", run_id=rid, detail=f"{len(cites)} sources")
+    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=(f"{len(cites)} of your docs" if cites else "general guidance") if _cl else f"{len(cites)} sources")
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}
@@ -1053,7 +1064,7 @@ def run_turn(tid, mid, user, text):
         if o is True: return turn.finish()
         if isinstance(o, str): text = o; turn.user_text = o
         p, how = _attachment_plan(turn) or plan(text, tid, user)
-        turn.emit({"t": "plan", "how": how, "tools": [LABELS.get(c["tool"], c["tool"]) for c in p.get("calls") or []]})
+        turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
         if p["action"] == "reply":
@@ -1065,14 +1076,14 @@ def run_turn(tid, mid, user, text):
         results = []; calls = p.get("calls") or []
         def _one(i, c):
             sid = f"s{i + 1}"
-            lab = LABELS.get(c["tool"], c["tool"])
+            lab = _lab(c["tool"])
             if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
             try: return TOOLS[c["tool"]](turn, sid, c, user)
             except Stopped: raise
             except Exception as e:
                 traceback.print_exc()
-                turn.step(sid, status="error", label=f"{LABELS.get(c['tool'], c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 return {"tool": c["tool"], "error": True}
         for i, c in enumerate(calls):
             if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") == "build" for x in calls[i:]):
@@ -1083,14 +1094,14 @@ def run_turn(tid, mid, user, text):
                     results.extend(f.result() for f in futs)
                 break
             sid = f"s{i + 1}"
-            lab = LABELS.get(c["tool"], c["tool"])
+            lab = _lab(c["tool"])
             if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
             try:
                 r = TOOLS[c["tool"]](turn, sid, c, user)
             except Exception as e:
                 traceback.print_exc()
-                turn.step(sid, status="error", label=f"{LABELS.get(c['tool'], c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 r = {"tool": c["tool"], "error": True}
             results.append(r)
             if p.get("launch") and c.get("skill") == "offer" and r.get("ids") and not p.get("locked"):
