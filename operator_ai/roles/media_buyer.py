@@ -7,6 +7,24 @@ import re
 from .. import actions, db
 from . import core
 
+PRACTICE = "act_DEMO_0001"   # the labelled PRACTICE (mock) ad account: no real money, no real Meta account
+
+def _practice_aware(orig):
+    """Workspaces without a connected Meta account still get the labelled practice account for role work. Only the explicit
+    practice account id maps to the mock; anything else goes to the original gated adapter selection (real Meta stays gated)."""
+    if getattr(orig, "_roles_practice", False): return orig
+    def f(system, account):
+        if system == "ads" and account == PRACTICE:
+            from ..adapters.ads import MockAdsAdapter
+            return MockAdsAdapter(PRACTICE)
+        return orig(system, account)
+    f._roles_practice = True
+    return f
+actions._adapter = _practice_aware(actions._adapter)
+
+def _p(op, params, reason, target=None, run_id=None):
+    return actions.propose("ads", op, params, reason, account=PRACTICE, target=target, run_id=run_id, demo=True)
+
 PLATFORMS = {"meta": "Meta (Facebook/Instagram)", "google": "Google Search", "tiktok": "TikTok"}
 
 def _platform(t):
@@ -43,27 +61,27 @@ def plan_md(p):
 
 def build(p, run_id=None):
     """Create the campaign -> ad sets -> ads on the PRACTICE account (PAUSED, zero spend, auto), then queue the go-live as ONE approval card."""
-    camp = actions.propose("ads", "create_campaign", {"name": f"[PRACTICE] {p['offer'][:40]} - {p['objective']}", "objective": p["objective"], "buying": "ABO"},
+    camp = _p("create_campaign", {"name": f"[PRACTICE] {p['offer'][:40]} - {p['objective']}", "objective": p["objective"], "buying": "ABO"},
                            "Media buyer: campaign shell (paused, no spend)", run_id=run_id)
     cid = ((camp or {}).get("result") or {}).get("id")
     adsets, ads = [], []
     for a in p["audiences"]:
-        s = actions.propose("ads", "create_adset", {"campaign_id": cid, "name": f"[PRACTICE] {a['name']}"[:80], "daily_budget": 0, "targeting": a["targeting"]},
+        s = _p("create_adset", {"campaign_id": cid, "name": f"[PRACTICE] {a['name']}"[:80], "daily_budget": 0, "targeting": a["targeting"]},
                             "Media buyer: ad set (paused, budget 0 until launch)", run_id=run_id)
         sid = ((s or {}).get("result") or {}).get("id")
         if not sid: continue
         adsets.append((sid, a["name"]))
         for h in p["hooks"][:2]:
-            ad = actions.propose("ads", "create_ad", {"adset_id": sid, "name": f"[PRACTICE] {h[:50]}", "creative": {"headline": h, "primary_text": f"{h}. {p['offer']} for {p['niche']}."}},
+            ad = _p("create_ad", {"adset_id": sid, "name": f"[PRACTICE] {h[:50]}", "creative": {"headline": h, "primary_text": f"{h}. {p['offer']} for {p['niche']}."}},
                                  "Media buyer: ad (paused)", run_id=run_id)
             if ((ad or {}).get("result") or {}).get("id"): ads.append(ad["result"]["id"])
-    launch = actions.propose("ads", "launch_test", {"budgets": {sid: p["budgets"][n] for sid, n in adsets}, "activate": [cid] + [s for s, _ in adsets] + ads},
+    launch = _p("launch_test", {"budgets": {sid: p["budgets"][n] for sid, n in adsets}, "activate": [cid] + [s for s, _ in adsets] + ads},
                              f"Media buyer: go live with the {p['objective'].lower()} test at {p['daily_budget']:g}/day (practice money)", target=cid, run_id=run_id)
     return {"campaign": cid, "adsets": len(adsets), "ads": len(ads), "launch_action": (launch or {}).get("id"), "launch_status": (launch or {}).get("status")}
 
 def optimise(target_cpa=None, run_id=None):
     """Read the practice account's ad-set results and PROPOSE kill / scale / duplicate / budget shifts. Every change is an approval card."""
-    a = actions._adapter("ads", None); rows = a.insights("adset") or []
+    a = actions._adapter("ads", PRACTICE); rows = a.insights("adset") or []
     def cpa(r):
         res = (r.get("leads") or 0) + (r.get("calls") or 0)
         return (r.get("spend") or 0) / res if res else None
@@ -74,13 +92,13 @@ def optimise(target_cpa=None, run_id=None):
         c = cpa(r); sp = float(r.get("spend") or 0); bud = float(r.get("daily_budget") or 0)
         if (c is None and sp > 2 * tgt) or (c and c > 1.5 * tgt):
             if r.get("status") == "ACTIVE":
-                x = actions.propose("ads", "set_status", {"status": "PAUSED"}, f"Kill: CPA {c and round(c, 2)} vs target {tgt:.2f} (spend {sp:g})", target=r["id"], run_id=run_id)
+                x = _p("set_status", {"status": "PAUSED"}, f"Kill: CPA {c and round(c, 2)} vs target {tgt:.2f} (spend {sp:g})", target=r["id"], run_id=run_id)
                 out.append(("kill", r["name"], f"CPA {c and round(c, 2)} > 1.5x target", x.get("id"), x.get("status")))
         elif c and c < 0.7 * tgt:
             nb = round(max(bud, 10) * 1.2, 2)
-            x = actions.propose("ads", "set_budget", {"daily_budget": nb}, f"Scale: CPA {c:.2f} < 0.7x target {tgt:.2f}; +20%", target=r["id"], run_id=run_id)
+            x = _p("set_budget", {"daily_budget": nb}, f"Scale: CPA {c:.2f} < 0.7x target {tgt:.2f}; +20%", target=r["id"], run_id=run_id)
             out.append(("scale", r["name"], f"{bud:g} -> {nb:g}/day", x.get("id"), x.get("status")))
-            d = actions.propose("ads", "create_adset", {"campaign_id": r.get("parent") or "", "name": f"[PRACTICE] DUP {r['name']}"[:80], "daily_budget": 0, "targeting": {}},
+            d = _p("create_adset", {"campaign_id": r.get("parent") or "", "name": f"[PRACTICE] DUP {r['name']}"[:80], "daily_budget": 0, "targeting": {}},
                                 "Duplicate winner into a fresh ad set (paused; launching it is a separate approval)", run_id=run_id)
             out.append(("duplicate", r["name"], "paused copy created", d.get("id"), d.get("status")))
         elif (r.get("frequency") or r.get("freq") or 0) > 3:
