@@ -94,8 +94,8 @@ def t_video_ads_launch(turn, sid, c, user):
     aspect = "1:1" if re.search(r"\b(?:1:1|square)\b", text, re.I) else "4:5" if re.search(r"\b(?:4:5|feed)\b", text, re.I) else "9:16"
     crs = VA.launch_creatives(pkg, aspect)
     if len(crs) < 2 and aspect != "9:16": aspect, crs = "9:16", VA.launch_creatives(pkg, "9:16")
-    if not crs:
-        busy = pkg["status"] in ("analysing", "rendering")
+    busy = pkg["status"] in ("analysing", "rendering")
+    if not crs or (busy and len(crs) < 2):      # an A/B test needs 2+ finished cuts; don't launch one while the rest are still editing
         turn.step(sid, label="Variants still editing" if busy else "No finished variants", status="blocked")
         turn.say("The variants are still being edited. Ask again when the card shows them ready." if busy else (pkg.get("error") or "None of the cuts rendered.") + " " + (pkg.get("fix") or ""))
         return {"tool": "video_ads_launch", "status": "not_ready", "final": True}
@@ -119,7 +119,7 @@ def t_video_ads_launch(turn, sid, c, user):
     dropped = len(crs) - n
     extra = f" I kept {n} of the {len(crs)} hooks so each ad set gets at least {summ['per_adset_txt']}; raise the budget to test them all." if dropped > 0 else ""
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
-    turn.say(f"Here's the A/B hook test: {n} ad sets, one per hook, same audience, {summ['per_adset_txt']} each ({summ['daily_txt']} total) until {summ['end_txt']}, "
+    turn.say(f"Here's the A/B hook test: {n} ad set{"" if n == 1 else "s"}, one per hook, same audience, {summ['per_adset_txt']} each ({summ['daily_txt']} total) until {summ['end_txt']}, "
              f"so the most it can spend is {summ['max_total_txt']}.{extra} {who} and I'll upload the {aspect} videos and thumbnails to the ad account's library, "
              f"build the campaign paused, check it, then switch it on. Nothing has been uploaded or spent yet. {AM._mode_line(ma)}")
     return {"tool": "video_ads_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
