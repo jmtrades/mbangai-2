@@ -38,6 +38,10 @@ def _wrap(text, size, width, bold=False):
 class Doc:
     def __init__(self, title, subtitle="", label=""):
         self.title, self.subtitle, self.label = str(title), str(subtitle), str(label)
+        try:   # buyer workspaces never see the course owner's brand, not even in a PDF footer
+            from . import tenancy
+            if tenancy.is_client() and "mbang" in self.label.lower().replace(" ", ""): self.label = "Operator AI"
+        except Exception: pass
         self.pages, self.ops, self.y = [], None, 0.0
         self._new_page(first=True)
 
@@ -131,5 +135,5 @@ class Doc:
             offs.append(len(out)); out += b"%d 0 obj\n" % i + objs[i] + b"\nendobj\n"
         xref = len(out)
         out += b"xref\n0 %d\n0000000000 65535 f \n" % len(objs) + b"".join(b"%010d 00000 n \n" % o for o in offs[1:])
-        out += b"trailer\n<< /Size %d /Root 1 0 R /Info << /Producer (MBang AI) >> >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs), xref)
+        out += b"trailer\n<< /Size %d /Root 1 0 R /Info << /Producer (Operator AI) >> >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs), xref)
         return bytes(out)
