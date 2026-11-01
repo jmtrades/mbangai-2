@@ -115,8 +115,10 @@ export function Md({ text, className }: { text: string; className?: string }) {
   );
 }
 export function Inline({ text }: { text: string }) {
-  const parts = text.split(/(\*\*[^*]+\*\*|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\])/g);
   return <>{parts.map((p, i) => /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+    : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p)!; const ext = m[2].startsWith("https://");
+        return <a key={i} href={m[2]} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{m[1].replace(/\*\*/g, "")}</a>; })()
     : /^\[[ESX]\d/.test(p) ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : p)}</>;
 }
 
