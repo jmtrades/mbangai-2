@@ -13,9 +13,9 @@ PWFILE=$ROOT/data/live_owner_password.txt
 TOOLS=/home/box/tools/tunnels; SECRETS=${OPERATOR_SECRETS_FILE:-/home/box/.config/growthops/secrets.env}
 TUNNELS=${TUNNEL:-ngrok cloudflared localtunnel}
 
-proxy_up() { curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/health | grep -q 200; }
+proxy_up() { curl -s -m 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/health | grep -q 200; }
 start_proxy() {
-  pkill -f "uvicorn operator_ai.public_proxy:app" 2>/dev/null; sleep 1
+  pkill -f "uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT" 2>/dev/null; sleep 1   # only OUR port: staging proxies on other ports are left alone
   setsid nohup .venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT --no-server-header --no-access-log \
     >>"$LOG/proxy.log" 2>&1 9>&- &
   echo $! >"$P/proxy.pid"
@@ -81,7 +81,7 @@ case "${1:-status}" in
          if loop_running; then   # never fight (or kill) the running loop: ask it to restart the tunnel unless it's already healthy
            public_ok && echo "loop running, public URL healthy: $(cat "$P/url")" || { touch "$P/restart_request"; echo "loop running; tunnel restart requested (picked up within 30s)"; }
          else start_tunnel; cat "$P/url" 2>/dev/null || echo "no public URL"; launch_loop; fi ;;
-  stop) touch "$P/stopped"; [ -f "$P/watchdog.pid" ] && kill "$(cat "$P/watchdog.pid")" 2>/dev/null; stop_tunnel; pkill -f "uvicorn operator_ai.public_proxy:app"; rm -f "$P/watchdog.pid"; echo "stopped (guard paused until next start)" ;;
+  stop) touch "$P/stopped"; [ -f "$P/watchdog.pid" ] && kill "$(cat "$P/watchdog.pid")" 2>/dev/null; stop_tunnel; pkill -f "uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port $PORT"; rm -f "$P/watchdog.pid"; echo "stopped (guard paused until next start)" ;;
   url) cat "$P/url" 2>/dev/null || echo "no public URL" ;;
   status) proxy_up && echo "proxy :$PORT up" || echo "proxy :$PORT DOWN"; echo "url: $(cat "$P/url" 2>/dev/null || echo none)"
           public_ok && echo "public /health ok" || echo "public /health FAILING"
@@ -90,13 +90,16 @@ case "${1:-status}" in
     [ -f "$P/stopped" ] && exit 0; loop_running || { echo "$(date '+%F %T %Z') guard: loop not running, relaunching" >>"$LOG/events.log"; launch_loop; } ;;
   loop)   # watchdog: proxy + public /health every 30s; tunnel restart after 2 consecutive public failures (or at once if the tunnel process is gone)
     exec 9>"$P/watchdog.lock"; flock -n 9 || { echo "watchdog already running"; exit 0; }
-    echo $$ >"$P/watchdog.pid"; fails=0; last_try=0
+    echo $$ >"$P/watchdog.pid"; fails=0; last_try=0; pfails=0; tick=0
     while true; do
-      proxy_up || { echo "$(date '+%F %T %Z') proxy restart" >>"$LOG/events.log"; start_proxy 9>&-; sleep 3; }
+      if proxy_up; then pfails=0; else pfails=$((pfails+1))   # restart only after 2 slow checks in a row (a busy minute is not a dead proxy)
+        [ $pfails -ge 2 ] && { echo "$(date '+%F %T %Z') proxy restart (local /health failed x$pfails)" >>"$LOG/events.log"; start_proxy 9>&-; sleep 3; pfails=0; }; fi
+      tick=$((tick+1))
       dead=0; { [ -f "$P/tunnel.pid" ] && kill -0 "$(cat "$P/tunnel.pid")" 2>/dev/null; } || dead=1
       if [ -f "$P/restart_request" ]; then rm -f "$P/restart_request"; echo "$(date '+%F %T %Z') tunnel restart (requested by start)" >>"$LOG/events.log"; start_tunnel 9>&-; fails=0
       elif [ -s "$P/url" ] || [ $dead -eq 0 ]; then
-        if public_ok; then fails=0
+        if [ $dead -eq 0 ] && [ $fails -eq 0 ] && [ $((tick % ${PUBLIC_CHECK_EVERY:-10})) -ne 0 ]; then :   # public check every ~5 min (ngrok request quota); every 30s while failing or if the tunnel died
+        elif public_ok; then fails=0
         else fails=$((fails+1))
           if [ $fails -ge 2 ] || [ $dead -eq 1 ]; then echo "$(date '+%F %T %Z') tunnel restart (public /health failed x$fails, tunnel process $([ $dead -eq 1 ] && echo gone || echo alive))" >>"$LOG/events.log"; start_tunnel 9>&-; fails=0; fi
         fi
