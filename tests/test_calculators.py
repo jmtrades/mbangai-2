@@ -44,3 +44,4 @@ def test_client_add_splits_note():
     tool, a = clients.parse("Add a new client called DEMO Sam Patel. He prefers morning calls.", {"username": "o", "role": "owner"})
     assert tool == "client_add" and a["name"] == "DEMO Sam Patel" and a["note"] == "He prefers morning calls" and "note" not in clients.parse("add client Jo Smith", {"username": "o", "role": "owner"})[1]
     assert clients.parse("add client Acme Ltd, https://acme.com", {"username": "o", "role": "owner"})[1]["name"] == "Acme Ltd"
+

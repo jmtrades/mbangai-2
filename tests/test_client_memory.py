@@ -169,3 +169,14 @@ def test_http_clients_and_ads_isolated_between_workspaces(app):
     th = a.get(f"/api/mbang/ads-analysis/demo-thumb/{run['platforms'][0]['ads'][0]['id']}.svg")
     assert th.status_code == 200 and b"DEMO" in th.content
     assert a.delete(f"/api/mbang/clients/{cid}").json()["name"] == "Acme Fitness" and a.get("/api/mbang/clients").json()["clients"] == []
+
+
+def test_add_with_trailing_note_end_to_end():
+    """Regression: 'Add a new client called X. He prefers morning calls.' saved the note then crashed on the re-fetched record."""
+    with tenancy.use(tenant()):
+        tt = run("Add a new client called DEMO Sam Patel. He prefers morning calls.")
+        said = " ".join(tt.said)
+        assert "Added DEMO Sam Patel as a client." in said and 'Noted: "He prefers morning calls"' in said
+        assert tt.cards("clients")
+        tt = run("Add a new client called DEMO Sam Patel. Likes email.")
+        assert "already on your list" in " ".join(tt.said)

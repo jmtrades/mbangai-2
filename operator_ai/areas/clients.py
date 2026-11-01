@@ -71,11 +71,12 @@ def chat(X):
         a = _args(turn, c, user, "client_add")
         try: cl, created = CM.add(user, a.get("name"), a.get("website"))
         except ValueError as e: turn.say(str(e)); return {"tool": "client_add", "final": True}
+        restored = bool(cl.get("history")) and cl["history"][0]["kind"] == "restored"
         if a.get("note"):
-            try: CM.add_note(user, cl["id"], a["note"]); cl = CM._get(CM._who(user), cl["id"]) or cl
+            try: CM.add_note(user, cl["id"], a["note"]); cl = CM.get(user, cl["id"]) or cl
             except Exception: pass
-        r = cl["research_status"]
-        turn.say((f"Added {cl['name']} as a client." if created else f"{cl['name']} is already on your list" + (" (added back)." if cl["history"] and cl["history"][0]["kind"] == "restored" else "."))
+        r = cl.get("research_status")
+        turn.say((f"Added {cl['name']} as a client." if created else f"{cl['name']} is already on your list" + (" (added back)." if restored else "."))
                  + (" I'm reading their public website and search results now (read-only) to fill in the profile; I'll recall it whenever you mention them." if r == "running"
                     else " Public research is done; here's the profile." if r == "done" else "")
                  + (f" Noted: \"{a['note']}\"." if a.get("note") else "")
