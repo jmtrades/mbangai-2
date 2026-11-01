@@ -5,7 +5,9 @@ from operator_ai import db, office, office_chat as oc, settings, llm
 OWNER = {"username": "owner", "role": "owner"}
 
 @pytest.fixture(autouse=True)
-def _db(): db.init()
+def _db():
+    db.init()
+    from operator_ai import workers; workers.init()
 
 class T:
     def __init__(self): self.events, self.text = [], ""
@@ -47,7 +49,14 @@ def test_team_directory_chat_and_off(monkeypatch):
     r, t = run("Who's on my team?"); assert t.cards("ex_table")
 
 def test_business_profile_from_one_message(monkeypatch):
-    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"name": "Dad Fit", "offer": "6-week fat loss coaching for busy dads", "icp": "dads 35-50 with desk jobs", "price": "£497", "goal": ""}, {}))
+    from operator_ai import workers, tenancy
+    biz = {"name": "Dad Fit", "offer": "6-week fat loss coaching for busy dads", "icp": "dads 35-50 with desk jobs", "price": "£497", "goal": ""}
+    monkeypatch.setattr(llm, "chat", lambda s, *a, **k: (biz, {}) if k.get("json_mode") else ("**Your first win, ready to post today**\n1) Hook one", {}))
     r, t = run("My business: I coach busy dads 35-50 with desk jobs to lose fat in 6 weeks, £497. Save that as my business profile.")
-    assert r is True and settings.get("business")["price"] == "£497" and "Saved" in t.text
+    p = workers.get_profile("owner")["data"]
+    assert r is True and p["business_name"] == "Dad Fit" and p["price"] == 497 and "Saved" in t.text and "first win" in t.text
+    assert not settings.get("business")   # not a buyer workspace: a member/owner chat never rewrites the workspace profile
     assert any(e.get("t") == "suggest" for e in t.events)
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    r, t = run("My business: I coach busy dads 35-50 with desk jobs to lose fat in 6 weeks, £497.")
+    assert settings.get("business")["price"] == "£497"

@@ -307,25 +307,54 @@ def business_turn(turn, text, user):
     turn.step("bz", label="Saving your business profile", tool="business_profile", status="running")
     try: out, _ = llm.chat(BIZ_SYS, text[:1500], json_mode=True, max_tokens=300, temperature=0)
     except Exception: out = {}
-    cur = dict(settings.get("business", {}) or {})
+    from . import workers
     from .runtime import scrub
+    prof = workers.get_profile(user["username"])["data"]
+    tenant_wide = tenancy.is_client() and user.get("role") in ("owner", "admin")   # only a buyer workspace's owner sets the workspace profile; members save their own
+    cur = dict(settings.get("business", {}) or {}) if tenant_wide else {"name": prof.get("business_name"), "offer": prof.get("offer"), "icp": prof.get("avatar"), "price": prof.get("price"), "goal": prof.get("goal")}
+    cur = {k: v for k, v in cur.items() if v not in (None, "")}
     new = {k: scrub(str(out.get(k) or "").strip()[:600 if k in ("offer", "icp") else 120]) for k in ("name", "offer", "icp", "price", "goal")}
     biz = {**cur, **{k: v for k, v in new.items() if v}}
-    if len((biz.get("name") or "")) < 2 or not biz.get("offer"):
+    if biz.get("offer") and len(str(biz.get("name") or "")) < 2: biz["name"] = "My business"   # a name can come later; the offer is what matters
+    if len(str(biz.get("name") or "")) < 2 or not biz.get("offer"):
         turn.step("bz", status="error")
         turn.say("Tell me in one line what you sell, who it's for and the price, e.g. \"My business: I coach busy dads to get fit in 6 weeks, £497, for dads 35-50 with desk jobs.\""); return True
-    settings.put("business", biz, by=user["username"])
-    if not settings.get("brand"): settings.put("brand", biz["name"], by=user["username"])
-    prog = dict(settings.get("setup_progress", {}) or {}); prog["business"] = time.time(); settings.put("setup_progress", prog, by=user["username"])
-    _safe(lambda: db.audit(user["username"], "setup_step", "setup:business", "from chat"))
+    pnum = re.sub(r"[^\d.]", "", str(biz.get("price") or "").split("/")[0])
+    try: pnum = float(pnum) if pnum else None
+    except ValueError: pnum = None
+    _safe(lambda: workers.put_profile(user["username"], {"business_name": biz["name"], "offer": biz["offer"], **({"avatar": biz["icp"]} if biz.get("icp") else {}),
+                                                         **({"price": int(pnum) if pnum == int(pnum) else pnum} if pnum else {})}, by=user["username"]))
+    if tenant_wide:
+        settings.put("business", biz, by=user["username"])
+        if not settings.get("brand"): settings.put("brand", biz["name"], by=user["username"])
+        prog = dict(settings.get("setup_progress", {}) or {}); prog["business"] = time.time(); settings.put("setup_progress", prog, by=user["username"])
+    _safe(lambda: db.audit(user["username"], "setup_step", "setup:business", "from chat" + (" (workspace)" if tenant_wide else " (own profile)")))
     turn.step("bz", status="done", detail=biz["name"])
     turn.emit({"t": "card", "kind": "ex_table", "title": "Your business profile (saved)", "columns": ["Field", "Saved as"],
                "rows": [[l, biz.get(k) or "-"] for k, l in (("name", "Business"), ("offer", "Offer"), ("icp", "Who it's for"), ("price", "Price"), ("goal", "Goal"))]})
     price = biz.get("price") or "your price"
-    turn.say(f"Saved. Every answer, page and ad from now on is built around **{biz['offer']}** for **{biz.get('icp') or 'your client'}** at **{price}**. You can change it any time on Get started.\n\n"
-             "**Your first move:** get your offer in front of people today. Tap **Build my opt-in page** and I'll write and publish a live page for this offer in about a minute, "
+    win = first_win(turn, biz)
+    turn.say(f"Saved. Every answer, page and ad from now on is built around **{biz['offer']}** for **{biz.get('icp') or 'your client'}** at **{price}**. You can change it any time in Settings.\n\n"
+             + (win + "\n\n" if win else "") +
+             "**Your next move:** get your offer in front of people today. Tap **Build my opt-in page** and I'll write and publish a live page for this offer in about a minute, "
              "then **Make my first ad** to send people to it. If you'd rather start with conversations, tap **Plan my first 3 clients**.")
     turn.emit({"t": "suggest", "items": ["Build my opt-in page and publish it", "Make my first ad", "Plan how I get my first 3 clients this month"]}); return True
+
+WIN_SYS = ("You write direct-response marketing for a small business owner. From the business JSON, write a ready-to-use first win in markdown, no preamble:\n"
+           "**Your first win, ready to post today**\n1) Three scroll-stopping hooks (one line each, specific to the audience's pain or desire, no hype words, no income or results claims).\n"
+           "2) One short post (60-90 words) using the best hook, ending with a soft call to action to DM a keyword.\n3) One DM opener to send to a warm contact (2 sentences, not salesy).\n"
+           "Plain British English. Never invent testimonials, numbers, or results. Never mention AI.")
+
+def first_win(turn, biz):
+    """The immediate payoff after onboarding: hooks + a post + a DM opener the member can use in the next five minutes."""
+    from . import llm, guardrails
+    turn.step("win", label="Writing your first post and hooks", tool="copywriter", status="running")
+    try:
+        out, _ = llm.chat(WIN_SYS, json.dumps({k: biz.get(k) for k in ("name", "offer", "icp", "price", "goal")}), max_tokens=650, temperature=0.6)
+        md, _ = guardrails.redact_deceptive(str(out or "").strip())
+    except Exception: md = ""
+    turn.step("win", status="done" if md else "error")
+    return md[:3000]
 
 # ------------------------------------------------------------------ mini-app sign-in
 def app_login_turn(turn, text, user):

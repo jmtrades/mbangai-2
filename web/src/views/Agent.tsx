@@ -323,6 +323,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
           </p>
         )}
+        {hello && !(p.business_name && p.offer) && <QuickWin onPick={onPick} />}
         <Checklist onPick={onPick} />
         <AssistantChips onPick={onPick} />
         <ScalingWelcome onPick={onPick} />
@@ -337,6 +338,27 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
         <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{hello?.disclosure} {ov("No made-up results, ever. Anything going out waits in your approval queue until you say go.", "It never claims results it can't show, and anything outgoing waits in your approval queue.")}</p>
       </div>
     </div>
+  );
+}
+
+/* First five minutes: three plain fields -> profile saved + a post, hooks and a DM opener written in one go. */
+function QuickWin({ onPick }: { onPick: (t: string) => void }) {
+  const [f, setF] = React.useState({ offer: "", who: "", price: "", name: "" });
+  const ok = f.offer.trim().length > 3 && f.who.trim().length > 2;
+  const go = () => { if (!ok) return; const pr = f.price.trim(); onPick(`My business: ${f.name.trim() ? `${f.name.trim()}. ` : ""}I sell ${f.offer.trim()} to ${f.who.trim()}${pr ? ` at ${/^[£$€]/.test(pr) ? pr : `£${pr}`}` : ""}. Save that as my business profile and give me my first win.`); };
+  const inp = "h-10 w-full rounded-[10px] border border-border bg-background px-3 text-[13.5px] outline-none focus:border-foreground/40";
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-6 rounded-[18px] border border-signal/30 bg-card p-4 sm:p-5" aria-label="Get your first win">
+      <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Your first win · 60 seconds</p>
+      <p className="mt-1 text-[15px] font-medium">Tell me what you sell. I'll save it and write your first post, three hooks and a DM opener right now.</p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <label className="text-[12px] text-muted-foreground">What you sell<input className={inp} value={f.offer} onChange={(e) => setF({ ...f, offer: e.target.value })} placeholder="6-week fat loss coaching" /></label>
+        <label className="text-[12px] text-muted-foreground">Who it's for<input className={inp} value={f.who} onChange={(e) => setF({ ...f, who: e.target.value })} placeholder="busy dads 35-50" /></label>
+        <label className="text-[12px] text-muted-foreground">Price (optional)<input className={inp} inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="£497" /></label>
+        <label className="text-[12px] text-muted-foreground">Business name (optional)<input className={inp} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Dad Fit" /></label>
+      </div>
+      <button type="submit" disabled={!ok} className="mt-3 h-10 w-full rounded-full bg-foreground px-5 text-[13.5px] font-medium text-background transition disabled:opacity-40 sm:w-auto">Save it and give me my first win →</button>
+    </form>
   );
 }
 
