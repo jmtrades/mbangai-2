@@ -66,3 +66,12 @@ def test_autofunnel_builds_serves_captures_leads_and_bundles():
         rows = db.q("SELECT name,source,demo FROM leads WHERE source LIKE ?", (f"funnel:{d}%",))
         assert {r["name"] for r in rows} == {"QA Lead", "QA Two"} and all(r["demo"] == 0 for r in rows)
     da.delete(d); assert c.get(f"/d/{d}/watch").status_code == 404
+
+def test_chat_routes_autonomous_domain_funnel():
+    from operator_ai import agent_exec as X
+    from operator_ai.areas import domain_registrar as DR
+    X.register()
+    assert "domain_funnel_auto" in X.TOOLS
+    assert DR.R_AUTO.search("find a domain and build the funnel for Bright Path Coaching")
+    assert not DR.R_AUTO.search("is brightpath.com available?")
+    assert DR.R_BRAND.search("find a domain and build the funnel for Bright Path Coaching").group(1).strip() == "Bright Path Coaching"
