@@ -104,3 +104,26 @@ def test_quality_guards_from_ai_spotcheck():
     md, sc = ED.review("We are really excited to announce our amazing programme. It is guaranteed to make you lose 10kg in 2 weeks. Join now.", token_budget=0)
     rev = md.split("## Revised version")[1]
     assert "10kg" not in rev and "guaranteed" not in rev and "amazing" not in rev and "book a call" not in rev and sc["after"] > sc["before"]
+
+
+def test_swarm_runs_in_a_bare_ticker_process(tmp_path):
+    """Staging QA: a process that only imports goals (no chat turn, no agent import) must still run role_* members."""
+    import os, subprocess, sys, textwrap
+    code = textwrap.dedent('''
+        import time, sys
+        from operator_ai import db, auth, goals
+        db.init(); auth.init()
+        assert "role_ideas" not in goals.TOOLS
+        auth.create_user("qa_coach", "coach", "QA coach")
+        u = dict(db.q("SELECT * FROM users WHERE username='qa_coach'", one=True))
+        rid = goals.start(u, "run my growth team for my online yoga classes for new runners")["id"]
+        for _ in range(120):
+            goals.tick(); r = goals.get(rid)
+            if r["status"] not in ("queued", "running"): break
+            time.sleep(0.5)
+        bad = [(s["tool"], s["status"], s.get("error")) for s in r["steps"] if s["status"] != "done"]
+        print(r["status"], bad); sys.exit(0 if r["status"] == "done" and not bad else 1)
+    ''')
+    env = {**os.environ, "OPERATOR_DATA_DIR": str(tmp_path), "OPERATOR_LLM_STUB": "1", "OPERATOR_LLM_STUB_MS": "0"}
+    p = subprocess.run([sys.executable, "-c", code], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), env=env, capture_output=True, text=True, timeout=240)
+    assert p.returncode == 0, (p.stdout[-800:], p.stderr[-1500:])
