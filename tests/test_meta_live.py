@@ -133,3 +133,15 @@ def test_read_only_is_the_default_reads_work_writes_never_leave_the_box(wire):
         with pytest.raises(meta_graph.MetaError) as e: g.request("POST", "act_111/campaigns", op="create_campaign", data={"name": "x"})
         assert e.value.kind == "read_only"
         settings.put("meta_read_only", False, "test"); assert not LM.read_only()
+
+
+def test_live_writes_only_reach_the_allowlisted_account(monkeypatch):
+    from operator_ai import meta_graph
+    from operator_ai.live import meta as LM
+    monkeypatch.setattr(LM, "read_only", lambda: False)
+    monkeypatch.setattr(LM, "allowlist", lambda: ["act_1"])
+    for acct, path in (("act_2", "act_2/campaigns"), ("act_1", "act_9/campaigns"), (None, "123/campaigns")):
+        g = meta_graph.Graph("EAAx", "s", account=acct, mode="live", tenant="t")
+        monkeypatch.setattr(g, "_log", lambda **k: None)
+        with pytest.raises(meta_graph.MetaError) as e: g.request("POST", path, op="create_campaign", data={"name": "x"})
+        assert e.value.kind == "allowlist"

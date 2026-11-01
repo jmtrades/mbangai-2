@@ -109,6 +109,11 @@ class Graph:
             if _LM.read_only():
                 self._log(op=op, method=method, path=re.sub(r"^https?://[^/]+", "", path), status=0, error="blocked: Meta read-only")
                 raise MetaError(str(_LM.MetaReadOnly()), status=None, fix="Turn on Meta changes in Settings; each change still waits for your approval.", kind="read_only")
+            _m = re.match(r"^(?:https?://[^/]+/v[\d.]+/)?/?(act_\d+)", path)
+            if not self.account or self.account not in _LM.allowlist() or (_m and _m.group(1) != self.account):
+                self._log(op=op, method=method, path=re.sub(r"^https?://[^/]+", "", path), status=0, error="blocked: account not on allowlist")
+                raise MetaError("That ad account isn't on this workspace's allowlist, so I won't change anything there.", status=None,
+                                fix="Only the ad account you selected in Settings can be changed.", kind="allowlist")
         url = path if path.startswith("http") else f"{BASE}/{self.version}/{path.lstrip('/')}"
         lpath = re.sub(r"^https?://[^/]+", "", url)
         keys = ",".join(sorted((params or data or {}).keys()))[:300]

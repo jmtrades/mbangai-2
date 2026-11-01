@@ -219,7 +219,7 @@ def test_video_ad_uploads_video_and_thumbnail(env):
 
 def test_video_processing_error_is_explained(env):
     with tenancy.use(tenant()):
-        meta_ads.init(); settings.put("meta_read_only", False, "t")
+        meta_ads.init(); settings.put("meta_read_only", False, "t"); settings.put("meta_allowlist", ["act_111"], "t")
         def t(req):
             if req.method == "POST": return httpx.Response(200, json={"id": "v9"})
             return httpx.Response(200, json={"id": "v9", "status": {"video_status": "error"}})
