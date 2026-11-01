@@ -33,11 +33,17 @@ def scrub_persona(s):
     s = scrub(s)
     for a, b in PERSONA: s = s.replace(b, a)
     return s
+# Our own tunnel hostnames (the published member links) can contain the owner brand; scrubbing them breaks every link.
+OWN_HOST = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ts\.net|ngrok(?:-free)?\.(?:app|dev|io))\b", re.I)
 def scrub(s):
     """White-label: keep named people/companies behind the source material out of client-facing output."""
     if not isinstance(s, str): return s
     from .provenance import neutralise   # no "MBang's method" claims on unconfirmed material (provenance.py)
-    return BRAND_SCRUB.sub("[source brand]", SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s))))
+    hosts = []
+    def _keep(m): hosts.append(m.group(0)); return f"\x00H{len(hosts) - 1}\x00"
+    s = OWN_HOST.sub(_keep, s)
+    s = BRAND_SCRUB.sub("[source brand]", SOURCE_SCRUB.sub("[source author]", NAME_SCRUB.sub("[course author]", neutralise(s))))
+    return re.sub(r"\x00H(\d+)\x00", lambda m: hosts[int(m.group(1))], s) if hosts else s
 
 # Income / result claims in third-party enrichment material never reach an answer (no income claims; no borrowed proof).
 _MONEY = r"(?:[$£€]\s?\d[\d,.]*\s?(?:k|m|mm|b|bn|million|billion|thousand|grand)?|\d[\d,.]*\s?(?:million|billion|thousand|grand)\s+(?:dollars|pounds|bucks|a\s+(?:year|month))|\d+\s?(?:k|m)\s+(?:a|per)\s+(?:month|year|day))"

@@ -99,3 +99,24 @@ def test_email_sequence_without_recipients_writes_a_draft_piece():
     from operator_ai.areas import email_send
     src = inspect.getsource(email_send)
     assert "No recipients named, so writing the sequence as a draft" in src and '"skill": "copy"' in src
+
+def test_revise_edit_llm_error_falls_back_to_full_rewrite(monkeypatch):
+    """A long piece + broad instruction can break the targeted-edit JSON: write a full new version instead of 'nothing changed'."""
+    c = client("owner"); did = _seed()
+    monkeypatch.setattr(llm, "available", lambda: True)
+    def boom(*a, **k): raise llm.LLMError("truncated json")
+    monkeypatch.setattr(llm, "chat", boom)
+    seen = {}
+    def fake_ask(text, user, skills, started=None):
+        seen["text"] = text
+        nid = mbang.save("owner", "webinar", "DEMO webinar", "build my webinar", MD + "\nMore aggressive offer.\n", [], {"ai": True}, None, True)
+        return {"deliverables": [{"id": nid, "skill": "webinar", "title": "DEMO webinar"}], "ai": True}
+    monkeypatch.setattr(mbang, "ask", fake_ask)
+    out = mbang.revise(did, "make the offer more aggressive", {"username": "owner", "role": "owner"}, "edit")
+    assert out.get("redirect") == "rewrite" and out["deliverables"] and "make the offer more aggressive" in seen["text"]
+
+def test_scrub_keeps_own_tunnel_links():
+    from operator_ai.runtime import scrub
+    host = "m" + "bang-ai.tail0000.ts.net"
+    out = scrub(f"Live at https://{host}/s/abc/register. Built on M" + "Bang's method.")
+    assert f"https://{host}/s/abc/register" in out and "Bang's method" not in out

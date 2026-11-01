@@ -7,7 +7,14 @@ const UNCONF = String.raw`hammer[\s-]?(?:them|dam)|thunder[\s-]?dome|venus\s*fly
 const CLAIM = new RegExp(String.raw`\b(?:(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:m\s?-?\s?bang|ambang)|david|\[course author\]|the course author|the programme owner|his)(?:'s|’s)?\s+(?:own\s+)?((?:${UNCONF})(?:\s+(?:method|strategy|framework|system|sop))?)`, "gi");
 const GENERIC = /\b(?:(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:m\s?-?\s?bang|ambang)|\[course author\]|the course author)(?:'s|’s)\s+(?:own\s+)?(method|framework|system|strategy)\b/gi;
 const SOURCE = /\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b/gi;
-export const scrub = (s: string | undefined | null) => (s ?? "").replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]");
+/* Our own tunnel hostnames (published member links) are kept as-is: scrubbing them breaks the link. */
+const OWN_HOST = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ts\.net|ngrok(?:-free)?\.(?:app|dev|io))\b/gi;
+export const scrub = (s: string | undefined | null) => {
+  const hosts: string[] = [];
+  const t = (s ?? "").replace(OWN_HOST, (h) => { hosts.push(h); return `\u0002${hosts.length - 1}\u0002`; });
+  return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]")
+    .replace(/\u0002(\d+)\u0002/g, (_, i) => hosts[Number(i)]);
+};
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
 export const neutral = (s?: string | null) => scrub((s ?? "")

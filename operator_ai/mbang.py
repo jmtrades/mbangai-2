@@ -904,7 +904,7 @@ def _edit_doc(d, instr):
                       "(tone, angle, emphasis) may need up to 12 replacements across the document. Keep headings, structure, [S#] citations and placeholders. "
                       "Never add results, testimonials, income figures, guarantees or scarcity. Never name or speak as a real person. "
                       "Return JSON {\"edits\":[{\"find\":\"exact substring copied from the document\",\"replace\":\"new text\"}],\"summary\":\"one line: what changed\"}. Max 12 edits.",
-                      f"INSTRUCTION: {instr}\n\nDOCUMENT:\n{md[:30000]}", json_mode=True, max_tokens=2500, temperature=0.4)
+                      f"INSTRUCTION: {instr}\n\nDOCUMENT:\n{md[:30000]}", json_mode=True, max_tokens=4000, temperature=0.4)
     new, changes = md, []
     for e in (out.get("edits") or [])[:12] if isinstance(out, dict) else []:
         f, r_ = str(e.get("find") or ""), str(e.get("replace") or "")
@@ -950,13 +950,15 @@ def revise(did, instruction, user, mode="edit", _started=None):
         new, changes, summary = r.tool("llm.edit_deliverable", {"instruction": instr[:120]}, lambda: _edit_doc(d, instr), plan_idx=0,
                                        summarize=lambda o: {"changes": len(o[1])})
         r.llm_used.append("revise")
-    except llm.LLMError as e:
-        r.note(llm.friendly(e))
-        return r.finish({"error": "ai_off", "message": "AI didn't answer this time, so nothing was changed. Your current version is untouched; try again in a minute.", "deliverables": []}, status="error")
+    except llm.LLMError as e:   # the targeted edit failed (often a long piece + broad instruction): write a full new version instead
+        r.note(llm.friendly(e)); new, changes, summary = None, [], ""
     if not changes:   # a broad instruction the replacements couldn't place: do a full rewrite with it instead of failing
         r.note("That change touches the whole piece, so I'm writing a full new version with it.")
-        out = revise(did, instr, user, "rewrite", None)
-        return r.finish(dict(out, redirect="rewrite"), status="done" if out.get("deliverables") else "error")
+        try: out = revise(did, instr, user, "rewrite", None)
+        except llm.LLMError: out = {}
+        if not out.get("deliverables"):
+            return r.finish({"error": "ai_off", "message": "AI didn't answer this time, so nothing was changed. Your current version is untouched; try again in a minute.", "deliverables": []}, status="error")
+        return r.finish(dict(out, redirect="rewrite"), status="done")
     from . import agent
     new = agent._clean_keep_refs(new, d["skill"]); r.mark(1, "done")
     n = _next_version(d, owner)

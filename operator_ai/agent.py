@@ -927,10 +927,7 @@ def t_edit(turn, sid, c, user):
         turn.say("Customising needs the AI and it's unavailable right now, so nothing changed. The original is still there with its downloads.")
         return {"tool": "edit", "blocked": "ai_off", "final": True}
     try: new, changes, summary = mbang._edit_doc(d, instr)
-    except llm.LLMError:
-        turn.step(sid, label="Customising needs the AI", status="blocked")
-        turn.say("Customising needs the AI and it didn't answer, so nothing changed. The original is still there with its downloads.")
-        return {"tool": "edit", "blocked": "ai_off", "final": True}
+    except llm.LLMError: new, changes, summary = None, [], ""   # targeted edit failed: fall through to a full new version
     if not changes:   # broad instruction: write a full new version with it rather than giving up
         turn.step(sid, label="Writing a full new version with your change", status="running")
         try: out = mbang.revise(d["id"], instr, user, "rewrite")
