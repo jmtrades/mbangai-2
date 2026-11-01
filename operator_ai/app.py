@@ -210,6 +210,21 @@ def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
         except Exception: pass
     return {"errors": out, "count": len(out), "file": "data/logs/errors.jsonl"}
 
+@app.middleware("http")
+async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95 for the owner command centre (cheap, in-memory)
+    from . import metrics as _mx
+    t0 = time.perf_counter(); status = 500
+    try:
+        r = await call_next(request); status = r.status_code; return r
+    finally:
+        if not request.url.path.startswith(("/assets/", "/static/")): _mx.record(status, int((time.perf_counter() - t0) * 1000))
+
+@app.get("/api/owner/command/system")
+def owner_system(u=Depends(auth.require("usage_admin"))):
+    from . import metrics as _mx, tenancy as _tn
+    if _tn.is_client(): raise HTTPException(403, "Not available in this workspace")   # owner only; member workspaces never see it
+    return _mx.system(_sys_metrics())
+
 _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
 @app.middleware("http")
 async def _bind_db(request: Request, call_next):

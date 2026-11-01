@@ -1,0 +1,83 @@
+"""ent-v1 request metrics + owner system health (in-app only: nothing is ever sent anywhere).
+Each app worker keeps a 5-minute window of (time, ms, 5xx) and writes a small snapshot to DATA_DIR/run/metrics-<pid>.json at
+most every 10s; the owner command centre aggregates every fresh snapshot, so error rate / p95 cover all worker processes."""
+import json, os, threading, time
+from collections import deque
+from pathlib import Path
+from . import config
+
+WINDOW_S = 300
+_q, _lk, _last = deque(maxlen=20000), threading.Lock(), {"w": 0.0}
+
+def _dir():
+    d = Path(config.DATA_DIR) / "run"; d.mkdir(parents=True, exist_ok=True); return d
+
+def record(status, ms, now=None):
+    now = now or time.time()
+    with _lk:
+        _q.append((now, ms, status >= 500))
+        if now - _last["w"] < 10: return
+        _last["w"] = now
+    try: flush(now)
+    except Exception: pass
+
+def _window(now):
+    with _lk: rows = [r for r in _q if r[0] >= now - WINDOW_S]
+    return rows
+
+def flush(now=None):
+    now = now or time.time(); rows = _window(now)
+    p = _dir() / f"metrics-{os.getpid()}.json"; tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"pid": os.getpid(), "at": now, "ms": [r[1] for r in rows][-5000:], "n": len(rows), "err": sum(r[2] for r in rows)}))
+    os.replace(tmp, p)
+
+def aggregate(now=None):
+    now = now or time.time()
+    try: flush(now)
+    except Exception: pass
+    ms, n, err, workers = [], 0, 0, 0
+    for f in _dir().glob("metrics-*.json"):
+        try: j = json.loads(f.read_text())
+        except Exception: continue
+        if now - j.get("at", 0) > 120:   # a worker that stopped reporting: drop its stale snapshot
+            try: f.unlink()
+            except OSError: pass
+            continue
+        workers += 1; ms += j.get("ms", []); n += j.get("n", 0); err += j.get("err", 0)
+    ms.sort()
+    p95 = ms[min(len(ms) - 1, int(len(ms) * 0.95))] if ms else None
+    return {"workers_reporting": workers, "requests_5m": n, "errors_5m": err, "error_rate_pct": round(100 * err / n, 2) if n else 0.0, "p95_ms": p95}
+
+def _backup_age_h():
+    best = None
+    for d in (Path(config.DATA_DIR) / "backups", Path(getattr(config, "BACKUP_DIR", "")) if getattr(config, "BACKUP_DIR", None) else None):
+        if not d or not d.is_dir(): continue
+        for f in d.iterdir():
+            try: m = f.stat().st_mtime
+            except OSError: continue
+            best = m if best is None or m > best else best
+    return None if best is None else round((time.time() - best) / 3600, 1)
+
+# thresholds (env-tunable). Alerts are shown in the owner command centre only.
+LIMITS = {"error_rate_pct": float(os.environ.get("OPERATOR_ALERT_ERR_PCT", "2")), "p95_ms": int(os.environ.get("OPERATOR_ALERT_P95_MS", "5000")),
+          "queue_depth": int(os.environ.get("OPERATOR_ALERT_QUEUE", "200")), "disk_free_mb": int(os.environ.get("OPERATOR_ALERT_DISK_MB", "2000")),
+          "mem_avail_mb": int(os.environ.get("OPERATOR_ALERT_MEM_MB", "1500")), "backup_age_h": float(os.environ.get("OPERATOR_ALERT_BACKUP_H", "26"))}
+
+def system(sysm):
+    """sysm: app._sys_metrics() of this process. Returns tiles + alerts for the owner command centre."""
+    a = aggregate(); age = _backup_age_h()
+    tiles = {**a, "queue_depth": sysm.get("queue_depth"), "job_workers": sysm.get("job_workers"), "disk_free_mb": sysm.get("disk_free_mb"),
+             "disk_used_pct": sysm.get("disk_used_pct"), "mem_avail_mb": sysm.get("mem_avail_mb"), "backup_age_h": age, "role": sysm.get("role")}
+    alerts = []
+    def al(level, key, text): alerts.append({"level": level, "key": key, "text": text})
+    if a["requests_5m"] >= 20 and a["error_rate_pct"] > LIMITS["error_rate_pct"]: al("red", "errors", f"{a['error_rate_pct']}% of requests failed in the last 5 minutes. See Errors for the refs.")
+    if a["p95_ms"] and a["requests_5m"] >= 20 and a["p95_ms"] > LIMITS["p95_ms"]: al("amber", "latency", f"Slow: 95% of requests took up to {a['p95_ms']} ms in the last 5 minutes.")
+    q = sysm.get("queue_depth")
+    if q is not None and q > LIMITS["queue_depth"]: al("amber", "queue", f"{q} background jobs waiting.")
+    if sysm.get("role") == "leader" and not sysm.get("job_workers"): al("red", "workers", "Background job workers are not running.")
+    if sysm.get("disk_free_mb") is not None and sysm["disk_free_mb"] < LIMITS["disk_free_mb"]: al("red", "disk", f"Disk almost full: {sysm['disk_free_mb']} MB free.")
+    if sysm.get("mem_avail_mb") is not None and sysm["mem_avail_mb"] < LIMITS["mem_avail_mb"]: al("amber", "memory", f"Memory low: {sysm['mem_avail_mb']} MB available.")
+    if age is None: al("amber", "backup", "No backup found yet.")
+    elif age > LIMITS["backup_age_h"]: al("amber", "backup", f"Last backup is {age} hours old.")
+    status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
+    return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time()}

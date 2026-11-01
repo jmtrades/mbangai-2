@@ -24,7 +24,7 @@ def boss(app):
     assert c.post("/api/auth/login", json={"username": "owner-cc", "password": "owner-cc-password-1"}).status_code == 200
     return c
 
-ROUTES = ["/api/owner/command", "/api/owner/command/log", "/api/owner/command/export.csv", "/api/owner/command/log/x/1"]
+ROUTES = ["/api/owner/command", "/api/owner/command/system", "/api/owner/command/log", "/api/owner/command/export.csv", "/api/owner/command/log/x/1"]
 
 def test_member_never_sees_command_centre(app):
     c, tid = owner(app)                      # a member workspace (role "owner" inside its own workspace)
@@ -86,3 +86,13 @@ def test_memo_reuses_until_a_workspace_changes(app, boss):
         db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)", (th, "user", "memo check", "{}", time.time()))
     time.sleep(0.05)
     assert (next(m for m in oc.build()["members"] if m["id"] == tid)["chats"] or 0) == before + 1
+
+def test_system_health_tiles_and_in_app_alerts(app, boss):
+    from operator_ai import metrics
+    for i in range(40): metrics.record(500 if i < 10 else 200, 7000 if i < 5 else 20)
+    j = boss.get("/api/owner/command/system").json()
+    t = j["tiles"]
+    for k in ("error_rate_pct", "p95_ms", "queue_depth", "disk_free_mb", "mem_avail_mb", "backup_age_h", "workers_reporting", "role"): assert k in t
+    assert t["errors_5m"] >= 10 and j["status"] == "red"
+    assert any(a["key"] == "errors" for a in j["alerts"])           # shown in the command centre; nothing is sent
+    assert all(set(a) == {"level", "key", "text"} for a in j["alerts"])
