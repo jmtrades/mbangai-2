@@ -32,7 +32,7 @@ Evidence (all on the box):
 | 18 | Team directory | 3 → 8.5 | 3 → 9 | NEW: roles, ownership and time off, available from chat and as a screen. Members add people by hand; there's no HRIS sync. |
 | 19 | Schedules / recurring reports | 8.5 → 9 | 9 → 9.5 | "Every Monday 8am…" is created in one request. |
 | 20 | Mobile (390px) | 7 → 9 | n/a | 19 app screens, the live funnel and the mini-app login show no horizontal overflow (`ten_*_mobile_*.png`). Dense tables still scroll sideways inside their own container. |
-| 21 | Error / empty states | 7 → 8.5 | 7 → 9 | Honest empty states for pipeline, ads, approvals and team. A failed step says what didn't finish and that nothing was sent, then reruns only that part. No fault-injection suite yet. |
+| 21 | Error / empty states | 7 → 8.5 | 7 → 9 | Honest empty states for pipeline, ads, approvals and team. Fixed: fast navigation could show a raw "Too many requests". Assets no longer count toward the per-IP budget, reads retry quietly with backoff, and a friendly "busy" message is the last resort. A failed step says what didn't finish and that nothing was sent, then reruns only that part. No fault-injection suite yet. |
 | 22 | Speed | 8 → 8.5 | n/a | Time to first token about 0.05s, API endpoints under 100ms (/api/live/summary up to 561ms). Long builds take 25–45s, with streamed steps. |
 
 ## Still below 9, and exactly why
@@ -41,3 +41,14 @@ Evidence (all on the box):
 - **Funnel (8):** needs real proof (testimonials, results) from the member; we won't fabricate it. A longer-form sales page variant is the next code improvement.
 - **Video ads / research / speed (8–8.5):** render and research latency of 25–45s is bound by external model and render time.
 - **Home/Today, prospects, hiring, goals (8.5):** good, but a 10 needs the member's own calendar/inbox/CRM connections.
+
+## Final E2E (after the last promote, 38cfae5, on :8860)
+- **Fresh member** (`ten_e2e_member.json`, DEMO tenant `demo-ten-qa-coaching-f46b`):
+  - UI signup, then QuickWin first win (16.7s from signup).
+  - **One chat request per area, all 18 finished with real tools and no blocked steps:** today, coach, funnel (live page 200), static ads, video ads, ad analysis, research, prospects, hiring, goals, client memory, credits, approvals, pipeline, mini-tool, board pack, team, schedule. Mini-app sign-in was also switched on from chat and its login page renders.
+  - All 19 screens are clean on desktop and at 390px (no error text, no horizontal overflow).
+  - 0 leaks. The only console messages are the intentional sandbox on display-only page thumbnails.
+- **Owner** (`ten_e2e_owner.json`):
+  - 9 read-only chat requests passed: today, coach, coach with citations ([S1]/[S2] plus a "Grounded in 3 sources" panel), ad analysis, credits, approvals, pipeline, team, research.
+  - 24 screens are clean on desktop and at 390px. 0 issues, 0 console errors.
+- Screenshots: `/workspace/strategy/MBANG_PITCH/redesign/progress/agent11/ten_{member,owner}_*.png`
