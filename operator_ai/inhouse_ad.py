@@ -17,8 +17,10 @@ from . import creatives as C
 
 CHROME = "/usr/bin/google-chrome"
 SIZES = {"1:1": (1080, 1080), "4:5": (1080, 1350), "9:16": (1080, 1920)}
-LAYOUTS = ("bold", "editorial", "checklist", "hook")
-LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card"}
+from . import ad_design as D
+LEGACY_LAYOUTS = ("bold", "editorial", "checklist", "hook")   # v1 text cards, kept renderable for old jobs
+LAYOUTS = D.LAYOUTS                                          # v2 direct-response layouts (ad_design.py)
+LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card", **D.LAYOUT_NAMES}
 _CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
                      r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
@@ -38,7 +40,10 @@ def default_copy(offer="the programme", niche="business owners", req=""):
             "bullets": ["One clear offer people actually want", "Ads that bring in the right calls", "A sales process you can repeat"],
             "cta": "Watch the free training", "offer": offer,
             "hook_lines": ["Still posting and hoping?", "No plan. No pipeline.", "Here's the fix:", "One offer. One ad. One process.", offer, "Watch the free training"],
-            "vo": f"Still posting and hoping it works? Here's the fix. {offer}: one clear offer, ads that bring the right calls, and a sales process you can repeat. Watch the free training."}
+            "vo": f"Still posting and hoping it works? Here's the fix. {offer}: one clear offer, ads that bring the right calls, and a sales process you can repeat. Watch the free training.",
+            "pain": "Still posting and hoping it works?", "old_way": ["Posting daily and hoping", "Vague offer, vague ads", "Chasing every lead"],
+            "steps": [{"t": "Sharpen the offer", "d": "One promise for one kind of client"}, {"t": "Run one clear ad", "d": "Speaks to the problem they feel"},
+                      {"t": "Book the right calls", "d": "A simple flow you can repeat"}]}
 
 def norm_copy(c, base=None):
     """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
@@ -51,6 +56,15 @@ def norm_copy(c, base=None):
     out["bullets"] = (bl + b["bullets"])[:3]
     hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46)]
     out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
+    bb = default_copy() if "pain" not in b else b
+    out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
+    ow = [clean(x, 40) for x in (c.get("old_way") or []) if clean(x, 40)]
+    out["old_way"] = (ow + bb["old_way"])[:3]
+    st = []
+    for x in (c.get("steps") or []):
+        if isinstance(x, dict) and clean(x.get("t"), 34): st.append({"t": clean(x.get("t"), 34), "d": clean(x.get("d"), 60)})
+        elif isinstance(x, str) and clean(x, 34): st.append({"t": clean(x, 34), "d": ""})
+    out["steps"] = (st + bb["steps"])[:3] if len(st) >= 2 else [{"t": t, "d": d["d"]} for t, d in zip(out["bullets"], bb["steps"])] if bl else bb["steps"]
     if out["highlight"].lower() not in out["headline"].lower():
         words = [w for w in re.findall(r"[A-Za-z']{4,}", out["headline"])]
         out["highlight"] = max(words, key=len) if words else ""
@@ -67,10 +81,13 @@ def write_copy(kind, req, context, offer, niche):
             '{"eyebrow": "who it is for, max 5 words", "headline": "max 9 words, the hook", "highlight": "ONE word from the headline to colour", '
             '"sub": "max 16 words, what they get", "bullets": ["3 items, max 6 words each"], "cta": "max 4 words", "offer": "offer name", '
             '"hook_lines": ["5-6 lines for a 12-second kinetic-text video, max 6 words each, the last is the CTA"], '
-            '"vo": "a 12-second voice-over script, max 32 words"}')
+            '"vo": "a 12-second voice-over script, max 32 words", '
+            '"pain": "the call-out hook naming the reader\'s problem, max 8 words, often a question", '
+            '"old_way": ["3 things they do now that do not work, max 5 words each"], '
+            '"steps": [{"t": "3 steps of the mechanism, max 4 words", "d": "what that step does, max 8 words"}]}')
     try:
         out, _ = llm.chat(sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
-                          json_mode=True, max_tokens=500, temperature=0.7)
+                          json_mode=True, max_tokens=800, temperature=0.7)
         return norm_copy(out, base), True
     except Exception:
         return base, False
@@ -187,8 +204,10 @@ FIT_JS = """async () => { await document.fonts.ready;
 def _browser(pw):
     return pw.chromium.launch(executable_path=CHROME, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
 
-def render_images(copy, jobs, out_dir=None):
-    """jobs: [(layout, aspect, filename)] -> list of written paths. One browser for all of them."""
+def render_images(copy, jobs, out_dir=None, kit=None):
+    """jobs: [(layout, aspect, filename)] -> list of written paths. One browser for all of them. kit: ad_design.kit() (palette, images)."""
+    copy = norm_copy(copy) if not copy.get("steps") else copy
+    k = kit or dict(D.DEFAULT, images={}, name="")
     from playwright.sync_api import sync_playwright
     out_dir = Path(out_dir or C.FILES); out_dir.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -198,7 +217,7 @@ def render_images(copy, jobs, out_dir=None):
             for layout, aspect, name in jobs:
                 w, h = SIZES[aspect]
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
-                pg.set_content(_tpl(layout, copy, w, h), wait_until="load")
+                pg.set_content(D.tpl(layout, copy, k, w, h) if layout in D.LAYOUTS else _tpl(layout, copy, w, h), wait_until="load")
                 pg.evaluate(FIT_JS)
                 p = out_dir / name
                 pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
@@ -294,8 +313,9 @@ def want_secs(text, default=12.0):
     m = re.search(r"\b(\d{1,2})\s*-?\s*(?:seconds?|secs?|s)\b", str(text or ""), re.I)
     return float(min(30, max(8, int(m.group(1))))) if m else float(default)
 
-def make(kind, aspect, copy, jid, layout=None, dur=12.0):
-    """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants."""
+def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
+    """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants.
+    Layouts are ranked on the structure of the market's live winning ads; imagery and colours come from the person's own uploads and site."""
     from . import usage as _um; _um.record("media_render", 1, f"inhouse {kind} {jid}", enforce=True)
     copy = norm_copy(copy)
     if kind == "video":
@@ -305,15 +325,21 @@ def make(kind, aspect, copy, jid, layout=None, dur=12.0):
         return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
                 "spec": f"Made in-house · kinetic-type motion ad · 1080×1920 · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent")}
     aspect = aspect if aspect in SIZES else "4:5"
-    lead = layout if layout in LAYOUTS else "bold"
+    order, note = D.research_order(research)
+    lead = layout if layout in LAYOUTS else order[0]
+    k = kit or D.kit(user)
     others = [a for a in SIZES if a != aspect]
-    alts = [l for l in LAYOUTS if l != lead]
+    alts = [l for l in order if l != lead]
     jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
-    paths = render_images(copy, jobs)
+    paths = render_images(copy, jobs, kit=k)
     var = [{"label": f"{LAYOUT_NAMES[l]} · {a}", "file": p.name, "aspect": a} for (l, a, _), p in zip(jobs[1:], paths[1:])]
     w, h = SIZES[aspect]
-    return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead,
-            "spec": f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG"}
+    used = [x for x in ("logo", "headshot", "photo") if (k.get("images") or {}).get(x)]
+    bits = [f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG + 1:1, 4:5, 9:16",
+            "brand colours from your website" if k.get("source") == "website" else "house palette (add your website to your profile for your brand colours)",
+            ("your " + " + ".join(used)) if used else "art drawn in-house (upload a logo or headshot to use your own)"]
+    return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead, "modelled_on": note,
+            "spec": " · ".join(bits) + (f". {note}" if note else "")}
 
 
 def add_voiceover(mp4, text, dur=12.0):

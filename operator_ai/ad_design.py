@@ -1,0 +1,334 @@
+"""Direct-response ad design system for the in-house ad builder (v2).
+
+Layouts are modelled on the *structure* of the live winning Ad Library ads the researcher found (hook type, angle,
+visual style), never their words or images. Imagery is the person's own uploads (logo, headshot, photos) when given,
+otherwise abstract art and a product-style mockup of their own programme drawn locally in CSS/SVG. Never stock people
+presented as customers, never proof, numbers or income claims. Brand colours come from their website when we can read it.
+"""
+import base64, colorsys, html as _h, json, os, re, time
+from collections import Counter
+from pathlib import Path
+
+LAYOUTS = ("mockup", "callout", "steps", "founder")
+LAYOUT_NAMES = {"mockup": "Hook + programme mockup", "callout": "Pain call-out · old way vs new way",
+                "steps": "3-step mechanism", "founder": "Founder note"}
+DEFAULT = {"ink": "#101218", "paper": "#f6f3ec", "accent": "#ff5a1f", "accent2": "#ffc94d", "source": "default"}
+E = lambda s: _h.escape(str(s or ""), quote=True)
+
+# ---------------------------------------------------------------- colour
+def _rgb(hx):
+    hx = hx.lstrip("#")
+    if len(hx) == 3: hx = "".join(ch * 2 for ch in hx)
+    return tuple(int(hx[i:i + 2], 16) / 255 for i in (0, 2, 4))
+def _hex(rgb): return "#" + "".join(f"{max(0, min(255, round(v * 255))):02x}" for v in rgb)
+def lum(hx):
+    f = lambda v: v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (f(v) for v in _rgb(hx)); return 0.2126 * r + 0.7152 * g + 0.0722 * b
+def contrast(a, b):
+    la, lb = sorted((lum(a), lum(b)), reverse=True); return (la + 0.05) / (lb + 0.05)
+def on(bg, ink="#101218"): return "#ffffff" if contrast(bg, "#ffffff") >= contrast(bg, ink) else ink
+def shade(hx, l=None, s=None):
+    h, ll, ss = colorsys.rgb_to_hls(*_rgb(hx)); return _hex(colorsys.hls_to_rgb(h, ll if l is None else l, ss if s is None else s))
+
+_HEX = re.compile(r"#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
+def brand_from_html(html, css=""):
+    """Pick an accent (and a dark ink) from a page: theme-color / brand CSS variables first, then the most used saturated colour."""
+    txt = (html or "") + "\n" + (css or "")
+    pri = []
+    m = re.search(r'<meta[^>]+name=["\']theme-color["\'][^>]+content=["\'](#[0-9a-fA-F]{3,6})', html or "", re.I) \
+        or re.search(r'<meta[^>]+content=["\'](#[0-9a-fA-F]{3,6})["\'][^>]+name=["\']theme-color', html or "", re.I)
+    if m: pri.append(m.group(1))
+    pri += re.findall(r"--(?:brand|primary|accent|color-primary|main)[\w-]*\s*:\s*(#[0-9a-fA-F]{3,6})\b", txt, re.I)
+    cnt = Counter(h.lower() if len(h) == 7 else "#" + "".join(c * 2 for c in h[1:]).lower() for h in _HEX.findall(txt))
+    def sat(hx):
+        h, l, s = colorsys.rgb_to_hls(*_rgb(hx)); return s >= 0.35 and 0.18 <= l <= 0.78
+    cands = [c for c in pri if sat(c)] + [c for c, _ in cnt.most_common(40) if sat(c)]
+    if not cands: return None
+    acc = cands[0] if len(cands[0]) == 7 else _hex(_rgb(cands[0]))
+    acc2 = next((c for c in cands[1:] if abs(colorsys.rgb_to_hls(*_rgb(c))[0] - colorsys.rgb_to_hls(*_rgb(acc))[0]) > 0.08), None)
+    dark = next((c for c, _ in cnt.most_common(40) if lum(c) < 0.03), None)
+    return {"accent": acc, "accent2": acc2 or shade(acc, l=0.72), "ink": dark or DEFAULT["ink"]}
+
+def _kit_dir():
+    from .agent_memory import scope_dir
+    d = scope_dir("brand_kit"); d.mkdir(parents=True, exist_ok=True); return d
+
+def site_colours(url, fetch=None, max_age=7 * 86400):
+    """Brand colours from the person's own website (cached a week per workspace). Guarded GET only; None if unreadable."""
+    url = (url or "").strip()
+    if not url: return None
+    if not re.match(r"https?://", url): url = "https://" + url
+    p = _kit_dir() / "site_colours.json"
+    try:
+        c = json.loads(p.read_text())
+        if c.get("url") == url and time.time() - c.get("at", 0) < max_age: return c.get("kit")
+    except Exception: pass
+    if fetch is None:
+        if os.environ.get("OPERATOR_BRAND_FETCH", "1") == "0" or os.environ.get("PYTEST_CURRENT_TEST"): return None
+        from . import browser_service as B
+        def fetch(u):
+            r = B._get(u, max_bytes=600_000, timeout=8); html = r.get("text") or ""
+            css = ""
+            for href in re.findall(r'<link[^>]+rel=["\']stylesheet["\'][^>]+href=["\']([^"\']+)', html, re.I)[:2]:
+                try:
+                    import urllib.parse as up; css += (B._get(up.urljoin(r.get("final_url") or u, href), max_bytes=400_000, timeout=6).get("text") or "")
+                except Exception: pass
+            return html, css
+    kit = None
+    try:
+        html, css = fetch(url); kit = brand_from_html(html, css)
+        if kit: kit["source"] = "website"
+    except Exception: kit = None
+    try: p.write_text(json.dumps({"url": url, "at": time.time(), "kit": kit}))
+    except Exception: pass
+    return kit
+
+# ---------------------------------------------------------------- the person's own images
+_LOGO = re.compile(r"\blogo|wordmark|brand ?mark|icon\b", re.I)
+_FACE = re.compile(r"head ?shot|portrait|selfie|profile|\bme\b|founder|face|smiling|a (?:man|woman|person)\b", re.I)
+def _uri(path):
+    ext = Path(path).suffix.lower().lstrip("."); mime = {"jpg": "jpeg"}.get(ext, ext)
+    return f"data:image/{mime};base64," + base64.b64encode(Path(path).read_bytes()).decode()
+
+def logo_tone(path):
+    """'light' or 'dark': the average brightness of a logo's visible pixels, so it gets a contrasting chip when needed."""
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGBA"); im.thumbnail((96, 96))
+        px = [(r, g, b) for r, g, b, a in im.getdata() if a > 128]
+        if not px: return None
+        if len(px) > 0.95 * im.width * im.height: return None   # opaque logo carries its own background
+        l = sum(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in px) / len(px) / 255
+        return "light" if l > 0.6 else "dark" if l < 0.4 else None
+    except Exception: return None
+
+def assets(user):
+    """The newest logo / headshot / photo the person uploaded themselves (data URIs). Empty dict if none."""
+    out = {}
+    if not user: return out
+    try:
+        from . import uploads as U
+        d = U._dir(user); metas = []
+        for j in sorted(d.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True)[:40]:
+            try: m = json.loads(j.read_text())
+            except Exception: continue
+            if m.get("kind") != "image" or (m.get("bytes") or 0) > 6_000_000: continue
+            fp = U.file_path(user, m.get("id"))
+            if fp and Path(fp).exists(): metas.append((m, fp))
+        for m, fp in metas:
+            name, text = m.get("name") or "", (m.get("text") or "")[:600]
+            role = "logo" if _LOGO.search(name) or re.search(r"\blogo\b", text, re.I) else "headshot" if _FACE.search(name) or _FACE.search(text) else "photo"
+            if role not in out:
+                out[role] = _uri(fp)
+                if role == "logo": out["logo_tone"] = logo_tone(fp)
+    except Exception: return {}
+    return out
+
+def kit(user=None, profile=None, fetch=None):
+    """Palette + images + business name for this person's ads."""
+    prof = profile
+    if prof is None:
+        try:
+            from . import workers; prof = workers.get_profile(user or "-")["data"]
+        except Exception: prof = {}
+    k = dict(DEFAULT)
+    site = site_colours(str(prof.get("website") or ""), fetch=fetch) if prof.get("website") else None
+    if site: k.update({x: site[x] for x in ("accent", "accent2", "ink") if site.get(x)}); k["source"] = "website"
+    k["name"] = str(prof.get("business_name") or "")[:40]
+    k["images"] = assets(user)
+    return k
+
+# ---------------------------------------------------------------- research -> layout order
+def research_order(res=None):
+    """Rank the layouts by what the live winners in this market do (structure only). -> (order, note)."""
+    if res is None:
+        try:
+            from . import ad_research; res = ad_research.latest()
+        except Exception: res = None
+    ws = [w for w in ((res or {}).get("winners") or []) if isinstance(w, dict) and w.get("structure")]
+    score = Counter({"mockup": 1.0, "callout": 0.9, "steps": 0.8, "founder": 0.7})
+    if not ws: return list(LAYOUTS), ""
+    hooks, angles = Counter(), Counter()
+    for w in ws:
+        st = w["structure"]; ht, an, vs = st.get("hook_type", ""), st.get("angle", ""), st.get("visual_style", "")
+        hooks[ht] += 1; angles[an] += 1
+        if ht in ("question", "call-out", "contrarian") or an in ("pain / problem", "objection-busting"): score["callout"] += 2
+        if ht in ("how-to", "list") or an == "mechanism / method": score["steps"] += 2
+        if ht == "story" or "founder" in vs or "first-person" in vs: score["founder"] += 2
+        if ht in ("offer-led", "bold statement") or an in ("direct offer", "aspiration / outcome") or "clean single image" in vs: score["mockup"] += 2
+    order = [l for l, _ in score.most_common()]
+    top = ", ".join(f"{n} {k}" for k, n in hooks.most_common(2) if k)
+    return order, f"Layouts ranked on the structure of {len(ws)} live winning ads in your market ({top} hooks). Structure only, nothing copied."
+
+# ---------------------------------------------------------------- art (all drawn locally)
+def _grain(op=0.10):
+    svg = ("<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/>"
+           "<feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")
+    return f"<div class='grain' style=\"opacity:{op};background-image:url(&quot;data:image/svg+xml;utf8,{svg}&quot;)\"></div>"
+
+def _mesh(k, dark=True):
+    a, b = k["accent"], k["accent2"]; base = k["ink"] if dark else k["paper"]
+    return (f"<div class='mesh' style=\"background:radial-gradient(60% 50% at 85% 10%, {a}cc 0%, transparent 60%),"
+            f"radial-gradient(55% 45% at 5% 95%, {b}99 0%, transparent 65%),radial-gradient(40% 35% at 70% 80%, {shade(a, l=.35)}aa 0%, transparent 70%),{base}\"></div>"
+            "<svg class='arcs' viewBox='0 0 100 100' preserveAspectRatio='xMidYMid slice'>"
+            + "".join(f"<circle cx='92' cy='8' r='{r}' fill='none' stroke='rgba(255,255,255,{.10 if dark else .0})' stroke-width='.18'/>" for r in (14, 24, 34, 44, 54))
+            + "</svg>" + _grain(0.14 if dark else 0.08))
+
+def _mark(k, c, light=True):
+    img = (k.get("images") or {}).get("logo")
+    if img:
+        tone = (k.get("images") or {}).get("logo_tone")   # 'light' logo needs a dark ground and vice versa
+        chip = (tone == "light" and not light) or (tone == "dark" and light)
+        bg = k["ink"] if tone == "light" else "#ffffff"
+        return f"<div class='logo' style='{f'background:{bg};padding:12px 18px;border-radius:16px' if chip else ''}'><img src='{img}' alt=''></div>"
+    name = k.get("name") or c.get("offer") or ""
+    return f"<div class='word {'lt' if light else 'dk'}'><span class='dot'></span>{E(name)}</div>" if name else ""
+
+def _orb(k, tall=False, square=False):
+    """Abstract hero art for when there's no photo: a lit glass sphere with orbit rings in the brand colours. No people."""
+    a, b = k["accent"], k["accent2"]; top = 14 if tall else 6; size = 64 if tall else 50 if not square else 44
+    return (f"<svg style='position:absolute;right:-8%;top:{top}%;width:{size + 30}%;z-index:1' viewBox='0 0 200 200'>"
+            f"<defs><radialGradient id='g' cx='35%' cy='30%' r='75%'><stop offset='0' stop-color='#fff' stop-opacity='.95'/><stop offset='.18' stop-color='{b}'/>"
+            f"<stop offset='.6' stop-color='{a}'/><stop offset='1' stop-color='{shade(a, l=.12)}'/></radialGradient>"
+            f"<radialGradient id='h' cx='50%' cy='50%' r='50%'><stop offset='.6' stop-color='{a}' stop-opacity='.35'/><stop offset='1' stop-color='{a}' stop-opacity='0'/></radialGradient></defs>"
+            f"<circle cx='100' cy='100' r='98' fill='url(#h)'/>"
+            f"<ellipse cx='100' cy='100' rx='96' ry='30' fill='none' stroke='{b}' stroke-opacity='.45' stroke-width='.8' transform='rotate(-18 100 100)'/>"
+            f"<circle cx='100' cy='100' r='58' fill='url(#g)'/>"
+            f"<ellipse cx='100' cy='100' rx='80' ry='22' fill='none' stroke='#fff' stroke-opacity='.35' stroke-width='.6' transform='rotate(-18 100 100)' stroke-dasharray='120 400'/>"
+            f"<circle cx='176' cy='78' r='4' fill='{b}'/></svg>")
+
+def _phone(k, c):
+    """A product-style mockup of their own programme: module list from their bullets. No numbers, no results, no people."""
+    a = k["accent"]; rows = (c.get("steps") or [])[:3]
+    items = "".join(f"<div class='row'><span class='ck' style='background:{a};color:{on(a)}'>✓</span><div><b>{E(s.get('t'))}</b><i>{E(s.get('d'))}</i></div></div>" for s in rows)
+    return (f"<div class='device'><div class='frame'><div class='notch'></div><div class='scr'>"
+            f"<div class='apphd'><span class='appdot' style='background:{a}'></span>{E(c.get('offer'))}</div>"
+            f"<div class='player' style='background:linear-gradient(135deg,{shade(a, l=.30)},{k['ink']})'><span class='play' style='background:{a};color:{on(a)}'>▶</span><em>Module 1</em></div>"
+            f"{items}<div class='appbtn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div></div></div>")
+
+def _short(t, n):
+    t = str(t or "")
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:-") + "…"
+
+# ---------------------------------------------------------------- headline helpers
+def _hl(c, cls="fit", mn=40, mx=170):
+    words = (c.get("headline") or "").split(); hi = set((c.get("highlight") or "").lower().split())
+    inner = " ".join(f"<em>{E(w)}</em>" if re.sub(r"\W", "", w.lower()) in {re.sub(r"\W", "", h) for h in hi} else E(w) for w in words)
+    return f"<h1 class='{cls}' data-min='{mn}' data-max='{mx}'><span class='in'>{inner}</span></h1>"
+
+CSS = """
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:var(--w);height:var(--h);overflow:hidden}
+.ad{position:relative;width:var(--w);height:var(--h);overflow:hidden;font-family:'DM Sans','Inter',sans-serif;color:var(--ink);background:var(--paper)}
+.mesh,.arcs,.grain,.photo,.shade{position:absolute;inset:0;width:100%;height:100%}.grain{mix-blend-mode:overlay;pointer-events:none;z-index:5}
+.safe{position:absolute;inset:var(--pt) var(--px) var(--pb) var(--px);display:flex;flex-direction:column;z-index:3}
+.fit{overflow:hidden;min-height:0}.fit .in{display:block;padding-bottom:.1em}
+h1{font-family:'Bricolage Grotesque','Archivo Black',sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1}
+h1 em{font-style:normal;color:var(--hil);position:relative;white-space:nowrap}
+.pill{align-self:flex-start;font:600 26px/1 'DM Sans';letter-spacing:.02em;padding:14px 22px;border-radius:999px}
+.logo img{max-height:64px;max-width:260px;object-fit:contain;display:block}
+.word{font:700 30px/1 'DM Sans';display:flex;align-items:center;gap:12px;letter-spacing:-.01em}.word .dot{width:16px;height:16px;border-radius:50%;background:var(--accent)}
+.word.lt{color:#fff}.word.dk{color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.cta{display:flex;align-items:center;justify-content:space-between;gap:24px;border-radius:28px;padding:26px 30px}
+.cta .o{font:700 30px/1.1 'DM Sans';letter-spacing:-.01em}.cta .o small{display:block;font:500 22px/1.3 'DM Sans';opacity:.75;margin-top:6px}
+.btn{font:700 30px/1 'DM Sans';padding:24px 34px;border-radius:999px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.btn:after{content:'  →'}
+.sub{font:500 32px/1.35 'DM Sans';opacity:.88}
+.disc{font:500 17px/1.2 'DM Sans';opacity:.55;letter-spacing:.02em}
+/* phone mockup: sized by its own width (cqw) so it scales into any slot */
+.device{position:relative;width:var(--pw);aspect-ratio:9/18.5;transform:rotate(-6deg);container-type:inline-size}
+.frame{position:absolute;inset:0;border-radius:14cqw;background:#0b0c10;padding:4cqw;box-shadow:0 50px 90px rgba(0,0,0,.45),0 0 0 2px rgba(255,255,255,.08) inset}
+.notch{position:absolute;top:6.5cqw;left:50%;transform:translateX(-50%);width:28%;height:7cqw;border-radius:5cqw;background:#000;z-index:2}
+.scr{height:100%;border-radius:11cqw;background:#fbfaf7;overflow:hidden;padding:17cqw 5.5cqw 5.5cqw;display:flex;flex-direction:column;gap:3.8cqw;color:#14161c}
+.apphd{font:700 6.8cqw/1.1 'DM Sans';display:flex;gap:2.5cqw;align-items:center}.appdot{width:3.5cqw;height:3.5cqw;border-radius:1cqw;flex:none}
+.player{border-radius:5.5cqw;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.player em{position:absolute;left:4cqw;bottom:3cqw;font:600 4.6cqw 'DM Sans';color:#fff;font-style:normal;opacity:.85}
+.play{width:15cqw;height:15cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:6cqw;padding-left:1.2cqw}
+.row{display:flex;gap:3cqw;align-items:flex-start;background:#fff;border-radius:4cqw;padding:3.5cqw;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.row b{display:block;font:700 5.6cqw/1.2 'DM Sans'}.row i{display:block;font:400 4.4cqw/1.3 'DM Sans';font-style:normal;opacity:.62;margin-top:.8cqw}
+.ck{flex:none;width:7cqw;height:7cqw;border-radius:2cqw;display:flex;align-items:center;justify-content:center;font:700 4cqw 'DM Sans'}
+.appbtn{margin-top:auto;border-radius:3.5cqw;padding:4.5cqw;text-align:center;font:700 5.4cqw 'DM Sans'}
+"""
+
+def _wrap(k, w, h, body, extra=""):
+    tall, square = h / w > 1.6, abs(h - w) < 10
+    hid = next((x for x in (k['accent'], k['accent2'], shade(k['accent'], l=.68)) if contrast(x, k['ink']) >= 4.2), '#ffffff')
+    hil = next((x for x in (k['accent'], shade(k['accent'], l=.38)) if contrast(x, k['paper']) >= 3.2), k['ink'])
+    pt, pb = (200, 330) if tall else (64, 64)
+    v = (f"--w:{w}px;--h:{h}px;--pt:{pt}px;--pb:{pb}px;--px:{70 if not square else 64}px;--ink:{k['ink']};--paper:{k['paper']};"
+         f"--accent:{k['accent']};--accent2:{k['accent2']};--hid:{hid};--hil:{hil};--pw:{460 if tall else 390 if not square else 370}px")
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>:root{{{v}}}{CSS}{extra}</style></head>"
+            f"<body><div class='ad {'tall' if tall else 'sq' if square else 'pt'}'>{body}</div></body></html>")
+
+# ---------------------------------------------------------------- the four layouts
+def tpl(layout, c, k, w, h):
+    a, ink = k["accent"], k["ink"]; tall, square = h / w > 1.6, abs(h - w) < 10
+    disc = "<div class='disc'>Illustrative mockup of the programme</div>"
+    cta = (f"<div class='cta' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)'>"
+           f"<div class='o' style='color:#fff'>{E(c.get('offer'))}<small>{E(c.get('eyebrow'))}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
+    if layout == "mockup":
+        extra = (".mk .grid{flex:1;display:grid;gap:30px;min-height:0}.mk h1{color:#fff;flex:1}.mk h1 em{color:var(--hid)}"
+                 ".mk .pv{display:flex;justify-content:center;align-items:center;min-height:0;height:100%;padding:8px 0}"
+                 ".mk .pv .device{height:100%;width:auto;max-width:100%}"
+                 ".pt .mk .grid{grid-template-rows:minmax(0,33%) minmax(0,1fr)}.tall .mk .grid{grid-template-rows:minmax(0,34%) minmax(0,1fr)}"
+                 ".sq .mk .grid{grid-template-columns:1.2fr .8fr;align-items:stretch}"
+                 ".mk .txt{display:flex;flex-direction:column;gap:24px;min-height:0;height:100%}")
+        pill = f"<div class='pill' style='background:{a};color:{on(a)}'>{E(c.get('eyebrow'))}</div>"
+        txt = f"<div class='txt'>{pill}{_hl(c, mn=44, mx=150)}</div>"
+        body = (_mesh(k) + f"<div class='safe mk' style='gap:30px'><div class='top'>{_mark(k, c)}</div>"
+                f"<div class='grid'>{txt}<div class='pv'>{_phone(k, c)}</div></div>{cta}{disc.replace('<div', '<div style=color:#fff', 1)}</div>")
+        return _wrap(k, w, h, body, extra)
+
+    if layout == "callout":
+        bad = (c.get("old_way") or [])[:3]; good = (c.get("bullets") or [])[:3]
+        extra = (".co .hook{background:var(--accent);color:var(--on);margin:0 calc(-1*var(--px));padding:44px var(--px) 40px;transform:skewY(-2deg)}"
+                 ".co .hook .in{transform:skewY(2deg)}.co .hook h2{font:400 1em/0.95 'Anton';text-transform:uppercase;letter-spacing:.005em}"
+                 ".co .vs{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:22px;min-height:0;margin-top:36px}.tall .co .vs{grid-template-columns:1fr;gap:18px}"
+                 ".co .col{border-radius:28px;padding:30px 32px;display:flex;flex-direction:column;gap:22px;justify-content:center}"
+                 ".co .col h3{font:700 24px/1 'DM Sans';letter-spacing:.12em;text-transform:uppercase;opacity:.7}"
+                 ".co .li{display:flex;gap:16px;font:600 34px/1.2 'DM Sans';align-items:flex-start}.co .li span{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 20px 'DM Sans';margin-top:2px}"
+                 ".co .bad .li{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:rgba(200,40,40,.7);opacity:.7}"
+                 ".tall .co .li{font-size:40px}.tall .co .col{padding:36px}.sq .co .li{font-size:27px}.sq .co .col{padding:22px 26px;gap:14px}.sq .co .vs{margin-top:26px}.sq .co .cta{padding:18px 26px;margin-top:20px!important}.sq .co .top{margin-bottom:22px!important}.sq .co .li span{width:32px;height:32px}.co .sub{margin-top:14px}")
+        cols = (f"<div class='col bad' style='background:#ece8de'><h3>The old way</h3>" + "".join(f"<div class='li'><span style='background:#d9d3c5'>✕</span>{E(x)}</div>" for x in bad) + "</div>"
+                f"<div class='col good' style='background:{ink};color:#fff'><h3 style='color:{k['accent2']}'>The new way</h3>" + "".join(f"<div class='li'><span style='background:{a};color:{on(a)}'>✓</span>{E(x)}</div>" for x in good) + "</div>")
+        ctab = (f"<div class='cta' style='background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.08);margin-top:28px'><div class='o'>{E(c.get('offer'))}<small>{E(_short(c.get('sub'), 70))}</small></div>"
+                f"<div class='btn' style='background:{ink};color:#fff'>{E(c.get('cta'))}</div></div>")
+        body = (f"<div class='safe co' style='--on:{on(a)}'><div class='top' style='margin-bottom:34px'>{_mark(k, c, light=False)}</div>"
+                f"<div class='hook fit' data-min='60' data-max='{150 if not tall else 160}' style='height:{250 if square else 380 if not tall else 520}px;flex:none'><div class='in'><h2>{E(c.get('pain'))}</h2></div></div>"
+                f"<div class='vs'>{cols}</div>{ctab}</div>" + _grain(0.06))
+        return _wrap(k, w, h, body, extra)
+
+    if layout == "steps":
+        st = (c.get("steps") or [])[:3]
+        extra = (".sp{gap:30px}.sp h1{flex:1}.sp .steps{flex:none;display:flex;flex-direction:column;gap:18px}"
+                 ".sp .st{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;background:#fff;border-radius:28px;padding:24px 30px;box-shadow:0 12px 40px rgba(16,18,24,.07)}"
+                 ".sp .n{font:400 82px/1 'Anton';color:var(--accent);width:92px}.sp .st b{display:block;font:700 36px/1.1 'DM Sans';letter-spacing:-.01em}"
+                 ".sp .st i{display:block;font:400 26px/1.3 'DM Sans';font-style:normal;opacity:.65;margin-top:6px}"
+                 ".sp .bg{position:absolute;inset:0;background-image:linear-gradient(rgba(16,18,24,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(16,18,24,.05) 1px,transparent 1px);background-size:54px 54px}"
+                 ".sp .blob{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;right:-25%;top:-18%;background:radial-gradient(circle,var(--accent2) 0%,transparent 65%);opacity:.55}"
+                 ".sq .sp .st{padding:18px 26px}.sq .sp .n{font-size:64px;width:70px}.sq .sp .st b{font-size:30px}.sq .sp .st i{font-size:22px}")
+        steps = "".join(f"<div class='st'><div class='n'>0{i + 1}</div><div><b>{E(s.get('t'))}</b><i>{E(s.get('d'))}</i></div></div>" for i, s in enumerate(st))
+        ctab = (f"<div class='cta' style='background:{ink}'><div class='o' style='color:#fff'>{E(c.get('offer'))}<small>{E(c.get('eyebrow'))}</small></div>"
+                f"<div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
+        body = (f"<div class='bg'></div><div class='blob'></div><div class='safe sp'><div class='top'>{_mark(k, c, light=False)}"
+                f"<div class='pill' style='background:{ink};color:#fff;font-size:22px'>How it works</div></div>"
+                f"{_hl(c, mn=44, mx=150)}<div class='steps'>{steps}</div>{ctab}</div>" + _grain(0.05))
+        return _wrap(k, w, h, body, extra)
+
+    # founder: their own photo / headshot if uploaded, else abstract art. Their own words, never a testimonial.
+    img = (k.get("images") or {}).get("headshot") or (k.get("images") or {}).get("photo")
+    if img:
+        bg = (f"<img class='photo' src='{img}' style='object-fit:cover;object-position:50% 25%'>"
+              f"<div class='shade' style='background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.15) 35%,{ink}f2 72%,{ink} 100%)'></div>")
+    else:
+        bg = _mesh(k) + _orb(k, tall, square)
+    extra = (".fd{justify-content:flex-end;gap:26px}.fd .q{font:400 1em/1.02 'DM Serif Display';color:#fff;letter-spacing:-.01em}.fd .q em{color:var(--hid);font-style:italic}"
+             ".fd .mark{font:400 180px/0.6 'DM Serif Display';color:var(--accent);height:80px}.fd .by{font:600 26px 'DM Sans';color:#fff;opacity:.85;display:flex;gap:14px;align-items:center}"
+             ".fd .by:before{content:'';width:46px;height:3px;background:var(--accent)}.fd .sub{color:#fff}")
+    words = (c.get("headline") or "").split(); hi = {re.sub(r"\W", "", x) for x in (c.get("highlight") or "").lower().split()}
+    q = " ".join(f"<em>{E(x)}</em>" if re.sub(r"\W", "", x.lower()) in hi else E(x) for x in words)
+    by = f"A note from {E(k.get('name') or c.get('offer'))}"
+    body = (bg + f"<div class='safe fd'><div class='top' style='margin-bottom:auto'>{_mark(k, c)}</div><div class='mark'>“</div>"
+            f"<div class='q fit' data-min='48' data-max='{120 if not tall else 128}' style='flex:0 0 {30 if square else 34 if not tall else 30}%'><span class='in'>{q}</span></div>"
+            f"<div class='by'>{by}</div><div class='sub' style='font-size:30px;max-width:92%'>{E(c.get('sub'))}</div>{cta}</div>" + _grain(0.10))
+    return _wrap(k, w, h, body, extra)
