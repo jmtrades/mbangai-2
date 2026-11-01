@@ -21,14 +21,15 @@ import httpx
 
 UP = os.environ.get("OPERATOR_PUBLIC_UPSTREAM", "http://127.0.0.1:8850").rstrip("/")
 LOGIN_USERS = {u.strip().lower() for u in os.environ.get("OPERATOR_PUBLIC_LOGIN_USERS", "owner-live").split(",") if u.strip()}
-RPM = int(os.environ.get("OPERATOR_PUBLIC_RPM", "240"))
-LOGIN_FAILS_IP, LOGIN_FAILS_GLOBAL, LOGIN_WINDOW = 5, 6, 900
+RPM = int(os.environ.get("OPERATOR_PUBLIC_RPM", "900"))   # per IP: a venue/office wifi or mobile CGNAT puts many members behind one IP (chat polls ~25/min each)
+LOGIN_FAILS_IP = int(os.environ.get("OPERATOR_PUBLIC_LOGIN_FAILS_IP", "40"))   # per IP / 15 min; shared wifi must not lock a room out after 5 typos
+LOGIN_FAILS_GLOBAL, LOGIN_WINDOW = 6, 900   # owner-name failures (any IP) stay strict
 SOURCE_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_SOURCE_PER_HOUR", "300"))
 MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024)))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
 BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
-BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "60"))
+BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   # per IP; the app also caps sign-ups at 150/IP/h
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 SITE_RE = re.compile(r"^/s/[A-Za-z0-9_-]{6,64}(/[\w.-]{0,40})?/?$")   # built funnel previews: unguessable slug, shareable without sign-in (forms only store entries)
