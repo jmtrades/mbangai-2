@@ -179,7 +179,7 @@ def after_turn(turn, status="done"):
                 save(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") == "review":
-                save(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/10. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
+                save(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/100. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
         save(u, "conversation", _summary(turn), "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()

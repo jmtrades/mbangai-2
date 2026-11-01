@@ -37,7 +37,9 @@ def test_funnel_and_vsl_reviews_reach_reviewer_and_context_only_saves(monkeypatc
     _no_ai(monkeypatch); c = client("owner")
     for text, label in ((FUNNEL, "landing"), (VSL, "vsl")):
         _, m = turn(c, text)
-        assert [e for e in m["meta"]["events"] if e.get("kind") == "review"], (label, m["text"][:200])
+        rv = [e for e in m["meta"]["events"] if e.get("kind") == "review"]
+        assert rv, (label, m["text"][:200])
+        assert ("funnel" in rv[0]["type_label"].lower() or "page" in rv[0]["type_label"].lower()) if label == "landing" else "vsl" in rv[0]["type_label"].lower(), rv[0]["type_label"]
     _, m = turn(c, "My niche is dental clinics in Leeds. My goal is to sign 5 clinics by January.")
     assert "saved to your memory" in m["text"].lower()
     assert not [e for e in m["meta"]["events"] if e.get("t") == "deliverable"]

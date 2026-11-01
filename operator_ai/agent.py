@@ -745,7 +745,8 @@ def t_review_work(turn, sid, c, user):
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
-    kind = c.get("kind") if c.get("kind") in ("ad", "vsl", "landing", "email", "webinar") else "auto"
+    kind = {"landing": "funnel_page", "funnel": "funnel_page", "webinar": "vsl", "dm": "dm_script", "loom": "loom_transcript"}.get(c.get("kind"), c.get("kind"))
+    kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
     out, rid = _tail(turn, sid, "Reviewing against the programme rubric", reviewer.run, text[:12000], kind, user["username"])
     deep = out.get("deep") or {}
     card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": safe(out.get("summary", "")),
