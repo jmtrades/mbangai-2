@@ -526,6 +526,9 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
         return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
     def act(p): return f"/s/{slug}/{p}"
     h = finish(m, render(m["kind"], page, m["copy"], act))
+    if page == "confirm" and m.get("webinar"):   # webinar_system: calendar file + the registrant's own room link
+        from . import webinar_system as _W
+        h = h.replace('<div class="steps">', _W.confirm_block(m["webinar"], request.query_params.get("r", "")) + '<div class="steps">', 1)
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
     hd = dict(_HDR)
     if (m.get("copy") or {}).get("video"): hd["Content-Security-Policy"] += f"; frame-src {FRAME_SRC}"
@@ -560,6 +563,12 @@ async def site_submit(slug: str, request: Request):
         if _count(slug) >= MAX_SUBS: raise HTTPException(429, "This preview has reached its entry limit")
         with (root() / slug / "submissions.jsonl").open("a") as f:
             f.write(json.dumps({"page": page, "fields": fields, **({"answers": answers} if answers else {}), **({"user": who} if who else {}), "at": time.time()}) + "\n")
+    if m.get("webinar") and page == "register" and fields.get("email"):   # webinar_system: straight onto the registrant list, then their own confirm page
+        from . import webinar_system as _W
+        try:
+            r = _W.register(m["webinar"], fields.get("name") or fields.get("first_name") or "", fields["email"], fields.get("phone", ""), "registration page")
+            return RedirectResponse(f"/s/{slug}/{nxt}?r={r['token']}", status_code=303)
+        except Exception: pass
     return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)
 
 @router.get("/api/mbang/sites")

@@ -31,7 +31,7 @@ def test_schedule_tz_and_ics():
 
 def test_deck_files():
     ev = W.create(REQ, {"role": "owner", "username": "boss"})
-    h = W.deck_html(ev); assert h.count('class="s"') == len(ev["plan"]["slides"])
+    h = W.deck_html(ev); assert h.count('<section class="s') == len(ev["plan"]["slides"])
     from pptx import Presentation
     prs = Presentation(io.BytesIO(W.deck_pptx(ev))); assert len(prs.slides) == len(ev["plan"]["slides"])
     assert prs.slides[0].notes_slide.notes_text_frame.text
@@ -88,3 +88,31 @@ def test_all_webinar_ops_gated():
 def test_proxy_allows_room_only():
     from operator_ai import public_proxy as P
     assert P.WEBINAR_RE.match("/w/abcdef01234567/room") and not P.WEBINAR_RE.match("/w/abcdef01234567/../api") and not P.WEBINAR_RE.match("/api/webinar")
+
+def test_confirm_page_gives_registrant_their_room_link_only(net):
+    t = tenant()
+    with tenancy.use(t):
+        ev = W.create(REQ, OWNER)
+        site = sites.build("webinar", OWNER, "# x", ev["plan"]["title"]); ev["site"] = site; W.save(ev); W.link_site(ev, site)
+        c = _app()
+        r = c.post(f"/s/{site['slug']}/submit", data={"name": "Pat Real", "email": "pat@example.com", "_page": "register"}, follow_redirects=False)
+        loc = r.headers["location"]; assert "/confirm?r=" in loc
+        tok = loc.split("r=")[1]; assert W.people(ev["id"])["pat@example.com"]["token"] == tok
+        h = c.get(loc).text
+        assert f"/w/{ev['id']}/room?r={tok}" in h and f"/w/{ev['id']}/event.ics" in h and "Pat" in h
+        anon = c.get(f"/s/{site['slug']}/confirm").text
+        assert f"/w/{ev['id']}/event.ics" in anon and "room?r=" not in anon
+        assert c.get(f"/s/{site['slug']}/confirm?r=forged").text.count("room?r=") == 0
+        me = c.get(f"/w/{ev['id']}/me", params={"r": tok}).json()
+        assert me["email"] == "pat@example.com" and me["room"].endswith(tok) and "people" not in me
+        assert c.get(f"/w/{ev['id']}/me", params={"r": "nope"}).status_code == 404
+        assert W.sync_site(ev["id"]) == 0   # already on the list, no duplicate
+    assert net.calls == []
+
+def test_deck_is_styled_16x9_with_notes():
+    ev = W.create(REQ, {"role": "owner", "username": "boss"})
+    h = W.deck_html(ev); assert "--bg:#0b0d12" in h and "aspect-ratio:16/9" in h and "Speaker notes" in h and "@media print" in h
+    from pptx import Presentation
+    prs = Presentation(io.BytesIO(W.deck_pptx(ev)))
+    assert abs(prs.slide_width / prs.slide_height - 16 / 9) < 0.01 and all(s.notes_slide.notes_text_frame.text for s in prs.slides)
+    assert any("PLACEHOLDER" in sh.text_frame.text for s in prs.slides for sh in s.shapes if sh.has_text_frame)

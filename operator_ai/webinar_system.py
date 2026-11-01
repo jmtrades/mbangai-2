@@ -151,24 +151,74 @@ def sequence(title):
       "bought": [{"ch": "email", "when": "+0h", "offset_h": 0, "subject": "Welcome in: what happens next", "body": "Hi {first_name}, welcome. Your onboarding steps are here: {onboarding_url}"}]}}
 
 # ------------------------------------------------------------------ build: deck files, ics
+# Deck design matches the app (static/index.html tokens): --bg #0b0d12, panels #12151c/#191d26, border #272c38, text #eef1f6, muted #a9b3c4, accent #7c9cff.
+SEG_COLOUR = {"intro": "#7c9cff", "story": "#e8c472", "content": "#5fd3a0", "beliefs": "#c49bff", "offer": "#7c9cff", "close": "#ef8a8a", "qa": "#86cfa9"}
+DECK_CSS = (":root{--bg:#0b0d12;--p:#12151c;--p2:#191d26;--b:#272c38;--t:#eef1f6;--m:#a9b3c4;--m2:#7d8799;--a:#7c9cff}"
+    "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}"
+    ".deck{height:100vh;display:grid;place-items:center;padding:3vh 3vw}.s{display:none;position:relative;width:min(94vw,calc(94vh*16/9));aspect-ratio:16/9;background:radial-gradient(120% 90% at 100% 0%,#1c2440 0%,var(--p) 46%,var(--bg) 100%);"
+    "border:1px solid var(--b);border-radius:18px;box-shadow:0 1px 0 #ffffff08 inset,0 30px 80px #000a;overflow:hidden;padding:6.5% 7% 9%}.s.on{display:flex;flex-direction:column;justify-content:center}"
+    ".s:before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}.eb{display:inline-flex;gap:10px;align-items:center;font-size:clamp(10px,1.1vw,14px);letter-spacing:.16em;text-transform:uppercase;color:var(--c);font-weight:700}"
+    ".eb i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}h2{font-size:clamp(22px,3.6vw,54px);line-height:1.08;letter-spacing:-.02em;margin:.45em 0 .55em;font-weight:750;max-width:20ch}"
+    ".s.cover h2{font-size:clamp(28px,4.8vw,72px);max-width:18ch}.s.cover .eb{color:var(--a)}ul{list-style:none;padding:0;margin:0;display:grid;gap:clamp(8px,1.3vw,18px)}"
+    "li{display:flex;gap:16px;align-items:flex-start;font-size:clamp(14px,1.75vw,26px);line-height:1.35;color:var(--m)}li b{flex:none;min-width:2.1em;height:2.1em;border-radius:10px;display:grid;place-items:center;font-size:.62em;color:var(--c);background:#ffffff0a;border:1px solid var(--b)}"
+    ".ph{color:#e8c472}.ft{position:absolute;left:7%;right:5%;bottom:4.5%;display:flex;justify-content:space-between;font-size:clamp(9px,.9vw,12px);color:var(--m2)}"
+    ".bar{position:absolute;left:0;bottom:0;height:3px;background:var(--a)}aside{display:none;margin-top:4%;padding:12px 16px;border-radius:10px;background:#00000055;border:1px solid var(--b);color:var(--m);font-size:clamp(11px,1.1vw,15px)}"
+    "body.notes aside{display:block}.hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--m2)}"
+    "@media print{@page{size:13.333in 7.5in;margin:0}.deck{display:block;padding:0;height:auto}.s{display:flex!important;width:13.333in;height:7.5in;border-radius:0;page-break-after:always;flex-direction:column;justify-content:center}.hint{display:none}}")
+
+def _hl(t):   # proof placeholders stay visibly marked in the deck
+    t = e(t); return re.sub(r"(\[?PLACEHOLDER[^\]]*\]?)", r'<span class="ph">\1</span>', t)
+
 def deck_html(ev):
-    p = ev["plan"]; sl = "".join(f'<section class="s"><small>{e(s["segment"].upper())} · slide {s["n"]}</small><h2>{e(s["title"])}</h2><ul>' + "".join(f"<li>{e(b)}</li>" for b in s["bullets"]) +
-                                 f'</ul><aside>{e(s["notes"])}</aside></section>' for s in p["slides"])
-    return (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(p["title"])} — slides</title>'
-            '<style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0d12;color:#f3f4f6}.s{min-height:100vh;box-sizing:border-box;padding:8vh 8vw;border-bottom:1px solid #222;display:flex;flex-direction:column;justify-content:center}'
-            'h2{font-size:clamp(28px,5vw,56px);margin:.2em 0}li{font-size:clamp(18px,2.4vw,28px);margin:.35em 0}small{color:#8b93a7;letter-spacing:.1em}aside{margin-top:3em;color:#9aa3b2;font-size:15px;border-left:3px solid #4f7cff;padding-left:12px}'
-            f'.d{{position:fixed;bottom:8px;right:12px;font-size:12px;color:#8b93a7}}</style></head><body>{sl}<div class="d">{e(DISCLOSE)}</div></body></html>')
+    p = ev["plan"]; n = len(p["slides"])
+    sl = "".join(f'<section class="s{" cover" if i == 0 else ""}{" on" if i == 0 else ""}" style="--c:{SEG_COLOUR.get(s.get("segment"), "#7c9cff")}"><div class="eb"><i></i>{e(s["segment"])}</div><h2>{e(s["title"])}</h2><ul>'
+                 + "".join(f"<li><b>{j:02d}</b><span>{_hl(x)}</span></li>" for j, x in enumerate(s["bullets"], 1))
+                 + f'</ul><aside><b>Speaker notes:</b> {e(s["notes"])}</aside><div class="ft"><span>{e(p["title"])}</span><span>{i + 1} / {n}</span></div><div class="bar" style="width:{(i + 1) / n * 100:.1f}%"></div></section>'
+                 for i, s in enumerate(p["slides"]))
+    js = ("<script>var S=[].slice.call(document.querySelectorAll('.s')),i=0;function go(k){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,k));S[i].classList.add('on')}"
+          "document.addEventListener('keydown',function(v){if(v.key=='ArrowRight'||v.key==' '||v.key=='PageDown')go(i+1);if(v.key=='ArrowLeft'||v.key=='PageUp')go(i-1);if(v.key=='n'||v.key=='N')document.body.classList.toggle('notes')});"
+          "document.addEventListener('click',function(v){if(v.target.tagName!='A')go(v.clientX>innerWidth/3?i+1:i-1)})</script>")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(p["title"])} · slides</title>'
+            f'<style>{DECK_CSS}</style></head><body><main class="deck">{sl}</main><div class="hint">← → to move · N for speaker notes · Print to PDF for a handout · {e(DISCLOSE)}</div>{js}</body></html>')
 
 def deck_pptx(ev):
     from pptx import Presentation
-    from pptx.util import Pt
-    p = ev["plan"]; prs = Presentation()
-    for s in p["slides"]:
-        sl = prs.slides.add_slide(prs.slide_layouts[1]); sl.shapes.title.text = s["title"]
-        tf = sl.placeholders[1].text_frame; tf.text = s["bullets"][0] if s["bullets"] else ""
-        for b in s["bullets"][1:]: tf.add_paragraph().text = b
-        for para in tf.paragraphs:
-            for run in para.runs: run.font.size = Pt(24)
+    from pptx.util import Pt, Inches, Emu
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR
+    rgb = lambda h: RGBColor.from_string(h.lstrip("#").upper())
+    p = ev["plan"]; prs = Presentation(); prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5); W, H = prs.slide_width, prs.slide_height; n = len(p["slides"])
+    def box(sl, x, y, w, h, fill=None, line=None, shape=MSO_SHAPE.RECTANGLE):
+        sh = sl.shapes.add_shape(shape, x, y, w, h)
+        if fill: sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill)
+        else: sh.fill.background()
+        if line: sh.line.color.rgb = rgb(line); sh.line.width = Pt(1)
+        else: sh.line.fill.background()
+        sh.shadow.inherit = False; return sh
+    def text(sl, x, y, w, h, t, size, colour, bold=False, spacing=None, anchor=MSO_ANCHOR.TOP):
+        tb = sl.shapes.add_textbox(x, y, w, h); tf = tb.text_frame; tf.word_wrap = True; tf.vertical_anchor = anchor
+        for m in ("margin_left", "margin_right", "margin_top", "margin_bottom"): setattr(tf, m, 0)
+        r = tf.paragraphs[0].add_run(); r.text = t; f = r.font; f.size = Pt(size); f.bold = bold; f.color.rgb = rgb(colour); f.name = "Inter"
+        return tf
+    for i, s in enumerate(p["slides"]):
+        c = SEG_COLOUR.get(s.get("segment"), "#7c9cff"); sl = prs.slides.add_slide(prs.slide_layouts[6])
+        bg = sl.background.fill; bg.solid(); bg.fore_color.rgb = rgb("#0b0d12")
+        box(sl, Inches(10.2), Inches(-3.2), Inches(6), Inches(6), "#11162a", shape=MSO_SHAPE.OVAL)   # soft glow, like the app's panels
+        box(sl, Inches(.45), Inches(.45), W - Inches(.9), H - Inches(.9), None, "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE).adjustments[0] = .04
+        box(sl, Inches(.45), Inches(.9), Inches(.09), H - Inches(1.8), c)
+        text(sl, Inches(1.1), Inches(1.0), Inches(8), Inches(.4), ("● " + s["segment"]).upper(), 13, c, True)
+        big = i == 0
+        text(sl, Inches(1.1), Inches(1.55), Inches(10.6), Inches(1.9 if big else 1.4), s["title"], 46 if big else 36, "#eef1f6", True, anchor=MSO_ANCHOR.TOP)
+        y = Inches(3.75 if big else 3.15)
+        for j, b in enumerate(s["bullets"][:5], 1):
+            chip = box(sl, Inches(1.1), y, Inches(.55), Inches(.48), "#191d26", "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE)
+            tf = chip.text_frame; tf.margin_left = tf.margin_right = 0; r = tf.paragraphs[0].add_run(); r.text = f"{j:02d}"; r.font.size = Pt(12); r.font.bold = True; r.font.color.rgb = rgb(c); r.font.name = "Inter"
+            text(sl, Inches(1.95), y + Emu(30000), Inches(9.9), Inches(.7), b, 20, "#e8c472" if "PLACEHOLDER" in b else "#a9b3c4")
+            y += Inches(.78)
+        text(sl, Inches(1.1), H - Inches(.95), Inches(8), Inches(.3), p["title"], 10, "#7d8799")
+        text(sl, W - Inches(2.1), H - Inches(.95), Inches(1.4), Inches(.3), f"{i + 1} / {n}", 10, "#7d8799").paragraphs[0].alignment = 3
+        box(sl, Inches(.45), H - Inches(.5), int((W - Inches(.9)) * (i + 1) / n), Emu(28000), "#7c9cff")
         sl.notes_slide.notes_text_frame.text = s["notes"] + "\n\n" + DISCLOSE
     b = io.BytesIO(); prs.save(b); return b.getvalue()
 
@@ -225,6 +275,31 @@ def register(eid, name, email, phone="", source="form", demo=False):
                          "offer_click": False, "bought": False, "tags": [f"webinar-registrant:{eid}"] + (["DEMO"] if demo else [])}
         p[k] = r; _save_people(eid, p)
     return r
+
+def link_site(ev, site):
+    """Tie the built register/confirm pages to this event: the form registers the person straight onto the list and the
+    confirm page then shows THEIR room link + calendar file (keyed by their private token, never listed anywhere public)."""
+    if not site or not site.get("slug"): return
+    from . import sites
+    try:
+        d = sites._dir(site["slug"]); m = json.loads((d / "site.json").read_text()); m["webinar"] = ev["id"]
+        (d / "site.json.tmp").write_text(json.dumps(m)); (d / "site.json.tmp").replace(d / "site.json")
+    except Exception: pass
+
+def by_token(eid, token):
+    if not token or len(token) > 40: return None
+    return next((r for r in people(eid).values() if secrets.compare_digest(r["token"], token)), None)
+
+def confirm_block(eid, token):
+    """HTML for the confirm page: calendar file always; the personal room link only for the registrant holding the token."""
+    try: ev = load(eid)
+    except Exception: return ""
+    r = by_token(eid, token); q = f"?r={token}" if r else ""
+    room = (f'<a class="btn" style="display:inline-block;width:auto;padding:14px 26px;margin:6px" href="/w/{eid}/room{e(q)}">Your watch-room link</a>' if r else
+            '<p class="fine">Your personal watch-room link is shown here right after you register, and in your reminder emails.</p>')
+    return (f'<div class="wb-links" style="margin:26px auto 0;max-width:560px"><p class="sub" style="margin:0 auto 12px"><b>{e(ev["when"]["label"])}</b></p>{room}'
+            f'<a class="btn" style="display:inline-block;width:auto;padding:14px 26px;margin:6px;background:transparent;border:1px solid currentColor;color:inherit" href="/w/{eid}/event.ics">Add to calendar (.ics)</a>'
+            + (f'<p class="fine" style="margin-top:10px">Hi {e(r["name"].split()[0])}, keep this page: the room link is yours only.</p>' if r else "") + '</div>')
 
 def add_demo(eid):
     for n, m in DEMO_PEOPLE: register(eid, n, m, "+447700900" + str(abs(hash(m)) % 1000).zfill(3), "demo", demo=True)
@@ -379,6 +454,13 @@ def w_chat(eid: str, b: dict = Body(...)):
         if (root() / eid / "chat.jsonl").stat().st_size > 2_000_000: raise HTTPException(429, "chat full")
         f.write(json.dumps({"name": (who or {}).get("name", "Guest").split()[0], "email": (who or {}).get("email"), "text": text, "at": time.time(), "offset_s": int(time.time() - ev["when"]["starts"])}) + "\n")
     return {"ok": True}
+@router.get("/w/{eid}/me", include_in_schema=False)
+def w_me(eid: str, r: str = ""):
+    """Registrant-only: the holder of the private token sees their own registration + room link. Nothing about anyone else."""
+    _d(eid); p = by_token(eid, r)
+    if not p: raise HTTPException(404, "not found")
+    ev = load(eid)
+    return {"name": p["name"], "email": p["email"], "when": ev["when"], "title": ev["plan"]["title"], "room": f"/w/{eid}/room?r={r}", "ics": f"/w/{eid}/event.ics", "attended": p["attended"]}
 @router.post("/w/{eid}/ping", include_in_schema=False)
 def w_ping(eid: str, b: dict = Body(...)):
     _d(eid); r = mark(eid, str(b.get("r") or ""), watch=max(1, min(int(b.get("s") or 15), 30))); return {"ok": bool(r)}
@@ -424,7 +506,7 @@ def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
     if b.get("build_pages", True):   # the registration / confirm / replay pages, wired to lead capture (extends sites.py, no new page builder)
         try:
             from . import sites as _s
-            ev["site"] = _s.build("webinar", u, "# " + ev["plan"]["title"] + "\n\n" + ev["plan"]["promise"], ev["plan"]["title"]); save(ev)
+            ev["site"] = _s.build("webinar", u, "# " + ev["plan"]["title"] + "\n\n" + ev["plan"]["promise"], ev["plan"]["title"]); save(ev); link_site(ev, ev["site"])
         except Exception as e: ev["site_error"] = str(e)[:200]; save(ev)
     return public(ev)
 @router.post("/api/webinar/{eid}/schedule")

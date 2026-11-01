@@ -62,7 +62,7 @@ def chat(X):
         site = None
         try: site = sites.build("webinar", user, md, p["title"], thread_id=turn.tid, ask=text)
         except Exception: pass
-        ev = W.load(ev["id"]); ev["site"] = site; W.save(ev)
+        ev = W.load(ev["id"]); ev["site"] = site; W.save(ev); W.link_site(ev, site)
         turn.step(s2, label=f"Built {len(site['pages']) if site else 0} pages + deck (HTML and PowerPoint)", status="done" if site else "error")
         if site: turn.emit({"t": "card", "kind": "site", "site": site, "label": "Webinar pages. Registrations land in your workspace and on the webinar's registrant list; nothing is emailed."})
         s3 = sid + "r"; turn.step(s3, label=f"Scheduled {ev['when']['label']} · watch room + calendar file ready", status="done")
