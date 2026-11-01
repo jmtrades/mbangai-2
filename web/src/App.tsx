@@ -74,6 +74,7 @@ const Capabilities = lazyR(() => import("@/views/Capabilities"));
 const Deliverables = lazyR(() => import("@/views/Deliverables"));
 const Start = lazyR(() => import("@/views/Start"));
 const Watch = lazyR(() => import("@/views/Watch"));
+const Goals = lazyR(() => import("@/views/Goals"));
 const AgentScreen = lazyR(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -98,6 +99,7 @@ export const SCREENS: Screen[] = [
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
   { key: "builder", label: "AI departments", feature: "builder", group: "Overview", el: Builder },
   { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
+  { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
   { key: "leads", label: "Leads", feature: "leads", group: "Get clients", el: Leads },

@@ -1,0 +1,145 @@
+/* Goals and swarms: every goal run, each agent on its team, the job it has, its live status and what it produced.
+   Polls while a run is active. Outward steps only ever land in the approval queue; booking invites are approval-gated too. */
+import * as React from "react";
+import { CalendarClock, Check, CircleDashed, Clock, Loader2, MessageSquareReply, ShieldCheck, Square, X } from "lucide-react";
+import { api, ApiError, type Me } from "@/lib/api";
+import { ASK_API } from "@/lib/brand";
+import { Empty, ErrorBox, PageHeader } from "@/components/ui";
+import { GoalCard } from "@/components/GoalCard";
+
+type Any = Record<string, unknown>;
+interface Step { id: string; role: string; tool: string; label: string; status: string; attempts: number; error?: string | null; output?: Any | null }
+interface Run { id: string; goal: string; kind: string; status: string; steps: Step[]; board: { role: string; key: string; value: unknown }[];
+  team: { role: string; label: string; status: string; now: string; steps: number; done: number }[]; used: Any; budget: Any;
+  progress: { done: number; total: number } }
+interface Row { id: string; goal: string; kind: string; status: string; created: number; progress: { d: number | null; n: number } }
+interface Offer { qid?: number; lead_id?: number; slots?: { label: string; start?: string }[]; blocked?: boolean }
+
+const G = `${ASK_API}/goals`;
+const ACTIVE = new Set(["queued", "running", "waiting_approval"]);
+const eyebrow = "text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase";
+const btn = "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30 disabled:opacity-50";
+const KIND: Record<string, string> = { clients: "Get clients", hiring: "Hire", launch: "Launch funnel + ads", content: "Content", research: "Research" };
+const nice = (s: string) => ({ waiting_approval: "waiting for you", running: "working", queued: "queued", done: "done", failed: "failed", skipped: "skipped", paused: "paused", cancelled: "cancelled", idle: "idle" } as Record<string, string>)[s] ?? s;
+
+function Dot({ s }: { s: string }) {
+  if (s === "done") return <Check size={13} className="text-ok" />;
+  if (s === "running") return <Loader2 size={13} className="animate-spin text-signal" />;
+  if (s === "waiting_approval") return <ShieldCheck size={13} className="text-warn" />;
+  if (s === "failed") return <X size={13} className="text-bad" />;
+  if (s === "skipped") return <Square size={11} className="text-muted-foreground" />;
+  if (s === "scheduled") return <Clock size={13} className="text-muted-foreground" />;
+  return <CircleDashed size={13} className="text-muted-foreground" />;
+}
+
+/** One short line describing what a step produced. */
+function said(o: Any | null | undefined): string {
+  if (!o) return "";
+  if (typeof o.skipped === "string") return o.skipped;
+  if (typeof o.note === "string") return o.note;
+  const bits: string[] = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (["queue", "until", "due", "offered", "args"].includes(k)) continue;
+    if (Array.isArray(v)) bits.push(`${v.length} ${k.replace(/_/g, " ")}`);
+    else if (typeof v === "string" || typeof v === "number") bits.push(`${k.replace(/_/g, " ")}: ${String(v).slice(0, 80)}`);
+    if (bits.length >= 3) break;
+  }
+  if (Array.isArray(o.queue) && o.queue.length) bits.push(`${o.queue.length} on approval`);
+  return bits.join(" · ");
+}
+
+function Booking({ run, reload }: { run: Run; reload: () => void }) {
+  const offers = (run.board.filter((b) => b.key === "booking_offers").pop()?.value ?? {}) as Record<string, Offer>;
+  const replied = (run.board.filter((b) => b.key === "replied").pop()?.value ?? []) as string[];
+  const targets = ((run.board.filter((b) => b.key === "prospects").pop()?.value ?? []) as Any[]).map((p) => String(p.name ?? "")).filter(Boolean);
+  const [who, setWho] = React.useState(""); const [email, setEmail] = React.useState<Record<string, string>>({});
+  const [msg, setMsg] = React.useState(""); const [busy, setBusy] = React.useState(false);
+  if (!run.steps.some((s) => s.tool === "booking")) return null;
+  const call = (path: string, body: Any, ok: string) => { setBusy(true); setMsg("");
+    api(`${G}/${run.id}/${path}`, body).then(() => { setMsg(ok); reload(); }).catch((e) => setMsg(e instanceof ApiError ? e.message : "Try again.")).finally(() => setBusy(false)); };
+  return (
+    <div className="mt-4 rounded-[14px] border border-border bg-card px-4 py-3" data-testid="goal-booking">
+      <p className={eyebrow}>Replies and booking</p>
+      <p className="mt-1 text-[12.5px] text-muted-foreground">When a prospect you messaged replies, the setter drafts a booking message with two real times from your calendar. It and the calendar invite both wait for your approval.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <select className="rounded-full border border-border bg-background px-3 py-1.5 text-[12.5px]" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Who replied">
+          <option value="">Mark someone as replied…</option>{targets.filter((t) => !replied.includes(t)).map((t) => <option key={t}>{t}</option>)}
+        </select>
+        <button type="button" className={btn} disabled={!who || busy} onClick={() => call("replied", { name: who }, `${who} marked as replied. The setter will draft a booking message.`)}><MessageSquareReply size={12} /> They replied</button>
+      </div>
+      {Object.entries(offers).map(([name, o]) => (
+        <div key={name} className="mt-3 border-t border-border pt-2 text-[13px]">
+          <p className="font-medium">{name}{o.blocked ? <span className="text-warn"> · booking message blocked by a guardrail</span> : <span className="font-normal text-muted-foreground"> · booking message waiting in the approval queue</span>}</p>
+          {(o.slots ?? []).length > 0 && <div className="mt-1 flex flex-wrap items-center gap-2">
+            <input className="rounded-full border border-border bg-background px-3 py-1 text-[12.5px]" placeholder="their email for the invite" value={email[name] ?? ""} onChange={(e) => setEmail({ ...email, [name]: e.target.value })} />
+            {(o.slots ?? []).filter((s) => s.start).map((s) => <button key={s.label} type="button" className={btn} disabled={busy || !(email[name] ?? "").includes("@")}
+              onClick={() => call("book", { name, email: email[name], start: s.start }, `Invite for ${name} at ${s.label} is waiting for your approval.`)}><CalendarClock size={12} /> Book {s.label}</button>)}
+          </div>}
+        </div>))}
+      {msg && <p className="mt-2 text-[12.5px] text-muted-foreground">{msg}</p>}
+    </div>
+  );
+}
+
+function Agents({ run }: { run: Run }) {
+  return (
+    <div className="mt-4 grid gap-3 md:grid-cols-2" data-testid="goal-agents">
+      {run.team.map((m) => {
+        const steps = run.steps.filter((s) => s.role === m.role);
+        const notes = run.board.filter((b) => b.role === m.role);
+        return (
+          <div key={m.role} className="rounded-[14px] border border-border bg-card px-4 py-3" data-testid="goal-agent">
+            <div className="flex items-center gap-2 text-[14px] font-medium"><Dot s={m.status} /> {m.label}<span className="ml-auto text-[11.5px] font-normal text-muted-foreground">{nice(m.status)} · {m.done}/{m.steps}</span></div>
+            <ul className="mt-2 grid gap-1.5 text-[12.5px]">{steps.map((s) => (
+              <li key={s.id} className="flex items-start gap-2"><span className="mt-0.5"><Dot s={s.status} /></span>
+                <span className="flex-1"><span>{s.label}</span>
+                  {s.error ? <span className="block text-[11.5px] text-bad">{s.error}</span> : null}
+                  {said(s.output) ? <span className="block text-[11.5px] text-muted-foreground">{said(s.output)}</span> : null}</span></li>))}</ul>
+            {notes.length > 0 && <p className="mt-2 text-[11.5px] text-muted-foreground">Outputs: {notes.map((n) => n.key.replace(/_/g, " ")).join(", ")}</p>}
+          </div>);
+      })}
+    </div>
+  );
+}
+
+export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
+  void me;
+  const [rows, setRows] = React.useState<Row[] | null>(null); const [err, setErr] = React.useState<unknown>(null);
+  const [sel, setSel] = React.useState<string>(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("run") ?? "");
+  const [run, setRun] = React.useState<Run | null>(null);
+  const [goal, setGoal] = React.useState(""); const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState("");
+  const list = React.useCallback(() => api<{ runs: Row[] }>(G).then((r) => { setRows(r.runs); setSel((s) => s || r.runs[0]?.id || ""); }).catch(setErr), []);
+  const one = React.useCallback(() => { if (sel) api<Run>(`${G}/${sel}`).then(setRun).catch(() => undefined); }, [sel]);
+  React.useEffect(() => { list(); }, [list]);
+  React.useEffect(() => { setRun(null); one(); }, [one]);
+  React.useEffect(() => { if (run && !ACTIVE.has(run.status)) return; const t = setInterval(() => { one(); list(); }, 4000); return () => clearInterval(t); }, [run?.status, one, list]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const start = () => { setBusy(true); setMsg("");
+    api<Run>(G, { goal }).then((r) => { setGoal(""); setSel(r.id); list(); }).catch((e) => setMsg(e instanceof ApiError ? e.message : "Try again.")).finally(() => setBusy(false)); };
+  return (
+    <div>
+      <PageHeader eyebrow="Goals and swarms" title="Your AI team at work"
+        subtitle="Give a goal in plain words. A small team of agents plans it, works in parallel and reports back. Anything that would go out, be booked or spend money waits for your approval." />
+      <div className="mb-6 flex flex-wrap gap-2">
+        <input className="min-w-[18rem] flex-1 rounded-full border border-border bg-card px-4 py-2 text-[14px]" placeholder="e.g. find me 10 prospects and draft openers" value={goal} onChange={(e) => setGoal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && goal.trim()) start(); }} data-testid="goal-input" />
+        <button type="button" className={btn} disabled={busy || !goal.trim()} onClick={start}>{busy ? <Loader2 size={12} className="animate-spin" /> : null} Start goal</button>
+      </div>
+      {msg && <p className="-mt-4 mb-4 text-[12.5px] text-bad">{msg}</p>}
+      {err ? <ErrorBox error={err} /> : rows && rows.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my programme”." /> : null}
+      {rows && rows.length > 0 && <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
+        <ul className="grid content-start gap-1.5" data-testid="goal-list">{rows.map((r) => (
+          <li key={r.id}><button type="button" onClick={() => { setSel(r.id); location.hash = `/goals?run=${r.id}`; }}
+            className={`w-full rounded-[12px] border px-3 py-2 text-left text-[13px] ${r.id === sel ? "border-signal bg-signal/[0.06]" : "border-border bg-card hover:border-foreground/30"}`}>
+            <span className="flex items-center gap-2"><Dot s={r.status} /><span className="truncate font-medium">{r.goal}</span></span>
+            <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{KIND[r.kind] ?? r.kind} · {nice(r.status)} · {r.progress?.d ?? 0}/{r.progress?.n ?? 0} steps</span></button></li>))}</ul>
+        <div>
+          {run ? <>
+            <GoalCard key={run.id} c={{ run_id: run.id, goal: run.goal, status: run.status }} />
+            <p className="mt-3 text-[12px] text-muted-foreground">Planned by {String(run.used?.planner ?? "rules") === "ai" ? "AI" : "rules"}{Number(run.budget?.ai_tokens ?? 0) > 0 ? ` · AI tokens ${Number(run.used?.ai_tokens ?? 0)} of ${Number(run.budget?.ai_tokens)}` : " · no AI token budget on this run"}</p>
+            <Agents run={run} />
+            <Booking run={run} reload={one} />
+          </> : sel ? <p className="text-[13px] text-muted-foreground"><Loader2 size={13} className="inline animate-spin" /> Loading…</p> : null}
+        </div>
+      </div>}
+    </div>
+  );
+}
