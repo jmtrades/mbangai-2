@@ -74,6 +74,14 @@ def t_schedule(turn, sid, c, user):
              + (" I only deliver inside the app; I don't email, text or message anyone, so you'll find it here." if p.get("outside_asked") else "")
              + " Press Run now on the card to see one straight away.")
     turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})
+    from . import lead_followups as LF
+    if s["kind"] != "lead_followups" and LF.days(turn.user_text) is not None:   # '…and follow up with my leads who haven't replied in 3 days': its own job
+        s2 = AS.create(user, LF.parsed(turn.user_text), turn.tid)
+        turn.step(sid, label=f"Scheduled: {s2['title']}", status="done", detail=AS.label(s2))
+        turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s2)})
+        turn.say(f"\n\nAlso set up **{s2['title']}**, every day at 09:00 UK time.")
+    if s["kind"] == "lead_followups" or LF.days(turn.user_text) is not None:
+        turn.say(" Each run drafts the next follow-up for every open lead that hasn't replied in that time into your approval queue. Nothing is sent until you approve it.")
     turn.emit({"t": "suggest", "items": ["Show my schedules", "Every Friday at 4pm give me 3 hook ideas", "My numbers summary"]})
     return {"tool": "schedule", "final": True}
 
