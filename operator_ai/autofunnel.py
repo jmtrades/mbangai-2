@@ -34,23 +34,26 @@ def ground(kind, owner=True, k=4):
         ix = index.get_index()
     except Exception as e:
         return [], f"knowledge base not available: {e}"
+    roots = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(config.KB_DIR / "kajabi"), "/workspace/operator-ai/data/kb/kajabi")
+    roots = tuple(dict.fromkeys(roots))   # course transcripts (incl. the Kajabi course corpus) + SOPs only, never third-party reference material
     for q in QUERIES.get(kind, QUERIES["vsl"]):
-        try: hits = ix.search(q, k=k)
-        except TypeError: hits = ix.search(q, k)
+        try: hits = ix.search(q, k=40)
         except Exception: hits = []
+        per = 0
         for h in hits:
-            ch = h.get("chunk", h) if isinstance(h, dict) else h[1] if isinstance(h, tuple) else h
-            if not isinstance(ch, dict) or ch.get("id") in seen: continue
-            if ch.get("corpus") not in (None, "", "course", "sops", "transcripts", "mbang") and (ch.get("kind") not in ("transcript", "sop")): continue
-            seen.add(ch.get("id"))
-            txt = re.sub(r"\s+", " ", ch.get("text") or "")[:260]
-            row = {"query": q, "kind": ch.get("kind"), "excerpt": txt}
-            if owner: row.update(title=ch.get("title"), path=ch.get("path"), lines=f"{ch.get('line_start')}-{ch.get('line_end')}")
+            ch = h.get("chunk") if isinstance(h, dict) else h
+            g = (lambda k: ch.get(k)) if isinstance(ch, dict) else (lambda k: getattr(ch, k, None))
+            if g("id") in seen or not str(g("path") or "").startswith(roots): continue   # course transcripts + SOPs only
+            seen.add(g("id")); per += 1
+            txt = re.sub(r"\s+", " ", g("text") or "")[:260]
+            row = {"query": q, "kind": g("kind"), "excerpt": txt}
+            if owner: row.update(title=g("title"), path=g("path"), lines=f"{g('line_start')}-{g('line_end')}")
             else:
                 from . import agent
-                row.update(title=ch.get("method_label") or "Built-in guide", excerpt=agent.client_net(agent.safe(txt)))
+                row.update(title=g("method_label") or "Built-in guide", excerpt=agent.client_net(agent.safe(txt)))
             out.append(row)
             if len(out) >= 8: return out, "ok"
+            if per >= 3: break
     return out, "ok" if out else "no matching course/SOP passages"
 
 def pick_kind(offer, niche=""):
