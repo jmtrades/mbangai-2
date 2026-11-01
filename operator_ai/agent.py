@@ -897,7 +897,8 @@ def _watch_creative(mid, card, at):
 def t_creative(turn, sid, c, user):
     from . import creative_jobs
     kind = "video" if c.get("kind") == "video" else "image"
-    if client() or user.get("role") not in ("owner", "coach"):
+    member = client() and user.get("role") in ("owner", "coach")   # a community member's own workspace: designed in-house, free, no Higgsfield credits
+    if not member and (client() or user.get("role") not in ("owner", "coach")):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="It spends Higgsfield credits")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation spends Higgsfield credits, so it's switched on for the workspace owner and coaches only. "
                 "I can write the creative brief instead: ask for 'the ads package'."}
@@ -909,7 +910,7 @@ def t_creative(turn, sid, c, user):
     brief, ai = _creative_brief(kind, req, user)
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
     spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
-    if kind == "video":   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    if kind == "video" and not member:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut, workers
         try:
             try: prof = workers.get_profile(user["username"])["data"]
@@ -919,7 +920,7 @@ def t_creative(turn, sid, c, user):
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
-    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req)
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member)
     inh = (j or {}).get("source") == "inhouse"
     if inh:
         turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",

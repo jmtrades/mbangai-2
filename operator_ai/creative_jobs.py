@@ -186,7 +186,14 @@ def _copy_for(j):
     c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or "business owners"))
     return c
 
+_INHOUSE_SEM = threading.BoundedSemaphore(max(1, int(os.environ.get("OPERATOR_INHOUSE_RENDERS", "2") or 2)))
+
 def run_inhouse(jid, reason=None):
+    """At most OPERATOR_INHOUSE_RENDERS (default 2) in-house renders at once box-wide: each is a headless Chrome (+ ffmpeg), so a launch-night
+    burst queues instead of exhausting memory. Waiting jobs show 'Queued to render in-house'."""
+    with _INHOUSE_SEM: return _run_inhouse(jid, reason)
+
+def _run_inhouse(jid, reason=None):
     """Higgsfield couldn't render: lay the ad out in-house (designed templates + headless Chrome; ffmpeg for motion). Honest label, never 'Higgsfield'."""
     from . import inhouse_ad as I
     j = _load()[jid]; reason = reason or j.get("reason") or "no_credits"

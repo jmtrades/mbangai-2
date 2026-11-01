@@ -39,3 +39,21 @@ def test_member_office_cards(env):
     assert links, "no export links"
     for u in links:
         r = c.get(u); assert r.status_code == 200, (u, r.status_code)
+
+def test_member_ad_image_is_made_in_house_and_viewable(env):
+    from operator_ai import llm, creative_jobs as CJ
+    llm._OFF.on = True
+    from operator_ai import buyer
+    c, _ = signup(env, buyer.new_invite("test", 7, "test"), "Echo Fitness", "echo-boss")
+    _, m = turn(c, "Make me a Facebook ad image for my 12-week online coaching programme")
+    ev = [e for e in m["meta"].get("events") or [] if e.get("t") == "card" and e.get("kind") == "creative"]
+    assert ev, json.dumps(m)[:600]
+    j = ev[-1]["job"]; assert j.get("source") == "inhouse" and "Higgsfield credits" not in (m.get("text") or "")
+    for _ in range(300):
+        j = c.get(f"/api/assistant/creatives/jobs/{j['id']}").json()
+        if j.get("status") not in ("queued", "generating", "checking"): break
+        time.sleep(1)
+    assert j["status"] == "done", j
+    assert c.get(j["url"]).status_code == 200
+    o, _ = signup(env, buyer.new_invite("test", 7, "test"), "Foxtrot Yoga", "fox-boss")
+    assert o.get(j["url"]).status_code == 404                                    # another member never sees it
