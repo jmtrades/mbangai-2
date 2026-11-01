@@ -25,11 +25,14 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 def _start():
     # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
     # database gets the schema and the shared, locked workers, never demo rows (db.py, 21 Oct 21:07 order).
+    from . import leader as _leader0
     with db.use(db.DEMO_DB):
-        db.init(); seed.seed()
-        if settings.get("demo_story"):
-            from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
-        if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
+        db.init()
+        if _leader0.try_acquire() or __import__("os").environ.get("OPERATOR_LEADER", "auto") == "off":   # demo seeding: leader only
+            seed.seed()
+            if settings.get("demo_story"):
+                from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
+            if not settings.get("demo_story"): pipeline.seed_scale()   # once the demo is reset to the small cohort, the 2,000-student load test is not re-added
     from . import api_v3
     for p in db.each():
         with db.use(p):
@@ -40,11 +43,14 @@ def _start():
         from . import schema as _schema; _schema.init_clients()   # buyer workspaces: same tables, each in its own database
     except Exception as e: print("client workspace init:", type(e).__name__, e)
     index.get_index()
-    with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
-    if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
-        from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
-        from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
-    api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+    def _background():   # ent-v1: exactly ONE worker process runs these (operator_ai/leader.py), so nothing fires twice
+        with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
+        if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
+            from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
+            from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
+        api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
+    from . import leader as _leader
+    _leader.when_leader(_background)
     def warm():
         try:
             from . import embeddings
@@ -215,8 +221,7 @@ async def _bind_db(request: Request, call_next):
             if not ten: return None, None
             from . import tenancy as _tn          # the token must be a live session INSIDE that workspace, else it's anonymous
             with _tn.use(ten):
-                try: return ten, db.q("SELECT 1 FROM sessions WHERE token=?", (t,), one=True)
-                except Exception: return ten, None
+                return ten, db.session_live(t)   # 5s cache, cleared on any sign-out (db.sessions_changed)
         ten, live = await asyncio.to_thread(_lookup)   # sync SQLite off the event loop
         if ten:
             if not live:

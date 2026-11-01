@@ -94,6 +94,9 @@ RUNS_PER_WS = max(1, int(os.environ.get("OPERATOR_AGENT_RUNS_PER_WORKSPACE", "4"
 _RUN_SEM = threading.BoundedSemaphore(RUN_SLOTS)
 _RUN_WS, _RUN_WSL = {}, threading.Condition()
 
+SAVE_GAP_S = float(os.environ.get("OPERATOR_AGENT_SAVE_GAP_S", "0.5"))
+_SAVE_NOW = {"done", "error", "approval", "final_text", "stopped", "ask"}   # never delayed
+
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
@@ -125,7 +128,9 @@ class Turn:
             self.text += ev["text"]
             if ev["text"].strip() and getattr(self, "first_ms", None) is None: self.first_ms = int((time.time() - self.t0) * 1000)
         self.events.append(ev)
-        if save and (ev.get("t") != "delta" or time.time() - self.last_save > 1.5): self.persist()
+        if save:   # ent-v1 debounced save: re-encoding the whole event list on every step event was ~12% of CPU at 300 members.
+            gap = time.time() - self.last_save   # step/card events save at most every SAVE_GAP_S; finish() always saves the final state
+            if (ev.get("t") in _SAVE_NOW) or gap > (1.5 if ev.get("t") == "delta" else SAVE_GAP_S): self.persist()
         return ev
 
     def step(self, sid, **kw):

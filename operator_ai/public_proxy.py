@@ -49,6 +49,28 @@ _NOJAR = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
 client = httpx.AsyncClient(base_url=UP, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5, pool=30), follow_redirects=False,
                            limits=httpx.Limits(max_connections=int(os.environ.get("OPERATOR_PUBLIC_UPSTREAM_CONNS", "400")), max_keepalive_connections=64))   # 100+ members with open chat streams
 
+# ---- multi-process app (ent-v1). OPERATOR_PUBLIC_UPSTREAMS="http://127.0.0.1:8850,http://127.0.0.1:8851,..." runs the app as N
+# worker processes. Live chat turns stream from the memory of the process that started them, so every request of one member
+# workspace goes to ONE fixed worker (sticky by the workspace id inside the "T.<workspace>." session token; crc32, stable across
+# restarts). The owner, sign-in, sign-up and anything without a member token go to worker 0, which is also the only process
+# that runs schedules/jobs (operator_ai/leader.py; worker 0 is started first so it takes the leader lock).
+import zlib
+_UPS = [u.strip().rstrip("/") for u in os.environ.get("OPERATOR_PUBLIC_UPSTREAMS", "").split(",") if u.strip()]
+_EXTRA = [httpx.AsyncClient(base_url=u, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5, pool=30), follow_redirects=False,
+                            limits=httpx.Limits(max_connections=int(os.environ.get("OPERATOR_PUBLIC_UPSTREAM_CONNS", "400")), max_keepalive_connections=64))
+          for u in _UPS[1:]]
+if _UPS: UP = _UPS[0]; client = httpx.AsyncClient(base_url=UP, cookies=_NOJAR, timeout=httpx.Timeout(300, connect=5, pool=30), follow_redirects=False,
+                                                   limits=httpx.Limits(max_connections=int(os.environ.get("OPERATOR_PUBLIC_UPSTREAM_CONNS", "400")), max_keepalive_connections=64))
+def worker_index(token, n=None):
+    n = (1 + len(_EXTRA)) if n is None else n
+    if n <= 1 or not isinstance(token, str) or not token.startswith("T."): return 0
+    parts = token.split(".", 2)
+    if len(parts) != 3 or not parts[1]: return 0
+    return zlib.crc32(parts[1].encode()) % n
+def _up(token):
+    i = worker_index(token)
+    return client if i == 0 else _EXTRA[i - 1]
+
 def _prune(q, window, now):
     while q and now - q[0] > window: q.popleft()
     return q
@@ -72,7 +94,7 @@ async def _real_session(token):
     hit = _sess.get(k)
     if hit and hit[0] > now: return hit[1]
     try:
-        r = await client.get("/api/me", headers={"x-session": token}, timeout=10)
+        r = await _up(token).get("/api/me", headers={"x-session": token}, timeout=10)
         if r.status_code >= 500: raise RuntimeError(r.status_code)
         u = (r.json() or {}).get("user") if r.status_code == 200 else None
         ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS and not token.startswith("T.")
@@ -106,7 +128,10 @@ async def app(scope, receive, send):
         while True:
             m = await receive()
             if m["type"] == "lifespan.startup": await send({"type": "lifespan.startup.complete"})
-            elif m["type"] == "lifespan.shutdown": await client.aclose(); await send({"type": "lifespan.shutdown.complete"}); return
+            elif m["type"] == "lifespan.shutdown":
+                await client.aclose()
+                for c in _EXTRA: await c.aclose()
+                await send({"type": "lifespan.shutdown.complete"}); return
     if scope["type"] != "http": return
     h = {k.decode().lower(): v.decode("latin-1") for k, v in scope["headers"]}
     path, method, now = scope["path"], scope["method"], time.time()
@@ -171,8 +196,9 @@ async def app(scope, receive, send):
     fwd.append(("x-forwarded-for", ip))        # the app's own per-connection limits (sign-up, join) key on the real client, not the tunnel
     qs = scope.get("query_string", b"").decode("latin-1")
     try:
-        req = client.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
-        r = await client.send(req, stream=True)
+        up = client if login else _up(_cookie(h, "opai_session") or h.get("x-session"))
+        req = up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
+        r = await up.send(req, stream=True)
     except httpx.PoolTimeout:
         return await _send(send, 503, {"detail": "Busy right now: lots of people are signing in. Try again in a few seconds."}, extra=[(b"retry-after", b"10")])
     except Exception:

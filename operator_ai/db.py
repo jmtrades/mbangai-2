@@ -124,7 +124,38 @@ def x(sql, args=()):
         c = _cached()
         with c:
             cur = _exec(c, sql, args); rid = cur.lastrowid
-        _rekey(c); return rid
+        _rekey(c)
+    if "sessions" in sql and sql.lstrip()[:6].upper() in ("DELETE", "UPDATE"): sessions_changed()   # sign-out / password reset / removal
+    return rid
+
+# ---- short session-check cache (ent-v1). Every request with a member token checked its sessions row in SQLite. A 5s cache keyed
+# by (database, token) skips that read; ANY delete/update of a sessions table (logout, password reset, member removed, workspace
+# suspended, refund revoke) bumps a generation file, which clears the cache in this and every other worker process at once.
+import os as _os, time as _time
+SESSION_TTL = float(_os.environ.get("OPERATOR_SESSION_CACHE_S", "5"))
+_SC, _SC_GEN = {}, [None]
+def _gen_file():
+    from . import config
+    d = config.DATA_DIR / "run"; d.mkdir(parents=True, exist_ok=True); return d / "sessions.gen"
+def sessions_changed():
+    _SC.clear()
+    try:
+        f = _gen_file(); f.write_text(str(_time.time_ns()))
+    except OSError: pass
+def session_live(token):
+    """True if `token` is a live row in the bound database's sessions table (cached up to SESSION_TTL seconds)."""
+    try: g = _gen_file().stat().st_mtime_ns
+    except OSError: g = None
+    if g != _SC_GEN[0]: _SC.clear(); _SC_GEN[0] = g
+    k, now = (str(path()), token), _time.time()
+    hit = _SC.get(k)
+    if hit and hit[0] > now: return hit[1]
+    try: live = bool(q("SELECT 1 FROM sessions WHERE token=?", (token,), one=True))
+    except Exception: return False
+    if live:   # only positive answers are cached; a not-yet-seen token is always re-checked
+        if len(_SC) > 20000: _SC.clear()
+        _SC[k] = (now + SESSION_TTL, True)
+    return live
 
 def audit(actor, action, target="", detail=""):
     x("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)", (time.time(), actor, action, str(target), detail if isinstance(detail, str) else json.dumps(detail)[:2000]))

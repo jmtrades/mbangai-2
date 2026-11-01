@@ -105,11 +105,25 @@ DEADLINE = re.compile(r"\b(?:(?:special\s+)?offer|price|bonus|discount|deal)\s+(
 BASIS = re.compile(r"\b(?:because|since|as\s+(?:the|we|I|each|there)|so\s+that|due\s+to|basis:|the\s+(?:cohort|programme|live\s+(?:call|session|event))\s+(?:starts|begins|runs))\b", re.I)
 REVIEW_RULE = "deadline or limited capacity with no stated basis: a person checks it's real before approval"
 
+_DEC_C = None
+def _dec_compiled():
+    """(any-match prefilter, [(compiled, label)]). The prefilter is the plain alternation of every DECEPTION pattern: a text where
+    it finds nothing cannot match any single pattern, so skipping the per-pattern loop there changes no result (ent-v1 speed-up;
+    this ran once per sentence of every reply and was the top CPU cost at 300 members)."""
+    global _DEC_C
+    if _DEC_C is None:
+        comp = [(re.compile(p, re.I), l) for p, l in DECEPTION]
+        try: anyp = re.compile("|".join(f"(?:{p})" for p, _ in DECEPTION), re.I)
+        except re.error: anyp = None
+        _DEC_C = (anyp, comp)
+    return _DEC_C
+
 def deception_flags(text, negation=True):
     t = text or ""; out = []
-    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)]   # the fixed prospect range is governed by money_flags, not this rule
-    for pat, label in DECEPTION:
-        for m in re.finditer(pat, t, re.I):
+    anyp, comp = _dec_compiled()
+    spans = [(m.start(), m.end()) for m in RANGE.finditer(t)] if (anyp is None or anyp.search(t)) else None   # the fixed prospect range is governed by money_flags, not this rule
+    for rx, label in (comp if spans is not None else ()):
+        for m in rx.finditer(t):
             if any(a <= m.start() < b for a, b in spans): continue
             if negation and NEGATED.search(t[max(0, m.start() - 40):m.start()]): continue
             if any(f["rule"] == label and f["at"] <= m.start() < f["at"] + len(f["match"]) + 2 for f in out): continue
