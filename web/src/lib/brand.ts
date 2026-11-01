@@ -22,3 +22,5 @@ export const ASK_FEATURE = "mbang";
 let ownerVoice = true;
 export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };
 export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neutral);
+/** Method labels for the customise/ask controls: owner sees the source named, buyers get the neutral label. */
+export const METHOD_LABEL = { ownerShort: "MBang's method", ownerRebuild: "Rebuild on MBang's method (cited)", ownerAsk: " Build it on MBang's method, step by step, with citations." };

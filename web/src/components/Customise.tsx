@@ -8,6 +8,7 @@ import { api, runAgent } from "@/lib/api";
 import type { Deliverable } from "@/lib/ask";
 import { Button, WorkspaceContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { METHOD_LABEL } from "@/lib/brand";
 
 interface Ver { id: number; title: string; created: number; version: number; mode: string; instruction: string; ai: boolean }
 interface Out { deliverables?: { id: number }[]; error?: string; message?: string; fallback?: string; ai?: boolean; summary?: string; changes?: unknown[]; redirect?: string }
@@ -45,7 +46,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
     } catch (e) { setMsg({ tone: "warn", text: e instanceof Error && e.message ? `${e.message}. Nothing changed.` : "Couldn't start. Nothing changed; try again in a moment." }); }
     setBusy(null);
   };
-  const methodLabel = owner ? "Rebuild on MBang's method (cited)" : "Rebuild on the proven method";
+  const methodLabel = owner ? METHOD_LABEL.ownerRebuild : "Rebuild on the proven method";
   return (
     <section aria-label="Customise with AI" data-testid="customise-ai" className="min-w-0 rounded-[14px] p-4 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
       <h3 className="mb-1 flex items-center gap-2 text-[14px] font-semibold"><Sparkles size={14} aria-hidden className="text-signal" />Customise with AI</h3>

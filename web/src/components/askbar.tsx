@@ -7,6 +7,7 @@ import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Button, useBrand, WorkspaceContext } from "@/components/ui";
+import { METHOD_LABEL } from "@/lib/brand";
 
 const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", "Do the media buying, £50/day", "Find me clients"];
 
@@ -45,7 +46,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   React.useEffect(() => { if (autoFocus) ta.current?.focus(); }, [autoFocus]);
   const [how, setHow] = React.useState<"" | "scratch" | "method">("");
   const owner = !React.useContext(WorkspaceContext);
-  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? " Build it on MBang's method, step by step, with citations." : " Build it on the proven method, step by step." };
+  const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven method, step by step." };
   const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (
     <section aria-label={`Ask ${brand}`} className="relative">
@@ -58,7 +59,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
           className="ask-input block w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-[16px] leading-[1.5] outline-none placeholder:text-muted-foreground" />
         <div className="flex items-center justify-between gap-3 px-2 pb-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground" role="radiogroup" aria-label="How the AI should build it">
-            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? "MBang's method" : "Proven method"]] as const).map(([k, l]) => (
+            {([["", "AI decides"], ["scratch", "Fully custom"], ["method", owner ? METHOD_LABEL.ownerShort : "Proven method"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="radio" aria-checked={how === k} onClick={() => setHow(k)}
                 className={cn("rounded-full px-2 py-0.5 ring-1", how === k ? "bg-foreground text-background ring-foreground" : "ring-border hover:text-foreground")}>{l}</button>))}
             <span className="hidden sm:inline">· drafts only · nothing is sent without your approval</span>
