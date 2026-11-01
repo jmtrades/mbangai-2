@@ -1,0 +1,597 @@
+"""Webinar system (webinar-v1, 1 Nov 2026): one chat request ('run a webinar on X for my offer Y') -> the agent PLANS, BUILDS and RUNS it.
+
+PLAN   title/hook, promise, 7-segment run of show with timings (Mastering Webinars SOP table), slide-by-slide outline with speaker notes,
+       offer stack + CTA, registration + show-up sequence. Grounded in the course SOPs/transcripts (read-only): the owner sees file+line
+       citations; members get 'course method' labels with no named people. AI-disclosed; proof slots are [PLACEHOLDER]s, never invented.
+BUILD  the existing site builder makes the registration / thank-you / replay / application pages (lead form wired to the workspace);
+       here we add the slide deck (HTML + PPTX), the .ics calendar file and the in-app watch room.
+RUN    event with timezone, registrants (from the real registration form + clearly labelled DEMO registrants), invite/reminder/follow-up
+       email + SMS drafts that go ONLY through the approval queue (exec_hub area 'webinar', every op gated), an evergreen watch room that
+       plays an uploaded recording or the slide deck with speaker notes (browser voice) at the scheduled time, live chat log, attendance
+       and offer-click tracking, post-webinar segments (attended / no-show / bought). Zoom / YouTube Live adapters are OFF without keys.
+Storage: DATA_DIR/webinars/<eid>/ (event.json, people.json, chat.jsonl) beside the site files, so public room traffic never locks a
+workspace database. Nothing here sends, posts or spends."""
+from __future__ import annotations
+import datetime as dt, html, io, json, os, re, secrets, threading, time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
+from . import auth, config, tenancy
+
+router = APIRouter()
+R = auth.require
+_LOCK = threading.Lock()
+EID_RX = re.compile(r"^[a-z0-9]{14}$")
+NAMES = re.compile(r"\b(MBang|M\s?Bang|Jeremy\s+Haynes|Haynes|Jason\s+Fladlien|Fladlien|Devin)\b", re.I)
+DISCLOSE = "AI-drafted by your assistant. Review before you present. Proof and results slots are placeholders: use only real, verifiable proof."
+PH = "[PLACEHOLDER: add your real {x} — never invent one]"
+SEGMENTS = [("Intro & hook", 5, "intro"), ("Origin story", 5, "story"), ("Core teaching: the 3 shifts", 25, "content"),
+            ("Shift the beliefs", 5, "beliefs"), ("The offer stack", 8, "offer"), ("Close & call to action", 5, "close"), ("Live Q&A", 15, "qa")]
+TOPICS = {  # retrieval keywords per segment, searched in the course SOPs + transcripts (read-only)
+ "intro": ["hook", "title", "workshop", "masterclass", "stay to the end"], "story": ["story", "origin", "authority", "epiphany"],
+ "content": ["teach", "framework", "secret", "belief"], "beliefs": ["objection", "belief", "false belief", "vehicle"],
+ "offer": ["offer", "stack", "price", "bonus"], "close": ["call to action", "book a call", "close", "urgency"],
+ "qa": ["q&a", "questions", "objection"], "registration": ["registration", "opt-in", "landing page"],
+ "showup": ["show rate", "show up", "reminder", "sms", "text message"], "replay": ["replay", "follow up", "no-show", "no show"]}
+
+def root() -> Path:
+    d = Path(config.DATA_DIR) / "webinars"; d.mkdir(parents=True, exist_ok=True); return d
+def _tid(): return (tenancy.current() or {}).get("id") or "main"
+def _d(eid):
+    if not EID_RX.match(eid or ""): raise HTTPException(404, "not found")
+    d = root() / eid
+    if not (d / "event.json").is_file(): raise HTTPException(404, "not found")
+    return d
+def load(eid): return json.loads((_d(eid) / "event.json").read_text())
+def save(ev):
+    d = root() / ev["id"]; d.mkdir(parents=True, exist_ok=True)
+    tmp = d / "event.json.tmp"; tmp.write_text(json.dumps(ev)); tmp.replace(d / "event.json")
+def people(eid):
+    f = root() / eid / "people.json"
+    try: return json.loads(f.read_text())
+    except (OSError, ValueError): return {}
+def _save_people(eid, p):
+    f = root() / eid / "people.json"; tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(p)); tmp.replace(f)
+def e(s): return html.escape(str(s or ""), quote=True)
+
+# ------------------------------------------------------------------ retrieval (read-only)
+_CORPUS: list = []
+def _corpus():
+    if _CORPUS: return _CORPUS
+    files = []
+    for base in (config.SOPS_DIR, config.TRANSCRIPTS_DIR):
+        try: files += sorted(p for p in Path(base).rglob("*") if p.is_file() and p.suffix in (".txt", ".md", ".vtt", ".srt"))
+        except OSError: pass
+    pri = [f for f in files if re.search(r"webinar|show.?rate|vsl|offer|close", f.name, re.I)]
+    for f in (pri + [f for f in files if f not in pri])[:160]:
+        try: lines = f.read_text(errors="ignore").splitlines()
+        except OSError: continue
+        _CORPUS.append((f, lines))
+    return _CORPUS
+
+def cite(seg, n=2, owner=True):
+    """Best-matching lines for a segment. Owner: file + line + verbatim quote. Member: the method label + a quote with no named people."""
+    kws = TOPICS.get(seg, [seg]); out = []
+    for f, lines in _corpus():
+        for i, ln in enumerate(lines):
+            s = ln.strip()
+            if not (40 <= len(s) <= 400): continue
+            lo = s.lower()
+            if any(k in lo for k in kws) and not re.search(r"\$\s?\d|\d+k\b|million|net(ted)? upwards", lo):
+                if not owner and NAMES.search(s): continue
+                q = s[:220]
+                out.append({"file": str(f.relative_to(f.parents[1])) if owner else "course method", "line": i + 1 if owner else 0, "quote": q,
+                            "title": f.stem.replace("_", " ").title() if owner else "Webinar method taught in the course"})
+                break
+        if len(out) >= n: break
+    return out
+
+# ------------------------------------------------------------------ plan
+def _parse_req(text):
+    t = re.sub(r"\s+", " ", text or "").strip()
+    topic = re.search(r"\b(?:webinar|workshop|masterclass|training)\s+(?:on|about|for teaching|teaching)\s+(.+?)(?=\s+(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)|[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
+    offer = re.search(r"\b(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)\s*[:\-]?\s*['\"]?(.+?)['\"]?(?=[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
+    price = re.search(r"([$£€])\s?([\d,]{3,7})", t)
+    return {"topic": (topic.group(1).strip() if topic else "how to get your first clients online")[:140],
+            "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(2).replace(",", "")) if price else None, "cur": price.group(1) if price else "$"}
+
+def plan(text, user, owner=None, prof=None):
+    owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
+    r = _parse_req(text); prof = prof or {}
+    topic = r["topic"]; offer = r["offer"] or prof.get("offer") or "your core offer"; aud = prof.get("audience") or prof.get("avatar") or "your ideal client"
+    title = f"Free live workshop: {topic[0].upper() + topic[1:]}"
+    hook = f"The 3 shifts that let {aud} get results with {topic} — without guessing, and without starting from zero."
+    promise = f"By the end you'll have a clear 3-step plan for {topic} you can start this week."
+    shifts = [f"Shift 1: why the usual way of {topic} stalls (and the simpler vehicle)", f"Shift 2: the one thing {aud} must get right first",
+              f"Shift 3: how to make {topic} repeatable without doing more"]
+    slides, t = [], 0
+    def S(seg, title_, bullets, notes):
+        slides.append({"n": len(slides) + 1, "segment": seg, "title": title_, "bullets": bullets, "notes": notes})
+    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise and tell them to stay for the Q&A.")
+    S("intro", "Who this is for (and who it isn't)", [f"For: {aud} serious about {topic}", "Not for: people looking for a shortcut"], "Qualify the room early so the right people lean in.")
+    S("story", "Where I started", [PH.format(x="origin story"), "The moment it clicked"], "Tell your real story in under 3 minutes: the struggle, the turning point, what you do differently now. Only true facts.")
+    S("story", "Proof", [PH.format(x="client result or screenshot (with permission)"), "No income claims"], "Show only real, verifiable proof you have permission to share. If you have none yet, skip this slide.")
+    for i, sh in enumerate(shifts):
+        S("content", (lambda x: x[:1].upper() + x[1:])(sh.split(": ", 1)[1]), ["The old belief", "The new belief", "One example from your work"],
+          f"Teach the WHAT and the WHY, not every HOW. Install the new belief with one example. ({['Vehicle', 'Internal', 'External'][i]} belief shift.)")
+    S("beliefs", "What usually stops people", ["'I don't have time'", "'I tried before'", "'It won't work for me'"], "Name the objections before they do and answer each in one line.")
+    S("offer", f"Introducing {offer}", ["What it is", "Who it's for", "How it works: 3 steps"], f"Transition: 'If you want help putting this in place, here's how we work together.' Then present {offer}.")
+    S("offer", "Everything you get", [PH.format(x="deliverable 1"), PH.format(x="deliverable 2"), PH.format(x="bonus for attending live")], "Stack each piece with the outcome it gives, not the feature.")
+    S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), "Payment options if any"], "State the price plainly. No fake scarcity: only real deadlines or real limits.")
+    S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat, then go to Q&A.")
+    S("qa", "Your questions", ["Ask anything in the chat"], "Answer objections as questions. Restate the CTA every 2-3 answers.")
+    segs = []
+    for name, mins, key in SEGMENTS:
+        segs.append({"segment": name, "minutes": mins, "start_min": t, "key": key, "slides": [s["n"] for s in slides if s["segment"] == key], "cites": cite(key, 1, owner)}); t += mins
+    seq = sequence(title)
+    p = {"title": title, "hook": hook, "promise": promise, "topic": topic, "offer": offer, "audience": aud, "price": r["price"], "shifts": shifts,
+         "run_of_show": segs, "total_min": t, "slides": slides, "offer_stack": [s for s in slides if s["segment"] == "offer"], "cta": "Book a call",
+         "sequence": seq, "cites": {k: cite(k, 2, owner) for k in ("registration", "showup", "replay")}, "disclosure": DISCLOSE, "owner_view": bool(owner),
+         "method_label": "Webinar method taught in the course" + ("" if not owner else " (SOP + transcripts, cited)")}
+    p["copy_source"] = "rules"
+    _ai_polish(p, r)
+    if not owner: p = json.loads(NAMES.sub("the course", json.dumps(p)))
+    return p
+
+POLISH_SYS = """You write webinar copy for a coach/consultant. Return JSON only:
+{"title": str (<=70 chars, specific outcome, no hype), "hook": str (<=160, names the audience's real frustration and the outcome),
+ "promise": str (<=140, what they will be able to DO after, concrete), "shifts": [3 x {"title": str (<=60, a specific teaching headline about the topic, e.g. 'Why posting more is not the bottleneck'; never just 'The vehicle shift'), "old": str (<=110, the belief they hold now),
+ "new": str (<=110, the replacement belief), "example": str (<=130, a plain illustrative example, clearly hypothetical, no numbers about money)}],
+ "objections": [3 x {"q": str (<=60, said in their words), "a": str (<=150, one honest answer)}], "close": str (<=140, invite attendees who want help implementing to book a call about the paid offer; they are already on the webinar)}
+Rules: the method is the classic webinar structure (vehicle, internal, external belief shifts; teach what and why, not every how).
+Never invent testimonials, client results, income or earnings figures, guarantees, or fake scarcity. Never name any real person or course creator.
+Plain British English. No emojis. No 'unlock', 'game-changer', 'secret', 'skyrocket'."""
+_BAD = re.compile(r"guarantee|\b\d+\s?k\b|[$£€]\s?\d|income|earn(?:ed|ing)? \d|millionaire|spots? (?:are )?limited|only \d+ (?:spots|places)|ends tonight|unlock|game.?changer|skyrocket|secret", re.I)
+
+_REJ = []
+def _ok(x, n):
+    """Accept AI copy up to ~1.6x the asked length (models overshoot); reject names, money claims, scarcity, hype."""
+    why = ("missing" if not isinstance(x, str) or len(x.strip()) < 3 else "too long" if len(x.strip()) > int(n * 1.6)
+           else ("claim/hype: " + _BAD.search(x).group(0)) if _BAD.search(x) else "name" if NAMES.search(x) else "")
+    if why: _REJ.append(f"{why}: {str(x)[:60]}")
+    return not why
+
+def _ai_polish(p, r):
+    """Optional AI pass on the plan copy (same gate as the page builder: AI budget > 0, so the owner's budget setting is respected).
+    Every field is checked (length, no names, no claims/scarcity); anything that fails keeps the rules copy."""
+    from . import llm
+    if llm.budget_zero() or not (llm.available() or llm._proxied()): return
+    try:
+        j, _ = llm.chat(POLISH_SYS, "Write the full JSON copy (every key filled, exactly 3 shifts and 3 objections) for this free live webinar.\n"
+                        f"Topic: {p['topic']}\nPaid offer it leads to: {p['offer']}\nAudience: {p['audience']}\nReturn only the JSON object.", json_mode=True, max_tokens=1100, temperature=0.4)
+    except Exception: return
+    if not isinstance(j, dict): return
+    _REJ.clear(); used = False
+    for k, n in (("title", 70), ("hook", 160), ("promise", 140)):
+        if _ok(j.get(k), n): p[k] = j[k].strip(); used = True
+    if p["slides"]: p["slides"][0]["title"] = p["title"]; p["slides"][0]["bullets"][0] = p["promise"]
+    sh = [x for x in (j.get("shifts") or []) if isinstance(x, dict) and not re.fullmatch(r"(?i)(the\s+)?(vehicle|internal|external)(\s+belief)?\s+shift", str(x.get("title", "")).strip()) and all(_ok(x.get(f), m) for f, m in (("title", 60), ("old", 110), ("new", 110), ("example", 130)))]
+    content = [s for s in p["slides"] if s["segment"] == "content"]
+    if len(sh) >= len(content) == 3:
+        for s, x, lab in zip(content, sh, ("Vehicle", "Internal", "External")):
+            s["title"] = x["title"].strip(); s["bullets"] = [f"Old belief: {x['old'].strip()}", f"New belief: {x['new'].strip()}", f"Example: {x['example'].strip()}"]
+            s["notes"] = f"Teach the what and the why, not every how. Install the new belief with the example; swap in a real one from your own work if you have it. ({lab} belief shift.)"
+        p["shifts"] = [f"Shift {i}: {x['title'].strip()}" for i, x in enumerate(sh[:3], 1)]; used = True
+    ob = [x for x in (j.get("objections") or []) if isinstance(x, dict) and _ok(x.get("q"), 60) and _ok(x.get("a"), 150)]
+    bl = next((s for s in p["slides"] if s["segment"] == "beliefs"), None)
+    if bl and len(ob) >= 3:
+        bl["bullets"] = [f"'{x['q'].strip().strip(chr(39))}'" for x in ob[:3]]; bl["notes"] = "Name the objections before they do. " + " ".join(f"{x['q'].strip()} → {x['a'].strip()}" for x in ob[:3]); used = True
+    cl = next((s for s in p["slides"] if s["segment"] == "close"), None)
+    if cl and _ok(j.get("close"), 140): cl["notes"] = j["close"].strip() + " Give ONE call to action, repeat it, pin it in chat, then go to Q&A."; used = True
+    p["polish_rejected"] = _REJ[:12]
+    if used: p["copy_source"] = "ai"; p["sequence"] = sequence(p["title"])
+
+def sequence(title):
+    """Registration + show-up + post-webinar drafts. Drafts only: they go out one-by-one through the approval queue."""
+    T = title
+    return {
+     "invite": [{"ch": "email", "when": "launch", "subject": f"You're invited: {T}", "body": f"Hi {{first_name}},\n\nI'm running a free live workshop: {T}.\nSave your seat here: {{register_url}}\n\n(Sent by an AI assistant on my behalf.)"}],
+     "reminders": [
+      {"ch": "email", "when": "confirm", "offset_h": 0, "subject": "You're in: details inside", "body": "Hi {first_name}, you're registered for {title} on {when}. Add it to your calendar: {ics_url}\nYour watch link: {room_url}"},
+      {"ch": "email", "when": "24h before", "offset_h": -24, "subject": "Tomorrow: {title}", "body": "Hi {first_name}, quick reminder: we go live tomorrow at {when}. Bring one question. Watch link: {room_url}"},
+      {"ch": "sms", "when": "1h before", "offset_h": -1, "body": "{first_name}, we start in 1 hour: {room_url} Reply STOP to opt out."},
+      {"ch": "email", "when": "at start", "offset_h": 0, "subject": "We're live now", "body": "We're live: {room_url}"},
+      {"ch": "sms", "when": "at start", "offset_h": 0, "body": "We're live now: {room_url} Reply STOP to opt out."}],
+     "followup": {
+      "attended": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Thanks for coming + the next step", "body": "Hi {first_name}, thanks for being there. If you want help putting it in place, book here: {cta_url}"},
+                   {"ch": "email", "when": "+24h", "offset_h": 24, "subject": "Your questions, answered", "body": "Hi {first_name}, here are the top questions from the session and the link to book: {cta_url}"}],
+      "no_show": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Missed it? The replay is up", "body": "Hi {first_name}, no stress. The replay is here for a limited time: {replay_url}"},
+                  {"ch": "sms", "when": "+24h", "offset_h": 24, "body": "{first_name}, the replay is still up: {replay_url} Reply STOP to opt out."}],
+      "bought": [{"ch": "email", "when": "+0h", "offset_h": 0, "subject": "Welcome in: what happens next", "body": "Hi {first_name}, welcome. Your onboarding steps are here: {onboarding_url}"}]}}
+
+# ------------------------------------------------------------------ build: deck files, ics
+# Deck design matches the app (static/index.html tokens): --bg #0b0d12, panels #12151c/#191d26, border #272c38, text #eef1f6, muted #a9b3c4, accent #7c9cff.
+SEG_COLOUR = {"intro": "#7c9cff", "story": "#e8c472", "content": "#5fd3a0", "beliefs": "#c49bff", "offer": "#7c9cff", "close": "#ef8a8a", "qa": "#86cfa9"}
+DECK_CSS = (":root{--bg:#0b0d12;--p:#12151c;--p2:#191d26;--b:#272c38;--t:#eef1f6;--m:#a9b3c4;--m2:#7d8799;--a:#7c9cff}"
+    "*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}"
+    ".deck{height:100vh;display:grid;place-items:center;padding:3vh 3vw}.s{display:none;position:relative;width:min(94vw,calc(94vh*16/9));aspect-ratio:16/9;background:radial-gradient(120% 90% at 100% 0%,#1c2440 0%,var(--p) 46%,var(--bg) 100%);"
+    "border:1px solid var(--b);border-radius:18px;box-shadow:0 1px 0 #ffffff08 inset,0 30px 80px #000a;overflow:hidden;padding:6.5% 7% 9%}.s.on{display:flex;flex-direction:column;justify-content:center}"
+    ".s:before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}.eb{display:inline-flex;gap:10px;align-items:center;font-size:clamp(10px,1.1vw,14px);letter-spacing:.16em;text-transform:uppercase;color:var(--c);font-weight:700}"
+    ".eb i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 14px var(--c)}h2{font-size:clamp(22px,3.6vw,54px);line-height:1.08;letter-spacing:-.02em;margin:.45em 0 .55em;font-weight:750;max-width:20ch}"
+    ".s.cover h2{font-size:clamp(28px,4.8vw,72px);max-width:18ch}.s.cover .eb{color:var(--a)}ul{list-style:none;padding:0;margin:0;display:grid;gap:clamp(8px,1.3vw,18px)}"
+    "li{display:flex;gap:16px;align-items:flex-start;font-size:clamp(14px,1.75vw,26px);line-height:1.35;color:var(--m)}li b{flex:none;min-width:2.1em;height:2.1em;border-radius:10px;display:grid;place-items:center;font-size:.62em;color:var(--c);background:#ffffff0a;border:1px solid var(--b)}"
+    ".ph{color:#e8c472}.ft{position:absolute;left:7%;right:5%;bottom:4.5%;display:flex;justify-content:space-between;font-size:clamp(9px,.9vw,12px);color:var(--m2)}"
+    ".bar{position:absolute;left:0;bottom:0;height:3px;background:var(--a)}aside{display:none;margin-top:4%;padding:12px 16px;border-radius:10px;background:#00000055;border:1px solid var(--b);color:var(--m);font-size:clamp(11px,1.1vw,15px)}"
+    "body.notes aside{display:block}.hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--m2)}"
+    "@media print{@page{size:13.333in 7.5in;margin:0}.deck{display:block;padding:0;height:auto}.s{display:flex!important;width:13.333in;height:7.5in;border-radius:0;page-break-after:always;flex-direction:column;justify-content:center}.hint{display:none}}")
+
+def _hl(t):   # proof placeholders stay visibly marked in the deck
+    t = e(t); return re.sub(r"(\[?PLACEHOLDER[^\]]*\]?)", r'<span class="ph">\1</span>', t)
+
+def deck_html(ev):
+    p = ev["plan"]; n = len(p["slides"])
+    sl = "".join(f'<section class="s{" cover" if i == 0 else ""}{" on" if i == 0 else ""}" style="--c:{SEG_COLOUR.get(s.get("segment"), "#7c9cff")}"><div class="eb"><i></i>{e(s["segment"])}</div><h2>{e(s["title"])}</h2><ul>'
+                 + "".join(f"<li><b>{j:02d}</b><span>{_hl(x)}</span></li>" for j, x in enumerate(s["bullets"], 1))
+                 + f'</ul><aside><b>Speaker notes:</b> {e(s["notes"])}</aside><div class="ft"><span>{e(p["title"])}</span><span>{i + 1} / {n}</span></div><div class="bar" style="width:{(i + 1) / n * 100:.1f}%"></div></section>'
+                 for i, s in enumerate(p["slides"]))
+    js = ("<script>var S=[].slice.call(document.querySelectorAll('.s')),i=0;function go(k){S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,k));S[i].classList.add('on')}"
+          "document.addEventListener('keydown',function(v){if(v.key=='ArrowRight'||v.key==' '||v.key=='PageDown')go(i+1);if(v.key=='ArrowLeft'||v.key=='PageUp')go(i-1);if(v.key=='n'||v.key=='N')document.body.classList.toggle('notes')});"
+          "document.addEventListener('click',function(v){if(v.target.tagName!='A')go(v.clientX>innerWidth/3?i+1:i-1)})</script>")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(p["title"])} · slides</title>'
+            f'<style>{DECK_CSS}</style></head><body><main class="deck">{sl}</main><div class="hint">← → to move · N for speaker notes · Print to PDF for a handout · {e(DISCLOSE)}</div>{js}</body></html>')
+
+def deck_pptx(ev):
+    from pptx import Presentation
+    from pptx.util import Pt, Inches, Emu
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.enum.text import MSO_ANCHOR
+    rgb = lambda h: RGBColor.from_string(h.lstrip("#").upper())
+    p = ev["plan"]; prs = Presentation(); prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5); W, H = prs.slide_width, prs.slide_height; n = len(p["slides"])
+    def box(sl, x, y, w, h, fill=None, line=None, shape=MSO_SHAPE.RECTANGLE):
+        sh = sl.shapes.add_shape(shape, x, y, w, h)
+        if fill: sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill)
+        else: sh.fill.background()
+        if line: sh.line.color.rgb = rgb(line); sh.line.width = Pt(1)
+        else: sh.line.fill.background()
+        sh.shadow.inherit = False; return sh
+    def text(sl, x, y, w, h, t, size, colour, bold=False, spacing=None, anchor=MSO_ANCHOR.TOP):
+        tb = sl.shapes.add_textbox(x, y, w, h); tf = tb.text_frame; tf.word_wrap = True; tf.vertical_anchor = anchor
+        for m in ("margin_left", "margin_right", "margin_top", "margin_bottom"): setattr(tf, m, 0)
+        r = tf.paragraphs[0].add_run(); r.text = t; f = r.font; f.size = Pt(size); f.bold = bold; f.color.rgb = rgb(colour); f.name = "Inter"
+        return tf
+    for i, s in enumerate(p["slides"]):
+        c = SEG_COLOUR.get(s.get("segment"), "#7c9cff"); sl = prs.slides.add_slide(prs.slide_layouts[6])
+        bg = sl.background.fill; bg.solid(); bg.fore_color.rgb = rgb("#0b0d12")
+        box(sl, Inches(10.2), Inches(-3.2), Inches(6), Inches(6), "#11162a", shape=MSO_SHAPE.OVAL)   # soft glow, like the app's panels
+        box(sl, Inches(.45), Inches(.45), W - Inches(.9), H - Inches(.9), None, "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE).adjustments[0] = .04
+        box(sl, Inches(.45), Inches(.9), Inches(.09), H - Inches(1.8), c)
+        text(sl, Inches(1.1), Inches(1.0), Inches(8), Inches(.4), ("● " + s["segment"]).upper(), 13, c, True)
+        big = i == 0; L = len(s["title"])
+        ts = (46 if L <= 45 else 38 if L <= 70 else 32) if big else (36 if L <= 50 else 30 if L <= 80 else 26)   # long titles shrink so they never run into the bullets
+        lines = max(1, -(-L // int(1150 / ts)))
+        text(sl, Inches(1.1), Inches(1.55), Inches(10.6), Inches(lines * ts / 60 + .2), s["title"], ts, "#eef1f6", True, anchor=MSO_ANCHOR.TOP)
+        y = max(Inches(3.75 if big else 3.15), Inches(1.55 + lines * ts / 60 + .45))
+        for j, b in enumerate(s["bullets"][:5], 1):
+            chip = box(sl, Inches(1.1), y, Inches(.55), Inches(.48), "#191d26", "#272c38", MSO_SHAPE.ROUNDED_RECTANGLE)
+            tf = chip.text_frame; tf.margin_left = tf.margin_right = 0; r = tf.paragraphs[0].add_run(); r.text = f"{j:02d}"; r.font.size = Pt(12); r.font.bold = True; r.font.color.rgb = rgb(c); r.font.name = "Inter"
+            text(sl, Inches(1.95), y + Emu(30000), Inches(9.9), Inches(.7), b, 20, "#e8c472" if "PLACEHOLDER" in b else "#a9b3c4")
+            y += Inches(.78)
+        text(sl, Inches(1.1), H - Inches(.95), Inches(8), Inches(.3), p["title"], 10, "#7d8799")
+        text(sl, W - Inches(2.1), H - Inches(.95), Inches(1.4), Inches(.3), f"{i + 1} / {n}", 10, "#7d8799").paragraphs[0].alignment = 3
+        box(sl, Inches(.45), H - Inches(.5), int((W - Inches(.9)) * (i + 1) / n), Emu(28000), "#7c9cff")
+        sl.notes_slide.notes_text_frame.text = s["notes"] + "\n\n" + DISCLOSE
+    b = io.BytesIO(); prs.save(b); return b.getvalue()
+
+def when_obj(starts_utc, tz):
+    z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+    return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+
+def ics(ev, base=""):
+    st = dt.datetime.fromtimestamp(ev["when"]["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=ev["plan"]["total_min"])
+    f = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
+    esc = lambda s: re.sub(r"([,;\\])", r"\\\1", str(s)).replace("\n", "\\n")
+    return "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Operator AI//Webinar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+                        f"UID:{ev['id']}@operator-ai", f"DTSTAMP:{f(dt.datetime.now(dt.timezone.utc))}", f"DTSTART:{f(st)}", f"DTEND:{f(en)}",
+                        f"SUMMARY:{esc(ev['plan']['title'])}", f"DESCRIPTION:{esc(ev['plan']['promise'] + ' Watch: ' + base + '/w/' + ev['id'] + '/room')}",
+                        f"URL:{base}/w/{ev['id']}/room", "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Webinar in 1 hour", "END:VALARM",
+                        "END:VEVENT", "END:VCALENDAR", ""])
+
+def parse_start(text, tz="Europe/London", now=None):
+    """'on Thursday at 7pm', 'tomorrow 6pm', '2026-11-12 19:00'. Default: next Thursday 7pm in tz (the course's evening slot)."""
+    z = ZoneInfo(tz); n = dt.datetime.fromtimestamp(now or time.time(), z); t = (text or "").lower()
+    m = re.search(r"(\d{4}-\d{2}-\d{2})[ t](\d{1,2}):(\d{2})", t)
+    if m: return dt.datetime.fromisoformat(f"{m.group(1)}T{int(m.group(2)):02d}:{m.group(3)}").replace(tzinfo=z).timestamp(), True
+    hm = re.search(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", t)
+    h = (int(hm.group(1)) % 12 + (12 if hm.group(3) == "pm" else 0)) if hm else 19; mi = int(hm.group(2) or 0) if hm else 0
+    days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+    dm = re.search(r"\b(" + "|".join(days) + r")\b", t); picked = bool(dm or hm or "tomorrow" in t)
+    if "tomorrow" in t: d = n.date() + dt.timedelta(days=1)
+    else:
+        wd = days.index(dm.group(1)) if dm else 3
+        d = n.date() + dt.timedelta(days=(wd - n.weekday()) % 7 or 7)
+    return dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=z).timestamp(), picked
+
+# ------------------------------------------------------------------ create / registrants / attendance
+DEMO_PEOPLE = [("Ava Test (DEMO)", "ava.demo@example.test"), ("Ben Sample (DEMO)", "ben.demo@example.test"), ("Cara Example (DEMO)", "cara.demo@example.test"),
+               ("Dev Placeholder (DEMO)", "dev.demo@example.test"), ("Eli Fictional (DEMO)", "eli.demo@example.test")]
+
+def create(text, user, site=None, tz="Europe/London", starts=None, recording_url="", demo=False, prof=None):
+    eid = secrets.token_hex(7); p = plan(text, user, prof=prof)
+    st, picked = (starts, True) if starts else parse_start(text, tz)
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+          "site": site, "recording_url": recording_url, "mode": "evergreen", "status": "scheduled", "demo": bool(demo),
+          "adapters": adapters(), "queued": [], "label": "DEMO webinar: test registrants are fictional" if demo else ""}
+    save(ev); _save_people(eid, {})
+    if demo: add_demo(eid)
+    return ev
+
+def register(eid, name, email, phone="", source="form", demo=False):
+    email = (email or "").strip().lower()[:190]
+    if not re.match(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$", email, re.I): raise HTTPException(400, "valid email needed")
+    with _LOCK:
+        p = people(eid); k = email
+        r = p.get(k) or {"name": (name or "").strip()[:80] or email.split("@")[0], "email": email, "phone": re.sub(r"[^\d+]", "", phone or "")[:20],
+                         "source": source, "demo": bool(demo), "registered": time.time(), "token": secrets.token_urlsafe(9), "attended": False, "watch_s": 0,
+                         "offer_click": False, "bought": False, "tags": [f"webinar-registrant:{eid}"] + (["DEMO"] if demo else [])}
+        p[k] = r; _save_people(eid, p)
+    return r
+
+def link_site(ev, site):
+    """Tie the built register/confirm pages to this event: the form registers the person straight onto the list and the
+    confirm page then shows THEIR room link + calendar file (keyed by their private token, never listed anywhere public)."""
+    if not site or not site.get("slug"): return
+    from . import sites
+    try:
+        d = sites._dir(site["slug"]); m = json.loads((d / "site.json").read_text()); m["webinar"] = ev["id"]
+        (d / "site.json.tmp").write_text(json.dumps(m)); (d / "site.json.tmp").replace(d / "site.json")
+    except Exception: pass
+
+def by_token(eid, token):
+    if not token or len(token) > 40: return None
+    return next((r for r in people(eid).values() if secrets.compare_digest(r["token"], token)), None)
+
+def confirm_block(eid, token):
+    """HTML for the confirm page: calendar file always; the personal room link only for the registrant holding the token."""
+    try: ev = load(eid)
+    except Exception: return ""
+    r = by_token(eid, token); q = f"?r={token}" if r else ""
+    room = (f'<a class="btn" style="display:inline-block;width:auto;padding:14px 26px;margin:6px" href="/w/{eid}/room{e(q)}">Your watch-room link</a>' if r else
+            '<p class="fine">Your personal watch-room link is shown here right after you register, and in your reminder emails.</p>')
+    return (f'<div class="wb-links" style="margin:26px auto 0;max-width:560px"><p class="sub" style="margin:0 auto 12px"><b>{e(ev["when"]["label"])}</b></p>{room}'
+            f'<a class="btn" style="display:inline-block;width:auto;padding:14px 26px;margin:6px;background:transparent;border:1px solid currentColor;color:inherit" href="/w/{eid}/event.ics">Add to calendar (.ics)</a>'
+            + (f'<p class="fine" style="margin-top:10px">Hi {e(r["name"].split()[0])}, keep this page: the room link is yours only.</p>' if r else "") + '</div>')
+
+def add_demo(eid):
+    for n, m in DEMO_PEOPLE: register(eid, n, m, "+447700900" + str(abs(hash(m)) % 1000).zfill(3), "demo", demo=True)
+
+def sync_site(eid):
+    """Registrants who filled the real registration form on the built page (site submissions) join the event list."""
+    ev = load(eid); slug = (ev.get("site") or {}).get("slug")
+    if not slug: return 0
+    from . import sites
+    f = sites.root() / slug / "submissions.jsonl"; n = 0
+    try:
+        for ln in f.open():
+            try: s = json.loads(ln)
+            except ValueError: continue
+            if s.get("page") != "register": continue
+            fl = s.get("fields") or {}
+            if fl.get("email") and fl["email"].strip().lower() not in people(eid):
+                try: register(eid, fl.get("name") or fl.get("first_name") or "", fl["email"], fl.get("phone", ""), "registration page"); n += 1
+                except HTTPException: pass
+    except OSError: pass
+    return n
+
+def mark(eid, token, **kw):
+    with _LOCK:
+        p = people(eid)
+        for k, r in p.items():
+            if r["token"] == token:
+                if kw.get("watch"): r["attended"] = True; r["watch_s"] = min(int(r.get("watch_s", 0)) + int(kw["watch"]), 6 * 3600); r["last_seen"] = time.time()
+                if kw.get("offer"): r["offer_click"] = True
+                if kw.get("bought"): r["bought"] = True; r["tags"] = list(dict.fromkeys(r["tags"] + ["buyer"]))
+                _save_people(eid, p); return r
+    return None
+
+def segments(eid):
+    p = people(eid).values()
+    return {"attended": [r for r in p if r["attended"] and not r["bought"]], "no_show": [r for r in p if not r["attended"]], "bought": [r for r in p if r["bought"]]}
+
+def stats(eid):
+    p = list(people(eid).values()); s = segments(eid)
+    chat_n = 0
+    try: chat_n = sum(1 for _ in (root() / eid / "chat.jsonl").open())
+    except OSError: pass
+    reg = len(p); att = sum(1 for r in p if r["attended"])
+    return {"registrants": reg, "demo_registrants": sum(1 for r in p if r.get("demo")), "attended": att, "show_rate": round(att / reg, 3) if reg else 0,
+            "offer_clicks": sum(1 for r in p if r["offer_click"]), "bought": len(s["bought"]), "no_show": len(s["no_show"]), "chat_messages": chat_n,
+            "avg_watch_min": round(sum(r["watch_s"] for r in p if r["attended"]) / 60 / att, 1) if att else 0}
+
+# ------------------------------------------------------------------ run: approval-gated sends (exec_hub area 'webinar')
+def _fill(t, ev, r, base):
+    v = {"first_name": (r.get("name") or "there").split()[0], "title": ev["plan"]["title"], "when": ev["when"]["label"], "room_url": f"{base}/w/{ev['id']}/room?r={r['token']}",
+         "ics_url": f"{base}/w/{ev['id']}/event.ics", "register_url": (base + ev["site"]["url"]) if ev.get("site") else f"{base}/w/{ev['id']}/room",
+         "replay_url": f"{base}/w/{ev['id']}/room?r={r['token']}&replay=1", "cta_url": (base + ev["site"]["url"].replace("/register", "/apply")) if ev.get("site") else f"{base}/w/{ev['id']}/room",
+         "onboarding_url": f"{base}/#/onboarding"}
+    return re.sub(r"\{(\w+)\}", lambda m: v.get(m.group(1), m.group(0)), t)
+
+def drafts(ev, kind, base="", seg=None):
+    """Personalised drafts for one stage. kind: invite | reminders | followup (seg: attended|no_show|bought)."""
+    steps = ev["plan"]["sequence"]["followup"][seg] if kind == "followup" else ev["plan"]["sequence"][kind]
+    who = segments(ev["id"])[seg] if kind == "followup" else list(people(ev["id"]).values())
+    out = []
+    for st in steps:
+        for r in who:
+            to = r["email"] if st["ch"] == "email" else r.get("phone")
+            if not to: continue
+            out.append({"ch": st["ch"], "to": to, "when": st["when"], "send_at": ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None else None,
+                        "subject": _fill(st.get("subject", ""), ev, r, base), "body": _fill(st["body"], ev, r, base), "demo": r.get("demo", False)})
+    return out
+
+def queue(ev, kind, user, base="", seg=None, thread_id=None):
+    """Hand the drafts to the approval queue. Nothing is sent here: every webinar op is gated ('send'/'post')."""
+    from . import exec_hub as hub
+    ds = drafts(ev, kind, base, seg)
+    if not ds: return {"status": "empty", "count": 0}
+    op = {"invite": "invite", "reminders": "reminders", "followup": "followup"}[kind]
+    a = hub.propose("webinar", op, {"event": ev["id"], "segment": seg, "messages": ds[:500], "title": ev["plan"]["title"]}, user, thread_id)
+    if a.get("mode") == "setup":   # real workspace with no email provider: say so honestly, keep the drafts on the event for review
+        ev = load(ev["id"]); ev.setdefault("held_drafts", []).append({"kind": kind, "segment": seg, "messages": ds[:500], "at": time.time()}); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": "needs_email_connected", "at": time.time()}); save(ev)
+        return {"status": "needs_email_connected", "count": len(ds), "action": a.get("id"), "mode": "setup", "note": "Nothing sent. Connect an email provider, then queue again for approval."}
+    ev = load(ev["id"]); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": a.get("status"), "at": time.time()}); save(ev)
+    return {"status": a.get("status"), "count": len(ds), "action": a.get("id"), "mode": a.get("mode")}
+
+def adapters():
+    z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))
+    return {"in_app_room": {"on": True, "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time."},
+            "zoom_webinar": {"on": z, "note": "ON: creating a Zoom webinar waits for your approval." if z else "OFF: no Zoom keys connected. Live video needs a Zoom Webinar licence + Server-to-Server OAuth app."},
+            "youtube_live": {"on": y, "note": "ON: creating a YouTube Live broadcast waits for your approval." if y else "OFF: no YouTube account connected. True live streaming needs a YouTube channel with live enabled."}}
+
+# ------------------------------------------------------------------ watch room (public, evergreen)
+def room_html(ev, token="", replay=False, now=None):
+    now = now or time.time(); st = ev["when"]["starts"]; dur = ev["plan"]["total_min"] * 60
+    live = replay or st <= now; vid = ev.get("recording_url") or ""
+    slides = [{"t": s["title"], "b": s["bullets"], "n": s["notes"]} for s in ev["plan"]["slides"]]
+    cta = (ev.get("site") or {}).get("url", "").replace("/register", "/apply") or "#"
+    demo = '<div class="demo">DEMO webinar — test registrants are fictional</div>' if ev.get("demo") else ""
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(ev['plan']['title'])}</title>
+<style>body{{margin:0;font-family:system-ui,sans-serif;background:#0b0d12;color:#eef0f4}}.top{{padding:14px 18px;border-bottom:1px solid #1f2430;display:flex;justify-content:space-between;gap:10px;align-items:center}}
+.grid{{display:grid;grid-template-columns:1fr 320px;gap:0;min-height:calc(100vh - 54px)}}@media(max-width:820px){{.grid{{grid-template-columns:1fr}}}}
+.stage{{padding:18px}}.screen{{background:#151a24;border-radius:14px;aspect-ratio:16/9;display:flex;flex-direction:column;justify-content:center;padding:5%;box-sizing:border-box}}
+.screen h2{{font-size:clamp(20px,3.4vw,40px);margin:0 0 .4em}}.screen li{{font-size:clamp(14px,2vw,22px);margin:.3em 0}}video{{width:100%;border-radius:14px;background:#000}}
+.notes{{color:#9aa3b2;font-size:14px;margin-top:10px}}.chat{{border-left:1px solid #1f2430;display:flex;flex-direction:column;max-height:calc(100vh - 54px)}}
+#log{{flex:1;overflow:auto;padding:12px;font-size:14px}}#log p{{margin:.4em 0}}form{{display:flex;gap:6px;padding:10px;border-top:1px solid #1f2430}}input{{flex:1;padding:10px;border-radius:8px;border:1px solid #2a3140;background:#11151d;color:#fff}}
+button,.offer{{background:#4f7cff;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;text-decoration:none}}.offer{{display:{'inline-block' if live else 'none'}}}
+.pill{{background:#e5484d;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:700}}.demo{{background:#ffb224;color:#000;text-align:center;font-size:13px;padding:4px}}.foot{{color:#6b7385;font-size:12px;padding:10px 18px}}</style></head><body>{demo}
+<div class="top"><div><span class="pill" id="st">{'LIVE' if live and not replay else ('REPLAY' if replay else 'STARTS SOON')}</span> <b>{e(ev['plan']['title'])}</b></div><a class="offer" id="offer" href="{e(cta)}">{e(ev['plan']['cta'])}</a></div>
+<div class="grid"><div class="stage"><div id="wait" style="display:{'none' if live else 'block'}"><h2>Starts {e(ev['when']['label'])}</h2><p id="cd"></p><p><a href="/w/{ev['id']}/event.ics" style="color:#8fb0ff">Add to calendar (.ics)</a></p></div>
+<div id="play" style="display:{'block' if live else 'none'}">{('<video id="v" controls playsinline src="' + e(vid) + '"></video>') if vid else '<div class="screen" id="scr"></div><div class="notes" id="nt"></div><button id="voice" style="margin-top:10px">Play presenter voice</button>'}</div></div>
+<div class="chat"><div id="log"></div><form id="cf"><input id="ci" maxlength="300" placeholder="Ask a question…" required><button>Send</button></form></div></div>
+<div class="foot">{e(DISCLOSE)} Automated (evergreen) presentation{'' if vid else ' of the slide deck'}. Chat and attendance are recorded for the host.</div>
+<script>
+const E="{ev['id']}",T={json.dumps(token)},S={st},D={dur},SL={json.dumps(slides)},RP={'true' if replay else 'false'},VID={'true' if vid else 'false'};
+const post=(p,b)=>fetch('/w/'+E+'/'+p,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(Object.assign({{r:T}},b||{{}}))}});
+let idx=-1;function show(i){{if(VID||i===idx||i<0||i>=SL.length)return;idx=i;const s=SL[i];document.getElementById('scr').innerHTML='<h2>'+esc(s.t)+'</h2><ul>'+s.b.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';document.getElementById('nt').textContent='Presenter: '+s.n;}}
+function esc(x){{return String(x).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c])}}
+function tick(){{const now=Date.now()/1000;if(!RP&&now<S){{document.getElementById('cd').textContent='Starts in '+Math.ceil((S-now)/60)+' min';return}}
+document.getElementById('wait').style.display='none';document.getElementById('play').style.display='block';document.getElementById('offer').style.display='inline-block';
+const el=RP?(now-(window.T0||(window.T0=now))):(now-S);show(Math.min(SL.length-1,Math.floor(el/(D/SL.length))));}}
+setInterval(tick,1000);tick();setInterval(()=>{{if(document.getElementById('play').style.display==='block')post('ping',{{s:15}})}},15000);setTimeout(()=>post('ping',{{s:1}}),1500);
+document.getElementById('offer').onclick=()=>{{post('offer')}};
+const vb=document.getElementById('voice');if(vb)vb.onclick=()=>{{if(idx>=0&&window.speechSynthesis){{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(SL[idx].t+'. '+SL[idx].n))}}}};
+async function load(){{const r=await fetch('/w/'+E+'/chat');const j=await r.json();document.getElementById('log').innerHTML=j.messages.map(m=>'<p><b>'+esc(m.name)+':</b> '+esc(m.text)+'</p>').join('')||'<p style="color:#6b7385">Chat is open. Questions go to the host.</p>';}}
+load();setInterval(load,5000);
+document.getElementById('cf').onsubmit=async ev=>{{ev.preventDefault();const i=document.getElementById('ci');await post('chat',{{text:i.value}});i.value='';load();}};
+</script></body></html>"""
+
+def _base(request: Request):
+    try:
+        from . import oauth_connect
+        b = oauth_connect.public_base(None)
+        if b.startswith("http"): return b.rstrip("/")
+    except Exception: pass
+    return str(request.base_url).rstrip("/")
+
+@router.get("/w/{eid}/room", include_in_schema=False)
+def w_room(eid: str, r: str = "", replay: int = 0):
+    ev = load(eid); return HTMLResponse(room_html(ev, r[:40], bool(replay)), headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+@router.get("/w/{eid}/event.ics", include_in_schema=False)
+def w_ics(eid: str, request: Request):
+    return Response(ics(load(eid), _base(request)), media_type="text/calendar", headers={"Content-Disposition": f'attachment; filename="webinar-{eid}.ics"'})
+@router.get("/w/{eid}/chat", include_in_schema=False)
+def w_chat_get(eid: str):
+    _d(eid); out = []
+    try: out = [json.loads(l) for l in (root() / eid / "chat.jsonl").read_text().splitlines()[-80:]]
+    except (OSError, ValueError): pass
+    return {"messages": [{"name": m["name"], "text": m["text"], "at": m["at"]} for m in out]}
+@router.post("/w/{eid}/chat", include_in_schema=False)
+def w_chat(eid: str, b: dict = Body(...)):
+    ev = load(eid); text = re.sub(r"\s+", " ", str(b.get("text") or "")).strip()[:300]
+    if not text: raise HTTPException(400, "empty")
+    who = next((x for x in people(eid).values() if x["token"] == str(b.get("r") or "")), None)
+    if who: mark(eid, who["token"], watch=1)
+    with _LOCK, (root() / eid / "chat.jsonl").open("a") as f:
+        if (root() / eid / "chat.jsonl").stat().st_size > 2_000_000: raise HTTPException(429, "chat full")
+        f.write(json.dumps({"name": (who or {}).get("name", "Guest").split()[0], "email": (who or {}).get("email"), "text": text, "at": time.time(), "offset_s": int(time.time() - ev["when"]["starts"])}) + "\n")
+    return {"ok": True}
+@router.get("/w/{eid}/me", include_in_schema=False)
+def w_me(eid: str, r: str = ""):
+    """Registrant-only: the holder of the private token sees their own registration + room link. Nothing about anyone else."""
+    _d(eid); p = by_token(eid, r)
+    if not p: raise HTTPException(404, "not found")
+    ev = load(eid)
+    return {"name": p["name"], "email": p["email"], "when": ev["when"], "title": ev["plan"]["title"], "room": f"/w/{eid}/room?r={r}", "ics": f"/w/{eid}/event.ics", "attended": p["attended"]}
+@router.post("/w/{eid}/ping", include_in_schema=False)
+def w_ping(eid: str, b: dict = Body(...)):
+    _d(eid); r = mark(eid, str(b.get("r") or ""), watch=max(1, min(int(b.get("s") or 15), 30))); return {"ok": bool(r)}
+@router.post("/w/{eid}/offer", include_in_schema=False)
+def w_offer(eid: str, b: dict = Body(...)):
+    _d(eid); r = mark(eid, str(b.get("r") or ""), offer=True); return {"ok": bool(r)}
+
+# ------------------------------------------------------------------ owner/member API
+def _own(eid, u):
+    ev = load(eid)
+    if ev["tenant"] != _tid() or (u.get("role") not in ("owner", "coach") and ev["username"] != u["username"]): raise HTTPException(404, "not found")
+    return ev
+def public(ev):
+    return {"id": ev["id"], "title": ev["plan"]["title"], "when": ev["when"], "status": ev["status"], "demo": ev.get("demo"), "label": ev.get("label"),
+            "site": ev.get("site"), "room": f"/w/{ev['id']}/room", "ics": f"/w/{ev['id']}/event.ics", "deck_html": f"/api/webinar/{ev['id']}/deck.html",
+            "deck_pptx": f"/api/webinar/{ev['id']}/deck.pptx", "stats": stats(ev["id"]), "queued": ev.get("queued", []), "adapters": ev.get("adapters") or adapters()}
+def mine(u):
+    out = []
+    for f in root().glob("*/event.json"):
+        try: ev = json.loads(f.read_text())
+        except (OSError, ValueError): continue
+        if ev.get("tenant") == _tid() and (u.get("role") in ("owner", "coach") or ev.get("username") == u["username"]): out.append(public(ev))
+    return sorted(out, key=lambda x: -x["when"]["starts"])
+def by_tenant():
+    """Owner command centre feed: webinar totals per workspace (file scan, no DB)."""
+    agg = {}
+    for f in root().glob("*/event.json"):
+        try: ev = json.loads(f.read_text()); s = stats(ev["id"])
+        except Exception: continue
+        a = agg.setdefault(ev.get("tenant") or "main", {"webinars": 0, "registrants": 0, "attended": 0, "offer_clicks": 0, "bought": 0, "demo_registrants": 0})
+        a["webinars"] += 1
+        for k in ("registrants", "attended", "offer_clicks", "bought", "demo_registrants"): a[k] += s[k]
+    return agg
+
+@router.get("/api/webinar")
+def api_list(u=Depends(R("mbang"))): return {"webinars": mine(u)}
+@router.get("/api/webinar/{eid}")
+def api_get(eid: str, u=Depends(R("mbang"))):
+    ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
+@router.post("/api/webinar")
+def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
+    ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")))
+    if b.get("build_pages", True):   # the registration / confirm / replay pages, wired to lead capture (extends sites.py, no new page builder)
+        try:
+            from . import sites as _s
+            ev["site"] = _s.build("webinar", u, "# " + ev["plan"]["title"] + "\n\n" + ev["plan"]["promise"], ev["plan"]["title"]); save(ev); link_site(ev, ev["site"])
+        except Exception as e: ev["site_error"] = str(e)[:200]; save(ev)
+    return public(ev)
+@router.post("/api/webinar/{eid}/schedule")
+def api_schedule(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
+    ev = _own(eid, u); tz = str(b.get("tz") or ev["when"]["tz"])
+    try: ZoneInfo(tz)
+    except Exception: raise HTTPException(400, "unknown timezone")
+    st = float(b["starts"]) if b.get("starts") else parse_start(str(b.get("text") or ""), tz)[0]
+    ev["when"] = {**when_obj(st, tz), "picked": True}; save(ev); return public(ev)
+@router.post("/api/webinar/{eid}/recording")
+def api_recording(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
+    ev = _own(eid, u); url = str(b.get("url") or "").strip()
+    if url and not re.match(r"^(https://|/)", url): raise HTTPException(400, "https or app-relative URL only")
+    ev["recording_url"] = url[:500]; save(ev); return public(ev)
+@router.post("/api/webinar/{eid}/registrants")
+def api_reg(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
+    _own(eid, u)
+    if b.get("demo"): add_demo(eid)
+    else: register(eid, str(b.get("name") or ""), str(b.get("email") or ""), str(b.get("phone") or ""), "added by host")
+    return public(load(eid))
+@router.post("/api/webinar/{eid}/bought")
+def api_bought(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
+    _own(eid, u); p = people(eid).get(str(b.get("email") or "").lower())
+    if not p: raise HTTPException(404, "not a registrant")
+    mark(eid, p["token"], bought=True); return public(load(eid))
+@router.post("/api/webinar/{eid}/queue")
+def api_queue(eid: str, request: Request, b: dict = Body(...), u=Depends(R("mbang"))):
+    ev = _own(eid, u); kind = str(b.get("kind") or "reminders"); seg = b.get("segment")
+    if kind not in ("invite", "reminders", "followup") or (kind == "followup" and seg not in ("attended", "no_show", "bought")): raise HTTPException(400, "kind/segment")
+    return queue(ev, kind, u, _base(request), seg)
+@router.get("/api/webinar/{eid}/deck.html")
+def api_deck(eid: str, u=Depends(R("mbang"))): return HTMLResponse(deck_html(_own(eid, u)))
+@router.get("/api/webinar/{eid}/deck.pptx")
+def api_pptx(eid: str, u=Depends(R("mbang"))):
+    return Response(deck_pptx(_own(eid, u)), media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    headers={"Content-Disposition": f'attachment; filename="webinar-{eid}.pptx"'})

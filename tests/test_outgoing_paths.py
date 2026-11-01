@@ -36,7 +36,7 @@ def test_ad_account_and_crm_trigger_ops_are_gated():
     g = {(aid, op): o.get("gate") for aid, op, o in _ops()}
     for k in [("google_ads", "pause"), ("tiktok_ads", "pause"), ("ads_fix", "pause"), ("ghl_full", "tag"), ("google_ads", "launch"), ("google_ads", "budget"),
               ("tiktok_ads", "launch"), ("tiktok_ads", "budget"), ("email_send", "send"), ("notify", "send"), ("booking", "book"), ("stripe_pay", "invoice"),
-              ("publish_site", "publish"), ("social_meta", "post"), ("social_meta", "reply"), ("ghl_full", "message"), ("ghl_full", "book")]:
+              ("publish_site", "publish"), ("webinar", "invite"), ("webinar", "reminders"), ("webinar", "followup"), ("webinar", "zoom_create"), ("webinar", "youtube_live"), ("social_meta", "post"), ("social_meta", "reply"), ("ghl_full", "message"), ("ghl_full", "book")]:
         if k in g: assert g[k] in hub.GATES, k
 
 def test_every_gated_op_waits_and_never_runs(net, monkeypatch):

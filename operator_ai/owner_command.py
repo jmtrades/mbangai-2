@@ -101,6 +101,12 @@ def _sites_by_tenant():
         d["tools" if m.get("kind") == "tool" else "funnels"] += 1
     _SITES.update(sig=sig, by=by); return by
 
+def _webinars():
+    try:
+        from . import webinar_system
+        return webinar_system.by_tenant()
+    except Exception: return {}
+
 def summarise(t, now=None):
     now = now or time.time(); p = tenancy.db_path(t)
     base = {"id": t["id"], "name": t.get("name") or t["id"], "kind": t.get("kind"), "status": t.get("status"), "created": t.get("created"),
@@ -153,7 +159,7 @@ def summarise(t, now=None):
             "onboarding": {"steps": [{"label": a, "done": b} for a, b in steps], "done": sum(1 for _, b in steps if b), "total": len(steps)},
             "fulfilment": {"clients": clients, "deliverables": builds, "goals_running": goals.get("running", 0) + goals.get("queued", 0),
                            "goals_done": goals.get("done", 0) + goals.get("finished", 0), "goals_failed": goals.get("failed", 0) + goals.get("error", 0)},
-            "deals": deals}
+            "deals": deals, "webinars": _webinars().get(t["id"], {})}
 
 def _members():
     return [t for t in tenancy.all_tenants() if t.get("kind") != "owner" and not t.get("legacy")]
@@ -287,6 +293,7 @@ def _build(now, stale):
     lat = sorted(e["ms"] for e in log if isinstance(e.get("ms"), (int, float)))
     return {"generated": now, "stale": stale, "totals": totals, "feed": feed, "log": log, "members": members[:500], "members_total": len(members),
             "pipeline": pipeline(cache), "followups": fu, "fulfilment": ful,
+            "webinars": {k: sum(int((s.get("webinars") or {}).get(k) or 0) for s in live) for k in ("webinars", "registrants", "attended", "offer_clicks", "bought", "demo_registrants")},
             "reporting": {"days": days, "chats": series("daily_chats"), "credits": series("daily_credits_x"), "signups": sday,
                           "p50_ms": lat[len(lat) // 2] if lat else None, "p95_ms": lat[int(len(lat) * .95) - 1] if len(lat) > 1 else (lat[0] if lat else None),
                           "error_rate": round(totals["errors"] / totals["replies"], 4) if totals["replies"] else 0},
