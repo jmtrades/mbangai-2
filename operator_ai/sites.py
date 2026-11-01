@@ -441,7 +441,12 @@ def public(m):
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
             "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
-            "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url")}
+            "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
+            **({"login": _login_state(m)} if m.get("kind") == "tool" else {})}
+
+def _login_state(m):
+    from . import app_logins
+    return app_logins.state(m)
 
 def _count(slug):
     f = root() / slug / "submissions.jsonl"
@@ -494,14 +499,19 @@ _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy
 def site_root(slug: str):
     m = _meta(slug); return RedirectResponse(f"/s/{slug}/{m['pages'][0]}")
 @router.get("/s/{slug}/{page}", include_in_schema=False)
-def site_page(slug: str, page: str, e: str = ""):
+def site_page(slug: str, page: str, request: Request, e: str = ""):
     m = _meta(slug)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
     if page not in m["pages"]: raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
-        from . import tools_builder
-        return HTMLResponse(tools_builder.html_for(m, page), headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
+        from . import tools_builder, app_logins
+        h = tools_builder.html_for(m, page)
+        if app_logins.on(m):   # optional sign-in (app_logins.py): the owner chose who can use this app
+            name = app_logins.who(m, request.cookies.get(app_logins.cookie_name(slug)))
+            if not name: return RedirectResponse(f"/s/{slug}/login", status_code=303)
+            h = app_logins.decorate(m, h, name)
+        return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
     def act(p): return f"/s/{slug}/{p}"
     h = finish(m, render(m["kind"], page, m["copy"], act))
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
@@ -519,6 +529,14 @@ async def site_submit(slug: str, request: Request):
     page = page if page in m["pages"] else m["pages"][0]
     nxt = "thanks" if m.get("kind") == "tool" else "confirm"
     if form.pop("website", ""): return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)   # bot honeypot: pretend it worked, store nothing
+    who = None
+    if m.get("kind") == "tool":
+        from . import app_logins
+        tok = form.pop("_who", "")
+        if app_logins.on(m):
+            who = app_logins.who(m, tok) or app_logins.who(m, request.cookies.get(app_logins.cookie_name(slug)))
+            if not who: return RedirectResponse(f"/s/{slug}/login", status_code=303)
+            if m.get("tool") == "kpi": nxt = "app"   # a signed-in tracker goes straight back to the visitor's updated log
     fields = {re.sub(r"[^a-z0-9_]", "", k.lower())[:30]: str(v)[:2000] for k, v in list(form.items())[:20] if k}
     if not any(v.strip() for v in fields.values()): return RedirectResponse(f"/s/{slug}/{page}", status_code=303)
     if fields.get("email") and not re.match(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$", fields["email"].strip(), re.I):
@@ -529,7 +547,7 @@ async def site_submit(slug: str, request: Request):
     with _LOCK:
         if _count(slug) >= MAX_SUBS: raise HTTPException(429, "This preview has reached its entry limit")
         with (root() / slug / "submissions.jsonl").open("a") as f:
-            f.write(json.dumps({"page": page, "fields": fields, **({"answers": answers} if answers else {}), "at": time.time()}) + "\n")
+            f.write(json.dumps({"page": page, "fields": fields, **({"answers": answers} if answers else {}), **({"user": who} if who else {}), "at": time.time()}) + "\n")
     return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)
 
 @router.get("/api/mbang/sites")

@@ -265,7 +265,8 @@ from . import api_oauth as _oauth
 app.include_router(_oauth.router)   # one-click OAuth connect for every executor area (oauth_connect.py)
 from . import buyer as _buyer
 app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspace, setup wizard, own knowledge, team, plan
-from . import sites as _sites
+from . import sites as _sites, app_logins as _app_logins
+app.include_router(_app_logins.router)   # before sites: /s/<slug>/login must not match /s/<slug>/{page}
 app.include_router(_sites.router)
 from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
