@@ -35,10 +35,13 @@ def route(turn, text, user, tid=None):
     if not t or len(t) > 900 or "[Attached " in t: return None
     if R_BIZ.search(t) and len(t) > 25: return business_turn(turn, t, user)
     if _schedule_ask(t): return None
-    if R_APP_LOGIN.search(t): return app_login_turn(turn, t, user)
+    from . import auth
+    if not auth.allowed(user, "office"): return None   # workspace numbers, queue, team and board pack are for the workspace's owner/coach, never a student login
+    admin = auth.allowed(user, "office_admin")
+    if R_APP_LOGIN.search(t) and admin: return app_login_turn(turn, t, user)
     if R_BOARD.search(t): return board_turn(turn, t, user)
     if len(t) > 300: return None
-    if R_OFF.match(t) or R_DIR_ADD.search(t): return directory_edit_turn(turn, t, user)
+    if (R_OFF.match(t) or R_DIR_ADD.search(t)) and admin: return directory_edit_turn(turn, t, user)
     if R_TEAM.search(t) and not re.search(r"\b(?:hire|hiring|recruit|job (?:ad|description)|how (?:do|should|can) i)\b", t, re.I): return team_turn(turn, t, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t): return waiting_turn(turn, user)

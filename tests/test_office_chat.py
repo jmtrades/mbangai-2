@@ -60,3 +60,10 @@ def test_business_profile_from_one_message(monkeypatch):
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
     r, t = run("My business: I coach busy dads 35-50 with desk jobs to lose fat in 6 weeks, £497.")
     assert settings.get("business")["price"] == "£497"
+
+
+def test_student_logins_never_see_workspace_numbers():
+    from operator_ai import api_office  # noqa: F401  registers office roles
+    t = T()
+    for q in ("How many credits do I have left?", "What's waiting for my approval?", "Who's on my team?", "Write my monthly investor update"):
+        assert oc.route(t, q, {"username": "stu", "role": "student"}) is None, q
