@@ -1,0 +1,138 @@
+"""Autonomous funnel on an acquired domain (domains-v1).
+
+run(user, brand, offer, niche, audience) does it all with no further prompting:
+  domain_agent.acquire()  -> best available name, registered (SANDBOX registrar by default), sandbox DNS -> funnel host
+  ground()                -> the funnel framework pulled from the course KB + SOPs (owner: cited; members: neutral, no names)
+  sites.build()           -> the real funnel pages (VSL: watch/apply/confirm, webinar: register/confirm/replay/apply) in the house style
+  attach + serve          -> live on staging at /d/<domain>/ and by Host header (sandbox), forms post into the workspace's lead pipeline
+  bundle()                -> deployable static zip (HTML + netlify.toml + robots/sitemap), forms POST to the app's lead capture
+  Netlify                 -> only ever as an approval card (publish_site area, gate 'post'); never auto-deployed.
+Copy rules carried over from sites.py: AI-disclosed footer, no named people, no testimonials or income claims; the proof block is a clearly
+marked placeholder."""
+from __future__ import annotations
+import io, json, re, time, zipfile
+from . import config, domain_agent as da, sites, tenancy
+
+PROOF_PLACEHOLDER = ('<section class="proof-ph" style="border:2px dashed #b45309;background:#fffbeb;padding:18px;border-radius:12px;margin:22px auto;max-width:760px">'
+                     '<b>[Proof placeholder]</b> Add real, verified client results here before going live. No results, testimonials or earnings '
+                     'figures have been written for you.</section>')
+SANDBOX_BAR = ('<div style="background:#1e293b;color:#fde68a;font:600 13px system-ui;padding:8px 12px;text-align:center">SANDBOX DOMAIN: {d} '
+               'was registered with the sandbox registrar (no money spent, not on the public internet). Staging preview.</div>')
+
+QUERIES = {"vsl": ["VSL funnel structure video sales letter application page", "application funnel qualify book a call", "VSL hook problem mechanism offer"],
+           "webinar": ["webinar funnel registration page show up rate", "webinar registration confirm page replay", "webinar pitch structure close"]}
+
+def _is_owner(user):
+    t = tenancy.current()
+    return (not t or t.get("kind") == "owner") and (user or {}).get("role") in ("owner", None)
+
+def ground(kind, owner=True, k=4):
+    """Course KB + SOP grounding for the funnel. Owner view: cited (title, path:lines). Member view: neutral 'built-in guide' labels, names scrubbed."""
+    out, seen = [], set()
+    try:
+        from . import index
+        ix = index.get_index()
+    except Exception as e:
+        return [], f"knowledge base not available: {e}"
+    for q in QUERIES.get(kind, QUERIES["vsl"]):
+        try: hits = ix.search(q, k=k)
+        except TypeError: hits = ix.search(q, k)
+        except Exception: hits = []
+        for h in hits:
+            ch = h.get("chunk", h) if isinstance(h, dict) else h[1] if isinstance(h, tuple) else h
+            if not isinstance(ch, dict) or ch.get("id") in seen: continue
+            if ch.get("corpus") not in (None, "", "course", "sops", "transcripts", "mbang") and (ch.get("kind") not in ("transcript", "sop")): continue
+            seen.add(ch.get("id"))
+            txt = re.sub(r"\s+", " ", ch.get("text") or "")[:260]
+            row = {"query": q, "kind": ch.get("kind"), "excerpt": txt}
+            if owner: row.update(title=ch.get("title"), path=ch.get("path"), lines=f"{ch.get('line_start')}-{ch.get('line_end')}")
+            else:
+                from . import agent
+                row.update(title=ch.get("method_label") or "Built-in guide", excerpt=agent.client_net(agent.safe(txt)))
+            out.append(row)
+            if len(out) >= 8: return out, "ok"
+    return out, "ok" if out else "no matching course/SOP passages"
+
+def pick_kind(offer, niche=""):
+    return "webinar" if re.search(r"webinar|masterclass|live training|workshop|challenge", f"{offer} {niche}", re.I) else "vsl"
+
+def brief(brand, offer, niche, audience, kind, grounding):
+    """The markdown the funnel builder reads. Structure follows the course framework (problem -> mechanism -> qualify -> call); no claims."""
+    who = audience or (f"{niche} business owners" if niche else "the people this offer is for")
+    lines = [f"# {offer or brand}: a clear plan for {who}", "",
+             f"{brand} helps {who} get to the result in {offer or 'this programme'} with a simple, repeatable plan instead of guesswork.", "",
+             "## What you get",
+             f"- A step-by-step plan built for {who}",
+             "- The exact order to do things in, so nothing is wasted",
+             "- A short application so we only talk to people we can genuinely help",
+             "- A call to map out your next steps (no obligation)", "",
+             "## Who this is for", f"- {who.capitalize()} who are ready to put in the work", "- People who want a plan, not a pile of tips", ""]
+    if grounding:
+        lines += ["## Framework notes (internal, from the course material)"] + [f"- {g['excerpt'][:160]}" for g in grounding[:3]]
+    return "\n".join(lines)
+
+def run(user, brand, offer="", niche="", audience="", kind=None, registrar=None, checker=None, thread_id=None, price_lookup=True):
+    t0 = time.time(); tid = sites._tid(); kind = kind or pick_kind(offer, niche)
+    acq = da.acquire(brand, offer, niche, tenant=tid, username=(user or {}).get("username"), user=user, registrar=registrar, checker=checker,
+                     thread_id=thread_id, price_lookup=price_lookup)
+    if not acq.get("ok"): return {"ok": False, "stage": "domain", **acq}
+    d = acq["domain"]; owner = _is_owner(user)
+    g, gnote = ground(kind, owner=owner)
+    md = brief(brand, offer, niche, audience, kind, g)
+    site = sites.build(kind, user, md, title=f"{brand} {offer}".strip()[:80], thread_id=thread_id)
+    slug = site["slug"]
+    m = sites._meta(slug); m["domain_funnel"] = {"domain": d, "sandbox": acq["sandbox"], "brand": brand, "offer": offer, "niche": niche,
+                                                "grounding": g if owner else [{"title": x["title"]} for x in g], "built": time.time()}
+    with sites._LOCK: (sites.root() / slug / "site.json").write_text(json.dumps(m))
+    if acq["registration"].get("status") == "registered": da.attach(d, slug)
+    da.event(d, "funnel_built", f"{kind} {slug} grounded on {len(g)} passages")
+    return {"ok": True, "domain": d, "sandbox": acq["sandbox"], "kind": kind, "slug": slug, "pages": m["pages"], "acquisition": acq,
+            "grounding": g, "grounding_note": gnote, "urls": {p: f"/d/{d}/{p}" for p in m["pages"]}, "bundle": f"/api/mbang/domains/{d}/bundle",
+            "netlify": "Ask me to publish it to Netlify: that files an approval card first (nothing deploys on its own).", "seconds": round(time.time() - t0, 1)}
+
+# ------------------------------------------------------------------ serving + bundle
+def page_html(m, page, act, sandbox_bar=True):
+    h = sites.finish(m, sites.render(m["kind"], page, m["copy"], act))
+    if page == m["pages"][0] and "proof-ph" not in h:
+        h = h.replace("<footer", PROOF_PLACEHOLDER + "<footer", 1) if "<footer" in h else h.replace("</body>", PROOF_PLACEHOLDER + "</body>", 1)
+    if sandbox_bar and (m.get("domain_funnel") or {}).get("sandbox"):
+        h = re.sub(r"(<body[^>]*>)", lambda x: x.group(1) + SANDBOX_BAR.format(d=m["domain_funnel"]["domain"]), h, count=1)
+    return h
+
+def bundle(m, app_base):
+    """Deployable static bundle: index.html (= first page) + one .html per page, forms POST to the app's lead capture."""
+    d = (m.get("domain_funnel") or {}).get("domain") or m["slug"]; buf = io.BytesIO(); app_base = app_base.rstrip("/")
+    act = lambda p: f"{app_base}/s/{m['slug']}/submit" if p == "submit" else f"{p}.html"
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, p in enumerate(m["pages"]):
+            h = page_html(m, p, act, sandbox_bar=False)
+            z.writestr(f"{p}.html", h)
+            if i == 0: z.writestr("index.html", h)
+        z.writestr("robots.txt", "User-agent: *\nAllow: /\n")
+        z.writestr("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+                   "".join(f"<url><loc>https://{d}/{p}.html</loc></url>" for p in m["pages"]) + "</urlset>")
+        z.writestr("netlify.toml", '[build]\n  publish = "."\n\n[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Frame-Options = "DENY"\n')
+        z.writestr("README.txt", f"Funnel for {d} ({m['kind']}). Pages drafted with AI; review every line before going live.\n"
+                   f"Forms POST to {app_base}/s/{m['slug']}/submit (your workspace lead pipeline).\n"
+                   "The proof block is a placeholder: add only real, verified results.\n"
+                   + ("SANDBOX domain: not registered for real. Buy it (approval card) or use your own before deploying.\n" if (m.get('domain_funnel') or {}).get('sandbox') else ""))
+    return buf.getvalue()
+
+# ------------------------------------------------------------------ lead capture (called from sites.site_submit)
+def capture_lead(m, page, fields, answers):
+    """Every funnel form submission also lands in the workspace's lead pipeline (leads table), in the site's own tenant DB."""
+    from . import db
+    name = (fields.get("name") or fields.get("first_name") or fields.get("full_name") or "").strip()[:120] or None
+    email = (fields.get("email") or "").strip()[:200] or None
+    if not (name or email): return None
+    src = f"funnel:{((m.get('domain_funnel') or {}).get('domain') or m['slug'])}" + (" (sandbox domain)" if (m.get("domain_funnel") or {}).get("sandbox") else "")
+    msg = "; ".join(f"{k}: {v}" for k, v in fields.items() if k not in ("name", "email", "first_name", "full_name") and v)[:2000]
+    def ins():
+        return db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,0)",
+                    (name, email, src[:120], msg, json.dumps(answers or []), time.time()))
+    tid = m.get("tenant") or "main"; cur = tenancy.current()
+    if cur and cur.get("id") == tid: return ins()
+    try:
+        with tenancy.use(tid): return ins()
+    except Exception:
+        return ins() if tid == "main" else None

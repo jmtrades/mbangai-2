@@ -268,6 +268,8 @@ app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspac
 from . import sites as _sites, app_logins as _app_logins
 app.include_router(_app_logins.router)   # before sites: /s/<slug>/login must not match /s/<slug>/{page}
 app.include_router(_sites.router)
+from . import domain_routes as _domain_routes   # domains-v1: domain agent + autonomous funnels (/api/mbang/domains, /d/<domain>/)
+app.include_router(_domain_routes.router)
 from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
 from . import owner_command as _owner_cmd
@@ -861,6 +863,7 @@ async def _assist_alias(request: Request, call_next):
 # separately in llm._slot).
 from starlette.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Host -> that funnel at /
 @app.on_event("startup")
 async def _threads():
     import anyio.to_thread

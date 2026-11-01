@@ -560,6 +560,10 @@ async def site_submit(slug: str, request: Request):
         if _count(slug) >= MAX_SUBS: raise HTTPException(429, "This preview has reached its entry limit")
         with (root() / slug / "submissions.jsonl").open("a") as f:
             f.write(json.dumps({"page": page, "fields": fields, **({"answers": answers} if answers else {}), **({"user": who} if who else {}), "at": time.time()}) + "\n")
+    if m.get("kind") != "tool":   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
+        try:
+            from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
+        except Exception as ex: print("site lead capture failed:", type(ex).__name__)
     return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)
 
 @router.get("/api/mbang/sites")
