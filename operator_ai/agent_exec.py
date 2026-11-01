@@ -30,8 +30,12 @@ def action_card(turn, a, user):
 def table_card(turn, aid, title, cols, rows, note=""):
     turn.emit({"t": "card", "kind": "ex_table", "area": aid, "title": title, "cols": cols, "rows": rows, "note": note, "mode": hub.mode(aid)})
 
-def mode_line(aid):
+def mode_line(aid, pending=False):
     st = hub.area_status(aid)
+    if pending:   # nothing has run yet: say where it WILL run once approved
+        if st["mode"] == "live": return f"It's waiting for your approval and will run on your LIVE {st['label']} once you tap Approve."
+        why = "is connected but live is switched off" if st["connected"] else "isn't connected yet"
+        return f"It's waiting for your approval. {st['label']} {why}, so once approved it runs on the PRACTICE simulator (nothing sent or spent)."
     if st["mode"] == "live": return f"This is your LIVE {st['label']}."
     if st["connected"]: return f"{st['label']} is connected but live is switched off, so this ran on the PRACTICE simulator (nothing sent or spent)."
     return f"{st['label']} isn't connected yet, so this ran on the PRACTICE simulator (nothing sent or spent)."
@@ -43,7 +47,7 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
         turn.step(sid, label=f"{label}: waiting for your approval", status="done", detail=a["summary"]["text"][:200])
         action_card(turn, a, user)
         who = "Tap Approve" if hub.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
-        turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. {mode_line(aid)}")
+        turn.say(f"{a['summary']['text']}. {who} and I'll do it. Nothing has been sent or spent yet. {mode_line(aid, pending=True)}")
     elif a["status"] == "done":
         turn.step(sid, label=f"{label}: done", status="done", detail=("under your standing permission · " if a["auto"] else "") + a["summary"]["text"][:180])
         action_card(turn, a, user)
