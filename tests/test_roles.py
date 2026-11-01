@@ -93,3 +93,14 @@ def test_teardown_reads_public_ad_library(monkeypatch):
     assert "live, public Meta Ad Library" in md and "Acme Fitness" in md and "41" in md and "Still stuck" in md
     blocked = EX.teardown({"niche": "x"}, "t", research=lambda *a, **k: {"sources": [{"source": "Meta Ad Library", "status": "blocked", "detail": "login"}], "winners": []})
     assert "template" in blocked and "blocked" in blocked
+
+def test_quality_guards_from_ai_spotcheck():
+    # findings from the real-AI spot check: new members have no profile -> use the request; invented stats/results get flagged
+    assert core.from_request("plan a campaign at £30/day to get leads for my fat loss coaching for busy mums") == {"offer": "fat loss coaching", "audience": "busy mums"}
+    f = core.facts("nobody-has-this-profile", "ideas for my yoga studio for new mums")
+    assert f["niche"] == "new mums" and f["offer"] == "yoga studio"
+    s = core.scrub("The shift that helped 47 busy mums drop a dress size. Lose 10kg in 2 weeks.")
+    assert "47" not in s and "10kg" not in s and "[PROOF" in s
+    md, sc = ED.review("We are really excited to announce our amazing programme. It is guaranteed to make you lose 10kg in 2 weeks. Join now.", token_budget=0)
+    rev = md.split("## Revised version")[1]
+    assert "10kg" not in rev and "guaranteed" not in rev and "amazing" not in rev and "book a call" not in rev and sc["after"] > sc["before"]

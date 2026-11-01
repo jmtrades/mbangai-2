@@ -8,6 +8,9 @@ import json, re, time
 from .. import db, llm, tenancy
 
 NAMES = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
+# invented social proof / result promises the model likes to add ("47 busy mums", "lose 10kg in 2 weeks")
+INVENTED_STAT = re.compile(r"\b\d[\d,]*\+?\s+(?:(?:busy|happy|real|other|local|working|new)\s+)?(?:mums|moms|mothers|dads|parents|clients|students|members|people|women|men|customers|coaches|businesses|owners|families)\b", re.I)
+RESULT_CLAIM = re.compile(r"\b(?:lose|drop|shed|make|earn|add|double|triple)\s+(?:up to\s+)?[£$]?\d[\d,.]*\s*(?:kg|kgs|lbs?|pounds|stone|dress sizes?|k|%|x)?\s*(?:in|within)\s+\d+\s*(?:days?|weeks?|months?)\b", re.I)
 CLAIMS = re.compile(r"\b(?:guaranteed?|make \$?\d[\d,]*k?\s*(?:/|per|a)\s*(?:month|week|day)|\d+x your (?:income|revenue)|get rich|risk[- ]free income)\b", re.I)
 FAKE_PROOF = re.compile(r"[\"\u201c][^\"\u201d]{10,200}[\"\u201d]\s*[-\u2014]\s*[A-Z][a-z]+ [A-Z]\.?", re.M)
 DISCLOSURE = "_Drafted by AI from your profile and the course playbook. Review before you use it; nothing has been sent or published._"
@@ -21,10 +24,21 @@ def profile(username):
         return workers.get_profile(username)["data"] or {}
     except Exception: return {}
 
-def facts(username):
-    p = profile(username)
-    return {"offer": str(p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(p.get("niche") or p.get("avatar") or "business owners"),
-            "avatar": str(p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(p.get("price") or ""), "promise": str(p.get("promise") or p.get("outcome") or "a predictable result"),
+_OFFER_RX = re.compile(r"\b(?:for|about|promote|selling)\s+(?:my|our|the|a|an)\s+([a-z0-9][\w' -]{2,50}?\b(?:coaching|programme|program|course|offer|membership|agency|service|business|clinic|studio|app|product))\b", re.I)
+_AUD_RX = re.compile(r"\b(?:for|to|targeting|aimed at)\s+(?!(?:my|our|get|the|a|an|your)\b)((?:busy |new |working |single |local |small |online |first[- ]time )?[a-z][\w' -]{2,30}?(?:mums|moms|dads|parents|women|men|owners|founders|coaches|consultants|teachers|nurses|professionals|executives|students|retirees|agencies|businesses|clinics|trades(?:people|men)?|landlords|investors|creators))\b", re.I)
+
+def from_request(request):
+    """Offer / audience named in the request itself (used only where the profile is empty, so a new member still gets specific output)."""
+    t = str(request or ""); o = _OFFER_RX.search(t); a = None
+    for m in _AUD_RX.finditer(t):
+        if not o or m.group(1).lower() not in o.group(1).lower(): a = m; break
+    return {"offer": o.group(1).strip() if o else None, "audience": a.group(1).strip() if a else None}
+
+def facts(username, request=""):
+    p = profile(username); r = from_request(request)
+    niche = p.get("niche") or p.get("avatar") or r["audience"] or "business owners"
+    return {"offer": str(p.get("offer") or p.get("offer_name") or r["offer"] or "your programme"), "niche": str(niche),
+            "avatar": str(p.get("avatar") or p.get("niche") or r["audience"] or "your ideal client"), "price": str(p.get("price") or ""), "promise": str(p.get("promise") or p.get("outcome") or "a predictable result"),
             "website": str(p.get("website") or "")}
 
 def memory_lines(username, n=6):
@@ -59,7 +73,9 @@ def scrub(t):
     t = str(t or "")
     if member(): t = NAMES.sub("the programme", t)
     t = CLAIMS.sub("[claim removed: no income or guarantee claims]", t)
-    return FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
+    t = FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
+    t = RESULT_CLAIM.sub("[claim removed: no promised results]", t)
+    return INVENTED_STAT.sub("[PROOF: your real number]", t)
 
 def ai_json(system, prompt, max_tokens=1400):
     """One JSON-mode call; None when AI is off/over budget so callers fall back to the rules template (the stub in staging)."""

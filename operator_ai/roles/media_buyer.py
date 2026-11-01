@@ -46,13 +46,20 @@ def _objective(t):
     return "SALES" if re.search(r"\b(?:sales|purchases?|checkout|ecom(?:merce)?|buy now)\b", t) else "CALLS" if re.search(r"\b(?:calls?|book(?:ed|ings?)?)\b", t) else "LEADS"
 
 def plan(request, username):
-    f = core.facts(username); daily = core.money(request, 50.0); plat = _platform(request); obj = _objective(request)
+    f = core.facts(username, request); daily = core.money(request, 50.0); plat = _platform(request); obj = _objective(request)
     target_cpl = round(max(5.0, daily / 5), 2) if obj == "LEADS" else round(max(20.0, daily / 2), 2)
     audiences = [
         {"name": "Broad (algorithm-led)", "targeting": {"geo": "your market", "age": "25-60", "interests": []}, "share": 0.4},
         {"name": f"Interest stack: {f['niche']}", "targeting": {"geo": "your market", "age": "25-60", "interests": [f["niche"], "small business", "entrepreneurship"]}, "share": 0.3},
         {"name": "Warm retargeting (site + video viewers 30d)", "targeting": {"custom": ["site_visitors_30d", "video_50pct_30d"], "exclude": ["leads_180d"]}, "share": 0.3}]
     hooks = [f"Pain: the {f['niche']} problem nobody fixes", f"Curiosity: the 1 change behind {f['promise']}", f"Proof-of-process: how {f['offer']} works in 3 steps"]
+    ai = core.ai_json("You are a senior Meta media buyer. Reply JSON {\"interests\": [3 real Meta interest targeting options for this audience], \"hooks\": [3 short ad hooks, one pain, one curiosity, one proof-of-process]}. "
+                      "No income/weight/result claims, no invented numbers, no names of course authors.", f"OFFER: {f['offer']}\nAUDIENCE: {f['niche']}\nOBJECTIVE: {obj}\nREQUEST: {request[:400]}", max_tokens=400)
+    if ai:
+        ints = [core.scrub(x)[:40] for x in (ai.get("interests") or []) if isinstance(x, str)][:3]
+        hs = [core.scrub(x)[:110] for x in (ai.get("hooks") or []) if isinstance(x, str) and "[claim removed" not in core.scrub(x)][:3]
+        if len(ints) >= 2: audiences[1]["targeting"]["interests"] = ints
+        if len(hs) == 3: hooks = hs
     budgets = {a["name"]: round(daily * a["share"], 2) for a in audiences}
     return {"platform": plat, "objective": obj, "daily_budget": daily, "buying": "ABO (testing) then CBO on winners", "bidding": "Lowest cost, no cap while testing; cost cap at 1.2x target CPA once 50 conversions",
             "target_cpa": target_cpl, "audiences": audiences, "budgets": budgets, "hooks": hooks, "creatives_per_hook": 2,
