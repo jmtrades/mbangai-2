@@ -47,7 +47,11 @@ STAGE_WORDS = [("won", r"\b(?:won|closed|signed|paid|bought|joined)\b"), ("lost"
                ("showed", r"\b(?:showed|show(?:ed)? up|attended|turned up)\b"), ("booked", r"\b(?:booked|book(?:ing)?|call (?:on|for)|scheduled|appointment)\b"),
                ("nurture", r"\b(?:nurture|follow ?up later|not ready|later)\b"), ("qualified", r"\b(?:qualified|interested|hot|warm)\b")]
 STOP = {"Add", "Put", "Move", "Log", "Update", "Mark", "Pipeline", "Crm", "CRM", "GHL", "GoHighLevel", "My", "The", "As", "To", "For", "She", "He", "They", "Thursday", "Monday",
-        "Tuesday", "Wednesday", "Friday", "Saturday", "Sunday", "Today", "Tomorrow", "Stick", "Drop", "Enter", "Pop", "New", "Lead", "Contact", "Please", "Can", "I", "A", "Call"}
+        "Tuesday", "Wednesday", "Friday", "Saturday", "Sunday", "Today", "Tomorrow", "Stick", "Drop", "Enter", "Pop", "New", "Lead", "Contact", "Please", "Can", "I", "A", "Call",
+        "How", "What", "Who", "Whom", "Why", "When", "Where", "Which", "Is", "Are", "Do", "Does", "Did", "Show", "Give", "Tell", "List", "Any", "Hi", "Hey", "Ok", "OK", "Okay",
+        "Could", "Would", "Should", "Will", "Let", "Let's", "Check", "Members", "Member", "Community", "This", "That", "Our", "We", "You", "Your", "It", "Me"}
+# a pipeline WRITE needs an explicit verb or stage; anything else (questions like "how are my members doing?") is a read
+WRITE = re.compile(r"\b(?:add|put|move|log|update|mark|stick|drop|enter|pop|create|save|record|book(?:ed)?|won|lost|closed|signed|paid|bought|joined|showed|attended|qualified|interested|hot|warm|nurture|dead)\b", re.I)
 
 def parse_crm(text):
     t = text or ""
@@ -105,6 +109,10 @@ def t_crm(turn, sid, c, user):
         turn.step(sid, label="CRM is for the team", status="blocked"); turn.say("The pipeline is only open to the owner and the sales team, so I can't change it from this account.")
         return {"tool": "crm", "final": True}
     p = parse_crm(turn.user_text)
+    if not WRITE.search(turn.user_text or "") or (turn.user_text or "").strip().endswith("?") and not CRM.search(turn.user_text or ""):
+        if "ghl_pipeline" in agent.TOOLS:              # a question about the pipeline/members: show it, never write a contact
+            return agent.TOOLS["ghl_pipeline"](turn, sid, c, user)
+        p["name"] = ""
     if not p["name"]:
         turn.question("Who should I add? Give me their name, and the stage if you know it (new, booked, showed, won).", ["Add a new lead", "Show my pipeline"])
         return {"tool": "crm", "needs": "name", "final": True}
