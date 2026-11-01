@@ -63,8 +63,17 @@ def run(w, _started=None):
         return tools.evidence_from(res, prefix="E")
     ev = r.tool("search_course_playbook", {}, ev_fn, plan_idx=1, summarize=lambda e: [f"{x['ref']} {x['file']} L{x['lines']}" for x in e])
     ext = external.snippets("webinar")[:3]
+    def _chat(*a, **k):
+        # perfect-v1: the DEMO workspace (data/demo.db, budget 0 there) used to fall straight to the template. Like coach.run and
+        # mbang.run, it now drafts with the AI on the owner's EXISTING budget via demo_proxy (daily cap + deadline + switch-off).
+        if db.is_demo_db() and not llm.available():
+            from .. import demo_ai
+            if demo_ai.on():
+                with llm.demo_proxy(60.0): return llm.chat(*a, **k)
+        return llm.chat(*a, **k)
+    ai_note = None
     try:
-        out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: llm.chat(tools.persona("copy") + (
+        out, _ = r.tool("llm.draft_webinar_pack", {}, lambda: _chat(tools.persona("copy") + (
             "\nYou are the Webinar Ops agent. Use COURSE EVIDENCE [E#] as the method (EXTERNAL [X#] only as labelled external best practice). "
             "No fake scarcity, no invented testimonials/results, no prices or fees, no guarantees. MONEY RULE: no dollar amounts at all in any message, chat prompt or offer-moment line (no offer prices, no revenue examples). Messages: short, specific, no refs inside message bodies. "
             "VOICE: write like a senior webinar operator. Every reminder gives ONE concrete reason to show up live (a specific thing they will see, get or be able to do), in plain words, under 30 words; never open with 'Reminder:', never 'don't miss out', no hype. Run-of-show items read 'mm:ss - Segment: what happens and why [E#]'. Chat and offer prompts are exact lines the host or moderator can say. "
@@ -72,12 +81,16 @@ def run(w, _started=None):
             "\"chat_moderation\":[\"prompts for the moderator\"],\"offer_moment\":[\"prompts at the offer\"],\"replay_sequence\":[{\"when\":..,\"body\":..}],\"close_sequence\":[{\"when\":..,\"body\":..}],\"notes\":\"[E#]/[X#] cited rationale\"}"),
             f"WEBINAR: {json.dumps(w)}\nFORECAST: {json.dumps(fc)}\n\nCOURSE EVIDENCE:\n{tools.fmt_evidence(ev, 500)}\n\n{external.fmt(ext)}", json_mode=True, max_tokens=2200), plan_idx=2,
             summarize=lambda o: {k: len(v) if isinstance(v, list) else 1 for k, v in o[0].items()})
+        if not isinstance(out, dict) or not out.get("run_of_show"): raise llm.LLMError("AI returned no run of show")
         r.llm_used.append("pack"); pack = out
-    except llm.LLMError:
+    except (llm.LLMError, TimeoutError) as e:
+        ai_note = ("AI drafting is off in this workspace right now, so this is the standard webinar template. "
+                   "Your forecast, queue and attendee scoring below are still real.")
         pack = {"run_of_show": ["00:00 Welcome + promise", "05:00 Who this is for", "10:00 Teaching block 1", "35:00 Teaching block 2", "60:00 Permission to share the offer", "65:00 Offer", "75:00 Q&A"],
                 "show_up_sequence": [{"when": "on registration", "channel": "email", "body": "You're in. Here's what you'll leave with, and the link."}, {"when": "24h before", "channel": "email", "body": "Tomorrow: the one question to bring."}, {"when": "1h before", "channel": "sms", "body": "Starting in 1 hour. Link inside."}, {"when": "live", "channel": "sms", "body": "We're live now."}],
                 "chat_moderation": ["Ask attendees where they're joining from", "Pin the one question to answer"], "offer_moment": ["Ask permission before sharing the offer"],
                 "replay_sequence": [{"when": "+2h", "body": "Replay is up for 48 hours."}], "close_sequence": [{"when": "+24h", "body": "Questions about whether this fits? Reply here."}], "notes": "Template (AI unavailable)."}
+        r.note(ai_note)
     for k in ("run_of_show",): pack[k] = [tools.verify_citations(str(x), ev + [{"ref": e["ref"]} for e in ext])[0] for x in pack.get(k, [])]
     pack["notes"] = tools.verify_citations(pack.get("notes", ""), ev + [{"ref": e["ref"]} for e in ext])[0]
     def queue():
@@ -106,8 +119,8 @@ def run(w, _started=None):
         hot = [{"contact": None, "name": a["name"], "heat": a["heat"]} for a in att if a["heat"] >= 35][:15]
         hand = r.tool("handoff_to_sales", {"min_heat": 35}, lambda: hot, plan_idx=5,
                       summarize=lambda x: f"{len(x)} warm/hot attendees listed; CRM write-back {connections.needs('ghl')}")
-        return r.finish({"forecast": fc, "pack": pack, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
+        return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext,
                          "attendee_note": None if att else "No attendee export yet: upload one after the webinar to score heat.",
                          "crm_note": f"CRM hand-off {connections.needs('ghl')}", "ads_note": f"Ad costs {connections.needs('meta_ads')}"})
     hand = r.tool("handoff_to_sales (mock CRM)", {"min_heat": 35}, handoff, plan_idx=5, summarize=lambda x: f"{len(x)} contacts upserted, {sum(h['heat'] >= 60 for h in x)} setter tasks")
-    return r.finish({"forecast": fc, "pack": pack, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext})
+    return r.finish({"forecast": fc, "pack": pack, "ai": not ai_note, "ai_note": ai_note, "queued": qids, "attendees": att[:20], "handoff": hand, "evidence": ev, "external": ext})

@@ -642,10 +642,32 @@ def ads_practice_reset(u=Depends(R("ads"))):
     db.x("UPDATE queue SET status='archived_demo' WHERE kind='ads-change' AND status IN ('pending','blocked_guardrail')")
     db.audit(u["username"], "ads_practice_reset", a.account_id, f"practice account restored to {out['objects']} seeded DEMO objects; pending go-live items archived")
     return out
+_WEB_NUM = {"registrants": (0, 1_000_000, int), "days_left": (0, 365, int), "daily_registrations": (0, 100_000, float), "show_rate": (0, 1, float),
+            "stay_to_pitch": (0, 1, float), "apply_rate": (0, 1, float), "length_min": (5, 600, int)}
+def _web_input(p):
+    """perfect-v1: Webinar ops input is checked before a run starts (junk like {"text": 5} used to start a run on defaults)."""
+    if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
+    out = {}
+    for k, (lo, hi, cast) in _WEB_NUM.items():
+        v = p.get(k)
+        if v in (None, ""): continue
+        if isinstance(v, bool): raise HTTPException(422, f"{k} must be a number")
+        try: v = cast(float(v))
+        except (TypeError, ValueError): raise HTTPException(422, f"{k} must be a number")
+        if k in ("show_rate", "stay_to_pitch", "apply_rate") and 1 < v <= 100: v = v / 100   # "25" typed as a percent
+        if not (lo <= v <= hi): raise HTTPException(422, f"{k} must be between {lo} and {hi}")
+        out[k] = v
+    for k, n in (("title", 200), ("attendees_csv", 2_000_000)):
+        v = p.get(k)
+        if v is None: continue
+        if not isinstance(v, str): raise HTTPException(422, f"{k} must be text")
+        if v.strip(): out[k] = v.strip()[:n] if k == "title" else v[:n]
+    return out
 @app.post("/api/webinar")
 def api_web(p: dict = Body(default={}), u=Depends(R("webinar"))):
     from . import live_ops
-    return {"run_id": launch(webinar_ops.run, p or ({} if live_ops.real() else {"title": "DEMO webinar"}))}
+    w = _web_input(p if p is not None else {})
+    return {"run_id": launch(webinar_ops.run, w or ({} if live_ops.real() else {"title": "DEMO webinar"}))}
 @app.post("/api/demo/run")
 def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 

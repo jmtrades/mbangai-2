@@ -13,7 +13,7 @@ interface WebOut {
   forecast: Record<"conservative" | "expected" | "strong", Scen>;
   pack: { run_of_show?: Msg[]; show_up_sequence?: Msg[]; chat_moderation?: Msg[]; offer_moment?: Msg[]; replay_sequence?: Msg[]; close_sequence?: Msg[]; notes?: string };
   queued: number[]; attendees: { name: string; minutes: number; chat_msgs: number; clicked_offer: boolean; applied: boolean; heat: number }[];
-  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string;
+  handoff: { contact: string | null; name: string; heat: number }[]; evidence: Evidence[]; external?: External[]; attendee_note?: string | null; crm_note?: string; ads_note?: string; ai?: boolean; ai_note?: string | null;
 }
 const FIELDS: [string, string, string | number][] = [["title", "Webinar title", "DEMO: How coaches fill their calendar without discounting"], ["registrants", "Registered so far", 140], ["days_left", "Days to go", 6],
   ["daily_registrations", "New sign-ups a day", 30], ["show_rate", "Show rate (0-1)", 0.3], ["length_min", "Length (minutes)", 75]];
@@ -75,6 +75,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
               </Card>
               <Card>
                 <CardHeader title="Webinar pack" subtitle={`${n(o.queued.length)} messages drafted for approval`} actions={me.features.includes("queue") && o.queued.length ? <button className="text-[12.5px] underline underline-offset-2" onClick={() => go(`queue?item=${o.queued[0]}`)}>Open in queue</button> : undefined} />
+                {o.ai_note ? <p className="mb-3 rounded-[10px] bg-muted px-3 py-2 text-[12.5px] text-muted-foreground">{o.ai_note}</p> : null}
                 <div className="grid gap-4 md:grid-cols-2">
                   {SECTIONS.filter(([k]) => (o.pack[k] as Msg[] | undefined)?.length).map(([k, l]) => (
                     <div key={k}><p className="mb-1.5 text-[12px] font-medium text-muted-foreground">{l}</p>
