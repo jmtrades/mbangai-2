@@ -11,7 +11,26 @@ from . import config
 DB = config.DATA_DIR / "operator.db"
 DEMO_DB = Path(os.environ.get("OPERATOR_DEMO_DB", str(config.DATA_DIR / "demo.db")))
 _CUR = contextvars.ContextVar("opai_db", default=None)
-_lock = threading.Lock()
+class PathLock:
+    """One lock PER DATABASE FILE (was one process-wide lock around every query in every workspace: at 50 concurrent members the
+    first reply waited 12s behind other workspaces' writes). Same-file access stays serialised exactly as before; different
+    workspaces no longer wait on each other. Used as `with db._lock:`; the lock taken is the one for the bound database."""
+    def __init__(self, reentrant=False):
+        self._m = {}; self._g = threading.Lock(); self._tl = threading.local(); self._mk = threading.RLock if reentrant else threading.Lock
+    def _get(self):
+        k = str(path())
+        with self._g:
+            lk = self._m.get(k)
+            if lk is None: lk = self._m[k] = self._mk()
+        return lk
+    def __enter__(self):
+        lk = self._get(); lk.acquire()
+        st = getattr(self._tl, "s", None)
+        if st is None: st = self._tl.s = []
+        st.append(lk); return self
+    def __exit__(self, *a):
+        self._tl.s.pop().release(); return False
+_lock = PathLock()
 
 def path(): return _CUR.get() or DB
 def is_demo_db(): return split() and Path(path()) == Path(DEMO_DB)
@@ -56,14 +75,55 @@ def _exec(c, sql, args):
         from .validate import BadInput
         raise BadInput("A field has the wrong type (expected text or a number)") from e
 
+# q()/x() reuse a few connections per thread instead of opening one per statement. Opening a connection (file + WAL index + parsing a
+# ~100-table schema) cost far more than the query itself: at 50 concurrent members ~75% of server time was spent in conn().
+# A cached connection is dropped when its file is replaced or deleted (inode/mtime change: tenant purge, restore, tests).
+# Only q()/x() use it; code that needs its own transaction still calls conn() and gets a fresh connection.
+_TL = threading.local(); _KEEP = 3
+def _key(p):
+    try: st = os.stat(p); return (st.st_ino, st.st_dev, st.st_mtime_ns)
+    except OSError: return None
+def _cached():
+    p = str(path()); k = _key(p)
+    cache = getattr(_TL, "c", None)
+    if cache is None: cache = _TL.c = {}
+    hit = cache.get(p)
+    if hit and k is not None and hit[0] == k:
+        cache[p] = cache.pop(p); return hit[1]   # most recently used last
+    if hit:
+        cache.pop(p, None)
+        try: hit[1].close()
+        except Exception: pass
+    c = conn(); c.execute("PRAGMA cache_size=-512")
+    k = _key(p)
+    if k is None: return c
+    cache[p] = (k, c)
+    while len(cache) > _KEEP:
+        _, old = cache.pop(next(iter(cache)))   # least recently used
+        try: old.close()
+        except Exception: pass
+    return c
+
+def _rekey(c):
+    """After a write the main file can change (checkpoint): refresh the stored key so the next call doesn't reopen needlessly."""
+    p = str(path()); hit = getattr(_TL, "c", {}).get(p)
+    if hit and hit[1] is c:
+        k = _key(p)
+        if k and k[:2] == hit[0][:2]: _TL.c[p] = (k, c)   # same file, only its mtime moved
+
 def q(sql, args=(), one=False):
-    with _lock, conn() as c:
-        cur = _exec(c, sql, args); rows = [dict(r) for r in cur.fetchall()]
+    with _lock:
+        c = _cached()
+        with c:
+            cur = _exec(c, sql, args); rows = [dict(r) for r in cur.fetchall()]
         return (rows[0] if rows else None) if one else rows
 
 def x(sql, args=()):
-    with _lock, conn() as c:
-        cur = _exec(c, sql, args); return cur.lastrowid
+    with _lock:
+        c = _cached()
+        with c:
+            cur = _exec(c, sql, args); rid = cur.lastrowid
+        _rekey(c); return rid
 
 def audit(actor, action, target="", detail=""):
     x("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)", (time.time(), actor, action, str(target), detail if isinstance(detail, str) else json.dumps(detail)[:2000]))

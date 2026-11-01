@@ -44,7 +44,7 @@ DEFAULT_CONFIG = {
     # also carry metadata.plan, and a subscription metadata.plan; the first match wins.
     "plan_prices": {},
 }
-_lock = threading.RLock(); _ready = set()
+_lock = db.PathLock(reentrant=True); _ready = set()   # per workspace db (was process-wide)
 
 
 # ---------------------------------------------------------------- platform config (owner only)
