@@ -24,10 +24,10 @@ Each is a saved artifact from a plain request ("build me a retargeting plan", et
 |---|---|
 | Offer builder | Template + profile facts + course retrieval |
 | Avatar / ICP research | From profile, memory and course; no external scraping |
-| Competitor ad teardown | Framework + what to collect; it does **not** pull the Meta Ad Library itself |
+| Competitor ad teardown | Reads the public Meta Ad Library logged-out and read-only through the existing ad-research path (about 35-75s; advertiser, hook, angle, offer, format, days running, plus gaps). Falls back to the framework/checklist, with a status note, if the library is unreachable |
 | UGC brief | Full brief; finding creators is manual |
 | Landing page CRO audit | Checklist audit; strongest when the page copy is pasted |
-| Email deliverability check | SPF/DMARC DNS lookup when the domain is given and dnspython is present; otherwise a checklist |
+| Email deliverability check | SPF/DMARC DNS lookup when the domain is given (dnspython 2.9.1 is installed in the app venv); otherwise a checklist |
 | Tracking / pixel / UTM | UTM scheme + pixel/CAPI checklist; does not install pixels |
 | KPI + unit economics | Calculator with **labelled assumed rates** |
 | Setter / closer scripts | Scripts only; nothing is sent |
@@ -41,5 +41,7 @@ Each is a saved artifact from a plain request ("build me a retargeting plan", et
 - Video cut is the in-house kinetic render; editing real member footage uses the existing video-ad pipeline (upload a clip in chat).
 - The daily optimiser posts into the chat thread in-app; it never applies changes.
 - Member workspaces never load the course index (licence: not for resale), so member copy and ideas are grounded in the member's own material plus the built-in method. Only owner/coach output carries course citations.
-- The practice account is the shared labelled `act_DEMO_0001` mock. Role work on it is labelled `[PRACTICE]` and is never real spend.
-- The full `growth` goal swarm is unit-tested (plan, wiring and tools registered) but has not been run end to end on staging.
+- Role-built campaigns go to their own empty mock account `act_PRACTICE_ROLES` ("PRACTICE (role-built) ad account - mock, no real money"), kept apart from the seeded DEMO campaigns on `act_DEMO_0001`. The optimiser drill falls back to the seeded DEMO data while the practice account has no spend, and says which account it read. The testing tracker groups rows as [role practice] and [seeded DEMO].
+- The full `growth` swarm was run end to end on staging (LLM stub) as owner (API) and as coach (goals.start): brief, ideas, copy, design, edit, media plan and report all finished. The media plan built a paused campaign on `act_PRACTICE_ROLES` with the go-live action awaiting approval. The `/api/mbang/goals` API is owner-only (`ads` permission); coaches start runs from chat.
+- The real-AI spot check (one request per role) is in `launch-e2e/roles_ai_spotcheck.json`. Guards now strip invented stats and promised results. Known gaps: "3 hooks + 1 short ad" still returns the full hook bank; the editor's AI rewrite stays off while `critique_token_budget` is 0 (the rules rewrite runs); the AI disclosure is added on save, not in the raw draft.
+- The brief step does not pick up `offer:` from the goal sentence; role members read the offer from the request themselves.
