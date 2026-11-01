@@ -85,7 +85,9 @@ def retargeting(f, req):
 def testing_tracker(f, req):
     try:
         from .. import actions
-        rows = [(r["name"][:40], r.get("status"), r.get("spend"), r.get("leads"), r.get("cpl"), r.get("ctr")) for r in actions._adapter("ads", "act_DEMO_0001").insights("adset")][:12]
+        from .media_buyer import PRACTICE, SEEDED_DEMO
+        rows = [("[role practice] " + r["name"][:34], r.get("status"), r.get("spend"), r.get("leads"), r.get("cpl"), r.get("ctr")) for r in actions._adapter("ads", PRACTICE).insights("adset")][:8]
+        rows += [("[seeded DEMO] " + r["name"][:34], r.get("status"), r.get("spend"), r.get("leads"), r.get("cpl"), r.get("ctr")) for r in actions._adapter("ads", SEEDED_DEMO).insights("adset")][:8]
     except Exception: rows = []
     return (f"# Creative testing tracker ({core.DEMO}: practice ad account)\n\n" + (core.table(rows, ["Ad set / creative", "Status", "Spend", "Leads", "CPL", "CTR %"]) if rows else "No test data yet.") +
             "\n\n**Rules:** test 1 variable at a time; 3-5 hooks per round; call a winner at ~2x target CPA spend; winners go to the media buyer to scale (approval).")

@@ -30,13 +30,18 @@ def test_media_buyer_builds_paused_and_queues_launch():
         a = actions._adapter("ads", MB.PRACTICE)
         assert a.get(b["campaign"])["status"] == "PAUSED"
         assert db.q("SELECT status FROM queue WHERE id=(SELECT queue_id FROM actions WHERE id=?)", (b["launch_action"],), one=True)["status"] == "pending"
+        # role builds live in their own practice account, never mixed with the seeded DEMO campaigns
+        assert MB.PRACTICE != MB.SEEDED_DEMO and "separate" in a.account()["name"]
+        assert all(o["name"].startswith("[PRACTICE]") for o in a.list_objects())
+        assert not any(o["name"].startswith("[PRACTICE]") for o in actions._adapter("ads", MB.SEEDED_DEMO).list_objects())
 
 def test_optimiser_only_proposes():
     with tenancy.use(tenant()):
-        actions.init(); a = actions._adapter("ads", MB.PRACTICE)
+        actions.init(); a = actions._adapter("ads", MB.SEEDED_DEMO)
         before = {r["id"]: (r["status"], r["daily_budget"]) for r in a.insights("adset")}
         o = MB.optimise()
         assert o["actions"], "demo account has losers and winners"
+        assert o["account"] == MB.SEEDED_DEMO and "seeded DEMO" in MB.optimise_md(o)   # role practice account has no spend yet -> drill
         assert all(x[4] in ("awaiting_approval", "suggestion", "executed") for x in o["actions"])
         assert all(x[4] == "awaiting_approval" for x in o["actions"] if x[0] in ("kill", "scale"))
         after = {r["id"]: (r["status"], r["daily_budget"]) for r in a.insights("adset") if r["id"] in before}

@@ -7,23 +7,32 @@ import re
 from .. import actions, db
 from . import core
 
-PRACTICE = "act_DEMO_0001"   # the labelled PRACTICE (mock) ad account: no real money, no real Meta account
+PRACTICE = "act_PRACTICE_ROLES"   # role-built objects only: a separate, EMPTY labelled practice (mock) account - no real money, no real Meta
+SEEDED_DEMO = "act_DEMO_0001"      # the seeded DEMO campaigns (Thunder Dome / Hammer Them); role builds never land here
+PRACTICE_NAME = "PRACTICE (role-built) ad account - mock, no real money, kept separate from the seeded DEMO campaigns"
+
+def _role_adapter():
+    from ..adapters.ads import MockAdsAdapter
+    class RolePractice(MockAdsAdapter):
+        def account(self): return {**super().account(), "name": PRACTICE_NAME, "group": "role-practice"}
+    return RolePractice(PRACTICE, seed=False)
 
 def _practice_aware(orig):
     """Workspaces without a connected Meta account still get the labelled practice account for role work. Only the explicit
     practice account id maps to the mock; anything else goes to the original gated adapter selection (real Meta stays gated)."""
     if getattr(orig, "_roles_practice", False): return orig
     def f(system, account):
-        if system == "ads" and account == PRACTICE:
+        if system == "ads" and account == PRACTICE: return _role_adapter()
+        if system == "ads" and account == SEEDED_DEMO:
             from ..adapters.ads import MockAdsAdapter
-            return MockAdsAdapter(PRACTICE)
+            return MockAdsAdapter(SEEDED_DEMO)
         return orig(system, account)
     f._roles_practice = True
     return f
 actions._adapter = _practice_aware(actions._adapter)
 
-def _p(op, params, reason, target=None, run_id=None):
-    return actions.propose("ads", op, params, reason, account=PRACTICE, target=target, run_id=run_id, demo=True)
+def _p(op, params, reason, target=None, run_id=None, account=PRACTICE):
+    return actions.propose("ads", op, params, reason, account=account, target=target, run_id=run_id, demo=True)
 
 PLATFORMS = {"meta": "Meta (Facebook/Instagram)", "google": "Google Search", "tiktok": "TikTok"}
 
@@ -82,7 +91,11 @@ def build(p, run_id=None):
 
 def optimise(target_cpa=None, run_id=None):
     """Read the practice account's ad-set results and PROPOSE kill / scale / duplicate / budget shifts. Every change is an approval card."""
-    a = actions._adapter("ads", PRACTICE); rows = a.insights("adset") or []
+    acct = PRACTICE; rows = actions._adapter("ads", PRACTICE).insights("adset") or []
+    if not any(float(r.get("spend") or 0) > 0 for r in rows):
+        # role-built ad sets are PAUSED at zero spend, so there is nothing to optimise yet: run the drill on the seeded DEMO account
+        acct = SEEDED_DEMO; rows = actions._adapter("ads", SEEDED_DEMO).insights("adset") or []
+    _q = lambda *a, **k: _p(*a, account=acct, **k)
     def cpa(r):
         res = (r.get("leads") or 0) + (r.get("calls") or 0)
         return (r.get("spend") or 0) / res if res else None
@@ -93,22 +106,24 @@ def optimise(target_cpa=None, run_id=None):
         c = cpa(r); sp = float(r.get("spend") or 0); bud = float(r.get("daily_budget") or 0)
         if (c is None and sp > 2 * tgt) or (c and c > 1.5 * tgt):
             if r.get("status") == "ACTIVE":
-                x = _p("set_status", {"status": "PAUSED"}, f"Kill: CPA {c and round(c, 2)} vs target {tgt:.2f} (spend {sp:g})", target=r["id"], run_id=run_id)
+                x = _q("set_status", {"status": "PAUSED"}, f"Kill: CPA {c and round(c, 2)} vs target {tgt:.2f} (spend {sp:g})", target=r["id"], run_id=run_id)
                 out.append(("kill", r["name"], f"CPA {c and round(c, 2)} > 1.5x target", x.get("id"), x.get("status")))
         elif c and c < 0.7 * tgt:
             nb = round(max(bud, 10) * 1.2, 2)
-            x = _p("set_budget", {"daily_budget": nb}, f"Scale: CPA {c:.2f} < 0.7x target {tgt:.2f}; +20%", target=r["id"], run_id=run_id)
+            x = _q("set_budget", {"daily_budget": nb}, f"Scale: CPA {c:.2f} < 0.7x target {tgt:.2f}; +20%", target=r["id"], run_id=run_id)
             out.append(("scale", r["name"], f"{bud:g} -> {nb:g}/day", x.get("id"), x.get("status")))
-            d = _p("create_adset", {"campaign_id": r.get("parent") or "", "name": f"[PRACTICE] DUP {r['name']}"[:80], "daily_budget": 0, "targeting": {}},
+            d = _q("create_adset", {"campaign_id": r.get("parent") or "", "name": f"[PRACTICE] DUP {r['name']}"[:80], "daily_budget": 0, "targeting": {}},
                                 "Duplicate winner into a fresh ad set (paused; launching it is a separate approval)", run_id=run_id)
             out.append(("duplicate", r["name"], "paused copy created", d.get("id"), d.get("status")))
         elif (r.get("frequency") or r.get("freq") or 0) > 3:
             out.append(("refresh", r["name"], f"frequency {r.get("frequency") or r.get("freq")}: ask the copywriter for a new hook", None, "suggestion"))
-    return {"target_cpa": round(tgt, 2), "rows": len(rows), "actions": out}
+    return {"target_cpa": round(tgt, 2), "rows": len(rows), "actions": out, "account": acct}
 
 def optimise_md(o):
     rows = [(k, n, why, f"#{aid}" if aid else "-", st) for k, n, why, aid, st in o["actions"]]
-    return (f"# Daily optimisation ({core.DEMO}: practice ad account)\n\nRead {o['rows']} ad sets. Target CPA {o['target_cpa']:g}.\n\n" +
+    src = ("your role-built PRACTICE account" if o.get("account", PRACTICE) == PRACTICE else
+           "the seeded DEMO account (drill: your role-built PRACTICE campaigns are paused with no results yet)")
+    return (f"# Daily optimisation ({core.DEMO})\n\nSource: {src}. Read {o['rows']} ad sets. Target CPA {o['target_cpa']:g}.\n\n" +
             (core.table(rows, ["Action", "Ad set", "Why", "Action id", "Status"]) if rows else "No changes needed today: everything is inside the rules.") +
             "\n\nEvery spend or status change above is waiting in your approval queue. Nothing changed on its own.")
 
