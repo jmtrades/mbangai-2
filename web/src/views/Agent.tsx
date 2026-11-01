@@ -19,6 +19,7 @@ import { VideoAdsCard } from "@/components/VideoAdsCard";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
+import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
@@ -727,6 +728,10 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "transcript") return <TranscriptCard c={c} />;
   if (c.kind === "assistant") return <AssistantCard c={c} onReply={onReply} />;
   if (c.kind === "numbers") return <NumbersCard c={c} />;
+  if (c.kind === "pulse") return <PulseCard c={c} />;
+  if (c.kind === "dayplan") return <DayPlanCard c={c} onReply={onReply} />;
+  if (c.kind === "files") return <FilesCard c={c} />;
+  if (c.kind === "playbook" || c.kind === "playbooks") return <PlaybookCard c={c} onReply={onReply} />;
   if (c.kind === "ad_research") return <AdResearchCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
   if (c.kind === "page") return <PageCard c={c} />;
@@ -799,7 +804,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : "Higgsfield"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : "Higgsfield"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
