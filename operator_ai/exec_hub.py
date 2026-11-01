@@ -208,6 +208,12 @@ def propose(aid, op, payload, user, thread_id=None):
     """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""
     load_areas(); _init()
     a = AREAS[aid]; o = a["ops"][op]; m = mode(aid)
+    try:   # the owner's per-tool rule (Approval rules page). It can only tighten: block the tool, or ask before every action.
+        from . import office as _office
+        rule = _office.rule(aid)
+    except Exception: rule = "ask"
+    if rule == "block":
+        raise ExError(f"{a['label']} is blocked by your approval rules, so nothing ran.", "Change it on the Approval rules page if you want me to use it.", "rule", 403)
     idem = hashlib.sha256(json.dumps([aid, op, payload, m], sort_keys=True, default=str).encode()).hexdigest()[:24]
     dup = db.q("SELECT id FROM ex_actions WHERE idem=? AND created>? AND status IN ('awaiting','running','done') ORDER BY created DESC LIMIT 1",
                (idem, time.time() - IDEM_WINDOW), one=True)
@@ -227,8 +233,8 @@ def propose(aid, op, payload, user, thread_id=None):
                                                                               "Switch it live on its card to use it.", "gate")).public())))
         db.audit("exec_hub", "ex_setup_needed", xid, f"{aid}.{op}")
         return public(xid)
-    gate = o.get("gate"); st = standing(aid); auto = False
-    if gate and not o.get("always_ask"):   # uploads of new creatives always wait for the tap, standing permission or not
+    gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False
+    if gate and not o.get("always_ask") and rule != "always_ask":   # uploads of new creatives always wait for the tap, standing permission or not
         if st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
     status = "awaiting" if gate and not auto else "running"
     xid = "ex_" + secrets.token_hex(5)
