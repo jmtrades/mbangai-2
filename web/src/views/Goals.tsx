@@ -126,9 +126,9 @@ export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
       {msg && <p className="-mt-4 mb-4 text-[12.5px] text-bad">{msg}</p>}
       {err ? <ErrorBox error={err} /> : rows && rows.length === 0 ? <Empty title="No goals yet" hint="Try “hire me a video editor”, “find me 10 prospects and draft openers” or “launch a VSL funnel and ads for my programme”." /> : null}
       {rows && rows.length > 0 && <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <ul className="grid min-w-0 content-start gap-1.5" data-testid="goal-list">{rows.map((r) => (
-          <li key={r.id}><button type="button" onClick={() => { setSel(r.id); location.hash = `/goals?run=${r.id}`; }}
-            className={`w-full rounded-[12px] border px-3 py-2 text-left text-[13px] ${r.id === sel ? "border-signal bg-signal/[0.06]" : "border-border bg-card hover:border-foreground/30"}`}>
+        <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5" data-testid="goal-list">{rows.map((r) => (
+          <li key={r.id} className="min-w-0"><button type="button" onClick={() => { setSel(r.id); location.hash = `/goals?run=${r.id}`; }}
+            className={`block w-full min-w-0 overflow-hidden rounded-[12px] border px-3 py-2 text-left text-[13px] ${r.id === sel ? "border-signal bg-signal/[0.06]" : "border-border bg-card hover:border-foreground/30"}`}>
             <span className="flex min-w-0 items-center gap-2"><Dot s={r.status} /><span className="min-w-0 truncate font-medium">{r.goal}</span></span>
             <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{KIND[r.kind] ?? r.kind} · {nice(r.status)} · {r.progress?.d ?? 0}/{r.progress?.n ?? 0} steps</span></button></li>))}</ul>
         <div>
