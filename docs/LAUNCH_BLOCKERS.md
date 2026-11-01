@@ -36,6 +36,9 @@ and every launch is PAUSED and approval-gated.
 SQLite registry: 150 concurrent signups took about 35 s total with 0 errors in the load test. That's acceptable, but don't run migrations during launch.
 
 ## 8. Ad creative quality (honest rating)
-Research-first ad copy uses real Ad Library examples (English-market winners ranked first since ebe8eec). In-house member creatives are clean
-and on-brand with real type, but they're type-only cards (no photography or proof elements): **about 6/10 against top-tier direct response**.
-Higgsfield (owner only) gives photographic creatives but needs credits. A post-launch improvement would be photo/UGC layouts in inhouse_ad.py.
+v2 in-house builder (operator_ai/ad_design.py, 1 Nov 02:00): 4 direct-response layouts (hook + programme mockup, pain call-out old way vs new way,
+3-step mechanism, founder note), ranked on the structure of the live winning Ad Library ads in the member's market (structure only, nothing copied),
+in 1:1, 4:5 and 9:16 with safe zones, brand colours read from the member's website when set, and their own uploaded logo/headshot/photo when given;
+otherwise abstract art drawn in-house (no stock people, no proof or income claims). 2-render cap unchanged. Screenshots: agent11/launch_ads_v2_*.png.
+**Honest rating: about 8/10** (was 6/10). The gap to 9-10 is real photography/UGC: without an uploaded photo the founder/mockup layouts use abstract art.
+Members who upload a headshot or product photo get the photo layouts automatically.

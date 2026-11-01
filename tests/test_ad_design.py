@@ -74,3 +74,11 @@ def test_every_layout_and_size_fits_long_copy():
                     if bad: fails.append((l, a, bad))
         finally: b.close()
     assert not fails, fails
+
+
+def test_placeholder_names_never_show_on_the_ad():
+    from operator_ai import ad_design as D
+    k = dict(D.DEFAULT, images={}, name="")
+    assert D.brand_name(k, {"offer": "the programme"}) == ""
+    assert D.brand_name(k, {"offer": "Run Club Pro"}) == "Run Club Pro"
+    assert D.brand_name(dict(k, name="Acme Coaching"), {"offer": "the programme"}) == "Acme Coaching"

@@ -181,8 +181,16 @@ def _mark(k, c, light=True):
         chip = (tone == "light" and not light) or (tone == "dark" and light)
         bg = k["ink"] if tone == "light" else "#ffffff"
         return f"<div class='logo' style='{f'background:{bg};padding:12px 18px;border-radius:16px' if chip else ''}'><img src='{img}' alt=''></div>"
-    name = k.get("name") or c.get("offer") or ""
+    name = brand_name(k, c)
     return f"<div class='word {'lt' if light else 'dk'}'><span class='dot'></span>{E(name)}</div>" if name else ""
+
+GENERIC = re.compile(r"^\s*(?:the|our|my|your)?\s*(?:programme|program|course|offer|coaching|business|company|brand)?\s*$", re.I)
+
+def brand_name(k, c):
+    """The business name, else the offer name; never a placeholder like 'the programme'."""
+    for x in (k.get("name"), c.get("offer")):
+        if x and not GENERIC.match(str(x)): return str(x)
+    return ""
 
 def _orb(k, tall=False, square=False):
     """Abstract hero art for when there's no photo: a lit glass sphere with orbit rings in the brand colours. No people."""
@@ -327,7 +335,8 @@ def tpl(layout, c, k, w, h):
              ".fd .by:before{content:'';width:46px;height:3px;background:var(--accent)}.fd .sub{color:#fff}")
     words = (c.get("headline") or "").split(); hi = {re.sub(r"\W", "", x) for x in (c.get("highlight") or "").lower().split()}
     q = " ".join(f"<em>{E(x)}</em>" if re.sub(r"\W", "", x.lower()) in hi else E(x) for x in words)
-    by = f"A note from {E(k.get('name') or c.get('offer'))}"
+    nm = brand_name(k, c)
+    by = f"A note from {E(nm)}" if nm else "A note on how it works"
     body = (bg + f"<div class='safe fd'><div class='top' style='margin-bottom:auto'>{_mark(k, c)}</div><div class='mark'>“</div>"
             f"<div class='q fit' data-min='48' data-max='{120 if not tall else 128}' style='flex:0 0 {30 if square else 34 if not tall else 30}%'><span class='in'>{q}</span></div>"
             f"<div class='by'>{by}</div><div class='sub' style='font-size:30px;max-width:92%'>{E(c.get('sub'))}</div>{cta}</div>" + _grain(0.10))
