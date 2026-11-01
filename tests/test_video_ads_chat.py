@@ -123,13 +123,14 @@ def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypa
     from operator_ai.app import app
     t0 = tenant()
     with tenancy.use(t0):
+        hub.load_areas(); hub.set_practice("tiktok_ads", True, OWNER)   # real workspaces only simulate after the owner opts the area into practice
         m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
         plan = AP.fast_plan("Test the hooks on TikTok", 1, OWNER)[0]; assert plan["calls"][0]["tool"] == "video_ads_tiktok"
         assert AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] == "video_ads_launch"
         assert agent._executor_routed("Test the hooks on TikTok", 1, OWNER)
         t = T("Test the hooks on TikTok at £60/day"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
         assert out["status"] == "awaiting", (out, t.said)
-        d = hub.decide(out["action"], "approved", OWNER); assert d["status"] == "done" and len(d["result"]["adgroups"]) >= 2, d
+        d = hub.decide(out["action"], "approved", OWNER, wait=True); assert d["status"] == "done" and len(d["result"]["adgroups"]) >= 2, d
         assert AV.t_video_ads_tiktok(T("test the hooks on tiktok"), "s", {}, STUDENT)["status"] == "not_allowed"
         monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "https://ops.demo.example")
         v = VA.get("boss", r["pkg"])["variants"][0]; url = VA.sign_link("boss", r["pkg"], v["file"])
