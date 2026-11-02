@@ -23,3 +23,10 @@ def test_webinar_and_booking():
     ts, _ = webinar_system.parse_start("Thursday 7pm", now=MON.timestamp()); assert dt.datetime.fromtimestamp(ts, UK).date() == dt.date(2026, 11, 5)
     assert booking.parse_when("next thursday 10:30", now=MON).date() == dt.date(2026, 11, 12)
     assert booking.parse_when("thursday 10:30", now=MON).date() == dt.date(2026, 11, 5)
+
+def test_webinar_edit_fills_leftover_slots():
+    from operator_ai import agent
+    md = "Live on Thursday 12 November · 7pm UK time.\nYour webinar is tomorrow at [TIME] UK.\nSee you [DATE] at [TIME]."
+    out = agent._fill_when(md)
+    assert "[TIME]" not in out and "tomorrow at 7pm UK" in out and "See you Thursday 12 November at 7pm." in out
+    assert agent._fill_when("Live on [DATE] at [TIME]") == "Live on [DATE] at [TIME]"

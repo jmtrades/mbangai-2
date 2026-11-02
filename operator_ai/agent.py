@@ -1088,6 +1088,7 @@ def t_edit(turn, sid, c, user):
         return {"tool": "edit", "mode": "rewrite", "title": x["title"], **({"site": sn} if sn else {})}
     changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
+    if d.get("skill") == "webinar": new = _fill_when(new)
     owner = _ownf(user); n = mbang._next_version(d, owner)
     meta = dict(d.get("meta") or {}); meta.pop("deck", None)
     meta.update(edited_from=d["id"], root=mbang._root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, edit=instr, ai=True,
@@ -1174,6 +1175,14 @@ def _sync_site(turn, user, d, instr):
     if not done: return ""
     url = ((sites._meta(s["slug"]).get("published") or {}).get("url")) or f"/s/{s['slug']}/register"
     return f"Also changed on your webinar pages ({url}): " + "; ".join(done) + "."
+
+_WHEN_RX = re.compile(r"\b((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December))(?: \d{4})?\s*(?:·|at|,)\s*(\d{1,2}(?::\d\d)?\s?[ap]m)\b", re.I)
+def _fill_when(md):
+    """fix5q: once a webinar edit sets a real date and time, the leftover [DATE]/[TIME] slots (reminders, SMS) use them too."""
+    m = _WHEN_RX.search(md or "")
+    if not m: return md
+    md = re.sub(r"\[DATE\]\s+at\s+\[TIME\]", f"{m.group(1)} at {m.group(2)}", md)
+    return md.replace("[DATE]", m.group(1)).replace("[TIME]", m.group(2))
 
 def _clean_keep_refs(t, skill):
     t = guardrails.strip_invented_results(t)
