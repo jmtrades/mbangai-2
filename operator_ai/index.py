@@ -67,6 +67,18 @@ class Index:
         for i, t in enumerate(self.tf):
             for w in t: self.post[w].append(i)
         self.built = time.time()
+        self._compact()
+
+    def _compact(self):
+        """fix5p: postings as two flat arrays per word (chunk ids + term counts) instead of a Counter per chunk plus a Python list per
+        word. Same BM25 numbers, ~1GB less per worker on the owner corpus (92k chunks / 6.8M postings). Old pickles are compacted on load."""
+        from array import array
+        if getattr(self, "tf", None) is None: return self
+        tf = self.tf; post = {}
+        for w, ids in self.post.items():
+            post[w] = (array("I", ids), array("I", (tf[i][w] for i in ids)))
+        self.post = post; self.tf = None; self.len = array("I", self.len); self.df = dict(self.df)
+        return self
 
     def idf(self, w):
         n = self.df.get(w, 0); return math.log(1 + (self.N - n + 0.5) / (n + 0.5))
@@ -76,8 +88,8 @@ class Index:
         scores = defaultdict(float); matched = defaultdict(set)
         for w in set(q):
             idf = self.idf(w)
-            for i in self.post.get(w, ()):
-                f = self.tf[i][w]
+            ids, fs = self.post.get(w) or ((), ())
+            for i, f in zip(ids, fs):
                 scores[i] += idf * f * (self.k1 + 1) / (f + self.k1 * (1 - self.b + self.b * self.len[i] / self.avg))
                 matched[i].add(w)
         res = []
@@ -149,11 +161,27 @@ def _owner_index(rebuild=False):
     sig = signature()
     p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
     if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
-    if p.exists() and not rebuild:
-        try:
-            _INDEX = pickle.load(open(p, "rb")); _INDEX.sig = sig; return _INDEX
-        except Exception:
-            pass
+    # fix5p: the compact form lives beside the legacy pickle (".c1.pkl"), so a rollback to older code still finds its own file
+    pc = p.with_name(p.stem + ".c1.pkl")
+    if not rebuild:
+        for f in (pc, p):
+            if not f.exists(): continue
+            try:
+                ix = pickle.load(open(f, "rb"))
+                if getattr(ix, "tf", None) is not None: ix._compact(); _dump(ix, pc)   # legacy pickle -> compact once (atomic write)
+                _INDEX = ix; _INDEX.sig = sig; return _INDEX
+            except Exception:
+                continue
     _INDEX = Index(corpus.build_chunks()); _INDEX.sig = sig
-    pickle.dump(_INDEX, open(p, "wb"))
+    _dump(_INDEX, pc)
     return _INDEX
+
+def _dump(ix, p):
+    import os
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    try:
+        with open(tmp, "wb") as f: pickle.dump(ix, f, protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, p)
+    except Exception:
+        try: os.unlink(tmp)
+        except Exception: pass

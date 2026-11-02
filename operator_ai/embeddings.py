@@ -36,7 +36,7 @@ def vectors(build=True):
     chunks = ix.chunks
     p = EMB_DIR / f"emb_{_key(chunks)}.npy"
     if p.exists():
-        _mat = np.load(p); _ids = [c.id for c in chunks]; return _mat, _ids
+        _mat = np.load(p, mmap_mode="r"); _ids = [c.id for c in chunks]; return _mat, _ids   # fix5p: read-only mmap, page cache shared by all workers
     if not build: _for = None; return None, None
     # reuse already-computed vectors for unchanged chunks (same id, same text length); embed only the new ones
     m = np.zeros((len(chunks), 384), dtype=np.float32); todo = []
