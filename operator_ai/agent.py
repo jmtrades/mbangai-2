@@ -504,7 +504,7 @@ def _build_offer(q):
     p = None
     try:
         from . import capmap
-        p = capmap.route(ask, None, fallback=True)
+        p = capmap.route_named(ask) or capmap.route(ask, None)   # only a clearly named play; a loose match would offer the wrong piece
     except Exception: p = None
     if p and p.get("calls"):
         calls = [{**c, "request": q[:1500]} for c in p["calls"][:1]]
@@ -517,9 +517,19 @@ def _build_offer(q):
         ks = mbang.route_rules(ask)[0]
         if not ks: return None
         calls, name = [{"tool": "build", "skill": ks[0], "request": q[:1500]}], None
+    obj = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\b(?:me|us)\b", "you", obj, flags=re.I), flags=re.I)
     what = name or obj
     return {"calls": calls, "say": f"On it. Building it now: {what}.",
             "text": f"Want me to build it now? Reply **yes** or **do it** and I'll put together {what} for you."}
+
+def append_build_offer(turn, q):
+    """Other answer paths (the quick lesson answer) end the same way the coach does: an offer to build it now."""
+    try: offer = _build_offer(q)
+    except Exception: offer = None
+    if not offer: return None
+    turn.say("\n\n" + offer["text"])
+    turn.emit({"t": "offer_build", "calls": offer["calls"], "say": offer["say"]})
+    return offer
 
 def _pending_offer(tid):
     for h in reversed(_hist(tid, 4)):

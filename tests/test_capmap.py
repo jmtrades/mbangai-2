@@ -148,3 +148,10 @@ def test_a_play_named_word_for_word_builds_that_play():
         assert how == "capmap" and p["calls"][0].get("playbook") == "WEB-9001" and p["calls"][0]["skill"] == "webinar"
         assert capmap.route_named("write me a sales call script") is None
         assert capmap.route_named("review my no-show recovery sequence within the hour") is None
+
+def test_build_offer_names_the_piece_in_the_members_words():
+    _seed()
+    with db.use(db.DB):
+        o = agent._build_offer("How should I structure my offer stack?")
+        assert o and "your offer stack" in o["text"] and o["calls"][0]["tool"] == "build"
+        assert agent._build_offer("How do I set up the chat segmentation prompt in the webinar opening?")["calls"][0].get("playbook") == "WEB-9001"

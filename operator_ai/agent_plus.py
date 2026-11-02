@@ -297,6 +297,7 @@ def t_quick_answer(turn, sid, c, user):
         turn.emit({"t": "final_text", "text": turn.text})
     used = set(used or []) or {e["ref"] for e in ev}
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
+    agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now
     if cites: turn.emit({"t": "card", "kind": "sources", "items": [{**x, "title": agent.safe(x.get("title") or ""), "quote": agent.safe((x.get("quote") or "")[:400])} for x in cites], "covered": "yes"})
     if mem and "saved business info" in ans.lower():
         turn.emit({"t": "card", "kind": "memory", "title": "Used from your saved business info", "items": [r["fact"] for r in agent_memory.relevant(user["username"], q)]})
