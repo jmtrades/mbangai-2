@@ -237,3 +237,11 @@ def test_angle_title_survives_before_after_scrub():
     line = "1. **Dad Bod Escape** (video): You're 40 with a dad bod, and it's killing your confidence as a father _Hits the pain_"
     out = mbang._de_before_after(line)
     assert out.startswith("1. **Dad Bod Escape** (video): ") and "killing your confidence" in out
+
+
+def test_say_collapses_triple_gaps():
+    from operator_ai import agent
+    got = []
+    class T: text = ""; emit = lambda self, e, save=True: got.append(e["text"]); persist = lambda self: None
+    agent.Turn.say(T(), "Score 12.\n\n\nLast, end with a CTA.", pace=False)
+    assert "\n\n\n" not in "".join(got)

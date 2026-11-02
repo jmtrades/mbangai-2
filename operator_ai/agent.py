@@ -163,6 +163,7 @@ class Turn:
     def say(self, text, pace=True):
         """Show a short line as a stream (pacing only; the words are already final)."""
         if not text: return
+        text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)   # fix5k: a dropped claim sentence never leaves a double gap
         if self.text and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n\n"}, save=False)
         parts = re.findall(r"\S+\s*", text)
         for i in range(0, len(parts), 3):
@@ -1068,7 +1069,8 @@ def t_edit(turn, sid, c, user):
             for ch in changes:
                 a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", ch["after"].strip())
                 _k = re.sub(r"[^a-z0-9]+", " ", a1.lower()).strip()
-                if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() for b in _afters): _afters.append(a1)
+                _c = lambda z: re.sub(r"[^a-z0-9]+", " ", re.sub(r"^\s*(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*", "", z).lower()).strip()
+                if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() or (len(_c(a1)) > 8 and _c(a1) in _c(b)) for b in _afters): _afters.append(a1)   # fix5k: 'Date: Thu 5 Nov 7pm' under a line already showing it
             if len(_afters) > 1 and changes and changes[0]["before"].lstrip().startswith("# "): _afters = _afters[1:] + [f"Title: {_afters[0]}"]
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
