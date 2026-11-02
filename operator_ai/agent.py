@@ -1892,6 +1892,38 @@ def _attachment_plan(turn):
         return {"action": "tools", "calls": [{"tool": "review_call"}], "say": ""}, "attachment"
     return {"action": "tools", "calls": [{"tool": "review_work"}], "say": ""}, "attachment"
 
+AGREED = re.compile(r"\bwhat (?:did )?(?:we|i) (?:agreed?|committed|commit|promised?|said (?:i'?d|i would|i'?ll))\b|\bmy commitments\b|\bwhat (?:am|was) i (?:meant|supposed) to (?:do|be doing)\b", re.I)
+_ASK_OFFER = re.compile(r"\b(?:my|the) offer\b", re.I); _ASK_PRICE = re.compile(r"\bprice\b|\bhow much\b", re.I); _ASK_ICP = re.compile(r"\bideal client\b|\bwho (?:i|we) (?:serve|sell to)\b|\bmy audience\b", re.I)
+
+def agreed_answer(username, text):
+    """Commitments come only from what the member locked in (member_memory commitment:YYYY-Www). None on file -> say so, never invent."""
+    if not AGREED.search(text or ""): return None
+    import datetime as _dt
+    y, w, _ = _dt.date.today().isocalendar()
+    try:
+        rows = db.q("SELECT text, key FROM member_memory WHERE username=? AND key LIKE 'commitment:%' ORDER BY updated DESC LIMIT 2", (username,)) or []
+    except Exception: rows = []
+    this = next((r["text"] for r in rows if r["key"] == f"commitment:{y}-W{w:02d}"), None)
+    out = []
+    if _ASK_OFFER.search(text) or _ASK_PRICE.search(text) or _ASK_ICP.search(text):
+        try:
+            from .roles import core as _c; f = _c.facts(username)
+        except Exception: f = {}
+        if _ASK_OFFER.search(text) and f.get("offer") and f["offer"] != "your programme": out.append(f"Your offer: {f['offer']}.")
+        if _ASK_PRICE.search(text): out.append(f"Price: {f['price']}." if f.get("price") else "Price: you haven't given me one yet.")
+        if _ASK_ICP.search(text) and f.get("avatar") and f["avatar"] != "your ideal client": out.append(f"Ideal client: {f['avatar']}.")
+    strip = lambda t: re.sub(r"^Commitments for week \d+:\s*", "", t or "")
+    if this:
+        out.append(f"This week (week {w}) you committed to:\n" + "\n".join(f"- [ ] {x.strip()[0].upper() + x.strip()[1:]}" for x in strip(this).split(";") if x.strip())
+                   + "\n\nWhich one's done? Tell me and I'll tick it off.")
+    elif rows:
+        out.append(f"Nothing's locked in for week {w} yet. The last thing you committed to was: {strip(rows[0]['text'])}. "
+                   "What are you committing to this week? Give me the list and I'll hold you to it.")
+    else:
+        out.append("We haven't locked in any commitments yet, so there's nothing on file for this week. Tell me what you'll do "
+                   "(e.g. 'post 3 times, call 5 leads') and I'll hold you to it and check in with you.")
+    return "\n\n".join(out)
+
 def _memory_turn(turn, text, user):
     """'remember …' / 'forget …' / 'what do you know about my business' are answered straight from the user's private memory."""
     from . import agent_memory
@@ -1908,6 +1940,9 @@ def _memory_turn(turn, text, user):
     if m:
         n = agent_memory.forget(user["username"], m.group(1).strip() or None)
         turn.say(f"Done, forgot {n} note{'s' if n != 1 else ''}." if n else "There was nothing matching that in my memory."); return True
+    a = agreed_answer(user["username"], text)
+    if a:   # fix7: "what did we agree I'd do this week?" is answered from the saved commitments only (real-AI run invented a week plan)
+        turn.say(a); return True
     d = agent_memory.direct(user["username"], text)
     if d:
         ans, facts = d
