@@ -316,7 +316,7 @@ DOVERB = re.compile(r"\b(?:build|make|create|set up|setup|give me|write|draft|co
 CRM_ASK = re.compile(r"\b(?:send|push|sync|pass|feed)\b[^.?!\n]{0,40}\bleads?\b[^.?!\n]{0,50}\b(?:crm|webhook|zapier|make\.com|hubspot|pipedrive)\b|"
                      r"\b(?:webhook|csv export)\b[^.?!\n]{0,60}\b(?:leads?|follow[\s-]?ups?|crm|contacts?)\b|\b(?:leads?|follow[\s-]?ups?)\b[^.?!\n]{0,60}\b(?:webhook|csv)\b", re.I)
 HOOK_URL = re.compile(r"\b(?:webhook|zapier|make\.com|crm)\b[^\n]{0,80}(https://[^\s\"'<>]+)|(https://hooks\.[^\s\"'<>]+)", re.I)
-LINK_ASK = re.compile(r"\b(?:link|url|address)\b[^?!\n]{0,60}\b(?:register|registration|sign ?up|share|opt[\s-]?in|webinar|funnel|page)\b|"
+LINK_ASK = re.compile(r"\b(?:link|url|address)\b(?!\s*(?:clicks?|ctr|click[\s-]?through|clickthrough|you|them|him|her|up|with|in\s+bio)\b)[^?!\n]{0,60}\b(?:register|registration|sign ?up|share|opt[\s-]?in|webinar|funnel|page)\b|"
                       r"\b(?:where|what)(?:'s| is)\b[^?!\n]{0,30}\b(?:my|the)\b[^?!\n]{0,20}\b(?:webinar|registration|funnel|landing)\b[^?!\n]{0,20}\b(?:link|page|url)\b", re.I)
 REFERRAL = re.compile(r"\b(?:build|make|create|set up|setup|design|start|give me)\b[^.?!\n]{0,40}\breferral\s+(?:program(?:me)?|system|scheme|plan|engine)\b", re.I)
 PORTAL = re.compile(r"\b(?:build|make|create|set up|setup|give me)\b[^.?!\n]{0,40}\b(?:client\s+)?onboarding\s+(?:portal|hub|system|area|page|flow|process)\b|\bclient\s+portal\b", re.I)

@@ -155,3 +155,10 @@ def test_build_offer_names_the_piece_in_the_members_words():
         o = agent._build_offer("How should I structure my offer stack?")
         assert o and "your offer stack" in o["text"] and o["calls"][0]["tool"] == "build"
         assert agent._build_offer("How do I set up the chat segmentation prompt in the webinar opening?")["calls"][0].get("playbook") == "WEB-9001"
+
+def test_metric_and_intro_asks_are_not_link_requests():
+    from operator_ai import growth_systems as gs
+    assert gs.wants("What's my webinar registration link?") == "link" or gs.wants("send me the link to my registration page") == "link"
+    assert gs.wants("Set me up to track cPM; link CTR vs CTR; opt-in rate; webinar show rate") != "link"
+    assert gs.wants("Track cPL, link click-through rate, opt-in rate, show rate for my funnel") != "link"
+    assert gs.wants('Client-referral follow-up: "I wanted to link you with one of our existing clients", build me the page') != "link"
