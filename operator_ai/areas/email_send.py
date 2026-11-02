@@ -240,10 +240,21 @@ for _f in (tick, replies_tick):
 def chat(X):
     R_SEND = re.compile(r"\b(?:send|email)\b[^.?!\n]{0,60}\b[^@\s]+@[^@\s]+\.[a-z]{2,}", re.I)
     R_SEQ = re.compile(r"\b(?:start|send|run|launch|set up)\b[^.?!\n]{0,30}\b(?:email )?(?:sequence|follow[- ]?up emails|drip)\b", re.I)
+    R_SEQW = re.compile(r"\b(?:write|draft|create|make|build|give me)\b[^.?!\n]{0,40}\b(?:e-?mail|nurture|follow[- ]?up|welcome)\s+(?:e-?mail\s+)?(?:sequence|series|drip)\b"
+                        r"|\b[2-7][- ](?:part\s+|step\s+)?e-?mails?\s+(?:nurture\s+|follow[- ]?up\s+|welcome\s+)?(?:sequence|series)\b", re.I)
     R_UNSUB = re.compile(r"\b(?:unsubscribe|stop emailing|don'?t email|never email)\b[^.?!\n]{0,40}@", re.I)
 
     def _draft(user, text, n=1):
-        p = X._profile(user); biz = (p.get("business_name") or "our team")[:60]; offer = (p.get("offer") or p.get("niche") or "what we do")[:80]
+        p = X._profile(user); biz = (p.get("business_name") or "")[:60]; offer = (p.get("offer") or "")[:160]; extra = {}
+        try:   # t214: the profile row is often empty for a new member; use what they told us (Get started answers, memory, tenant name)
+            from ..roles import core as _c; f = _c.facts(user["username"], text)
+            biz = biz or (f.get("business") or "")[:60]; offer = offer or ("" if f["offer"] == "your programme" else f["offer"][:160])
+            extra = {"audience": f.get("niche"), "price": f.get("price"), "promise": f.get("promise"), "known": _c.memory_lines(user["username"])}
+        except Exception: pass
+        if not biz:
+            try: from .. import tenancy as _tn; biz = str((_tn.current() or {}).get("name") or "")[:60]
+            except Exception: pass
+        biz = biz or "our team"; offer = offer or p.get("niche") or "what we do"
         topic = re.sub(r"https?://\S+|\S+@\S+", "", text or "").strip()[:200]
         out = None
         try:
@@ -251,7 +262,7 @@ def chat(X):
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
                                "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name.",
-                               json.dumps({"business": biz, "offer": offer, "request": topic}), json_mode=True, max_tokens=1200)
+                               json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
                 raw = raw[0] if isinstance(raw, tuple) else raw
                 out = (json.loads(raw) if isinstance(raw, str) else raw).get("emails")
         except Exception: out = None
@@ -274,9 +285,19 @@ def chat(X):
     def t_seq(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Starting an email sequence"): return {"tool": "email_sequence", "final": True}
         if not _to(turn.user_text):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
-            from .. import agent as _A
-            turn.step(sid, label="No recipients named, so writing the sequence as a draft", status="done", detail="Nothing is sent. Name addresses later to queue it for approval.")
-            return _A.t_build(turn, sid, {"skill": "copy", "request": turn.user_text}, user)
+            # t214: this used to call the page builder and produced two landing-page funnels. Write the actual emails as one saved draft.
+            from ..roles import core as _core
+            turn.step(sid, label="No recipients named, so writing the sequence as a draft", status="running", detail="Nothing is sent. Name addresses later to queue it for approval.")
+            n = int(m.group(1)) if (m := re.search(r"\b([2-7])[- ](?:part\s+|step\s+)?e-?mails?\b", turn.user_text or "", re.I)) else 3
+            steps = _draft(user, turn.user_text, n)
+            md = f"# {n}-email sequence (draft)\n\n" + "\n\n".join(f"## Email {i + 1} (day {float(e.get('day', 0) or 0):g})\n**Subject:** {e['subject']}\n\n{e['body']}" for i, e in enumerate(steps))
+            did = _core.save(user, "email_sequence", f"{n}-email sequence (draft)", turn.user_text, md)
+            _core.emit_deliverable(turn, did, user)
+            turn.step(sid, label=f"{n}-email sequence drafted and saved", status="done", detail="Nothing sent")
+            turn.say(f"Here's your {n}-email sequence, saved as a draft. Nothing has been sent or queued yet.\n\n" + _core.inline(_core.scrub(md), did, f"{n}-email sequence")
+                     + "\n\nTo queue it, tell me who it goes to, e.g. 'start this sequence for sam@example.com, jo@example.com'. Starting it waits for your one tap in the approval queue, "
+                     "then email 1 goes now and the rest follow on their days. Anyone who replies 'unsubscribe' is taken off automatically. Want any email changed first? Just say which and how.")
+            return {"tool": "email_sequence", "ids": [did], "final": True}
         steps = _draft(user, turn.user_text, 3); p = {"to": _to(turn.user_text), "steps": steps}
         errs = validate(p, steps)
         if errs:
@@ -294,6 +315,7 @@ def chat(X):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if R_UNSUB.search(t): return go("email_unsubscribe")
         if R_SEQ.search(t) and _to(t): return go("email_sequence")
+        if R_SEQW.search(t) and not re.search(r"^\s*(?:how|what|why|should|is|are|do|does)\b", t, re.I): return go("email_sequence")
         if R_SEND.search(t) and not re.search(r"\b(?:draft|write me|outreach queue)\b", t, re.I): return go("email_send")
     X.add_area_chat({"email_send": t_send, "email_sequence": t_seq, "email_unsubscribe": t_unsub}, "Email", fast,
                     "- email_send: write and send an email to named addresses (one-tap approval). email_sequence: a 3-email follow-up sequence to named addresses (one approval). email_unsubscribe: never email these addresses again. args: none")

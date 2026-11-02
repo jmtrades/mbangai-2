@@ -10,13 +10,17 @@ from . import db
 STOP = set("a an the and or of to in for on with at by from as is are was were be been it its this that they them their you your we our i me my "
            "who what when how so but not no just still last year years month months moved move into than then there here have has had do does did "
            "can can't cannot could would will like apps app all also very really get got".split())
-INTENT_RX = re.compile(r"\bhow much\b|\b(?:price|prices|cost|costs|fee|fees)\b|\bhow (?:does|do) (?:it|this|the \w+) work\b|\b(?:sign up|join|enrol|enroll|start|book|buy|spaces?|places?|availab\w+)\b|\bis (?:the|it|this) [\w ]{0,30}\blive\b|\binterested\b", re.I)
-PAIN_RX = re.compile(r"\b(?:can'?t|cannot|still|struggl\w*|stuck|freez\w*|tried|frustrat\w*|embarrass\w*|nervous|don'?t know how|no idea|keep failing|gave up)\b", re.I)
+INTENT_RX = re.compile(r"\bhow much\b|\b(?:price|prices|cost|costs|fee|fees)\b|\bhow (?:does|do) (?:it|this|the \w+) work\b|\b(?:sign up|join|enrol|enroll|start|book|buy|spaces?|places?|availab\w+)\b|\bis (?:the|it|this) [\w ]{0,30}\blive\b|\binterested\b|\bdoes (?:the|it|this|your) [\w ]{0,30}\bwork\b", re.I)
+PAIN_RX = re.compile(r"\b(?:can'?t|cannot|still|struggl\w*|stuck|freez\w*|tried|frustrat\w*|embarrass\w*|nervous|don'?t know how|no idea|keep failing|gave up|avoid\w*|scared|anxious|afraid|worr(?:y|ied|ies)|dread\w*|fed up|exhausted|overwhelm\w*|desperate|nightmare|every (?:time|day|dog|walk)|won'?t stop|keeps? \w+ing)\b", re.I)
 TIME_NOW = re.compile(r"\b(?:now|asap|this week|next week|soon|straight away|right away|ready to start|this month)\b", re.I)
 TIME_LATER = re.compile(r"\b(?:next month|in (?:a|1|2|3|one|two|three) months?|after (?:the )?summer|in the new year|later this year)\b", re.I)
 BOOK_RX = re.compile(r"\bbook\b[^.\n]{0,60}\b(?:call|chat|consult\w*|session|meeting)\b|\b(?:call|chat|session)\b[^.\n]{0,20}\bfor\b[^.\n]{0,30}\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|\d{1,2}\s*(?:am|pm))\b", re.I)
 
-def _words(t): return {w for w in re.findall(r"[a-z][a-z'-]{2,}", (t or "").lower()) if w not in STOP}
+def _stem(w):   # t214: "lunges"/"lunge", "dogs"/"dog", "barking"/"bark" are the same word for fit
+    for suf in ("ing", "ies", "es", "ed", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3: return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+def _words(t): return {_stem(w) for w in re.findall(r"[a-z][a-z'-]{2,}", (t or "").lower()) if w not in STOP}
 
 def lead_text(text):
     """The lead's own words: the quoted part after 'Name:' (drops the member's instructions around it)."""
@@ -100,6 +104,14 @@ def run(lead, _started=None):
     from .agents.common import next_slots
     from . import settings
     biz = settings.get("business", {}) or {}
+    if lead.get("_username"):
+        try:
+            from .roles import core as _c; f = _c.facts(lead["_username"])
+            fb = {"name": f.get("business") or None, "offer": None if f["offer"] == "your programme" else f["offer"], "price": f.get("price") or None,
+                  "icp": None if f["niche"] == "business owners" else f["niche"]}
+            biz = {**{k: v for k, v in fb.items() if v}, **{k: v for k, v in biz.items() if v}}
+        except Exception: pass
+    lead = {k: v for k, v in lead.items() if k != "_username"}
     msg = lead_text(lead.get("message") or "")
     r = Run("sales", f"Lead: {lead.get('name', '?')}", {k: v for k, v in lead.items() if k != "answers"}, subject=lead.get("name", ""))
     if _started: _started(r.id)

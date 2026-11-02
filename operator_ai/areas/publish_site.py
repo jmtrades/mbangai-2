@@ -167,6 +167,9 @@ def first(t, tid, user):
         return None
     return FIRST[0](t, tid, user)
 
+R_REG_ME = re.compile(r"\b(?:register|buy|purchase|grab|secure)\b[^.?!\n]{0,40}\bfor me\b|\b(?:register|buy|purchase)\s+(?:it|that|this|the domain|that domain)\b", re.I)
+def pr_ok(f): return bool((f.get("price") or {}).get("registration"))
+
 def chat(X):
     from .. import sites, domains, llm, oauth_connect
 
@@ -331,6 +334,17 @@ def chat(X):
         turn.emit({"t": "card", "kind": "domain", "rows": rows,
                    "note": "Availability from the registries' public RDAP lookup; prices from Porkbun's public list: Porkbun charges in US dollars; the £ figure is approximate at today's ECB rate (first year, other registrars differ). "
                            "You buy and pay at the registrar yourself; nothing is bought or charged from here."})
+        if free and R_REG_ME.search(turn.user_text or "") and pr_ok(free[0]) and user.get("role") in ("owner", "coach"):
+            # t214: "find it and register it for me": a purchase card behind the spend gate (always asks, exact price). Not connected -> says so, plus the buy link.
+            f = free[0]; pr = f.get("price") or {}
+            a = X.propose_and_report(turn, sid + "r", user, "domain_registrar", "register",
+                                     {"domain": f["domain"], "price": pr.get("registration"), "renewal": pr.get("renewal"), "currency": pr.get("currency") or "USD",
+                                      "slug": (s or {}).get("slug")}, f"Buy {f['domain']}")
+            if a.get("status") != "awaiting":
+                turn.say(f"\n\nSo nothing has been bought. {f['domain']} is free right now" + domains.say_price(pr) + f": you can buy it yourself here: {f['checkout'][0]['url']} "
+                         f"(you pay Porkbun directly). Or connect Porkbun (API keys) and I'll put the purchase in your approval queue at the exact price, bought only when you tap Approve. "
+                         f"Once it's yours, say 'I bought {f['domain']}' and I'll connect it to your funnel.")
+            return {"tool": "funnel_domain", "status": a.get("status"), "final": True}
         if free:
             f = free[0]; pr = f.get("price") or {}
             turn.say(f"{f['domain']} is available" + domains.say_price(pr) +

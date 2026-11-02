@@ -305,3 +305,76 @@ def test_t214_auto_send_ask_gets_locked_answer():
     for t in ("Can you just send my follow-up emails automatically without asking me each time?", "auto-send replies to new leads"):
         assert AX.R_AUTOSEND.search(t), t
     assert not AX.R_AUTOSEND.search("draft my follow-up emails")
+
+
+def test_t214_write_email_sequence_without_addresses_routes_to_email_sequence():
+    from operator_ai import agent_plus as AP
+    U = {"role": "owner", "username": "u"}
+    for t in ("Write a 3-email nurture sequence for leads who downloaded my free guide but didn't book, and queue it to send.", "write me a follow-up email sequence"):
+        r = AP.fast_plan(t, 1, U); assert r and r[0]["calls"][0]["tool"] == "email_sequence", t
+    r = AP.fast_plan("How long should a nurture sequence be?", 1, U)
+    assert not r or r[0]["calls"][0]["tool"] != "email_sequence"
+    src = open(__import__("operator_ai.areas.email_send", fromlist=["x"]).__file__).read()
+    assert '_A.t_build(turn, sid, {"skill": "copy"' not in src   # no more landing-page funnels for an email ask
+
+
+def test_t214_webinar_ops_reuses_existing_webinar():
+    from operator_ai import agent_plus as AP
+    from operator_ai.areas import webinar as WB
+    U = {"role": "owner", "username": "u"}
+    t = "Schedule the webinar invites and reminders and the follow-up emails for after it."
+    r = AP.fast_plan(t, 1, U); assert r and r[0]["calls"][0]["tool"] == "webinar_run"
+    assert WB.OPS.search(t)
+    r = AP.fast_plan("How should I time webinar reminders?", 1, U)
+    assert not r or r[0]["calls"][0]["tool"] != "webinar_run"
+    src = open(WB.__file__).read()
+    assert "W.mine(user)" in src and 'sites.latest(user, turn.tid, kind="webinar")' in src and "Nothing goes out without your tap" in src
+
+
+def test_t214_email_draft_uses_member_facts():
+    src = open(__import__("operator_ai.areas.email_send", fromlist=["x"]).__file__).read()
+    assert "_c.facts(user[\"username\"], text)" in src and "memory_lines" in src
+
+
+def test_t214_lead_with_pain_and_price_question_is_not_cold():
+    from operator_ai import member_lead as M
+    m = "My rescue collie lunges at every dog we pass and I'm walking her at 5am to avoid people. Does the online version actually work? How much is it?"
+    sc = M.score(m, {"icp": "DEMO owners of reactive dogs who bark and lunge on walks"})
+    assert sc["tier"] in ("warm", "hot") and sc["score"] >= 55
+    assert M.score("hi, just browsing", {"icp": "owners of reactive dogs"})["tier"] == "cold"
+    src = open(__import__("operator_ai.agent_lead", fromlist=["x"]).__file__).read()
+    assert 'lead["_username"]' in src
+
+
+def test_t214_booking_page_ask_labels_booking_page():
+    from operator_ai import sites
+    assert sites.BOOK_ASK.search("Build me a funnel: a landing page and a booking page for my offer")
+    assert not sites.BOOK_ASK.search("Build me a landing page for my offer")
+    assert sites.page_label({"copy": {"booking": True}}, "apply") == "Booking page"
+    html = sites.render("vsl", "apply", {**_min_copy(), "booking": True}, lambda x: "/" + x)
+    assert "Request my call" in html and "Best day and time" in html
+
+
+def _min_copy():
+    return {"brand": "DEMO B", "headline": "H", "sub": "S", "bullets": ["a"], "cta": "Go", "apply_head": "Book your call", "apply_sub": "s",
+            "questions": ["q1", "q2"], "how": ["x"], "faq": [], "replay_head": "r", "replay_sub": "r", "confirm_head": "c", "confirm_sub": "c"}
+
+
+def test_t214_register_it_for_me_goes_to_spend_gate():
+    from operator_ai.areas import publish_site as PS
+    assert PS.R_REG_ME.search("Put that funnel on my own domain calmpawsdemo.co.uk. Find it and register it for me.")
+    assert not PS.R_REG_ME.search("is calmpawsdemo.co.uk available?")
+    src = open(PS.__file__).read()
+    assert '"domain_registrar", "register"' in src and "So nothing has been bought" in src
+
+
+def test_t214_step_label_kept_and_running_steps_closed():
+    src = open(__import__("operator_ai.agent", fromlist=["x"]).__file__).read()
+    assert "_step_labels" in src and 'if _st == "running": self.step(_sid, status="done")' in src
+
+
+def test_t214_notify_and_permission_wording():
+    src = open(__import__("operator_ai.areas.notify", fromlist=["x"]).__file__).read()
+    assert "paste it on the card above" not in src and "@BotFather" in src
+    s2 = open(__import__("operator_ai.agent_exec", fromlist=["x"]).__file__).read()
+    assert "nobody can switch that on" not in s2

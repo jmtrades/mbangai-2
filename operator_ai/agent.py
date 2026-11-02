@@ -202,6 +202,11 @@ class Turn:
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
+        labs = self.__dict__.setdefault("_step_labels", {}); st = self.__dict__.setdefault("_step_status", {})   # t214: a status-only update never blanks the label
+        if kw.get("label"): labs[sid] = kw["label"]
+        elif sid in labs: kw["label"] = labs[sid]
+        else: kw.pop("label", None)
+        if kw.get("status"): st[sid] = kw["status"]
         return self.emit({"t": "step", "id": sid, **kw})
 
     def persist(self, status="running"):
@@ -246,6 +251,9 @@ class Turn:
             self.text = voice_style.dedupe_signatures(self.text, prior)
         except Exception: pass
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
+        if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
+            for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
+                if _st == "running": self.step(_sid, status="done")
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
         self.done = True; self.persist(status)
         try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
@@ -736,7 +744,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
     if kind:
         from . import sites
         ssid = sid + "p"
-        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + ", application and thank-you"), status="running", tool="build")
+        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + (", booking and thank-you" if sites.BOOK_ASK.search(turn.user_text or "") else ", application and thank-you")), status="running", tool="build")
         try:
             d = mbang.deliverable(dls[0]["id"])
             site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")

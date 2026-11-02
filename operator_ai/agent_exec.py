@@ -89,7 +89,7 @@ def t_ex_permission(turn, sid, c, user):
     aid = c.get("area") or area_from_text(turn.user_text)
     if c.get("auto_send") or not aid:   # t214: "send my follow-ups automatically without asking me" -> honest no + what CAN run on its own
         turn.step(sid, label="Sending stays on your approval", status="done", detail="locked: sends, posts, bookings, ad spend and money")
-        turn.say("No, and nobody can switch that on: " + _au.LOCK_MSG + " What does run on its own: drafting, research, building and in-app reminders "
+        turn.say("No. Anything that sends to a person, posts, books, or touches ad spend or money always waits for your tap, and that can't be switched to automatic, for anyone. What does run on its own: drafting, research, building and in-app reminders "
                  "(the Approval rules screen lets you set each of those to 'just do it' or 'ask me first'). So your follow-ups get drafted the moment they're due "
                  "and wait in the approval queue, one tap each to send.")
         return {"tool": "ex_permission", "final": True}

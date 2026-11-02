@@ -261,11 +261,13 @@ def render(kind, page, c, act):
         return _shell(c, LABEL[page], body, ("Apply", act("apply")))
     if page == "apply":
         qs = [_in("name", "Full name", ph="Your name"), _in("email", "Email", "email", ph="you@business.com"), _in("phone", "Mobile", "tel", req=False, ph="Optional")]
-        qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:5], 1)]
-        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Application</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
+        bk = bool(c.get("booking"))
+        if bk: qs.append(_in("when", "Best day and time for your call", req=True, ph="e.g. Thursday after 3pm"))
+        qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:(3 if bk else 5)], 1)]
+        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>{"Book a call" if bk else "Application"}</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
                 f'<div class="list" style="margin-top:28px">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div>'
-                f'{_form(act("submit"), qs, "Send my application", page, "Your answers stay private to this business.")}</div></header>')
-        return _shell(c, LABEL[page], body)
+                f'{_form(act("submit"), qs, "Request my call" if bk else "Send my application", page, ("We confirm your time by email. " if bk else "") + "Your answers stay private to this business.")}</div></header>')
+        return _shell(c, "Book a call" if bk else LABEL[page], body)
     if page == "order":
         body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Order</span><h1>{e(c.get("order_head") or c["headline"])}</h1>'
                 f'<p class="sub">{e(c.get("order_sub") or c["sub"])}</p><div class="list" style="margin-top:28px">{"".join(f"<div>{e(b)}</div>" for b in c["bullets"][:4])}</div></div>'
@@ -490,8 +492,11 @@ _VIDEO = re.compile(r"\bvsls?\b|\bvideo\b|sales letter|\bwatch page\b", re.I)
 def _wants_video(ask, title, md=""):
     return bool(_VIDEO.search(f"{ask or ''} {title or ''}")) or bool(re.search(r"^#[^\n]*\b(?:vsl|video sales letter)\b", md or "", re.I | re.M))
 
+BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
+
 def page_label(m, p):
     c = m.get("copy") or {}
+    if p == "apply" and c.get("booking"): return "Booking page"
     return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL[p]
 
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
@@ -503,6 +508,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     when = parse_when(ask) if kind == "webinar" else None
     if when: c["when_label"] = when["label"]
+    if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)

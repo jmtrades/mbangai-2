@@ -43,11 +43,50 @@ hub.area("webinar", "Webinar sends", "email_send", {
 # ------------------------------------------------------------------ chat: 'run a webinar on X for my offer Y'
 RX = re.compile(r"\b(run|host|plan|set up|setup|launch|schedule|do|create|build)\b[^.?!\n]{0,30}\b(webinar|workshop|masterclass|live training)\b[^.?!\n]{0,20}\b(on|about|for|teaching)\b", re.I)
 
+OPS = re.compile(r"\b(?:invites?|invitations?|reminders?|follow[- ]?ups?|show[- ]?up (?:emails?|sequence))\b", re.I)
+
 def chat(X):
     from .. import webinar_system as W, sites, mbang
 
+    def _ops(turn, sid, user, text):
+        """t214: 'schedule the invites, reminders and follow-ups' means the webinar they already have, not a brand-new one."""
+        evs = W.mine(user); ev = W.load(evs[0]["id"]) if evs else None
+        if not ev:
+            ws = sites.latest(user, turn.tid, kind="webinar")
+            if not ws: return None
+            from datetime import datetime
+            when = (sites._meta(ws["slug"]).get("when") or {})
+            try: st = datetime.fromisoformat(when["iso"]).timestamp()
+            except Exception: st = None
+            ev = W.create(f"Plan a webinar on {ws['title']}", user, site=ws, starts=st)
+            ev["plan"]["title"] = ws["title"]; ev["plan"]["sequence"] = W.sequence(ws["title"])
+            if when.get("picked") is not None: ev["when"]["picked"] = bool(when.get("picked"))
+            W.save(ev); W.link_site(ev, ws)
+        title = ev["plan"]["title"]; seq = ev["plan"]["sequence"]; n_reg = len(W.people(ev["id"]))
+        turn.step(sid, label=f"Using your webinar “{title[:70]}”", status="done", detail=ev["when"]["label"])
+        queued = {}
+        if n_reg:
+            for k in ("invite", "reminders"): queued[k] = W.queue(W.load(ev["id"]), k, user, thread_id=turn.tid)["count"]
+        n_rem = len(seq["reminders"]); n_fu = sum(len(v) for v in seq["followup"].values())
+        turn.step(sid + "s", label=f"Show-up sequence ready: {len(seq['invite'])} invite, {n_rem} reminders, {n_fu} follow-ups", status="done",
+                  detail="Reminders time themselves from the start; follow-ups split attended / no-show / bought")
+        turn.emit({"t": "card", "kind": "queue" if any(queued.values()) else "note",
+                   **({"count": 1, "text": "Webinar emails are waiting for your approval. Nothing has been sent."} if any(queued.values()) else
+                      {"text": "No registrants yet: each reminder queues for your approval as people register. Nothing has been sent."})})
+        lines = "\n".join(f"- {m['when']}: {m.get('subject') or m['body'][:60]} ({'text message, kept as a draft' if m['ch'] == 'sms' else 'email'})" for m in seq["reminders"])
+        fu = "\n".join(f"- {seg.replace('_', '-')}: " + "; ".join(f"{m['when']} {m.get('subject') or m['body'][:40]}" for m in ms) for seg, ms in seq["followup"].items())
+        turn.say(f"All set for **{title}** on {ev['when']['label']}.\n\n**Reminders** (timed from the start):\n{lines}\n\n**Follow-ups after it**, split by what each person did:\n{fu}\n\n"
+                 + (f"{n_reg} people are registered, so their invite and reminders are in your approval queue now: one tap sends them. " if n_reg else
+                    "Nobody has registered yet, so there is nothing to send. As people sign up on your registration page, their reminders queue for your approval; after the webinar I queue the right follow-ups for attendees, no-shows and buyers. ")
+                 + "Nothing goes out without your tap, text messages stay as drafts (no SMS provider connected), and emails need your email connected first. "
+                   "To invite people who haven't registered, give me their addresses or say 'write the invite email' and I'll draft it for your list. Want any of these reworded?")
+        return {"tool": "webinar_run", "event": ev["id"], "final": True}
+
     def t_webinar(turn, sid, c, user):
         text = turn.user_text or ""
+        if OPS.search(text) and not re.search(r"\b(?:new|another|second)\s+webinar\b|\bwebinar\s+(?:on|about)\b", text, re.I):
+            r = _ops(turn, sid, user, text)
+            if r: return r
         turn.step(sid, label="Planning the webinar from the course method", status="running", tool="webinar")
         try:
             from .. import workers
@@ -79,6 +118,7 @@ def chat(X):
                          "Zoom/YouTube Live are off without keys; true live video needs a provider account. Proof slots are placeholders." + (" Registrants are clearly labelled DEMO test people." if demo else ""))}
 
     def fast(t, tid, user):
-        if RX.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "webinar_run"}]}, "fast"
+        if (RX.search(t or "") or (OPS.search(t or "") and re.search(r"\bwebinar|workshop|masterclass\b", t or "", re.I) and re.search(r"\b(?:schedule|set up|queue|sort|line up|send|plan|write)\b", t or "", re.I))) \
+                and not re.match(r"^\s*(?:how|what|why|should|when)\b", t or "", re.I): return {"action": "tools", "say": "", "calls": [{"tool": "webinar_run"}]}, "fast"
     X.add_area_chat({"webinar_run": t_webinar}, "Webinar", fast,
                     "- webinar_run: plan, build (pages + slide deck) and schedule a whole webinar with a watch room; reminders/follow-ups go to the approval queue. args: none")
