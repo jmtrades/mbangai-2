@@ -209,10 +209,15 @@ def test_hunt3_guards():
     assert C._FAKE_PROOF.search("Thousands of adults in Leeds have avoided the dentist.")
     md = "# No-show text\n\n_Copywriting · built by Operator, an AI assistant_\n\nHi [First Name], no worries.\n\n---\n_AI-generated draft by Operator_"
     out = core.inline(md, 3, "no-show text")
-    assert out.startswith("Hi [First Name]") and "built by" not in out and "AI-generated" not in out
+    assert out.startswith("Hi [First Name]") and "[Open the saved no-show text]" in out and "built by" not in out and "AI-generated" not in out
     agent_client = agent.client
     try:
         agent.client = lambda: True
         assert agent.advice_route({"action": "reply", "reply": "Want me to pull it up?"}, "Someone filled in my form and didn't book. What do I send them?")["calls"][0]["tool"] == "coach"
     finally:
         agent.client = agent_client
+
+def test_claim_question_goes_to_coach():
+    from operator_ai.agents import coach as C
+    q = 'Can I say "pain-free dentistry guaranteed" in my ads?'
+    assert C.CLAIM_Q.search(q) and C.RISKY_CLAIM.search(q)

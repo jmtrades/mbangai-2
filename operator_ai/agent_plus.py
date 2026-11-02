@@ -234,7 +234,8 @@ def t_quick_answer(turn, sid, c, user):
     from . import tenancy as _ten
     turn.step(sid, label="Searching your knowledge" if _ten.is_client() else "Searching the lessons", tool="quick_answer", status="running")
     from . import advice_math as _AM
-    if _ten.is_client() and _AM.topic(q):   # fix4: money/metric questions get the worked figures (coach path), not a quick free-hand answer
+    from .agents import coach as _co
+    if _ten.is_client() and (_AM.topic(q) or (_co.CLAIM_Q.search(q) and _co.RISKY_CLAIM.search(q))):   # fix4 hunt 4: claim checks too, so they open on the verdict   # fix4: money/metric questions get the worked figures (coach path), not a quick free-hand answer
         turn.step(sid, label="Working out your numbers", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
     try: r, cached = retrieve(q)

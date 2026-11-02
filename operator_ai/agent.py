@@ -596,7 +596,7 @@ def build_inline(dls, extra=None, ai=True):
         md = d.get("markdown") or ""
         if len(md.strip()) < 40: return None
         _t0 = (d.get("title") or dls[0]["title"]).strip()
-        return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _rc._label(d.get("title") or dls[0]["title"]), limit=2400)
+        return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _t0, limit=2400)
     except Exception:
         traceback.print_exc(); return None
 
@@ -1483,14 +1483,14 @@ def _wrap(turn, results, locked=None):
               "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
-    if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move."
+    if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move, in 2 short complete lines. Don't open with 'Here it is'."
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
     from . import agent_memory
     _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
     if _mem: sysmsg += "\n" + _mem
-    got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k != "ids"} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
         # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
         i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1
