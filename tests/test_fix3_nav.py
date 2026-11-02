@@ -51,3 +51,8 @@ def test_unknown_leaves_other_messages_alone(q):
 def test_planner_never_says_not_here():
     from operator_ai import agent
     assert "isn't here" in agent._system(False) and "DO it with the tools" in agent._system(False)
+
+def test_do_instead_text_is_not_a_status_question():
+    from operator_ai import office_chat
+    t = nav_intent.do_instead("content calendar")
+    assert nav_intent.is_do_instead(t) and not office_chat.R_WAITING.search(t)

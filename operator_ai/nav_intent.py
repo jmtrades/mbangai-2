@@ -67,7 +67,9 @@ _ANY = re.compile(_LEAD + _VERB + r"\s+(?:(?:my|the|our|your|a|an)\s+)?(.{3,60}?
 def do_instead(thing):
     thing = re.sub(r"\s+", " ", (thing or "").strip(" .?!"))[:60]
     return (f"I tried to open '{thing}', which has no screen of its own. Do it for me here instead: work out what '{thing}' should be for my business "
-            f"the way the method would, and build it now (the plan, page, asset or drafts), keeping anything outgoing as a draft for my approval.")
+            f"the way the method would, and build it now (the plan, page, asset or drafts), outgoing messages stay drafts until I approve them.")
+
+def is_do_instead(text): return (text or "").startswith("I tried to open '") and "which has no screen of its own. Do it for me here instead" in text
 
 def unknown(text):
     """The thing a short 'take me to / open / show me X' asks for, when X matches no screen. None otherwise."""

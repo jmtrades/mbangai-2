@@ -311,7 +311,7 @@ function aliasFor(h: string, has: (k: string) => boolean) { return (ALIASES[h.to
 export function askFor(h: string) {
   const thing = decodeURIComponent(h.split("?")[0]).replace(/[-_/+.]+/g, " ").replace(/[^\p{L}\p{N} '&]/gu, "").trim().slice(0, 60);
   if (!thing) return undefined;
-  const ask = `I tried to open '${thing}', which has no screen of its own. Do it for me here instead: work out what '${thing}' should be for my business the way the method would, and build it now (the plan, page, asset or drafts), keeping anything outgoing as a draft for my approval.`;
+  const ask = `I tried to open '${thing}', which has no screen of its own. Do it for me here instead: work out what '${thing}' should be for my business the way the method would, and build it now (the plan, page, asset or drafts), outgoing messages stay drafts until I approve them.`;
   return `agent?ask=${encodeURIComponent(ask)}`;
 }
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }

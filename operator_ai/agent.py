@@ -1199,15 +1199,19 @@ def run_turn(tid, mid, user, text):
         nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) else False
         if nv is True: return turn.finish()
         if isinstance(nv, str): text = nv; turn.user_text = nv   # t210u: no screen for it -> do the job here instead of a dead end
-        if (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        do_here = isinstance(nv, str) or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
+        if not do_here and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
-        mem = _memory_turn(turn, text, user)
+        mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
-        try:   # office layer (office.py): business pulse, plan my day, finished files, playbooks, build a tool
+        if do_here:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions
+            o = None
+        else:
+          try:   # office layer (office.py): business pulse, plan my day, finished files, playbooks, build a tool
             from . import office
             o = office.chat_turn(turn, text, user, tid)
-        except Exception: o = None
+          except Exception: o = None
         if o is True: return turn.finish()
         if isinstance(o, str): text = o; turn.user_text = o
         from . import automation
