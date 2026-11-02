@@ -1072,6 +1072,15 @@ def t_edit(turn, sid, c, user):
                 _c = lambda z: re.sub(r"[^a-z0-9]+", " ", re.sub(r"^\s*(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*", "", z).lower()).strip()
                 if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() or (len(_c(a1)) > 8 and _c(a1) in _c(b)) for b in _afters): _afters.append(a1)   # fix5k: 'Date: Thu 5 Nov 7pm' under a line already showing it
             if len(_afters) > 1 and changes and changes[0]["before"].lstrip().startswith("# "): _afters = _afters[1:] + [f"Title: {_afters[0]}"]
+            try:   # fix5l: an ad edit shows the whole edited ad in order (hook -> primary text -> CTA), not loose changed lines
+                if d.get("skill") in ("ads", "copy") and len(changes) > 1:
+                    ps = [new.find(ch["after"].strip()[:50]) for ch in changes if ch["after"].strip()]
+                    if ps and min(ps) >= 0:
+                        a0 = new.rfind("**Hook:**", 0, min(ps) + 1); a0 = a0 if a0 >= 0 and new.find("\n## ", a0, min(ps)) < 0 else min(ps)
+                        e0 = new.find("\n**Creative brief:**", max(ps)); e1 = new.find("\n#", max(ps)); e0 = min(x for x in (e0, e1, len(new)) if x >= 0)
+                        blk = new[a0:e0].strip()
+                        if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
+            except Exception: pass
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
     except Exception: show = None

@@ -245,3 +245,9 @@ def test_say_collapses_triple_gaps():
     class T: text = ""; emit = lambda self, e, save=True: got.append(e["text"]); persist = lambda self: None
     agent.Turn.say(T(), "Score 12.\n\n\nLast, end with a CTA.", pace=False)
     assert "\n\n\n" not in "".join(got)
+
+
+def test_angle_heading_survives_scrub():
+    from operator_ai import mbang
+    h = "## Angle 1: Dad Bod Escape · 3 ads + video script"
+    assert mbang._de_before_after(h) == h

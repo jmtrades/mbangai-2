@@ -427,6 +427,7 @@ def _de_before_after(t):
     out = []
     t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if BEFORE_AFTER.search(m.group(0)) else m.group(0), t or "")
     for line in t.split("\n"):
+        if line.lstrip().startswith("#"): out.append(line); continue   # fix5l: a heading names the angle the list above uses; scrubbing it dropped '## Angle 1: …'
         if " · " in line and BEFORE_AFTER.search(line):   # image-brief rows: scrub each field, keep the row
             line = " · ".join(x for x in (_de_before_after(f) for f in line.split(" · ")) if x.strip() and not re.fullmatch(r"\s*(?:-\s*)?\w[\w ]{0,20}:\s*", x))
             out.append(line); continue
