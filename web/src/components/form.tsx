@@ -16,12 +16,21 @@ export function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  // a11y: the control gets the label as its accessible name and the hint as its description (not glued onto the name).
+  const id = React.useId(); const hid = `${id}-hint`;
+  type El = React.ReactElement<Record<string, unknown>>;
+  const only = React.Children.count(children) === 1 && React.isValidElement(children) ? (children as El) : null;
+  const ctlEl = only && (typeof only.type !== "string" || ["input", "textarea", "select"].includes(only.type)) ? only : null;
+  const cid = (ctlEl?.props.id as string | undefined) ?? id;
+  const kids = ctlEl
+    ? React.cloneElement(ctlEl, { id: cid, "aria-label": ctlEl.props["aria-label"] ?? label, ...(hint ? { "aria-describedby": hid } : {}) })
+    : children;
   return (
-    <label className={cn("grid gap-1.5 text-[12px] font-medium text-muted-foreground", className)}>
-      {label}
-      {children}
-      {hint && <span className="font-normal">{hint}</span>}
-    </label>
+    <div className={cn("grid gap-1.5 text-[12px] font-medium text-muted-foreground", className)}>
+      {ctlEl ? <label htmlFor={cid}>{label}</label> : <span>{label}</span>}
+      {kids}
+      {hint && <span id={hid} className="font-normal">{hint}</span>}
+    </div>
   );
 }
 

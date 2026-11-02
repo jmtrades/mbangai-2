@@ -35,10 +35,11 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Workspace" title="Get started" subtitle={d.finished
         ? (doneN === d.steps.length ? "All steps done. Change anything here any time." : `Setup's finished. ${doneN} of ${d.steps.length} steps filled in; the rest are optional, add them any time.`)
         : `${doneN} of ${d.steps.length} steps done. Each step saves on its own and you can come back any time.`}
-        actions={<><Demo title="Sample workspace: example data" />{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro}>Finish setup</Button>}</>} />
-      {ro && <p className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
+        actions={<><Demo title="Sample workspace: example data" />{d.finished ? <Badge tone="ok">Setup finished</Badge> : <Button variant="primary" onClick={finish} disabled={ro} aria-label={`Finish setup (${doneN} of ${d.steps.length} steps done)`}>Finish setup</Button>}</>} />
+      {ro && <p role="note" className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Setup steps">{d.steps.map((x, i) => (
         <li key={x.key}><button type="button" onClick={() => setStep(x.key)} aria-current={x.key === cur ? "step" : undefined}
+          aria-label={`Step ${i + 1} of ${d.steps.length}: ${LABEL[x.key]}${x.done ? ", done" : d.finished ? ", optional" : ", not done yet"}`}
           className={`w-full rounded-[12px] px-3 py-2.5 text-left ring-1 ${x.key === cur ? "ring-2 ring-ring" : "ring-border"}`}>
           <span className="block text-[11.5px] text-muted-foreground">Step {i + 1}</span>
           <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : null}</span>
@@ -46,11 +47,11 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
       {err !== undefined && <ErrorBox error={err} />}
       {cur === "business" && <Business d={d} ro={ro} onSave={(b) => save("business", b)} />}
       {cur === "voice" && <Voice d={d} ro={ro} onSave={(v) => save("voice", v)} reload={s.reload} />}
-      {cur === "knowledge" && <Card><CardHeader title="Your knowledge" subtitle={`${d.knowledge_docs} document${d.knowledge_docs === 1 ? "" : "s"} so far. Answers for your coaches and students cite this material. ${d.ai.note}`} actions={<Button size="sm" onClick={() => go("knowledge")}>Open Your knowledge</Button>} />
+      {cur === "knowledge" && <Card><CardHeader title="Your knowledge" subtitle={`${d.knowledge_docs} document${d.knowledge_docs === 1 ? "" : "s"} so far. Answers for your coaches and students cite this material. ${d.ai.note}`} actions={<Button size="sm" onClick={() => go("knowledge")} aria-label="Open the Your knowledge screen">Open Your knowledge</Button>} />
         <KnowledgeAdd onDone={s.reload} readOnly={ro} /><StepFoot onNext={() => save("knowledge")} ro={ro} /></Card>}
       {cur === "integrations" && <Card><CardHeader title="Integrations" subtitle="Everything works in practice mode first: drafts, no live sends. Add a key only when you want a connection; it's stored encrypted and never shown again." />
-        <ul className="grid gap-3">{d.integrations.map((x) => <IntegRow key={x.id} x={x} ro={ro} onDone={s.reload} />)}</ul><StepFoot onNext={() => save("integrations")} ro={ro} /></Card>}
-      {cur === "team" && <Card><CardHeader title="Team and students" subtitle={`${d.team_members} member${d.team_members === 1 ? "" : "s"} so far. Create a one-time code for each coach, setter, closer or student and share it yourself.`} actions={<Button size="sm" onClick={() => go("team")}>Open Team</Button>} />
+        <ul className="grid gap-3" aria-label="Integrations">{d.integrations.map((x) => <IntegRow key={x.id} x={x} ro={ro} onDone={s.reload} />)}</ul><StepFoot onNext={() => save("integrations")} ro={ro} /></Card>}
+      {cur === "team" && <Card><CardHeader title="Team and students" subtitle={`${d.team_members} member${d.team_members === 1 ? "" : "s"} so far. Create a one-time code for each coach, setter, closer or student and share it yourself.`} actions={<Button size="sm" onClick={() => go("team")} aria-label="Open the Team screen">Open Team</Button>} />
         <InviteForm onDone={s.reload} readOnly={ro} /><StepFoot onNext={() => save("team")} ro={ro} last /></Card>}
       {idx > 0 && <span className="sr-only">Step {idx + 1}</span>}
     </div>
@@ -58,14 +59,14 @@ export default function Setup({ go }: { me: Me; go: (k: string) => void }) {
 }
 
 function StepFoot({ onNext, ro, last }: { onNext: () => void; ro: boolean; last?: boolean }) {
-  return <div className="mt-5 flex justify-end border-t border-border pt-4"><Button onClick={onNext} disabled={ro}>{last ? "Mark this step done" : "Done, next step"}</Button></div>;
+  return <div className="mt-5 flex justify-end border-t border-border pt-4"><Button onClick={onNext} disabled={ro} aria-label={last ? "Mark this setup step done" : "Mark this setup step done and go to the next step"}>{last ? "Mark this step done" : "Done, next step"}</Button></div>;
 }
 
 function Business({ d, ro, onSave }: { d: SetupState; ro: boolean; onSave: (b: Record<string, string>) => void }) {
   const [b, setB] = React.useState(d.business); const set = (k: string, v: string) => setB((o) => ({ ...o, [k]: v }));
   return (
     <Card><CardHeader title="Your business" subtitle="Used to tailor answers, qualification and reviews. Keep it plain; no income claims." />
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(b); }}>
+      <form className="grid gap-3" aria-label="Your business details" onSubmit={(e) => { e.preventDefault(); onSave(b); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Business name"><Input value={b.name ?? ""} onChange={(e) => set("name", e.target.value)} maxLength={120} /></Field>
           <Field label="Price point" hint="Optional, e.g. £1,500 programme"><Input value={b.price ?? ""} onChange={(e) => set("price", e.target.value)} maxLength={120} /></Field>
@@ -87,8 +88,8 @@ function Voice({ d, ro, onSave, reload }: { d: SetupState; ro: boolean; onSave: 
   const [err, setErr] = React.useState<unknown>();
   const reset = async () => { setErr(undefined); try { const r = await api<SetupState>("/api/tenant/voice/reset", {}); setV(Object.fromEntries(Object.entries(r.voice).map(([k, x]) => [k, x ?? ""]))); reload(); } catch (e) { setErr(e); } };
   return (
-    <Card><CardHeader title="Assistant voice" subtitle="How the assistant introduces itself and sounds to your students and leads. Write it in your own words." actions={<Button size="sm" variant="ghost" onClick={reset} disabled={ro}>Reset to defaults</Button>} />
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
+    <Card><CardHeader title="Assistant voice" subtitle="How the assistant introduces itself and sounds to your students and leads. Write it in your own words." actions={<Button size="sm" variant="ghost" onClick={reset} disabled={ro} aria-label="Reset assistant voice to defaults">Reset to defaults</Button>} />
+      <form className="grid gap-3" aria-label="Assistant voice settings" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Assistant name"><Input value={v.assistant_name} onChange={(e) => set("assistant_name", e.target.value)} maxLength={80} /></Field>
           <Field label="Your name as students see it"><Input value={v.owner_display_name} onChange={(e) => set("owner_display_name", e.target.value)} maxLength={80} /></Field>
@@ -111,12 +112,12 @@ function IntegRow({ x, ro, onDone }: { x: Integ; ro: boolean; onDone: () => void
     <li className="border-t border-rule py-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[13px] font-medium">{x.label}</span>
         <span className="flex items-center gap-2"><Badge tone={x.tested ? "ok" : x.ready ? "neutral" : "warn"}>{x.tested ? "Connected" : x.ready ? "Key saved" : "Practice mode"}</Badge>
-          <Button size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{open ? "Close" : x.ready ? "Manage" : "Add key"}</Button></span></div>
-      {open && <div className="mt-3 grid gap-2">
+          <Button size="sm" aria-expanded={open} aria-controls={`integ-${x.id}`} aria-label={`${open ? "Close" : x.ready ? "Manage" : "Add key for"} ${x.label}`} onClick={() => setOpen((o) => !o)}>{open ? "Close" : x.ready ? "Manage" : "Add key"}</Button></span></div>
+      {open && <div id={`integ-${x.id}`} role="group" aria-label={`${x.label} key`} className="mt-3 grid gap-2">
         <p className="text-[12.5px] text-muted-foreground">{x.how}</p>
         {x.fields.map((f) => <Field key={f.id} label={`${f.label}${f.required ? "" : " (optional)"}`} hint={f.set ? "Saved. Enter a new value to replace it." : undefined}>
           <Input type={f.secret ? "password" : "text"} autoComplete="off" value={vals[f.id] ?? ""} onChange={(e) => setVals((o) => ({ ...o, [f.id]: e.target.value }))} /></Field>)}
-        <div><Button size="sm" variant="primary" onClick={save} disabled={ro || !Object.values(vals).some(Boolean)}>Save key</Button></div>
+        <div><Button size="sm" variant="primary" onClick={save} disabled={ro || !Object.values(vals).some(Boolean)} aria-label={`Save ${x.label} key`}>Save key</Button></div>
         <p className="text-[12px] text-muted-foreground">{x.note}</p>
         {msg && <p role="status" className="text-[12.5px] text-ok">{msg}</p>}{err !== undefined && <ErrorBox error={err} />}
       </div>}
