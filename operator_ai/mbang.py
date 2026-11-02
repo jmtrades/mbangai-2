@@ -683,12 +683,12 @@ def _bp_clean(text):
     t = re.sub(r"\b(?:the lessons?|the programme|the course|MBang|he)\s+(?:says?|teach(?:es)?|recommends?|covers?)\b", "best practice is", text or "", flags=re.I)
     return t
 
-def write(skill, request, ev, ctx_line, r=None):
+def write(skill, request, ev, ctx_line, r=None, pbx=""):
     """One LLM call -> structured deliverable. Rules-only fallback when AI is off."""
     ai = llm.available() or llm._proxied()
     if ai:
         try:
-            out, secs = llm.chat(_prompt(skill, _extra(skill, request)), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + (pbx or "")), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -816,7 +816,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
 
 # ---------------- orchestrator ----------------
-def ask(text, user, skills=None, _started=None):
+def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
     init()
@@ -837,6 +837,12 @@ def ask(text, user, skills=None, _started=None):
     r.trace["plan"] = [{"step": p, "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
     ctx_line = _context(user.get("username", ""))
     if ctx_line: r.note("Using your business profile for context.")
+    pb = None
+    if playbook:   # capmap-v1: the course playbook this request names (agent.t_build / capmap.route)
+        from . import capmap
+        pb = capmap.get(playbook) if isinstance(playbook, str) else playbook
+        if pb: r.note(f"Following the playbook: {capmap.name_for(pb)[:90]}.")
+    pbx = capmap.guidance(pb) if pb else ""
     results, i = [], 1
     for k in ks:
         sk = BY[k]
@@ -851,14 +857,14 @@ def ask(text, user, skills=None, _started=None):
         fb = None
         if k in full_build.FULL and (llm.available() or llm._proxied()) and os.environ.get("OPERATOR_FULL_BUILD", "1") != "0":
             try:
-                (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda: full_build.build(sk, text, ev, wctx.strip(), r), plan_idx=i,
+                (d, fb) = r.tool("build_full_deliverable", {"skill": k, "parallel": True}, lambda: full_build.build(sk, text, ev, (wctx.strip() + pbx).strip(), r), plan_idx=i,
                                  summarize=lambda o: {"sections": len(o[0].get("sections") or []), "seconds": o[1].get("seconds"), "failed": o[1].get("failed_parts")})
                 ai = True
                 if len(d.get("sections") or []) < 3: fb = None   # nothing useful came back: fall through to the single-call writer
             except Exception as e:
                 r.note(f"Full build hit a snag ({type(e).__name__}); writing the single-pass version instead."); fb = None
         if fb is None:
-            d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r), plan_idx=i,
+            d, ai = r.tool("write_deliverable", {"skill": k, "ai": bool(llm.available() or llm._proxied())}, lambda: write(sk, text, ev, wctx.strip(), r, pbx), plan_idx=i,
                            summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
         i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
@@ -901,9 +907,18 @@ def ask(text, user, skills=None, _started=None):
             if briefs and not fb: meta["creative_jobs"] = creatives.queue(briefs, "image", r.id)
             cs = None if fb else creatives.section()   # full builds carry their own creatives (ad package cards)
             if cs: md = md.replace("\n## Sources", "\n" + cs + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + cs + "\n---\n_AI-generated", 1)
+        if pb:
+            from . import capmap
+            md = md.replace("\n## Sources", "\n" + capmap.section(pb) + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + capmap.section(pb) + "\n---\n_AI-generated", 1)
+            meta["playbook"] = capmap.meta_for(pb, pb_score)
+            if ai and tenancy.is_client():
+                from . import member_method
+                if member_method.copied(md, capmap.notes_for(pb)): meta["playbook"]["copied"] = True
+            if not d.get("title") or str(d.get("title")).strip() == sk["title"]: d["title"] = f"{sk['title']}: {capmap.name_for(pb)}"[:150]
+            if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         results.append((sk, d, md, used, meta))
         if sk.get("outbound"):
-            meta["queued"] = r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
+            meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
                                     summarize=lambda ids: {"queued": len(ids)}); i += 1
     r.mark(i, "doing")
     flags = []
@@ -922,11 +937,12 @@ def ask(text, user, skills=None, _started=None):
 
 # Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
 _LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
+EXTRA_SKILLS = {"playbook": {"title": "Playbook", "stage": "Playbook"}}   # capmap-v1: non-builder course playbooks (capmap.run)
 def _row(r):
     if not r: return None
     d = dict(r); d["sources"] = json.loads(d.get("sources") or "[]"); d["meta"] = json.loads(d.get("meta") or "{}")
     if d.get("markdown"): d["markdown"] = _LEGACY_BP.sub(f"## {BP}\n\n", d["markdown"])   # docs saved before the 03:11 order
-    sk = BY.get(d["skill"]) or {}
+    sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
     d["stage"] = sk.get("stage", ""); d["skill_title"] = sk.get("title", d["skill"]); return d
 
 def deliverable(did, owner=None):
@@ -943,7 +959,7 @@ def deliverables(owner=None, skill=None, limit=60):
     rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
     out = []
     for r in rows:
-        d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or {}
+        d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
         d.update(stage=sk.get("stage", ""), skill_title=sk.get("title", d["skill"]), ai=bool(m.get("ai")), queued=len(m.get("queued") or []), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
@@ -982,16 +998,16 @@ def to_html(md, title):
             f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
             "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
 
-def run(text, user, skills=None, _started=None):
+def run(text, user, skills=None, _started=None, playbook=None, pb_score=None):
     """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
     switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""
     if not llm.available() and db.is_demo_db():
         from . import demo_ai
         if demo_ai.on():
-            with llm.demo_proxy(90.0): return ask(text, user, skills, _started)
+            with llm.demo_proxy(90.0): return ask(text, user, skills, _started, playbook, pb_score)
     if not llm.available():
-        with llm.offline(): return ask(text, user, skills, _started)
-    return ask(text, user, skills, _started)
+        with llm.offline(): return ask(text, user, skills, _started, playbook, pb_score)
+    return ask(text, user, skills, _started, playbook, pb_score)
 
 # ---------------- customise with AI (perfect-v1, t208u): every built piece can be revised by instruction, rebuilt from scratch, or rebuilt on the method ----------------
 MODES = {"edit": "Apply my changes", "rewrite": "Rewrite it fully with my instructions", "method": "Rebuild it on the method"}

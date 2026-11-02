@@ -245,6 +245,8 @@ def tool_doc(owner):
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
+- run_playbook: build any other growth-op capability the programme teaches when no build skill fits (an execution plan with dated tasks, a follow-up or email/SMS
+  sequence (drafts for approval), a KPI tracker sheet, a system/SOP/template, a scaling or accountability plan). args: capability (what to build, in their words)
 {_ops_doc()}"""
 
 def _ops_doc():
@@ -348,6 +350,11 @@ def plan_rules(text, tid, owner):
     if COACH_Q.search(t) and ks != ["optimise"]: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
     if QUESTIONY.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
+        from . import capmap
+        cr = capmap.route(t, None, fallback=True)
+        if cr: return cr
+    except Exception: traceback.print_exc()
     return {"action": "clarify", "question": "What do you want me to build or fix first?",
             "options": ["Build my webinar", "Make me ads", "Review my sales call", "Plan my client fulfilment", "Find my bottleneck"]}
 
@@ -519,6 +526,12 @@ def plan(text, tid, user):
         if ks and not (owner and LEADS_INTENT.search(text)):
             names = " and ".join(re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), mbang.BY[k]["title"].lower()) for k in ks[:2])
             return {"action": "tools", "say": f"On it. Building your {names} from your profile now.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
+    if not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(text or "")) and not (owner and LEADS_INTENT.search(text or "")):
+        try:   # capmap-v1: a request that clearly names a course capability is built on that playbook
+            from . import capmap
+            cr = capmap.route(text, mbang.route_rules(text)[0])
+            if cr: return cr, "playbook"
+        except Exception: traceback.print_exc()
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
@@ -586,7 +599,14 @@ def t_build(turn, sid, c, user):
     said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
     if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
         req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
-    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk])
+    pbid, pbs = c.get("playbook"), c.get("pb_score")
+    if not pbid:   # capmap-v1: a build of this skill whose ask matches one of the skill's course playbooks follows it
+        try:
+            from . import capmap
+            m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text, skill=sk)
+            if m and m[0][1] >= capmap.ATTACH: pbid, pbs = m[0][0]["id"], m[0][1]
+        except Exception: traceback.print_exc()
+    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
     dls = []
     for d in out.get("deliverables") or []: dls.append(_dl(d["id"], _ownf(user)))
     fixed = _enforce_lock(lock, dls) if (lock.get("mechanism") or lock.get("offer")) else 0
@@ -602,6 +622,31 @@ def t_build(turn, sid, c, user):
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
     return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
+
+def t_run_playbook(turn, sid, c, user):
+    """capmap-v1: build a course capability that has no builder skill (plan, sequence, tracker, system, doc) as a saved deliverable."""
+    from . import capmap
+    pid, sc = c.get("playbook"), c.get("pb_score")
+    ask = scrub(str(c.get("request") or c.get("capability") or "").strip())[:1900] or turn.user_text
+    if not pid or not capmap.get(pid):
+        m = capmap.match(str(c.get("capability") or ask))
+        if not m or m[0][1] < 0.6:
+            return t_coach(turn, sid, {"tool": "coach", "question": ask}, user)
+        pid, sc = m[0][0]["id"], m[0][1]
+    pb = capmap.get(pid); label = capmap.name_for(pb)[:70]
+    def go(*a, **kw):
+        if not (llm.available() or llm._proxied()):
+            with llm.offline(): return capmap.run(*a, **kw)
+        return capmap.run(*a, **kw)
+    out, rid = _tail(turn, sid, f"Building: {label}", go, pid, ask, {"username": user["username"], "role": user["role"]}, score=sc)
+    dls = [_dl(d["id"], _ownf(user)) for d in out.get("deliverables") or []]
+    for x in dls: turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
+    q = int(out.get("queued") or 0)
+    if q: turn.emit({"t": "card", "kind": "queue", "count": q, "text": f"{q} item{'s' if q != 1 else ''} waiting in your approval queue (drafts and practice steps). Nothing has been sent."})
+    turn.step(sid, label=f"Built: {label}", status="done", run_id=rid, secs=round(time.time() - turn.t0, 1))
+    show = build_inline(dls, {}, out.get("ai"), ask=turn.user_text)
+    return {"tool": "run_playbook", "playbook": pid, "title": label, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q,
+            "ai": out.get("ai"), "ids": [d["id"] for d in dls], **({"inline": show} if show else {})}
 
 HOOKS_ASK = re.compile(r"\b(\d{1,2}|three|five|ten)\s+(?:[\w-]+\s+){0,3}?hooks?\b", re.I)
 
@@ -1333,9 +1378,9 @@ def t_find_leads(turn, sid, c, user):
     return {"tool": "find_leads", "count": len(items), "label": prospect_scan.LABEL}
 
 TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": t_coach, "review_work": t_review_work, "review_call": t_review_call, "edit": t_edit,
-         "creative": t_creative, "ads_check": t_ads_check, "find_leads": t_find_leads}
+         "creative": t_creative, "ads_check": t_ads_check, "find_leads": t_find_leads, "run_playbook": t_run_playbook}
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
-          "ads_check": "Ad account", "find_leads": "Leads"}
+          "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
 def _register_plus():
     from . import agent_plus

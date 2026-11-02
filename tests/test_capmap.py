@@ -1,0 +1,76 @@
+"""capmap-v1: course playbook store, routing, builder attachment, generic playbook runner, licence scrub for member workspaces,
+practice actions for key-gated capabilities. Offline (lexical matcher, rules writer)."""
+import json, uuid
+from operator_ai import agent, capmap, db, mbang, tenancy
+
+ITEMS = [
+    {"id": "WEB-9001", "category": "webinar", "kind": "framework", "title": "Use the framework: Chat segmentation prompt in the webinar opening",
+     "desc": "Ask the webinar audience to type 1 or 2 in the chat to segment beginners from experienced buyers",
+     "steps": ["Ask viewers to type 1 in the chat if they are a beginner and 2 if they have tried before, as MBang does in every webinar opening."],
+     "cites": ["course/transcripts/x.txt L1-4 (Webinar lesson)"], "lesson": "Webinar lesson", "deliverable": "Webinar plan", "executor": "build:webinar", "needs_keys": ""},
+    {"id": "EML-9002", "category": "email_sms", "kind": "procedure", "title": "Send a no-show recovery sequence within the hour",
+     "desc": "When a booked prospect misses the call, send a recovery sequence of three messages within the hour to rebook them",
+     "steps": ["Message the no-show within an hour with a rebook link.", "Follow up on day two with a short check-in."],
+     "cites": ["sops/no_show.md §2"], "lesson": "", "deliverable": "Email/SMS sequence (drafts, approval-gated)", "executor": "tool:email_sequence", "needs_keys": "email_send"},
+    {"id": "KPI-9003", "category": "kpis_reporting", "kind": "metric", "title": "Track the application to booked call rate weekly",
+     "desc": "Application to booked call rate: booked calls divided by applications, tracked every week", "steps": ["Booked calls / applications"],
+     "cites": ["sops/kpis.md §1"], "lesson": "", "deliverable": "KPI tracker", "executor": "tool:growth_task", "needs_keys": ""},
+]
+
+def _seed():
+    from tests.test_parity_v3 import client
+    client("owner"); capmap.seed(ITEMS, None, version=1)
+
+def test_seed_and_lexical_match():
+    _seed()
+    assert capmap.stats()["playbooks"] == 3
+    (pb, s), = capmap.match("Help me send a no-show recovery sequence for my business. Build me what I need.")
+    assert pb["id"] == "EML-9002" and s > 0.8
+    assert capmap.match("chat segmentation in my webinar", skill="webinar")[0][0]["id"] == "WEB-9001"
+    assert capmap.public_name(ITEMS[0]["title"]) == "Chat segmentation prompt in the webinar opening"
+
+def test_route_replaces_the_dead_end_and_keeps_existing_routes():
+    _seed()
+    with db.use(db.DB):
+        p = agent.plan_rules("no-show recovery sequence within the hour", 0, True)
+        assert p["calls"][0]["tool"] == "run_playbook" and p["calls"][0]["playbook"] == "EML-9002"
+        assert agent.plan_rules("hmm", 0, True)["action"] == "clarify"
+        assert agent.plan_rules("Build my webinar", 0, True)["calls"][0] == {"tool": "build", "skill": "webinar", "request": "Build my webinar"}
+        p, how = agent.plan("Help me with this for my business: chat segmentation prompt in the webinar opening. Build me what I need.", 0, {"username": "x", "role": "owner"})
+        assert p["calls"][0]["tool"] == "build" and p["calls"][0]["skill"] == "webinar" and p["calls"][0]["playbook"] == "WEB-9001"
+        assert capmap.route("review my webinar chat segmentation prompt") is None
+
+def test_owner_build_follows_the_playbook_with_citations():
+    _seed()
+    with db.use(db.DB):
+        out = mbang.run("chat segmentation prompt in my webinar", {"username": "owner_cap", "role": "owner"}, ["webinar"], playbook="WEB-9001", pb_score=0.9)
+        d = mbang.deliverable(out["deliverables"][0]["id"])
+        assert d["meta"]["playbook"]["id"] == "WEB-9001" and "## The play:" in d["markdown"] and "course/transcripts/x.txt" in d["markdown"]
+
+def test_runner_writes_sequence_drafts_and_practice_action():
+    _seed()
+    with db.use(db.DB):
+        from operator_ai import llm
+        with llm.offline(): out = capmap.run("EML-9002", "no-show recovery sequence", {"username": "owner_cap", "role": "owner"})
+        d = mbang.deliverable(out["deliverables"][0]["id"])
+        assert d["skill"] == "playbook" and d["skill_title"] == "Playbook" and d["meta"]["playbook"]["needs_keys"] == "email_send"
+        q = db.q("SELECT * FROM queue WHERE id IN (%s)" % ",".join("?" * len(d["meta"]["queued"])), tuple(d["meta"]["queued"]))
+        assert any(r["channel"] == "practice" for r in q) and all(r["status"] in ("pending", "blocked_guardrail") for r in q)
+        with llm.offline(): t = capmap.run("KPI-9003", "track application to booked call rate", {"username": "owner_cap", "role": "owner"})
+        md = mbang.deliverable(t["deliverables"][0]["id"])["markdown"]
+        assert "| Measure | Formula |" in md
+
+def test_member_workspace_never_sees_course_text_or_names():
+    _seed()
+    tid = "capt-" + uuid.uuid4().hex[:6]
+    tenancy.provision(tid, "DEMO Capmap test", kind="client", kb_scope="own", by="test")
+    with tenancy.use(tid):
+        from operator_ai import llm
+        with llm.offline():
+            out = mbang.run("chat segmentation prompt in my webinar", {"username": "m1", "role": "owner"}, ["webinar"], playbook="WEB-9001")
+            o2 = capmap.run("WEB-9001", "chat segmentation", {"username": "m1", "role": "owner"})
+        for o in (out, o2):
+            md = mbang.deliverable(o["deliverables"][0]["id"])["markdown"]
+            assert "## The play: Chat segmentation prompt" in md or md.startswith("# Chat segmentation prompt")
+            assert "MBang" not in md and "course/transcripts" not in md and "type 1 in the chat" not in md.lower()
+        assert "MBang" not in capmap.guidance(capmap.get("WEB-9001"))

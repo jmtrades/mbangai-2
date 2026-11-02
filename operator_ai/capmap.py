@@ -115,9 +115,12 @@ def match(text, skill=None, k=1):
         return [(rows[idx[j]], float(s[j])) for j in order]
     qt = set(_toks(q))
     if not qt: return []
-    sc = [(len(qt & tok[i]) / (len(qt | tok[i]) ** 0.5 * len(qt) ** 0.5 or 1), i) for i in idx]
+    sc = []
+    for i in idx:
+        n = len(qt & tok[i])
+        if n >= min(2, len(qt)): sc.append((n / len(qt), n / len(qt | tok[i]), i))
     sc.sort(reverse=True)
-    return [(rows[i], 0.5 + 0.5 * s) for s, i in sc[:k]]   # lexical cosine mapped onto the embedding scale (0.5..1)
+    return [(rows[i], 0.5 + 0.45 * cov) for cov, _j, i in sc[:k]]   # share of the ask's words the playbook covers, on the embedding scale (0.5..0.95)
 
 # ---------------------------------------------------------------- routing
 NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|the|our)\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
