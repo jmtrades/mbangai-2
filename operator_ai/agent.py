@@ -1061,7 +1061,8 @@ def t_edit(turn, sid, c, user):
             _afters = []
             for ch in changes:
                 a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", ch["after"].strip())
-                if a1 and a1 not in _afters: _afters.append(a1)
+                _k = re.sub(r"[^a-z0-9]+", " ", a1.lower()).strip()
+                if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() for b in _afters): _afters.append(a1)
             if len(_afters) > 1 and changes and changes[0]["before"].lstrip().startswith("# "): _afters = _afters[1:] + [f"Title: {_afters[0]}"]
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")

@@ -176,3 +176,14 @@ def test_overdue_ask_always_confirmed(monkeypatch):
         s = TB.build(u, "build me a client progress tracker", thread_id=92, kind="custom")   # default spec already has a due column
         _, ch = TB.revise(u, s["slug"], "Add a column for 'next action' and colour overdue rows red.")
         assert any("red" in c for c in ch) and any("Next action" in c for c in ch)
+
+
+def test_edit_afters_dedupe_case_insensitive():
+    import re
+    afters = []
+    for a1 in ["see you Thursday 5 November · 7pm UK time", "See you Thursday 5 November · 7pm UK time.", "The 21-day fix"]:
+        _k = re.sub(r"[^a-z0-9]+", " ", a1.lower()).strip()
+        if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() for b in afters): afters.append(a1)
+    assert len(afters) == 2
+    src = open(__import__("operator_ai.agent", fromlist=["x"]).__file__).read()
+    assert '_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip()' in src
