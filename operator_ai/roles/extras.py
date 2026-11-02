@@ -152,13 +152,13 @@ SPECS = {   # what the AI writes for each growth-ops job (t211: no canned answer
     "teardown": "",
 }
 
-def run(key, req, user):
+def run(key, req, user, guide=""):
     """t211: AI writes the artifact for THIS business, grounded in the method; the rules template is a clearly labelled fallback only.
     Returns (title, markdown, evidence, ai)."""
     title, _, fn = TASKS[key]; f = core.facts(user["username"], req); f["_username"] = user["username"]
     ev = core.ground(req, [title.lower(), f.get("niche") or ""])
     if key == "teardown": return title, fn(f, req), ev, True   # live public-library research (its own labelled template when blocked)
     data = fn(f, req) if key in ("deliverability", "utm", "testing_tracker", "unit_economics") else ""   # computed facts the AI must keep
-    md = core.ai_artifact(title, SPECS[key], f, req, ev, data_md=data)
+    md = core.ai_artifact(title, SPECS[key] + (guide or ""), f, req, ev, data_md=data)   # guide: capmap playbook block (prompt only)
     if md: return title, md if md.lstrip().startswith("#") else f"# {title}\n\n{md}", ev, True
     return title, core.FALLBACK_NOTE + (data or fn(f, req)), ev, False

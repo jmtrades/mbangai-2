@@ -35,6 +35,10 @@ def _schedule_ask(t):
 def route(turn, text, user, tid=None):
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
+    try:   # capmap-v1: a request that clearly names a course capability is a build, not a dashboard readout
+        from . import capmap
+        if capmap.route(t, None): return None
+    except Exception: pass
     if R_BIZ.search(t) and len(t) > 25: return business_turn(turn, t, user)
     if _schedule_ask(t): return None
     from . import auth

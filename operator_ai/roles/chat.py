@@ -153,11 +153,33 @@ def t_editor(turn, sid, c, user):
     turn.say(f"Scored it {s['before']}/{s['max']} and made {s['edits']} line edits. The revised version scores {s['after']}/{s['max']}. Both the scorecard and the rewrite are saved.")
     return {"tool": "editor", **s, "ids": [did], "final": True}
 
+def _capmap():
+    from .. import capmap
+    return capmap
+
+def _playbook_for(c, req):
+    try:
+        cm = _capmap()
+        if c.get("playbook"): return cm.get(c["playbook"]), c.get("pb_score")
+        m = cm.match(core.scrub(req))
+        if m and m[0][1] >= cm.STRONG: return m[0][0], m[0][1]
+    except Exception: traceback.print_exc()
+    return None, None
+
 def t_growth_task(turn, sid, c, user):
     req = c.get("request") or turn.user_text; key = c.get("key") or EX.match(req) or "offer"
     turn.step(sid, label=f"Writing your {EX.TASKS[key][0].lower()} from the method and your business", status="running")
-    title, md, ev, ai = EX.run(key, req, user)
-    did = core.save(user, f"growth_{key}", title, req, md, ev, meta={"ai": ai}, demo=core.DEMO in md)
+    pb, pbs = _playbook_for(c, req)
+    title, md, ev, ai = EX.run(key, req, user, **({"guide": _capmap().guidance(pb)} if pb else {}))
+    meta = {"ai": ai}
+    if pb:   # capmap-v1: the ask names a course capability, so this piece follows that play (same rules as mbang.ask)
+        cm = _capmap(); meta["playbook"] = cm.meta_for(pb, pbs)
+        md = md.rstrip() + "\n\n" + cm.section(pb)
+        try:
+            from .. import tenancy, member_method
+            if ai and tenancy.is_client() and member_method.copied(md, cm.notes_for(pb)): meta["playbook"]["copied"] = True
+        except Exception: traceback.print_exc()
+    did = core.save(user, f"growth_{key}", title, req, md, ev, meta=meta, demo=core.DEMO in md)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{title} ready")
     turn.say(f"Your {_label(title)} is ready and saved.\n\n" + core.inline(core.scrub(md), did, _label(title)) + "\n\n" + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
              + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))

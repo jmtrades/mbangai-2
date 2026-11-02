@@ -605,6 +605,9 @@ def t_build(turn, sid, c, user):
             from . import capmap
             m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text, skill=sk)
             if m and m[0][1] >= capmap.ATTACH: pbid, pbs = m[0][0]["id"], m[0][1]
+            if not pbid:   # the ask names a course play another builder owns: this builder still follows it (guidance is skill-agnostic)
+                m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text)
+                if m and m[0][1] >= capmap.STRONG: pbid, pbs = m[0][0]["id"], m[0][1]
         except Exception: traceback.print_exc()
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
     dls = []
@@ -1583,13 +1586,15 @@ def _capmap_route(text):
 
 # capmap net: tools that can only read a connected account, ask a follow-up or show an empty list. When one of them answered a
 # course capability ask without saving anything, also build that capability's playbook so the member leaves with the piece.
-NET_TOOLS = {"ads_analyse", "pipeline", "review_work", "social_reply", "social_post", "meta_scale", "ex_connect", "hire", "research", "schedule", "funnel_edit"}
+NET_TOOLS = {"ads_analyse", "pipeline", "review_work", "social_reply", "social_post", "meta_scale", "ex_connect", "hire", "research", "schedule", "funnel_edit", "creative", "meta_launch"}
+DEAD_ENDS = {"ads_analyse", "pipeline", "review_work", "hire", "research", "ex_connect"}
 def _capmap_net(turn, text, user, calls, results):
     try:
         from . import capmap
         if not capmap.on() or not calls or any(c.get("tool") not in NET_TOOLS for c in calls): return []
         if any(r.get("ids") for r in results if isinstance(r, dict)): return []   # an unconnected readout errors: still leave with the piece
-        cr = capmap.route(text, None, fallback=True)
+        dead = all(isinstance(r, dict) and (r.get("error") or r.get("needs") or r.get("tool") in DEAD_ENDS) for r in results) if results else True
+        cr = capmap.route(text, None, fallback=dead)   # a tool that made something (an image, a launch card) only gets the play on a strong match
         if not cr: return []
         c = cr["calls"][0]; sid = f"s{len(calls) + 1}"
         turn.step(sid, label=_lab(c["tool"]), tool=c["tool"], status="running")

@@ -124,7 +124,8 @@ def match(text, skill=None, k=1):
     return [(rows[i], 0.5 + 0.45 * cov) for cov, _j, i in sc[:k]]   # share of the ask's words the playbook covers, on the embedding scale (0.5..0.95)
 
 # ---------------------------------------------------------------- routing
-NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|the|our)\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
+NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|our)\b|^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|audit|grade|score|look at|check)\s+the\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
+# "review the data after the first webinar" inside a capability ask is a step of the play; "check the copy" as the whole ask is a review
 def route(text, skills=None, fallback=False):
     """A plan for agent.plan when the request clearly names a course capability. skills: what route_rules picked (a different builder
     keeps its own route unless the match is very strong). fallback=True: the rules planner was about to ask 'what do you want me to build?'."""

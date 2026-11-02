@@ -99,3 +99,14 @@ def test_send_guard_lets_a_capability_build_through():
 
 def test_public_name_drops_the_sop_label():
     assert capmap.public_name("Apply Pro Tips — Hammer Them Ad Strategy") == "Apply Pro Tips"
+
+def test_growth_task_follows_a_strongly_named_play(monkeypatch):
+    _seed()
+    from tests.test_agent import turn as say
+    from tests.test_parity_v3 import client
+    c = client("owner")
+    monkeypatch.setattr(agent, "plan", lambda text, tid, user: ({"action": "tools", "calls": [{"tool": "growth_task", "key": "offer", "request": text}]}, "rules"))
+    _, m = say(c, "no-show recovery sequence within the hour")
+    ids = [e["id"] for e in (m.get("meta") or {}).get("events") or [] if e.get("t") == "deliverable"]
+    with db.use(db.DB): d = mbang.deliverable(ids[0])
+    assert d["meta"]["playbook"]["id"] == "EML-9002" and "EML-9002" not in d["title"]
