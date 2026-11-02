@@ -57,3 +57,9 @@ def test_offline_member_gets_a_topic_card_not_one_stock_line(monkeypatch):
     assert all(outs.values()) and len({str(v) for v in outs.values()}) == 3
     for v in outs.values():
         assert all(x not in str(v).lower() for x in NAMES)
+
+
+def test_member_prompt_no_stock_lenses_or_jargon():
+    from operator_ai.agents import coach
+    p = coach.CLIENT_BP_PROMPT
+    assert "never 'ICP'" in p and "the math is simple" in p and "EARLIER CHATS already made a point" in p
