@@ -12,6 +12,9 @@
 cd "$(dirname "$0")/.."
 # Third-party public KB material is ON (Junior, 21 Oct 13:10); labelled licence_pending. Export OPERATOR_KB_THIRD_PARTY_PUBLIC=0 to switch off.
 export OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}"
+# Real AI images for members are ON (Junior approved, 2 Nov 2026 23:47 UK, ~$0.02/image). Caps: 50/day server-wide, 20/day per member
+# (operator_ai/media_providers.py xai_caps). Export OPERATOR_IMAGE_PROVIDER=off to switch off.
+export OPERATOR_IMAGE_PROVIDER="${OPERATOR_IMAGE_PROVIDER:-xai}"
 PORT="${OPERATOR_PORT:-8850}"; LOG=data/logs; mkdir -p "$LOG"
 INTERVAL="${OPERATOR_WD_INTERVAL:-20}"; CHECK_TIMEOUT="${OPERATOR_WD_TIMEOUT:-15}"; FAILS_TO_RESTART="${OPERATOR_WD_FAILS:-4}"
 STARTUP_WAIT="${OPERATOR_WD_STARTUP:-180}"; GRACE="${OPERATOR_WD_GRACE:-60}"
