@@ -80,7 +80,7 @@ hub.area("booking", "Calendar booking", "google_calendar", {
 }, practice, live_note="Invites go to real people: try it with your own second email first.", test=_t)
 
 # ------------------------------------------------------------------ time parsing (shared with social_schedule)
-TIME = re.compile(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\bat\s+(\d{1,2})(?::(\d{2}))\b|\bat\s+(\d{1,2})\b", re.I)
+TIME = re.compile(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\b|\bat\s+(\d{1,2})\b", re.I)
 def parse_when(text, z=None, now=None):
     """'tomorrow at 3pm', 'thursday 10:30', '2026-11-03 14:00' -> aware datetime, or None."""
     z = z or ZoneInfo("Europe/London"); now = (now or dt.datetime.now(z)).astimezone(z)
@@ -91,8 +91,10 @@ def parse_when(text, z=None, now=None):
     elif re.search(r"\btoday\b", tl): day = now.date()
     else:
         for i, d in enumerate(DAYS):
-            if re.search(rf"\b(?:next\s+)?{d[:3]}(?:{d[3:]})?\b", tl):
-                ahead = (i - now.weekday()) % 7 or 7; day = now.date() + dt.timedelta(days=ahead); break
+            mm_ = re.search(rf"\b(next\s+)?{d[:3]}(?:{d[3:]})?\b", tl)
+            if mm_:
+                from ..dates import days_ahead
+                day = now.date() + dt.timedelta(days=days_ahead(i, now.weekday(), bool(mm_.group(1)))); break
     t = TIME.search(text)
     if not (day and t): return None
     if t.group(1): hh, mm, ap = int(t.group(1)), int(t.group(2) or 0), t.group(3).lower(); hh = hh % 12 + (12 if ap == "pm" else 0)

@@ -316,11 +316,12 @@ def parse_start(text, tz="Europe/London", now=None):
     hm = re.search(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", t)
     h = (int(hm.group(1)) % 12 + (12 if hm.group(3) == "pm" else 0)) if hm else 19; mi = int(hm.group(2) or 0) if hm else 0
     days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-    dm = re.search(r"\b(" + "|".join(days) + r")\b", t); picked = bool(dm or hm or "tomorrow" in t)
+    dm = re.search(r"\b(next\s+)?(" + "|".join(days) + r")\b", t); picked = bool(dm or hm or "tomorrow" in t)
     if "tomorrow" in t: d = n.date() + dt.timedelta(days=1)
     else:
-        wd = days.index(dm.group(1)) if dm else 3
-        d = n.date() + dt.timedelta(days=(wd - n.weekday()) % 7 or 7)
+        from .dates import days_ahead
+        wd = days.index(dm.group(2)) if dm else 3
+        d = n.date() + dt.timedelta(days=days_ahead(wd, n.weekday(), bool(dm and dm.group(1))))
     return dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=z).timestamp(), picked
 
 # ------------------------------------------------------------------ create / registrants / attendance
