@@ -222,3 +222,11 @@ def test_t214_tracker_rename_keeps_column_colour_off_delete_and_restore(monkeypa
         assert sites.archived(u, 92)[0]["slug"] == s["slug"]
         sites.archive(s["slug"], u, False)
         assert s["slug"] in [x["slug"] for x in sites.mine(u)]
+
+
+def test_t214_scarcity_scrub_keeps_closing_quote_and_rest_of_line():
+    from operator_ai import agent
+    b = "Then add a line saying 'Next cohort starts [real date you choose]"
+    for tail in [" – only 8 places available.' Then post it in your groups.", " with 8 spots left.' Then post it in your groups."]:
+        out = agent._safe(b + tail)
+        assert out.endswith("choose].' Then post it in your groups."), out
