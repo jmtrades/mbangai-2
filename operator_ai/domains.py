@@ -77,6 +77,19 @@ def _shape(p, client=None, fx=True):
                          (f" · renews about £{out['gbp_renewal']} (US${ren})" if out.get("gbp_renewal") else (f" · renews US${ren}" if ren else ""))
     return out
 
+def say_price(pr):
+    """Chat wording: ' (about £4.22 a year, US$5.66, at Porkbun, which charges in US dollars; renews at about £4.22)'."""
+    pr = pr or {}
+    if not pr.get("registration"): return ""
+    reg, ren = _fmt(pr["registration"]), _fmt(pr.get("renewal"))
+    if pr.get("gbp_registration"):
+        s = f" (about £{pr['gbp_registration']} for the first year, US${reg}, at Porkbun, which charges in US dollars"
+        if pr.get("gbp_renewal") and ren: s += f"; renews at about £{pr['gbp_renewal']} a year" if ren != reg else "; same price to renew"
+    else:
+        s = f" (US${reg} for the first year at Porkbun"
+        if ren: s += f"; renews at US${ren} a year" if ren != reg else "; same price to renew"
+    return s + ")"
+
 def price(d, client=None):
     p = (prices(client) or {}).get(tld(d))
     if not p: return None

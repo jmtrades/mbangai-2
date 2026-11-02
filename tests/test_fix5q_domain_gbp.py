@@ -30,3 +30,11 @@ def test_no_rate_labels_usd_never_guesses():
 def test_cached_row_uses_cached_rate():
     _reset(); domains.price("x.com", client=_C(0.8))
     assert domains.price_cached("y.com")["display"].startswith("about £8.86")
+
+def test_chat_wording_reads_cleanly():
+    _reset()
+    s = domains.say_price(domains.price("a.com", client=_C(0.75)))
+    assert s == " (about £8.31 for the first year, US$11.08, at Porkbun, which charges in US dollars; same price to renew)"
+    _reset()
+    assert domains.say_price(domains.price("a.com", client=_C(None))) == " (US$11.08 for the first year at Porkbun; same price to renew)"
+    assert domains.say_price(None) == ""
