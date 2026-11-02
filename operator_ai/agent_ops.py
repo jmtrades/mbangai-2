@@ -37,7 +37,8 @@ def fast(text, tid, user):
     if owner and CRM.search(t) and not REPORT.search(t):
         return {"action": "tools", "say": "", "calls": [{"tool": "crm"}]}, "fast"
     um = VIDEO_URL.search(t)
-    if um and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):
+    embed = re.search(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:my |the |this |that )?(?:new )?(?:video|loom|vsl|link)\b", t, re.I) and not REVIEWISH.search(t)
+    if um and not embed and (REVIEWISH.search(t) or len(re.sub(agent.URL, "", t).split()) < 6):   # fix5: 'add my video <link>' is a funnel embed, not a review
         return {"action": "tools", "say": "", "calls": [{"tool": "video_review", "url": um.group(0)}]}, "fast"
     if REPORT.search(t) and REPORT_VERB.search(t) and not CADENCE.search(t) and len(t.split()) <= 25 and not re.search(r"\bad(?:s| account)\b.*\breport\b|\bcall\b", t, re.I):
         return {"action": "tools", "say": "", "calls": [{"tool": "report_now"}]}, "fast"
@@ -185,6 +186,9 @@ def t_video_review(turn, sid, c, user):
     except (ValueError, subprocess.SubprocessError, OSError) as e:
         turn.step(sid, label="Couldn't open the video", status="blocked", detail=str(e)[:160])
         turn.say(str(e) if isinstance(e, ValueError) else "I couldn't pull that video. Upload the file here and I'll transcribe and review it.")
+        if re.search(r"\b(?:funnel|page|site|landing|vsl|webinar|ad)\b", re.sub(agent.URL, " ", turn.user_text or ""), re.I):   # fix5: never a dead end
+            turn.say("Meanwhile, paste the script or the page copy (or say 'review my funnel' if I built it here) and I'll review that straight away.")
+            turn.emit({"t": "suggest", "items": ["Review my funnel", "Here's the script: ", "Build me a VSL funnel"]})
         return {"tool": "video_review", "blocked": "link", "final": True}
     except voice.VoiceError as e:
         turn.step(sid, label="Transcription is off", status="blocked", detail=str(e)[:160])
@@ -211,15 +215,30 @@ def _profile(user):
         return workers.get_profile(user["username"])["data"] or {}
     except Exception: return {}
 
-def _maths(n, close=25.0, show=70.0, reply=10.0):
-    calls = math.ceil(n / (close / 100)); booked = math.ceil(calls / (show / 100)); convos = math.ceil(booked / (reply / 100))
-    return {"clients": n, "close": close, "show": show, "reply": reply, "calls": calls, "booked": booked, "convos": convos, "per_day": math.ceil(convos / 22)}
+def horizon(text):
+    """fix5: '20 clients in 90 days' is a 90-day goal, not 'this month'. -> (calendar days, label)."""
+    t = text or ""
+    m = re.search(r"\b(?:in|within|over|next|by the end of|in the next)\s+(?:the\s+)?(?:next\s+)?(\d{1,3}|one|two|three|six|twelve)\s*(days?|weeks?|months?)\b|\b(\d{1,3})[- ]day\b", t, re.I)
+    if m:
+        if m.group(3): n, u = int(m.group(3)), "day"
+        else:
+            w = {"one": 1, "two": 2, "three": 3, "six": 6, "twelve": 12}; n = int(m.group(1)) if m.group(1).isdigit() else w[m.group(1).lower()]; u = m.group(2).lower().rstrip("s")
+        days = n * {"day": 1, "week": 7, "month": 30}[u]
+        if 7 <= days <= 400: return days, (f"in {n} {u}{'s' if n != 1 else ''}")
+    if re.search(r"\bthis quarter\b|\bnext quarter\b", t, re.I): return 90, "this quarter"
+    return 30, "this month"
 
-def _maths_calls(n, close=25.0, show=70.0, reply=10.0):
+def _wd(days): return max(5, round(days * 22 / 30))
+
+def _maths(n, close=25.0, show=70.0, reply=10.0, days=30):
+    calls = math.ceil(n / (close / 100)); booked = math.ceil(calls / (show / 100)); convos = math.ceil(booked / (reply / 100))
+    return {"clients": n, "close": close, "show": show, "reply": reply, "calls": calls, "booked": booked, "convos": convos, "per_day": math.ceil(convos / _wd(days)), "days": days}
+
+def _maths_calls(n, close=25.0, show=70.0, reply=10.0, days=30):
     """Goal stated as booked calls ("book 10 sales calls"): work forward from the calls, not backwards from clients."""
     held = math.ceil(n * show / 100); convos = math.ceil(n / (reply / 100))
     return {"mode": "calls", "booked": n, "calls": held, "clients": max(0, round(held * close / 100)), "close": close, "show": show, "reply": reply,
-            "convos": convos, "per_day": math.ceil(convos / 22)}
+            "convos": convos, "per_day": math.ceil(convos / _wd(days)), "days": days}
 
 R_CALLS_GOAL = re.compile(r"\b(\d{1,4})\s+(?:more\s+|new\s+|booked\s+|qualified\s+)?(?:sales\s+|strategy\s+|discovery\s+|intro\s+|booked\s+)?(?:calls?|appointments?|meetings?)\b", re.I)
 
@@ -227,11 +246,12 @@ def build_plan(text, user):
     mc = R_CALLS_GOAL.search(text)
     m = None if mc else re.search(r"\b(\d{1,4})\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales(?!\s+calls?)|deals)\b", text, re.I)
     prof = _profile(user); niche = str(prof.get("niche") or "my niche"); offer = str(prof.get("offer") or "my offer")
+    days, when = horizon(text)
     if mc:
-        n = max(1, min(500, int(mc.group(1)))); mx = _maths_calls(n)
+        n = max(1, min(500, int(mc.group(1)))); mx = _maths_calls(n, days=days)
         steps = [
             {"key": "maths", "label": f"Do the maths for {n} booked calls", "tool": "maths"},
-            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {n} calls this month."},
+            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {n} calls {when}."},
             {"key": "outreach", "label": "Draft the DMs and follow-ups", "tool": "build", "skill": "outreach", "request": f"Cold DM and follow-up sequence to book strategy calls for {offer}, aimed at {niche}. Target {mx['per_day']} conversations a day. {text}"},
             {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads that book strategy calls for {offer}, aimed at {niche}."},
             {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image that books strategy calls for {offer}, aimed at {niche}"},
@@ -241,13 +261,13 @@ def build_plan(text, user):
              "items": [("weekdays", 0, 9, 0, "reminder", f"Reminder: {mx['per_day']} outreach conversations today", f"{mx['per_day']} outreach conversations today: send the approved DMs and follow up yesterday's replies"),
                        ("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary")]},
             {"key": "approve", "label": "Hand you what needs your OK", "tool": "approvals"}]
-        return {"goal": f"{n} booked sales calls this month", "kind": "clients", "maths": mx, "steps": steps}
+        return {"goal": f"{n} booked sales calls {when}", "kind": "clients", "maths": mx, "steps": steps}
     if m:
-        n = max(1, min(500, int(m.group(1)))); mx = _maths(n)
+        n = max(1, min(500, int(m.group(1)))); mx = _maths(n, days=days)
         steps = [
             {"key": "maths", "label": f"Do the maths for {n} clients", "tool": "maths"},
-            {"key": "offer", "label": "Tighten the offer", "tool": "build", "skill": "offer", "request": f"Sharpen the offer so it converts on calls. Goal: {n} new clients this month. {text}"},
-            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {mx['booked']} calls this month."},
+            {"key": "offer", "label": "Tighten the offer", "tool": "build", "skill": "offer", "request": f"Sharpen the offer so it converts on calls. Goal: {n} new clients {when}. {text}"},
+            {"key": "page", "label": "Build the booking page", "tool": "build", "skill": "copy", "request": f"Landing page for a free strategy call for {offer} aimed at {niche}. Goal: book {mx['booked']} calls {when}."},
             {"key": "outreach", "label": "Draft the DMs and follow-ups", "tool": "build", "skill": "outreach", "request": f"Cold DM and follow-up sequence to book strategy calls for {offer}, aimed at {niche}. Target {mx['per_day']} conversations a day."},
             {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads that book strategy calls for {offer}, aimed at {niche}."},
             {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image that books strategy calls for {offer}, aimed at {niche}"},
@@ -257,7 +277,7 @@ def build_plan(text, user):
              "items": [("weekdays", 0, 9, 0, "reminder", f"Reminder: {mx['per_day']} outreach conversations today", f"{mx['per_day']} outreach conversations today: send the approved DMs and follow up yesterday's replies"),
                        ("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary")]},
             {"key": "approve", "label": "Hand you what needs your OK", "tool": "approvals"}]
-        return {"goal": f"{n} new clients this month", "kind": "clients", "maths": mx, "steps": steps}
+        return {"goal": f"{n} new clients {when}", "kind": "clients", "maths": mx, "steps": steps}
     steps = [
         {"key": "icp", "label": "Define the ideal client", "tool": "build", "skill": "icp", "request": f"Ideal client profile. {text}"},
         {"key": "offer", "label": "Build the offer", "tool": "build", "skill": "offer", "request": f"The core offer. {text}"},
@@ -368,8 +388,8 @@ def t_plan_goal(turn, sid, c, user):
     turn.say(f"Done: {ok} of {len(steps)} steps finished, {len(built)} pieces built, all below. "
              + "Nothing was sent, posted or spent. "
              + "What's waiting on you is on the last card: approve the drafts, upload the ads yourself, and switch on the connections you want me to use."
-             + (("\n\nThe maths: " + (f"{plan['maths']['booked']} booked calls needs about {plan['maths']['convos']} real conversations, so about {plan['maths']['per_day']} every working day; at {plan['maths']['show']:.0f}% show-up and {plan['maths']['close']:.0f}% close that's roughly {plan['maths']['clients']} new clients. "
-                   if plan["maths"].get("mode") == "calls" else f"{plan['maths']['clients']} clients needs about {plan['maths']['calls']} sales calls, so about {plan['maths']['per_day']} real conversations every working day. ")
+             + (("\n\nThe maths: " + (f"{plan['maths']['booked']} booked calls" + (f" in {plan['maths']['days']} days" if plan['maths'].get('days', 30) != 30 else "") + f" needs about {plan['maths']['convos']} real conversations, so about {plan['maths']['per_day']} every working day; at {plan['maths']['show']:.0f}% show-up and {plan['maths']['close']:.0f}% close that's roughly {plan['maths']['clients']} new clients. "
+                   if plan["maths"].get("mode") == "calls" else f"{plan['maths']['clients']} clients" + (f" in {plan['maths']['days']} days" if plan['maths'].get('days', 30) != 30 else "") + f" needs about {plan['maths']['calls']} sales calls, so about {plan['maths']['per_day']} real conversations every working day. ")
                 + "Those rates are planning targets, not promises; give me your real close and show-up rates and I'll redo it.") if plan.get("maths") else ""))
     turn.emit({"t": "suggest", "items": ["Show my approval queue", "Build my 90-day scaling plan", "Make me a video ad"]})
     return {"tool": "plan_goal", "steps": len(steps), "done": ok, "final": True}

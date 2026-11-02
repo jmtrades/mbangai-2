@@ -133,6 +133,11 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     if want_cta and not _money.search(want_cta): out["cta"] = want_cta
     for k in ("bullets", "for_who", "steps", "questions", "how"):
         if len(out.get(k) or []) < 2: out[k] = [_clean(x, 160) for x in _rules_copy(kind, md, prof, lock, title)[k]]
+    _niche = _clean(str(prof.get("niche") or ""), 60)
+    for k, fb in (("headline", (f"Free live training for {_niche}" if _niche else "Free live training") if kind == "webinar" else (f"A clear plan for {_niche}" if _niche else "A clear plan, step by step")),
+                  ("eyebrow", "Free live training" if kind == "webinar" else "Watch the short video"), ("sub", "")):
+        if not (out.get(k) or "").strip() or "[" in (out.get(k) or ""):   # fix5: a scrubbed headline left the published page with an empty <h1>
+            out[k] = fb or out.get(k) or ""
     return out, used_ai
 
 # ---------------- design ----------------
@@ -620,7 +625,7 @@ async def site_submit(slug: str, request: Request):
         if app_logins.on(m):
             who = app_logins.who(m, tok) or app_logins.who(m, request.cookies.get(app_logins.cookie_name(slug)))
             if not who: return RedirectResponse(f"/s/{slug}/login", status_code=303)
-            if m.get("tool") == "kpi": nxt = "app"   # a signed-in tracker goes straight back to the visitor's updated log
+            if m.get("tool") in ("kpi", "custom"): nxt = "app"   # a signed-in tracker goes straight back to the visitor's updated log
     fields = {re.sub(r"[^a-z0-9_]", "", k.lower())[:30]: str(v)[:2000] for k, v in list(form.items())[:20] if k}
     if not any(v.strip() for v in fields.values()): return RedirectResponse(f"/s/{slug}/{page}", status_code=303)
     if fields.get("email") and not re.match(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$", fields["email"].strip(), re.I):

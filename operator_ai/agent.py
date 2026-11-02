@@ -583,11 +583,26 @@ def t_build(turn, sid, c, user):
     try: extra = _make_real(turn, sid, sk, dls, user, lock, req)
     except Stopped: raise
     except Exception: traceback.print_exc()
-    show = build_inline(dls, extra, out.get("ai"))
+    show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
     return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
 
-def build_inline(dls, extra=None, ai=True):
+HOOKS_ASK = re.compile(r"\b(\d{1,2}|three|five|ten)\s+(?:[\w-]+\s+){0,3}?hooks?\b", re.I)
+
+def hooks_from(md):
+    """fix5: every hook line in an ad pack (the '**Hook:**' lines and the hooks bank), in order, de-duplicated."""
+    out, seen = [], set()
+    def add(h):
+        h = re.sub(r"^[\s\"“”'*_]+|[\s\"“”'*_]+$", "", h or "").strip()
+        k = re.sub(r"\W+", " ", h.lower()).strip()
+        if len(h) >= 8 and not any(k == x or k.startswith(x) or x.startswith(k) for x in seen): seen.add(k); out.append(h)
+    bank = re.search(r"(?im)^#{1,4}\s*hooks?\s*bank[^\n]*\n([\s\S]*?)(?=^#{1,4}\s|\Z)", md or "")
+    if bank:
+        for m in re.finditer(r"(?m)^\s*(?:\d+[.)]|[-*])\s+(.+)$", bank.group(1)): add(m.group(1))
+    for m in re.finditer(r"(?m)^\*\*Hook:\*\*\s*(.+)$", md or ""): add(m.group(1))
+    return out
+
+def build_inline(dls, extra=None, ai=True, ask=""):
     """fix4 hunt: a member's single text build (email sequence, script, DMs, offer stack) shows in chat, not only as a card."""
     try:
         from . import tenancy as _t
@@ -597,6 +612,14 @@ def build_inline(dls, extra=None, ai=True):
         md = d.get("markdown") or ""
         if len(md.strip()) < 40: return None
         _t0 = (d.get("title") or dls[0]["title"]).strip()
+        hm = HOOKS_ASK.search(ask or "")
+        if hm:   # fix5: "give me 5 hooks" shows 5 hooks, not the opening of an ad pack
+            n = int({"three": 3, "five": 5, "ten": 10}.get(hm.group(1).lower(), hm.group(1)))
+            hs = hooks_from(md)[:max(1, min(n, 20))]
+            if hs:
+                more = "" if len(hs) >= n else f" (the pack had {len(hs)} distinct ones; say 'more hooks' for extra)"
+                return (f"Here are your {len(hs)} hooks{more}:\n\n" + "\n".join(f"{i}. {h}" for i, h in enumerate(hs, 1)) +
+                        f"\n\nThe full ad pack with angles, ad copy and a test plan is saved. [Open the saved {_t0}](#/deliverables?id={d.get('id') or dls[0]['id']})")
         return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _t0, limit=2400)
     except Exception:
         traceback.print_exc(); return None
@@ -787,6 +810,9 @@ def _lab(tool):
     except Exception: pass
     return lab
 
+SOURCE_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)\b[^?\n]{0,40}\b(?:training|course|lessons?|programme|program|material|docs?)\b|"
+                      r"\bwhere (?:does|did) (?:that|this|it) come from\b|\b(?:cite|quote) (?:the |your )?(?:source|lesson|training)s?\b|\bwhat(?:'s| is) (?:the|your) source\b", re.I)
+
 def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
@@ -809,6 +835,9 @@ def t_coach(turn, sid, c, user):
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
     turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=(f"{len(cites)} of your docs" if cites else "general guidance") if _cl else f"{len(cites)} sources")
+    if _cl and not cites and SOURCE_Q.search(q) and ans:   # fix5: asked "which part of the training is that from?" -> say honestly where it comes from
+        ans += ("\n\n_Where this comes from:_ this is general guidance from the built-in method, not a passage from a document in your workspace, so there's no lesson to cite. "
+                "If you want answers tied to your own training, attach your notes or SOPs here and ask me about them.")
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}
@@ -964,14 +993,40 @@ def t_edit(turn, sid, c, user):
         turn.question("Which piece do you want me to change? Name it (e.g. 'make the webinar more direct') or open it in Deliverables and use Customise with AI.", [])
         return {"tool": "edit", "needs": "deliverable", "final": True}
     d = mbang.deliverable(d0["id"], _ownf(user))
-    instr = scrub(str(c.get("instruction") or turn.user_text))[:800]
+    instr = scrub(str(c.get("instruction") or turn.user_text))[:800]; focus = ""
+    try:   # fix5: 'make that shorter' after an ad pack preview means the ad the member just saw, not the angle list
+        last = next((h["text"] for h in reversed(_hist(turn.tid, 4)[:-1]) if h["role"] == "assistant" and h["text"]), "")
+        hk = re.search(r"(?m)^\*\*Hook:\*\*\s*(.+)$", last or "")
+        if hk and re.search(r"\b(?:that|it|this)\b|\bthe ad\b", instr + " " + (turn.user_text or ""), re.I) and hk.group(1).strip()[:60] in (d.get("markdown") or ""):
+            focus = hk.group(1).strip()
+            instr = (f"{instr}\n\nApply this to the ad the member was just shown: the ad section whose hook is \"{hk.group(1).strip()[:160]}\" "
+                     "(its hook, primary text, description and CTA). Leave the rest of the pack as it is.")
+    except Exception: pass
     turn.step(sid, label=f"Customising: {d['title']}", status="running")
+    try:   # fix5: a webinar date said in words ("next Thursday 7pm") is written into the script as the real date the pages use
+        if WHEN_RX.search(re.sub(RENAME_RX, " ", instr)) and "webinar" in str(d.get("skill") or ""):
+            from . import sites as _sw
+            _w = _sw.parse_when(instr)
+            if _w.get("picked") and _w.get("label"): instr += f"\n\nWrite the date and time exactly as: {_w['label']}."
+    except Exception: pass
     if not (llm.available() or llm._proxied()):
         turn.step(sid, label="Customising needs the AI", status="blocked")
         turn.say("Customising needs the AI and it's unavailable right now, so nothing changed. The original is still there with its downloads.")
         return {"tool": "edit", "blocked": "ai_off", "final": True}
-    try: new, changes, summary = mbang._edit_doc(d, instr)
-    except llm.LLMError: new, changes, summary = None, [], ""   # targeted edit failed: fall through to a full new version
+    sec = _ad_section(d.get("markdown") or "", focus) if focus else None
+    new = None
+    if sec:   # fix5: rewrite the one ad they were shown, whole, so the result reads as an ad (not scattered line edits)
+        try:
+            a, b = sec; md0 = d["markdown"]; old_sec = md0[a:b].strip()
+            got_sec, _ = llm.chat(AD_SEC_SYS, f"INSTRUCTION: {instr[:600]}\n\nAD:\n{old_sec}", max_tokens=1100, temperature=0.3)
+            got_sec = re.sub(r"^```(?:markdown|md)?\s*|\s*```$", "", str(got_sec or "").strip())
+            if "**Hook:**" in got_sec and 80 < len(got_sec) < 6000:
+                new = md0[:a] + got_sec.strip() + "\n\n" + md0[b:].lstrip("\n")
+                changes, summary = [{"before": old_sec, "after": got_sec.strip()}], f"Rewrote the ad that opens “{focus[:80]}”"
+        except Exception: new = None
+    if new is None:
+        try: new, changes, summary = mbang._edit_doc(d, instr)
+        except llm.LLMError: new, changes, summary = None, [], ""   # targeted edit failed: fall through to a full new version
     if not changes:   # broad instruction: write a full new version with it rather than giving up
         turn.step(sid, label="Writing a full new version with your change", status="running")
         try: out = mbang.revise(d["id"], instr, user, "rewrite")
@@ -983,7 +1038,9 @@ def t_edit(turn, sid, c, user):
             return {"tool": "edit", "blocked": "no_match", "final": True}
         x = _dl(ids[0], _ownf(user)); turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
         turn.step(sid, label=f"New version: {x['title']}", status="done")
-        return {"tool": "edit", "mode": "rewrite", "title": x["title"]}
+        try: sn = _sync_site(turn, user, d, instr)
+        except Exception: traceback.print_exc(); sn = ""
+        return {"tool": "edit", "mode": "rewrite", "title": x["title"], **({"site": sn} if sn else {})}
     changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
     owner = _ownf(user); n = mbang._next_version(d, owner)
@@ -995,7 +1052,59 @@ def t_edit(turn, sid, c, user):
     turn.emit({"t": "edit", "changes": changes[:8], "summary": safe(summary)[:300]})
     turn.emit({"t": "deliverable", **x})
     turn.step(sid, label=f"Customised: {len(changes)} change{'s' if len(changes) != 1 else ''}", status="done")
-    return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"]}
+    try: sn = _sync_site(turn, user, d, instr)
+    except Exception: traceback.print_exc(); sn = ""
+    show = None
+    try:
+        from . import tenancy as _tq
+        if _tq.is_client() and changes:   # fix5: show the edited words in chat, not only a summary
+            _afters = []
+            for ch in changes:
+                a1 = re.sub(r"^#{1,6}\s+", "", ch["after"].strip())
+                if a1 and a1 not in _afters: _afters.append(a1)
+            if len(_afters) > 1 and changes and changes[0]["before"].lstrip().startswith("# "): _afters = _afters[1:] + [f"Title: {_afters[0]}"]
+            show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
+                   f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
+    except Exception: show = None
+    return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"], **({"inline": show} if show else {}), **({"site": sn} if sn else {})}
+
+AD_SEC_SYS = ("Rewrite this one ad following the owner's instruction. Keep the ### heading line and the same markdown field labels it has (**Hook:**, **Primary text:**, **Headline:**, "
+              "**CTA button:**, **Creative brief:**, **Image prompt:**). The CTA button stays a standard Meta button (Book Now, Learn More, Sign Up, Contact Us, Get Quote); "
+              "a requested closing line goes at the end of the primary text. Keep anything in [brackets] as a placeholder. No income or health promises, no testimonials, "
+              "no fake urgency or scarcity. Return only the rewritten markdown section.")
+def _ad_section(md, hook):
+    i = md.find(hook[:60]) if hook else -1
+    if i < 0: return None
+    a = md.rfind("\n### ", 0, i)
+    if a < 0: return None
+    m = re.compile(r"\n#{2,3} ").search(md, i)
+    return a + 1, (m.start() + 1 if m else len(md))
+
+RENAME_RX = re.compile(r"\b(?:rename|re-name|retitle|call|title)\s+(?:it|the\s+(?:webinar|training|event|class))?\s*(?:to\s+|as\s+)?[\"“‘']([^\"”’'\n]{3,80})[\"”’']", re.I)
+WHEN_RX = re.compile(r"\b(?:date|time|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|\d{1,2}(?::\d{2})?\s*(?:am|pm))\b", re.I)
+def _sync_site(turn, user, d, instr):
+    """fix5: 'change the webinar date / rename it' also changes the live webinar pages built from this piece, not only the document."""
+    from . import sites
+    try: s = sites.latest(user, turn.tid, kind="webinar")
+    except Exception: s = None
+    if not s: return ""
+    m = sites._meta(s["slug"]); ids = {d.get("id"), (d.get("meta") or {}).get("root"), (d.get("meta") or {}).get("edited_from"), (d.get("meta") or {}).get("parent")}
+    if m.get("deliverable_id") not in ids and m.get("thread_id") != turn.tid: return ""
+    done = []
+    nm = RENAME_RX.search(instr or "")
+    if nm:
+        try: sites.edit(s["slug"], user, {"headline": nm.group(1).strip()}); done.append(f"headline → “{nm.group(1).strip()}”")
+        except ValueError as e: done.append(str(e))
+    if WHEN_RX.search(re.sub(RENAME_RX, " ", instr or "")):
+        w = sites.parse_when(instr)
+        import datetime as _dt
+        if w.get("picked") and _dt.datetime.fromisoformat(w["iso"]) > _dt.datetime.now(sites.UK):
+            m = sites._meta(s["slug"]); m["when"] = w; m["copy"]["when_label"] = w["label"]
+            with sites._LOCK: (sites.root() / s["slug"] / "site.json").write_text(json.dumps(m))
+            done.append(f"date → {w['label']}")
+    if not done: return ""
+    url = ((sites._meta(s["slug"]).get("published") or {}).get("url")) or f"/s/{s['slug']}/register"
+    return f"Also changed on your webinar pages ({url}): " + "; ".join(done) + "."
 
 def _clean_keep_refs(t, skill):
     t = guardrails.strip_invented_results(t)
@@ -1249,7 +1358,9 @@ def run_turn(tid, mid, user, text):
             except Exception: o0 = None
             if o0 is True: return turn.finish()
             if isinstance(o0, str): text = o0; turn.user_text = o0
-            else: text = nv; turn.user_text = nv; do_here = True
+            else:
+                text = nv; turn.user_text = nv; do_here = True
+                turn.say(f"There's no {nav_intent.thing_of(nv) or 'such'} screen in the app, so I'll build it for you here instead.")   # fix5: say so, don't pretend the screen exists
         do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
         if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
@@ -1434,6 +1545,16 @@ def _why(r):
     from . import creative_jobs
     return creative_jobs.INHOUSE_WHY.get(r.get("reason"), "Higgsfield couldn't render it").capitalize()
 
+BARE_PATH = re.compile(r"(?<![\w.:/\]])/(?:s|w)/[a-z0-9]{8,20}/[a-z]+(?:\?r=\w+)?\b")
+def _abs_paths(t):
+    """fix5: '/s/<slug>/register' in a chat reply becomes the public link a member can open (when a public link is set up)."""
+    if not t or not BARE_PATH.search(t): return t
+    try:
+        from . import oauth_connect as _oc
+        b = (_oc.public_base(None) or "").rstrip("/")
+        return BARE_PATH.sub(lambda m: b + m.group(0), t) if b.startswith("http") else t
+    except Exception: return t
+
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
@@ -1459,7 +1580,9 @@ def _wrap(turn, results, locked=None):
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
-        if r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
+        if r.get("tool") == "edit" and r.get("site") and not r.get("inline"): fb.append(r["site"])
+        if r.get("tool") == "edit" and r.get("inline"): fb.append(r["inline"])
+        elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
         if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
             fb.append(f"{_why(r)}, so I built this one in-house from your copy, not on Higgsfield. " +
                       (f"It's a {r.get('secs') or 12:g}-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
@@ -1485,8 +1608,10 @@ def _wrap(turn, results, locked=None):
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
+    if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
-        turn.say(shown[0] + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in shown[0] else "") + "It's saved in your deliverables if you want to edit it later.")
+        sh = _abs_paths(shown[0])
+        turn.say(sh + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in re.sub(r"\[[^\]]*\]\([^)]*\)", "", sh) else "") + "It's saved in your deliverables if you want to edit it later.")
         return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
@@ -1503,6 +1628,14 @@ def _wrap(turn, results, locked=None):
     _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
     if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    if got and BARE_PATH.search(turn.text or ""):   # fix5: "/s/a65de25195c7/register" is not a link a member can open
+        try:
+            from . import oauth_connect as _oc
+            _b = (_oc.public_base(None) or "").rstrip("/")
+            if _b.startswith("http"):
+                turn.text = BARE_PATH.sub(lambda m: _b + m.group(0), turn.text); got = BARE_PATH.sub(lambda m: _b + m.group(0), got)
+                turn.emit({"t": "final_text", "text": turn.text})
+        except Exception: traceback.print_exc()
     if got and client():   # fix4 hunt 7: no invented track record in a member's wrap-up suggestions
         from .agents import coach as _co
         def _mclean(x):   # no 'pain-free' claims, no invented track record, no programme wording in a member's workspace

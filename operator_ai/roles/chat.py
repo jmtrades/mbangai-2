@@ -16,6 +16,8 @@ R = {
     "gap": re.compile(r"^\s*(?:growth|gap)\b|\b(?:build|make|write|run|do|create|give)\s+(?:me\s+)?(?:an?\s+|my\s+)?", re.I),
 }
 
+RECALL_Q = re.compile(r"\b(?:remind me|recap\b|what (?:did|have) (?:we|i) (?:agree|decide|say|settle)|what (?:was|were|is|are) (?:my|our) (?:offer|price|ideal client|goal|niche|plan)|do you remember)", re.I)
+
 def route(text, tid, user):
     t = (text or "").strip()
     if not t or len(t) > 6000 or "[Attached " in t: return None
@@ -30,6 +32,7 @@ def route(text, tid, user):
     if R["cw"].search(t) and len(t) < 800: return go("copywriter")
     if R["ds"].search(t) and len(t) < 600: return go("ad_designer")
     if R["id"].search(t) and len(t) < 600: return go("ideation")
+    if RECALL_Q.search(t) and not re.match(r"(?i)\s*(?:please\s+)?(?:build|make|write|create|give me|draft)\b", t): return None   # fix5: "remind me what my offer is ... what we agreed I'd do" is memory, not an ICP build
     k = EX.match(t)
     if k and len(t) < 600 and R["gap"].search(t): return go("growth_task", key=k)
     return None

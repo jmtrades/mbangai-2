@@ -706,6 +706,7 @@ R_PLAN = re.compile(r"^\s*(?:(?:can you |please )?plan (?:out )?my day|what shou
 R_EXPORT = re.compile(r"\b(?:export|download|give me|send me|get me|make|turn)\b.{0,60}?\b(pdf|xlsx|excel|spreadsheet|csv)\b|\b(pdf|xlsx|excel|csv)\b.{0,10}\b(?:of|for)\b.{0,40}\b(?:ads?|pulse|usage|credits|pipeline|deals|audit|client)", re.I)
 R_PB_SAVE = re.compile(r"^\s*(?:save|remember|keep) (?:this|that|it|what you just did) as (?:a |my )?playbook(?:\s+(?:called|named)\s+[\"“']?(.+?)[\"”']?)?\s*[.!]*\s*$", re.I)
 R_PB_RUN = re.compile(r"^\s*(?:run|use|do|start) (?:my |the )?[\"“']?(.+?)[\"”']? playbook\s*[.!]*\s*$", re.I)
+TOOL_EDIT = re.compile(r"\b(?:add|remove|delete|drop|rename|colou?r|highlight|flag|shade)\b[^.?!\n]{0,80}\b(?:columns?|fields?|rows?|tracker|tool)\b", re.I)
 R_PB_LIST = re.compile(r"^\s*(?:show|list|what are) (?:me )?(?:my )?playbooks\s*\??\s*$", re.I)
 
 def _files(turn, what, label, ref=None):
@@ -789,6 +790,20 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
         if _depth: return pb["prompt"]
         r = chat_turn(turn, pb["prompt"], user, tid, 1)   # the playbook may itself be an office ask (a pulse, an export)
         return pb["prompt"] if r is None else r
+    if TOOL_EDIT.search(t) and len(t) < 600 and not re.search(r"\b(?:funnel|landing page|webinar|headline|button|ad|ads|email|script)\b", t, re.I):   # fix5: "add a column for next action to that tracker"
+        try:
+            from . import sites as _st, tools_builder as _tb
+            s0 = _st.latest(user, tid, kind="tool")
+            if s0 and (_st._meta(s0["slug"]).get("thread_id") == tid or re.search(r"\b(?:tracker|tool|app)\b", t, re.I)) and _st._meta(s0["slug"]).get("tool") in ("custom", "kpi"):
+                turn.step("tool", label=f"Changing {s0['title']}", status="running")
+                try: s, ch = _tb.revise(user, s0["slug"], t)
+                except ValueError as e:
+                    turn.step("tool", status="blocked"); turn.say(str(e)); return True
+                turn.step("tool", status="done", detail="; ".join(ch)[:200])
+                turn.emit({"t": "card", "kind": "site", "site": s, "label": "Same link, updated. Rows you've already added stay in your CSV or account."})
+                turn.say(f"Updated **{s['title']}** on the same link: " + "; ".join(ch) + ". Open it above to check, and tell me anything else to change.")
+                return True
+        except Exception: pass
     try:
         from . import tools_builder
         k = tools_builder.detect(t)
@@ -802,6 +817,8 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
         turn.emit({"t": "card", "kind": "site", "site": s, "label": "A working mini-app on its own link. It runs sandboxed; any entries are stored in your workspace and nothing is emailed or sent."})
         turn.say(f"Built: **{s['title']}**. It's live on its own link above, works on mobile, and anyone you share it with can use it. "
                  + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
-                 + " Want a different version? Tell me what to change and I'll rebuild it.")
+                 + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
+                 + (" Add a row per client each week; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
+                 + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it."))
         return True
     return None

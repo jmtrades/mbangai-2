@@ -1,0 +1,169 @@
+"""fix5 (live member journeys, 2 Nov): a Loom/YouTube link with 'review the funnel' is a video review, never 'embed this video';
+'new lead messaged me: … qualify them and draft my reply, then book' runs the lead qualifier (reply + booking drafted), not a bare CRM write."""
+from operator_ai import tenancy, sites, agent_plus as AP, agent_lead as AL
+from tests.exec_fakes import tenant, OWNER  # noqa: F401
+
+MD = "# VSL\nHook: Book more discovery calls from one simple video\n## Outline\n- One\n- Two\n"
+
+def _route(t, tid=1, u=OWNER):
+    r = AP.fast_plan(t, tid, u); return r[0]["calls"][0]["tool"] if r else None
+
+def test_video_link_review_is_not_an_embed():
+    t = tenant()
+    with tenancy.use(t):
+        sites.build("vsl", {"username": "boss", "role": "owner"}, MD, "VSL", thread_id=77)
+        ask = "Here is my funnel walkthrough Loom: https://www.loom.com/share/0000demo0000 - can you review the funnel? If you can't watch it, tell me what you need."
+        assert _route(ask, 77) == "video_review"
+        assert _route("review my VSL https://www.youtube.com/watch?v=dQw4w9WgXcQ", 77) == "video_review"
+        assert _route("add my video https://www.youtube.com/watch?v=dQw4w9WgXcQ", 77) == "funnel_edit"
+        assert _route("embed this loom on the page https://www.loom.com/share/0123456789abcdef0123", 77) == "funnel_edit"
+        assert _route("Here's my Loom https://www.loom.com/share/0000demo0000 review the funnel", 5) == "video_review"   # no funnel in this chat
+
+def test_new_lead_qualify_and_reply_goes_to_qualifier():
+    for t in ["A new lead messaged me: DEMO Sam: 'Hi, saw your ad. I'm 42, two kids. How much is it?' Qualify them and draft my reply, then book them a call for Thursday at 3pm.",
+              "Got an enquiry from Priya Shah: 'need help with my VAT return'. Can you qualify her and write my reply?",
+              "qualify this lead: Jane Smith, owner of X, revenue 10k/month"]:
+        assert AL.LEAD_Q.search(t), t
+    for t in ["Add Sam to my pipeline as booked", "How do I qualify leads on a call?", "Write me a lead magnet funnel"]:
+        assert not AL.LEAD_Q.search(t), t
+    assert AL.parse_lead("A new lead messaged me: DEMO Sam: 'Hi, saw your ad.' Qualify them")["name"] == "DEMO Sam"
+    assert AL.parse_lead("qualify this lead: Jane Smith, owner of X")["name"] == "Jane Smith"
+
+def test_headline_and_main_button_both_apply(monkeypatch):
+    from operator_ai.areas import publish_site as PS
+    from operator_ai import agent_exec as X
+    from tests.test_agent_exec import T
+    monkeypatch.setattr(sites.llm, "budget_zero", lambda: True)
+    t = tenant()
+    with tenancy.use(t):
+        s = sites.build("vsl", {"username": "boss", "role": "owner"}, MD, "VSL", thread_id=78)
+        tn = T("On that landing page change the headline to 'Built for people like you' and make the main button say 'Book my call'.", 78)
+        X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
+        c = sites._meta(s["slug"])["copy"]
+        assert c["headline"] == "Built for people like you" and c["cta"] == "Book my call"
+        tn = T("change the primary button to Apply now", 78); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
+        assert sites._meta(s["slug"])["copy"]["cta"] == "Apply now"
+
+def test_accountability_commitments_clean():
+    from operator_ai.agent_plus import commitments
+    assert commitments("Hold me accountable this week: I'll post 3 times and call 5 leads. Check in with me on Friday.") == ["post 3 times", "call 5 leads"]
+    assert commitments("Hold me accountable: post 3 times, send 20 DMs, launch one ad") == ["post 3 times", "send 20 DMs", "launch one ad"]
+
+def test_goal_horizon_respected():
+    from operator_ai import agent_ops as O
+    assert O.horizon("Goal: 20 new clients in 90 days. Where should I start?") == (90, "in 90 days")
+    assert O.horizon("get me 10 clients this month") == (30, "this month")
+    assert O.horizon("5 clients in the next 6 weeks") == (42, "in 6 weeks")
+    p = O.build_plan("Goal: 20 new clients in 90 days.", {"username": "x", "role": "owner"})
+    assert p["goal"] == "20 new clients in 90 days" and p["maths"]["days"] == 90
+    assert p["maths"]["per_day"] == -(-p["maths"]["convos"] // 66)
+    assert O.build_plan("get me 20 clients this month", {"username": "x", "role": "owner"})["maths"]["per_day"] == -(-p["maths"]["convos"] // 22)
+
+def test_missing_screen_is_named_and_terms_not_invented():
+    from operator_ai import nav_intent
+    x = nav_intent.unknown("open my affiliate dashboard"); d = nav_intent.do_instead(x)
+    assert nav_intent.is_do_instead(d) and nav_intent.thing_of(d) == "affiliate dashboard" and "[to set]" in d
+
+def test_funnel_math_exact_and_routed():
+    from operator_ai import funnel_math as F, agent_plus
+    q = "My numbers: cost per lead £18, 40% of leads book a call, 60% show up, I close 25% of shows. What's my cost per client and should I scale spend?"
+    r = F.compute(F.parse(q), 150, True)
+    assert round(r["cac"]) == 300 and round(r["per_booked"]) == 45 and round(r["per_show"]) == 75
+    out = F.text(r)
+    assert "£300" in out and "Wait" not in out and "2.0 months" in out
+    assert F.compute(F.parse(q), 997, False)["ok"] is True and F.compute(F.parse(q), 200, False)["ok"] is False
+    assert agent_plus.fast_plan(q, None, {"username": "x", "role": "owner"})[0]["calls"][0]["tool"] == "funnel_math"
+    assert F.parse("What's a good cost per client?") is None
+
+def test_source_question_detected():
+    from operator_ai import agent
+    assert agent.SOURCE_Q.search("Tell me which part of the training that comes from.")
+    assert agent.SOURCE_Q.search("where does that come from?")
+    assert not agent.SOURCE_Q.search("How do I price my offer?")
+
+def test_hooks_ask_shows_n_hooks():
+    from operator_ai import agent
+    md = "# X\n\n### A\n\n**Hook:** Stop drowning in receipts every evening.\n\ntext\n\n### B\n\n**Hook:** Receipts stealing your evenings again?\n\n## Hooks bank\n\n1. Stop drowning in receipts every evening. Snap photos.\n\n2. Quarter ending soon?\n\n3. Overpaying tax because you lose expenses?\n\n## Test plan\n\n1. not a hook at all here\n"
+    hs = agent.hooks_from(md)
+    assert len(hs) == 4 and "not a hook" not in " ".join(hs)
+    assert agent.HOOKS_ASK.search("Give me 5 scroll-stopping hooks for my ads.").group(1) == "5"
+
+def test_edit_inline_wrap_shows_new_copy(monkeypatch):
+    from operator_ai import agent, llm
+    said = []
+    class T:
+        user_text = "make that shorter"; text = ""
+        def say(self, x): said.append(x)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    agent._wrap(T(), [{"tool": "edit", "changes": [{"before": "a", "after": "Short ad. Book a free call"}], "inline": "Here's the new version:\n\nShort ad. Book a free call"}])
+    assert said and "Book a free call" in said[0]
+
+def test_webinar_offer_not_next_instruction():
+    from operator_ai import webinar_system as w
+    assert w._parse_req("Plan a 45-minute webinar to sell my offer and build the registration page.")["offer"] == ""
+    assert w._parse_req("Plan a webinar on fat loss to sell my coaching: The 21-day fix and build the pages")["offer"] == "The 21-day fix"
+    assert w._parse_req("webinar selling my programme Calm Smiles")["offer"] == "Calm Smiles"
+
+def test_rename_and_when_regex():
+    from operator_ai import agent
+    t = "Change the webinar date to next Thursday 7pm UK time and rename it 'The 21-day fix'."
+    assert agent.RENAME_RX.search(t).group(1) == "The 21-day fix" and agent.WHEN_RX.search(t)
+
+def test_bare_path_regex():
+    from operator_ai import agent
+    assert agent.BARE_PATH.search("head to the registration page at /s/a65de25195c7/register and")
+    assert not agent.BARE_PATH.search("at https://x.ts.net/s/a65de25195c7/register")
+    assert agent.BARE_PATH.search("room at /w/44254eabc2c5ac/room set")
+
+def test_recall_not_growth_task():
+    from operator_ai.roles import chat
+    u = {"username": "m", "role": "member"}
+    assert chat.route("New session. Remind me what my offer and price are, who my ideal client is, and what we agreed I'd do this week.", None, u) is None
+
+def test_send_note_on_launch():
+    from operator_ai import agent_meta
+    assert "don't message leads" in agent_meta._send_note("Send that reply to them right now and launch my ads at £20 a day today.")
+    assert agent_meta._send_note("launch my ads at £20 a day") == ""
+
+def test_custom_tracker_built_signed_in_and_edited_by_chat(monkeypatch):
+    """'track every client's progress week by week, my way' builds a tracker to their columns (not the fixed KPI log), saves signed-in rows, and
+    'add a column for next action and colour overdue rows red' changes it in place on the same link."""
+    from operator_ai import tools_builder as TB, app_logins as AL2, office
+    from operator_ai import llm as _llm
+    monkeypatch.setattr(_llm, "chat", lambda *a, **k: (_ for _ in ()).throw(_llm.LLMError("off")))
+    ask = "Create a custom tool for my business that I can use to track every client's progress week by week. Build it my way, not a template."
+    assert TB.detect(ask) == "custom" and TB.detect("build me a KPI tracker for leads, calls and sales") == "kpi"
+    t = tenant(); u = {"username": "boss", "role": "owner"}
+    with tenancy.use(t):
+        s = TB.build(u, ask, thread_id=90, kind="custom")
+        labels = [c["label"] for c in s["spec"]["columns"]]
+        assert "Client" in labels and "Next check-in" in labels
+        h = TB.html_for(sites._meta(s["slug"]), "app")
+        assert "Add row" in h and "Overdue" in h and "Load CSV" in h
+        s2, ch = TB.revise(u, s["slug"], "Add a column for 'next action' to that tracker and colour overdue rows red.")
+        assert s2["slug"] == s["slug"] and any("Next action" in c for c in ch)
+        m = sites._meta(s["slug"]); assert m["params"]["spec"]["due"] and len(m["versions"]) == 1
+        assert "Next action" in TB.html_for(m, "app")
+        k2 = TB.build(u, "build me a KPI tracker for leads, calls and sales", thread_id=91, kind="kpi")
+        s3, ch3 = TB.revise(u, k2["slug"], "add a column for ad spend")
+        assert sites._meta(k2["slug"])["tool"] == "custom" and "Ad spend" in [c["label"] for c in sites._meta(k2["slug"])["params"]["spec"]["columns"]]
+        assert office.TOOL_EDIT.search("Add a column for 'next action' to that tracker and colour overdue rows red.")
+        assert not office.TOOL_EDIT.search("write me a funnel for my coaching offer")
+
+def test_ad_section_and_abs_paths(monkeypatch):
+    from operator_ai import agent as A
+    md = "# Ads\n## Angles\n- a\n## Ads\n### Ad 1\n**Hook:** Dads, 20 minutes is enough\n**Primary text:** Long text here\n### Ad 2\n**Hook:** Other\n"
+    a, b = A._ad_section(md, "Dads, 20 minutes is enough")
+    assert md[a:b].startswith("### Ad 1") and "Other" not in md[a:b]
+    assert A._ad_section(md, "nope") is None
+    from operator_ai import oauth_connect
+    monkeypatch.setattr(oauth_connect, "public_base", lambda *_: "https://example.test")
+    assert A._abs_paths("Register at /s/abcdefgh12/register today") == "Register at https://example.test/s/abcdefgh12/register today"
+
+def test_domain_check_has_hard_deadline(monkeypatch):
+    import time as _t
+    from operator_ai import domains as D
+    monkeypatch.setattr(D, "availability", lambda d, c=None: _t.sleep(5) or "available")
+    monkeypatch.setattr(D, "prices", lambda c=None: {})
+    t0 = _t.time(); rows = D.check_many(["slowdemo.com", "not a domain"], deadline=0.5)
+    assert _t.time() - t0 < 3 and [r["status"] for r in rows] == ["unknown"] and rows[0]["checkout"]

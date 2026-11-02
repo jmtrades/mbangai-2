@@ -28,7 +28,7 @@ def tld(d):
 def availability(d, client=None):
     """'available' | 'taken' | 'unknown' from RDAP (404 = not registered)."""
     try:
-        r = (client or httpx).get(f"https://rdap.org/domain/{quote(apex(d))}", headers=UA, timeout=12, follow_redirects=True)
+        r = (client or httpx).get(f"https://rdap.org/domain/{quote(apex(d))}", headers=UA, timeout=httpx.Timeout(10, connect=5), follow_redirects=True)
         if r.status_code == 404: return "available"
         if r.status_code == 200: return "taken"
     except Exception: pass
@@ -38,7 +38,7 @@ def prices(client=None):
     with _lock:
         if time.time() - _price_cache["at"] < 6 * 3600 and _price_cache["p"]: return _price_cache["p"]
     try:
-        r = (client or httpx).post("https://api.porkbun.com/api/json/v3/pricing/get", json={}, headers=UA, timeout=20)
+        r = (client or httpx).post("https://api.porkbun.com/api/json/v3/pricing/get", json={}, headers=UA, timeout=httpx.Timeout(10, connect=5))
         j = r.json()
         if j.get("status") == "SUCCESS":
             with _lock: _price_cache.update(at=time.time(), p=j.get("pricing") or {})
@@ -67,9 +67,27 @@ def suggest(brand, n=6):
     names = [base + ".com", base + ".co.uk", "get" + base + ".com", base + "hq.com", "join" + base + ".com", base + ".co"]
     return names[:n]
 
-def check_many(ds, client=None):
-    prices(client)
-    with ThreadPoolExecutor(6) as ex: return [r for r in ex.map(lambda d: check(d, client), ds) if r]
+DEADLINE = 25   # fix5: a slow registry/price feed once held a chat turn for 527s; the whole check now has a hard ceiling
+
+def check_many(ds, client=None, deadline=None):
+    from concurrent.futures import wait
+    lim = DEADLINE if deadline is None else deadline
+    ex = ThreadPoolExecutor(7)
+    try:
+        pf = ex.submit(prices, client); wait([pf], timeout=min(10, lim))
+        ds = [x for x in (norm(d) for d in ds) if x]
+        futs = {ex.submit(check, d, client): d for d in ds}
+        wait(list(futs), timeout=lim)
+        out = []
+        for f, d in futs.items():
+            r = f.result() if f.done() and not f.exception() else None
+            out.append(r or {"domain": apex(d), "status": "unknown", "price": price_cached(d), "checkout": checkout(d)})
+        return out
+    finally: ex.shutdown(wait=False, cancel_futures=True)
+
+def price_cached(d):
+    p = (_price_cache["p"] or {}).get(tld(d))
+    return {"registration": p.get("registration"), "renewal": p.get("renewal"), "currency": "USD", "source": "Porkbun public price list"} if p else None
 
 def records(d, mode, target=None):
     """mode 'netlify': A/CNAME at the registrar. mode 'forward': registrar URL forwarding to the hosted funnel URL."""

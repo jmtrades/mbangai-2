@@ -12,6 +12,10 @@ def fast_plan(text, tid, user):
     if ACCOUNT_Q.search(t) and len(t) <= 600:   # fix4 hunt: "hold me accountable: ... launch one ad" is a commitment to save, not an ad launch
         from . import tenancy as _tn
         if _tn.is_client(): return {"action": "tools", "say": "", "calls": [{"tool": "accountability"}]}, "fast"
+    from . import funnel_math as _fm      # fix5: exact cost-per-client maths, never the LLM
+    try: fm = _fm.route(t, user)
+    except Exception: fm = None
+    if fm: return fm
     from . import goals as _goals
     g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
     if g: return g
@@ -68,9 +72,10 @@ ACCOUNT_Q = re.compile(r"\b(?:hold|keep) me accountable\b|\baccountability (?:pa
 
 def commitments(text):
     t = re.sub(r"(?is)^.*?\b(?:accountable|commitments?|check (?:up )?on me)\b\W*", "", text or "").strip() or (text or "")
-    t = re.sub(r"(?i)^(?:for|to|on)?\s*(?:this|next) week,?\s*(?:i'?(?:ll| will| am going to| want to)|i commit to|i'?m going to)?\s*", "", t)
+    t = re.sub(r"(?i)\b(?:please\s+)?check(?:\s|-)?in (?:with|on) me\b[^.!?\n]*[.!]?", "", t)   # fix5: the check-in request is not a commitment
+    t = re.sub(r"(?i)^[\s:,.\-]*(?:for|to|on)?\s*(?:(?:this|next) week)?[\s:,.\-]*(?:i'?(?:ll| will| am going to| want to)|i commit to|i'?m going to)?\s*", "", t)
     parts = re.split(r"\s*(?:\n|;|,|\band then\b|\band\b|\+)\s*(?:i'?ll |i will )?", t)
-    return [re.sub(r"[.!]+$", "", x).strip()[:120] for x in parts if len(x.strip()) > 2][:8]
+    return [re.sub(r"[.!]+$", "", x.strip()).strip()[:120] for x in parts if len(x.strip()) > 2][:8]
 
 def t_accountability(turn, sid, c, user):
     import datetime as _dt
@@ -93,8 +98,11 @@ def t_accountability(turn, sid, c, user):
             except Exception: p = None
             L.append(f"\nFor the ad: start at {AM._gbp(p['daily'])} a day and cut it if it spends {AM._gbp(p['kill_after'])} without a booking. " if p else "\nFor the ad: ")
             L[-1] += "I haven't launched anything; you'll set it live yourself."
-    L.append("\nTell me as you tick each one off. Want a check-in to make sure it happens?")
-    turn.question("\n".join(L), ["Check in with me every Friday at 5pm", "No reminder, thanks"])
+    ci = re.search(r"(?i)\bcheck(?:\s|-)?in (?:with|on) me\b[^.!?\n]*?\b(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", turn.user_text or "")
+    day = ci.group(1).capitalize() if ci else "Friday"
+    L.append(f"\nTell me as you tick each one off. Tap below and I'll check in with you on {day} at 5pm, right here in this chat." if ci else
+             "\nTell me as you tick each one off. Want a check-in to make sure it happens?")
+    turn.question("\n".join(L), [f"Check in with me every {day} at 5pm", "No reminder, thanks"])
     return {"tool": "accountability", "final": True}
 
 # ---------------- schedules (in-app only) + numbers summary ----------------
@@ -370,6 +378,8 @@ def register():
     agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"
     agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Answering from the lessons"
     agent.TOOLS["accountability"] = t_accountability; agent.LABELS["accountability"] = "Your commitments"
+    from . import funnel_math as _fm
+    agent.TOOLS["funnel_math"] = _fm.t_funnel_math; agent.LABELS["funnel_math"] = "Working out your numbers"
     agent.TOOLS["scaling_plan"] = t_scaling_plan; agent.LABELS["scaling_plan"] = "Scaling plan"
 
 if "scaling_plan" not in agent.TOOLS: register()

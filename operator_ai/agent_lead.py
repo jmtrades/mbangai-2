@@ -7,7 +7,8 @@
 import re
 from . import db
 
-LEAD_Q = re.compile(r"\b(?:qualify|score|assess)\b[^.\n]{0,40}\b(?:lead|prospect|applicant)\b|\b(?:new|inbound|hot) lead\b[^.\n]{0,60}\b(?:book|qualify|score)\b|\bbook (?:them|him|her) in\b[^.\n]{0,80}\blead\b", re.I)
+LEAD_Q = re.compile(r"\b(?:qualify|score|assess)\b[^.\n]{0,40}\b(?:lead|prospect|applicant)\b|\b(?:new|inbound|hot) lead\b[^.\n]{0,60}\b(?:book|qualify|score)\b|\bbook (?:them|him|her) in\b[^.\n]{0,80}\blead\b"
+                    r"|\b(?:lead|prospect|enquiry|inquiry)\b[\s\S]{0,600}?\b(?:qualify|score|assess)\s+(?:them|him|her|this (?:lead|person|prospect))\b", re.I)   # fix5: 'new lead messaged me: … Qualify them and draft my reply'
 REVIEW_PASTE = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|rate|score|audit|check|give me feedback on)\s+(?:my|this|our)\s+"
                           r"(?P<what>vsl(?: script)?|video sales letter|funnel(?: page)?|landing page|sales page|opt-?in(?: page)?|webinar(?: script)?|ad(?: copy)?|ads|email|script)\b", re.I)
 KIND = {"vsl": "vsl", "video": "vsl", "funnel": "landing", "landing": "landing", "sales": "landing", "opt": "landing", "optin": "landing", "webinar": "webinar", "ad": "ad", "ads": "ad", "email": "email", "script": "vsl"}
@@ -24,7 +25,8 @@ def review_kind(text):
 def parse_lead(text):
     t = text or ""
     body = t.split(":", 1)[1] if ":" in t[:80] else t
-    name = re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead"
+    nm = re.match(r"\s*((?:DEMO\s+)?[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,2})\s*:", body)   # fix5: 'DEMO Sam: "Hi, saw your ad…"' -> DEMO Sam
+    name = nm.group(1) if nm else (re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead")
     em = EMAIL.search(t)
     low = t.lower()
     from .agents.sales import money

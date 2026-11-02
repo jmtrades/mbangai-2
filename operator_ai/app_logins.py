@@ -220,6 +220,16 @@ def decorate(m, page_html, name):
                       "document.getElementById('add').onclick=function(){document.getElementById('fd').value=document.getElementById('d').value||'';document.getElementById('fl').value=n('l');"
                       "document.getElementById('fc').value=n('c');document.getElementById('fs').value=n('s');document.getElementById('kf').submit()};draw();")
         h = h.replace("Kept on this page only while it's open: copy the CSV to save it.", "Saved to your account. Only you and the app's owner can see these.")
+    elif m.get("tool") == "custom":   # fix5: a signed-in custom tracker saves every row to the visitor's account
+        from . import tools_builder as _tb
+        sp = (m.get("params") or {}).get("spec") or _tb.default_spec(); ids = [c["id"] for c in sp["columns"]]
+        rows = [[str(r["fields"].get(i, "")) for i in ids] for r in own_entries(m, name, 500) if r.get("page") == "app"]
+        hid = "".join(f"<input type='hidden' name='{E(i)}' id='h_{E(i)}'>" for i in ids)
+        h = h.replace("<p class='foot'>", f"<form method='post' action='/s/{m['slug']}/submit' id='cf' style='display:none'><input type='hidden' name='_who' value='{tok}'><input type='hidden' name='_page' value='app'>{hid}</form><p class='foot'>", 1)
+        h = h.replace("var R=[];", f"var R={_tb._j(rows)};", 1)
+        h = h.replace("if(ed>=0)R[ed]=r;else R.push(r);reset();draw()};", "C.forEach(function(c,j){document.getElementById('h_'+c.id).value=r[j]});document.getElementById('cf').submit()};", 1)
+        h = h.replace("This open page keeps rows while it's open. Copy the CSV to save them, or ask for sign-in on this tool so rows are saved to your account.",
+                      "Saved to your account; only you and the tool's owner can see them. An edit is saved as a new row, so the newest row is the current one.")
     elif mine:
         lis = "".join(f"<tr><td>{E(time.strftime('%d %b %Y', time.localtime(r['at'])))}</td><td>{E(', '.join(f'{k}: {v}' for k, v in list(r.get('fields', {}).items())[:3])[:140])}</td></tr>" for r in mine[::-1][:10])
         h = h.replace("<p class='foot'>", f"<div class='card'><p class='eyebrow'>Your saved entries</p><table><tbody>{lis}</tbody></table></div><p class='foot'>", 1)

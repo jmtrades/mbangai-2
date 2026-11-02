@@ -9,7 +9,7 @@ from . import sites
 # No form-action: inside the sandbox the page has an opaque origin, so 'self' would block its own submit. The only form target is our fixed /s/<slug>/submit.
 TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
             "frame-ancestors 'self'; base-uri 'none'; connect-src 'none'")
-KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker"}
+KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker", "custom": "Custom tracker"}
 ASK = re.compile(r"\b(?:build|make|create|give)\b(?:\s+me)?\s+(?:an?\s+|my\s+|the\s+)?(?:[\w£$%-]+\s+){0,4}?(calculator|quiz|checklist|check-list|tracker|intake form|"
                  r"onboarding form|application form|planner|mini[- ]?app|tool|web ?app)\b", re.I)
 NOT_TOOL = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|ads? creative|script|email|deck)\b", re.I)
@@ -24,7 +24,8 @@ def detect(text):
     if "quiz" in low or "assessment" in low or "scorecard" in low: return "quiz"
     if re.search(r"check-?list", low): return "checklist"
     if re.search(r"intake|onboarding form|application form|questionnaire", low): return "intake"
-    if re.search(r"tracker|kpi|habit|log\b", low): return "kpi"
+    if re.search(r"tracker|\btrack(?:s|ing)?\b|kpi|habit|log\b|progress", low):   # fix5: a tracker for anything but the daily leads/calls/sales log is built to their own columns
+        return "kpi" if re.search(r"\bkpis?\b|\b(?:leads?|calls?|sales)\b[^.?!]{0,30}\b(?:leads?|calls?|sales)\b", low) and not re.search(r"client|customer|progress|column", low) else "custom"
     if re.search(r"calor|macro|tdee|\bbmr\b|kcal", low): return "calories"
     if "calculator" in low: return "calc"   # anything else gets a calculator designed for what was asked, not a generic ROI one
     return "checklist" if re.search(r"\bsteps?\b", low) else None
@@ -43,6 +44,7 @@ def params(kind, text):
                                book=_num(r"([\d.]+)\s?%\s*(?:book|booking)", t, 15), show=_num(r"([\d.]+)\s?%\s*show", t, 70))
     if kind == "calories": p["goal"] = "lose" if re.search(r"\b(?:lose|loss|cut|fat)\b", t, re.I) else "gain" if re.search(r"\b(?:gain|bulk|muscle)\b", t, re.I) else "lose"
     if kind == "calc": p["spec"] = calc_spec(t)
+    if kind == "custom": p["spec"] = track_spec(t)
     if kind == "checklist":
         m = re.search(r":\s*(.+)$", t, re.S)
         items = [re.sub(r"^\s*(?:and\s+)?", "", x).strip(" .") for x in re.split(r"[,;\n]|\band\b", m.group(1))] if m else []
@@ -89,6 +91,7 @@ def calc_spec(text):
             "note": sites._clean(str(out.get("note") or ""), 200)}
 
 def title_for(kind, p):
+    if kind == "custom" and (p.get("spec") or {}).get("title"): return p["spec"]["title"]
     if kind == "calc" and (p.get("spec") or {}).get("title"): return p["spec"]["title"]
     base = KINDS[kind]
     if not (p.get("for") and len(p["for"]) < 40): return base[:80]
@@ -105,7 +108,7 @@ def build(user, text, thread_id=None, kind=None):
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": ""}
     (d / "site.json").write_text(json.dumps(meta))
-    return sites.public(meta)
+    return {**sites.public(meta), **({"spec": p["spec"]} if kind == "custom" else {})}
 
 # ---------------- rendering ----------------
 E = html.escape
@@ -237,6 +240,7 @@ def render(m, page):
                       ("goal", "What do you want from working together?", "textarea"), ("challenge", "Biggest challenge right now", "textarea")], "Submit")
         body = body.replace("name='website' type='text'", "name='site' type='text'").replace("for='website'", "for='site'").replace("id='website'", "id='site'")
         return _page(t, "Intake form", "A few questions so the first call is useful.", body)
+    if k == "custom": return _render_custom(m, t)
     if k == "kpi":
         body = ("<div class='card'><div class='grid'><div><label>Date</label><input id='d' type='date'></div><div><label>Leads</label><input id='l' type='number' min='0'></div>"
                 "<div><label>Calls booked</label><input id='c' type='number' min='0'></div><div><label>Sales</label><input id='s' type='number' min='0'></div></div>"
@@ -253,3 +257,153 @@ def render(m, page):
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
 
 def html_for(m, page): return render(m, page).replace("/s/{slug}/submit", f"/s/{m['slug']}/submit")
+
+# ---------------- fix5: custom trackers (built to the member's own columns, editable by chat) ----------------
+TYPES = ("text", "longtext", "number", "date", "select", "check")
+TRACK_SYS = ("Design a simple web tracker table for the request. Return JSON {\"title\": str (max 50 chars), \"sub\": str (one line, what it tracks), "
+             "\"columns\": [{\"id\": a-z0-9_ identifier, \"label\": str, \"type\": \"text\"|\"longtext\"|\"number\"|\"date\"|\"select\"|\"check\", \"options\": [str] (select only)}], "
+             "\"due\": id of the date column that makes a row overdue when it has passed, or \"\", \"done\": id of a select/check column that marks a row finished, or \"\", "
+             "\"done_values\": [option values that mean finished]}. 3-10 columns, the first column names what each row is about (e.g. the client). "
+             "Use only what a small business owner would type by hand. No health or income promises, no brand names.")
+REVISE_SYS = ("You edit a tracker's column design. You get the current design JSON and the owner's instruction. Return the full new design JSON in the same shape "
+              "(title, sub, columns, due, done, done_values). Keep every existing column and id unless the instruction removes or renames it. "
+              "If the instruction asks to colour or flag overdue/late rows, set \"due\" to the date column that decides it (add a date column such as 'Due date' if none fits). "
+              "If it asks to highlight finished rows, set \"done\" and \"done_values\". Max 12 columns.")
+
+def _cid(x, used):
+    i = re.sub(r"[^a-z0-9_]", "", re.sub(r"[\s-]+", "_", str(x or "").lower()))[:24].strip("_") or "col"
+    if i[0].isdigit(): i = "c_" + i
+    if i in ("website", "_page", "_who"): i = "f_" + i
+    j, k = i, 2
+    while j in used: j = f"{i}_{k}"; k += 1
+    used.add(j); return j
+
+def _clean_spec(out, prev=None):
+    if not isinstance(out, dict): return None
+    used, cols = set(), []
+    for c in (out.get("columns") or [])[:12]:
+        if not isinstance(c, dict): continue
+        lab = sites._clean(str(c.get("label") or c.get("id") or ""), 40)
+        if not lab: continue
+        t = c.get("type") if c.get("type") in TYPES else "text"
+        col = {"id": _cid(c.get("id") or lab, used), "label": lab, "type": t}
+        if t == "select":
+            ops = [sites._clean(str(o), 40) for o in (c.get("options") or []) if str(o).strip()][:12]
+            if len(ops) < 2: col["type"] = "text"
+            else: col["options"] = ops
+        cols.append(col)
+    if len(cols) < 2: return None
+    ids = {c["id"] for c in cols}
+    due = out.get("due") if out.get("due") in ids and next(c for c in cols if c["id"] == out.get("due"))["type"] == "date" else ""
+    done = out.get("done") if out.get("done") in ids else ""
+    dv = [sites._clean(str(v), 40) for v in (out.get("done_values") or []) if str(v).strip()][:6] if done else []
+    return {"title": sites._clean(str(out.get("title") or (prev or {}).get("title") or ""), 50) or "Tracker", "sub": sites._clean(str(out.get("sub") or (prev or {}).get("sub") or ""), 140),
+            "columns": cols, "due": due, "done": done, "done_values": dv}
+
+def default_spec(text=""):
+    low = (text or "").lower()
+    who = "Client" if re.search(r"client|customer|member|student|patient", low) else "Item"
+    return _clean_spec({"title": f"{who} progress tracker", "sub": f"One row per {who.lower()} per week: where they are, what's next and when.",
+                        "columns": [{"id": "who", "label": who, "type": "text"}, {"id": "week", "label": "Week", "type": "number"},
+                                    {"id": "status", "label": "Status", "type": "select", "options": ["On track", "Behind", "Needs a call", "Done"]},
+                                    {"id": "progress", "label": "Progress this week", "type": "longtext"}, {"id": "next_check_in", "label": "Next check-in", "type": "date"}],
+                        "due": "next_check_in", "done": "status", "done_values": ["Done"]})
+
+def track_spec(text):
+    from . import llm
+    try:
+        out, _ = llm.chat(TRACK_SYS, (text or "")[:600], json_mode=True, max_tokens=800, temperature=0.1)
+        sp = _clean_spec(out)
+    except Exception: sp = None
+    return sp or default_spec(text)
+
+ADD_COL = re.compile(r"\badd\s+(?:a\s+|an\s+|another\s+)?(?:new\s+)?(?:column|field)\s+(?:for|called|named|titled)?\s*[\"“‘']?([^\"”’'\n,.;]{2,40}?)[\"”’']?(?=\s+(?:to|on|in|and|column)\b|[,.;]|$)", re.I)
+OVERDUE = re.compile(r"\b(?:overdue|late|past\s+due|missed)\b", re.I)
+
+def _rules_revise(sp, instr):
+    sp = json.loads(json.dumps(sp)); used = {c["id"] for c in sp["columns"]}; did = []
+    for m in ADD_COL.finditer(instr or ""):
+        lab = sites._clean(m.group(1).strip(), 40)
+        if lab and not any(c["label"].lower() == lab.lower() for c in sp["columns"]) and len(sp["columns"]) < 12:
+            t = "date" if re.search(r"\bdate|due|deadline|when\b", lab, re.I) else "number" if re.search(r"\b(?:kg|lbs?|score|count|number|weight|£|\$)\b", lab, re.I) else "text"
+            sp["columns"].append({"id": _cid(lab, used), "label": lab[:1].upper() + lab[1:], "type": t}); did.append(lab)
+    if OVERDUE.search(instr or "") and not sp.get("due"):
+        d = next((c for c in sp["columns"] if c["type"] == "date"), None)
+        if not d:
+            d = {"id": _cid("due_date", used), "label": "Due date", "type": "date"}; sp["columns"].append(d)
+        sp["due"] = d["id"]; did.append("overdue")
+    return sp if did else None
+
+def kpi_as_spec(p):
+    return _clean_spec({"title": "KPI tracker", "sub": "Log each day and watch the ratios.", "columns": [{"id": "date", "label": "Date", "type": "date"}, {"id": "leads", "label": "Leads", "type": "number"},
+                        {"id": "calls", "label": "Calls booked", "type": "number"}, {"id": "sales", "label": "Sales", "type": "number"}]})
+
+def revise(user, slug, instr):
+    """Change a built tracker by instruction, in place (same link). Returns (public(meta), changes list). ValueError when it can't be changed that way."""
+    m = sites._own(slug, user)
+    if m.get("kind") != "tool": raise ValueError("That isn't a tool.")
+    if m.get("tool") not in ("custom", "kpi"): raise ValueError("I can rebuild that tool with your change, but columns can only be added to trackers. Ask me to build it again with the change.")
+    p = m.get("params") or {}; old = p.get("spec") if m.get("tool") == "custom" else kpi_as_spec(p)
+    new = None
+    from . import llm
+    try:
+        if llm.available() or llm._proxied():
+            out, _ = llm.chat(REVISE_SYS, f"CURRENT DESIGN: {json.dumps(old)}\n\nINSTRUCTION: {(instr or '')[:600]}", json_mode=True, max_tokens=900, temperature=0.1)
+            new = _clean_spec(out, old)
+    except Exception: new = None
+    if new and new == old: new = None
+    new = new or _rules_revise(old, instr)
+    if not new: raise ValueError("I couldn't tell what to change on the tracker. Say it like \"add a column for next action\" or \"colour overdue rows red\".")
+    if OVERDUE.search(instr or "") and not new.get("due"):
+        new = _rules_revise(new, "overdue") or new
+    oc = {c["label"] for c in old["columns"]}; nc = {c["label"] for c in new["columns"]}
+    changes = [f"added column “{x}”" for x in [c["label"] for c in new["columns"]] if x not in oc] + [f"removed column “{x}”" for x in oc - nc]
+    if new.get("due") and new["due"] != old.get("due"):
+        changes.append("rows turn red once “" + next(c["label"] for c in new["columns"] if c["id"] == new["due"]) + "” has passed (unless they're marked done)")
+    if new.get("title") != old.get("title"): changes.append(f"renamed to “{new['title']}”")
+    if not changes: changes = ["updated the layout"]
+    vs = list(m.get("versions") or []); vs.append({"at": time.time(), "instruction": sites._clean(instr or "", 200), "spec": old, "tool": m.get("tool")})
+    m.update(tool="custom", params={**p, "spec": new}, title=new["title"] if new.get("title") and new["title"] != "KPI tracker" else m["title"], versions=vs[-10:], last_instruction=sites._clean(instr or "", 200))
+    with sites._LOCK: (sites.root() / slug / "site.json").write_text(json.dumps(m))
+    return sites.public(m), changes
+
+def _render_custom(m, t):
+    sp = (m.get("params") or {}).get("spec") or default_spec()
+    cols = sp["columns"]; fields = []
+    for c in cols:
+        i, lab, ty = E(c["id"]), E(c["label"]), c["type"]
+        if ty == "longtext": fields.append(f"<div style='grid-column:1/-1'><label for='f_{i}'>{lab}</label><textarea id='f_{i}' rows='2'></textarea></div>")
+        elif ty == "select": fields.append(f"<div><label for='f_{i}'>{lab}</label><select id='f_{i}'>" + "".join(f"<option>{E(o)}</option>" for o in c["options"]) + "</select></div>")
+        elif ty == "check": fields.append(f"<div><label for='f_{i}'>{lab}</label><select id='f_{i}'><option>No</option><option>Yes</option></select></div>")
+        else: fields.append(f"<div><label for='f_{i}'>{lab}</label><input id='f_{i}' type='{'number' if ty == 'number' else 'date' if ty == 'date' else 'text'}'></div>")
+    due_lab = next((c["label"] for c in cols if c["id"] == sp.get("due")), "")
+    body = ("<div class='card'><div class='grid'>" + "".join(fields) + "</div><button class='btn' type='button' id='add'>Add row</button> "
+            "<button class='btn ghost' type='button' id='cancel' style='display:none'>Cancel edit</button></div>"
+            "<div class='card'><div class='tiles'><div class='tile'><p>Rows</p><b id='tn'>0</b></div>" + (f"<div class='tile'><p>{E(cols[0]['label'])}s</p><b id='tw'>0</b></div>") +
+            ("<div class='tile'><p>Overdue</p><b id='to'>0</b></div>" if due_lab else "") + "</div>"
+            "<label for='q'>Filter</label><input id='q' type='text' placeholder='Type to filter rows'>"
+            "<div style='overflow-x:auto'><table><thead><tr>" + "".join(f"<th>{E(c['label'])}</th>" for c in cols) + "<th></th></tr></thead><tbody id='rows'></tbody></table></div>"
+            + (f"<p class='muted' style='margin-top:8px'><span style='display:inline-block;width:10px;height:10px;border-radius:3px;background:#7a2323;margin-right:6px'></span>Red rows: “{E(due_lab)}” has passed and the row isn't marked done.</p>" if due_lab else "") +
+            "<label for='csv'>Your rows as CSV (copy to keep a copy, or paste a saved CSV and press Load)</label><textarea id='csv' rows='4'></textarea>"
+            "<button class='btn ghost' type='button' id='load'>Load CSV</button><p class='muted' style='margin-top:8px' id='keep'>This open page keeps rows while it's open. Copy the CSV to save them, or ask for sign-in on this tool so rows are saved to your account.</p></div>")
+    js = (f"var S={_j(sp)};var R=[];var ed=-1;var C=S.columns;"
+          "function g(i){return document.getElementById('f_'+i)}"
+          "function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}"
+          "function over(r){if(!S.due)return false;var i=C.findIndex(function(c){return c.id==S.due});var v=r[i];if(!v||v>=today())return false;"
+          "if(S.done){var j=C.findIndex(function(c){return c.id==S.done});var dv=(S.done_values&&S.done_values.length)?S.done_values:['Done','Yes'];if(dv.indexOf(r[j])>=0)return false}return true}"
+          "function q(s){s=String(s==null?'':s);return /[\",\\n]/.test(s)?'\"'+s.replace(/\"/g,'\"\"')+'\"':s}"
+          "function draw(){var tb=document.getElementById('rows');tb.innerHTML='';var f=(document.getElementById('q').value||'').toLowerCase();var od=0,who={};"
+          "R.forEach(function(r,k){var o=over(r);if(o)od++;who[r[0]]=1;if(f&&r.join(' ').toLowerCase().indexOf(f)<0)return;var tr=document.createElement('tr');if(o){tr.style.background='#7a2323';tr.style.color='#fff'}"
+          "r.forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td)});var td=document.createElement('td');td.style.whiteSpace='nowrap';"
+          "var e=document.createElement('button');e.className='opt';e.style.cssText='display:inline;width:auto;margin:0 4px 0 0;padding:4px 10px';e.textContent='Edit';e.onclick=function(){ed=k;C.forEach(function(c,j){g(c.id).value=r[j]});document.getElementById('add').textContent='Save changes';document.getElementById('cancel').style.display='inline-block'};"
+          "var d=document.createElement('button');d.className='opt';d.style.cssText='display:inline;width:auto;margin:0;padding:4px 10px';d.textContent='Delete';d.onclick=function(){R.splice(k,1);draw()};"
+          "td.appendChild(e);td.appendChild(d);tr.appendChild(td);tb.appendChild(tr)});"
+          "document.getElementById('tn').textContent=R.length;document.getElementById('tw').textContent=Object.keys(who).filter(function(x){return x}).length;var t=document.getElementById('to');if(t)t.textContent=od;"
+          "document.getElementById('csv').value=[C.map(function(c){return q(c.label)}).join(',')].concat(R.map(function(r){return r.map(q).join(',')})).join('\\n')}"
+          "function reset(){ed=-1;C.forEach(function(c){var x=g(c.id);if(x.tagName=='SELECT')x.selectedIndex=0;else x.value=''});document.getElementById('add').textContent='Add row';document.getElementById('cancel').style.display='none'}"
+          "document.getElementById('add').onclick=function(){var r=C.map(function(c){return (g(c.id).value||'').trim()});if(!r.some(function(x){return x}))return;if(ed>=0)R[ed]=r;else R.push(r);reset();draw()};"
+          "document.getElementById('cancel').onclick=function(){reset()};document.getElementById('q').oninput=draw;"
+          "function parse(s){var out=[],row=[],f='',i=0,qq=false;for(;i<s.length;i++){var ch=s[i];if(qq){if(ch=='\"'){if(s[i+1]=='\"'){f+='\"';i++}else qq=false}else f+=ch}else if(ch=='\"')qq=true;else if(ch==','){row.push(f);f=''}else if(ch=='\\n'){row.push(f);out.push(row);row=[];f=''}else if(ch!='\\r')f+=ch}row.push(f);out.push(row);return out}"
+          "document.getElementById('load').onclick=function(){var x=parse(document.getElementById('csv').value||'');if(x.length&&x[0].join(',')==C.map(function(c){return c.label}).join(','))x.shift();"
+          "R=x.filter(function(r){return r.some(function(v){return v.trim()})}).map(function(r){return C.map(function(c,j){return (r[j]||'').trim()})});draw()};draw()")
+    return _page(t, "Tracker", sp.get("sub") or "Add a row each week and keep everyone moving.", body, js)

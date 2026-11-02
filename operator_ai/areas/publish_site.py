@@ -106,10 +106,10 @@ COLOR_WORDS = r"dark blue|light blue|dark green|blue|navy|sky|red|green|emerald|
 FIELD = {"headline": "headline", "title": "headline", "heading": "headline", "main headline": "headline", "subheadline": "sub", "sub-headline": "sub", "sub headline": "sub",
          "subtitle": "sub", "subheading": "sub", "sub": "sub", "button": "cta", "button text": "cta", "cta": "cta", "call to action": "cta", "brand": "brand",
          "business name": "brand", "name": "brand", "eyebrow": "eyebrow", "tagline": "eyebrow"}
-R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|improve|fix|shorten|make|set|punch up)\s+(?:the\s+|my\s+|its\s+)?(?:(?:registration\s+)?page'?s?\s+|funnel'?s?\s+|webinar'?s?\s+)?"
+R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|improve|fix|shorten|make|set|punch up)\s+(?:the\s+|my\s+|its\s+)?(?:(?:registration\s+)?page'?s?\s+|funnel'?s?\s+|webinar'?s?\s+)?(?:(?:primary|big|top|first)\s+|main\s+(?=button|cta|call))?"
                      r"(main headline|headline|title|heading|sub-?headline|sub headline|subtitle|subheading|button text|button|cta|call to action|business name|brand|eyebrow|tagline)\b"
                      r"(?:\s+(?:to|so it says|to say|say|says|read|reads|as|into|with)\s*[:\-]?\s*[\"“'‘]?(.+?)[\"”'’]?\s*\.?$)?", re.I)
-R_SAY = re.compile(r"\b(?:make|have|let)\s+(?:the\s+)?(headline|title|button|cta|subheadline|subtitle)\s+(?:say|read)\s+[\"“'‘]?(.+?)[\"”'’]?\s*\.?$", re.I)
+R_SAY = re.compile(r"\b(?:make|have|let)\s+(?:the\s+)?(?:(?:main|primary|big|top|first)\s+)?(headline|title|button|cta|subheadline|subtitle)\s+(?:say|read)\s+[\"“'‘]?(.+?)[\"”'’]?\s*\.?$", re.I)
 R_COLOR = re.compile(rf"\b(?:make|change|turn|switch|set|use|go|paint|do)\b[^.?!\n]{{0,40}}\b({COLOR_WORDS}|#[0-9a-f]{{6}})\b|\b({COLOR_WORDS}|#[0-9a-f]{{6}})\s+(?:theme|colou?rs?|accent|buttons?)\b", re.I)
 R_VIDEO = re.compile(r"https?://\S*(?:youtube\.com|youtu\.be|vimeo\.com|loom\.com|wistia\.com|wi\.st)\S*", re.I)
 R_PAY = re.compile(r"https://(?:buy|checkout|donate)\.stripe\.com/[\w/-]+", re.I)
@@ -322,6 +322,9 @@ def chat(X):
             f = free[0]; pr = f.get("price") or {}
             turn.say(f"{f['domain']} is available" + (f" (about ${pr['registration']} for the first year at Porkbun)" if pr.get("registration") else "") +
                      f". Buy it here: {f['checkout'][0]['url']}\nYou pay the registrar directly; I don't buy anything. When it's yours, say 'I bought {f['domain']}' and I'll give you the exact settings and check them until it's live.")
+        elif all(r["status"] == "unknown" for r in rows):   # fix5: registry lookup timed out: say so, never "none are free"
+            turn.say(f"The domain registry lookup didn't answer in time, so I can't confirm {rows[0]['domain']} is free right now. You can check and buy it here: {rows[0]['checkout'][0]['url']} "
+                     "(you pay the registrar directly; I don't buy anything), or ask me again in a minute.")
         else:
             turn.say("None of those are free. Give me another name to check, e.g. 'is getyourbrand.com available?'.")
         return {"tool": "funnel_domain", "status": "checked", "final": True}
@@ -335,6 +338,9 @@ def chat(X):
         d = _domain_in(t)
         if (R_DOM_CHK.search(t) or R_DOM_BUY.search(t) or (d and R_DOM_SET.search(t)) or (re.search(r"\bdomain\b", t, re.I) and (ts or SITE_WORD.search(t)))) and not re.search(r"\bemail domain|sending domain|dkim|spf\b", t, re.I):
             return {"action": "tools", "say": "", "calls": [{"tool": "funnel_domain"}]}, "fast"
+        # fix5: 'here is my Loom walkthrough, review the funnel' is a video REVIEW (agent_ops.video_review), not 'embed this video on the page'
+        if R_VIDEO.search(t) and re.search(r"\b(?:review|critique|feedback|rate|score|tear|grade|what'?s wrong|improve)\b", R_VIDEO.sub(" ", t), re.I) \
+                and not re.search(r"\b(?:embed|swap|replace|put|add|use|change)\b[^.?!\n]{0,40}\b(?:video|loom|vsl|this|it|link)\b[^.?!\n]{0,40}\b(?:on|into|in|to)\b", t, re.I): return None
         about_site = SITE_WORD.search(t) or (ts and not OTHER_THING.search(t))
         if about_site and (R_PUB.search(t) or R_PUB_IT.search(t)) and not re.search(r"\b(?:ads?|posts?|campaign|reel|tiktok|instagram|facebook)\b", t, re.I):
             return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"

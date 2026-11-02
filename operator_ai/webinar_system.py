@@ -91,8 +91,13 @@ def cite(seg, n=2, owner=True):
 def _parse_req(text):
     t = re.sub(r"\s+", " ", text or "").strip()
     topic = re.search(r"\b(?:webinar|workshop|masterclass|training)\s+(?:on|about|for teaching|teaching)\s+(.+?)(?=\s+(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)|[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
-    offer = re.search(r"\b(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)\s*[:\-]?\s*['\"]?(.+?)['\"]?(?=[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
+    offer = re.search(r"\b(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|programme|program|course|coaching)\s*[:\-]?\s*['\"]?(.+?)['\"]?(?=[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
     price = re.search(r"([$£€])\s?([\d,]{3,7})", t)
+    if offer:   # fix5: "to sell my offer and build the registration page" names no offer; the next instruction is not its name
+        _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+        if not _o or re.match(r"(?i)(?:and|then|plus|&)\b", _o): offer = None
+        elif _o != offer.group(1).strip():
+            offer = type("M", (), {"group": staticmethod(lambda i, _v=_o: _v)})()
     fb = None
     if not topic:   # fix3: "webinar funnel for nervous patients: a free Q&A ..." names who it's for, not "on X"; never fall back to a coaching-business topic
         m = re.search(r"\b(?:webinar|workshop|masterclass|training|q\s?&\s?a|session)\b(?:\s+funnel)?\s+for\s+(?:my\s+|our\s+)?([^.:;,!?]{3,80}?)(?=\s*[:.;,!?]|\s+(?:next|this|on|at|tomorrow)\b|$)", t, re.I)

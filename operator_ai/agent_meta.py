@@ -141,7 +141,7 @@ def _propose_launch(turn, sid, user, text, crs):
         turn.step(sid, label="Launch plan needs a fix first", status="blocked", detail=spec["problems"][0][:160])
         pub = {"id": None, "kind": "launch", "status": "draft", "mode": spec["mode"], "spec": {**spec, "creatives": [{k: v for k, v in x.items() if k not in ("path", "thumb")} for x in spec["creatives"]]}, "summary": summ, "progress": []}
         turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": spec["problems"], "can_approve": False, "status": ma.status()})
-        turn.say("Before I can launch: " + " ".join(spec["problems"]))
+        turn.say("Before I can launch: " + " ".join(spec["problems"]) + _send_note(text))
         sug = ["Make me ads and run them"] if not spec["creatives"] else []
         if any("link" in p for p in spec["problems"]): sug.append("Run them to https://")
         turn.emit({"t": "suggest", "items": sug + ["Connect Meta"]})
@@ -153,7 +153,7 @@ def _propose_launch(turn, sid, user, text, crs):
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
     turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
              f"ending {summ['end_txt']}, so the most it can ever spend is {summ['max_total_txt']}. {who} and I'll upload the creatives, build the campaign paused, "
-             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}")
+             f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + _send_note(text))
     return {"tool": "meta_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
 def t_meta_launch(turn, sid, c, user):
@@ -378,3 +378,11 @@ def register():
                          "meta_scale": "Meta", "meta_daily": "Meta daily check", "meta_schedule": "Schedule", "meta_cap": "Meta"})
 
 register()
+
+
+SEND_ASK = re.compile(r"\b(?:send|post|dm|message|email|text)\s+(?:that|the|my|this|our)\s+(?:reply|message|dm|email|text|response)\b(?:\s+to\s+\w+)?", re.I)
+def _send_note(text):
+    """fix5: 'send that reply and launch my ads' answered only the ads half; the send half gets an honest line."""
+    if not SEND_ASK.search(text or ""): return ""
+    return ("\n\nOn sending the reply: I don't message leads for you from here. The reply I drafted is in this chat above; "
+            "copy it and send it from your own inbox or DMs, then tell me and I'll log it on their contact.")
