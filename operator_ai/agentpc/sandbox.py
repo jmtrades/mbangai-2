@@ -192,6 +192,22 @@ def slot(key, cfg, on_wait=None):
         except OSError: pass
         mh.close()
 
+@contextlib.contextmanager
+def member_lock(key, wait_s=120):
+    """Host-side writes into a member's store (uploads, tool writes) never overlap a job's copy-back."""
+    mh = open(_rundir() / "slots" / f"member-{key}", "a+"); t = time.time() + wait_s
+    try:
+        while True:
+            try: fcntl.flock(mh, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+            except BlockingIOError:
+                if time.time() > t: raise Busy("Your computer is busy; try again in a moment.")
+                time.sleep(0.3)
+        yield
+    finally:
+        try: fcntl.flock(mh, fcntl.LOCK_UN)
+        except OSError: pass
+        mh.close()
+
 # ---------------- run one job
 def run_job(key, argv, *, kind="code", net="none", mode="home", outdir=None, timeout_s=None, tenant="", username="", task="", on_wait=None, cfg=None):
     cfg = cfg or settings()

@@ -11,6 +11,16 @@ from .. import browser_service as bs
 
 MAX_CONNS = 64
 MAX_BYTES = 60 * 1024 * 1024
+# Names that must never be reached from a member computer whatever they resolve to: the tailnet (our own public ts.net URL),
+# tunnels to this box, internal/LAN suffixes. Chrome's own update/telemetry hosts are dropped too (noise, bytes).
+DENY_SUFFIX = (".ts.net", ".tailscale.net", ".tailscale.com", "tailscale.io", ".ngrok.io", ".ngrok-free.app", ".ngrok.app", ".ngrok.dev",
+               ".internal", ".local", ".localhost", ".lan", ".home.arpa", ".cluster.local", ".svc", ".corp")
+DENY_HOSTS = {"localhost", "metadata", "metadata.google.internal", "update.googleapis.com", "clients2.google.com", "dl.google.com",
+              "optimizationguide-pa.googleapis.com", "safebrowsing.googleapis.com", "accounts.google.com", "content-autofill.googleapis.com"}
+
+def host_denied(host):
+    h = (host or "").lower().rstrip(".")
+    return (not h) or h in DENY_HOSTS or any(h.endswith(s) or h == s.lstrip(".") for s in DENY_SUFFIX)
 
 class Proxy:
     def __init__(self, run_dir, deadline_s=300):
@@ -47,6 +57,7 @@ class Proxy:
         c.close()
 
     def _target(self, host, port, scheme):
+        if host_denied(host): raise ValueError("internal or blocked host")
         url = f"{scheme}://{host}" + ("" if port in (80, 443) else f":{port}") + "/"
         bs.guard_url(url)   # raises BrowseError when refused
         ips = sorted(bs._resolve(host))

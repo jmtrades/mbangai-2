@@ -29,11 +29,12 @@ def main():
     job = json.loads(sys.argv[1]); actions = job.get("actions") or []; allow_submit = bool(job.get("allow_submit"))
     if os.environ.get("APC_PROXY"): threading.Thread(target=forwarder, daemon=True).start(); time.sleep(0.2)
     from playwright.sync_api import sync_playwright
+    os.makedirs("out", exist_ok=True)
     out, blocked = [], []
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path="/opt/google/chrome/chrome", headless=True,
             args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions", "--no-first-run",
-                  "--disable-background-networking", "--disable-sync", "--proxy-server=http://127.0.0.1:3128",
+                  "--disable-background-networking", "--disable-sync", "--disable-component-update", "--disable-domain-reliability", "--no-pings", "--disable-client-side-phishing-detection", "--disable-features=OptimizationHints,MediaRouter,Translate,AutofillServerCommunication,InterestFeedContentSuggestions,CertificateTransparencyComponentUpdater", "--metrics-recording-only", "--no-default-browser-check", "--proxy-server=http://127.0.0.1:3128",
                   "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1", "--js-flags=--max-old-space-size=256"])
         ctx = b.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=False, service_workers="block", permissions=[],
                             user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-computer/1.0 (read-only)")
