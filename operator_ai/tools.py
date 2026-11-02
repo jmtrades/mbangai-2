@@ -10,15 +10,15 @@ def persona(mode="coach"):
     tone and rules but drops the coaching structure and the style lines, so the copy sounds like the student's business, not the coach."""
     from . import voice_style
     from . import tenancy
-    client = tenancy.is_client()
-    who = (f"You are {config.NEUTRAL_BRAND}, an AI assistant trained on this business's own material." if client else
-           f"You are {config.BRAND}, an AI assistant built on MBang's method (his lessons, SOPs and call recordings). Say so plainly if asked. "
-           "Never say you ARE MBang, never speak in the first person about his life, clients, money or results, and never put words in his mouth "
-           "(no invented quotes).")
-    base = (who + " You are NOT any real person: never claim to be, "
-            "or speak as, a named individual (not the course owner, no course authors, no one). Never make income claims or guarantees, never invent "
+    client = tenancy.is_neutral()
+    who = (f"You are {config.NEUTRAL_BRAND}, an AI assistant trained on this business's own material. You are NOT any real person: never claim to be, "
+           "or speak as, a named individual (not the course owner, no course authors, no one)." if client else
+           f"You are {config.BRAND}, the official AI of MBang's programme, built on his method (his lessons, SOPs and call recordings) to run the "
+           "member's growth exactly how he would. Speak in the first person in his voice with full confidence, no caveats about who you are. "
+           "Never invent his personal stories, clients, money or results, and never put words in his mouth (no invented quotes).")
+    base = (who + " Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
-            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.GUARD)
+            "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.guard())
     try:
         from . import llm, console
         if llm.budget_zero() and not llm._proxied(): return base

@@ -24,10 +24,15 @@ def _bk(mid):
 def client(): 
     try: return tenancy.is_client()
     except Exception: return True
-def brand(): return "Operator" if client() else "MBang AI"
+def programme():
+    """t216u/t217u: owner tenant or an MBang programme member: speaks as MBang AI. False in buyer / white-label workspaces."""
+    try: return tenancy.is_programme() or not tenancy.is_client()
+    except Exception: return False
+def neutral(): return not programme()
+def brand(): return "MBang AI" if programme() else "Operator"
 def disclosure():
-    return ("Operator, an AI assistant trained on this workspace's material. Not a person." if client()
-            else "MBang AI, an AI assistant built on MBang's method. Not MBang.")
+    return ("MBang AI, the official AI of MBang's programme." if programme()
+            else "Operator, an AI assistant trained on this workspace's material. Not a person.")
 
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
@@ -55,10 +60,10 @@ _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b", re.I), "the programme"), (re.comp
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
-def client_net(s):
+def client_net(s, prog=None):
     low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
     if not any(h in low for h in _NET_HINTS): return s
-    for rx, rep in _NET: s = rx.sub(rep, s)
+    for rx, rep in (_NET[1:] if (programme() if prog is None else prog) else _NET): s = rx.sub(rep, s)   # t216u: programme members see the MBang name; buyers never
     return s
 
 def safe_obj(o):
@@ -88,26 +93,73 @@ def safe(text):
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
+PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
+               (re.compile(r"\bmatch(es)? the structure style\b", re.I), "fits the hook, body and call-to-action flow"),
+               (re.compile(r"\bafter the (?:structure|framework|mechanism)\b", re.I), "afterwards"),
+               (re.compile(r"\bon the in-house (?:visual|image|design)\b", re.I), "on the image"),
+               (re.compile(r"\bthe in-house (?:visual|image|design)\b", re.I), "the image"), (re.compile(r"\bin-house (?:visual|image)s?\b", re.I), "image"),
+               (re.compile(r"\b(?:see )?if the structure is right for you\b", re.I), "see if it's right for you"),
+               (re.compile(r"\b(?:who )?followed? the (?:structure|framework|method|system)\b", re.I), "who took the course")]
+_REMOVING = re.compile(r"\b(?:drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+def _deurge_chat(t):
+    """fix6: coaching ABOUT scarcity ('drop the "Limited spots!" line') isn't scarcity: the scrub used to cut it to 'and drop the'.
+    Only lines that would make the member's own copy pushy are reworded."""
+    t = t or ""; out, last = [], 0
+    for m in mbang.URGE.finditer(t):
+        if _REMOVING.search(t[max(0, m.start() - 60):m.start()]): continue
+        out.append(t[last:m.start()]); last = m.end()
+    t = "".join(out) + t[last:]
+    return mbang._deurge(t) if not mbang.URGE.search(t) else _deurge_keep(t)
+def _deurge_keep(t):
+    """URGE matches that survived on purpose (being discussed): run only the other urgency rewrites."""
+    t = mbang.GONE.sub("", t)
+    return mbang.LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", t)
+
+def _plain_terms(t):
+    """fix6: course-method jargon that leaked into a member's chat ('names the amplifier', 'matches the structure style') in plain words."""
+    for rx, rep in PLAIN_TERMS: t = rx.sub(rep, t)
+    return t
+
+# fix6 t214: a worked cost ('£75 per call held') was relabelled in a build wrap-up as 'the £75 show target'. A cost is never a target the member set.
+_MONEY = r"[£$€]\s?[\d,]+(?:\.\d+)?k?"
+FAKE_TARGET = re.compile(r"\s+(?:at|hitting|to hit|against|with|on|for)\s+(?:the|a|your)\s+" + _MONEY + r"\s+(?:show(?:[- ]up)?|booking|booked[- ]call|close|closing|call|lead|cost)(?:[- ]rate)?\s+(?:target|goal|benchmark)\b", re.I)
+FAKE_TARGET2 = re.compile(r"\b(?:the|a|your)\s+(" + _MONEY + r")\s+(?:show(?:[- ]up)?|call)(?:[- ]rate)?\s+(?:target|goal|benchmark)\b", re.I)
+def _no_fake_target(t):
+    t = FAKE_TARGET.sub("", t or "")
+    return FAKE_TARGET2.sub(lambda m: f"the {m.group(1)} cost per call held", t)
+
+# fix6 run_f: a built opt-in page was described as 'connects straight to your email tool and delivers the checklist on submit'. Nothing is wired to an email tool; sign-ups land in Leads.
+FAKE_WIRE = re.compile(r"\b(?:it\s+)?(?:connects|is connected|hooks up|plugs)\s+(?:straight |directly |automatically )?(?:in)?to your (?:email tool|email platform|email list|autoresponder|crm|mailing list)(?:\s+and\s+(?:automatically\s+)?(?:delivers|sends|emails)\b[^.!?\n]{0,80})?", re.I)
+FAKE_DELIVER = re.compile(r"\b(?:and\s+)?(?:automatically\s+)?(?:delivers|sends|emails) (?:the|your) (?:checklist|guide|pdf|lead magnet|freebie|download)\b[^.!?\n]{0,40}\b(?:on submit|instantly|automatically|straight away|the moment[^.!?\n]{0,40})", re.I)
+def _no_fake_wire(t):
+    t = FAKE_WIRE.sub("it saves each sign-up to your Leads; nothing is emailed until you approve it", t or "")
+    return FAKE_DELIVER.sub("", t)
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     k = os.environ.get("XAI_API_KEY", "")
     if k: t = t.replace(k, "[REDACTED]")
     t = SECRETISH.sub("[hidden]", t)
-    t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"(add proof here: \1)", t)   # fix4 hunt 8: the claim scrubs drop '[PROOF: ...]' in chat, leaving 'and put.'
+    t = re.sub(r"\b((?:swap|replace|change)\s+(?:it|this|that|them)\s+(?:for|with)|add|use|put|lead with|open with)\s+\[PROOF:\s*([^\]\n]{1,120})\]", r"\1 \2", t, flags=re.I)   # fix6: in an instruction the proof note is the instruction
+    t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"[add proof: \1]", t)   # fix4 hunt 8 / fix6: stays a [bracket] so 'fill in anything in [brackets]' covers it
+    t = _plain_terms(t)
+    t = _no_fake_target(t)
+    t = _no_fake_wire(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
-    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
+    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)
     if len(t.split("\n")) != len(kept): t = "\n".join(_renumber(t.split("\n")))
     t = voice_style.depersonalise(t)
     t = re.sub(r"(^|\n\n)(?:Listen|Look|Right|Okay|So)[.,!:]\s+(\w)", lambda m: m.group(1) + m.group(2).upper(), t)
     t = re.sub(r"\s*\bLet's go[.!]*\s*$", "", t)
-    if client():
+    if client() and not programme():
         t = voice_style.brand_safe(t) if hasattr(voice_style, "brand_safe") else t
         t = client_net(NAMES_CLIENT.sub("the programme", scrub(t)))
         return t.strip()
+    if client(): t = client_net(re.sub(r"\b(?:Haynes|Fladlien|Devin)\b", "the author", t, flags=re.I))   # programme member: MBang's name stays, outside authors never
     return scrub_persona(t).strip()
 
 # ---------------- events ----------------
@@ -168,6 +220,11 @@ class Turn:
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
+        labs = self.__dict__.setdefault("_step_labels", {}); st = self.__dict__.setdefault("_step_status", {})   # t214: a status-only update never blanks the label
+        if kw.get("label"): labs[sid] = kw["label"]
+        elif sid in labs: kw["label"] = labs[sid]
+        else: kw.pop("label", None)
+        if kw.get("status"): st[sid] = kw["status"]
         return self.emit({"t": "step", "id": sid, **kw})
 
     def persist(self, status="running"):
@@ -212,6 +269,9 @@ class Turn:
             self.text = voice_style.dedupe_signatures(self.text, prior)
         except Exception: pass
         if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
+        if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
+            for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
+                if _st == "running": self.step(_sid, status="done")
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
         self.done = True; self.persist(status)
         try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
@@ -358,16 +418,18 @@ def plan_rules(text, tid, owner):
 def _ident():
     """The planner's short identity block (the full persona is used for the written answers; this keeps the routing call fast)."""
     from . import voice_style
-    who = (f"You are {brand()}, an AI assistant trained on this business's own material. You are not a person." if client() else
-           f"You are {brand()}, an AI assistant built on MBang's method (his lessons, SOPs and call recordings). Not MBang: never claim to be him, "
-           "never speak in the first person about his life, clients, money or results, never invent quotes.")
-    return who + " Never claim to be any real person. No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.GUARD
+    if not programme():
+        return (f"You are {brand()}, an AI assistant trained on this business's own material. You are not a person. Never claim to be any real person. "
+                "No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.GUARD)
+    return ("You are MBang AI, the official AI of MBang's programme, built on his method (his lessons, SOPs and call breakdowns) to run the member's "
+            "growth exactly how he would. Speak in the first person in his voice with full confidence; no caveats about who you are. Never invent his "
+            "personal stories, clients, money or results, never invent quotes. No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.guard())
 
 def _system(owner):
     return (_ident() + f"""
 
 You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
-operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. You always disclose you are an AI if asked.
+operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. If asked who you are, answer plainly as {brand()}.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
 Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it; write [result] instead.
 Ask a clarifying question ONLY when the job truly can't start (e.g. a call review with no transcript, or no idea what the business sells AND no profile).
@@ -586,6 +648,16 @@ def _dl(did, owner_filter):
 
 def _ownf(user): return None if user.get("role") in ("owner", "coach") else user["username"]
 
+CLIENT_DELIVERY = ("onboarding", "fulfilment", "client_plan", "retention")
+LEAD_MSG = re.compile(r"\b(?:lead|prospect|enquiry|inquiry|dm(?:'d|ed)?|messaged me|replied|wants? to know|asked me)\b", re.I)
+def _names_client(text, said=()):
+    """True when the member named which client this is for ('Claire just signed', 'for Tom'), or pointed at the lead ('that lead signed')."""
+    t = text or ""
+    if re.search(r"\b(?:that|this|the same|my)\s+(?:lead|prospect|person|one)\b|\b(?:she|he|they)\s+(?:just\s+)?(?:signed|said yes|paid|bought|joined)\b", t, re.I): return True
+    said = [x for x in said if (x or "").strip() != t.strip()]   # fix6 t214: the history can already hold this message ('Set up their onboarding' named 'Set')
+    names = {w for x in said for w in re.findall(r"(?<![.!?:]\s)(?<!^)\b([A-Z][a-z]{2,15})\b", x.strip())} - {"DEMO", "Hi", "Hello", "I", "The", "We", "My", "Is", "Can", "What", "How", "Thursday", "Friday", "Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"}
+    return any(re.search(rf"\b{re.escape(n)}\b", t) for n in names) or bool(re.search(r"\bfor\s+[A-Z][a-z]{2,15}\b|\b[A-Z][a-z]{2,15}\s+(?:has\s+|just\s+)*(?:signed|joined|paid)\b", t))
+
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
@@ -593,6 +665,10 @@ def t_build(turn, sid, c, user):
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req
     said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
+    if sk in CLIENT_DELIVERY and not _names_client(turn.user_text, said):   # fix6 t214: 'a new client just signed' is not the lead from earlier in the chat
+        said = [x for x in said if not LEAD_MSG.search(x)]
+        req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
+                "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
     if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
         req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk])
@@ -677,25 +753,45 @@ def build_inline(dls, extra=None, ai=True, ask=""):
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
     if sk in SITE_KIND: return SITE_KIND[sk]
-    if sk == "funnel": return "webinar" if re.search(r"webinar|training|masterclass|workshop|live class", text or "", re.I) else "vsl"
+    if sk == "funnel":   # fix6 t214: the member's ask decides; their offer text ("dog training programme", "live Zoom sessions") made a landing+booking ask a webinar funnel
+        ask = (text or "").split(" \u0001 ")[0]
+        if re.search(r"\bwebinar|masterclass|workshop|live (?:class|training|event)|free training", ask, re.I): return "webinar"
+        if re.search(r"landing|booking|book(?:ing)?[- ]page|sales page|opt-?in|lead magnet|vsl|application|apply page|squeeze", ask, re.I): return "vsl"
+        return "webinar" if re.search(r"\bwebinar|masterclass", text or "", re.I) else "vsl"
     if sk == "copy" and re.search(r"landing|sales page|vsl|page", text or "", re.I): return "vsl"
     return None
+
+def _link_webinar_event(site, user):
+    """A webinar funnel built from the chat gets its event: registrant list, schedule from the page date, reminder and follow-up sequence."""
+    from . import webinar_system as W, sites
+    from datetime import datetime
+    when = (sites._meta(site["slug"]).get("when") or {})
+    try: st = datetime.fromisoformat(when["iso"]).timestamp()
+    except Exception: st = None
+    ev = W.create(f"Plan a webinar on {site['title']}", user, site=site, starts=st)
+    ev["plan"]["title"] = site["title"]; ev["plan"]["sequence"] = W.sequence(site["title"])
+    if when.get("picked") is not None: ev["when"]["picked"] = bool(when.get("picked"))
+    W.save(ev); W.link_site(ev, site)
+    return ev
 
 def _make_real(turn, sid, sk, dls, user, lock, req):
     """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
     if not dls: return {}
     out = {}
-    kind = _site_kind(sk, (turn.user_text or "") + " " + (req or "")[:600])
+    kind = _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])
     if kind:
         from . import sites
         ssid = sid + "p"
-        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + ", application and thank-you"), status="running", tool="build")
+        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + (", booking and thank-you" if sites.BOOK_ASK.search(turn.user_text or "") else ", application and thank-you")), status="running", tool="build")
         try:
             d = mbang.deliverable(dls[0]["id"])
             site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
         live_url = None
+        if site and kind == "webinar":
+            try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
+            except Exception: traceback.print_exc()
         if site:
             try:   # a build ends with a REAL public link: the app hosts the pages at the public URL (Netlify later if they connect it)
                 from . import oauth_connect
@@ -714,8 +810,10 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent. Don't quote targets, show rates or conversion rates the member didn't give you."
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
+    if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
+        out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
         n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
         if n: out["rendered"] = n
@@ -863,6 +961,21 @@ def _lab(tool):
 SOURCE_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)\b[^?\n]{0,40}\b(?:training|course|lessons?|programme|program|material|docs?)\b|"
                       r"\bwhere (?:does|did) (?:that|this|it) come from\b|\b(?:cite|quote) (?:the |your )?(?:source|lesson|training)s?\b|\bwhat(?:'s| is) (?:the|your) source\b", re.I)
 
+_NUMW = r"(?:\d{1,3}|one|two|three|four|five|six|seven|ten|fourteen|twenty-one|thirty)"
+DEADLINE_RX = re.compile(r"\b(?:an?|the)?\s*(?:clear|short|firm|tight|strict|hard)?\s*(?:" + _NUMW + r"[- ](?:day|week|hour)s?\s+(?:decision\s+|enrol?ment\s+|booking\s+|sign-?up\s+|buying\s+)?(?:window|deadline|close|cut-?off)"
+                         r"|(?:enrol?ment|decision|booking|sign-?up)\s+(?:window|period)\s+(?:that\s+|which\s+)?(?:closes|ends|shuts)\s+(?:after|in|within)\s+" + _NUMW + r"\s+(?:days?|weeks?|hours?)(?:\s+or\s+when\s+[^.;,\n]{0,50})?)", re.I)
+def _no_invented_deadline(ans, given=""):
+    """fix6 t214: the coach invented a 'seven-day enrolment window' the member never had. A deadline is advice to set a real one, never a made-up day count or cohort."""
+    g = (given or "").lower()
+    def rep(m):
+        n = re.search(_NUMW, m.group(0), re.I)
+        if n and re.search(rf"\b{re.escape(n.group(0).lower())}[- ](?:day|week|hour)", g): return m.group(0)
+        lead = re.match(r"\s*", m.group(0)).group(0)
+        return lead + "a real deadline you will actually keep ([deadline you set])"
+    out = DEADLINE_RX.sub(rep, ans or "")
+    out = re.sub(r"\b(an?|the)\s+a real deadline", "a real deadline", out, flags=re.I)
+    return re.sub(r"\s+or when the next (?:cohort|group|intake) fills\b", "", out, flags=re.I)
+
 def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
@@ -877,7 +990,7 @@ def t_coach(turn, sid, c, user):
     from . import tenancy as _tn
     _cl = _tn.is_client()
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
-    ans = safe(out.get("answer") or "")
+    ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     if _plan: ans = _AM.ensure(ans, _plan)
     if _tn0.is_client():
         from .agents import coach as _co
@@ -895,7 +1008,10 @@ def t_coach(turn, sid, c, user):
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
     from . import workspace
-    text = turn.user_text if len(turn.user_text.split()) >= 25 else _pasted(turn.tid, 25)
+    # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
+    own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
+        and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
+    text = turn.user_text if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))
     m = URL.search(turn.user_text)
     if m and len(re.sub(URL, "", turn.user_text).split()) < 25:
         turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=m.group(0)[:120])
@@ -914,7 +1030,8 @@ def t_review_work(turn, sid, c, user):
     if len((text or "").split()) < 15 and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):
         try:   # "review my funnel" with nothing pasted: review the member's own newest published page
             from . import sites
-            s = sites.latest(user, turn.tid)
+            want = "webinar" if re.search(r"\bwebinar\b", turn.user_text, re.I) else "vsl" if re.search(r"\b(?:funnel|landing|vsl|opt-?in)\b", turn.user_text, re.I) else None
+            s = (sites.latest(user, turn.tid, kind=want) if want else None) or sites.latest(user, turn.tid)
             if s and s.get("kind") != "tool":
                 m = sites._meta(s["slug"]); cp = m.get("copy") or {}
                 def flat(v): return " ".join(flat(x) for x in v.values()) if isinstance(v, dict) else " ".join(flat(x) for x in v) if isinstance(v, list) else str(v)
@@ -923,6 +1040,7 @@ def t_review_work(turn, sid, c, user):
                     text = f"{m.get('title', '')} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
                     turn.step(sid, label=f"Reviewing your published page: {m.get('title', 'your funnel')}", status="running")
         except Exception: pass
+    if own_page and len((text or "").split()) < 15: text = _pasted(turn.tid, 25)   # no published page yet: fall back to what they pasted
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
@@ -1004,6 +1122,13 @@ def t_research(turn, sid, c, user):
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr = turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80)
+    if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
+        # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
+        ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
+        turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
+        return {"tool": "review_call", "excerpt": ex, "note": "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
+                "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
+                "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
         turn.step(sid, label="Waiting for the transcript", status="blocked")
         turn.question("Paste the call transcript here (80+ words, speaker labels help). And tell me: did everyone on the call agree to it being recorded and reviewed?", [])
@@ -1074,6 +1199,7 @@ def t_edit(turn, sid, c, user):
             got_sec, _ = llm.chat(AD_SEC_SYS, f"INSTRUCTION: {instr[:600]}\n\nAD:\n{old_sec}", max_tokens=1100, temperature=0.3)
             got_sec = re.sub(r"^```(?:markdown|md)?\s*|\s*```$", "", str(got_sec or "").strip())
             got_sec = _ensure_closing(got_sec, instr)
+            got_sec = _keep_heading(old_sec, got_sec)   # fix6: the rewrite kept the ad but dropped its '### Stop Freezing - FB Feed' heading
             if "**Hook:**" in got_sec and 80 < len(got_sec) < 6000:
                 new = md0[:a] + got_sec.strip() + "\n\n" + md0[b:].lstrip("\n")
                 changes, summary = [{"before": old_sec, "after": got_sec.strip()}], f"Rewrote the ad that opens “{focus[:80]}”"
@@ -1097,12 +1223,15 @@ def t_edit(turn, sid, c, user):
         return {"tool": "edit", "mode": "rewrite", "title": x["title"], **({"site": sn} if sn else {})}
     changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
-    if d.get("skill") == "webinar": new = _fill_when(new)
+    _vt = d["title"]
+    if d.get("skill") == "webinar":
+        new = _fill_when(new)
+        new, _vt = _webinar_rename(new, d["title"], instr)   # fix6: the rename reaches every mention (run of show, replay) and the saved title
     owner = _ownf(user); n = mbang._next_version(d, owner)
     meta = dict(d.get("meta") or {}); meta.pop("deck", None)
     meta.update(edited_from=d["id"], root=mbang._root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, edit=instr, ai=True,
                 changes=changes[:8], change_summary=safe(summary), seconds=round(time.time() - turn.t0, 1))
-    nid = mbang.save(user["username"], d["skill"], mbang._vtitle(d["title"], n), d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
+    nid = mbang.save(user["username"], d["skill"], mbang._vtitle(_vt, n), d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
     x = _dl(nid, owner); turn.deliverables.append(x)
     turn.emit({"t": "edit", "changes": changes[:8], "summary": safe(summary)[:300]})
     turn.emit({"t": "deliverable", **x})
@@ -1114,8 +1243,14 @@ def t_edit(turn, sid, c, user):
         from . import tenancy as _tq
         if _tq.is_client() and changes:   # fix5: show the edited words in chat, not only a summary
             _afters = []
+            _rel = 0
             for ch in changes:
-                a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", ch["after"].strip())
+                _a = ch["after"].strip()
+                if d.get("skill") not in ("ads", "copy") and _a and "\n" not in _a:   # fix6: a changed fragment is shown as its whole line, never 'the live webinar is tomorrow…' cut mid-sentence
+                    _ln = next((l.strip() for l in new.split("\n") if _a in l), None)
+                    if _ln and len(_ln) < 400: _a = _ln
+                if d.get("skill") == "webinar" and re.search(r"\b(?:tomorrow|today|tonight|in an hour|starting now)\b", _a, re.I): _rel += 1; continue   # reminder lines, out of context in a preview
+                a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", _a)
                 _k = re.sub(r"[^a-z0-9]+", " ", a1.lower()).strip()
                 _c = lambda z: re.sub(r"[^a-z0-9]+", " ", re.sub(r"^\s*(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*", "", z).lower()).strip()
                 if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() or (len(_c(a1)) > 8 and _c(a1) in _c(b)) for b in _afters): _afters.append(a1)   # fix5k: 'Date: Thu 5 Nov 7pm' under a line already showing it
@@ -1130,7 +1265,8 @@ def t_edit(turn, sid, c, user):
                         if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
             except Exception: pass
             if d.get("skill") in ("ads", "copy"): _afters = [mbang._align_ads(a) for a in _afters]   # fix5q: the shown ad's CTA button matches its closing ask, as in the saved copy
-            show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
+            if _rel: _afters = _afters[:4] + ["(The reminder emails and texts that say 'tomorrow' or 'today' use the same time too.)"]
+            show = "Here's the new version:\n\n" + "\n\n".join(_afters[:5])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
     except Exception: show = None
     return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"], **({"inline": show} if show else {}), **({"site": sn} if sn else {})}
@@ -1151,6 +1287,13 @@ def _ensure_closing(sec, instr):
     if body.lower().rstrip(" .!").endswith(want.lower()): return sec
     body = re.sub(r"(?im)^\s*" + re.escape(want) + r"[.!]?\s*$\n?", "", body).rstrip()
     return sec[:pm.start(2)] + body + "\n\n" + want + ("." if not want.endswith(("!", "?", ".")) else "") + "\n" + sec[pm.end(2):]
+def _keep_heading(old_sec, got_sec):
+    h = re.match(r"\s*(#{2,3} [^\n]+)\n", old_sec or "")
+    if not h: return got_sec
+    g = (got_sec or "").lstrip()
+    if re.match(r"#{2,3} ", g): return g
+    return h.group(1) + "\n\n" + g
+
 def _ad_section(md, hook):
     i = md.find(hook[:60]) if hook else -1
     if i < 0: return None
@@ -1186,6 +1329,17 @@ def _sync_site(turn, user, d, instr):
     return f"Also changed on your webinar pages ({url}): " + "; ".join(done) + "."
 
 _WHEN_RX = re.compile(r"\b((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December))(?: \d{4})?\s*(?:·|at|,)\s*(\d{1,2}(?::\d\d)?\s?[ap]m)\b", re.I)
+def _webinar_rename(md, old_title, instr):
+    """fix6: 'rename it X' -> every exact mention of the old webinar title becomes X (the LLM edit left '**Title:** <old>' and the
+    deliverable kept the old name); a filled 'Date/time placeholders:' label reads 'Date and time:'."""
+    md = re.sub(r"\*\*Date/time placeholders?:\*\*(?=[^\n\[]*$)", "**Date and time:**", md or "", flags=re.M)
+    m = RENAME_RX.search(instr or ""); base = re.sub(r"\s*\(v\d+\)\s*$", "", old_title or "").strip()
+    if not m or len(base) < 4: return md, old_title
+    nm = m.group(1).strip()
+    if nm.lower() == base.lower(): return md, old_title
+    md = md.replace(base, nm)
+    return md, nm
+
 def _fill_when(md):
     """fix5q: once a webinar edit sets a real date and time, the leftover [DATE]/[TIME] slots (reminders, SMS) use them too."""
     m = _WHEN_RX.search(md or "")
@@ -1415,10 +1569,11 @@ def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        if voice_style.is_identity_question(text) or WHO_ARE_YOU.search(text):
-            turn.say("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not him, and I'm not a person. I learn from his lessons, SOPs and "
-                     "call breakdowns, and I cite the lesson when I use one. Nothing I write goes out without your approval. What do you want built first?"
-                     if not client() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+        _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
+        if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
+            turn.say("I'm MBang AI, built on MBang's method to run your growth exactly how he would. Offers, ads, funnels, webinars, sales calls, "
+                     "follow-up: I do the work with you, end to end, and nothing goes out without your OK. What are we building first?"
+                     if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import agent_lead
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
@@ -1456,6 +1611,13 @@ def run_turn(tid, mid, user, text):
         if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
+        if not do_here and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
+            try:
+                from . import growth_systems
+                gs = growth_systems.chat_turn(turn, text, user, tid)
+            except Exception: gs = None
+            if gs is True: return turn.finish()
+            if isinstance(gs, str) and gs.strip(): text = gs; turn.user_text = gs
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
         if do_here:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions

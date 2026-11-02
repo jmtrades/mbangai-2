@@ -54,7 +54,7 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
   return r.json() as Promise<T>;
 }
 
-export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; tenant?: { id: string; name: string; sample: boolean } }
+export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; tenant?: { id: string; name: string; sample: boolean; programme?: boolean } }
 
 export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }
 /** Start a background agent run and poll it to the end (same contract as the classic UI's runAgent). */

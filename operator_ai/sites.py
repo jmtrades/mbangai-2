@@ -68,6 +68,8 @@ COPY_SYS = ("You turn a finished marketing document into the on-page copy for a 
             "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
             "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
+            "never invent offer features or terms the document doesn't state (no 'lifetime access', bonuses, refunds, Zoom/app names, extra modules); "
+            "keep the audience as wide as the document's (don't narrow 'expats in Spain' to the one town the business is based in); "
             "no names of real people; UK spelling; plain words.")
 def _ask_brand(ask):
     """'build me a VSL funnel for Acme Fitness' -> 'Acme Fitness' (a capitalised name after for/called/named)."""
@@ -259,11 +261,13 @@ def render(kind, page, c, act):
         return _shell(c, LABEL[page], body, ("Apply", act("apply")))
     if page == "apply":
         qs = [_in("name", "Full name", ph="Your name"), _in("email", "Email", "email", ph="you@business.com"), _in("phone", "Mobile", "tel", req=False, ph="Optional")]
-        qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:5], 1)]
-        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Application</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
+        bk = bool(c.get("booking"))
+        if bk: qs.append(_in("when", "Best day and time for your call", req=True, ph="e.g. Thursday after 3pm"))
+        qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:(3 if bk else 5)], 1)]
+        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>{"Book a call" if bk else "Application"}</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
                 f'<div class="list" style="margin-top:28px">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div>'
-                f'{_form(act("submit"), qs, "Send my application", page, "Your answers stay private to this business.")}</div></header>')
-        return _shell(c, LABEL[page], body)
+                f'{_form(act("submit"), qs, "Request my call" if bk else "Send my application", page, ("We confirm your time by email. " if bk else "") + "Your answers stay private to this business.")}</div></header>')
+        return _shell(c, "Book a call" if bk else LABEL[page], body)
     if page == "order":
         body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>Order</span><h1>{e(c.get("order_head") or c["headline"])}</h1>'
                 f'<p class="sub">{e(c.get("order_sub") or c["sub"])}</p><div class="list" style="margin-top:28px">{"".join(f"<div>{e(b)}</div>" for b in c["bullets"][:4])}</div></div>'
@@ -488,8 +492,11 @@ _VIDEO = re.compile(r"\bvsls?\b|\bvideo\b|sales letter|\bwatch page\b", re.I)
 def _wants_video(ask, title, md=""):
     return bool(_VIDEO.search(f"{ask or ''} {title or ''}")) or bool(re.search(r"^#[^\n]*\b(?:vsl|video sales letter)\b", md or "", re.I | re.M))
 
+BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
+
 def page_label(m, p):
     c = m.get("copy") or {}
+    if p == "apply" and c.get("booking"): return "Booking page"
     return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL[p]
 
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
@@ -501,6 +508,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     when = parse_when(ask) if kind == "webinar" else None
     if when: c["when_label"] = when["label"]
+    if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
@@ -546,8 +554,24 @@ def mine(u):
         except Exception: continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
+        if m.get("archived"): continue   # fix6 t214: a deleted tracker leaves the lists (files kept so it can be restored)
         out.append(public(m))
     return out
+
+def archive(slug, u, on=True):
+    """fix6 t214: 'delete that tracker' takes it offline and out of the lists; the files stay so 'bring it back' can restore it."""
+    m = _own(slug, u); m["archived"] = bool(on); m["archived_at"] = time.time() if on else None
+    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    return m
+
+def archived(u, tid=None):
+    out = []
+    for f in root().glob("*/site.json"):
+        try: m = json.loads(f.read_text())
+        except Exception: continue
+        if m.get("tenant") == _tid() and m.get("archived") and (u["role"] in ("owner", "coach") or m.get("username") == u["username"]): out.append(m)
+    out.sort(key=lambda m: -(m.get("archived_at") or 0))
+    return [m for m in out if m.get("thread_id") == tid] + [m for m in out if m.get("thread_id") != tid]
 
 def _own(slug, u):
     m = _meta(slug)
@@ -589,7 +613,7 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
     m = _meta(slug)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
-    if page not in m["pages"]: raise HTTPException(404, "not found")
+    if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
         from . import tools_builder, app_logins
         h = tools_builder.html_for(m, page)
@@ -610,6 +634,7 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
     m = _meta(slug)
+    if m.get("archived"): raise HTTPException(404, "not found")
     raw = await request.body()
     if len(raw) > 20000: raise HTTPException(413, "too large")
     from urllib.parse import parse_qs
@@ -641,9 +666,14 @@ async def site_submit(slug: str, request: Request):
         from . import webinar_system as _W
         try:
             r = _W.register(m["webinar"], fields.get("name") or fields.get("first_name") or "", fields["email"], fields.get("phone", ""), "registration page")
+            try:   # t215u: a registrant is a lead too (Leads page + follow-up system), and their show-up reminders queue for approval
+                from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
+            except Exception as ex: print("webinar lead capture failed:", type(ex).__name__)
+            try: _W.queue_person(m["webinar"], r)
+            except Exception as ex: print("webinar reminder queue failed:", type(ex).__name__)
             return RedirectResponse(f"/s/{slug}/{nxt}?r={r['token']}", status_code=303)
         except Exception: pass
-    if m.get("kind") != "tool" and not m.get("webinar"):   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
+    if (m.get("kind") != "tool" and not m.get("webinar")) or (m.get("tool") == "form" and ((m.get("params") or {}).get("form") or {}).get("leads")):   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
         try:
             from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
         except Exception as ex: print("site lead capture failed:", type(ex).__name__)
@@ -673,6 +703,11 @@ def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         if not when["picked"]: raise HTTPException(400, "I couldn't read that date. Try 'Thursday 12 November 7pm'.")
     if dt.datetime.fromisoformat(when["iso"]) < dt.datetime.now(UK): raise HTTPException(400, "That time has already passed")
     m["when"] = when; m["copy"]["when_label"] = when["label"]
+    if m.get("webinar"):   # t215u: the linked event (reminder timing, calendar file) moves with the page date
+        try:
+            from . import webinar_system as _W
+            ev = _W.load(m["webinar"]); ev["when"] = {**_W.when_obj(dt.datetime.fromisoformat(when["iso"]).timestamp(), ev["when"].get("tz") or "Europe/London"), "picked": True}; _W.save(ev)
+        except Exception as ex: print("webinar date sync failed:", type(ex).__name__)
     with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     return public(m)
 @router.post("/api/mbang/sites/{slug}/customise")

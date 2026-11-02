@@ -68,13 +68,16 @@ export const DemoContext = React.createContext(true);
 export const useIsDemo = () => React.useContext(DemoContext);
 /** True in a buyer (client) workspace: copy says "your material", never "the course". */
 export const WorkspaceContext = React.createContext(false);
+/** True only in a buyer / white-label workspace: neutral brand, never the owner's name. Programme members (community code) and the
+ *  owner see the MBang AI brand (t216u/t217u). Feature gating stays on WorkspaceContext. */
+export const NeutralContext = React.createContext(false);
 /** Product name: "MBang AI" on the owner instance and the pitch demo; neutral in buyer workspaces (they must never see the owner's name). */
 import { NEUTRAL_BRAND, OWNER_BRAND } from "@/lib/brand";
 export { NEUTRAL_BRAND, OWNER_BRAND };
-export const useBrand = () => (React.useContext(WorkspaceContext) ? NEUTRAL_BRAND : OWNER_BRAND);
+export const useBrand = () => (React.useContext(NeutralContext) ? NEUTRAL_BRAND : OWNER_BRAND);
 /** Brand mark: a signal tile with the product initial in the display italic. Neutral workspaces get the neutral initial. */
 export function BrandMark({ size = 28, letter, className }: { size?: number; letter?: string; className?: string }) {
-  const ws = React.useContext(WorkspaceContext);
+  const ws = React.useContext(NeutralContext);
   const l = letter ?? (ws ? "O" : "M");
   return (
     <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-[30%] bg-signal font-display text-white select-none", className)}

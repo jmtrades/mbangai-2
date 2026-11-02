@@ -245,7 +245,15 @@ R_CALLS_GOAL = re.compile(r"\b(\d{1,4})\s+(?:more\s+|new\s+|booked\s+|qualified\
 def build_plan(text, user):
     mc = R_CALLS_GOAL.search(text)
     m = None if mc else re.search(r"\b(\d{1,4})\s+(?:new\s+|more\s+|paying\s+|high[- ]ticket\s+)?(?:clients?|customers?|students?|members?|sales(?!\s+calls?)|deals)\b", text, re.I)
-    prof = _profile(user); niche = str(prof.get("niche") or "my niche"); offer = str(prof.get("offer") or "my offer")
+    # t214 round 4: "I'm at 3 clients a month, get me to 10" is a target of 10, not 3 (the first number is where they are now)
+    mt = None if mc else re.search(r"\b(?:to|reach|hit|get to|grow to|scale to|up to)\s+(\d{1,4})\b(?!\s*(?:%|days?|weeks?|months?|years?|calls?|k\b))", text, re.I)
+    if mt and (not m or int(mt.group(1)) > int(m.group(1))): m = mt
+    prof = _profile(user)
+    try:   # the member's own offer / audience from Get started and chat memory when the worker profile is empty
+        from .roles import core as _c; f = _c.facts(user["username"])
+        prof = {**{"niche": None if f["niche"] == "business owners" else f["niche"], "offer": None if f["offer"] == "your programme" else f["offer"]}, **{k: v for k, v in prof.items() if v}}
+    except Exception: pass
+    niche = str(prof.get("niche") or "my niche"); offer = str(prof.get("offer") or "my offer")
     days, when = horizon(text)
     if mc:
         n = max(1, min(500, int(mc.group(1)))); mx = _maths_calls(n, days=days)

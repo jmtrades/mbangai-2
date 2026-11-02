@@ -1,7 +1,7 @@
 /* The full AI reviews (call review and work reviewer): verdict, scorecard, rewritten lines, objection handling, next steps, sources. */
 import * as React from "react";
 import { Copy } from "lucide-react";
-import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, NeutralContext } from "@/components/ui";
 import { ScoreBar } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
 import { brandFor, disclosureFor } from "@/lib/brand";
@@ -9,8 +9,7 @@ import { brandFor, disclosureFor } from "@/lib/brand";
 type Src = Source & { ref?: string };
 // The AI disclosure is fixed copy, not model text (run outputs are white-label scrubbed, which would mangle the product name).
 function Disclosure() {
-  const ws = React.useContext(WorkspaceContext);
-  return <p className="mt-3 text-[11.5px] text-muted-foreground">{disclosureFor(ws)}</p>;
+  return <p className="mt-3 text-[11.5px] text-muted-foreground">{disclosureFor(React.useContext(NeutralContext))}</p>;
 }
 export interface CallDeepT {
   verdict: string; score: number | null; disclosure: string; sources: Src[];
@@ -35,7 +34,7 @@ const Sources = ({ items }: { items: Src[] }) => items.length ? <Card><CardHeade
 const Bullets = ({ items }: { items: string[] }) => <ul className="grid list-disc gap-1.5 pl-5 text-[13px]">{items.filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>;
 
 export function CallDeep({ d }: { d: CallDeepT }) {
-  const brand = brandFor(React.useContext(WorkspaceContext));
+  const brand = brandFor(React.useContext(NeutralContext));
   return (
     <div className="grid gap-4">
       <Card className="ring-[color-mix(in_oklab,var(--accent)_30%,var(--border))]">
@@ -83,7 +82,7 @@ export function CallDeep({ d }: { d: CallDeepT }) {
 }
 
 export function WorkDeep({ d }: { d: WorkDeepT }) {
-  const brand = brandFor(React.useContext(WorkspaceContext));
+  const brand = brandFor(React.useContext(NeutralContext));
   return (
     <div className="grid gap-4">
       <Card className="ring-[color-mix(in_oklab,var(--accent)_30%,var(--border))]">

@@ -52,7 +52,7 @@ _RX = [(h, f, l, re.compile(_LEAD + _VERB + r"\s+(?:(?:my|the|our|your|a|an)\s+)
 
 # Screens some roles don't have -> the clear equivalent they do have.
 ALT = {"crm": [("leads", "leads", "Leads")], "pipeline": [("leads", "leads", "Leads")], "sales": [("leads", "leads", "Leads")],
-       "students": [("accountability", "accountability", "Accountability")], "usage": [("credits", "usage", "Credits")],
+       "usage": [("credits", "usage", "Credits")],
        "coaching": [("coach", "coach", "Coach")], "today": [("start", "mbang", "Home (all tools)")], "reviewer": [("calls", "calls", "Call review")]}
 
 def match(text):
@@ -85,6 +85,8 @@ def unknown(text):
     x = m.group(1).strip()
     if re.match(r"^(?:it|this|that|them|there|here|me|you|up|in|out|more|again|back)$", x, re.I) or "http" in x.lower(): return None
     if re.match(r"^(?:how|what|why|when|who|which|whether|if|where|an? example|examples?)\b", x, re.I): return None   # "show me how to…" is a question
+    if re.match(r"^(?:all\s+)?(?:of\s+)?(?:my\s+)?clients?\b", x, re.I): return None   # t214: client memory answers in chat (clients card), it's not a missing screen
+    if re.search(r"\band\s+(?:what|how|who|which|when|where|why)\b", x, re.I): return None   # "show me X and what's next for each" is a question, not a screen
     return x
 
 def turn(turn_obj, text, user):
@@ -97,6 +99,7 @@ def turn(turn_obj, text, user):
     if not auth.allowed(user, m["feature"]):
         for h, f, l in ALT.get(m["href"][2:], []):   # the closest real screen this role has, when the alias is clear
             if auth.allowed(user, f): m = {"href": "#/" + h, "feature": f, "label": l}; break
+    if not auth.allowed(user, m["feature"]) and m["href"] == "#/students": return False   # t214: a member's "my clients" is their client memory (chat card)
     if not auth.allowed(user, m["feature"]):
         return do_instead(re.sub(r"\s*\(.*\)$", "", m["label"]))
     turn_obj.emit({"t": "plan", "how": "rules", "tools": []})

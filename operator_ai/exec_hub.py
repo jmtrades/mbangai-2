@@ -23,7 +23,10 @@ class ExError(Exception):
     def public(self): return {"message": str(self), "fix": self.fix, "kind": self.kind, "code": self.code}
 
 class SetupNeeded(ExError):
-    def __init__(self, area): a = AREAS[area]; super().__init__(f"{a['label']} isn't connected yet.", connections.needs(a["conn"]), "setup")
+    def __init__(self, area):
+        a = AREAS[area]; login = connections.CONN[a["conn"]]["login"]; login = login[:1].lower() + login[1:] if login[:4] == "Your" else login
+        super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. Setting it up needs {login}: "
+                         f"say 'connect {a['label']}' and I'll show you exactly what to paste.", connections.needs(a["conn"]), "setup")
 
 # ------------------------------------------------------------------ registry
 def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False):

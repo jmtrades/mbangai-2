@@ -249,7 +249,7 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "sources; just answer. Type like him: short punchy lines, no 'Great question', no em dashes, no bullet-heavy essay. Use the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
              "HARD RULES: this is NOT from the lessons, so never attribute anything to the course owner, the lessons, 'he' or the programme "
              "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
-             "as facts unless they are common knowledge, and state them as your specific recommendation for this case, not as market facts; no income claims; no first-person stories. "
+             "as facts unless they are common knowledge, and state them as your specific recommendation for this case, not as market facts; no income claims; no first-person stories. Never invent a deadline, enrolment window, cohort or day count for their offer: if a deadline helps, say to set a real one they will keep. "
              "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
              "ACCURACY: a funnel example must chain every step (e.g. 40 sign-ups x 40% attend x 25% book = 4 consults), never skip a rate; "
@@ -279,7 +279,7 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "and say so once ('for your offer'). Never deflect, never say you lack material, never tell them to ask someone else instead of answering. "
              "HARD RULES: never name or quote any real person, coach, author, course or programme brand; never say 'the course says', 'the lessons' or "
              "'my programme'; no [S#] refs; numbers as your specific recommendation for their case, never as market facts; no income claims, guarantees or "
-             "results-by-a-deadline promises; no first-person stories. "
+             "results-by-a-deadline promises; no first-person stories. Never invent a deadline, enrolment window, cohort or day count for their offer: if a deadline helps, say to set a real one they will keep. "
              "NO INVENTED PROOF: never invent customer or patient stories, counts ('dozens', 'most of my patients', 'hundreds of clients'), reviews or "
              "first-person experiences for them to post as if they were a customer ('I avoided the dentist for 8 years'); where a real story would help, write [PROOF: a real, consented story]. "
              "Ad targeting: by location and age, never by health, medical, money or other sensitive conditions. "
@@ -301,9 +301,21 @@ RISKY_CLAIM = re.compile(r"\bguarantee\w*|\bpain[- ]?free\b|\bpainless\b|\b100\s
 
 NUM_PROOF = re.compile(r"\b(?:after |we've |we have |i've )?(?:helping|helped|served|treated|worked with) (?:over |more than |nearly )?\d[\d,]*\+? (?:[\w-]+ ){0,3}?(?:patients|clients|customers|people|adults|members)"
                        r"(?: (?:this|last) (?:year|month))?(?: alone)?", re.I)
+_PEOPLE = r"(?:patients|clients|customers|people|adults|members|owners|students|families|parents|businesses|coaches|dogs|users|subscribers|buyers)"
+# t214 round 4: "Join 147 dog owners who have already calmed…", "Over 200 clients trust…" are invented social proof too
+NUM_PROOF2 = re.compile(r"\b(?:join(?:ed)?\s+|over\s+|more than\s+|nearly\s+)?\d[\d,]*\+?\s+(?:[\w-]+\s+){0,3}?" + _PEOPLE +
+                        r"\s+(?:who\s+)?(?:have\s+|has\s+|are\s+)?(?:already\s+)?(?:trust|joined|used?|calmed|got|seen|saw|transformed|fixed|loved?|rated|achieved|done|completed|signed|enrolled|been)\w*\b[^.!?\n]{0,80}", re.I)
+# "Owners are seeing their dogs relax … within the first 2-3 weeks": an invented results-and-timeframe claim
+RESULT_CLAIM = re.compile(r"\b(?:[\w-]+\s+)?" + _PEOPLE + r"\s+(?:are\s+|have\s+been\s+)?(?:seeing|see|saw|getting|get|got|reporting|report)\b[^.!?\n]{0,90}?\b(?:within|in|after)\s+(?:the\s+first\s+|just\s+)?\d[\d-]*\s*(?:days?|weeks?|months?|sessions?)\b", re.I)
+# t214 round 5: "Owners tell us their dog now passes other dogs without the chaos." is an invented testimonial in suggested copy
+TESTI_CLAIM = re.compile(r"(?:(?<=[.!?\n\"“])\s*|^)(?:(?:our|my|many|most|so many|happy|past)\s+)?(?:[\w-]+\s+)?" + _PEOPLE +
+                         r"\s+(?:keep\s+|often\s+|always\s+|regularly\s+)?(?:tell\s+(?:us|me)|told\s+(?:us|me)|say|said|rave|report|are\s+saying|love\s+(?:that|how))\b[^.!?\n]{0,160}[.!?]?", re.I | re.M)
 def no_num_proof(text):
     """fix4 hunt 7: a member's copy suggestion never carries an invented track record ('After helping 47 nervous patients this year')."""
-    return NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
+    t = NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
+    t = NUM_PROOF2.sub("[PROOF: a real number or client story you can back up]", t)
+    t = RESULT_CLAIM.sub("[PROOF: a real result a client got, in their words, with permission]", t)
+    return TESTI_CLAIM.sub(lambda m: (" " if m.group(0)[:1].isspace() else "") + "[PROOF: a real client quote, in their words, with permission]", t)
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""

@@ -11,7 +11,7 @@ from .runtime import scrub
 from . import voice_style as _vs
 # Defaults = the programme voice mined from the owner's own lessons (docs/VOICE_PROFILE.md). Every field stays editable per tenant.
 PERSONALITY_DEFAULTS = {"owner_display_name": "MBang", "assistant_name": "MBang AI", "instructions": _vs.INSTRUCTIONS, "speaking_style": _vs.SPEAKING_STYLE,
-                        "rules": list(_vs.RULES), "examples": list(_vs.EXAMPLES), "no_answer_message": _vs.NO_ANSWER}
+                        "rules": list(_vs.PROGRAMME_RULES), "examples": list(_vs.EXAMPLES), "no_answer_message": _vs.NO_ANSWER}
 LIMITS = {"rules": 20, "examples": 30}
 def _style_note():
     try:
@@ -36,10 +36,12 @@ def client_defaults():
 
 def _defaults():
     from . import tenancy
-    return client_defaults() if tenancy.is_client() else dict(PERSONALITY_DEFAULTS)
+    return client_defaults() if tenancy.is_neutral() else dict(PERSONALITY_DEFAULTS)   # t216u: programme members get the programme voice
 
 def personality():
     p = _defaults(); p.update(settings.get("personality", {}) or {})
+    from . import tenancy
+    if not tenancy.is_neutral() and list(p.get("rules") or []) == list(_vs.RULES): p["rules"] = list(_vs.PROGRAMME_RULES)   # t217u: saved old caveat rules -> programme rules
     if _vs.no_refusal(p.get("no_answer_message") or "") != (p.get("no_answer_message") or "").strip():   # saved before the 03:11 order
         p["no_answer_message"] = _defaults()["no_answer_message"]
     return {**p, "limits": LIMITS, "style_note": _style_note()}

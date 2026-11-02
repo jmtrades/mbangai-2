@@ -10,7 +10,14 @@ R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:can you\s+)?(?:add|save|create|onboar
 R_REMOVE = [re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?:the\s+)?(?:client\s+)(?P<name>.+?)\s*[.!]?\s*$", re.I),
             re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?P<name>.+?)\s+(?:as\s+a\s+client|from\s+(?:my|our|the)\s+clients?(?:\s+list)?)\s*[.!]?\s*$", re.I),
             re.compile(r"^\s*(?:we\s+)?(?:lost|fired|parted ways with|stopped working with)\s+(?P<name>.+?)(?:\s+as\s+a\s+client)?\s*[.!]?\s*$", re.I)]
-R_LIST = re.compile(r"^\s*(?:(?:list|show|see)\s+(?:me\s+)?(?:all\s+)?(?:my|our|the)\s+clients|who are my clients|what clients do i have|my clients)\s*[?.!]?\s*$", re.I)
+R_LIST = re.compile(r"^\s*(?:(?:list|show|see)\s+(?:me\s+)?(?:all\s+)?(?:my|our|the)\s+clients|who are my clients|what clients do i have|my clients)(?P<more>\s+and\s+[^?.!]{3,120})?\s*[?.!]?\s*$", re.I)
+BIZ = re.compile(r"\b(?:ltd|limited|llc|inc|co|company|group|agency|studio|studios|clinic|academy|school|shop|store|services?|solutions|consulting|media|digital|"
+                 r"training|fitness|gym|salon|cafe|restaurant|plumbing|builders?|homes?|properties|partners|labs?|hq|uk|global|&)\b", re.I)
+
+def _person_like(name):
+    """A private person's name (no website): searching the web would only find strangers with the same name."""
+    w = re.sub(r"^\s*DEMO\s+", "", name or "").split()
+    return 1 <= len(w) <= 3 and all(re.fullmatch(r"[A-Z][a-z'’-]+", x) for x in w) and not BIZ.search(name or "")
 R_PROFILE = re.compile(r"^\s*(?:what do (?:you|we) know about|(?:show|open|pull up)\s+(?:the\s+)?(?:client\s+)?profile\s+(?:for|of)|client profile(?:\s+for)?|(?:show|open)\s+client)\s+(?P<name>.+?)\s*[?.!]?\s*$", re.I)
 R_NOTE = re.compile(r"^\s*(?:add\s+a\s+)?note\s+(?:for|on|about)\s+(?P<name>[^:]{1,80}):\s*(?P<text>.+)$", re.I | re.S)
 R_FIELD = re.compile(r"^\s*(?P<name>[^.?!]{1,80}?)['’]s\s+(?P<field>offer|audience|funnel|ads)\s+(?:is|are)\s*:?\s+(?P<text>.+)$", re.I | re.S)
@@ -34,10 +41,11 @@ def parse(text, user):
         m = rx.match(t)
         if m:   # "Add a new client called Sam Patel. He prefers morning calls." -> name Sam Patel + that sentence kept as a note
             nm, note = m.group("name"), None
-            sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*)(.+)$", nm)
+            sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*|,\s+(?=(?:\S+\s+){2,}\S))(.+)$", nm)
             if sp: nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
             return "client_add", {"name": nm, "website": m.groupdict().get("url"), **({"note": note} if note else {})}
-    if R_LIST.match(t): return "client_list", {}
+    m = R_LIST.match(t)
+    if m: return "client_list", ({"more": m.group("more").strip()} if m.group("more") else {})
     for rx in R_REMOVE:
         m = rx.match(t)
         if m and (rx is R_REMOVE[0] or _known(user, m.group("name"))):
@@ -69,7 +77,8 @@ def _profile_card(turn, c):
 def chat(X):
     def t_add(turn, sid, c, user):
         a = _args(turn, c, user, "client_add")
-        try: cl, created = CM.add(user, a.get("name"), a.get("website"))
+        person = not a.get("website") and _person_like(CM.clean_name(a.get("name") or "") if hasattr(CM, "clean_name") else a.get("name"))
+        try: cl, created = CM.add(user, a.get("name"), a.get("website"), research=not person)
         except ValueError as e: turn.say(str(e)); return {"tool": "client_add", "final": True}
         restored = bool(cl.get("history")) and cl["history"][0]["kind"] == "restored"
         if a.get("note"):
@@ -78,7 +87,8 @@ def chat(X):
         r = cl.get("research_status")
         turn.say((f"Added {cl['name']} as a client." if created else f"{cl['name']} is already on your list" + (" (added back)." if restored else "."))
                  + (" I'm reading their public website and search results now (read-only) to fill in the profile; I'll recall it whenever you mention them." if r == "running"
-                    else " Public research is done; here's the profile." if r == "done" else "")
+                    else " Public research is done; here's the profile." if r == "done"
+                    else " I haven't searched the web for them (with no website I'd only find strangers with the same name); everything you tell me goes on their profile." if person and created else "")
                  + (f" Noted: \"{a['note']}\"." if a.get("note") else "")
                  + " Tell me their offer, audience or funnel in your words any time and that takes priority.")
         _profile_card(turn, cl)
@@ -95,7 +105,16 @@ def chat(X):
         turn.say(" ".join(bits)); _list_card(turn, user)
         return {"tool": "client_remove", "final": True, **r}
     def t_list(turn, sid, c, user):
-        cs = CM.list_clients(user)
+        cs = CM.list_clients(user); more = _args(turn, c, user, "client_list").get("more")
+        if cs and more:   # "show me my clients and what's next for each": list card + a short next step per client, from what's on file
+            _list_card(turn, user)
+            info = []
+            for x in cs[:12]:
+                try: full = CM.get(user, x["id"]) or x
+                except Exception: full = x
+                info.append({"name": x.get("name"), "profile": (CM.profile_text(full, 400) if hasattr(CM, "profile_text") else "")})
+            return {"tool": "client_list", "n": len(cs), "clients": info, "ask": more,
+                    "note": "The clients card is already shown. Answer the ask for EACH client in 1-3 short lines using only what's on file; never say there is no clients screen."}
         turn.say(f"You have {len(cs)} client{'s' if len(cs) != 1 else ''}." if cs else "You haven't added any clients yet. Say 'add client <name>' (a website helps).")
         _list_card(turn, user); return {"tool": "client_list", "n": len(cs), "final": True}
     def t_profile(turn, sid, c, user):

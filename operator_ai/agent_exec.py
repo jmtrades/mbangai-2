@@ -58,7 +58,7 @@ def propose_and_report(turn, sid, user, aid, op, payload, label, done_say=None):
     else:
         e = a.get("error") or {}
         turn.step(sid, label=f"{label}: stopped", status="failed", detail=(e.get("message") or "")[:200])
-        action_card(turn, a, user); turn.say(f"{e.get('message', 'It stopped.')} {e.get('fix', '')}".strip())
+        action_card(turn, a, user); turn.say(f"{e.get('message', 'It stopped.')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip())
     return a
 
 # ------------------------------------------------------------------ generic tools
@@ -81,15 +81,21 @@ def t_ex_connect(turn, sid, c, user):
                                      + ("Until then I won't pretend: nothing runs for this area (you can turn on labelled practice on the card if you want to rehearse)."
                                         if st["mode"] == "setup" else "Until then everything runs on the labelled practice simulator."))
     elif not st["live_on"]: turn.say(f"{st['label']} is connected. Switch 'Run for real' on when you're ready; sends, spend and posts still ask you first.")
-    else: turn.say(f"{st['label']} is live. Sends, spend and posts ask you first unless you turn on standing permission on the card.")
+    else: turn.say(f"{st['label']} is live. Sends, spend and posts always wait for your tap in the approval queue.")
     return {"tool": "ex_connect", "area": aid, "final": True}
 
 def t_ex_permission(turn, sid, c, user):
+    from . import automation as _au
     aid = c.get("area") or area_from_text(turn.user_text)
-    if not aid: turn.say("Which area? For example: 'standing permission for Slack notifications'."); return {"tool": "ex_permission", "final": True}
+    if c.get("auto_send") or not aid:   # t214: "send my follow-ups automatically without asking me" -> honest no + what CAN run on its own
+        turn.step(sid, label="Sending stays on your approval", status="done", detail="locked: sends, posts, bookings, ad spend and money")
+        turn.say("No. Anything that sends to a person, posts, books, or touches ad spend or money always waits for your tap, and that can't be switched to automatic, for anyone. What does run on its own: drafting, research, building and in-app reminders "
+                 "(the Approval rules screen lets you set each of those to 'just do it' or 'ask me first'). So your follow-ups get drafted the moment they're due "
+                 "and wait in the approval queue, one tap each to send.")
+        return {"tool": "ex_permission", "final": True}
     st = connect_card(turn, aid, user)
     turn.step(sid, label=f"{st['label']}: standing permission", status="done", detail="ON" if st["standing"].get("on") else "OFF (default)")
-    turn.say("Standing permission is off by default. Turn it on from the card (owner only); spend areas also need a daily cap, and anything over it still asks you.")
+    turn.say(f"{st['label']}: anything it would send, post, book or spend waits for your tap. " + _au.LOCK_MSG.split(": ", 1)[-1])
     return {"tool": "ex_permission", "final": True}
 
 # ------------------------------------------------------------------ Google Ads
@@ -162,6 +168,8 @@ def t_gads_pause(turn, sid, c, user):
 NOT_ASK = re.compile(r"^\s*(?:how (?:do|to|can|should|would)|should i|what(?:'s| is| are)? (?:the )?(?:best|a good)|why|when should|is it worth|explain)\b", re.I)
 GADS = r"(?:google(?: search)? ads?|adwords|google (?:search )?campaigns?)"
 R_CONNECT = re.compile(r"\b(?:connect|set ?up|link|hook up)\b[^.?!\n]{0,25}\b(?:" + "|".join(AREA_WORDS.values()) + r")\b", re.I)
+R_AUTOSEND = re.compile(r"\b(?:send|sending|post|posting|publish|reply|replying|book|booking|launch|spend|charge|email|message|dm)\w*\b[^.?!\n]{0,60}\b(?:automatically|without (?:asking|checking with|my (?:ok|approval)|approval)|on (?:your|its) own)\b"
+                        r"|\b(?:auto[- ]?(?:send|post|reply|publish))\b", re.I)
 R_PERM = re.compile(r"\bstanding permission\b|\b(?:auto[- ]?approve|don'?t ask me (?:again|every time))\b", re.I)
 R_GADS_RUN = re.compile(r"\b(?:make|create|build|launch|run|start|set up|put live)\b[^.?!\n]{0,40}\b" + GADS + r"\b|\b" + GADS + r"\b[^.?!\n]{0,30}\b(?:and )?(?:run|launch) (?:them|it)\b", re.I)
 R_GADS_PERF = re.compile(r"\bhow (?:are|is)\b[^.?!\n]{0,15}\b" + GADS + r"|\b" + GADS + r"\b[^.?!\n]{0,15}\b(?:results|performance|stats|doing|report)\b", re.I)
@@ -171,6 +179,7 @@ def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, **kw}]}, "fast"
+    if R_AUTOSEND.search(t): return go("ex_permission", auto_send=True, area=area_from_text(t))
     if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
     if R_CONNECT.search(t) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and area_from_text(t): return go("ex_connect", area=area_from_text(t))
     if NOT_ASK.search(t): return None

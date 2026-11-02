@@ -6,7 +6,7 @@ import { Loader2, Sparkles, History } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, runAgent } from "@/lib/api";
 import type { Deliverable } from "@/lib/ask";
-import { Button, WorkspaceContext } from "@/components/ui";
+import { Button, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { METHOD_LABEL } from "@/lib/brand";
 
@@ -22,7 +22,7 @@ export function FallbackNotice({ d }: { d: Deliverable }) {
 }
 
 export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverable) => void }) {
-  const owner = !React.useContext(WorkspaceContext);
+  const owner = !React.useContext(WorkspaceContext); const brandOwner = !React.useContext(NeutralContext);
   const [text, setText] = React.useState("");
   const [busy, setBusy] = React.useState<string | null>(null);
   const [msg, setMsg] = React.useState<{ tone: "ok" | "warn"; text: string } | null>(null);
@@ -46,7 +46,7 @@ export function Customise({ d, onNew }: { d: Deliverable; onNew: (nd: Deliverabl
     } catch (e) { setMsg({ tone: "warn", text: e instanceof Error && e.message ? `${e.message}. Nothing changed.` : "Couldn't start. Nothing changed; try again in a moment." }); }
     setBusy(null);
   };
-  const methodLabel = owner ? METHOD_LABEL.ownerRebuild : "Rebuild on the proven method";
+  const methodLabel = brandOwner ? METHOD_LABEL.ownerRebuild : "Rebuild on the proven method";
   return (
     <section aria-label="Customise with AI" data-testid="customise-ai" className="min-w-0 rounded-[14px] p-4 ring-1 ring-[color-mix(in_oklab,var(--signal)_30%,transparent)]">
       <h3 className="mb-1 flex items-center gap-2 text-[14px] font-semibold"><Sparkles size={14} aria-hidden className="text-signal" />Customise with AI</h3>
