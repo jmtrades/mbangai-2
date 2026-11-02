@@ -306,7 +306,11 @@ def _onb_checklist(prof):
 
 # ------------------------------------------------------------------ chat
 FU_ASK = re.compile(r"\b(?:follow[\s-]?up|nurture|drip|lead\s+follow)\w*\b[^.?!\n]{0,60}\b(?:system|sequence|automation|flow|cadence|process|machine|workflow)\b|"
-                    r"\b(?:system|sequence|automation|workflow)\b[^.?!\n]{0,30}\bfollow[\s-]?up\b", re.I)
+                    r"\b(?:system|sequence|automation|workflow)\b[^.?!\n]{0,30}\bfollow[\s-]?up\b|"
+                    r"\b(?:set up|setup|build|create|automate|make)\b[^.?!\n]{0,40}\b(?:automated|automatic)\b[^.?!\n]{0,20}\bfollow[\s-]?ups?\b|\bautomate\b[^.?!\n]{0,20}\bfollow[\s-]?ups?\b", re.I)
+# a question ABOUT a thing ("what is a content calendar?", "should I use a CRM?") is coaching, not a build order
+ASKQ = re.compile(r"^\s*(?:what(?:'s| is| are)|how (?:do|does|should|can|would)|why|should|is it|is there|do i need|does|explain|tell me about|which)\b", re.I)
+DOVERB = re.compile(r"\b(?:build|make|create|set up|setup|give me|write|draft|connect|send|schedule|automate|track)\b", re.I)
 CRM_ASK = re.compile(r"\b(?:send|push|sync|pass|feed)\b[^.?!\n]{0,40}\bleads?\b[^.?!\n]{0,50}\b(?:crm|webhook|zapier|make\.com|hubspot|pipedrive)\b|"
                      r"\b(?:webhook|csv export)\b[^.?!\n]{0,60}\b(?:leads?|follow[\s-]?ups?|crm|contacts?)\b|\b(?:leads?|follow[\s-]?ups?)\b[^.?!\n]{0,60}\b(?:webhook|csv)\b", re.I)
 HOOK_URL = re.compile(r"\b(?:webhook|zapier|make\.com|crm)\b[^\n]{0,80}(https://[^\s\"'<>]+)|(https://hooks\.[^\s\"'<>]+)", re.I)
@@ -325,6 +329,7 @@ def wants(text):
         if rx.search(t):
             if k == "link" and re.search(r"\b(?:build|make|create|write)\b", t, re.I): continue
             if k == "hook_url" and not latest(): continue
+            if k not in ("link", "hook_url") and ASKQ.search(t) and not re.search(r"\b(?:can|could|will|would) you\b", t, re.I) and not DOVERB.search(t.split("?")[0][12:]): return None
             return k
     return None
 

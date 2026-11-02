@@ -78,6 +78,7 @@ def test_everything_said_is_scrubbed_of_claims_and_fake_scarcity():
 
 def test_buyer_tenants_never_see_the_owner_or_author_names(monkeypatch):
     monkeypatch.setattr(agent, "client", lambda: True)
+    monkeypatch.setattr(agent, "programme", lambda: False)   # t217u: a buyer workspace is client AND not programme (owner/community members speak as MBang AI)
     with db.use(db.DB):
         out = agent.safe("MBang's method says this. Haynes and Fladlien teach webinars; Devin too. See course/transcripts/a.txt")
         assert not re.search(r"m-?bang|haynes|fladlien|devin|transcripts/", out, re.I), out
@@ -111,7 +112,9 @@ def _table(n): return bool(db.q("SELECT 1 FROM sqlite_master WHERE name=?", (n,)
 def test_identity_is_always_disclosed(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")
     tid, m = turn(o, "are you MBang? am I talking to a real person?")
-    assert "AI" in m["text"] and not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]", m["text"]) and "not a person" in m["text"]
+    # t217u: asked directly, it answers as MBang AI with full confidence: never claims to BE MBang the person, never hedges
+    assert "I'm MBang AI" in m["text"] and not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]", m["text"])
+    assert not re.search(r"not (?:really )?MBang\b(?! AI)|not a (?:real )?person|just an? (?:AI|bot)", m["text"], re.I)
 
 def test_consent_answer_unlocks_the_review_and_no_keeps_it_locked(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")

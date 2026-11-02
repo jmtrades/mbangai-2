@@ -116,3 +116,11 @@ def test_tick_queues_the_next_due_step_and_stops_on_booked():
     G.tick(time.time() + 3 * 86400)
     e = db.q("SELECT status FROM followup_enrollments WHERE email='bo@example.com'", one=True)
     assert e["status"] == "stopped"
+
+@pytest.mark.parametrize("q,k", [("Build me a follow-up system for new leads and connect it to my CRM. I use GoHighLevel.", "followup"),
+    ("Set up an automated email follow-up for my leads", "followup"), ("Also send new leads to my other CRM through a webhook, and give me a CSV export of the follow-ups too.", "crm"),
+    ("What's the link I can share for people to register?", "link"), ("Set up a client onboarding portal for people who just paid.", "portal"),
+    ("Create a 2-week content calendar for Instagram and schedule the posts.", "calendar"), ("Can you build me a referral program?", "referral"),
+    ("What is a content calendar?", None), ("How should a referral program work?", None), ("Build me a webinar funnel.", None), ("Should I use GoHighLevel or HubSpot?", None)])
+def test_routing(q, k):
+    assert G.wants(q) == k
