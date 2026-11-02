@@ -748,6 +748,7 @@ function ComputerCard({ c }: { c: Record<string, unknown> }) {
       {src.length > 0 && <details className="mt-2"><summary className="cursor-pointer text-[12.5px] text-muted-foreground">{src.length} web source{src.length === 1 ? "" : "s"} read</summary>
         <ul className="mt-1 space-y-0.5">{src.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="text-[12.5px] hover:underline">{s.title}</a></li>)}</ul></details>}
       {Number(c.queued ?? 0) > 0 && <a href="#/queue" className="mt-2 block text-[12.5px] font-medium text-ok hover:underline">{String(c.queued)} draft(s) waiting for your approval. Nothing was sent →</a>}
+      {Number(c.queued ?? 0) === 0 && Array.isArray(c.approvals) && c.approvals.length > 0 && <a href="#/queue" className="mt-2 block text-[12.5px] font-medium text-ok hover:underline">{String((c.approvals as unknown[])[0])} Nothing was sent →</a>}
       {fails.length > 0 && <p className="mt-2 text-[12px] text-muted-foreground">Couldn't reach: {fails.slice(0, 3).join("; ")}</p>}
       {blocked.length > 0 && <p className="mt-1 text-[12px] text-muted-foreground">Blocked for safety: {blocked.slice(0, 3).join("; ")}</p>}
     </div>);

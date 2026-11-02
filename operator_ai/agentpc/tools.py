@@ -153,6 +153,7 @@ def mbang(ctx, a):
     ev0, dl0 = len(turn.events), len(turn.deliverables)
     said = []
     tok = INNER.set(True)
+    ut = getattr(turn, "user_text", None); turn.user_text = req   # the tools title things from the request I hand them, not the whole chat line
     try:
         for i, c in enumerate(p["calls"][:4]):
             if c.get("tool") == "computer": continue
@@ -162,7 +163,7 @@ def mbang(ctx, a):
             except Exception as e:
                 turn.step(sid, status="error", label=f"{agent._lab(c['tool'])} didn't finish", detail=str(e)[:160]); said.append(f"{c['tool']}: failed ({str(e)[:120]})"); continue
             said.append(f"{c['tool']}: " + ", ".join(f"{k}={str(v)[:80]}" for k, v in r.items() if k in ("status", "ids", "url", "queued", "score", "title")))
-    finally: INNER.reset(tok)
+    finally: INNER.reset(tok); turn.user_text = ut
     links, cards = [], []
     for ev in turn.events[ev0:]:
         if ev.get("t") != "card": continue
