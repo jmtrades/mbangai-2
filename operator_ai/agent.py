@@ -88,7 +88,25 @@ def safe(text):
 PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
                (re.compile(r"\bmatch(es)? the structure style\b", re.I), "fits the hook, body and call-to-action flow"),
                (re.compile(r"\bafter the (?:structure|framework|mechanism)\b", re.I), "afterwards"),
-               (re.compile(r"\bon the in-house (?:visual|image|design)\b", re.I), "on the image")]
+               (re.compile(r"\bon the in-house (?:visual|image|design)\b", re.I), "on the image"),
+               (re.compile(r"\bthe in-house (?:visual|image|design)\b", re.I), "the image"), (re.compile(r"\bin-house (?:visual|image)s?\b", re.I), "image"),
+               (re.compile(r"\b(?:see )?if the structure is right for you\b", re.I), "see if it's right for you"),
+               (re.compile(r"\b(?:who )?followed? the (?:structure|framework|method|system)\b", re.I), "who took the course")]
+_REMOVING = re.compile(r"\b(?:drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+def _deurge_chat(t):
+    """fix6: coaching ABOUT scarcity ('drop the "Limited spots!" line') isn't scarcity: the scrub used to cut it to 'and drop the'.
+    Only lines that would make the member's own copy pushy are reworded."""
+    t = t or ""; out, last = [], 0
+    for m in mbang.URGE.finditer(t):
+        if _REMOVING.search(t[max(0, m.start() - 60):m.start()]): continue
+        out.append(t[last:m.start()]); last = m.end()
+    t = "".join(out) + t[last:]
+    return mbang._deurge(t) if not mbang.URGE.search(t) else _deurge_keep(t)
+def _deurge_keep(t):
+    """URGE matches that survived on purpose (being discussed): run only the other urgency rewrites."""
+    t = mbang.GONE.sub("", t)
+    return mbang.LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", t)
+
 def _plain_terms(t):
     """fix6: course-method jargon that leaked into a member's chat ('names the amplifier', 'matches the structure style') in plain words."""
     for rx, rep in PLAIN_TERMS: t = rx.sub(rep, t)
@@ -106,7 +124,7 @@ def _safe(text):
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
-    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
+    t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)
     if len(t.split("\n")) != len(kept): t = "\n".join(_renumber(t.split("\n")))
     t = voice_style.depersonalise(t)

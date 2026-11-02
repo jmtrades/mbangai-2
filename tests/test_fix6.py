@@ -116,3 +116,12 @@ def test_ad_rewrite_keeps_heading():
     old = "### Stop Freezing - FB Feed · 1:1\n\n**Hook:** x\n"
     assert agent._keep_heading(old, "**Hook:** y").startswith("### Stop Freezing - FB Feed · 1:1\n\n**Hook:** y")
     assert agent._keep_heading(old, "### Other\n**Hook:** y").startswith("### Other")
+
+
+def test_advice_to_drop_scarcity_is_not_cut_mid_sentence():
+    from operator_ai import agent
+    t = agent.safe("Your next step: rewrite the ad and drop the 'Limited spots!' line.")
+    assert t.endswith("'Limited spots!' line.")
+    assert "limited spots" not in agent.safe("Close with: limited spots, book today.").lower()
+    t = agent.safe("Change it to: see if the structure is right for you. Built around the in-house image.")
+    assert "structure" not in t and "in-house" not in t
