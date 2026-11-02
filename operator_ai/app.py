@@ -291,6 +291,8 @@ from . import api_meta as _meta
 app.include_router(_meta.router)   # Connect Meta + run ads (meta_ads.py): connect, select, approve, results, pause, scale
 from . import api_goals as _goals_api
 app.include_router(_goals_api.router)   # autonomous goal runs + swarm team board (goals.py)
+from . import api_agentpc as _apc
+app.include_router(_apc.router)   # agentpc-v1: each member's own sandboxed computer (files, tasks, quotas, owner settings)
 from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
 from . import api_ads as _ads

@@ -135,7 +135,6 @@ def run(turn, sid, user, text, atts=None, cfg=None):
                "files": [{**f, "url": f"/api/agentpc/files/download?path={_q(f['path'])}"} for f in files][:40],
                "links": ctx.links[:10], "sources": ctx.sources[:12], "web_failures": ctx.web_failures[:6], "queued": ctx.queued,
                "approvals": ctx.approvals[:6], "blocked": ctx.blocked[:6]})
-    if ctx.sources: turn.emit({"t": "card", "kind": "sources", "items": [{"title": s["title"], "url": s["url"], "source": s["url"]} for s in ctx.sources[:12]]})
     tail = []
     if ctx.links: tail.append("Live link: " + ", ".join(ctx.links[:3]))
     if ctx.queued: tail.append(f"{ctx.queued} draft(s) are in your approval queue. Nothing was sent.")
