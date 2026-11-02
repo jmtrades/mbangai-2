@@ -747,6 +747,19 @@ def _uninvent(md, given):
         if n in _NOT_NAME or n.lower() in g: continue
         md = re.sub(rf"\b{n}(?=(?:'s|’s)?\b)", "[client name]", md)
     return md
+# fix6 t214: an upsell / renewal price the member never gave is asked for once, never printed as '£[to set] per month' in the plan or the script.
+UNSET_PRICE = re.compile(r"(?:,\s*)?\s*(?:at|for|of|costing|priced at)\s+(?:about\s+)?[£$€]?\s?\[\s*(?:to set|price|amount|£?x)\s*\](?:\s*(?:/|per|a|each)\s*(?:month|mo|week|year|quarter|session))?", re.I)
+BARE_UNSET = re.compile(r"[£$€]?\s?\[\s*to set\s*\](?:\s*(?:/|per|a|each)\s*(?:month|mo|week|year|quarter|session))?", re.I)
+PRICE_ASK = "_Price for this upsell: not set yet. Tell me what you'd charge and I'll add it to the plan and the script._"
+def _unset_prices(md):
+    if not re.search(r"\[\s*(?:to set|price|amount)\s*\]", md or "", re.I): return md
+    out = UNSET_PRICE.sub("", md)
+    out = BARE_UNSET.sub("the price you set", out)
+    out = re.sub(r"[ \t]+([.,?!])", r"\1", out)
+    if out != md and PRICE_ASK not in out:
+        m = re.search(r"(?im)^##\s*(?:upsell|ascension)[^\n]*\n[\s\S]*?(?=^##\s|\Z)", out)
+        out = (out[:m.end()].rstrip() + "\n\n" + PRICE_ASK + "\n\n" + out[m.end():]) if m else out.replace("\n---\n_AI-generated", "\n" + PRICE_ASK + "\n\n---\n_AI-generated", 1)
+    return out
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -788,7 +801,7 @@ def _queue_outbound(skill, d, run_id, demo):
         if ch not in ("email", "instagram_dm", "linkedin", "sms"): ch = "email"
         kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
         ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
-                              _outbound_clean(str(o.get("body")))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
+                              _outbound_clean(BARE_UNSET.sub("the price you set", UNSET_PRICE.sub("", str(o.get("body")))))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
     return ids
 
 def practice_build(d, request):
@@ -885,6 +898,7 @@ def ask(text, user, skills=None, _started=None):
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
+        if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(

@@ -112,6 +112,14 @@ def _plain_terms(t):
     for rx, rep in PLAIN_TERMS: t = rx.sub(rep, t)
     return t
 
+# fix6 t214: a worked cost ('£75 per call held') was relabelled in a build wrap-up as 'the £75 show target'. A cost is never a target the member set.
+_MONEY = r"[£$€]\s?[\d,]+(?:\.\d+)?k?"
+FAKE_TARGET = re.compile(r"\s+(?:at|hitting|to hit|against|with|on|for)\s+(?:the|a|your)\s+" + _MONEY + r"\s+(?:show(?:[- ]up)?|booking|booked[- ]call|close|closing|call|lead|cost)(?:[- ]rate)?\s+(?:target|goal|benchmark)\b", re.I)
+FAKE_TARGET2 = re.compile(r"\b(?:the|a|your)\s+(" + _MONEY + r")\s+(?:show(?:[- ]up)?|call)(?:[- ]rate)?\s+(?:target|goal|benchmark)\b", re.I)
+def _no_fake_target(t):
+    t = FAKE_TARGET.sub("", t or "")
+    return FAKE_TARGET2.sub(lambda m: f"the {m.group(1)} cost per call held", t)
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     k = os.environ.get("XAI_API_KEY", "")
@@ -120,6 +128,7 @@ def _safe(text):
     t = re.sub(r"\b((?:swap|replace|change)\s+(?:it|this|that|them)\s+(?:for|with)|add|use|put|lead with|open with)\s+\[PROOF:\s*([^\]\n]{1,120})\]", r"\1 \2", t, flags=re.I)   # fix6: in an instruction the proof note is the instruction
     t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"[add proof: \1]", t)   # fix4 hunt 8 / fix6: stays a [bracket] so 'fill in anything in [brackets]' covers it
     t = _plain_terms(t)
+    t = _no_fake_target(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
@@ -606,6 +615,15 @@ def _dl(did, owner_filter):
 
 def _ownf(user): return None if user.get("role") in ("owner", "coach") else user["username"]
 
+CLIENT_DELIVERY = ("onboarding", "fulfilment", "client_plan", "retention")
+LEAD_MSG = re.compile(r"\b(?:lead|prospect|enquiry|inquiry|dm(?:'d|ed)?|messaged me|replied|wants? to know|asked me)\b", re.I)
+def _names_client(text, said=()):
+    """True when the member named which client this is for ('Claire just signed', 'for Tom'), or pointed at the lead ('that lead signed')."""
+    t = text or ""
+    if re.search(r"\b(?:that|this|the same|my)\s+(?:lead|prospect|person|one)\b|\b(?:she|he|they)\s+(?:just\s+)?(?:signed|said yes|paid|bought|joined)\b", t, re.I): return True
+    names = {w for x in said for w in re.findall(r"\b([A-Z][a-z]{2,15})\b", x)} - {"DEMO", "Hi", "Hello", "I", "The", "We", "My", "Is", "Can", "What", "How", "Thursday", "Friday", "Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"}
+    return any(re.search(rf"\b{re.escape(n)}\b", t) for n in names) or bool(re.search(r"\bfor\s+[A-Z][a-z]{2,15}\b|\b[A-Z][a-z]{2,15}\s+(?:has\s+|just\s+)*(?:signed|joined|paid)\b", t))
+
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
@@ -613,6 +631,10 @@ def t_build(turn, sid, c, user):
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req
     said = [h["text"] for h in _hist(turn.tid, 8)[:-1] if h["role"] == "user" and h["text"]][-4:]
+    if sk in CLIENT_DELIVERY and not _names_client(turn.user_text, said):   # fix6 t214: 'a new client just signed' is not the lead from earlier in the chat
+        said = [x for x in said if not LEAD_MSG.search(x)]
+        req += ("\n\nThe new client is NOT named. Don't assume they are any lead or prospect mentioned earlier in this chat: never reuse a lead's name, "
+                "words, situation or numbers. Write it for [client name], a typical ideal client of this offer, with fill-ins for their details.")
     if said:   # facts the owner gave earlier in this chat outrank the saved profile ("my offer is now X")
         req += "\n\nEarlier in this chat the owner said (use these facts over the saved profile where they differ): " + " | ".join(scrub(x)[:300] for x in said)
     out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk])
@@ -883,6 +905,21 @@ def _lab(tool):
 SOURCE_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)\b[^?\n]{0,40}\b(?:training|course|lessons?|programme|program|material|docs?)\b|"
                       r"\bwhere (?:does|did) (?:that|this|it) come from\b|\b(?:cite|quote) (?:the |your )?(?:source|lesson|training)s?\b|\bwhat(?:'s| is) (?:the|your) source\b", re.I)
 
+_NUMW = r"(?:\d{1,3}|one|two|three|four|five|six|seven|ten|fourteen|twenty-one|thirty)"
+DEADLINE_RX = re.compile(r"\b(?:an?|the)?\s*(?:clear|short|firm|tight|strict|hard)?\s*(?:" + _NUMW + r"[- ](?:day|week|hour)s?\s+(?:decision\s+|enrol?ment\s+|booking\s+|sign-?up\s+|buying\s+)?(?:window|deadline|close|cut-?off)"
+                         r"|(?:enrol?ment|decision|booking|sign-?up)\s+(?:window|period)\s+(?:that\s+|which\s+)?(?:closes|ends|shuts)\s+(?:after|in|within)\s+" + _NUMW + r"\s+(?:days?|weeks?|hours?)(?:\s+or\s+when\s+[^.;,\n]{0,50})?)", re.I)
+def _no_invented_deadline(ans, given=""):
+    """fix6 t214: the coach invented a 'seven-day enrolment window' the member never had. A deadline is advice to set a real one, never a made-up day count or cohort."""
+    g = (given or "").lower()
+    def rep(m):
+        n = re.search(_NUMW, m.group(0), re.I)
+        if n and re.search(rf"\b{re.escape(n.group(0).lower())}[- ](?:day|week|hour)", g): return m.group(0)
+        lead = re.match(r"\s*", m.group(0)).group(0)
+        return lead + "a real deadline you will actually keep ([deadline you set])"
+    out = DEADLINE_RX.sub(rep, ans or "")
+    out = re.sub(r"\b(an?|the)\s+a real deadline", "a real deadline", out, flags=re.I)
+    return re.sub(r"\s+or when the next (?:cohort|group|intake) fills\b", "", out, flags=re.I)
+
 def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
@@ -897,7 +934,7 @@ def t_coach(turn, sid, c, user):
     from . import tenancy as _tn
     _cl = _tn.is_client()
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
-    ans = safe(out.get("answer") or "")
+    ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     if _plan: ans = _AM.ensure(ans, _plan)
     if _tn0.is_client():
         from .agents import coach as _co

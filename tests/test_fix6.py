@@ -131,3 +131,38 @@ def test_launch_description_shows_currency():
     from operator_ai import actions
     d = actions.describe("launch_test", "c1", {"budgets": {"a": 6.0, "b": 6.0, "c": 8.0}, "activate": ["x"] * 10, "cur": "£"}, {})
     assert "£6 and £8/day each" in d and "total £20/day" in d and "6.0" not in d
+
+
+def test_t214_unset_upsell_price_is_asked_not_printed():
+    from operator_ai import mbang
+    md = ("## Upsell offer\n\nOffer: Payroll add-on at £[to set] per month.\nPosition it later.\n\n## Renewal conversation\n\n"
+          "Shall we lock in the next 6 months at [to set] per month starting week 13?\n\n---\n_AI-generated draft_\n")
+    out = mbang._unset_prices(md)
+    assert "[to set]" not in out and "add-on." in out and "6 months starting week 13?" in out
+    assert out.count(mbang.PRICE_ASK) == 1 and out.index(mbang.PRICE_ASK) < out.index("## Renewal")
+    assert mbang._unset_prices("Price £99 a month.") == "Price £99 a month."
+
+
+def test_t214_coach_no_invented_enrolment_window():
+    from operator_ai import agent
+    a = agent._no_invented_deadline("Add urgency with a clear enrolment window that closes after seven days or when the next cohort fills. Then post.", "how do I stop discounting")
+    assert "seven" not in a and "cohort" not in a and "a real deadline" in a and "a clear a real" not in a
+    b = agent._no_invented_deadline("4. Add a seven-day decision window or bonus.", "")
+    assert "seven-day" not in b and "real deadline" in b
+    c = agent._no_invented_deadline("Keep your 7-day booking window.", "my offer has a 7-day booking window")
+    assert "7-day booking window" in c
+
+
+def test_t214_cost_not_relabelled_as_target():
+    from operator_ai import agent
+    t = agent.safe("It flows cold traffic straight into booked calls at the £75 show target. The biggest leak was the hook.")
+    assert "target" not in t and t.startswith("It flows cold traffic straight into booked calls.")
+    assert "£75 cost per call held" in agent.safe("Watch the £75 show target closely.")
+
+
+def test_t214_unnamed_new_client_is_not_the_lead():
+    from operator_ai import agent
+    said = ["A new lead messaged me: DEMO Claire: 'We moved to Valencia...' Qualify them and draft my reply"]
+    assert not agent._names_client("A new client just signed. Set up their onboarding and a first-week plan.", said)
+    assert agent._names_client("Claire just signed! Set up her onboarding.", said)
+    assert agent._names_client("That lead signed, set up onboarding", said)
