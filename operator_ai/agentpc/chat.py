@@ -32,11 +32,12 @@ def route(text, tid, user):
     return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": body}]}, "computer"
 
 def attachment_route(turn):
-    if T.INNER.get() or not enabled_for(turn.user): return None
+    user = getattr(turn, "user", None)
+    if T.INNER.get() or not user or not enabled_for(user): return None
     atts = getattr(turn, "atts", None) or []
     csv = any(str(a.get("ext") or "").lower() in ("csv", "tsv") for a in atts)
-    if csv and wants(turn.raw_text or "", turn.user, has_csv=True):
-        return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": turn.raw_text}]}, "computer"
+    if csv and wants(getattr(turn, "raw_text", "") or "", user, has_csv=True):
+        return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": getattr(turn, "raw_text", "")}]}, "computer"
     return None
 
 def t_computer(turn, sid, c, user):
