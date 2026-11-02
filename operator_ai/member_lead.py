@@ -56,7 +56,9 @@ def offer_short(biz):
 def requested_slot(text):
     if not BOOK_RX.search(text or ""): return None
     from .sites import parse_when
-    w = parse_when(text)
+    t = text or ""; lt = lead_text(t)   # fix6 t214: the lead's own words ("walking her at 5am") must never set the booking time ("Thursday at 3pm")
+    if lt and len(lt) < len(t) and lt in t: t = t.replace(lt, " ")
+    w = parse_when(t)
     return w["label"].replace(" · ", " at ").replace(" UK time", " (UK time)") if w.get("picked") else None
 
 def fallback_reply(lead_name, msg, biz, slot):

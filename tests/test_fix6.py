@@ -176,3 +176,12 @@ def test_t214_landing_booking_ask_is_not_a_webinar_funnel():
     assert agent._site_kind("funnel", "Build me a funnel for a free live training \u0001 " + req) == "webinar"
     assert agent._site_kind("funnel", "Build me a funnel \u0001 " + req) == "vsl"
     assert agent._site_kind("webinar", "anything") == "webinar"
+
+
+def test_t214_booking_time_comes_from_member_not_lead_quote():
+    from operator_ai import member_lead
+    t = ("A new lead messaged me: DEMO Megan: 'My rescue collie lunges at every dog we pass and I'm walking her at 5am to avoid people. "
+         "Does the online version actually work? How much is it?' Qualify them and draft my reply, then book them a call for Thursday at 3pm.")
+    s = member_lead.requested_slot(t)
+    assert s and "3pm" in s.lower().replace(" ", "") or "15:00" in (s or ""), s
+    assert "5am" not in (s or "").lower()
