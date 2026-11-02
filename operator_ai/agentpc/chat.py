@@ -4,14 +4,16 @@ import re
 from . import sandbox as sb, tools as T
 
 EXPLICIT = re.compile(r"\b(?:on|use|with|open)\s+(?:your|my|the)\s+computer\b|^\s*computer\s*[:,-]|\bin (?:my|your) sandbox\b", re.I)
-FILEY = re.compile(r"\b(?:scrape|extract|crawl)\b.{0,80}\b(?:csv|spreadsheet|table|sheet|https?://)|\b(?:csv|xlsx|excel|spreadsheet|\.docx|word doc|report file|as a file|downloadable)\b"
-                   r"|\brun (?:this|my|the) (?:code|script|python)\b|```(?:python|py)", re.I)
+# Narrow on purpose: plain "make a spreadsheet / doc" stays with the existing office flows; the computer takes the jobs that need
+# real code or a real browser (scraping into a file, running code), plus anything the member explicitly sends to their computer.
+FILEY = re.compile(r"\b(?:scrape|extract|crawl)\b.{0,80}\b(?:csv|spreadsheet|table|sheet|xlsx|excel)\b|\bscrape\s+https?://"
+                   r"|\brun (?:this|my|the) (?:code|script|python)\b|```(?:python|py)\b", re.I | re.S)
 COMPETE = re.compile(r"\bcompetitor (?:research|analysis|report)|\bresearch (?:my )?competitors?\b", re.I)
 SUMMARISE_URL = re.compile(r"\b(?:browse|go to|visit|open)\b.{0,40}https?://\S+.{0,80}\bsummar", re.I | re.S)
 ANALYSE = re.compile(r"\b(?:analy[sz]e|crunch|break down|go through|review|look at|what do|which)\b", re.I)
 
 def enabled_for(user):
-    try: return bool(sb.settings().get("agentpc_enabled"))
+    try: return bool(sb.settings().get("agentpc_enabled")) and sb.available()
     except Exception: return False
 
 def wants(text, user, has_csv=False):

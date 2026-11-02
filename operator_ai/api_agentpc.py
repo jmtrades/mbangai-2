@@ -33,7 +33,7 @@ def files(u=Depends(R("mbang"))): return {"items": sb.list_files(_key(u))}
 @router.get(P + "/files/download")
 def download(path: str, u=Depends(R("mbang"))):
     try: p = sb.safe_path(_key(u), path)
-    except ValueError: raise HTTPException(400, "Bad path")
+    except (ValueError, sb.ComputerError): raise HTTPException(400, "Bad path")
     if not p.is_file() or p.is_symlink(): raise HTTPException(404, "Not found")
     mt = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
     inline = mt.startswith("image/") or mt in ("text/plain", "text/csv", "text/markdown")
@@ -58,7 +58,7 @@ def upload(p: dict = Body(...), u=Depends(R("mbang"))):
 def delete_file(path: str, u=Depends(R("mbang"))):
     k = _key(u)
     try: p = sb.safe_path(k, path)
-    except ValueError: raise HTTPException(400, "Bad path")
+    except (ValueError, sb.ComputerError): raise HTTPException(400, "Bad path")
     if not p.is_file(): raise HTTPException(404, "Not found")
     with sb.member_lock(k): p.unlink()
     return {"ok": True}
