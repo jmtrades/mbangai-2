@@ -865,7 +865,9 @@ def t_review_work(turn, sid, c, user):
     turn.step(sid, label=f"Reviewed: {out.get('type_label', 'asset')} scored {out.get('score')}/100", status="done", run_id=rid)
     return {"tool": "review_work", "score": out.get("score"), "type": out.get("type_label"), "summary": card["summary"], "top_fixes": card["top_fixes"][:3],
             "note": "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
-                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. " + ("Suggested lines use only the member's real offer and CTA (no 'high-ticket' or 'discovery call' unless that is their offer) and never invent numbers, patients or results: write [PROOF: ...] instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
+                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
+                     "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
+                     "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
                     "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
                     "claim, just suggest a safer wording."}
 
@@ -1503,9 +1505,12 @@ def _wrap(turn, results, locked=None):
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
     if got and client():   # fix4 hunt 7: no invented track record in a member's wrap-up suggestions
         from .agents import coach as _co
-        _np = re.sub(r"\bthe programme\b", "the proven structure", re.sub(r"(?:(?<=[.?!:\"] )|^)The programme\b", "Our approach", _co.no_num_proof(turn.text), flags=re.M))
+        def _mclean(x):   # no 'pain-free' claims, no invented track record, no programme wording in a member's workspace
+            x = _co.no_num_proof(re.sub(r"\b(?:pain[- ]?free|painless)\b", "gentle", x, flags=re.I))
+            return re.sub(r"\bthe programme\b", "the proven structure", re.sub(r"(?:(?<=[.?!:\"] )|^)The programme\b", "Our approach", x, flags=re.M))
+        _np = _mclean(turn.text)
         if _np != turn.text:
-            got = _co.no_num_proof(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
+            got = _mclean(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
     if got and got.strip():   # fix4 hunt: the wrap-up must not re-say the opener line the planner already said ("Reviewing your VSL script now.")
         first, _, rest_ = got.strip().partition("\n")
         i = turn.text.rfind(got.strip()[:60])

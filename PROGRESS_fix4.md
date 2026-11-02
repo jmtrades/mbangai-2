@@ -6,3 +6,4 @@
 - 03:24 hunt 6: a shown member build ends with one fixed line (fill [brackets], saved in deliverables) instead of an AI re-summary; wrap-ups drop a repeated opener line. 27 tests pass.
 - 03:25 hunt 7: VSL/page review for members: no invented track record ('After helping 47 patients') in the wrap-up or card (replaced by [PROOF: ...]); suggested lines keep the member's real offer/CTA. 28 tests pass.
 - 03:26 hunt 8: chat keeps proof placeholders as '(add proof here: ...)' (the claim scrub was deleting '[PROOF: ...]' and leaving broken sentences); member wrap-ups say 'the proven structure', not 'the programme'. 29 tests pass.
+- 03:27 hunt 9: member reviews fit the structure to the offer's price (no application form/'ability to invest' for a £95 visit), no invented durations/treatments, no 'pain-free'/outcome promises in suggested lines (deterministic swap to 'gentle').
