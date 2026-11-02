@@ -86,6 +86,7 @@ const Deliverables = lazyR(() => import("@/views/Deliverables"));
 const Start = lazyR(() => import("@/views/Start"));
 const Watch = lazyR(() => import("@/views/Watch"));
 const Goals = lazyR(() => import("@/views/Goals"));
+const Computer = lazyR(() => import("@/views/Computer"));
 const AgentScreen = lazyR(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -101,6 +102,7 @@ export const SCREENS: Screen[] = [
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
   { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: AskRedirect },   // old route: forwards to the AI chat (one front door)
+  { key: "computer", label: "Your computer", feature: "computer", group: "Ask", el: Computer },   // agentpc-v1: the member's own sandboxed computer
   { key: "capabilities", label: "What it can do", feature: ASK_FEATURE, group: "Ask", el: Capabilities },
   { key: "tools", label: "Tools", feature: "office", group: "Ask", el: ToolsView },
   { key: "playbooks", label: "Playbooks", feature: "office", group: "Ask", el: PlaybooksView },

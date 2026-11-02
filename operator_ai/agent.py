@@ -15,7 +15,10 @@ from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
 MAX_CALLS = 4
-_BUS, _BL = {}, threading.Lock()   # assistant message id -> live event list (SSE reads this; DB copy is the fallback)
+_BUS, _BL = {}, threading.Lock()   # (tenant, assistant message id) -> live event list (SSE reads this; DB copy is the fallback)
+def _bk(mid):
+    """Message ids restart at 1 in every tenant database, so the live bus is keyed by tenant too (two members' turns never share one)."""
+    return ((tenancy.current() or {}).get("id") or "", mid)
 
 # ---------------- identity / safety ----------------
 def client(): 
@@ -181,7 +184,8 @@ class Turn:
         self.events, self.text, self.done = [], "", False
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
-        with _BL: _BUS[mid] = self
+        self.bk = _bk(mid)
+        with _BL: _BUS[self.bk] = self
 
     def emit(self, ev, save=True):
         with self._lock: out = self._emit(ev, save)
@@ -277,7 +281,7 @@ class Turn:
         self.wake()
 
 def live(mid):
-    with _BL: return _BUS.get(mid)
+    with _BL: return _BUS.get(_bk(mid))
 
 def stop(mid):
     """Stop a running turn: it halts at its next event, keeps what it already wrote, and is marked stopped."""
@@ -557,6 +561,11 @@ def plan(text, tid, user):
         if rk and not (tid and _latest_deliverable(tid)):   # inside a chat that already has a piece, the normal edit path changes that piece
             return {"action": "tools", "say": "", "calls": [{"tool": "edit", "instruction": t0, "skill": rk[0]}]}, "fast"
     from . import agent_plus, agent_web, goals as _goals
+    try:   # agentpc-v1: jobs that need a real computer (files, code, scraping, browsing) run on the member's own sandbox
+        from .agentpc import chat as _apc
+        ar = _apc.route(text, tid, user)
+        if ar: return ar
+    except ImportError: pass
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles
         rr = _roles.route(text, tid, user)
@@ -1515,6 +1524,10 @@ def _register_plus():
         if hasattr(agent_video, "register"): agent_video.register()
     except ImportError: pass
     try:
+        from .agentpc import chat as _apc   # agentpc-v1: the member's own computer
+        _apc.register()
+    except ImportError: pass
+    try:
         from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
         roles.register()
     except ImportError: pass
@@ -1696,6 +1709,11 @@ def _attachment_plan(turn):
     if not kinds: return None
     from . import agent_video
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
+    try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
+        from .agentpc import chat as _apc
+        ar = _apc.attachment_route(turn)
+        if ar: return ar
+    except ImportError: pass
     t = turn.raw_text or ""
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
     speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
@@ -1941,7 +1959,8 @@ def list_threads(user, q="", project=None):
     if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
     sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
     rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
-    with _BL: busy = {t.tid for t in _BUS.values() if not t.done}
+    ten = _bk(0)[0]
+    with _BL: busy = {t.tid for k, t in _BUS.items() if not t.done and k[0] == ten}
     return [{**r, "status": "running" if r["id"] in busy else "idle"} for r in rows]
 
 def get_thread(tid, user):

@@ -93,7 +93,7 @@ async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "
 # A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
 # lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
 # pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
-CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+CLIENT_ALLOW = ("/api/me", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
@@ -298,6 +298,8 @@ from . import api_meta as _meta
 app.include_router(_meta.router)   # Connect Meta + run ads (meta_ads.py): connect, select, approve, results, pause, scale
 from . import api_goals as _goals_api
 app.include_router(_goals_api.router)   # autonomous goal runs + swarm team board (goals.py)
+from . import api_agentpc as _apc
+app.include_router(_apc.router)   # agentpc-v1: each member's own sandboxed computer (files, tasks, quotas, owner settings)
 from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
 from . import api_ads as _ads
