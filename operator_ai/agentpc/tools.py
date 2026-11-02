@@ -49,6 +49,7 @@ def _job(ctx, argv, kind="code", **kw):
     before = _sig(ctx.key)
     res = sb.run_job(ctx.key, argv, kind=kind, timeout_s=min(int(left), kw.pop("timeout_s", None) or 10 ** 6), tenant=ctx.tenant, username=ctx.username,
                      task=str(ctx.task_id), on_wait=lambda: ctx.note("Queued: every computer slot on this server is busy, waiting for one."), cfg=ctx.cfg, **kw)
+    ctx.note_done()
     if not res.get("ok", True) and res.get("error"): raise ToolError(f"The computer couldn't start that step ({res['error']}).")
     ctx.compute += float(res.get("secs") or 0)
     for path, sig in _sig(ctx.key).items():   # the store is copied in and back, so mtimes all move: compare size + content hash

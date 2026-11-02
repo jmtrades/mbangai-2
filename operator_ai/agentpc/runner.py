@@ -25,7 +25,9 @@ class Ctx:
     def source(self, url, title):
         if url and not any(s["url"] == url for s in self.sources): self.sources.append({"url": url, "title": str(title or url)[:140]})
     def web_fail(self, s): self.web_failures.append(s[:240])
-    def note(self, s): self.turn.step(f"{self.sid}.q", label=s, tool="computer", status="running")
+    def note(self, s): self.turn.step(f"{self.sid}.q", label=s, tool="computer", status="running"); self.waiting = True
+    def note_done(self):
+        if getattr(self, "waiting", False): self.turn.step(f"{self.sid}.q", label="Got a free computer slot", tool="computer", status="done"); self.waiting = False
 
     def run(self, tool, args, label=None):
         """One visible step on the computer."""

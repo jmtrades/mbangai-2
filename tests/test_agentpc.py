@@ -108,3 +108,16 @@ print(__import__("json").dumps(out))
 def test_member_workspaces_can_reach_their_computer():
     from operator_ai import app as A
     assert A.client_path_ok("/api/agentpc/files") and A.client_path_ok("/api/agentpc/files/download")
+
+def test_live_bus_is_per_tenant(monkeypatch):
+    """Message ids restart in every tenant DB: two members' running turns with the same id must never share the live bus."""
+    from operator_ai import agent, tenancy
+    cur = {"t": {"id": "tenant-a", "kind": "client"}}
+    monkeypatch.setattr(tenancy, "current", lambda: cur["t"])
+    a = agent.Turn(1, 987654, {"username": "a"}); a.text = "alpha only"
+    cur["t"] = {"id": "tenant-b", "kind": "client"}
+    b = agent.Turn(1, 987654, {"username": "b"}); b.text = "bravo only"
+    assert agent.live(987654) is b
+    cur["t"] = {"id": "tenant-a", "kind": "client"}
+    assert agent.live(987654) is a and agent.live(987654).text == "alpha only"
+    a.done = b.done = True
