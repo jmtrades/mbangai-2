@@ -19,3 +19,8 @@ def test_tiktok_needs_fix_reply_is_gated_and_has_next_step():
     import pathlib
     src = (pathlib.Path(exec_hub.__file__).parent / "areas" / "tiktok_ads.py").read_text()
     assert "Nothing was launched or charged yet" in src and "approval queue" in src
+
+def test_calendly_not_connected_is_a_blocked_step_not_a_failure():
+    import pathlib
+    src = (pathlib.Path(exec_hub.__file__).parent / "areas" / "calendly.py").read_text()
+    assert '"Calendly needs connecting" if _setup' in src and '"blocked" if _setup' in src

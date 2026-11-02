@@ -89,7 +89,8 @@ def chat(X):
         a = hub.propose("calendly", "link", {"event": ev, "single_use": bool(R_ONE.search(t))}, user, turn.tid)
         X.action_card(turn, a, user)
         if a["status"] != "done":
-            e = a.get("error") or {}; turn.step(sid, label="Calendly link: stopped", status="failed", detail=(e.get("message") or "")[:200])
+            e = a.get("error") or {}; _setup = e.get("kind") == "setup"
+            turn.step(sid, label="Calendly needs connecting" if _setup else "Calendly link: stopped", status="blocked" if _setup else "failed", detail=(e.get("message") or "")[:200])
             turn.say(f"{e.get('message', 'It stopped.')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()); return {"tool": "calendly_link", "final": True}
         r = a["result"]; turn.step(sid, label=f"Calendly link: {r['event']}", status="done")
         turn.say(f"{'Single-use' if r['single_use'] else 'Booking'} link for {r['event']} ({r['minutes']} min): {r['link']}. I haven't sent it to anyone; paste it where you need it. {X.mode_line('calendly')}")
