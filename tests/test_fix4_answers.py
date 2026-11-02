@@ -111,3 +111,12 @@ def test_metric_block_wording(monkeypatch):
     monkeypatch.setattr(A, "figures", lambda u, q: dict(F))
     b, p = A.block("u", "Which metric should I check every Monday?")
     assert "enquiry-to-booking" in b and "margin, close rate" not in b
+
+def test_member_money_question_never_gets_planner_one_liner(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "client", lambda: True)
+    p = agent.advice_route({"action": "reply", "reply": "Check lead volume."}, "Which metric should I check every Monday?")
+    assert p["action"] == "tools" and p["calls"][0]["tool"] == "coach"
+    assert agent.advice_route({"action": "reply", "reply": "hi"}, "thanks!")["action"] == "reply"
+    monkeypatch.setattr(agent, "client", lambda: False)
+    assert agent.advice_route({"action": "reply"}, "Which metric should I check every Monday?")["action"] == "reply"

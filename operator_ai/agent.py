@@ -1172,6 +1172,16 @@ def _executor_routed(text, tid, user):
     except Exception: return False
 
 # ---------------- the turn ----------------
+def advice_route(p, text):
+    """fix4: money/metric questions from members always go to the coach, which works the figures out from their numbers and keeps them
+    consistent; the planner's own one-line reply ('check lead volume and conversion') was generic and changed between asks."""
+    try:
+        from . import advice_math as _AM
+        if client() and (p or {}).get("action") in ("reply", "clarify") and _AM.topic(text or ""):
+            return {**p, "action": "tools", "calls": [{"tool": "coach", "question": text}]}
+    except Exception: pass
+    return p
+
 def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
     try:
@@ -1240,6 +1250,7 @@ def run_turn(tid, mid, user, text):
                 turn.emit({"t": "plan", "how": "ask_first", "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
+        p = advice_route(p, text)
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
