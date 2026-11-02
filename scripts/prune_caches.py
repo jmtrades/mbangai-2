@@ -16,6 +16,8 @@ def main():
     keep_set = {d / "index.pkl", active_ix}
     pkls = sorted(d.glob("index_*.pkl"), key=lambda p: p.stat().st_mtime, reverse=True)
     keep_set |= set(pkls[:keep])
+    for p in list(keep_set):   # fix5p: a legacy index_<sig>.pkl and its compact index_<sig>.c1.pkl are kept (or dropped) as a pair
+        keep_set.add(p.with_name(p.name[:-len(".c1.pkl")] + ".pkl") if p.name.endswith(".c1.pkl") else p.with_name(p.stem + ".c1.pkl"))
     for p in list(keep_set):                                   # the embeddings that belong to each kept index
         if p.exists():
             try:
