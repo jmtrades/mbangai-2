@@ -1119,6 +1119,7 @@ def t_edit(turn, sid, c, user):
                         blk = new[a0:e0].strip()
                         if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
             except Exception: pass
+            if d.get("skill") in ("ads", "copy"): _afters = [mbang._align_ads(a) for a in _afters]   # fix5q: the shown ad's CTA button matches its closing ask, as in the saved copy
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
     except Exception: show = None

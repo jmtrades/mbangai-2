@@ -42,3 +42,9 @@ def test_meta_cta():
     assert mbang.meta_cta("A calm first visit.", "Book your call now") == "Book Now"
     assert mbang.meta_cta("A calm first visit.", "Apply Now") == "Apply Now"
     assert mbang.meta_cta("Apply for a strategy call below.", "Learn More") == "Apply Now"
+
+def test_single_edited_ad_block_aligned():
+    from operator_ai import mbang
+    blk = "**Hook:** You're the bottleneck.\n\n**Primary text:**\nWe map your delivery.\n\nBook a free call.\n\n**Headline:** Stop\n**CTA button:** Learn More\n\n**Creative brief:** format: static image; visual: desk; first 3 seconds: N/A"
+    out = mbang._align_ads(blk)
+    assert "**CTA button:** Book Now" in out and "first 3 seconds" not in out and "N/A" not in out
