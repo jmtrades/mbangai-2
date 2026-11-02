@@ -249,4 +249,4 @@ def test_no_invented_track_record():
 def test_proof_placeholder_survives_chat(monkeypatch):
     from operator_ai import agent
     monkeypatch.setattr(agent, "client", lambda: True)
-    assert agent.safe("Then add [PROOF: a real, consented story].") == "Then add (add proof here: a real, consented story)."
+    assert agent.safe("Then add [PROOF: a real, consented story].") == "Then add a real, consented story."

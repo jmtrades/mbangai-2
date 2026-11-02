@@ -85,12 +85,23 @@ def safe(text):
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
+PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
+               (re.compile(r"\bmatch(es)? the structure style\b", re.I), "fits the hook, body and call-to-action flow"),
+               (re.compile(r"\bafter the (?:structure|framework|mechanism)\b", re.I), "afterwards"),
+               (re.compile(r"\bon the in-house (?:visual|image|design)\b", re.I), "on the image")]
+def _plain_terms(t):
+    """fix6: course-method jargon that leaked into a member's chat ('names the amplifier', 'matches the structure style') in plain words."""
+    for rx, rep in PLAIN_TERMS: t = rx.sub(rep, t)
+    return t
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     k = os.environ.get("XAI_API_KEY", "")
     if k: t = t.replace(k, "[REDACTED]")
     t = SECRETISH.sub("[hidden]", t)
-    t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"(add proof here: \1)", t)   # fix4 hunt 8: the claim scrubs drop '[PROOF: ...]' in chat, leaving 'and put.'
+    t = re.sub(r"\b((?:swap|replace|change)\s+(?:it|this|that|them)\s+(?:for|with)|add|use|put|lead with|open with)\s+\[PROOF:\s*([^\]\n]{1,120})\]", r"\1 \2", t, flags=re.I)   # fix6: in an instruction the proof note is the instruction
+    t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"[add proof: \1]", t)   # fix4 hunt 8 / fix6: stays a [bracket] so 'fill in anything in [brackets]' covers it
+    t = _plain_terms(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
@@ -1065,6 +1076,7 @@ def t_edit(turn, sid, c, user):
             got_sec, _ = llm.chat(AD_SEC_SYS, f"INSTRUCTION: {instr[:600]}\n\nAD:\n{old_sec}", max_tokens=1100, temperature=0.3)
             got_sec = re.sub(r"^```(?:markdown|md)?\s*|\s*```$", "", str(got_sec or "").strip())
             got_sec = _ensure_closing(got_sec, instr)
+            got_sec = _keep_heading(old_sec, got_sec)   # fix6: the rewrite kept the ad but dropped its '### Stop Freezing - FB Feed' heading
             if "**Hook:**" in got_sec and 80 < len(got_sec) < 6000:
                 new = md0[:a] + got_sec.strip() + "\n\n" + md0[b:].lstrip("\n")
                 changes, summary = [{"before": old_sec, "after": got_sec.strip()}], f"Rewrote the ad that opens “{focus[:80]}”"
@@ -1088,12 +1100,15 @@ def t_edit(turn, sid, c, user):
         return {"tool": "edit", "mode": "rewrite", "title": x["title"], **({"site": sn} if sn else {})}
     changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
-    if d.get("skill") == "webinar": new = _fill_when(new)
+    _vt = d["title"]
+    if d.get("skill") == "webinar":
+        new = _fill_when(new)
+        new, _vt = _webinar_rename(new, d["title"], instr)   # fix6: the rename reaches every mention (run of show, replay) and the saved title
     owner = _ownf(user); n = mbang._next_version(d, owner)
     meta = dict(d.get("meta") or {}); meta.pop("deck", None)
     meta.update(edited_from=d["id"], root=mbang._root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, edit=instr, ai=True,
                 changes=changes[:8], change_summary=safe(summary), seconds=round(time.time() - turn.t0, 1))
-    nid = mbang.save(user["username"], d["skill"], mbang._vtitle(d["title"], n), d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
+    nid = mbang.save(user["username"], d["skill"], mbang._vtitle(_vt, n), d.get("request") or instr, new, d.get("sources") or [], meta, None, bool(db.is_demo_db()))
     x = _dl(nid, owner); turn.deliverables.append(x)
     turn.emit({"t": "edit", "changes": changes[:8], "summary": safe(summary)[:300]})
     turn.emit({"t": "deliverable", **x})
@@ -1105,8 +1120,14 @@ def t_edit(turn, sid, c, user):
         from . import tenancy as _tq
         if _tq.is_client() and changes:   # fix5: show the edited words in chat, not only a summary
             _afters = []
+            _rel = 0
             for ch in changes:
-                a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", ch["after"].strip())
+                _a = ch["after"].strip()
+                if d.get("skill") not in ("ads", "copy") and _a and "\n" not in _a:   # fix6: a changed fragment is shown as its whole line, never 'the live webinar is tomorrow…' cut mid-sentence
+                    _ln = next((l.strip() for l in new.split("\n") if _a in l), None)
+                    if _ln and len(_ln) < 400: _a = _ln
+                if d.get("skill") == "webinar" and re.search(r"\b(?:tomorrow|today|tonight|in an hour|starting now)\b", _a, re.I): _rel += 1; continue   # reminder lines, out of context in a preview
+                a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", _a)
                 _k = re.sub(r"[^a-z0-9]+", " ", a1.lower()).strip()
                 _c = lambda z: re.sub(r"[^a-z0-9]+", " ", re.sub(r"^\s*(?:\*\*[^*\n]{1,40}:\*\*|[A-Z][\w /]{1,30}:)\s*", "", z).lower()).strip()
                 if a1 and _k and not any(_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip() or (len(_c(a1)) > 8 and _c(a1) in _c(b)) for b in _afters): _afters.append(a1)   # fix5k: 'Date: Thu 5 Nov 7pm' under a line already showing it
@@ -1121,7 +1142,8 @@ def t_edit(turn, sid, c, user):
                         if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
             except Exception: pass
             if d.get("skill") in ("ads", "copy"): _afters = [mbang._align_ads(a) for a in _afters]   # fix5q: the shown ad's CTA button matches its closing ask, as in the saved copy
-            show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \
+            if _rel: _afters = _afters[:4] + ["(The reminder emails and texts that say 'tomorrow' or 'today' use the same time too.)"]
+            show = "Here's the new version:\n\n" + "\n\n".join(_afters[:5])[:2200] + \
                    f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
     except Exception: show = None
     return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"], **({"inline": show} if show else {}), **({"site": sn} if sn else {})}
@@ -1142,6 +1164,13 @@ def _ensure_closing(sec, instr):
     if body.lower().rstrip(" .!").endswith(want.lower()): return sec
     body = re.sub(r"(?im)^\s*" + re.escape(want) + r"[.!]?\s*$\n?", "", body).rstrip()
     return sec[:pm.start(2)] + body + "\n\n" + want + ("." if not want.endswith(("!", "?", ".")) else "") + "\n" + sec[pm.end(2):]
+def _keep_heading(old_sec, got_sec):
+    h = re.match(r"\s*(#{2,3} [^\n]+)\n", old_sec or "")
+    if not h: return got_sec
+    g = (got_sec or "").lstrip()
+    if re.match(r"#{2,3} ", g): return g
+    return h.group(1) + "\n\n" + g
+
 def _ad_section(md, hook):
     i = md.find(hook[:60]) if hook else -1
     if i < 0: return None
@@ -1177,6 +1206,17 @@ def _sync_site(turn, user, d, instr):
     return f"Also changed on your webinar pages ({url}): " + "; ".join(done) + "."
 
 _WHEN_RX = re.compile(r"\b((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December))(?: \d{4})?\s*(?:·|at|,)\s*(\d{1,2}(?::\d\d)?\s?[ap]m)\b", re.I)
+def _webinar_rename(md, old_title, instr):
+    """fix6: 'rename it X' -> every exact mention of the old webinar title becomes X (the LLM edit left '**Title:** <old>' and the
+    deliverable kept the old name); a filled 'Date/time placeholders:' label reads 'Date and time:'."""
+    md = re.sub(r"\*\*Date/time placeholders?:\*\*(?=[^\n\[]*$)", "**Date and time:**", md or "", flags=re.M)
+    m = RENAME_RX.search(instr or ""); base = re.sub(r"\s*\(v\d+\)\s*$", "", old_title or "").strip()
+    if not m or len(base) < 4: return md, old_title
+    nm = m.group(1).strip()
+    if nm.lower() == base.lower(): return md, old_title
+    md = md.replace(base, nm)
+    return md, nm
+
 def _fill_when(md):
     """fix5q: once a webinar edit sets a real date and time, the leftover [DATE]/[TIME] slots (reminders, SMS) use them too."""
     m = _WHEN_RX.search(md or "")

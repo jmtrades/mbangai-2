@@ -1,4 +1,5 @@
 """fix6 (online Spanish coach for expats walk) regressions."""
+import re
 from operator_ai import funnel_math as FM
 
 
@@ -22,3 +23,96 @@ def test_monthly_too_slow_with_big_gap():
     f = FM.parse("cost per lead £50, 20% book, 50% show, close 10%. cost per client?")  # cac 5000
     t = FM.text(FM.compute(f, 297.0, False, 49.0))
     assert "too slow" in t
+
+
+# ---- fix6: member's own lead (not the agency outreach house style) ----
+BIZ = {"name": "DEMO Fluent Abroad", "offer": "DEMO Fluent Abroad: a 10-week online Spanish course for British expats in Spain plus weekly live group coaching calls",
+       "icp": "British expats aged 40-65 who moved to Spain in the last 3 years, tried apps like Duolingo and still freeze in real conversations",
+       "price": "£297 for the course plus £49 a month for group coaching"}
+CLAIRE = "DEMO Claire: 'We moved to Valencia last year and I still can't talk to the neighbours. I tried Duolingo for months. Is the group coaching live, and how much is it all?'"
+
+
+def test_member_lead_scores_a_buying_question_hot():
+    from operator_ai import member_lead as ML
+    msg = ML.lead_text(CLAIRE)
+    assert msg.startswith("We moved to Valencia") and "Claire:" not in msg
+    s = ML.score(msg, BIZ)
+    assert s["tier"] == "hot" and s["score"] >= 70
+
+
+def test_member_lead_requested_slot_and_fallback_reply_is_clean():
+    from operator_ai import member_lead as ML, guardrails as G
+    slot = ML.requested_slot("Qualify them and draft my reply, then book them a call for Thursday at 3pm.")
+    assert slot and "Thursday" in slot and "3pm" in slot and "UK time" in slot
+    assert ML.requested_slot("Qualify them and draft my reply.") is None
+    r = ML.fallback_reply("DEMO Claire", ML.lead_text(CLAIRE), BIZ, slot)
+    assert "£297" in r and "£49" in r and slot in r and "Let me help" not in r
+    assert not re.search(r"[\[\]{}]", r) and not G.check(r, client_asset=True)["blocked"]
+    assert ML.clean_reply("Hi [First Name], ...", BIZ) is None
+
+
+def test_member_lead_queues_reply_booking_followups_and_shows_reply(monkeypatch):
+    from operator_ai import agent_lead, member_lead as ML, tenancy, settings, db
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    db.init(); settings.put("business", BIZ)
+    said, ev = [], []
+    class _T:
+        tid = None; user_text = "A new lead messaged me: " + CLAIRE + " Qualify them and draft my reply, then book them a call for Thursday at 3pm."
+        deliverables = []
+        def say(self, t, pace=True): said.append(t)
+        def emit(self, e, save=True): ev.append(e); return e
+        def step(self, *a, **k): pass
+    out = ML.t_member_lead(_T(), "s1", {"name": "DEMO Claire", "message": CLAIRE, "demo": 1})
+    txt = " ".join(said)
+    assert out["tier"] == "hot" and "> Hi Claire" in txt and "nothing has been sent" in txt and "Thursday" in txt
+    rows = db.q("SELECT kind, agent, body, status FROM queue ORDER BY id DESC LIMIT 4")
+    kinds = {r["kind"] for r in rows}
+    assert {"reply", "booking"} <= kinds and all(r["agent"] == "lead_reply" for r in rows)
+    assert all(r["status"] != "sent" for r in rows) and not any("Let me help" in r["body"] for r in rows)
+
+
+# ---- fix6: webinar rename ----
+def test_webinar_rename_replaces_title_everywhere_and_fixes_label():
+    from operator_ai import agent
+    md = "# Old Title (v2)\n\n**Date/time placeholders:** Thursday\n\nJoin Old Title live. Old Title starts soon."
+    new, t = agent._webinar_rename(md, "Old Title (v2)", "Change the date to next Thursday 7pm and rename it 'The 21-day fix'.")
+    assert t == "The 21-day fix" and "Old Title" not in new and new.count("The 21-day fix") == 3
+    assert "**Date and time:**" in new and "placeholders" not in new
+    same, t2 = agent._webinar_rename(md, "Old Title", "Make it shorter")
+    assert t2 is None or t2 == "Old Title"
+
+
+# ---- fix6: weekly report never queues a placeholder client email ----
+def test_own_report_and_content_holes():
+    from operator_ai import mbang
+    assert mbang.OWN_REPORT.match("Weekly performance report. Use ONLY these real numbers: leads 0")
+    assert mbang.CONTENT_HOLE.search("Hi, this week we [insert the main result you achieved for them] together.")
+    assert not mbang.CONTENT_HOLE.search("Hi [First Name], see you on [date].")
+
+
+# ---- fix6: chat scrubs ----
+def test_proof_note_inline_and_bracketed():
+    from operator_ai import agent
+    assert agent.safe("Swap it for [PROOF: your strongest student result].") == "Swap it for your strongest student result."
+    assert agent.safe("Line one.\n[PROOF: a real, consented story]\nLine two.") == "Line one.\n[add proof: a real, consented story]\nLine two."
+
+
+def test_plain_terms_and_fake_scarcity():
+    from operator_ai import agent
+    t = agent.safe("Write a bridge that names the amplifier (stress). Use a CTA that matches the structure style: \"Tap the link and grab your spot before they're gone.\" Then cut to you after the structure, text on the in-house visual.")
+    assert "amplifier" not in t and "structure style" not in t and "in-house" not in t and "gone" not in t
+    assert "names what makes it worse" in t and "that fits the hook, body and call-to-action flow" in t and "grab your spot" in t
+
+
+def test_media_plan_title_short_and_money_has_currency():
+    from operator_ai.roles import media_buyer as MB
+    assert MB.offer_name(BIZ["offer"]) == "DEMO Fluent Abroad"
+    assert len(MB.offer_name("A 10-week online Spanish course plus weekly live group coaching calls for British expats in Spain, so they can")) <= 61
+    assert MB.fmt({"cur": "£"}, 20.0) == "£20" and MB._cur("with $30 a day") == "$"
+
+
+def test_ad_rewrite_keeps_heading():
+    from operator_ai import agent
+    old = "### Stop Freezing - FB Feed · 1:1\n\n**Hook:** x\n"
+    assert agent._keep_heading(old, "**Hook:** y").startswith("### Stop Freezing - FB Feed · 1:1\n\n**Hook:** y")
+    assert agent._keep_heading(old, "### Other\n**Hook:** y").startswith("### Other")

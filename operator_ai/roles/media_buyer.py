@@ -64,14 +64,27 @@ def plan(request, username):
     return {"platform": plat, "objective": obj, "daily_budget": daily, "buying": "ABO (testing) then CBO on winners", "bidding": "Lowest cost, no cap while testing; cost cap at 1.2x target CPA once 50 conversions",
             "target_cpa": target_cpl, "audiences": audiences, "budgets": budgets, "hooks": hooks, "creatives_per_hook": 2,
             "matrix": [(a["name"], h, f"C{j + 1}") for a in audiences for h in hooks[:2] for j in range(1)],
-            "rules": {"kill": f"spend > 2x target CPA ({2 * target_cpl:g}) with 0 results, or CPA > 1.5x target after 3 days",
+            "rules": {"kill": f"spend > 2x target CPA ({_cur(request, f)}{2 * target_cpl:g}) with 0 results, or CPA > 1.5x target after 3 days",
                       "scale": "CPA < 0.7x target for 3 days: +20% budget/day (approval)", "duplicate": "winner ad into a fresh ad set at the same budget (paused, approval to launch)",
-                      "refresh": "frequency > 3 or CTR down 30% week on week: new hook variant from the copywriter"}, "offer": f["offer"], "niche": f["niche"]}
+                      "refresh": "frequency > 3 or CTR down 30% week on week: new hook variant from the copywriter"}, "offer": f["offer"], "niche": f["niche"],
+            "cur": _cur(request, f), "offer_name": offer_name(f["offer"])}
+
+def _cur(request, f=None):
+    """fix6: the member's own currency on every budget ('£20/day', never a bare '20/day')."""
+    m = re.search(r"[£$€]", request or "") or re.search(r"[£$€]", " ".join(str(v) for v in (f or {}).values() if isinstance(v, str)))
+    return m.group(0) if m else "£"
+def offer_name(offer):
+    """fix6: a short name for titles: 'DEMO Fluent Abroad: a 10-week ... so they can ...' -> 'DEMO Fluent Abroad'."""
+    o = re.sub(r"\s+", " ", str(offer or "")).strip()
+    if ":" in o[:60]: return o.split(":", 1)[0].strip()
+    o = re.split(r",?\s+(?:so (?:that )?(?:they|you)|that helps|which helps|to help)\b", o)[0].strip()
+    return o if len(o) <= 60 else o[:60].rsplit(" ", 1)[0] + "…"
+def fmt(p, v): return f"{p.get('cur') or '£'}{v:,.2f}".replace(".00", "")
 
 def plan_md(p):
-    rows = [(a["name"], ", ".join(a["targeting"].get("interests") or a["targeting"].get("custom") or ["broad"]), f"{p['budgets'][a['name']]:g}/day") for a in p["audiences"]]
-    return (f"# Media plan: {p['offer']} ({PLATFORMS[p['platform']]})\n\n**Objective:** {p['objective']}  \n**Daily budget:** {p['daily_budget']:g}  \n**Structure:** {p['buying']}  \n"
-            f"**Bidding:** {p['bidding']}  \n**Target CPA:** {p['target_cpa']:g}\n\n## Audiences and budgets\n" + core.table(rows, ["Ad set", "Targeting", "Budget"]) +
+    rows = [(a["name"], ", ".join(a["targeting"].get("interests") or a["targeting"].get("custom") or ["broad"]), f"{fmt(p, p['budgets'][a['name']])}/day") for a in p["audiences"]]
+    return (f"# Media plan: {p.get('offer_name') or p['offer']} ({PLATFORMS[p['platform']]})\n\n**Offer:** {p['offer']}  \n**Objective:** {p['objective']}  \n**Daily budget:** {fmt(p, p['daily_budget'])}/day  \n**Structure:** {p['buying']}  \n"
+            f"**Bidding:** {p['bidding']}  \n**Target cost per result:** {fmt(p, p['target_cpa'])}\n\n## Audiences and budgets\n" + core.table(rows, ["Ad set", "Targeting", "Budget"]) +
             "\n\n## Testing matrix\n" + core.table(p["matrix"], ["Ad set", "Hook", "Creative"]) +
             "\n\n## Hooks to test\n" + "\n".join(f"- {h}" for h in p["hooks"]) +
             "\n\n## Optimisation rules (the daily loop proposes these; you approve)\n" + "\n".join(f"- **{k.title()}:** {v}" for k, v in p["rules"].items()))
@@ -93,7 +106,7 @@ def build(p, run_id=None):
                                  "Media buyer: ad (paused)", run_id=run_id)
             if ((ad or {}).get("result") or {}).get("id"): ads.append(ad["result"]["id"])
     launch = _p("launch_test", {"budgets": {sid: p["budgets"][n] for sid, n in adsets}, "activate": [cid] + [s for s, _ in adsets] + ads},
-                             f"Media buyer: go live with the {p['objective'].lower()} test at {p['daily_budget']:g}/day (practice money)", target=cid, run_id=run_id)
+                             f"Media buyer: go live with the {p['objective'].lower()} test at {fmt(p, p['daily_budget'])}/day (practice money)", target=cid, run_id=run_id)
     return {"campaign": cid, "adsets": len(adsets), "ads": len(ads), "launch_action": (launch or {}).get("id"), "launch_status": (launch or {}).get("status")}
 
 def optimise(target_cpa=None, run_id=None):

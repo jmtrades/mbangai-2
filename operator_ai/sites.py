@@ -68,6 +68,8 @@ COPY_SYS = ("You turn a finished marketing document into the on-page copy for a 
             "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
             "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
+            "never invent offer features or terms the document doesn't state (no 'lifetime access', bonuses, refunds, Zoom/app names, extra modules); "
+            "keep the audience as wide as the document's (don't narrow 'expats in Spain' to the one town the business is based in); "
             "no names of real people; UK spelling; plain words.")
 def _ask_brand(ask):
     """'build me a VSL funnel for Acme Fitness' -> 'Acme Fitness' (a capitalised name after for/called/named)."""

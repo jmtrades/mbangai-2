@@ -78,11 +78,11 @@ def t_media_buyer(turn, sid, c, user):
     try:
         if turn.tid: sch = MB.daily_loop(user, turn.tid); md += "\n- Daily optimiser scheduled 08:00 UK (in-app, proposes only; pause it in Schedules)"
     except Exception: traceback.print_exc()
-    did = core.save(user, "media_buyer", f"Media plan: {p['offer']} ({MB.PLATFORMS.get(p['platform'], p['platform'])})", req, md, meta={"plan": {k: p[k] for k in ("platform", "objective", "daily_budget")}, "build": b}, demo=True)
+    did = core.save(user, "media_buyer", f"Media plan: {p.get('offer_name') or p['offer']} ({MB.PLATFORMS.get(p['platform'], p['platform'])})", req, md, meta={"plan": {k: p[k] for k in ("platform", "objective", "daily_budget")}, "build": b}, demo=True)
     core.emit_deliverable(turn, did, user)
-    turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({p['daily_budget']:g}/day practice money). Nothing launched."})
+    turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({MB.fmt(p, p['daily_budget'])}/day practice money). Nothing launched."})
     _ok(turn, sid, "Campaign planned and built (paused)", f"{b['adsets']} ad sets · {b['ads']} ads · launch waiting for approval")
-    turn.say(f"Your {p['platform'].title()} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {p['daily_budget']:g}/day split for testing. "
+    turn.say(f"Your {p['platform'].title()} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {MB.fmt(p, p['daily_budget'])}/day split for testing. "
              f"It's built on the practice ad account ({core.DEMO}): {b['adsets']} ad sets and {b['ads']} ads, all paused with no spend. Go-live waits for your approval"
              + (", and a daily optimiser will propose kills and scales every morning at 08:00 UK." if sch else "."))
     return {"tool": "media_buyer", "mode": "plan", **b, "scheduled": bool(sch), "ids": [did], "final": True}
@@ -171,7 +171,7 @@ def _gu(run): from .. import goals; return goals._user(run["username"])
 def g_media_plan(run, step):
     from .. import goals
     p = MB.plan(run["goal"], run["username"]); b = MB.build(p, run_id=run["id"])
-    did = core.save(_gu(run), "media_buyer", f"Media plan: {p['offer']}", run["goal"], MB.plan_md(p), meta={"build": b}, demo=True)
+    did = core.save(_gu(run), "media_buyer", f"Media plan: {p.get('offer_name') or p['offer']}", run["goal"], MB.plan_md(p), meta={"build": b}, demo=True)
     goals.post(run["id"], "media_buyer", "media_plan", {"deliverable": did, **b}); return {"deliverable": did, **b}
 def g_write_copy(run, step):
     from .. import goals
