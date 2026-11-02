@@ -301,9 +301,17 @@ RISKY_CLAIM = re.compile(r"\bguarantee\w*|\bpain[- ]?free\b|\bpainless\b|\b100\s
 
 NUM_PROOF = re.compile(r"\b(?:after |we've |we have |i've )?(?:helping|helped|served|treated|worked with) (?:over |more than |nearly )?\d[\d,]*\+? (?:[\w-]+ ){0,3}?(?:patients|clients|customers|people|adults|members)"
                        r"(?: (?:this|last) (?:year|month))?(?: alone)?", re.I)
+_PEOPLE = r"(?:patients|clients|customers|people|adults|members|owners|students|families|parents|businesses|coaches|dogs|users|subscribers|buyers)"
+# t214 round 4: "Join 147 dog owners who have already calmed…", "Over 200 clients trust…" are invented social proof too
+NUM_PROOF2 = re.compile(r"\b(?:join(?:ed)?\s+|over\s+|more than\s+|nearly\s+)?\d[\d,]*\+?\s+(?:[\w-]+\s+){0,3}?" + _PEOPLE +
+                        r"\s+(?:who\s+)?(?:have\s+|has\s+|are\s+)?(?:already\s+)?(?:trust|joined|used?|calmed|got|seen|saw|transformed|fixed|loved?|rated|achieved|done|completed|signed|enrolled|been)\w*\b[^.!?\n]{0,80}", re.I)
+# "Owners are seeing their dogs relax … within the first 2-3 weeks": an invented results-and-timeframe claim
+RESULT_CLAIM = re.compile(r"\b(?:[\w-]+\s+)?" + _PEOPLE + r"\s+(?:are\s+|have\s+been\s+)?(?:seeing|see|saw|getting|get|got|reporting|report)\b[^.!?\n]{0,90}?\b(?:within|in|after)\s+(?:the\s+first\s+|just\s+)?\d[\d-]*\s*(?:days?|weeks?|months?|sessions?)\b", re.I)
 def no_num_proof(text):
     """fix4 hunt 7: a member's copy suggestion never carries an invented track record ('After helping 47 nervous patients this year')."""
-    return NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
+    t = NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
+    t = NUM_PROOF2.sub("[PROOF: a real number or client story you can back up]", t)
+    return RESULT_CLAIM.sub("[PROOF: a real result a client got, in their words, with permission]", t)
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""

@@ -82,7 +82,7 @@ def t_media_buyer(turn, sid, c, user):
     core.emit_deliverable(turn, did, user)
     turn.emit({"t": "card", "kind": "queue", "count": 1, "text": f"Go-live for the practice campaign is waiting for your approval ({MB.fmt(p, p['daily_budget'])}/day practice money). Nothing launched."})
     _ok(turn, sid, "Campaign planned and built (paused)", f"{b['adsets']} ad sets · {b['ads']} ads · launch waiting for approval")
-    turn.say(f"Your {p['platform'].title()} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {MB.fmt(p, p['daily_budget'])}/day split for testing. "
+    turn.say(f"Your { {'tiktok': 'TikTok', 'youtube': 'YouTube', 'linkedin': 'LinkedIn'}.get(str(p['platform']).lower(), str(p['platform']).title())} campaign plan is saved: {p['objective'].lower()} objective, {len(p['audiences'])} audiences, {MB.fmt(p, p['daily_budget'])}/day split for testing. "
              f"It's built on the practice ad account ({core.DEMO}): {b['adsets']} ad sets and {b['ads']} ads, all paused with no spend. Go-live waits for your approval"
              + (", and a daily optimiser will propose kills and scales every morning at 08:00 UK." if sch else "."))
     return {"tool": "media_buyer", "mode": "plan", **b, "scheduled": bool(sch), "ids": [did], "final": True}

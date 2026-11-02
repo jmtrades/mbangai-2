@@ -75,11 +75,33 @@ def facts(username, request=""):
         from .. import settings as _st; b = _st.get("business", {}) or {}
         p = {**{k: v for k, v in {"offer": b.get("offer"), "niche": b.get("icp"), "avatar": b.get("icp"), "price": b.get("price"), "outcome": b.get("goal")}.items() if v}, **{k: v for k, v in p.items() if v}}
     except Exception: pass
+    try:   # t214 round 4: what the member told us in chat ("I sell X for £349", "my ideal client is Y") is in member memory; use it before generic defaults
+        mf = memory_facts(username); p = {**{k: v for k, v in mf.items() if v}, **{k: v for k, v in p.items() if v}}
+    except Exception: pass
     niche = r["audience"] or p.get("niche") or p.get("avatar") or "business owners"
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
             "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),
             "website": str(p.get("website") or ""), "business": str(p.get("business_name") or p.get("business") or _biz_name())}
+
+_MF_BIZ = re.compile(r"\b(?:my|our) (?:business|company|brand) is (?:called )?(.{3,80}?)(?:\s+(?:in|based in|from) [A-Z][\w ]{2,30})?\s*$", re.I)
+_MF_OFFER = re.compile(r"\b(?:I|we) (?:sell|offer|run|coach|provide)\s+(?:an?\s+|the\s+)?(.{8,200}?)(?:\s+for\s+([£$€]\s?\d[\d,.]*k?))?\s*$", re.I)
+_MF_ICP = re.compile(r"\b(?:my|our) (?:ideal client|ideal customer|target (?:client|customer|audience|market)|audience|niche) (?:is|are)\s+(.{6,200})$", re.I)
+_MF_PRICE = re.compile(r"(?:£|\$|€)\s?\d[\d,.]*k?")
+
+def memory_facts(username):
+    """Offer / price / ICP / business name parsed from the member's saved chat facts (member_memory). Newest first, so a correction wins."""
+    from .. import member_memory
+    out = {}
+    for x in member_memory.list_(username, kinds=["fact"], limit=60):
+        t = str(x.get("text") or "").strip().rstrip(".")
+        if not out.get("business_name") and (m := _MF_BIZ.search(t)): out["business_name"] = m.group(1).strip()
+        if not out.get("offer") and (m := _MF_OFFER.search(t)):
+            out["offer"] = m.group(1).strip()
+            if m.group(2) and not out.get("price"): out["price"] = m.group(2).replace(" ", "")
+        if not out.get("niche") and (m := _MF_ICP.search(t)): out["niche"] = out["avatar"] = m.group(1).strip()
+        if not out.get("price") and re.search(r"\b(?:price|charge|costs?|for)\b", t, re.I) and (m := _MF_PRICE.search(t)): out["price"] = m.group(0).replace(" ", "")
+    return out
 
 def _biz_name():
     try:

@@ -965,7 +965,10 @@ def t_coach(turn, sid, c, user):
 def t_review_work(turn, sid, c, user):
     from .agents import reviewer
     from . import workspace
-    text = turn.user_text if len(turn.user_text.split()) >= 25 else _pasted(turn.tid, 25)
+    # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
+    own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
+        and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
+    text = turn.user_text if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))
     m = URL.search(turn.user_text)
     if m and len(re.sub(URL, "", turn.user_text).split()) < 25:
         turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=m.group(0)[:120])
@@ -984,7 +987,8 @@ def t_review_work(turn, sid, c, user):
     if len((text or "").split()) < 15 and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):
         try:   # "review my funnel" with nothing pasted: review the member's own newest published page
             from . import sites
-            s = sites.latest(user, turn.tid)
+            want = "webinar" if re.search(r"\bwebinar\b", turn.user_text, re.I) else "vsl" if re.search(r"\b(?:funnel|landing|vsl|opt-?in)\b", turn.user_text, re.I) else None
+            s = (sites.latest(user, turn.tid, kind=want) if want else None) or sites.latest(user, turn.tid)
             if s and s.get("kind") != "tool":
                 m = sites._meta(s["slug"]); cp = m.get("copy") or {}
                 def flat(v): return " ".join(flat(x) for x in v.values()) if isinstance(v, dict) else " ".join(flat(x) for x in v) if isinstance(v, list) else str(v)
@@ -993,6 +997,7 @@ def t_review_work(turn, sid, c, user):
                     text = f"{m.get('title', '')} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
                     turn.step(sid, label=f"Reviewing your published page: {m.get('title', 'your funnel')}", status="running")
         except Exception: pass
+    if own_page and len((text or "").split()) < 15: text = _pasted(turn.tid, 25)   # no published page yet: fall back to what they pasted
     if len((text or "").split()) < 15:
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}

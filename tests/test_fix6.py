@@ -378,3 +378,41 @@ def test_t214_notify_and_permission_wording():
     assert "paste it on the card above" not in src and "@BotFather" in src
     s2 = open(__import__("operator_ai.agent_exec", fromlist=["x"]).__file__).read()
     assert "nobody can switch that on" not in s2
+
+
+# ---- t214 round 4 ----
+def test_t214r4_memory_facts_parse_offer_price_icp(monkeypatch):
+    from operator_ai.roles import core
+    from operator_ai import member_memory
+    rows = [{"text": "My ideal client is UK dog owners aged 30-60 with a reactive rescue dog who dread daily walks"},
+            {"text": "I sell DEMO 6-week online reactive-dog training programme with two live Zoom sessions a week, for owners whose dogs bark and lunge on walks for £349"},
+            {"text": "My business is DEMO Calm Paws Training in Leeds"}]
+    monkeypatch.setattr(member_memory, "list_", lambda u, kinds=None, limit=60: rows)
+    f = core.memory_facts("x")
+    assert f["price"] == "£349" and f["offer"].startswith("DEMO 6-week online") and "reactive rescue dog" in f["niche"] and f["business_name"] == "DEMO Calm Paws Training"
+
+
+def test_t214r4_invented_social_proof_scrubbed():
+    from operator_ai.agents.coach import no_num_proof as n
+    assert "147" not in n("Add: Join 147 dog owners who have already calmed their reactive dogs.")
+    assert "2-3 weeks" not in n("Owners are seeing their dogs relax around other dogs within the first 2-3 weeks.")
+    assert n("Our 6-week programme is £349 with two live sessions a week.") == "Our 6-week programme is £349 with two live sessions a week."
+
+
+def test_t214r4_review_my_funnel_prefers_published_page():
+    import inspect
+    from operator_ai import agent
+    src = inspect.getsource(agent.t_review_work)
+    assert "own_page" in src and 'kind=want' in src
+
+
+def test_t214r4_scaling_target_is_the_goal_not_current():
+    from operator_ai import agent_ops as a
+    assert a.build_plan("I'm at 3 clients a month. Make me a plan to get to 10.", {"username": "nobody"})["goal"].startswith("10 ")
+    assert a.build_plan("Get me 5 new clients this month", {"username": "nobody"})["goal"].startswith("5 ")
+
+
+def test_t214r4_tiktok_capitalised():
+    import inspect
+    from operator_ai.roles import chat
+    assert "'tiktok': 'TikTok'" in inspect.getsource(chat)
