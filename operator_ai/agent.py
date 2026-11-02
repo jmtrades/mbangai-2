@@ -1003,6 +1003,9 @@ def t_edit(turn, sid, c, user):
             focus = hk.group(1).strip()
             instr = (f"{instr}\n\nApply this to the ad the member was just shown: the ad section whose hook is \"{hk.group(1).strip()[:160]}\" "
                      "(its hook, primary text, description and CTA). Leave the rest of the pack as it is.")
+        if not focus and re.search(r"\b(?:that|it|this)\b|\bthe ad\b", instr, re.I) and re.search(r"\bads?\b|facebook|meta|primary text|punchier", instr + " " + str(d.get("skill") or ""), re.I):
+            hk1 = re.search(r"(?m)^\*\*Hook:\*\*\s*(.+)$", d.get("markdown") or "")   # fix5h: no ad preview in the last reply -> the pack's first ad, not every ad
+            if hk1: focus = hk1.group(1).strip()
     except Exception: pass
     turn.step(sid, label=f"Customising: {d['title']}", status="running")
     try:   # fix5: a webinar date said in words ("next Thursday 7pm") is written into the script as the real date the pages use
@@ -1022,6 +1025,7 @@ def t_edit(turn, sid, c, user):
             a, b = sec; md0 = d["markdown"]; old_sec = md0[a:b].strip()
             got_sec, _ = llm.chat(AD_SEC_SYS, f"INSTRUCTION: {instr[:600]}\n\nAD:\n{old_sec}", max_tokens=1100, temperature=0.3)
             got_sec = re.sub(r"^```(?:markdown|md)?\s*|\s*```$", "", str(got_sec or "").strip())
+            got_sec = _ensure_closing(got_sec, instr)
             if "**Hook:**" in got_sec and 80 < len(got_sec) < 6000:
                 new = md0[:a] + got_sec.strip() + "\n\n" + md0[b:].lstrip("\n")
                 changes, summary = [{"before": old_sec, "after": got_sec.strip()}], f"Rewrote the ad that opens “{focus[:80]}”"
@@ -1075,6 +1079,18 @@ AD_SEC_SYS = ("Rewrite this one ad following the owner's instruction. Keep the #
               "**CTA button:**, **Creative brief:**, **Image prompt:**). The CTA button stays a standard Meta button (Book Now, Learn More, Sign Up, Contact Us, Get Quote); "
               "a requested closing line goes at the end of the primary text. Keep anything in [brackets] as a placeholder. No income or health promises, no testimonials, "
               "no fake urgency or scarcity. Return only the rewritten markdown section.")
+END_WITH = re.compile(r"\bend (?:it |the ad |the text )?(?:with|on)\s+[\"“‘']([^\"”’'\n]{2,80})[\"”’']", re.I)
+def _ensure_closing(sec, instr):
+    """fix5h: 'end with "Book a free call"' -> the primary text really ends with that line (the CTA button stays a Meta button)."""
+    m = END_WITH.search(instr or "")
+    if not m: return sec
+    want = m.group(1).strip().rstrip(".")
+    pm = re.search(r"(\*\*Primary text:\*\*)(.*?)(?=\n\*\*[A-Z][^*\n]{1,30}:\*\*|\Z)", sec, re.S)
+    if not pm: return sec
+    body = pm.group(2).rstrip()
+    if body.lower().rstrip(" .!").endswith(want.lower()): return sec
+    body = re.sub(r"(?im)^\s*" + re.escape(want) + r"[.!]?\s*$\n?", "", body).rstrip()
+    return sec[:pm.start(2)] + body + "\n\n" + want + ("." if not want.endswith(("!", "?", ".")) else "") + "\n" + sec[pm.end(2):]
 def _ad_section(md, hook):
     i = md.find(hook[:60]) if hook else -1
     if i < 0: return None

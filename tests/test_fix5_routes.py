@@ -213,3 +213,13 @@ def test_hooks_ask_builds_even_with_existing_piece(monkeypatch):
         assert not (out2.get("calls") and out2["calls"][0].get("tool") == "build" and _ == "fast")
     src = open(agent.__file__).read()
     assert "_fresh_ask" in src and "15kg lighter" in src
+
+
+def test_ad_edit_closing_line_lands_in_primary_text():
+    from operator_ai import agent
+    sec = "### Ad 1\\n**Hook:** Desk job dad?\\n\\n**Primary text:**\\nManchester dad. Zero gym time.\\n\\n**CTA button:** Book Now\\n"
+    out = agent._ensure_closing(sec.replace("\\\\n", "\n").replace("\\n", "\n"), "Make that shorter, mention Manchester, and end with 'Book a free call'.")
+    pt = out.split("**Primary text:**")[1].split("**CTA button:**")[0].strip()
+    assert pt.endswith("Book a free call.") and "**CTA button:** Book Now" in out
+    assert agent._ensure_closing(out, "end with 'Book a free call'") == out
+    src = open(agent.__file__).read(); assert "fix5h: no ad preview" in src
