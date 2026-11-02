@@ -416,3 +416,11 @@ def test_t214r4_tiktok_capitalised():
     import inspect
     from operator_ai.roles import chat
     assert "'tiktok': 'TikTok'" in inspect.getsource(chat)
+
+
+def test_t214r5_invented_testimonial_in_suggested_copy_becomes_a_placeholder():
+    from operator_ai.agents.coach import no_num_proof
+    out = no_num_proof('Use: "Two Zooms a week. Owners tell us their dog now passes other dogs without the chaos."')
+    assert "Owners tell us" not in out and "[PROOF: a real client quote" in out
+    keep = "Tell me what clients say on calls so we can use it."
+    assert no_num_proof(keep) == keep

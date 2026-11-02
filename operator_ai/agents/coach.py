@@ -307,11 +307,15 @@ NUM_PROOF2 = re.compile(r"\b(?:join(?:ed)?\s+|over\s+|more than\s+|nearly\s+)?\d
                         r"\s+(?:who\s+)?(?:have\s+|has\s+|are\s+)?(?:already\s+)?(?:trust|joined|used?|calmed|got|seen|saw|transformed|fixed|loved?|rated|achieved|done|completed|signed|enrolled|been)\w*\b[^.!?\n]{0,80}", re.I)
 # "Owners are seeing their dogs relax … within the first 2-3 weeks": an invented results-and-timeframe claim
 RESULT_CLAIM = re.compile(r"\b(?:[\w-]+\s+)?" + _PEOPLE + r"\s+(?:are\s+|have\s+been\s+)?(?:seeing|see|saw|getting|get|got|reporting|report)\b[^.!?\n]{0,90}?\b(?:within|in|after)\s+(?:the\s+first\s+|just\s+)?\d[\d-]*\s*(?:days?|weeks?|months?|sessions?)\b", re.I)
+# t214 round 5: "Owners tell us their dog now passes other dogs without the chaos." is an invented testimonial in suggested copy
+TESTI_CLAIM = re.compile(r"(?:(?<=[.!?\n\"“])\s*|^)(?:(?:our|my|many|most|so many|happy|past)\s+)?(?:[\w-]+\s+)?" + _PEOPLE +
+                         r"\s+(?:keep\s+|often\s+|always\s+|regularly\s+)?(?:tell\s+(?:us|me)|told\s+(?:us|me)|say|said|rave|report|are\s+saying|love\s+(?:that|how))\b[^.!?\n]{0,160}[.!?]?", re.I | re.M)
 def no_num_proof(text):
     """fix4 hunt 7: a member's copy suggestion never carries an invented track record ('After helping 47 nervous patients this year')."""
     t = NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
     t = NUM_PROOF2.sub("[PROOF: a real number or client story you can back up]", t)
-    return RESULT_CLAIM.sub("[PROOF: a real result a client got, in their words, with permission]", t)
+    t = RESULT_CLAIM.sub("[PROOF: a real result a client got, in their words, with permission]", t)
+    return TESTI_CLAIM.sub(lambda m: (" " if m.group(0)[:1].isspace() else "") + "[PROOF: a real client quote, in their words, with permission]", t)
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""
