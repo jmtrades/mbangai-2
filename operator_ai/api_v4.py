@@ -51,12 +51,31 @@ def studio_kit(p: dict = Body(default={}), u=Depends(R("studio"))): return studi
 def studio_run(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
     if (p.get("instruction") or p.get("freeform")):
-        return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or p.get("freeform") or "", u["username"])
-    return studio.run(domain, p.get("brief") or {}, u["username"])
+        return _studio_pages(domain, p.get("brief") or {}, studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or p.get("freeform") or "", u["username"]), u)
+    out = studio.run(domain, p.get("brief") or {}, u["username"])
+    return _studio_pages(domain, p.get("brief") or {}, out, u)
+
+def _studio_pages(domain, brief, out, u):
+    """fix3 #3: the Studio's Funnels/Webinars lines queued text drafts only, so 'build my funnel' on the Funnel screen never made a page.
+    Now they also build the real hosted pages (registration, thank-you, replay, application) with AI copy, customisable afterwards."""
+    if domain not in ("funnels", "webinars"): return out
+    from . import sites
+    b = {k: v.strip() for k, v in (brief or {}).items() if isinstance(v, str) and v.strip()}
+    md = "\n\n".join(f"## {a['title']}\n{a['body']}" for a in out.get("assets") or [])
+    title = b.get("event") or (f"{b['business']} webinar" if b.get("business") else "Webinar funnel")
+    ask = " ".join(x for x in [f"webinar funnel for {b['business']}" if b.get("business") else "", f"for {b['audience']}" if b.get("audience") else "",
+                                b.get("outcome", ""), b.get("when", "")] if x)
+    try:
+        site = sites.build("webinar", u, md, title, ask=ask or title)
+        out["site"] = site
+        out["note"] = (out.get("note") or "") + " The pages are built as a preview: open them below, then customise any page with AI."
+    except Exception as e:
+        import traceback; traceback.print_exc(); out["site_error"] = "The pages didn't build this time; the drafts are in the queue."
+    return out
 @router.post("/api/studio/{domain}/freeform")
 def studio_freeform(domain: str, p: dict = Body(default={}), u=Depends(R("studio"))):
     if domain not in studio.DOMAINS: raise HTTPException(404, "unknown line of work")
-    return studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or "", u["username"])
+    return _studio_pages(domain, p.get("brief") or {}, studio.freeform(domain, p.get("brief") or {}, p.get("instruction") or "", u["username"]), u)
 @router.get("/api/studio/runs/{rid}")
 def studio_get(rid: int, u=Depends(R("studio"))):
     try: return studio.get(rid)

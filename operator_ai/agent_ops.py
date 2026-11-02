@@ -16,7 +16,7 @@ DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 # ---------------- routing ----------------
 CRM = re.compile(r"\b(?:add|put|move|log|update|mark|stick|drop|enter|pop)\b[^.?!\n]{0,60}\b(?:pipeline|crm|ghl|gohighlevel|go high level)\b|"
                  r"\b(?:move|mark)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+(?:to|as)\s+(?:won|lost|booked|showed|qualified|nurture|closed)\b|"
-                 r"\b(?:add|create)\s+(?:a\s+)?(?:new\s+)?(?:lead|contact|opportunity)\b[^.?!\n]{0,40}\b(?:called|named|for)\b", re.I)
+                 r"\b(?:add|create)\s+(?:a\s+)?(?:new\s+)?(?:lead|contact|opportunity)\b(?!\s*[- ]?(?:magnets?|gen(?:eration)?|funnels?|forms?|ads?|pages?|capture|lists?|sequences?|nurture|campaigns?|scripts?|emails?))[^.?!\n]{0,40}\b(?:called|named|for)\b", re.I)   # fix3 #3: "create a lead magnet funnel for X" is a build, not a contact
 CADENCE = re.compile(r"\b(?:every|each|weekdays|schedule|recurring|set up|automate)\b|\bon (?:mon|tue|wed|thu|fri|sat|sun)\w*s\b|\bat \d{1,2}(?::\d{2})?\s*(?:am|pm)?\b", re.I)
 REPORT = re.compile(r"\b(?:report|recap|review of (?:my|the) (?:week|month))\b", re.I)
 REPORT_VERB = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:give|send|show|write|make|build|pull|do|run|create|draft|get)\b|^\s*(?:my|the|this week'?s)\b", re.I)

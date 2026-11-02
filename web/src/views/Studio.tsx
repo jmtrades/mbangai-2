@@ -7,13 +7,14 @@ import { api, type Me } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
+import { SiteCard, type Site } from "@/components/SiteCard";
 
 interface FieldDef { id: string; label: string; placeholder: string; long: boolean }
 interface Domain { id: string; label: string; lane: string; what: string; fields: FieldDef[]; rules: string[] }
 interface Cat { domains: Domain[]; defaults: Record<string, string>; recent: { id: number; domain: string; created: number; assets: number }[]; ai: string }
 interface Review { score: number; pass_bar: number; rubric: string; passed: boolean; blocked: boolean; failing: { label: string; fix?: string; blocking: boolean }[]; flags: { rule: string; match: string }[]; sources: string[] }
 interface Asset { kind: string; title: string; body: string; channel: string; recipient: string; prospect: boolean; client_asset: boolean; review: Review; queue_id: number; queue_status: string }
-interface Result { id: number; domain: string; steps: { key: string; label: string; detail: string }[]; assets: Asset[]; note: string }
+interface Result { id: number; domain: string; steps: { key: string; label: string; detail: string }[]; assets: Asset[]; note: string; site?: Site; site_error?: string }
 const ICON: Record<string, typeof Send> = { outreach: Send, ads: Megaphone, funnels: FileText, creatives: Clapperboard, webinars: Presentation, training: Users, delivery: PackageCheck };
 const STEP_ICON = [FileText, ShieldCheck, Inbox];
 interface Next { stage: string | null; rate_pct?: number; domain: string | null; domain_label?: string; why: string; source: string }
@@ -90,6 +91,8 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
             {busy && <Card><Skeleton className="mb-2 h-5 w-1/2" /><Skeleton className="h-24" /></Card>}
             {res && <>
               <p className="px-1 text-[12.5px] text-muted-foreground">{res.note}</p>
+              {res.site && <SiteCard site={res.site} label="Preview, not live. Form entries stay in your workspace; nothing is emailed or sent." />}
+              {res.site_error && <p className="px-1 text-[12.5px] text-warn">{res.site_error}</p>}
               {res.assets.map((a) => <AssetCard key={a.queue_id} a={a} />)}
             </>}
             {!res && !busy && <RecentRuns cat={cat.data} />}

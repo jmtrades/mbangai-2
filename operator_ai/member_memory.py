@@ -253,7 +253,8 @@ def block(user, text, tid=None, limit=1600):
         if t_out: parts.append("MEMBER MEMORY (what this member told you in earlier chats; true for them; use their exact figures; when you rely on one of "
                                "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(t_out))
         if e_out: parts.append("EARLIER CHATS (context only: advice YOU gave or things you built before. Never present these as something the member told you, "
-                               "don't repeat that advice unless asked; mention a past build only if it helps):\n" + "\n".join(e_out))
+                               "don't repeat that advice unless asked; mention a past build only if it helps. The niche or audience named in a past build or chat "
+                               "was for that one request only: it is NOT the member's own business, which comes from their profile and MEMBER MEMORY):\n" + "\n".join(e_out))
         return "\n\n".join(parts)
     except Exception:
         return ""

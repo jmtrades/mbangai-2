@@ -595,7 +595,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
     if kind:
         from . import sites
         ssid = sid + "p"
-        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else "VSL page, application and thank-you"), status="running", tool="build")
+        turn.step(ssid, label="Building the pages: " + ("registration, thank-you, replay and application" if kind == "webinar" else ("VSL page" if sites._wants_video(turn.user_text or "", "") else "landing page") + ", application and thank-you"), status="running", tool="build")
         try:
             d = mbang.deliverable(dls[0]["id"])
             site = sites.build(kind, user, d.get("markdown") or "", d.get("title") or "", deliverable_id=d["id"], thread_id=turn.tid, lock=lock, ask=turn.user_text or "")
@@ -620,7 +620,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else "VSL") + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent."
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if sk == "ads":
         n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)

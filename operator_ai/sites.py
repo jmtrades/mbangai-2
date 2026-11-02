@@ -76,6 +76,12 @@ def _ask_brand(ask):
     b = re.sub(r"\s+(?:VSL|Webinar|Funnel|Page)s?$", "", m.group(1).strip()).strip(" .'’")
     return b if 2 < len(b) <= 40 and b.lower() not in ("my", "the", "a") else ""
 
+def _asked_cta(instruction):
+    """The button text a member spelled out: 'change the button to Book my calm consult', 'CTA: "Apply now"'."""
+    m = re.search(r"\b(?:button|cta|call to action)(?:\s+text)?\s*(?:to|say|says|read|reads|:|=|as)\s*[\"“‘']?([^\"”’'.,;!\n]{2,40}?)[\"”’']?\s*(?:$|[.,;!\n]|\band\b)", instruction or "", re.I)
+    t = _clean(m.group(1), 40).strip() if m else ""
+    return t[:1].upper() + t[1:] if 1 <= len(t.split()) <= 6 else ""
+
 def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, mode=""):
     base = _rules_copy(kind, md, prof, lock, title); used_ai = False
     if not llm.budget_zero() and (llm.available() or llm._proxied()):
@@ -108,6 +114,11 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         t0 = re.split(r"[:|–—]| (?:That|Which|Who|To|For|So) ", title or "")[0].strip()
         out["brand"] = ("" if _generic(t0) or len(t0) > 48 else _clean(t0, 60)) or _clean(str(prof.get("business_name") or prof.get("brand") or ""), 60) \
         or next((_clean(str(prof.get(k)), 48) for k in ("offer", "mechanism") if prof.get(k) and len(str(prof.get(k))) <= 48), "") or _ask_brand(ask) or _signup_name() or "Your programme"
+    try:   # fix3 #3: a member's own pages carry their business name, not an offer phrase the AI picked ("Free Whitening Consult")
+        from . import tenancy
+        bn = _clean(str(prof.get("business_name") or ""), 60)
+        if bn and tenancy.is_client() and not re.search(r"\bfor (?:a|an|my client|this client)\b", ask or "", re.I): out["brand"] = bn
+    except Exception: pass
     if (lock or {}).get("brand"): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
     _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
@@ -118,6 +129,8 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
         elif k == "faq": out[k] = [x for x in v if not _money.search(x["q"] + " " + x["a"])] or rb["faq"]
     if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
     if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = "Save my free seat"   # a free event: never "Get the system"
+    want_cta = _asked_cta(instruction)   # fix3 #3: "change the button to Book my calm consult" was overwritten by the webinar seat rule above
+    if want_cta and not _money.search(want_cta): out["cta"] = want_cta
     for k in ("bullets", "for_who", "steps", "questions", "how"):
         if len(out.get(k) or []) < 2: out[k] = [_clean(x, 160) for x in _rules_copy(kind, md, prof, lock, title)[k]]
     return out, used_ai
@@ -206,19 +219,24 @@ def render(kind, page, c, act):
             side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>{e(c.get("when_label") or "Date and time to be announced")}</b><small style="display:block;margin-top:4px;color:var(--muted)">Online. Joining link sent after you register.</small></div>{side}</div>'
         else:
             nxt = act("order") if c.get("pay_url") else act("apply")
-            side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
-                    f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
+            if c.get("landing") and not c.get("video"):   # landing page: a booking card where the player would be
+                pts = "".join(f"<div>{e(x)}</div>" for x in (c.get("how") or [])[:3])
+                side = (f'<div><div class="card"><div class="n">NEXT STEP</div><h3 style="margin:6px 0 10px">{e(c.get("apply_head") or c["cta"])}</h3><div class="list">{pts}</div>'
+                        f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div></div>')
+            else:
+                side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
+                        f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div>')
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
         how = "".join(f'<div class="tile"><div class="n">STEP {i}</div>{e(x)}</div>' for i, x in enumerate(c["how"][:3], 1))
         cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
-                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else ["Short video", "Clear next step", "No pressure"]))}</div></div>{side}</div></header>'
+                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
                 f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
                 f'<section><div class="wrap"><div class="band"><h2>{e(c["headline"])}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
-        return _shell(c, LABEL[page], body, (c["cta"], cta_href))
+        return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
     if page == "confirm":
         steps = "".join(f"<div>{e(x)}</div>" for x in c["steps"][:3])
         nxt = (f'<p style="margin-top:28px"><a class="btn" style="display:inline-block;width:auto;padding:14px 26px" href="{e(act("replay"))}">Preview the replay page</a></p>' if kind == "webinar" else "")
@@ -356,7 +374,7 @@ def customise(slug, user, instruction, mode=""):
         try:
             from . import mbang; md = mbang.deliverable(int(m["deliverable_id"])).get("markdown") or ""
         except Exception: md = ""
-    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label") if old.get(k) is not None}
+    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label", "landing") if old.get(k) is not None}
     c, ai = copy_for(m["kind"], md or json.dumps(old), prof, {"brand": old.get("brand")} if old.get("brand") else {}, m["title"], instruction=instruction, current=old, mode=mode)
     if not ai: raise ValueError("AI didn't answer this time, so nothing was changed. Your pages are untouched; try again in a minute.")
     c.update(keep)
@@ -461,6 +479,14 @@ def _signup_name():
         return _clean(str((settings.get("business") or {}).get("name") or ""), 48)
     except Exception: return ""
 
+_VIDEO = re.compile(r"\bvsls?\b|\bvideo\b|sales letter|\bwatch page\b", re.I)
+def _wants_video(ask, title, md=""):
+    return bool(_VIDEO.search(f"{ask or ''} {title or ''}")) or bool(re.search(r"^#[^\n]*\b(?:vsl|video sales letter)\b", md or "", re.I | re.M))
+
+def page_label(m, p):
+    c = m.get("copy") or {}
+    return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL[p]
+
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
     kind = kind if kind in PAGES else "webinar"
     try:
@@ -470,6 +496,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     when = parse_when(ask) if kind == "webinar" else None
     if when: c["when_label"] = when["label"]
+    if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
@@ -480,7 +507,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
 def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
-            "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": LABEL[p], "url": f"{base}/{p}"} for p in m["pages"]],
+            "url": f"{base}/{m['pages'][0]}", "pages": [{"key": p, "label": page_label(m, p), "url": f"{base}/{p}"} for p in m["pages"]],
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
