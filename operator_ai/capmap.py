@@ -42,6 +42,7 @@ def public_name(title):
     t = re.sub(r"^(?:Use the framework|Apply|Run the rule|Track)\s*:\s*", "", title or "", flags=re.I)
     t = re.sub(r"[\"“][^\"”]{0,200}[\"”]?", "", t)
     t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
+    t = re.sub(r"\s+—\s+.*$", "", t)   # inventory v2 appends the source SOP's name ("— Hammer Them Ad Strategy"): course labels stay owner-only
     t = re.sub(r"\s*[:–—-]\s*$", "", re.sub(r"\s+", " ", t)).strip(" .,;:…")
     t = name_scrub.scrub(re.sub(r"\bM[\s-]?Bang(?:'s)?\b", "the", t))
     if len(t) > 90: t = t[:89].rsplit(" ", 1)[0] + "…"

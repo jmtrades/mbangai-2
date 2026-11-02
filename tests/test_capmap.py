@@ -74,3 +74,28 @@ def test_member_workspace_never_sees_course_text_or_names():
             assert "## The play: Chat segmentation prompt" in md or md.startswith("# Chat segmentation prompt")
             assert "MBang" not in md and "course/transcripts" not in md and "type 1 in the chat" not in md.lower()
         assert "MBang" not in capmap.guidance(capmap.get("WEB-9001"))
+
+def test_net_builds_the_playbook_when_a_readout_tool_saves_nothing(monkeypatch):
+    _seed()
+    from tests.test_agent import turn as say
+    from tests.test_parity_v3 import client
+    c = client("owner")
+    monkeypatch.setattr(agent, "plan", lambda text, tid, user: ({"action": "tools", "calls": [{"tool": "pipeline"}]}, "rules"))
+    _, m = say(c, "track the application to booked call rate weekly")
+    ev = (m.get("meta") or {}).get("events") or []
+    tools = [e.get("tool") for e in ev if e.get("tool")]
+    assert "pipeline" in tools and "run_playbook" in tools
+    assert any(e.get("t") == "deliverable" for e in ev)
+
+def test_send_guard_lets_a_capability_build_through():
+    _seed()
+    from tests.test_agent import turn as say
+    from tests.test_parity_v3 import client
+    c = client("owner")
+    _, m = say(c, "Help me send a no-show recovery sequence within the hour for my business. Build me what I need.")
+    assert "I don't send or post anything" not in (m.get("text") or "")
+    _, m2 = say(c, "send it now to everyone")
+    assert "approval" in (m2.get("text") or "").lower()
+
+def test_public_name_drops_the_sop_label():
+    assert capmap.public_name("Apply Pro Tips — Hammer Them Ad Strategy") == "Apply Pro Tips"

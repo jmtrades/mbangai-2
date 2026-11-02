@@ -1485,7 +1485,7 @@ def run_turn(tid, mid, user, text):
                 text = nv; turn.user_text = nv; do_here = True
                 turn.say(f"There's no {nav_intent.thing_of(nv) or 'such'} screen in the app, so I'll build it for you here instead.")   # fix5: say so, don't pretend the screen exists
         do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
-        if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
         mem = None if do_here else _memory_turn(turn, text, user)
@@ -1561,6 +1561,7 @@ def run_turn(tid, mid, user, text):
                     for later in calls[i + 1:]: later["locked"] = p["locked"]
                     turn.emit({"t": "card", "kind": "lock", **p["locked"]})
             if r.get("final") or r.get("needs"): break
+        results += _capmap_net(turn, text, user, calls, results)
         if results and not any(r.get("final") for r in results):
             _wrap(turn, results, p.get("locked"))
         _suggest(turn, results, p)
@@ -1573,6 +1574,30 @@ def run_turn(tid, mid, user, text):
         traceback.print_exc()
         turn.say("Something on my side didn't finish. Nothing was sent and nothing was lost; send that again and I'll pick it up.")
         return turn.finish("error")
+
+def _capmap_route(text):
+    try:
+        from . import capmap
+        return capmap.route(text, None)
+    except Exception: return None
+
+# capmap net: tools that can only read a connected account, ask a follow-up or show an empty list. When one of them answered a
+# course capability ask without saving anything, also build that capability's playbook so the member leaves with the piece.
+NET_TOOLS = {"ads_analyse", "pipeline", "review_work", "social_reply", "social_post", "meta_scale", "ex_connect", "hire", "research", "schedule", "funnel_edit"}
+def _capmap_net(turn, text, user, calls, results):
+    try:
+        from . import capmap
+        if not capmap.on() or not calls or any(c.get("tool") not in NET_TOOLS for c in calls): return []
+        if any(r.get("ids") for r in results if isinstance(r, dict)): return []   # an unconnected readout errors: still leave with the piece
+        cr = capmap.route(text, None, fallback=True)
+        if not cr: return []
+        c = cr["calls"][0]; sid = f"s{len(calls) + 1}"
+        turn.step(sid, label=_lab(c["tool"]), tool=c["tool"], status="running")
+        r = TOOLS[c["tool"]](turn, sid, c, user)
+        return [r] if r else []
+    except Stopped: raise
+    except Exception:
+        traceback.print_exc(); return []
 
 def _attachment_plan(turn):
     kinds = getattr(turn, "att_kinds", None) or []
