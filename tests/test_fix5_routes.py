@@ -251,3 +251,14 @@ def test_angle_heading_survives_scrub():
     from operator_ai import mbang
     h = "## Angle 1: Dad Bod Escape · 3 ads + video script"
     assert mbang._de_before_after(h) == h
+
+
+def test_ad_assemble_bullets_and_true_hook_count(tmp_path, monkeypatch):
+    from operator_ai import full_build
+    monkeypatch.setattr(full_build, "FILES", tmp_path)
+    ex = {"summary": "Hooks bank gives you 12 scroll-stoppers across the angles.", "best_practice": ["Lead with the pain", "Show the price early"],
+          "sections": [{"heading": "Hooks bank", "body": "1. One\n2. Two\n3. Three\n4. Four"}], "next_steps": ["a"]}
+    out = full_build._a_assemble({"title": "T", "angles": []}, {"extras": ex}, {"failed_parts": [], "key": "k1"})
+    assert "4 scroll-stoppers" in out["summary"]
+    from operator_ai import mbang
+    assert "['" not in mbang._md_text(out["best_practice"]) and "- Lead with the pain" in mbang._md_text(out["best_practice"])

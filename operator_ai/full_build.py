@@ -118,7 +118,7 @@ def _a_extras(spine, request, ctx_line, ev):
            "\nTASK: for this ad package write: 'Hooks bank' (12 scroll-stopping first lines across the angles), and 'Test plan' (how to launch "
            "and judge these ads: structure, one ad per ad set or similar from the sources, what to read after 3 and 7 days, IF/THEN kill and scale "
            "rules, no invented benchmarks - use [your target CPL] placeholders unless the SOURCES give a figure, labelled as the speaker's). "
-           "Also a summary (2-3 sentences, coaching voice), best_practice (markdown bullets, no [S#]) and next_steps (3 imperative steps). "
+           "Also a summary (2-3 sentences, coaching voice), best_practice (markdown bullets, no [S#]) and next_steps (3 imperative steps; never invent a daily budget, spend or ad account detail the member didn't give, write [daily budget] instead). "
            "Return JSON {\"summary\": .., \"sections\": [{\"heading\": .., \"body\": markdown}], \"best_practice\": .., \"next_steps\": [..]}")
     return _call(sys, f"PACKAGE SPINE: {json.dumps(spine)[:1200]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}", 2400)
 
@@ -278,7 +278,13 @@ def _a_assemble(spine, res, meta):
         (d / "ads.json").write_text(json.dumps(pkg[:24])); meta["ad_package"] = {"dir": d.name, "items": len(pkg[:24])}
     except Exception as e: meta["ad_package"] = {"error": type(e).__name__}
     n_ads = sum(1 for p in pkg if p.get("kind") != "video")
+    _sm = str(ex.get("summary") or "")
+    try:   # fix5n: the summary never claims a hook count the bank doesn't have ('12 scroll-stoppers' over a 4-line bank)
+        _bk = next((x["body"] for x in secs if re.search(r"hooks?\s*bank", str(x.get("heading")), re.I)), "")
+        _nb = len(re.findall(r"(?m)^\s*(?:\d+[.)]|[-*])\s+\S", _bk))
+        if _nb: _sm = re.sub(r"\b(\d{1,3}|twelve|ten)\s+(scroll[- ]stoppers|scroll[- ]stopping\s+\w+|hooks|first lines|openers)\b", lambda m: f"{_nb} {m.group(2)}", _sm, flags=re.I)
+    except Exception: pass
     return {"title": str(spine.get("title") or "Ad package"),
-            "summary": str(ex.get("summary") or f"{len(angles)} angles, {n_ads} finished ads across feed, stories and desktop, a video script per angle and a creative brief for every ad. Test angles, not tiny wording changes."),
-            "sections": secs, "best_practice": str(ex.get("best_practice") or "- One idea per ad; make the first line stop the scroll."),
+            "summary": str(_sm or f"{len(angles)} angles, {n_ads} finished ads across feed, stories and desktop, a video script per angle and a creative brief for every ad. Test angles, not tiny wording changes."),
+            "sections": secs, "best_practice": ex.get("best_practice") or "- One idea per ad; make the first line stop the scroll.",   # fix5m: a list renders as bullets (str() gave "['…', '…']")
             "next_steps": [str(x) for x in (ex.get("next_steps") or [])][:3] or ["Generate the image for each ad", "Load the ads as drafts, paused", "Judge after 3 days on cost per lead"]}
