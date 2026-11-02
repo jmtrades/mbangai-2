@@ -36,6 +36,9 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")
     mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""
+    if mode and not skills:   # fix3: route on what the member typed, not on the mode suffix added below
+        rk, _how = mbang.route_rules(text)
+        if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
     if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
     return {"run_id": runtime.launch(mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}

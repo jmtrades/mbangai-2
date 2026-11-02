@@ -150,7 +150,11 @@ def capabilities():
 # ---------------- router ----------------
 def route_rules(text):
     t = " " + re.sub(r"\s+", " ", (text or "").lower()) + " "
-    if EVERYTHING.search(t): return ["icp", "offer", "outreach", "ads", "funnel", "media_buying"], "everything"
+    em = EVERYTHING.search(t)
+    if em and em.group(1).lower() == "from scratch":   # fix3: "write a sales script from scratch" (or the scratch-mode suffix) asks for THAT asset, not the whole cycle
+        ks, how = route_rules(t.replace(em.group(0), " "))
+        if ks: return ks, how
+    if em: return ["icp", "offer", "outreach", "ads", "funnel", "media_buying"], "everything"
     t = re.sub(r"\b(?:for|on|about|with|from) (?:my|this|the|our|a|an|his|her|their) (?:[\w£$'-]+ ){0,3}(?:offer|business|brand|agency|clients?|programme|program|product|service|niche|coaching)\b", " ", t)
     sc = {}
     for s in SKILLS:

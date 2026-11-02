@@ -71,3 +71,10 @@ def test_coach_prompts_forbid_unknowable_market_figures():
     import inspect
     from operator_ai.agents import coach
     assert inspect.getsource(coach).count("you can't know it") == 2
+
+
+def test_from_scratch_routes_to_the_named_asset_not_whole_cycle():
+    from operator_ai import mbang
+    assert mbang.route_rules("Write a sales call script for my Calm Visit consult call. Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[0] == ["sales_call"]
+    assert mbang.route_rules("write me a VSL from scratch")[0] == ["vsl"]
+    assert mbang.route_rules("set up my whole business from scratch")[1] == "everything"
