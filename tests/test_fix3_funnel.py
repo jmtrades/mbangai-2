@@ -85,3 +85,11 @@ def test_domain_plus_put_funnel_on_it_routes_to_sandbox_autofunnel():
     assert D.R_AUTO.search("Find me a domain name for DEMO Calm Smile Dental and put my funnel on it. Sandbox only, don't buy anything.")
     assert D.R_AUTO.search("get a domain and build a funnel")
     assert not D.R_AUTO.search("is calmsmile.com available as a domain?")
+
+
+def test_member_crm_text_never_names_the_owner_brand():
+    import inspect
+    from operator_ai import agent_ops
+    from operator_ai.adapters import ghl
+    assert "pipeline in MBang AI" not in inspect.getsource(agent_ops)
+    assert "inside MBang AI" not in inspect.getsource(ghl)

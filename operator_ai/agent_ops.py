@@ -125,7 +125,7 @@ def t_crm(turn, sid, c, user):
         turn.say(f"{p['name']} is ready to go into your real GoHighLevel as **{r['stage']}**. It's in your approval queue; nothing changes in GHL until you approve it.")
         return {"tool": "crm", "final": True}
     local = r["mode"] == "local"
-    where = "your local pipeline in MBang AI" if local else "the DEMO pipeline"
+    where = "your local pipeline in this app" if local else "the DEMO pipeline"
     turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done",
               detail="Local pipeline inside the app (GHL not connected)" if local else "DEMO pipeline inside the app")
     turn.emit({"t": "card", "kind": "crm", **r, "label": ("Local pipeline inside MBang AI (your real lead, stored here). GoHighLevel isn't connected, so nothing outside the app changed."

@@ -57,7 +57,7 @@ class MockGHL:
             db.x("INSERT OR IGNORE INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", (f"demo_op_{i+1:03d}", cid, PIPE["id"], f"stg_{stage}", f"{f} {l} (DEMO)", 0, "open", now - i * 3600))
     def verify(self):
         if self.real:
-            return {"ok": False, "mode": "local", "location": None, "label": "GoHighLevel isn't connected: this is your own local pipeline inside MBang AI (no sample contacts)",
+            return {"ok": False, "mode": "local", "location": None, "label": "GoHighLevel isn't connected: this is your own local pipeline inside this app (no sample contacts)",
                     "gates": gates()["reasons"], "fix": "Add the GHL Private Integration token + location id in Connections, then turn on live GHL."}
         return {"ok": True, "mode": "mock", "location": "DEMO location (fictional)", "label": "DEMO data", "gates": gates()["reasons"]}
     def _real_only(self): return " AND coalesce(c.demo,0)=0" if self.real else ""
