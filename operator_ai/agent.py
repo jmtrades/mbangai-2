@@ -1198,8 +1198,16 @@ def run_turn(tid, mid, user, text):
         from . import nav_intent   # fix3 #2: "take me to my funnels" / "open settings" navigates instead of building or coaching
         nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) else False
         if nv is True: return turn.finish()
-        if isinstance(nv, str): text = nv; turn.user_text = nv   # t210u: no screen for it -> do the job here instead of a dead end
-        do_here = isinstance(nv, str) or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
+        do_here = False
+        if isinstance(nv, str):   # t210u: no screen for it -> do the job here instead of a dead end
+            try:   # ...unless the office layer already answers it in chat ("show me my playbooks", "show me my finished files")
+                from . import office
+                o0 = office.chat_turn(turn, text, user, tid)
+            except Exception: o0 = None
+            if o0 is True: return turn.finish()
+            if isinstance(o0, str): text = o0; turn.user_text = o0
+            else: text = nv; turn.user_text = nv; do_here = True
+        do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
         if not do_here and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
