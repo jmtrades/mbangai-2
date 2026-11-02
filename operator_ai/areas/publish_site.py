@@ -326,6 +326,9 @@ def chat(X):
     def fast(t, tid, user):
         if re.search(r"\b(?:how do i|how to|what is|what's a|explain|why)\b", t, re.I) and "?" in t and not R_DOM_BUY.search(t): return None
         ts = site_is_latest(tid, user)
+        # fix3: "find a domain AND build/put my funnel on it" is the sandbox domain+funnel build (domain_registrar), not a bare availability lookup
+        from .domain_registrar import R_AUTO
+        if R_AUTO.search(t) and (not ts or re.search(r"\b(?:sandbox|build|create|make|new funnel)\b", t, re.I)): return None
         d = _domain_in(t)
         if (R_DOM_CHK.search(t) or R_DOM_BUY.search(t) or (d and R_DOM_SET.search(t)) or (re.search(r"\bdomain\b", t, re.I) and (ts or SITE_WORD.search(t)))) and not re.search(r"\bemail domain|sending domain|dkim|spf\b", t, re.I):
             return {"action": "tools", "say": "", "calls": [{"tool": "funnel_domain"}]}, "fast"

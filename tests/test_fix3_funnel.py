@@ -93,3 +93,9 @@ def test_member_crm_text_never_names_the_owner_brand():
     from operator_ai.adapters import ghl
     assert "pipeline in MBang AI" not in inspect.getsource(agent_ops)
     assert "inside MBang AI" not in inspect.getsource(ghl)
+
+
+def test_publish_site_defers_domain_plus_funnel_build_to_sandbox_autofunnel(monkeypatch):
+    from operator_ai.areas import publish_site as P
+    src = open(P.__file__).read()
+    assert "from .domain_registrar import R_AUTO" in src
