@@ -113,7 +113,7 @@ def _phrase_hit(rows, idx, q):
     key = id(rows)
     if key not in _PH:
         _PH.clear()
-        _PH[key] = [[n for n in {_norm(r["title"]), _norm(r.get("name")), _norm(re.sub(r"^(?:Use the framework|Run the rule)\s*:\s*", "", r["title"])), _norm(r["title"].split(" — ")[0])} if len(n.split()) >= 3 and len(n) >= 16] for r in rows]
+        _PH[key] = [[n for n in {_norm(r["title"]), _norm(r.get("name")), _norm(re.sub(r"^(?:Use the framework|Run the rule)\s*:\s*", "", r["title"])), _norm(r["title"].split(" — ")[0]), _norm(re.sub(r"^(?:apply|use|run)\s+", "", r["title"], flags=re.I))} if len(n.split()) >= 3 and len(n) >= 16] for r in rows]
     nq, best = _norm(q), None
     for i in idx:
         for n in _PH[key][i]:
@@ -126,7 +126,7 @@ def named_words(text):
     if not on() or not t or NOT_FOR.search(t) or len(t.split()) > 120: return 0
     rows, _m, _t = _load()
     if not rows: return 0
-    q = ASK_FRAME.sub("", t).strip() or t
+    q = (ASK_FRAME.sub("", t).strip() or t) + " || " + t   # a title can end in a framing word ("...approach"): match the raw ask too
     i = _phrase_hit(rows, range(len(rows)), q)
     if i is None: return 0
     nq = _norm(q)
@@ -176,7 +176,7 @@ def route_named(text):
     if not on() or not t or NOT_FOR.search(t) or len(t.split()) > 120: return None
     rows, _m, _t = _load()
     if not rows: return None
-    q = ASK_FRAME.sub("", t).strip() or t
+    q = (ASK_FRAME.sub("", t).strip() or t) + " || " + t   # a title can end in a framing word ("...approach"): match the raw ask too
     i = _phrase_hit(rows, range(len(rows)), q)
     if i is None: return None
     pb = rows[i]; name = name_for(pb); say = f"On it. Building this the way the method does it: {name}."

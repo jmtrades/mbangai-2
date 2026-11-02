@@ -172,3 +172,10 @@ def test_long_quoted_play_title_skips_the_shortcuts():
         assert capmap.named_words(f"review my {t}") == 0
         assert not capmap.NOT_FOR.search('I made a reel about that, check this out') and capmap.NOT_FOR.search("check this for me")
         assert not capmap.NOT_FOR.search("a quick marketing fix that works everywhere") and capmap.NOT_FOR.search("fix this please")
+
+def test_title_with_a_leading_apply_still_names_the_play():
+    _seed()
+    with db.use(db.DB):
+        r = capmap._load()[0]; r[0]["title"] = "Apply the chat segmentation prompt in the webinar opening"; capmap._PH.clear()
+        p = capmap.route_named("Help me apply the chat segmentation prompt in the webinar opening for my business.")
+        assert p and p["calls"][0]["playbook"] == r[0]["id"]
