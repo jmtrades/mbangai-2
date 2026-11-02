@@ -4,6 +4,7 @@ import * as React from "react";
 import { Cpu, Download, FileText, HardDrive, Loader2, Play, RefreshCw, Trash2, Upload } from "lucide-react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { ErrorBox, PageHeader } from "@/components/ui";
+import { brandFor } from "@/lib/brand";
 
 type Any = Record<string, unknown>;
 interface F { path: string; bytes: number; mtime: number }
@@ -55,7 +56,7 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
   const L = st?.limits ?? {};
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4">
-      <PageHeader eyebrow="Your computer" title={`${st?.brand ?? "MBang AI"}'s computer for you`}
+      <PageHeader eyebrow="Your computer" title={`${st?.brand ?? brandFor(me.tenant)}'s computer for you`}
         subtitle="Your own private machine: your files, real code, a read-only web browser and every programme tool. Ask for the job; I plan it, run each step and hand back the files and links." />
       {err && <ErrorBox error={err} />}
       {st && !st.enabled && <div className="rounded-xl border border-border bg-card p-3 text-[13px]">Member computers are switched off right now.</div>}
