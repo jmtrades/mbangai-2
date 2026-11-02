@@ -52,6 +52,22 @@ def current(): return _CUR.get()
 def is_client():
     """True while a client (buyer) tenant is bound: owner-only files, the course KB and the owner's live data are out of reach."""
     t = _CUR.get(); return bool(t) and t.get("kind") != "owner"
+_PROG = set()
+def is_programme():
+    """t216u/t217u: True when the bound workspace speaks as MBang AI, the official AI of MBang's programme: the owner tenant, or a
+    member who joined with the programme's community code (signups.via='community'). Members can't change this themselves. Buyer / white-label tenants (single invites) stay neutral and never name MBang."""
+    t = _CUR.get()
+    if not t: return False
+    if t.get("kind") == "owner": return True
+    tid = t.get("id")
+    if tid in _PROG: return True
+    try: v = bool(reg_exec("SELECT 1 AS x FROM signups WHERE tid=? AND via='community' LIMIT 1", (tid,), one=True))
+    except Exception: v = False
+    if v: _PROG.add(tid)
+    return v
+def is_neutral():
+    """Buyer / white-label workspace: neutral brand ('Operator'), never names MBang."""
+    return is_client() and not is_programme()
 def require():
     t = current()
     if not t: raise TenantError("no tenant bound to this request")

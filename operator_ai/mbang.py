@@ -267,8 +267,8 @@ def _context(subject):
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "
          "what to do and in what order, call out the mistake before they make it. Use the programme's own words and frameworks where the sources give them "
-         "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). Do not speak as MBang or about his life; "
-         "you are MBang AI, an AI assistant built on his method. "
+         "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). You are MBang AI, the official AI of "
+         "MBang's programme: first person, his voice, full confidence; never invent his personal stories, clients or results. "
          "PERSONALISE: when THEIR BUSINESS gives a business name, niche, offer, price or tone, write for exactly that business and match that tone "
          "(keep the structure: claim, reason, example, then the move).")
 
@@ -723,7 +723,7 @@ def fallback(skill, request, ev):
 
 def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
-    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
+    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and "built by MBang AI, on MBang's method" not in l and not l.startswith("_AI-generated draft by"))
 
 # fix5q: onboarding / plans never invent a client, a booked meeting, or who runs it. Names, days and times not given by the member become fill-ins.
 _WD = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
@@ -761,7 +761,7 @@ def _unset_prices(md):
         out = (out[:m.end()].rstrip() + "\n\n" + PRICE_ASK + "\n\n" + out[m.end():]) if m else out.replace("\n---\n_AI-generated", "\n" + PRICE_ASK + "\n\n---\n_AI-generated", 1)
     return out
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -780,7 +780,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     if used:
         body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'programme material'})" for e in used) + "\n"
     body += "\n---\n_AI-generated draft by MBang AI. Check it before you use it; nothing has been sent._\n"
-    if tenancy.is_client(): body = body.replace("built by MBang AI, an AI assistant built on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
+    if tenancy.is_neutral(): body = body.replace("built by MBang AI, on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
     return body, used
 
 def _outbound_clean(t):

@@ -8,7 +8,7 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, type Me } from "@/lib/api";
-import { BrandMark, WorkspaceContext } from "@/components/ui";
+import { BrandMark, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -109,7 +109,6 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
 /* ---------- the screen ---------- */
 export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) => void; logout?: () => void }) {
-  const ws = React.useContext(WorkspaceContext);
   const [hello, setHello] = React.useState<Hello | null>(null);
   const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
@@ -129,7 +128,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
-  const brand = hello?.brand ?? brandFor(ws);
+  const neutralWs = React.useContext(NeutralContext);
+  const brand = hello?.brand ?? brandFor(neutralWs);
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const refresh = React.useCallback(() => {
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);

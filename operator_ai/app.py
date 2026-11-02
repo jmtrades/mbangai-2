@@ -126,14 +126,20 @@ _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # li
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
-def client_scrub_text(s):
+_NAME_NET_PROG = [r for i, r in enumerate(_NAME_NET) if i != 3]   # t216u: programme members see "MBang" (MBang AI, MBang's method); outside authors/paths/Junior still go
+def client_scrub_text(s, prog=None):
     low = s.lower()
     if not any(h in low for h in _NET_HINTS): return s     # fast path: nothing any rule could match (all rules need one of these)
     from .runtime import OWN_HOST   # our own tunnel hostnames (published member links) stay intact
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     s = OWN_HOST.sub(_keep, s)
-    for rx, rep in _NAME_NET: s = rx.sub(rep, s)
+    if prog is None:
+        try:
+            from . import tenancy as _tq
+            prog = _tq.is_programme()
+        except Exception: prog = False
+    for rx, rep in (_NAME_NET_PROG if prog else _NAME_NET): s = rx.sub(rep, s)
     return _re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), s) if hosts else s
 
 @app.middleware("http")
@@ -265,7 +271,8 @@ async def _bind_db(request: Request, call_next):
             if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
                 body = b"".join([c async for c in resp.body_iterator])
                 raw = body.decode("utf-8", "ignore")
-                txt = client_scrub_text(raw) if len(raw) < 20000 else await asyncio.to_thread(client_scrub_text, raw)
+                _pg = tenancy.is_programme()
+                txt = client_scrub_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(client_scrub_text, raw, _pg)
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
             return resp
@@ -454,7 +461,7 @@ def me(request: Request):
     from . import tenancy
     if tenancy.is_client():
         ten = tenancy.current(); out["demo_mode"] = False
-        out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False))}
+        out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
     return out
 
 @app.get("/api/config")

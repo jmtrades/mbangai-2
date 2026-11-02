@@ -4,7 +4,7 @@ import { api, runAgent, type RunDetail } from "@/lib/api";
 import { when } from "@/lib/format";
 import { neutral, neutralFor } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, WorkspaceContext } from "@/components/ui";
+import { Badge, Button, NeutralContext } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 
 interface RunRow { id: number; agent: string; title: string; status: string; started: number }
@@ -75,7 +75,7 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em"; lines: string[]; level?: number };
 export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
-  const owner = !React.useContext(WorkspaceContext);   // owner instance keeps its own byline; buyer tenants scrub every name
+  const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
   for (const raw of neutralFor(text, owner).split("\n")) {
     const line = raw.trimEnd(); const last = blocks[blocks.length - 1];
     if (!line.trim()) { blocks.push({ kind: "p", lines: [] }); continue; }
@@ -142,7 +142,7 @@ export function Section({ title, children, className }: { title: string; childre
   return <div className={cn("grid gap-2", className)}><p className="text-[12px] font-medium text-muted-foreground">{title}</p>{children}</div>;
 }
 export function Pre({ text }: { text: string }) {
-  const owner = !React.useContext(WorkspaceContext);
+  const owner = !React.useContext(NeutralContext);
   return <div className="border-l-2 border-rule pl-4 py-3 text-[13px] leading-[1.6] whitespace-pre-wrap">{neutralFor(text, owner)}</div>;
 }
 export const plain = (name?: string | null) => (name ?? "").replace(/\s*\(DEMO\)$/, "");

@@ -17,7 +17,7 @@ def brand():
     """Product name for the current request: BRAND on the owner instance, NEUTRAL_BRAND in buyer workspaces (they never see the owner's name)."""
     try:
         from . import tenancy
-        return NEUTRAL_BRAND if tenancy.is_client() else BRAND
+        return NEUTRAL_BRAND if tenancy.is_neutral() else BRAND   # t216u: programme members see MBang AI
     except Exception: return NEUTRAL_BRAND
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))

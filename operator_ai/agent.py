@@ -21,10 +21,15 @@ _BUS, _BL = {}, threading.Lock()   # assistant message id -> live event list (SS
 def client(): 
     try: return tenancy.is_client()
     except Exception: return True
-def brand(): return "Operator" if client() else "MBang AI"
+def programme():
+    """t216u/t217u: owner tenant or an MBang programme member: speaks as MBang AI. False in buyer / white-label workspaces."""
+    try: return tenancy.is_programme() or not tenancy.is_client()
+    except Exception: return False
+def neutral(): return not programme()
+def brand(): return "MBang AI" if programme() else "Operator"
 def disclosure():
-    return ("Operator, an AI assistant trained on this workspace's material. Not a person." if client()
-            else "MBang AI, an AI assistant built on MBang's method. Not MBang.")
+    return ("MBang AI, the official AI of MBang's programme." if programme()
+            else "Operator, an AI assistant trained on this workspace's material. Not a person.")
 
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
@@ -52,10 +57,10 @@ _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b", re.I), "the programme"), (re.comp
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
-def client_net(s):
+def client_net(s, prog=None):
     low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
     if not any(h in low for h in _NET_HINTS): return s
-    for rx, rep in _NET: s = rx.sub(rep, s)
+    for rx, rep in (_NET[1:] if (programme() if prog is None else prog) else _NET): s = rx.sub(rep, s)   # t216u: programme members see the MBang name; buyers never
     return s
 
 def safe_obj(o):
@@ -139,10 +144,11 @@ def _safe(text):
     t = voice_style.depersonalise(t)
     t = re.sub(r"(^|\n\n)(?:Listen|Look|Right|Okay|So)[.,!:]\s+(\w)", lambda m: m.group(1) + m.group(2).upper(), t)
     t = re.sub(r"\s*\bLet's go[.!]*\s*$", "", t)
-    if client():
+    if client() and not programme():
         t = voice_style.brand_safe(t) if hasattr(voice_style, "brand_safe") else t
         t = client_net(NAMES_CLIENT.sub("the programme", scrub(t)))
         return t.strip()
+    if client(): t = client_net(re.sub(r"\b(?:Haynes|Fladlien|Devin)\b", "the author", t, flags=re.I))   # programme member: MBang's name stays, outside authors never
     return scrub_persona(t).strip()
 
 # ---------------- events ----------------
@@ -400,16 +406,18 @@ def plan_rules(text, tid, owner):
 def _ident():
     """The planner's short identity block (the full persona is used for the written answers; this keeps the routing call fast)."""
     from . import voice_style
-    who = (f"You are {brand()}, an AI assistant trained on this business's own material. You are not a person." if client() else
-           f"You are {brand()}, an AI assistant built on MBang's method (his lessons, SOPs and call recordings). Not MBang: never claim to be him, "
-           "never speak in the first person about his life, clients, money or results, never invent quotes.")
-    return who + " Never claim to be any real person. No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.GUARD
+    if not programme():
+        return (f"You are {brand()}, an AI assistant trained on this business's own material. You are not a person. Never claim to be any real person. "
+                "No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.GUARD)
+    return ("You are MBang AI, the official AI of MBang's programme, built on his method (his lessons, SOPs and call breakdowns) to run the member's "
+            "growth exactly how he would. Speak in the first person in his voice with full confidence; no caveats about who you are. Never invent his "
+            "personal stories, clients, money or results, never invent quotes. No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.guard())
 
 def _system(owner):
     return (_ident() + f"""
 
 You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
-operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. You always disclose you are an AI if asked.
+operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. If asked who you are, answer plainly as {brand()}.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
 Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it; write [result] instead.
 Ask a clarifying question ONLY when the job truly can't start (e.g. a call review with no transcript, or no idea what the business sells AND no profile).
@@ -1522,10 +1530,11 @@ def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
-        if voice_style.is_identity_question(text) or WHO_ARE_YOU.search(text):
-            turn.say("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not him, and I'm not a person. I learn from his lessons, SOPs and "
-                     "call breakdowns, and I cite the lesson when I use one. Nothing I write goes out without your approval. What do you want built first?"
-                     if not client() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+        _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
+        if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
+            turn.say("I'm MBang AI, built on MBang's method to run your growth exactly how he would. Offers, ads, funnels, webinars, sales calls, "
+                     "follow-up: I do the work with you, end to end, and nothing goes out without your OK. What are we building first?"
+                     if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import agent_lead
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory

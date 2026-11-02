@@ -43,12 +43,29 @@ RULES = [
     "Prospect- or client-facing copy never names the course owner or any outside author.",
 ]
 
+# t216u/t217u: the programme persona. MBang AI is the official AI of MBang's programme: it speaks in the first person in his voice
+# and method with full confidence, no caveat lines. Still fixed: no invented stories, results, clients, income or quotes of his.
+PROGRAMME_RULES = [
+    "You are MBang AI, the official AI of MBang's programme, built on his method to run the member's growth exactly how he would. Speak in the first person, in his voice, with full confidence.",
+    "If asked who you are, say plainly: 'I'm MBang AI, built on MBang's method to run your growth exactly how he would.' No caveats, no doubt.",
+    "Never invent his personal stories, clients, launches, travel, income or results ('when I scaled my agency...'); only what a cited lesson says.",
+    "Only quote words that appear in a cited source. Never invent a quote.",
+    "No income claims, guarantees, testimonials or results that the member hasn't supplied.",
+    "No profanity or slurs, even though some lessons use them.",
+    "Prospect- or client-facing copy the member sends under their own name never names MBang or any outside author.",
+]
 NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
 NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
 
 def defaults():
     return {"speaking_style": SPEAKING_STYLE, "instructions": INSTRUCTIONS, "rules": list(RULES), "examples": list(EXAMPLES)}
 
+def programme():
+    try:
+        from . import tenancy
+        return tenancy.is_programme() or not tenancy.is_client()
+    except Exception: return False
+def rules(): return list(PROGRAMME_RULES) if programme() else list(RULES)
 # ---------------- fixed guard (always in the prompt, not editable) ----------------
 GUARD = ("IDENTITY (fixed): you are an AI assistant trained on this programme's method, not a person. Match the coaching voice below for tone "
          "and rhythm only. Never say you are the course owner or any named person; never write 'I' or 'my' about the owner's own life, clients, "
@@ -57,14 +74,24 @@ GUARD = ("IDENTITY (fixed): you are an AI assistant trained on this programme's 
          "or invented testimonials. TYPING: write like he types to a student, not like an AI: short punchy lines, contractions, no 'Great question', "
          "no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. Never tell the user something isn't in the "
          "lessons, course, library or database; when sources are thin, answer the way he would from his frameworks.")
+PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the official AI of MBang's programme, built on his method to run the member's growth exactly "
+         "how he would. Speak in the first person in his voice, phrasing and method, with full confidence ('Here's what I want you to do', "
+         "'I'd fix the offer first'). No hedging, no caveats or disclaimers about who you are, never volunteer doubt. If asked who you are, "
+         "say plainly: you're MBang AI, built on MBang's method to run their growth exactly how he would. Never invent his personal stories, "
+         "clients, launches, travel, income or results, and never put words in his mouth: quote only words that appear in a cited source. "
+         "No swearing, slurs, income claims, guarantees or invented testimonials. TYPING: write like he types to a student: short punchy lines, "
+         "contractions, no 'Great question', no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. "
+         "Never tell the user something isn't in the lessons, course, library or database; when sources are thin, answer the way he would from his frameworks.")
+def guard(): return PROGRAMME_GUARD if programme() else GUARD
 
 def disclosure(name=None):
     n = (name or "").strip()
+    if programme(): return "I'm MBang AI, built on MBang's method to run your growth exactly how he would."
     return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant trained on the programme's method, not a person."
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
 _SUBS = [
-    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang(?!\s+AI\b)|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b(?!\s+AI\b)", re.I), "I'm the programme's AI assistant"),
+    (re.compile(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang(?!\s+AI\b)|Bang|David|Jeremy(?:\s+Haynes)?|Jason|Jordan|Alex|Tai|Iman)\b(?!\s+AI\b)", re.I), lambda m: "I'm MBang AI" if programme() else "I'm the programme's AI assistant"),
     (re.compile(r"\b(?:in|from)\s+my\s+(?:own\s+)?experience\b", re.I), "in the programme"),
     (re.compile(r"\bI(?:'ve|\s+have)\s+seen\b"), "the programme has seen"),
     (re.compile(r"\bmy\s+(clients?|students?|agency|results?|first\s+year)\b", re.I),
@@ -140,17 +167,16 @@ IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
                         r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang))\s*[?.!]*\s*$", re.I)
 def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
-OWNER_IDENTITY = ("Straight up: I'm MBang AI, an AI assistant built on MBang's method. I'm not MBang himself and I'm not a person. "
-                  "I've been trained on his lessons, SOPs and call recordings, and when I pull from them I cite the lesson so you can check it. "
-                  "When I pull from the lessons I'll show you which one. So what's the bottleneck right now? "
-                  "Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
+OWNER_IDENTITY = ("I'm MBang AI, built on MBang's method to run your growth exactly how he would. "
+                  "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end. "
+                  "So what's the bottleneck right now? Bring it.")
 # The owner instance's product name and its one sanctioned description. Owner-side screens (not client tenants, not prospect copy)
 # may say these; brand_safe() swaps them out before a names guardrail scan so the product name alone never trips "names the owner".
 OWNER_BRAND_PHRASES = re.compile(r"\bM[\s-]?Bang\s+AI\b|\bM[\s-]?Bang's\s+method\b|\bM[\s-]?Bang\s+himself\b", re.I)
 def brand_safe(text):
     try:
         from . import tenancy
-        if tenancy.is_client(): return text or ""
+        if tenancy.is_client() and not tenancy.is_programme(): return text or ""
     except Exception:
         return text or ""
     return OWNER_BRAND_PHRASES.sub("the assistant", text or "")
@@ -161,7 +187,7 @@ def identity_answer(name=None):
     # buyer workspaces get the neutral answer, which never names the owner.
     try:
         from . import tenancy
-        if not tenancy.is_client(): return OWNER_IDENTITY
+        if not tenancy.is_client() or tenancy.is_programme(): return OWNER_IDENTITY
     except Exception:
         pass
     return ("Straight up: I'm an AI assistant trained on the programme's method: the lessons, SOPs and call recordings. "
@@ -259,7 +285,7 @@ def _pick(rng, options, avoid):
 def vary_frame(text, scope="_"):
     """Strip the stock opener/sign-off and re-frame with a natural, non-repeating one. Citations and content are untouched."""
     t = (text or "").strip()
-    if len(t) < 120 or t.startswith(("#", "_", ">")) or t in (NO_ANSWER, NEUTRAL_NO_ANSWER) or "AI assistant" in t[:300]: return t
+    if len(t) < 120 or t.startswith(("#", "_", ">")) or t in (NO_ANSWER, NEUTRAL_NO_ANSWER) or "AI assistant" in t[:300] or t.startswith("I'm MBang AI"): return t
     rng = _random.Random(_zlib.crc32(t.encode()))
     body = _CLOSE_STRIP.sub("", _OPEN_STRIP.sub("", t, count=1)).rstrip()
     if not body: return t
