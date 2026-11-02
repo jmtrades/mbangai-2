@@ -548,8 +548,24 @@ def mine(u):
         except Exception: continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
+        if m.get("archived"): continue   # fix6 t214: a deleted tracker leaves the lists (files kept so it can be restored)
         out.append(public(m))
     return out
+
+def archive(slug, u, on=True):
+    """fix6 t214: 'delete that tracker' takes it offline and out of the lists; the files stay so 'bring it back' can restore it."""
+    m = _own(slug, u); m["archived"] = bool(on); m["archived_at"] = time.time() if on else None
+    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    return m
+
+def archived(u, tid=None):
+    out = []
+    for f in root().glob("*/site.json"):
+        try: m = json.loads(f.read_text())
+        except Exception: continue
+        if m.get("tenant") == _tid() and m.get("archived") and (u["role"] in ("owner", "coach") or m.get("username") == u["username"]): out.append(m)
+    out.sort(key=lambda m: -(m.get("archived_at") or 0))
+    return [m for m in out if m.get("thread_id") == tid] + [m for m in out if m.get("thread_id") != tid]
 
 def _own(slug, u):
     m = _meta(slug)
@@ -591,7 +607,7 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
     m = _meta(slug)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
-    if page not in m["pages"]: raise HTTPException(404, "not found")
+    if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
         from . import tools_builder, app_logins
         h = tools_builder.html_for(m, page)
@@ -612,6 +628,7 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
     m = _meta(slug)
+    if m.get("archived"): raise HTTPException(404, "not found")
     raw = await request.body()
     if len(raw) > 20000: raise HTTPException(413, "too large")
     from urllib.parse import parse_qs

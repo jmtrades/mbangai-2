@@ -338,6 +338,27 @@ def kpi_as_spec(p):
     return _clean_spec({"title": "KPI tracker", "sub": "Log each day and watch the ratios.", "columns": [{"id": "date", "label": "Date", "type": "date"}, {"id": "leads", "label": "Leads", "type": "number"},
                         {"id": "calls", "label": "Calls booked", "type": "number"}, {"id": "sales", "label": "Sales", "type": "number"}]})
 
+RENAME_COL = re.compile(r"\brename\s+(?:the\s+)?(?:column\s+)?[\"“‘']?([^\"”’'\n]{2,40}?)[\"”’']?\s+(?:column\s+)?to\s+[\"“‘']?([^\"”’'\n,.;]{2,40}?)[\"”’']?(?=\s+(?:and|column)\b|[,.;]|$)", re.I)
+NO_COLOUR = re.compile(r"\b(?:remove|drop|delete|turn off|switch off|stop|get rid of|no more|without)\b[^.\n]{0,30}\b(?:colou?r(?:ing)?|red|highlight\w*|overdue)\b", re.I)
+
+def _enforce(old, new, instr):
+    """fix6 t214: the parts of an edit the member spelled out are applied exactly: a rename keeps the column (same id and place, so rows keep their data);
+    'remove the colour rule' really switches overdue colouring off."""
+    new = json.loads(json.dumps(new or old))
+    for m in RENAME_COL.finditer(instr or ""):
+        a, b = m.group(1).strip().lower(), sites._clean(m.group(2).strip(), 40)
+        oc = next((c for c in old["columns"] if c["label"].lower() == a), None)
+        if not oc or not b: continue
+        nb = next((c for c in new["columns"] if c["label"].lower() == b.lower()), None)
+        cols = [c for c in new["columns"] if c["label"].lower() != a and c is not nb]
+        keep = {**oc, "label": b[:1].upper() + b[1:] if b[:1].islower() else b}
+        pos = min(next((i for i, c in enumerate(old["columns"]) if c["id"] == oc["id"]), len(cols)), len(cols))
+        cols.insert(pos, keep); new["columns"] = cols
+        if nb and new.get("due") == nb["id"]: new["due"] = oc["id"]
+    if NO_COLOUR.search(instr or "") and not re.search(r"\b(?:colou?r|highlight|flag|shade)\b[^.\n]{0,30}\b(?:overdue|late)\b[^.\n]{0,10}\bred\b", re.sub(NO_COLOUR, "", instr or ""), re.I):
+        new["due"] = ""
+    return new
+
 def revise(user, slug, instr):
     """Change a built tracker by instruction, in place (same link). Returns (public(meta), changes list). ValueError when it can't be changed that way."""
     m = sites._own(slug, user)
@@ -351,14 +372,19 @@ def revise(user, slug, instr):
             out, _ = llm.chat(REVISE_SYS, f"CURRENT DESIGN: {json.dumps(old)}\n\nINSTRUCTION: {(instr or '')[:600]}", json_mode=True, max_tokens=900, temperature=0.1)
             new = _clean_spec(out, old)
     except Exception: new = None
+    if RENAME_COL.search(instr or "") or NO_COLOUR.search(instr or ""): new = _enforce(old, new, instr)
     if new and new == old: new = None
     new = new or _rules_revise(old, instr)
     if not new: raise ValueError("I couldn't tell what to change on the tracker. Say it like \"add a column for next action\" or \"colour overdue rows red\".")
-    if OVERDUE.search(instr or "") and not new.get("due"):
+    if OVERDUE.search(instr or "") and not new.get("due") and not NO_COLOUR.search(instr or ""):
         new = _rules_revise(new, "overdue") or new
-    oc = {c["label"] for c in old["columns"]}; nc = {c["label"] for c in new["columns"]}
-    changes = [f"added column “{x}”" for x in [c["label"] for c in new["columns"]] if x not in oc] + [f"removed column “{x}”" for x in oc - nc]
-    if new.get("due") and (new["due"] != old.get("due") or OVERDUE.search(instr or "")):
+    byid = {c["id"]: c["label"] for c in old["columns"]}; nid = {c["id"]: c["label"] for c in new["columns"]}
+    ren = {i for i in byid if i in nid and byid[i] != nid[i]}
+    oc = {byid[i] for i in byid if i not in ren}; nc = {nid[i] for i in nid if i not in ren}
+    changes = [f"renamed column “{byid[i]}” to “{nid[i]}” (its entries are kept)" for i in byid if i in ren] + \
+              [f"added column “{x}”" for x in [c["label"] for c in new["columns"] if c["id"] not in ren] if x not in oc] + [f"removed column “{x}”" for x in oc - nc]
+    if old.get("due") and not new.get("due"): changes.append("overdue rows no longer turn red")
+    if new.get("due") and (new["due"] != old.get("due") or (OVERDUE.search(instr or "") and not NO_COLOUR.search(instr or ""))):
         changes.append("rows turn red once “" + next(c["label"] for c in new["columns"] if c["id"] == new["due"]) + "” has passed (unless they're marked done)")
     if new.get("title") != old.get("title"): changes.append(f"renamed to “{new['title']}”")
     if not changes: changes = ["updated the layout"]

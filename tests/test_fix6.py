@@ -196,3 +196,29 @@ def test_t214_new_client_not_named_even_when_history_has_current_message():
     assert not agent._names_client(cur, said)
     assert agent._names_client("Megan just signed. Set up her onboarding.", said)
     assert agent._names_client("Set up onboarding for Claire, she just paid.", said)
+
+
+def test_t214_tracker_rename_keeps_column_colour_off_delete_and_restore(monkeypatch):
+    from operator_ai import tools_builder as TB, sites, tenancy, office, llm as _llm
+    from tests.exec_fakes import tenant
+    from fastapi import HTTPException
+    monkeypatch.setattr(_llm, "chat", lambda *a, **k: (_ for _ in ()).throw(_llm.LLMError("off")))
+    t = tenant(); u = {"username": "boss", "role": "owner"}
+    with tenancy.use(t):
+        s = TB.build(u, "Create a custom tool to track every client's progress week by week.", thread_id=92, kind="custom")
+        TB.revise(u, s["slug"], "Add a column for 'next action' to that tracker and colour overdue rows red.")
+        sp = sites._meta(s["slug"])["params"]["spec"]; nid = next(c["id"] for c in sp["columns"] if c["label"] == "Next action"); assert sp["due"]
+        s2, ch = TB.revise(u, s["slug"], "On that tracker, rename the 'next action' column to 'Next step' and remove the colour rule.")
+        sp2 = sites._meta(s["slug"])["params"]["spec"]
+        assert next(c["label"] for c in sp2["columns"] if c["id"] == nid) == "Next step" and not sp2["due"]
+        assert any("renamed column" in c for c in ch) and any("no longer turn red" in c for c in ch) and not any("added column" in c for c in ch)
+        assert office.TOOL_DEL.search("Actually delete that tracker, I don't need it any more.")
+        assert not office.TOOL_DEL.search("Remove the client name column from that tracker")
+        assert office.TOOL_CSV.search("How do I export that tracker to CSV and load it back later?")
+        sites.archive(s["slug"], u, True)
+        assert s["slug"] not in [x["slug"] for x in sites.mine(u)]
+        try: sites.site_page(s["slug"], "app", None); assert False
+        except HTTPException as e: assert e.status_code == 404
+        assert sites.archived(u, 92)[0]["slug"] == s["slug"]
+        sites.archive(s["slug"], u, False)
+        assert s["slug"] in [x["slug"] for x in sites.mine(u)]
