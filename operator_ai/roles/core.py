@@ -77,7 +77,12 @@ def facts(username, request=""):
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),
             "promise": str(r["promise"] or p.get("promise") or p.get("outcome") or "a predictable result"),
-            "website": str(p.get("website") or "")}
+            "website": str(p.get("website") or ""), "business": str(p.get("business_name") or p.get("business") or _biz_name())}
+
+def _biz_name():
+    try:
+        from .. import settings as _st; return str((_st.get("business", {}) or {}).get("name") or "")
+    except Exception: return ""
 
 def memory_lines(username, n=6):
     """Per-member memory (agent_memory) when it exists, so ideas and copy use what the member told us before."""
@@ -123,6 +128,46 @@ def ai_json(system, prompt, max_tokens=1400):
         if isinstance(out, str): out = json.loads(out)
         return out if isinstance(out, dict) else None
     except Exception: return None
+
+FALLBACK_NOTE = ("> **Template fallback (AI unavailable).** The AI couldn't write this one just now, so it was assembled from the template material "
+                 "with your business details. Press **Customise with AI** (or ask again) to get a version written for you.\n\n")
+
+def method_context(request, ev, n=6):
+    """The grounding block for a role prompt. Members: scrubbed method notes as private guidance (no names, no quotes, no refs).
+    Owner: the cited playbook excerpts."""
+    if member():
+        try:
+            from .. import member_method as MM
+            ns = MM.notes(request)
+            return ns, (MM.PROMPT + MM.fmt(ns)) if ns else ""
+        except Exception: return [], ""
+    return [], "PLAYBOOK EXCERPTS (owner view; you may cite [ref]):\n" + "\n".join(f"[{e.get('ref')}] {str(e.get('quote') or '')[:300]}" for e in (ev or [])[:n])
+
+ART_SYS = ("You are the member's growth operator. Build the requested working asset for THIS business, in plain British English, as markdown "
+           "(headings, tables or lists where they help). Make every line specific to the business, audience and offer given; no generic filler, no "
+           "placeholders like 'Hook from bank #1' - write the actual hooks, lines, steps or numbers. Apply the method guidance in your own words. "
+           "Never invent testimonials, results, income figures, client counts or guarantees; mark where real proof goes as [PROOF: ...] and where an "
+           "assumption is used say it is an assumption. Anything that would be sent, posted or would spend money is a draft that waits for approval. "
+           "Never mention any course, programme author or person by name. Reply as JSON {\"markdown\": str}.")
+
+def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
+    """fix3/t211: AI-written role artifact grounded in the method + the member's business. Returns markdown or None (caller then uses the
+    labelled template fallback)."""
+    ns, ctx = method_context(request + " " + title, ev)
+    biz = "; ".join(f"{k}={v}" for k, v in (("business", f.get("business")), ("offer", f.get("offer")), ("audience", f.get("niche")),
+                                              ("promise", f.get("promise")), ("price", f.get("price")), ("website", f.get("website"))) if v)
+    mem = memory_lines(f.get("_username") or "") if f.get("_username") else []
+    out = ai_json(ART_SYS, f"ASSET: {title}. {spec}\nBUSINESS: {biz}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {str(request)[:800]}\n"
+                           + (f"REAL DATA TO USE AS-IS (don't change these values):\n{data_md[:2500]}\n" if data_md else "") + ctx, max_tokens=max_tokens)
+    md = (out or {}).get("markdown")
+    if not isinstance(md, str) or len(md.strip()) < 200: return None
+    if member():
+        if NAMES.search(md): return None
+        try:
+            from .. import member_method as MM
+            if ns and MM.copied(md, ns): return None   # ideas yes, wording no (licence)
+        except Exception: pass
+    return md.strip()
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     from .. import mbang

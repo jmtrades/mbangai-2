@@ -137,7 +137,28 @@ def match(t):
         if re.search(rx, t or "", re.I): return k
     return None
 
+SPECS = {   # what the AI writes for each growth-ops job (t211: no canned answers; the template is only the labelled fallback)
+    "offer": "An offer build: who it's for, the promise (no guarantees), a value stack table (component, why it matters, main/bonus), pricing options, honest risk reversal, 3 name ideas.",
+    "icp": "An avatar/ICP profile table (situation, pains, desires, objections, where they gather, buying triggers, words they use - mark words to confirm from real conversations), plus who to disqualify.",
+    "ugc": "A UGC creator brief: product, creator profile, 3 x 30s 9:16 deliverables with 3 written hook variants each, shot list, do/don't, usage rights note.",
+    "cro": "A landing-page CRO audit checklist table (check, what to look for on THEIR page, how to fix) and the 3 fixes to do first.",
+    "deliverability": "An email deliverability plan: SPF/DKIM/DMARC, warm-up schedule, list hygiene, content rules, unsubscribe; use the REAL DATA DNS results as-is.",
+    "utm": "A tracking setup: pixel/CAPI/events checklist for their funnel steps and how to read the numbers; include the REAL DATA UTM link table as-is.",
+    "unit_economics": "A KPI + unit-economics sheet for their price: assumed rates clearly labelled as assumptions, cost per acquired client, ROAS, max affordable CPL, weekly KPIs.",
+    "setter": "Setter (DM/phone) and closer scripts for this business and audience: opener, situation, goal, obstacle, fit check, booking; closer outline with their likely objections. No pressure tactics.",
+    "calendar": "A 2-week content calendar table (day, pillar/theme, format, the actual hook line, CTA) specific to the business, then the 3 content pillars and why.",
+    "retargeting": "A retargeting plan table (audience + window, message, creative, budget share) for their funnel, exclusions and frequency cap; spend changes need approval.",
+    "testing_tracker": "A creative testing plan: what to test next and the rules for calling winners; keep the REAL DATA practice table as-is and label it practice/demo data.",
+    "teardown": "",
+}
+
 def run(key, req, user):
-    title, _, fn = TASKS[key]; f = core.facts(user["username"])
-    ev = core.ground(req, [title.lower()])
-    return title, fn(f, req), ev
+    """t211: AI writes the artifact for THIS business, grounded in the method; the rules template is a clearly labelled fallback only.
+    Returns (title, markdown, evidence, ai)."""
+    title, _, fn = TASKS[key]; f = core.facts(user["username"], req); f["_username"] = user["username"]
+    ev = core.ground(req, [title.lower(), f.get("niche") or ""])
+    if key == "teardown": return title, fn(f, req), ev, True   # live public-library research (its own labelled template when blocked)
+    data = fn(f, req) if key in ("deliverability", "utm", "testing_tracker", "unit_economics") else ""   # computed facts the AI must keep
+    md = core.ai_artifact(title, SPECS[key], f, req, ev, data_md=data)
+    if md: return title, md if md.lstrip().startswith("#") else f"# {title}\n\n{md}", ev, True
+    return title, core.FALLBACK_NOTE + (data or fn(f, req)), ev, False

@@ -112,9 +112,9 @@ def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
     n = how_many(kind, request); spec = _spec(kind, n)
     ev = core.ground(request, qs + [f["niche"]]); mem = core.memory_lines(user["username"])
-    ctx = "\n".join(f"[{e.get('ref')}] {str(e.get('quote') or '')[:300]}" for e in ev[:6])
-    out = core.ai_json(SYS, f"ASSET: {spec}\nBUSINESS: offer={f['offer']}; niche={f['niche']}; promise={f['promise']}; price={f['price']}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n"
-                            f"REQUEST: {request[:800]}\nPLAYBOOK EXCERPTS:\n{ctx}")
+    _ns, ctx = core.method_context(request + " " + title, ev)   # members: private method notes (no names/quotes); owner: cited excerpts
+    out = core.ai_json(SYS, f"ASSET: {spec}\nBUSINESS: {f.get('business') or '-'}; offer={f['offer']}; niche={f['niche']}; promise={f['promise']}; price={f['price']}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n"
+                            f"REQUEST: {request[:800]}\n{ctx}")
     md = (out or {}).get("markdown") if isinstance((out or {}).get("markdown"), str) and len((out or {}).get("markdown")) > 200 else None
     if md and n and kind in ("hooks", "dm"):   # the model must give the number asked for; short lists are topped up from the rules set
         have = len(re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+\S", md))
@@ -129,6 +129,6 @@ def write(request, user, kind=None):
                     if kept > n: continue
                 out_lines.append(l)
             md = "\n".join(out_lines)
-    md = core.scrub(md) if md else _rules(kind, f, n)
+    md = core.scrub(md) if md else core.FALLBACK_NOTE + _rules(kind, f, n)
     full = f"# {title}: {f['offer']}\n\n" + md
     return kind, title, full, ev, bool(md and out)

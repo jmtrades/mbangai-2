@@ -67,7 +67,7 @@ def test_ideation_and_gap_tasks(monkeypatch):
     md, ev, rows = ID.ideas("campaign ideas", U)
     assert len(rows) >= 5 and rows[0][6] >= rows[-1][6]
     for k in EX.TASKS:
-        title, md, ev = EX.run(k, f"{k} please", U)
+        title, md, ev, ai = EX.run(k, f"{k} please", U)
         assert len(md) > 150, k
 
 def test_swarm_registration():

@@ -20,11 +20,11 @@ def ideas(request, user, n=None):
         ("Campaign", "Re-engage cold leads with a 3-message 'still interested?' sequence", 4, 4, 5, "Old leads are the cheapest pipeline you have"),
         ("Offer", f"Small starter version of {f['offer']} as an entry step", 4, 3, 3, "Lower first commitment; upgrade path to the full offer"),
     ]
-    ctx = "\n".join(f"- {str(e.get('quote') or '')[:220]}" for e in ev[:5])
+    _ns, ctx = core.method_context(request + " campaign offer ideas", ev)   # members: private method notes; owner: cited excerpts
     ai = core.ai_json("You are a growth strategist for coaches and service businesses. Reply JSON {\"ideas\": [{\"type\": one of Offer|Lead magnet|Campaign|Angle|Hook set|Content, "
                       "\"idea\": str (specific to the audience, <=120 chars), \"impact\": 1-5, \"confidence\": 1-5, \"ease\": 1-5, \"why\": str (<=110 chars)}] x " + str(max(8, n)) + "}. "
                       "Ideas must be specific to the OFFER and AUDIENCE, mix types, and be testable in a week. No income/weight/result promises, no invented stats, no course-author names.",
-                      f"OFFER: {f['offer']}\nAUDIENCE: {f['niche']}\nREQUEST: {request[:400]}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\nPLAYBOOK EXCERPTS:\n{ctx}", max_tokens=1200)
+                      f"BUSINESS: {f.get('business') or '-'}\nOFFER: {f['offer']}\nAUDIENCE: {f['niche']}\nREQUEST: {request[:400]}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n{ctx}", max_tokens=1200)
     got = []
     for x in (ai or {}).get("ideas") or []:
         try:
@@ -32,12 +32,13 @@ def ideas(request, user, n=None):
             if "[claim removed" in idea or "[PROOF" in idea: continue
             got.append((str(x.get("type") or "Idea")[:14], idea, *(max(1, min(5, int(x[k]))) for k in ("impact", "confidence", "ease")), core.scrub(str(x.get("why") or ""))[:120]))
         except Exception: continue
-    if len(got) >= min(5, n): base = got + base[:2]   # AI ideas first; keep two playbook staples so the list is never only model output
+    ai_ok = len(got) >= min(5, n)
+    if ai_ok: base = got   # t211: AI ideas for this business only; the staples below are the labelled fallback
     if mem:
         base.append(("From your memory", f"Build around what you told me: {mem[0][:90]}", 5, 4, 4, "Uses your saved goals/preferences"))
     scored = sorted(base, key=lambda x: -(x[2] * 0.45 + x[3] * 0.35 + x[4] * 0.2))[:n]
     rows = [(i + 1, t, idea, imp, conf, ease, round(imp * 0.45 + conf * 0.35 + ease * 0.2, 2), why) for i, (t, idea, imp, conf, ease, why) in enumerate(scored)]
-    md = (f"# Ranked ideas for {f['offer']} ({f['niche']})\n\nScored ICE-style: impact 45%, confidence 35%, ease 20%.\n\n" +
+    md = ("" if ai_ok else core.FALLBACK_NOTE) + (f"# Ranked ideas for {f['offer']} ({f['niche']})\n\nScored ICE-style: impact 45%, confidence 35%, ease 20%.\n\n" +
           core.table(rows, ["#", "Type", "Idea", "Impact", "Confidence", "Ease", "Score", "Why"]) +
           "\n\n**Next step:** say 'copywriter: write ads for idea 1' or 'media buyer: plan a campaign for idea 1'.")
     return md, ev, rows

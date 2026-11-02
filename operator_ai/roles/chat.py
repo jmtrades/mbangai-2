@@ -93,7 +93,7 @@ def t_ad_designer(turn, sid, c, user):
     req = c.get("request") or turn.user_text
     if re.search(r"storyboard|video", req, re.I):
         turn.step(sid, label="Storyboarding the video concept", status="running")
-        md, copy = DS.storyboard(user)
+        md, copy = DS.storyboard(user, request=req)
         from .. import creative_jobs
         j = creative_jobs.start("video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"], copy=copy, fallback=True, ask=copy["hook"], inhouse=True)
         did = core.save(user, "ad_designer", "Video concept + storyboard", req, md + (f"\n\nIn-house 9:16 cut rendering: job `{(j or {}).get('id')}`" if j else ""))
@@ -110,7 +110,7 @@ def t_ad_designer(turn, sid, c, user):
     for v, j in done:
         turn.emit({"t": "card", "kind": "creative", "job": j, "headline": v["copy"]["headline"], "angle": v["angle"], "spec": "Made in-house · free", "credits": 0})
         files += (1 if (j or {}).get("file") else 0) + len((j or {}).get("variants") or [])
-    md = "# Ad variation set\n\n" + core.table([(v["angle"], v["copy"]["hook"], v["copy"]["headline"], (j or {}).get("status"), (j or {}).get("file") or "-") for v, j in done],
+    md = ("" if all(v.get("ai", True) for v, _ in done) else core.FALLBACK_NOTE) + "# Ad variation set\n\n" + core.table([(v["angle"], v["copy"]["hook"], v["copy"]["headline"], (j or {}).get("status"), (j or {}).get("file") or "-") for v, j in done],
                                               ["Angle", "Hook", "Headline", "Status", "File"])
     did = core.save(user, "ad_designer", "Ad variation set", req, md, meta={"jobs": [(j or {}).get("id") for _, j in done]})
     core.emit_deliverable(turn, did, user)
@@ -145,10 +145,12 @@ def t_editor(turn, sid, c, user):
 
 def t_growth_task(turn, sid, c, user):
     req = c.get("request") or turn.user_text; key = c.get("key") or EX.match(req) or "offer"
-    title, md, ev = EX.run(key, req, user)
-    did = core.save(user, f"growth_{key}", title, req, md, ev, demo=core.DEMO in md)
+    turn.step(sid, label=f"Writing your {EX.TASKS[key][0].lower()} from the method and your business", status="running")
+    title, md, ev, ai = EX.run(key, req, user)
+    did = core.save(user, f"growth_{key}", title, req, md, ev, meta={"ai": ai}, demo=core.DEMO in md)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{title} ready")
-    turn.say(f"Your {title.lower()} is ready and saved." + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))
+    turn.say(f"Your {title.lower()} is ready and saved." + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
+             + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))
     return {"tool": "growth_task", "key": key, "ids": [did], "final": True}
 
 TOOLS = {"growth_team": t_growth_team, "media_buyer": t_media_buyer, "copywriter": t_copywriter, "ad_designer": t_ad_designer, "ideation": t_ideation, "editor": t_editor, "growth_task": t_growth_task}
