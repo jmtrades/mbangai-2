@@ -1060,7 +1060,7 @@ def t_edit(turn, sid, c, user):
         if _tq.is_client() and changes:   # fix5: show the edited words in chat, not only a summary
             _afters = []
             for ch in changes:
-                a1 = re.sub(r"^#{1,6}\s+", "", ch["after"].strip())
+                a1 = re.sub(r"^#{1,6}\s+(.+)", r"**\1**", ch["after"].strip())
                 if a1 and a1 not in _afters: _afters.append(a1)
             if len(_afters) > 1 and changes and changes[0]["before"].lstrip().startswith("# "): _afters = _afters[1:] + [f"Title: {_afters[0]}"]
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:4])[:2200] + \

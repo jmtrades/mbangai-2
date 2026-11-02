@@ -358,7 +358,7 @@ def revise(user, slug, instr):
         new = _rules_revise(new, "overdue") or new
     oc = {c["label"] for c in old["columns"]}; nc = {c["label"] for c in new["columns"]}
     changes = [f"added column “{x}”" for x in [c["label"] for c in new["columns"]] if x not in oc] + [f"removed column “{x}”" for x in oc - nc]
-    if new.get("due") and new["due"] != old.get("due"):
+    if new.get("due") and (new["due"] != old.get("due") or OVERDUE.search(instr or "")):
         changes.append("rows turn red once “" + next(c["label"] for c in new["columns"] if c["id"] == new["due"]) + "” has passed (unless they're marked done)")
     if new.get("title") != old.get("title"): changes.append(f"renamed to “{new['title']}”")
     if not changes: changes = ["updated the layout"]

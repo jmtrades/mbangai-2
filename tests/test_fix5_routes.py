@@ -167,3 +167,12 @@ def test_domain_check_has_hard_deadline(monkeypatch):
     monkeypatch.setattr(D, "prices", lambda c=None: {})
     t0 = _t.time(); rows = D.check_many(["slowdemo.com", "not a domain"], deadline=0.5)
     assert _t.time() - t0 < 3 and [r["status"] for r in rows] == ["unknown"] and rows[0]["checkout"]
+
+def test_overdue_ask_always_confirmed(monkeypatch):
+    from operator_ai import tools_builder as TB, llm as _llm
+    monkeypatch.setattr(_llm, "chat", lambda *a, **k: (_ for _ in ()).throw(_llm.LLMError("off")))
+    t = tenant(); u = {"username": "boss", "role": "owner"}
+    with tenancy.use(t):
+        s = TB.build(u, "build me a client progress tracker", thread_id=92, kind="custom")   # default spec already has a due column
+        _, ch = TB.revise(u, s["slug"], "Add a column for 'next action' and colour overdue rows red.")
+        assert any("red" in c for c in ch) and any("Next action" in c for c in ch)
