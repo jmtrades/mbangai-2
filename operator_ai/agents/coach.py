@@ -249,11 +249,11 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "sources; just answer. Type like him: short punchy lines, no 'Great question', no em dashes, no bullet-heavy essay. Use the programme's frameworks as lenses (do the math, find the one bottleneck, know the ICP, volume, keep it simple). "
              "HARD RULES: this is NOT from the lessons, so never attribute anything to the course owner, the lessons, 'he' or the programme "
              "('the lessons say', 'MBang says', 'he teaches' are forbidden); no quotes of anyone; no [S#] refs; no statistics or benchmarks presented "
-             "as facts unless they are common knowledge, and hedge them ('a common rule of thumb is...'); no income claims; no first-person stories. "
+             "as facts unless they are common knowledge, and state them as your specific recommendation for this case, not as market facts; no income claims; no first-person stories. "
              "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
-             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
+             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give numbers as ONE specific recommendation for THEIR situation ('aim for 3 to 5 booked calls a week', 'set it at £97'), worked out from the METHOD NOTES, BUSINESS INFO or the maths of their own figures, stated plainly as your call, not as a market fact; never write 'rule of thumb', 'it depends', 'generally speaking' or 'every business is different', "
              "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
@@ -277,10 +277,10 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "structure or a list, give the full list in order. If BUSINESS INFO is given, tailor the answer to it (their offer, client and price) "
              "and say so once ('for your offer'). Never deflect, never say you lack material, never tell them to ask someone else instead of answering. "
              "HARD RULES: never name or quote any real person, coach, author, course or programme brand; never say 'the course says', 'the lessons' or "
-             "'my programme'; no [S#] refs; benchmarks only as hedged rules of thumb ('a common rule of thumb is...'); no income claims, guarantees or "
+             "'my programme'; no [S#] refs; numbers as your specific recommendation for their case, never as market facts; no income claims, guarantees or "
              "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
-             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
+             "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give numbers as ONE specific recommendation for THEIR situation ('aim for 3 to 5 booked calls a week', 'set it at £97'), worked out from the METHOD NOTES, BUSINESS INFO or the maths of their own figures, stated plainly as your call, not as a market fact; never write 'rule of thumb', 'it depends', 'generally speaking' or 'every business is different', "
              "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
              "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
              "Vary how you open: answer THIS question first, never a stock opener. 120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
@@ -295,6 +295,15 @@ def _client_business():
         return ("\n\nBUSINESS INFO (the member's own saved profile):\n" + "\n".join(bits)) if bits else ""
     except Exception:
         return ""
+
+# t211(c): no hedged "rule of thumb" answers; the coach commits to a specific, grounded recommendation.
+_HEDGE = re.compile(r"\brules? of thumb\b|\bit (?:really |all )?depends\b|\bgenerally speaking\b|\bevery (?:business|situation) is different\b", re.I)
+def _dehedge(a):
+    """Last-resort clean-up when the retry still hedges: drop the hedge wrapper, keep the substance."""
+    a = re.sub(r"(?i)\b(?:a\s+)?(?:common|good|general|simple)?\s*rule of thumb(?:\s+is)?(?:\s+(?:that|to))?[:,]?\s*", "", a)
+    a = re.sub(r"(?i)\b(?:as a|by) rule of thumb,?\s*", "", a)
+    a = re.sub(r"(?i)\bgenerally speaking,?\s*", "", a)
+    return re.sub(r"(?m)^(\W*)([a-z])", lambda m: m.group(1) + m.group(2).upper(), a)
 
 _FILLER_OPEN = re.compile(r"^(?:(?:Listen|Look|So|Right|Okay|OK|Alright)[.,!:]\s+)+", re.I)
 
@@ -391,7 +400,17 @@ def _best_practice(question, r=None, history=None):
             a = _renumber(a)
             a, red = guardrails.redact_deceptive(a)
             a = voice_style.depersonalise(a)
-            if not bad(a): ans = a; break
+            if not bad(a):
+                if _HEDGE.search(a) and attempt == 0:   # hedged: one retry asking for the specific call
+                    hedged = a; out = None
+                    try:
+                        out, _ = call("\nYOUR LAST DRAFT HEDGED ('rule of thumb', 'it depends'). Rewrite it committing to ONE specific recommendation for their "
+                                      "business, worked out from the METHOD NOTES, BUSINESS INFO or their own numbers. Same rules otherwise.")
+                    except Exception: pass
+                    b2 = _renumber(_FILLER_OPEN.sub("", ((out or {}).get("answer") or "").strip()).lstrip()) if out else ""
+                    b2 = voice_style.depersonalise(guardrails.redact_deceptive(b2)[0]) if b2 else ""
+                    a = b2 if (b2 and not bad(b2)) else hedged
+                ans = _dehedge(a) if _HEDGE.search(a) else a; break
     except Exception:
         return None
     if not ans:
