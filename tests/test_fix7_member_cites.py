@@ -69,3 +69,16 @@ def test_named_person_still_refused_with_refs(monkeypatch):
 def test_public_cites_never_leak_text():
     pc = member_method.public_cites(NOTES, ["S2", "S9"])
     assert pc == [{"ref": "S2", "title": "Sales Call SOP", "kind": "SOP", "method": "MBang's programme", "quote": ""}]
+
+def test_cite_mode_system_prompt_asks_for_refs(monkeypatch):
+    """Real-AI run: the neutral member prompt said 'no [S#] refs', so the model never cited. Cite mode must flip that rule."""
+    sys_seen = []
+    _member(monkeypatch, ANS)
+    monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS}, 0.01)))
+    r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
+    coach._best_practice("How should I price my offer?", r)
+    assert "no [S#] refs" not in sys_seen[0] and "CITING IS REQUIRED" in sys_seen[0]
+    sys_seen.clear(); _member(monkeypatch, ANS, programme=False)
+    monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS.replace(" [S1]", "").replace(" [S2]", "").replace(" [S7]", "")}, 0.01)))
+    coach._best_practice("How should I price my offer?", r)
+    assert "no [S#] refs" in sys_seen[0] and "CITING IS REQUIRED" not in sys_seen[0]

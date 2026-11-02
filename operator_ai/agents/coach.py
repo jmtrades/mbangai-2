@@ -436,7 +436,12 @@ def _best_practice(question, r=None, history=None):
         if r is not None: r.method_n = len(ns); r.method_cites = []
         if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
-        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
+        sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
+        if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
+            sysp = sysp.replace("no [S#] refs; ", "put the [S#] ref of the PROGRAMME NOTE after each point it supports (refs only, never the note's words); ")
+            sysp = sysp.replace('Return JSON: {"answer": "markdown"}', 'CITING IS REQUIRED: at least two points must end with the [S#] ref of the PROGRAMME NOTE they come from, e.g. "...risk reversal [S2]." '
+                                'Return JSON: {"answer": "markdown with [S#] refs after the points the notes support"}')
+        def call(extra=""): return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
         def bad(a):
             a = tools.REF.sub("", a) if cite else a   # refs are checked separately (verify_citations); the rules still apply to the words
             return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
