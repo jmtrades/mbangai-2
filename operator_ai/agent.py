@@ -1116,7 +1116,13 @@ def _no_invented_deadline(ans, given=""):
         lead = re.match(r"\s*", m.group(0)).group(0)
         return lead + "a real deadline you will actually keep ([deadline you set])"
     out = _no_past_dates(DEADLINE_RX.sub(rep, ans or ""))
-    out = re.sub(r"\b(an?|the)\s+a real deadline", "a real deadline", out, flags=re.I)
+    out = re.sub(r"\b(?:an?|the)\s+(?:(?:fixed|real|set|clear|firm)\s+)?a real deadline", "a real deadline", out, flags=re.I)
+    # fix7 t221: '([deadline you set]) that ends on a specific date you will keep' doubled up
+    out = re.sub(r"(a real deadline you will actually keep) \(\[deadline you set\]\)(\s+(?:that|which)\s+(?:ends|closes)\s+on\s+(?:a|the)\s+(?:specific|real|set|fixed|exact)\s+date[^.,;\n]{0,30})", r"\1", out, flags=re.I)
+    def _first(m):   # 'for the first 7 days only' is an invented count unless the member gave it
+        n = re.search(_NUMW, m.group(0), re.I)
+        return m.group(0) if n and re.search(rf"\b{re.escape(n.group(0).lower())}[- ]?(?:day|week|hour)", g) else " until your real close date"
+    out = re.sub(r"\s+(?:for\s+)?the\s+first\s+" + _NUMW + r"\s+(?:days?|weeks?|hours?)(?:\s+only)?", _first, out, flags=re.I)
     return re.sub(r"\s+or when the next (?:cohort|group|intake) fills\b", "", out, flags=re.I)
 
 def t_coach(turn, sid, c, user):

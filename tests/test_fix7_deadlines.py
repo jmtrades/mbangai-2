@@ -29,3 +29,9 @@ def test_webinar_reminder_preview_fills_placeholders_and_cuts_on_words():
     assert ns["_pv"]({"subject": "Tomorrow: {title}"}, 70) == "Tomorrow: My Webinar"
     out = ns["_pv"]({"body": "{first_name}, we start in 1 hour: {room_url} Reply STOP to opt out."}, 50)
     assert "{" not in out and "[first name]" in out and out.endswith("…") and not out.endswith("o…")
+
+def test_replacement_reads_cleanly():
+    out = agent._no_invented_deadline("For your programme, set a fixed 14-day early-bird window that ends on a specific date you will keep. Announce a super early bird at £297 for the first 7 days only, then more.")
+    assert "fixed a real" not in out and "([deadline you set]) that ends" not in out
+    assert "first 7 days" not in out and "until your real close date" in out
+    assert "first 7 days" in agent._no_invented_deadline("Keep it for the first 7 days only.", "I give 7 days")
