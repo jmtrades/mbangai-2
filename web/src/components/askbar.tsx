@@ -6,7 +6,7 @@ import { ArrowUp, BookMarked, Check, Copy, CornerDownLeft, Download, FileDown, S
 import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, useBrand, WorkspaceContext } from "@/components/ui";
+import { Badge, Button, useBrand, NeutralContext } from "@/components/ui";
 import { METHOD_LABEL } from "@/lib/brand";
 
 const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", "Do the media buying, £50/day", "Find me clients"];
@@ -45,7 +45,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   const ta = React.useRef<HTMLTextAreaElement>(null);
   React.useEffect(() => { if (autoFocus) ta.current?.focus(); }, [autoFocus]);
   const [how, setHow] = React.useState<"" | "scratch" | "method">("");
-  const owner = !React.useContext(WorkspaceContext);
+  const owner = !React.useContext(NeutralContext);
   const HOW = { "": "", scratch: " Make it fully custom from scratch for my business.", method: owner ? METHOD_LABEL.ownerAsk : " Build it on the proven method, step by step." };
   const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (

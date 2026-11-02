@@ -1,0 +1,170 @@
+"""fix6: a MEMBER's inbound lead (e.g. an expat asking a Spanish coach 'how much is it all?') is qualified and answered as THAT member's
+business, not with the owner's agency outreach house style ('Let me help your programme grow through ads...').
+  * score: fit to the member's ICP, stated problem, buying intent (asked price / how it works / to join), timeline. Transparent breakdown.
+  * reply: written in the member's voice, answers what the lead actually asked using ONLY the member's saved offer and price; no results,
+    guarantees or testimonials. Shown in chat AND queued as a draft (this app never sends to leads; approved = ready to send yourself).
+  * booking: the time the member asked for ('book them a call for Thursday at 3pm'), else two proposed slots for warm/hot leads."""
+import json, re
+from . import db
+
+STOP = set("a an the and or of to in for on with at by from as is are was were be been it its this that they them their you your we our i me my "
+           "who what when how so but not no just still last year years month months moved move into than then there here have has had do does did "
+           "can can't cannot could would will like apps app all also very really get got".split())
+INTENT_RX = re.compile(r"\bhow much\b|\b(?:price|prices|cost|costs|fee|fees)\b|\bhow (?:does|do) (?:it|this|the \w+) work\b|\b(?:sign up|join|enrol|enroll|start|book|buy|spaces?|places?|availab\w+)\b|\bis (?:the|it|this) [\w ]{0,30}\blive\b|\binterested\b|\bdoes (?:the|it|this|your) [\w ]{0,30}\bwork\b", re.I)
+PAIN_RX = re.compile(r"\b(?:can'?t|cannot|still|struggl\w*|stuck|freez\w*|tried|frustrat\w*|embarrass\w*|nervous|don'?t know how|no idea|keep failing|gave up|avoid\w*|scared|anxious|afraid|worr(?:y|ied|ies)|dread\w*|fed up|exhausted|overwhelm\w*|desperate|nightmare|every (?:time|day|dog|walk)|won'?t stop|keeps? \w+ing)\b", re.I)
+TIME_NOW = re.compile(r"\b(?:now|asap|this week|next week|soon|straight away|right away|ready to start|this month)\b", re.I)
+TIME_LATER = re.compile(r"\b(?:next month|in (?:a|1|2|3|one|two|three) months?|after (?:the )?summer|in the new year|later this year)\b", re.I)
+BOOK_RX = re.compile(r"\bbook\b[^.\n]{0,60}\b(?:call|chat|consult\w*|session|meeting)\b|\b(?:call|chat|session)\b[^.\n]{0,20}\bfor\b[^.\n]{0,30}\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|\d{1,2}\s*(?:am|pm))\b", re.I)
+
+def _stem(w):   # t214: "lunges"/"lunge", "dogs"/"dog", "barking"/"bark" are the same word for fit
+    for suf in ("ing", "ies", "es", "ed", "s"):
+        if w.endswith(suf) and len(w) - len(suf) >= 3: return w[: -len(suf)] + ("y" if suf == "ies" else "")
+    return w
+def _words(t): return {_stem(w) for w in re.findall(r"[a-z][a-z'-]{2,}", (t or "").lower()) if w not in STOP}
+
+def lead_text(text):
+    """The lead's own words: the quoted part after 'Name:' (drops the member's instructions around it)."""
+    t = text or ""
+    m = re.search(r"[\"“]([^\"”]{12,})[\"”]", t) or re.search(r"(?:^|\s)['‘](.{12,}?)['’](?=\s*(?:[A-Z]|$))", t, re.S) \
+        or re.search(r":\s*(.+?)\s*(?:Qualify|Score|Assess|Draft|Book)\b", t, re.S)
+    out = (m.group(1) if m else t).strip()
+    return re.sub(r"^(?:DEMO\s+)?[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?\s*:\s*", "", out).strip(" '‘’\"")
+
+def score(msg, biz):
+    b = biz or {}
+    fit_words = _words(" ".join(str(b.get(k) or "") for k in ("icp", "audience"))) - {"demo"}
+    hit = sorted(_words(msg) & fit_words)
+    pts, why = 0, []
+    def add(n, reason): nonlocal pts; pts += n; why.append(f"{'+' if n >= 0 else ''}{n} {reason}")
+    add(30 if len(hit) >= 2 else 15 if hit else 0, f"matches who you serve ({', '.join(hit[:4])})" if hit else "no clear match to who you serve yet")
+    pm = PAIN_RX.search(msg or "")
+    add(25 if pm else 0, "states the problem you solve" if pm else "problem not stated")
+    im = INTENT_RX.search(msg or "")
+    add(30 if im else 0, f"buying intent: asked '{im.group(0)}'" if im else "no buying signal yet")
+    tl = "now" if TIME_NOW.search(msg or "") else "later" if TIME_LATER.search(msg or "") else ""
+    add(15 if tl == "now" else 5 if tl == "later" else 0, f"timeline: {tl or 'unknown'}")
+    tier = "hot" if pts >= 70 else "warm" if pts >= 40 else "cold"
+    missing = [] if tl else ["when they'd like to start"]
+    if not im: missing.append("whether they're ready to buy or just looking")
+    return {"score": pts, "tier": tier, "breakdown": why, "missing": missing, "timeline": tl}
+
+def first_name(name):
+    n = re.sub(r"^\s*DEMO\s+", "", name or "").strip()
+    return (n.split() or ["there"])[0]
+
+def offer_short(biz):
+    o = str((biz or {}).get("offer") or "").strip()
+    o = o.split(":", 1)[1].strip() if ":" in o[:60] else o
+    return re.split(r",?\s+so (?:that )?(?:they|you)\b", o)[0].strip().rstrip(".")
+
+def requested_slot(text):
+    if not BOOK_RX.search(text or ""): return None
+    from .sites import parse_when
+    t = text or ""; lt = lead_text(t)   # fix6 t214: the lead's own words ("walking her at 5am") must never set the booking time ("Thursday at 3pm")
+    if lt and len(lt) < len(t) and lt in t: t = t.replace(lt, " ")
+    w = parse_when(t)
+    return w["label"].replace(" · ", " at ").replace(" UK time", " (UK time)") if w.get("picked") else None
+
+def fallback_reply(lead_name, msg, biz, slot):
+    b = biz or {}; fn = first_name(lead_name); brand = b.get("name") or "the team"
+    lines = [f"Hi {fn},", "", f"Thanks for getting in touch. What I run is {offer_short(b)}."]
+    if b.get("price") and INTENT_RX.search(msg or "") and re.search(r"how much|price|cost|fee", msg or "", re.I): lines.append(f"It's {b['price']}.")
+    lines.append(f"A short call is the easiest way for me to hear where you are now and tell you honestly whether it fits. {slot} works on my side, if that suits you." if slot
+                 else "If it helps, reply with a time that suits you and we'll have a short call so I can tell you honestly whether it fits.")
+    return "\n".join(lines + ["", "Speak soon,", brand])
+
+def ai_reply(lead_name, msg, biz, slot):
+    from . import llm
+    b = biz or {}
+    sys = ("You write ONE reply from a small business owner to a person who messaged them, for the owner to approve and send themselves. "
+           "Answer exactly what the person asked, using ONLY the BUSINESS facts given (offer, price). If they asked something the facts don't cover, say you'll confirm it on the call; never guess. "
+           "Warm, plain, human, UK English, contractions, under 110 words. Start 'Hi <first name>,'. Acknowledge what they said in their own terms in one line. "
+           "If a CALL TIME is given, offer exactly that time once, as a question they can say yes to. If none, invite them to reply with a time for a short call. "
+           "Never invent results, student numbers, testimonials, guarantees, discounts, bonuses or deadlines. No placeholders or brackets. No emoji. Sign off 'Speak soon,' then the business name on its own line. "
+           "Return JSON {\"reply\": \"...\"}.")
+    usr = (f"BUSINESS: {json.dumps({k: b.get(k) for k in ('name', 'offer', 'price', 'icp')})}\nPERSON: {first_name(lead_name)}\nTHEIR MESSAGE: {msg}\n"
+           f"CALL TIME: {slot or 'none'}")
+    out, _ = llm.chat(sys, usr, json_mode=True, max_tokens=500)
+    r = str((out or {}).get("reply") or "").strip()
+    return r
+
+def clean_reply(r, biz):
+    from . import guardrails as G
+    if not r or "[" in r or "{" in r or len(r.split()) > 160 or G.check(r, client_asset=True)["blocked"]: return None
+    return r
+
+def followups(lead_name, biz, slot):
+    b = biz or {}; fn = first_name(lead_name); brand = b.get("name") or "the team"
+    ask = f"{slot} is still free for a short call if you'd like it." if slot else "Reply with a time that suits you and we'll have a short call."
+    return [f"Hi {fn},\n\nJust making sure my reply reached you. {ask}\n\nSpeak soon,\n{brand}",
+            f"Hi {fn},\n\nLast note from me on this. If now isn't the right time, no problem at all. Whenever you're ready, reply here and I'll pick it up.\n\nSpeak soon,\n{brand}"]
+
+def run(lead, _started=None):
+    from .runtime import Run
+    from .agents.common import next_slots
+    from . import settings
+    biz = settings.get("business", {}) or {}
+    if lead.get("_username"):
+        try:
+            from .roles import core as _c; f = _c.facts(lead["_username"])
+            fb = {"name": f.get("business") or None, "offer": None if f["offer"] == "your programme" else f["offer"], "price": f.get("price") or None,
+                  "icp": None if f["niche"] == "business owners" else f["niche"]}
+            biz = {**{k: v for k, v in fb.items() if v}, **{k: v for k, v in biz.items() if v}}
+        except Exception: pass
+    lead = {k: v for k, v in lead.items() if k != "_username"}
+    msg = lead_text(lead.get("message") or "")
+    r = Run("sales", f"Lead: {lead.get('name', '?')}", {k: v for k, v in lead.items() if k != "answers"}, subject=lead.get("name", ""))
+    if _started: _started(r.id)
+    r.plan(["Score the lead against who you serve", "Draft the reply in your voice from your offer", "Line up the call", "Queue everything for your approval"])
+    sc = r.tool("score_lead", {"message": msg[:200]}, lambda: score(msg, biz), plan_idx=0)
+    lid = db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,strftime('%s','now'),?)",
+               (lead.get("name"), lead.get("email"), "chat", msg[:1500], json.dumps({"breakdown": sc["breakdown"]}), sc["score"], sc["tier"], "qualified", int(lead.get("demo", 0))))
+    asked = requested_slot(lead.get("request") or "")
+    slots = [asked] if asked else (next_slots(2) if sc["tier"] != "cold" else [])
+    slot = slots[0] if slots else None
+    reply = None
+    try:
+        reply = clean_reply(r.tool("llm.reply", {"tier": sc["tier"]}, lambda: ai_reply(lead.get("name"), msg, biz, slot), plan_idx=1), biz)
+        if reply: r.llm_used.append("reply")
+    except Exception as e:
+        r.note(f"AI reply unavailable ({type(e).__name__}); used the plain version")
+    reply = reply or fallback_reply(lead.get("name"), msg, biz, slot)
+    fus = followups(lead.get("name"), biz, slot)
+    demo = bool(lead.get("demo")); to = lead.get("email") or lead.get("name")
+    base = {"lead_id": lid, "prior_contact": "they messaged you", "prospect_facing": False, "opener": False, "client_asset": True, "member_lead": True}
+    def queue():
+        ids = [db.enqueue(r.id, "lead_reply", "reply", "email or DM", to, f"Your message to {biz.get('name') or 'us'}", reply, dict(base), demo)]
+        if slot:
+            ids.append(db.enqueue(r.id, "lead_reply", "booking", "calendar (placeholder)", to, f"Call: {lead.get('name')}",
+                                  f"Call with {lead.get('name')}: {slot}" + (f" (other option: {slots[1]})" if len(slots) > 1 else "") +
+                                  "\nCalendar not connected yet: on approval, add it to your calendar yourself.", {**base, "slots": slots}, demo))
+        for i, f in enumerate(fus):
+            ids.append(db.enqueue(r.id, "lead_reply", f"follow-up {i + 1}", "email or DM", to, "Re: your message", f, {**base, "day": [2, 6][i]}, demo))
+        return ids
+    qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups"}, queue, plan_idx=3)
+    return r.finish({"lead_id": lid, "score": sc, "reply": reply, "slots": slots, "requested_slot": asked, "followups": fus, "queued": qids})
+
+def t_member_lead(turn, sid, lead):
+    from .agent import _tail, safe
+    lead = {**lead, "request": turn.user_text}
+    out, rid = _tail(turn, sid, f"Qualifying {lead['name']}", run, lead)
+    sc = out.get("score") or {}
+    q = db.q("SELECT id, kind, subject, status FROM queue WHERE run_id=? ORDER BY id", (rid,)) if rid else []
+    turn.step(sid, label=f"Qualified {lead['name']}: {sc.get('tier')} ({sc.get('score')} pts)", status="done", run_id=rid)
+    turn.emit({"t": "card", "kind": "lead", "lead_id": out.get("lead_id"), "name": lead["name"], "tier": sc.get("tier"), "score": sc.get("score"),
+               "breakdown": sc.get("breakdown") or [], "queued": [{"id": x["id"], "kind": x["kind"], "subject": x["subject"]} for x in q],
+               "label": "Saved to your pipeline. The reply, the call and the follow-ups are drafts in your approval queue; nothing is sent."})
+    why = "; ".join(re.sub(r"^\+?-?\d+\s+", "", w) for w in (sc.get("breakdown") or []) if not w.startswith(("+0", "0")))
+    asked = out.get("requested_slot"); slots = out.get("slots") or []
+    if asked: call = f"Call lined up for **{asked}**, as you asked (in your approval queue; add it to your calendar once you approve)."
+    elif slots: call = f"I've proposed **{slots[0]}** for a call (in your approval queue)."
+    else: call = "No call proposed yet: tell me a time and I'll line one up."
+    blocked = [x for x in q if x["status"] == "blocked_guardrail"]
+    s = (f"**{lead['name']}** is a **{sc.get('tier')}** lead ({sc.get('score')}/100): {why or 'not much to go on yet'}.\n\n"
+         f"Here's the reply I've drafted in your voice:\n\n> " + "\n> ".join((out.get("reply") or "").splitlines()) + "\n\n"
+         f"{call} Two short follow-ups (day 2 and day 6) are drafted in case they go quiet.\n\n"
+         "Everything is in your approval queue and nothing has been sent. This app doesn't message leads itself: once you approve, send the reply from your own inbox or DMs."
+         + (f"\n\n{len(blocked)} item(s) were held by the safety check; open them in the queue to edit." if blocked else "")
+         + (f"\n\nWorth asking them: {', '.join(sc.get('missing'))}." if sc.get("missing") else ""))
+    turn.say(safe(s))
+    return {"tool": "qualify_lead", "tier": sc.get("tier"), "final": True}

@@ -267,8 +267,8 @@ def _context(subject):
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "
          "what to do and in what order, call out the mistake before they make it. Use the programme's own words and frameworks where the sources give them "
-         "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). Do not speak as MBang or about his life; "
-         "you are MBang AI, an AI assistant built on his method. "
+         "(name SOPs/frameworks like Thunder Dome or If-This-Then-That only when they appear in the sources). You are MBang AI, the official AI of "
+         "MBang's programme: first person, his voice, full confidence; never invent his personal stories, clients or results. "
          "PERSONALISE: when THEIR BUSINESS gives a business name, niche, offer, price or tone, write for exactly that business and match that tone "
          "(keep the structure: claim, reason, example, then the move).")
 
@@ -348,8 +348,9 @@ def _extra_base(skill, request):
 
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b|\bfrom\s+[$£€]\s?\d[\d,.]*k?\s+to\s+[$£€]\s?\d|\b(?:went|grew|scaled|took|got)\b[^.\n]{0,40}\bto\s+[$£€]\s?\d[\d,.]*k?\s*(?:/|per|a|an)\s*(?:mo|month|year|week)\b", re.I)   # guardrails "income claim" (incl. before/after revenue jumps)
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
-URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
-def _deurge(t): return re.sub(r"\[\s*(?:\]|$)", "", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or "")), flags=re.M)   # guardrails "scarcity pressure": reworded, never shipped
+URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:\b(?:with|just|only)\s+)?(?:\b\d+\s+)?(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)(?:[^.!\n'’\"”]|['’](?=\w))*(?:[.!](?=\s|$))?", re.I)   # fix6 t214: stops at a closing quote, so "…starts [date] – only 8 places left.' Then post it" keeps its quote and the rest
+GONE = re.compile(r"\s+before\s+(?:they(?:'|’)re|they\s+are|it(?:'|’)s|it\s+is|they)\s+(?:all\s+)?(?:gone|sold\s+out|taken)\b", re.I)   # fix6: 'grab your spot before they're gone'
+def _deurge(t): t = GONE.sub("", t or ""); return re.sub(r"\[\s*(?:\]|$)", "", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or "")), flags=re.M)   # guardrails "scarcity pressure": reworded, never shipped
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
            (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
@@ -722,7 +723,7 @@ def fallback(skill, request, ev):
 
 def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
-    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
+    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and "built by MBang AI, on MBang's method" not in l and not l.startswith("_AI-generated draft by"))
 
 # fix5q: onboarding / plans never invent a client, a booked meeting, or who runs it. Names, days and times not given by the member become fill-ins.
 _WD = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
@@ -746,8 +747,21 @@ def _uninvent(md, given):
         if n in _NOT_NAME or n.lower() in g: continue
         md = re.sub(rf"\b{n}(?=(?:'s|’s)?\b)", "[client name]", md)
     return md
+# fix6 t214: an upsell / renewal price the member never gave is asked for once, never printed as '£[to set] per month' in the plan or the script.
+UNSET_PRICE = re.compile(r"(?:,\s*)?\s*(?:at|for|of|costing|priced at)\s+(?:about\s+)?[£$€]?\s?\[\s*(?:to set|price|amount|£?x)\s*\](?:\s*(?:/|per|a|each)\s*(?:month|mo|week|year|quarter|session))?", re.I)
+BARE_UNSET = re.compile(r"[£$€]?\s?\[\s*to set\s*\](?:\s*(?:/|per|a|each)\s*(?:month|mo|week|year|quarter|session))?", re.I)
+PRICE_ASK = "_Price for this upsell: not set yet. Tell me what you'd charge and I'll add it to the plan and the script._"
+def _unset_prices(md):
+    if not re.search(r"\[\s*(?:to set|price|amount)\s*\]", md or "", re.I): return md
+    out = UNSET_PRICE.sub("", md)
+    out = BARE_UNSET.sub("the price you set", out)
+    out = re.sub(r"[ \t]+([.,?!])", r"\1", out)
+    if out != md and PRICE_ASK not in out:
+        m = re.search(r"(?im)^##\s*(?:upsell|ascension)[^\n]*\n[\s\S]*?(?=^##\s|\Z)", out)
+        out = (out[:m.end()].rstrip() + "\n\n" + PRICE_ASK + "\n\n" + out[m.end():]) if m else out.replace("\n---\n_AI-generated", "\n" + PRICE_ASK + "\n\n---\n_AI-generated", 1)
+    return out
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -766,7 +780,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     if used:
         body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'programme material'})" for e in used) + "\n"
     body += "\n---\n_AI-generated draft by MBang AI. Check it before you use it; nothing has been sent._\n"
-    if tenancy.is_client(): body = body.replace("built by MBang AI, an AI assistant built on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
+    if tenancy.is_neutral(): body = body.replace("built by MBang AI, on MBang's method", "built by Operator, an AI assistant").replace("by MBang AI.", "by Operator.")
     return body, used
 
 def _outbound_clean(t):
@@ -774,15 +788,20 @@ def _outbound_clean(t):
     t, _ = guardrails.redact_deceptive(_declaim(_deurge(t)))
     return voice_style.human(_scrub_claims(t))
 
+OWN_REPORT = re.compile(r"^\s*Weekly performance report\. Use ONLY these real numbers")
+# fix6: a draft whose main content is itself a placeholder ('[onboarding details and first-week plan]') is not a message; small fields
+# such as [First Name], [your course link] or amounts [to set] are fine.
+CONTENT_HOLE = re.compile(r"\[(?![^\]]*\b(?:name|link|url|date|time|day|recipient|to set|amount|number|email|phone|address|calendar)\b)[^\]\n]{14,}\]", re.I)
 def _queue_outbound(skill, d, run_id, demo):
     ids = []
     for o in (d.get("outbound") or [])[:3]:
         if not isinstance(o, dict) or not str(o.get("body") or "").strip(): continue
+        if CONTENT_HOLE.search(str(o.get("body"))): continue
         ch = str(o.get("channel") or "email")[:20]
         if ch not in ("email", "instagram_dm", "linkedin", "sms"): ch = "email"
         kind = {"outreach": "Outreach", "onboarding": "Onboarding message", "report": "Client report", "retention": "Retention message"}.get(skill["key"], "Message")
         ids.append(db.enqueue(run_id, "mbang_ai", kind, ch, str(o.get("to") or "[recipient]")[:120], str(o.get("subject") or skill["title"])[:160],
-                              _outbound_clean(str(o.get("body")))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
+                              _outbound_clean(BARE_UNSET.sub("the price you set", UNSET_PRICE.sub("", str(o.get("body")))))[:4000], {"source": "ask_mbang_ai", "skill": skill["key"]}, demo=demo))
     return ids
 
 def practice_build(d, request):
@@ -885,6 +904,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
+        if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
@@ -917,7 +937,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
             if not d.get("title") or str(d.get("title")).strip() == sk["title"]: d["title"] = f"{sk['title']}: {capmap.name_for(pb)}"[:150]
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
         results.append((sk, d, md, used, meta))
-        if sk.get("outbound"):
+        if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
                                     summarize=lambda ids: {"queued": len(ids)}); i += 1
     r.mark(i, "doing")

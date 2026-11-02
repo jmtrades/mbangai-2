@@ -98,7 +98,8 @@ def test_email_sequence_without_recipients_writes_a_draft_piece():
     import inspect
     from operator_ai.areas import email_send
     src = inspect.getsource(email_send)
-    assert "No recipients named, so writing the sequence as a draft" in src and '"skill": "copy"' in src
+    # t214 round 3: the emails are drafted directly and saved as an email_sequence piece (the old page-builder path made funnels)
+    assert "No recipients named, so writing the sequence as a draft" in src and '"email_sequence", f"{n}-email sequence (draft)"' in src and "Nothing has been sent or queued" in src
 
 def test_revise_edit_llm_error_falls_back_to_full_rewrite(monkeypatch):
     """A long piece + broad instruction can break the targeted-edit JSON: write a full new version instead of 'nothing changed'."""

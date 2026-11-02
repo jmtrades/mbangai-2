@@ -9,6 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    if CHECKIN_Q.search(t) and len(t) <= 800:   # t214: "Check-in: I posted twice and called 3 leads…" is progress against this week's commitments
+        from . import tenancy as _tn
+        if _tn.is_client(): return {"action": "tools", "say": "", "calls": [{"tool": "accountability", "mode": "checkin"}]}, "fast"
     if ACCOUNT_Q.search(t) and len(t) <= 600:   # fix4 hunt: "hold me accountable: ... launch one ad" is a commitment to save, not an ad launch
         from . import tenancy as _tn
         if _tn.is_client(): return {"action": "tools", "say": "", "calls": [{"tool": "accountability"}]}, "fast"
@@ -77,9 +80,29 @@ def commitments(text):
     parts = re.split(r"\s*(?:\n|;|,|\band then\b|\band\b|\+)\s*(?:i'?ll |i will )?", t)
     return [re.sub(r"[.!]+$", "", x.strip()).strip()[:120] for x in parts if len(x.strip()) > 2][:8]
 
+CHECKIN_Q = re.compile(r"^\s*(?:weekly\s+|friday\s+)?check[\s-]?in\s*[:\-]|^\s*(?:here'?s\s+|this is\s+)?my\s+(?:weekly\s+)?check[\s-]?in\b|^\s*(?:weekly\s+)?(?:update|progress)\s*:\s*(?:this week,?\s+)?i\b", re.I)
+
+def _checkin(turn, sid, user):
+    import datetime as _dt, time as _t
+    from . import member_memory as MM, db as _db
+    y, w, _ = _dt.date.today().isocalendar()
+    rows = _db.q("SELECT text, key FROM member_memory WHERE username=? AND key LIKE 'commitment:%' ORDER BY updated DESC LIMIT 2", (user["username"],)) or []
+    this = next((r["text"] for r in rows if r["key"] == f"commitment:{y}-W{w:02d}"), None)
+    last = None if this else (rows[0]["text"] if rows else None)
+    report = re.sub(r"(?i)^\s*(?:weekly\s+|friday\s+)?check[\s-]?in\s*[:\-]\s*", "", turn.user_text or "").strip()
+    try: MM.save(user["username"], "goal", f"Check-in week {w}: {report}", source="chat", tid=turn.tid, key=f"checkin:{y}-W{w:02d}")
+    except Exception: pass
+    turn.step(sid, label="Check-in saved", status="done", detail=("against: " + (this or last))[:200] if (this or last) else "no commitments on file for this week")
+    return {"tool": "accountability", "mode": "checkin", "reported": report[:600], "commitments_this_week": this, "latest_commitments_on_file": last,
+            "note": "This is the member's weekly check-in. Reply short and direct: a tick list of each commitment as done / partly / missed using ONLY what they reported "
+                    "(never invent numbers), one line of credit for what got done, the single reason the miss most likely happened and the one fix, then propose next week's "
+                    "commitments (same targets or adjusted) and ask them to confirm. If no commitments are on file, say so in one line, score what they did, and ask what they commit to next week. "
+                    "This is not a report; don't build a document."}
+
 def t_accountability(turn, sid, c, user):
     import datetime as _dt
     from . import member_memory as MM, advice_math as AM
+    if c.get("mode") == "checkin" or CHECKIN_Q.search(turn.user_text or ""): return _checkin(turn, sid, user)
     items = commitments(turn.user_text)
     y, w, _ = _dt.date.today().isocalendar()
     if not items:

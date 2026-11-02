@@ -2,7 +2,7 @@ import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
-import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext } from "@/components/ui";
+import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
@@ -86,6 +86,7 @@ const Deliverables = lazyR(() => import("@/views/Deliverables"));
 const Start = lazyR(() => import("@/views/Start"));
 const Watch = lazyR(() => import("@/views/Watch"));
 const Goals = lazyR(() => import("@/views/Goals"));
+const Computer = lazyR(() => import("@/views/Computer"));
 const AgentScreen = lazyR(() => import("@/views/Agent"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
@@ -101,6 +102,7 @@ export const SCREENS: Screen[] = [
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
   { key: "ask", label: "Ask anything", feature: ASK_FEATURE, group: "Ask", el: AskRedirect },   // old route: forwards to the AI chat (one front door)
+  { key: "computer", label: "Your computer", feature: "computer", group: "Ask", el: Computer },   // agentpc-v1: the member's own sandboxed computer
   { key: "capabilities", label: "What it can do", feature: ASK_FEATURE, group: "Ask", el: Capabilities },
   { key: "tools", label: "Tools", feature: "office", group: "Ask", el: ToolsView },
   { key: "playbooks", label: "Playbooks", feature: "office", group: "Ask", el: PlaybooksView },
@@ -284,15 +286,16 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
-  setOwnerVoice(!me.tenant);
+  const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
+  setOwnerVoice(!neutral);
   return (
-    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}>
+    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
     {alias && <Forward to={alias} />}
     {cur?.key === "agent"
       ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
-    </WorkspaceContext.Provider></DemoContext.Provider>
+    </NeutralContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
   );
 }
 
@@ -328,7 +331,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   const [find, setFind] = React.useState(false);
   useFinderHotkey(setFind);
   useTheme();
-  const brand = me.tenant ? NEUTRAL_BRAND : OWNER_BRAND;
+  const brand = me.tenant && !me.tenant.programme ? NEUTRAL_BRAND : OWNER_BRAND;
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");
   const cr = useCredits(metered);
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);

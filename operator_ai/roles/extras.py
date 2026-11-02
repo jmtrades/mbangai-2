@@ -96,6 +96,13 @@ def setter(f, req):
             "4. Obstacle: what's stopped you so far?\n5. Fit check: time, budget, decision maker\n6. Book: offer two times\n\n## Closer outline\nRecap goal -> gap -> process -> offer -> objections (time, money, partner) -> next step.\n\n"
             "Rules: AI-assisted script, read it naturally; no pressure tactics or invented results.")
 
+def hiring(f, req):
+    return (f"# Job ad and screening questions\n\n## Job ad\n**Role:** [role] for {f.get('niche') or 'our business'} (part-time, [hours] a week, remote)\n**Pay:** [to set]\n\n"
+            "What you'll do: [3-5 duties]. Who you are: reliable, warm on the phone and in DMs, organised, comfortable with a CRM.\n\n"
+            "## Screening questions\n1. Tell me about a time you booked calls or appointments for someone else. How many a week?\n2. A lead says 'I need to think about it'. What do you say?\n"
+            "3. How do you keep track of follow-ups?\n4. Which hours can you reliably work?\n5. Record a 60-second voice note introducing our offer.\n\n"
+            "## Paid trial task\nReply to 5 sample DMs in our tone (paid at your trial rate).\n\nNo income promises in the ad; pay and hours are yours to set.")
+
 def calendar(f, req):
     days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
     themes = ["Myth vs fact", "Process breakdown", "Client question answered", "Behind the scenes", "Weekly teardown"]
@@ -126,6 +133,7 @@ TASKS = {
     "deliverability": ("Email deliverability check", r"deliverability|spf|dkim|dmarc|inbox placement", deliverability),
     "utm": ("Tracking / pixel / UTM setup", r"\butms?\b|pixel|tracking setup|conversion tracking", utm),
     "unit_economics": ("KPI + unit economics", r"unit economics|\bkpi|\bcac\b|\broas\b|break[- ]?even|economics calculator", unit_economics),
+    "hiring": ("Job ad and screening questions", r"\bhire\b|\bhiring\b|job (?:ad|advert|post(?:ing)?|description|spec)|\brecruit|screening questions|interview questions", hiring),
     "setter": ("Setter / closer scripts", r"setter|closer|sales script|call script", setter),
     "calendar": ("Content calendar", r"content calendar|content plan|posting plan", calendar),
     "retargeting": ("Retargeting plan", r"retarget", retargeting),
@@ -145,6 +153,7 @@ SPECS = {   # what the AI writes for each growth-ops job (t211: no canned answer
     "deliverability": "An email deliverability plan: SPF/DKIM/DMARC, warm-up schedule, list hygiene, content rules, unsubscribe; use the REAL DATA DNS results as-is.",
     "utm": "A tracking setup: pixel/CAPI/events checklist for their funnel steps and how to read the numbers; include the REAL DATA UTM link table as-is.",
     "unit_economics": "A KPI + unit-economics sheet for their price: assumed rates clearly labelled as assumptions, cost per acquired client, ROAS, max affordable CPL, weekly KPIs.",
+    "hiring": "A job ad for the role they asked for at this business (who you are, what you'll do, hours, what success looks like; pay as [to set] unless they gave it), then 6-8 screening questions each with what a good answer sounds like, a short paid trial task, and red flags. No income promises.",
     "setter": "Setter (DM/phone) and closer scripts for this business and audience: opener, situation, goal, obstacle, fit check, booking; closer outline with their likely objections. No pressure tactics.",
     "calendar": "A 2-week content calendar table (day, pillar/theme, format, the actual hook line, CTA) specific to the business, then the 3 content pillars and why.",
     "retargeting": "A retargeting plan table (audience + window, message, creative, budget share) for their funnel, exclusions and frequency cap; spend changes need approval.",

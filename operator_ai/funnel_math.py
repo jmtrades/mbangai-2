@@ -51,6 +51,10 @@ def compute(f, price=None, monthly=False, recurring=None):
     if price:
         r["payback_months"] = cac / price if monthly else None
         r["ok"] = (cac <= price) if not monthly else (cac / price <= 3)
+        # fix6: '£297 for the course plus £49 a month': a shortfall on the one-off is paid back by the monthly part
+        if not monthly and recurring and cac > price:
+            r["rec_months"] = (cac - price) / recurring
+            r["ok"] = r["rec_months"] <= 3
     return r
 
 def text(r):
@@ -70,9 +74,16 @@ def text(r):
                  "That's too slow to pour money in: fix show-up and close first (they're the cheapest levers), then scale in 20% steps.")
     elif p:
         _rec = f", plus {_gbp(r['recurring'])} a month after that" if r.get("recurring") else ""
-        L.append(f"At {_gbp(p)} up front you make about {_gbp(p - r['cac'])} per client after ad cost{_rec}." if r["ok"] and _rec else
+        if r.get("rec_months") is not None:
+            m = r["rec_months"]; short = r["cac"] - p
+            L.append(f"At {_gbp(p)} up front you're {_gbp(short)} short of that per client, and the {_gbp(r['recurring'])} a month covers the gap "
+                     + ("in the first month." if m <= 1 else f"in about {m:.1f} months."))
+            L.append("You can scale: raise spend about 20% a week while cost per client holds, and track how many buyers take and keep the monthly part (that's what makes it profitable)."
+                     if r["ok"] else "That's too slow to pour money in: fix show-up and close first (they're the cheapest levers), then scale in 20% steps.")
+        else:
+          L.append(f"At {_gbp(p)} up front you make about {_gbp(p - r['cac'])} per client after ad cost{_rec}." if r["ok"] and _rec else
                  f"At {_gbp(p)} a sale you make about {_gbp(p - r['cac'])} per client after ad cost." if r["ok"] else f"At {_gbp(p)} a sale you lose about {_gbp(r['cac'] - p)} per client on ad cost alone.")
-        L.append("You can scale: raise spend about 20% a week while cost per client holds." if r["ok"] else "Don't scale yet: lift show-up or close first, then re-run this.")
+          L.append("You can scale: raise spend about 20% a week while cost per client holds." if r["ok"] else "Don't scale yet: lift show-up or close first, then re-run this.")
     else:
         L.append("Tell me your price and I'll tell you whether that cost per client lets you scale.")
     lever = min(("show", r["show"]), ("close", r["close"]), ("book", r["book"]), key=lambda x: x[1] / {"show": .7, "close": .3, "book": .4}[x[0]])[0]

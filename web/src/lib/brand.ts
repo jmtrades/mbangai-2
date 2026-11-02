@@ -5,7 +5,7 @@ export const NEUTRAL_BRAND = "Operator";
 /** Product name for this session: the neutral name inside any buyer workspace, the owner brand only on the owner instance. */
 export const brandFor = (workspace: unknown) => (workspace ? NEUTRAL_BRAND : OWNER_BRAND);
 /** Fixed AI disclosure line under reviews (never model text). */
-export const disclosureFor = (workspace: unknown) => (workspace ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, an AI assistant built on MBang's method. Not MBang.");
+export const disclosureFor = (workspace: unknown) => (workspace ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, on MBang's method.");
 export const OWNER_DOOR = {
   kicker: "MBang AI · built on MBang's method",
   lead: "Ask it like you'd ask",
@@ -17,7 +17,7 @@ export const OWNER_DOOR = {
 export const ASK_API = "/api/assistant";   // neutral alias of /api/mbang (operator_ai/app.py _assist_alias)
 export const ASK_FEATURE = "mbang";
 
-// Owner-voice copy: the owner instance speaks in the coach's direct style (still an AI assistant); buyer workspaces get the neutral line.
+// Owner-voice copy: the owner instance and programme members get MBang AI's direct style; buyer workspaces get the neutral line.
 // App sets this once from /api/me before rendering screens.
 let ownerVoice = true;
 export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };

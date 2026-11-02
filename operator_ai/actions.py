@@ -29,11 +29,21 @@ def needs_approval(system, adapter, op, params, prior):
 def _launch_ids(params):
     return list(dict.fromkeys([*(params.get("budgets") or {}).keys(), *(params.get("activate") or [])]))
 
+def _money(v, cur=None):
+    try: v = float(v)
+    except (TypeError, ValueError): return str(v)
+    return f"{cur or '£'}{v:,.2f}".replace(".00", "")
+
+def _money_list(vals, cur=None):
+    vs = sorted({float(v) for v in vals if isinstance(v, (int, float))})
+    if not vs: return ", ".join(str(v) for v in vals)
+    return " and ".join([", ".join(_money(v, cur) for v in vs[:-1]), _money(vs[-1], cur)]) if len(vs) > 1 else _money(vs[0], cur)
+
 def describe(op, target, params, prior):
     if op == "launch_test":
         b = params.get("budgets") or {}
         return (f"Go live on the PRACTICE (mock) account: activate {len(params.get('activate') or [])} paused objects, "
-                f"{len(b)} ad sets from zero budget to {', '.join(sorted({str(v) for v in b.values()}))}/day each (practice money, total {sum(b.values()):g}/day)")
+                f"{len(b)} ad sets from zero budget to {_money_list(b.values(), params.get('cur'))}/day each (practice money, total {_money(sum(b.values()), params.get('cur'))}/day)")
     if op == "set_budget": return f"Change daily budget of {target}: {prior.get('daily_budget')} -> {params['daily_budget']}"
     if op == "set_status": return f"Set {target} status: {prior.get('status')} -> {params['status']}"
     if op == "set_targeting": return f"Change targeting of {target}"

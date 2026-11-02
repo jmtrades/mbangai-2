@@ -163,8 +163,18 @@ def capture_lead(m, page, fields, answers):
     src = f"funnel:{((m.get('domain_funnel') or {}).get('domain') or m['slug'])}" + (" (sandbox domain)" if (m.get("domain_funnel") or {}).get("sandbox") else "")
     msg = "; ".join(f"{k}: {v}" for k, v in fields.items() if k not in ("name", "email", "first_name", "full_name") and v)[:2000]
     def ins():
-        return db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,0)",
-                    (name, email, src[:120], msg, json.dumps(answers or []), time.time()))
+        r = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,0)",
+                 (name, email, src[:120], msg, json.dumps(answers or []), time.time()))
+        if m.get("username"):   # t214: the page's owner gets a bell ping in the app for every new lead / booking request (in-app only, nothing leaves the app)
+            try:
+                from . import notifications
+                notifications.add(m["username"], f"New lead from your {'booking' if re.search(r'book', str(page), re.I) else str(page) or 'funnel'} page: {name or email}", "#/leads", kind="lead")
+            except Exception: pass
+        try:   # t215u: the lead joins the member's follow-up system (step 1 drafted into the approval queue, nothing sent)
+            from . import growth_systems
+            growth_systems.on_new_lead(r, name, email, (fields.get("phone") or "")[:30], src[:120])
+        except Exception: pass
+        return r
     tid = m.get("tenant") or "main"; cur = tenancy.current()
     if cur and cur.get("id") == tid: return ins()
     try:

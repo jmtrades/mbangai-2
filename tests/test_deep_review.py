@@ -28,7 +28,7 @@ def test_call_deep(monkeypatch):
     assert len(d["moments"]) == 1 and "guarantee" not in d["moments"][0]["better"]          # guarantee line screened out
     assert "[S9]" not in d["verdict"] and "[S1]" in d["verdict"]                             # unknown refs stripped
     assert [s["ref"] for s in d["sources"]] == ["S1"] and d["follow_up"]["note"].startswith("Draft only")
-    assert "Not MBang" in d["disclosure"] and "Acme Coaching" in fake.last[1]
+    assert d["disclosure"] == "Written by MBang AI, on MBang's method." and "Not MBang" not in d["disclosure"] and "Acme Coaching" in fake.last[1]
 
 def test_work_deep(monkeypatch):
     monkeypatch.setattr(llm, "available", lambda: True)

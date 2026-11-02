@@ -454,6 +454,71 @@ def queue(ev, kind, user, base="", seg=None, thread_id=None):
     ev = load(ev["id"]); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": a.get("status"), "at": time.time()}); save(ev)
     return {"status": a.get("status"), "count": len(ds), "action": a.get("id"), "mode": a.get("mode")}
 
+def queue_person(eid, r, base=None):
+    """t215u: one new registrant's own show-up reminders go to the approval queue the moment they register (drafts; approval never
+    delivers on its own). Runs in the webinar's workspace. DEMO registrants are skipped."""
+    if not r or r.get("demo"): return 0
+    ev = load(eid)
+    if base is None:
+        try:
+            from . import oauth_connect
+            b = oauth_connect.public_base(None); base = b if b.startswith("https://") else ""
+        except Exception: base = ""
+    def go():
+        from . import db
+        n = 0
+        for st in ev["plan"]["sequence"]["reminders"]:
+            to = r["email"] if st["ch"] == "email" else r.get("phone")
+            if not to: continue
+            send_at = ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None and st.get("when") != "confirm" else time.time()
+            db.enqueue(None, "webinar_system", f"webinar reminder {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
+                       {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"], "send_at": send_at})
+            n += 1
+        return n
+    cur = tenancy.current(); tid = ev.get("tenant") or "main"
+    if (cur and cur.get("id") == tid) or (tid == "main" and not cur): return go()
+    with tenancy.use(tid): return go()
+
+def queue_noshows(eid, base=None, now=None):
+    """fix6 run_f: 'follow up my webinar no-shows' is a real system. Once the live session is over, every real (non-DEMO) registrant who
+    didn't attend gets the no-show follow-up as approval drafts in the webinar's workspace. Runs once per event. Nothing is sent."""
+    ev = load(eid); now = now or time.time()
+    if ev.get("noshow_done") or now < ev["when"]["starts"] + ev["plan"].get("total_min", 60) * 60: return 0
+    if base is None:
+        try:
+            from . import oauth_connect
+            b = oauth_connect.public_base(None); base = b if b.startswith("https://") else ""
+        except Exception: base = ""
+    def go():
+        from . import db
+        n = 0
+        for r in segments(eid)["no_show"]:
+            if r.get("demo"): continue
+            for st in ev["plan"]["sequence"]["followup"]["no_show"]:
+                to = r["email"] if st["ch"] == "email" else r.get("phone")
+                if not to: continue
+                db.enqueue(None, "webinar_system", f"webinar no-show {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
+                           {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"],
+                            "send_at": ev["when"]["starts"] + 3600 * st.get("offset_h", 0)})
+                n += 1
+        return n
+    cur = tenancy.current(); tid = ev.get("tenant") or "main"
+    n = go() if ((cur and cur.get("id") == tid) or (tid == "main" and not cur)) else None
+    if n is None:
+        with tenancy.use(tid): n = go()
+    ev = load(eid); ev["noshow_done"] = time.time(); ev["queued"].append({"kind": "followup", "segment": "no_show", "count": n, "status": "awaiting", "at": time.time()}); save(ev)
+    return n
+
+def noshow_tick(now=None):
+    """Scheduler tick (runs in each workspace): queue no-show follow-ups for this workspace's finished webinars that have auto_noshow on."""
+    n = 0; tid = _tid()
+    for d in root().iterdir():
+        try:
+            ev = json.loads((d / "event.json").read_text())
+            if (ev.get("tenant") or "main") == tid and ev.get("auto_noshow") and not ev.get("noshow_done"): n += queue_noshows(ev["id"], now=now)
+        except Exception: pass
+    return n
+
 def adapters():
     z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))
     return {"in_app_room": {"on": True, "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time."},

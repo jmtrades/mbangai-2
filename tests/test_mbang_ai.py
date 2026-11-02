@@ -34,7 +34,7 @@ def test_rules_only_deliverable_is_cited_saved_and_exportable(monkeypatch):
     out = run["output"]; assert out["skills"] == ["media_buying"] and out["deliverables"]
     d = o.get(f"/api/mbang/deliverables/{out['deliverables'][0]['id']}").json()
     md = d["markdown"]
-    assert "MBang AI, an AI assistant built on MBang's method" in md and "[course author]" not in md and not d["meta"]["flags"]
+    assert "built by MBang AI, on MBang's method" in md and "Not MBang" not in md and "[course author]" not in md and not d["meta"]["flags"]
     assert "[S" in md and "## Sources" in md and mbang.BP in md and "Practice build (mock account)" in md
     pb = d["meta"]["practice_build"]
     assert pb["account"]["adapter"] == "mock" and pb["campaign"]["status"] == "PAUSED" and all(a["status"] == "PAUSED" and a["daily_budget"] <= 40 for a in pb["adsets"])

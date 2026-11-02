@@ -8,7 +8,7 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, type Me } from "@/lib/api";
-import { BrandMark, WorkspaceContext } from "@/components/ui";
+import { BrandMark, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -109,7 +109,6 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
 /* ---------- the screen ---------- */
 export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) => void; logout?: () => void }) {
-  const ws = React.useContext(WorkspaceContext);
   const [hello, setHello] = React.useState<Hello | null>(null);
   const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
@@ -129,7 +128,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
-  const brand = hello?.brand ?? brandFor(ws);
+  const neutralWs = React.useContext(NeutralContext);
+  const brand = hello?.brand ?? brandFor(neutralWs);
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const refresh = React.useCallback(() => {
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
@@ -728,6 +728,32 @@ const Bar = ({ label, v, max }: { label: string; v: number; max: number }) => (
   <div className="grid grid-cols-[minmax(0,1fr)_110px_32px] items-center gap-3 text-[12.5px]"><span className="truncate">{label}</span><span className="h-1.5 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", v / max >= 0.7 ? "bg-ok" : v / max >= 0.45 ? "bg-warn" : "bg-bad")} style={{ width: `${(v / max) * 100}%` }} /></span><span className="text-right tabular-nums text-muted-foreground">{v}</span></div>
 );
 
+/** agentpc-v1: what a job on the member's own computer produced: the real files (download links), live links, sources, approvals and what couldn't be reached. */
+function ComputerCard({ c }: { c: Record<string, unknown> }) {
+  const files = (c.files as { path: string; bytes: number; url: string }[]) ?? [];
+  const links = (c.links as string[]) ?? []; const src = (c.sources as { url: string; title: string }[]) ?? [];
+  const fails = (c.web_failures as string[]) ?? []; const blocked = (c.blocked as string[]) ?? [];
+  const shown = files.filter((f) => !/^(?:scripts|research|browser)\//.test(f.path) || /\.png$/.test(f.path));
+  const extra = files.length - shown.length;
+  const size = (n: number) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  return (
+    <div className="rounded-[16px] border border-border bg-card px-5 py-4 text-[13.5px]">
+      <div className="mb-2 flex items-center justify-between gap-2"><span className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Your computer</span>
+        <span className="text-[12px] text-muted-foreground">{String(c.steps ?? 0)} steps · {String(c.secs ?? "")}s{c.status && c.status !== "done" ? ` · ${String(c.status)}` : ""}</span></div>
+      {links.length > 0 && <div className="mb-2 space-y-1">{links.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer" className="block truncate font-medium text-signal hover:underline">{u}</a>)}</div>}
+      {shown.length > 0 && <ul className="divide-y divide-border">{shown.map((f) => (
+        <li key={f.path} className="flex items-center justify-between gap-2 py-1.5"><span className="truncate">{f.path}</span>
+          <a href={f.url} target="_blank" rel="noreferrer" className="shrink-0 text-[12.5px] font-medium hover:underline">{size(f.bytes)} · Download</a></li>))}</ul>}
+      {extra > 0 && <a href="#/computer" className="mt-1 block text-[12px] text-muted-foreground hover:underline">+ {extra} working file{extra === 1 ? "" : "s"} (scripts, page data) on your computer →</a>}
+      {src.length > 0 && <details className="mt-2"><summary className="cursor-pointer text-[12.5px] text-muted-foreground">{src.length} web source{src.length === 1 ? "" : "s"} read</summary>
+        <ul className="mt-1 space-y-0.5">{src.map((s) => <li key={s.url}><a href={s.url} target="_blank" rel="noreferrer" className="text-[12.5px] hover:underline">{s.title}</a></li>)}</ul></details>}
+      {Number(c.queued ?? 0) > 0 && <a href="#/queue" className="mt-2 block text-[12.5px] font-medium text-ok hover:underline">{String(c.queued)} draft(s) waiting for your approval. Nothing was sent →</a>}
+      {Number(c.queued ?? 0) === 0 && Array.isArray(c.approvals) && c.approvals.length > 0 && <a href="#/queue" className="mt-2 block text-[12.5px] font-medium text-ok hover:underline">{String((c.approvals as unknown[])[0])} Nothing was sent →</a>}
+      {fails.length > 0 && <p className="mt-2 text-[12px] text-muted-foreground">Couldn't reach: {fails.slice(0, 3).join("; ")}</p>}
+      {blocked.length > 0 && <p className="mt-1 text-[12px] text-muted-foreground">Blocked for safety: {blocked.slice(0, 3).join("; ")}</p>}
+    </div>);
+}
+
 function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
@@ -755,6 +781,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "pulse") return <PulseCard c={c} />;
   if (c.kind === "dayplan") return <DayPlanCard c={c} onReply={onReply} />;
   if (c.kind === "files") return <FilesCard c={c} />;
+  if (c.kind === "computer") return <ComputerCard c={c} />;
   if (c.kind === "playbook" || c.kind === "playbooks") return <PlaybookCard c={c} onReply={onReply} />;
   if (c.kind === "ad_research") return <AdResearchCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";

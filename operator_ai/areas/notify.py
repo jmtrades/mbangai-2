@@ -88,7 +88,24 @@ def chat(X):
                                  lambda a: f"Sent under your standing permission. {X.mode_line('notify')}")
         return {"tool": "notify_send", "status": a["status"], "final": True}
 
+    HOW_CH = {"slack": "you'll need admin rights in your Slack workspace to add a small app, then paste its bot token and the channel id",
+              "telegram": "make a bot with @BotFather (two minutes, any Telegram account), message it once, then paste its token and your chat id",
+              "whatsapp": "this needs a Meta Business account with WhatsApp Cloud; paste the access token and phone number id"}
+    EVENT = re.compile(r"\b(?:whenever|every time|each time|any time|anytime|when(?:ever)?\s+(?:a|an|someone|somebody|anyone))\b[^?!\n]{0,60}\b(?:books?|booked|signs? up|registers?|buys?|pays?|opts? in|fills? in|submits?|new lead|applies)\b", re.I)
+
+    def t_event(turn, sid, c, user):
+        st = hub.area_status("notify"); m = re.search(CH, turn.user_text, re.I); ch = (m.group(1).title() if m else "Slack")
+        turn.step(sid, label=f"{ch} alerts on new bookings", status="done", detail="in-app bell now; outside alerts need the channel connected")
+        X.connect_card(turn, "notify", user)
+        turn.say(f"Every new lead or booking request from your pages already pings the bell here in the app (top right), so you won't miss one. "
+                 + (f"{ch} alerts need {ch} connected first: {HOW_CH.get(ch.lower(), HOW_CH['slack'])} on the card above. "
+                    "Once it's connected, each alert waits for a one-tap OK in the approval queue (sends are always locked to your approval). "
+                    if not st.get("connected") else f"{ch} is connected: send yourself one with 'notify me on {ch}: …'; each one waits for your tap. ")
+                 + "Nothing has been sent.")
+        return {"tool": "notify_event", "final": True}
+
     def fast(t, tid, user):
+        if re.search(CH, t, re.I) and EVENT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "notify_event"}]}, "fast"
         if R.search(t) and _text(t): return {"action": "tools", "say": "", "calls": [{"tool": "notify_send"}]}, "fast"
-    X.add_area_chat({"notify_send": t_send}, "Notifications", fast,
+    X.add_area_chat({"notify_send": t_send, "notify_event": t_event}, "Notifications", fast,
                     "- notify_send: send a short note to the owner's own Slack/Telegram/WhatsApp (one-tap unless standing permission). args: none")

@@ -52,7 +52,7 @@ def test_reviewer_drops_weight_loss_promises():
     assert "weight-loss" in deep_review.RULES
 
 def test_owner_disclosure_names_mbangs_method():
-    assert deep_review.OWNER_DISCLOSURE.startswith("Written by MBang AI, an AI assistant built on MBang's method")
+    assert deep_review.OWNER_DISCLOSURE == "Written by MBang AI, on MBang's method." and "Not MBang" not in deep_review.OWNER_DISCLOSURE   # t217u: no caveat line
 
 def test_frontend_byline_owner_vs_buyer(tmp_path):
     """web/src/lib/scrub.ts neutralFor: owner instance keeps 'MBang AI ... MBang's method'; buyer tenants scrub every name."""

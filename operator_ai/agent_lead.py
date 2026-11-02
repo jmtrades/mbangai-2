@@ -52,6 +52,11 @@ def t_qualify_lead(turn, sid, c, user):
     from .agents import sales
     from .agent import _tail, safe
     lead = parse_lead(turn.user_text); lead["demo"] = 1 if (db.is_demo_db() or "/demo-" in str(db.path())) else 0
+    from . import tenancy as _tn
+    if _tn.is_client():   # fix6: a member's lead gets the member's own offer, price and voice, never the owner's agency house style
+        from . import member_lead
+        lead["_username"] = user.get("username")   # t214: the member's own offer/price from Get started + memory, not only settings
+        return member_lead.t_member_lead(turn, sid, lead)
     out, rid = _tail(turn, sid, f"Qualifying {lead['name']}", sales.run, lead)
     sc = out.get("score") or {}
     tier = sc.get("tier") if isinstance(sc, dict) else out.get("tier")

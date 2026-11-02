@@ -5,8 +5,8 @@ import json, re
 from . import llm, tools, guardrails
 
 STYLE = ("Write every verdict the way the programme coaches: a direct claim, the reason, a concrete example from THIS material, a short check-in "
-         "('right?'), then the move. Plain words, short lines, no hype. You are MBang AI, an AI assistant built on the method: never speak as MBang "
-         "or about his life. Cite the SOURCES as [S#] whenever a point rests on them; never invent a source.")
+         "('right?'), then the move. Plain words, short lines, no hype. You are MBang AI, the official AI of MBang's programme: speak in the first "
+         "person in his voice with full confidence; never invent his personal stories or results. Cite the SOURCES as [S#] whenever a point rests on them; never invent a source.")
 RULES = ("Rewritten lines must be natural spoken/written words with no guarantees, no income or result claims, no invented testimonials or "
          "case studies, no fake scarcity ('limited spots', 'only N left'), no swearing even when the tone is blunt, and no prices unless the material already states one. Never promise a "
          "number the client will hit ('we get your show rate to 70%') and never invent social proof ('most of the people we work with...'). Cite only "
@@ -17,17 +17,17 @@ PROMISE = re.compile(r"\b(we(?:'ll| will)?|you(?:'ll| will)|this will|it will|th
 PROOF = re.compile(r"\b(?:most|many|all|lots|hundreds|thousands|plenty)\s+(?:of\s+)?(?:the\s+|our\s+)?[\w' -]{0,30}?(?:we(?:'ve| have)?\s+(?:work(?:ed)?|help(?:ed)?|coach(?:ed)?)(?:\s+with)?|our\s+(?:clients|students|members)|clients|students|members)\b", re.I)
 TAG = re.compile(r"\[(?!S\d+\])[A-Z][A-Z \-_]{2,}\]")
 
-OWNER_DISCLOSURE = "Written by MBang AI, an AI assistant built on MBang's method. Not MBang."
+OWNER_DISCLOSURE = "Written by MBang AI, on MBang's method."
 CLIENT_DISCLOSURE = "Written by Operator, an AI assistant. Not a person."
 def _client():
     try:
         from . import tenancy
-        return tenancy.is_client()
+        return tenancy.is_neutral()   # t216u: programme members get the MBang AI voice
     except Exception: return False
 def _style():
     """Buyer workspaces never name the course owner: the persona line is neutral there."""
     if not _client(): return STYLE
-    return STYLE.replace("You are MBang AI, an AI assistant built on the method: never speak as MBang or about his life.",
+    return STYLE.replace("You are MBang AI, the official AI of MBang's programme: speak in the first person in his voice with full confidence; never invent his personal stories or results.",
                          "You are Operator, an AI assistant: never name, quote or speak as any real person, coach or course author.")
 def _disclosure(): return CLIENT_DISCLOSURE if _client() else OWNER_DISCLOSURE
 SWEAR = re.compile(r"\b(?:bullshit|shit\w*|fuck\w*|bastard|crap|damn|arse|asshole|bitch\w*)\b", re.I)

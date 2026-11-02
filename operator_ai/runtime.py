@@ -20,13 +20,13 @@ FIRSTNAME_SCRUB = re.compile(r"\b(?:jeremy|jason|jordan|tai|iman|alex|russell|ke
 def scrub_ref(s, licence_status="owner"):
     s = scrub(s)
     return FIRSTNAME_SCRUB.sub("[source author]", s) if isinstance(s, str) and licence_status != "owner" else s
-PERSONA = (("MBang AI", "\u0001PA\u0001"), ("MBang's method", "\u0001PM\u0001"), ("Not MBang.", "\u0001PN\u0001"))
+PERSONA = (("MBang AI", "\u0001PA\u0001"), ("MBang's method", "\u0001PM\u0001"), ("MBang's programme", "\u0001PP\u0001"), ("Not MBang.", "\u0001PN\u0001"))
 def scrub_persona(s):
     """Owner instance: the assistant's own byline ('MBang AI, an AI assistant built on MBang's method. Not MBang.') survives the name scrub.
     Buyer tenants scrub everything (their outputs say 'Operator' anyway)."""
     try:
         from . import tenancy
-        client = tenancy.is_client()
+        client = tenancy.is_neutral()   # t216u: programme members keep the MBang AI byline and name; buyers scrub everything
     except Exception: client = True
     if client: return scrub(s)
     for a, b in PERSONA: s = s.replace(a, b)
