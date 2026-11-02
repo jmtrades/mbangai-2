@@ -78,3 +78,10 @@ def test_from_scratch_routes_to_the_named_asset_not_whole_cycle():
     assert mbang.route_rules("Write a sales call script for my Calm Visit consult call. Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[0] == ["sales_call"]
     assert mbang.route_rules("write me a VSL from scratch")[0] == ["vsl"]
     assert mbang.route_rules("set up my whole business from scratch")[1] == "everything"
+
+
+def test_domain_plus_put_funnel_on_it_routes_to_sandbox_autofunnel():
+    from operator_ai.areas import domain_registrar as D
+    assert D.R_AUTO.search("Find me a domain name for DEMO Calm Smile Dental and put my funnel on it. Sandbox only, don't buy anything.")
+    assert D.R_AUTO.search("get a domain and build a funnel")
+    assert not D.R_AUTO.search("is calmsmile.com available as a domain?")

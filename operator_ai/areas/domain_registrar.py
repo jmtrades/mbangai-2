@@ -43,7 +43,7 @@ hub.area("domain_registrar", "Domain purchase (real registrar)", "porkbun", {
 
 # ------------------------------------------------------------------ chat: "find a domain and build the funnel for <brand>" -> fully autonomous run
 import re
-R_AUTO = re.compile(r"\b(?:find|get|pick|choose|register|buy|secure|grab)\b[^.?!\n]{0,40}\bdomain\b[^.?!\n]{0,60}\b(?:build|create|make|set up|launch)\b[^.?!\n]{0,40}\bfunnel\b|"
+R_AUTO = re.compile(r"\b(?:find|get|pick|choose|register|buy|secure|grab)\b[^.?!\n]{0,40}\bdomain\b[^.?!\n]{0,60}\b(?:build|create|make|set up|launch|put|host|publish|move|stick)\b[^.?!\n]{0,40}\b(?:funnel|landing page|pages|site)\b|"
                     r"\b(?:build|create|make|launch)\b[^.?!\n]{0,40}\bfunnel\b[^.?!\n]{0,60}\b(?:on|with)\s+(?:a|its own|a new|their own|my own)\s+(?:new\s+)?domain\b", re.I)
 R_BRAND = re.compile(r"\bfor\s+([A-Z][\w&' -]{1,40}?)(?:[,.]|\s+(?:which|that|who|selling|offering|a|an|\u2014|-|on|with)\b|$)")
 
