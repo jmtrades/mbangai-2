@@ -75,13 +75,18 @@ def tasks(u=Depends(R("mbang"))): return {"items": sb.tasks(_key(u), 30)}
 @router.post(P + "/tasks")
 def start(request: Request, p: dict = Body(...), u=Depends(R("mbang"))):
     """Start a job from the Computer view: it runs in a normal chat (live steps there), on this member's computer."""
-    text = str((p or {}).get("text") or "").strip()
+    p = p if isinstance(p, dict) else {}
+    text = p.get("text") if isinstance(p.get("text"), str) else ""
+    text = text.strip()
     if not text: raise HTTPException(400, "Type what you want done")
     if not sb.settings()["agentpc_enabled"]: raise HTTPException(403, "The member computer is switched off")
-    tid = int(p.get("thread_id") or 0) or agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
-    if p.get("thread_id"):
+    try: tid0 = int(p.get("thread_id") or 0)
+    except (TypeError, ValueError, OverflowError): raise HTTPException(400, "Bad thread_id")
+    if not 0 <= tid0 < 2**62: raise HTTPException(400, "Bad thread_id")
+    tid = tid0 or agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
+    if tid0:
         try: agent.get_thread(tid, u)
-        except PermissionError: raise HTTPException(404, "not found")
+        except (PermissionError, KeyError, LookupError, ValueError): raise HTTPException(404, "not found")
     atts = [str(a)[:40] for a in (p.get("attachments") or [])][:6] if isinstance(p.get("attachments"), list) else []
     try: mid = agent.post(tid, u, f"Computer: {text[:8000]}", atts)
     except ValueError as e: raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
