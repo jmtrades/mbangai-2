@@ -43,6 +43,8 @@ BLOCKED_NETS = [ipaddress.ip_network(n) for n in (
 METADATA_IPS = {"169.254.169.254", "169.254.170.2", "100.100.100.200", "fd00:ec2::254", "192.0.0.192"}
 BLOCKED_HOSTS = re.compile(r"(?:^|\.)(?:localhost|local|internal|intranet|lan|home|corp|localdomain|home\.arpa|in-addr\.arpa|ip6\.arpa)$"
                            r"|^(?:metadata|metadata\.google\.internal|instance-data|kubernetes(?:\.default)?(?:\.svc)?)$|(?:^|\.)localtest\.me$", re.I)
+# the workspace's own front doors (tailnet / funnel / ngrok tunnels) resolve to PUBLIC relay IPs, so they are refused by name
+OWN_TUNNEL_HOSTS = re.compile(r"(?:^|\.)(?:ts\.net|tailscale\.(?:net|com|io)|ngrok(?:-free)?\.(?:io|app|dev)|ngrok\.pizza|localhost\.run|lhr\.life|loca\.lt|trycloudflare\.com)$", re.I)
 WILDCARD_DNS = re.compile(r"(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|traefik\.me|lvh\.me|vcap\.me|localhost\.run)$", re.I)
 EMBEDDED_V4 = re.compile(r"(?<![\d])(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})(?![\d])")
 ALLOW_TEST_HOSTS: set[str] = set()   # tests only: hostnames served by a local fixture server
@@ -59,7 +61,9 @@ def ip_blocked(ip) -> bool:
     if any(ip in n for n in BLOCKED_NETS if n.version == ip.version): return True
     return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified
 
-def _tunnel(): return bool(os.environ.get("SAND_EGRESS_TUNNEL_PROXY_ADDR"))
+def _tunnel():
+    from . import egress_dns
+    return egress_dns.tunnel_mode()
 
 def _resolve(host):
     try: return {i[4][0] for i in socket.getaddrinfo(host, None)}
@@ -83,13 +87,18 @@ def guard_url(url, resolve=True):
     except ValueError: pass
     if re.fullmatch(r"(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}", host, re.I): raise BrowseError("Raw IP addresses are refused; use the site's name.")
     if "." not in host or BLOCKED_HOSTS.search(host): raise BrowseError("Internal or private hostnames are refused.")
+    if OWN_TUNNEL_HOSTS.search(host): raise BrowseError("That's a private tunnel address, so it's refused.")
     if WILDCARD_DNS.search(host):
         m = EMBEDDED_V4.search(host)
         if not m or ip_blocked(".".join(m.groups())): raise BrowseError("That hostname points at a private address, so it's refused.")
     if resolve:
         ips = _resolve(host)
         fake = [i for i in ips if ipaddress.ip_address(i.split("%")[0]) in FAKE_IP]
-        if fake and _tunnel() and len(fake) == len(ips): return u   # egress tunnel: real resolution happens outside the box
+        if fake and len(fake) == len(ips) and _tunnel():   # egress tunnel: the fake answer says nothing, so check the name's REAL records
+            from . import egress_dns
+            ok, why = egress_dns.public_name(host)
+            if ok: return u
+            raise BrowseError(f"That site {why}, so it's refused.")
         if not ips or any(ip_blocked(i) for i in ips): raise BrowseError("That site resolves to a private or internal address, so it's refused.")
     return u
 

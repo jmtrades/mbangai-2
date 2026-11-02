@@ -61,6 +61,11 @@ class Proxy:
         url = f"{scheme}://{host}" + ("" if port in (80, 443) else f":{port}") + "/"
         bs.guard_url(url)   # raises BrowseError when refused
         ips = sorted(bs._resolve(host))
+        from .. import egress_dns
+        if egress_dns.tunnel_mode():
+            # fake-IP tunnel: only ever connect to the tunnel's own address (guard_url already checked the REAL records over DoH)
+            if not egress_dns.all_fake(ips): raise ValueError("unexpected address on the tunnel resolver")
+        elif not ips or any(bs.ip_blocked(i) for i in ips): raise ValueError("private or internal address")
         return ips[0], port
 
     def _handle(self, c):

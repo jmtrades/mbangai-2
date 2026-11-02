@@ -21,10 +21,11 @@ def check(url):
     """workspace.check_url (scheme/port/credentials/raw-IP/internal-name refusals + public-address check), allowing the box's fake-IP egress range only."""
     try: return workspace.check_url(url)
     except ValueError as e:
-        if "non-public" not in str(e) or not os.environ.get("SAND_EGRESS_TUNNEL_PROXY_ADDR"): raise
+        from . import egress_dns
+        if "non-public" not in str(e) or not egress_dns.tunnel_mode(): raise
         u = workspace.check_url(url, resolve=False)
         ips = {ipaddress.ip_address(i[4][0].split("%")[0]) for i in socket.getaddrinfo(u.hostname, None)}
-        if ips and all(ip in FAKE_IP for ip in ips): return u
+        if ips and all(ip in FAKE_IP for ip in ips) and egress_dns.public_name(u.hostname)[0]: return u
         raise
 
 def enabled(): return settings.get("agent_browse_enabled", True) is not False
