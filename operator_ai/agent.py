@@ -30,6 +30,18 @@ SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
 SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+)?(?:send|email|dm|message|text|post|publish|launch|go live|push (?:it )?live|blast)\b", re.I)
 WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
+# fix5o: a 'testimonial-style' concept the member films about their own offer is invented proof; a payback-time line is an unbacked result claim
+TESTI_STYLE = re.compile(r"\b(?:(?:owner|client|customer|fake|mock)\s+)?testimonial(?:[- ]style)?(?:\s+(?:style|format|video|ad|concept))?\b(?:\s+style)?", re.I)
+PAYBACK = re.compile(r"\bpays?\s+(?:for\s+)?(?:itself|its way)\s+(?:back\s+)?(?:off\s+)?(?:in|within)\s+(?:a|an|one|two|three|four|six|\d+)\s+(?:days?|weeks?|months?)\b", re.I)
+def _no_payback(t):
+    out = []
+    for line in (t or "").split("\n"):
+        if not PAYBACK.search(line): out.append(line); continue
+        keep = [x for x in re.split(r"(?<=[.!?])\s+", line) if not PAYBACK.search(x)]
+        if keep: out.append(" ".join(keep))
+    return "\n".join(out)
+def _no_testi_style(t):
+    return re.sub(r"(?<![Nn]o )(?<![Rr]eal )(?<![Rr]eal, permissioned )" + TESTI_STYLE.pattern, lambda m: "talking-to-camera" if re.search(r"style|format|video|ad|concept|owner|client|customer|fake|mock", m.group(0), re.I) else m.group(0), t or "", flags=re.I)
 TESTI = re.compile(r"^\s*[\"\u201c][^\"\u201d]{3,240}[\"\u201d]\s*(?:[-\u2013\u2014~]|,)\s*[A-Z][\w.]*|\bchanged my (?:life|business)\b|\b(?:best|greatest) (?:investment|decision) I(?:'ve| have)? (?:ever )?made\b", re.I)
 COACH_Q = re.compile(r"^\s*(?:how|why|what|when|should|is|do|does|which|where)\b", re.I)
 # fix4: "what do I send them?" asks for advice/a draft, not for the bot to send something
@@ -80,6 +92,7 @@ def _safe(text):
     t = SECRETISH.sub("[hidden]", t)
     t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"(add proof here: \1)", t)   # fix4 hunt 8: the claim scrubs drop '[PROOF: ...]' in chat, leaving 'and put.'
     t, _ = guardrails.redact_deceptive(t)
+    t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
@@ -1647,7 +1660,7 @@ def _wrap(turn, results, locked=None):
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
-              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
+              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
     if client(): sysmsg += ("\nThis is a member's own workspace: never mention a programme, course, lesson, module or rubric; say 'proven structure' or name the piece itself. "
                             "Don't repeat the line already said above (e.g. 'Reviewing your ... now').")
     if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move, in 2 short complete lines. Don't open with 'Here it is'."

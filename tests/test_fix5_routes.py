@@ -262,3 +262,12 @@ def test_ad_assemble_bullets_and_true_hook_count(tmp_path, monkeypatch):
     assert "4 scroll-stoppers" in out["summary"]
     from operator_ai import mbang
     assert "['" not in mbang._md_text(out["best_practice"]) and "- Lead with the pain" in mbang._md_text(out["best_practice"])
+
+
+def test_chat_drops_testimonial_concept_and_payback_claim():
+    from operator_ai import agent
+    s = ("First, film the fee hitting your till.\n\nSecond, a quick owner testimonial style: stand in your kitchen and walk through how the site "
+         "pays for itself in two weeks. Show the order landing.\n\nThird, an owner testimonial style clip of you demoing the flow.\n\nUse real testimonials only.")
+    out = agent.safe(s)
+    assert "pays for itself" not in out and "testimonial style" not in out
+    assert "talking-to-camera" in out and "Show the order landing." in out and "real testimonials" in out
