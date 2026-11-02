@@ -338,6 +338,10 @@ def _extra_base(skill, request):
                 "write a placeholder like [current leads per week]; never invent the client's background. Every target figure is labelled an assumption. "
                 "The numbers section is computed by the app: in milestones use those per-month figures or a share of them (e.g. 'half the monthly leads'), "
                 "always say per month or per week, never mix the two in one line, and never state an LTV or average client value (write [average client value]). ")
+    if skill["key"] in ("onboarding", "fulfilment", "fulfillment"):
+        return ("Onboarding: use ONLY the client facts in the request. If no client name is given write [client name]; never invent a name, age, family, "
+                "job, weight, goal number or any personal detail. Never state a booked meeting, day, date or time, and never name who runs a call: write "
+                "'Book the kickoff for [day and time you agree]'. No promised results or speed ('results fast', 'drop 2 stone'). ")
     if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
     return ""
 
@@ -368,9 +372,10 @@ def _deproof(t):
     return "\n".join(out)
 # Outcome claims (29 Oct): results the member can't promise. A sentence that makes one is dropped; a labelled field that empties gets a fill-in.
 OUTCOME = re.compile(r"\b(?:real|lasting|guaranteed|proven|actual)\s+results\b|\bresults\s+that\s+(?:\w+\s+)?(?:last|stick)\b|\b(?:deliver|delivers|get|gets|see|sees)\s+(?:lasting|real|fast)\s+(?:results|change)\b"
+    r"|\b(?:fast|quick|rapid|instant|overnight)\s+results\b|\bresults\s+(?:fast|quickly|quicker|faster|in\s+no\s+time|overnight)\b"
     r"|\blasting\s+change\b|\btransform(?:s|ed)?\s+your\s+(?:body|life|physique)\b"
     r"|\b(?:hundreds|thousands|dozens|loads|lots|plenty)\s+of\s+[\w' -]{0,20}?(?:have|'ve|are)\s+(?:already\s+)?(?:transformed|changed|lost|dropped|shed|seen|done\s+it|got\s+results)\b|\bhave\s+already\s+transformed\b"
-    r"|\b(?:drop|dropping|drops|dropped|lose|losing|loses|lost|shed|shedding|sheds|burn|burning|burned|burnt|melt|melting|melted)\s+(?:the\s+|that\s+|your\s+|those\s+|\d+(?:\s*[-–]\s*\d+)?\s*)?(?:weight|fat|pounds|lbs|kilos?|kg|stone|belly|dad\s?bod|inches)\b"
+    r"|\b(?:drop|dropping|drops|dropped|lose|losing|loses|lost|shed|shedding|sheds|burn|burning|burned|burnt|melt|melting|melted)\s+(?:(?:the|that|your|those|his|her|their)\s+)?(?:\d+(?:\.\d+)?(?:\s*[-–]\s*\d+)?\s*)?(?:weight|fat|pounds|lbs|kilos?|kg|stone|belly|dad\s?bod|inches)\b"
     r"|\b(?:kill|end|ditch|lose|beat)\s+(?:the\s+|your\s+|that\s+)?dad\s?bod\b|\bdad\s?bod\s+(?:death|gone|killer)\b"
     r"|\b(?:get|gets|getting|be|look)\s+(?:you\s+)?(?:fit|lean|ripped|shredded|toned|in\s+shape)\b[^.!?\n]{0,40}\b(?:in|within)\s+\d+\s+(?:days|weeks|months)\b"
     r"|\b(?:gets?|getting|makes?)\s+you\s+(?:\w+\s+)?(?:lean|leaner|fit|fitter|ripped|shredded|toned|slim|slimmer)\b|\bvisible\s+(?:changes|results)\b"
@@ -391,10 +396,24 @@ def _soften(x):
     y = re.sub(r"\bguaranteed\s+", "", _TIMEBOX.sub("", x), flags=re.I)
     y = re.sub(r"\s+([.!?,])", r"\1", y).strip()
     return y if y != x.strip() and len(y.split()) >= 3 and not _outcome(y) and not _SOFT_NO.search(y) else None
-def _deoutcome(t, fill=True):
+REPAIR_SYS = ("Rewrite one line of marketing copy so it makes NO outcome claim: no promised result, weight, money, time-to-result or 'fast/real results'. "
+              "Describe the process, the offer or who it is for instead. Same language, same length or shorter, plain words, no hype, no brackets. "
+              "Return only the rewritten text.")
+def _repair_line(lead, body):
+    """fix5q: a labelled copy field (e.g. **Headline:**) emptied by the claim filter gets ONE short AI rewrite before any fill-in is shown."""
+    try:
+        if not (llm.available() or llm._proxied()): return None
+        got, _ = llm.chat(REPAIR_SYS, f"FIELD: {lead.strip()[:60]}\nORIGINAL: {body.strip()[:300]}", max_tokens=120, temperature=0.3)
+        y = re.sub(r"\s+", " ", str(got or "").strip().strip('"“”').splitlines()[0] if str(got or "").strip() else "").strip()
+        if (3 <= len(y.split()) <= max(30, 2 * len(body.split()))) and "[" not in y and not _outcome(y) and not _SOFT_NO.search(y) \
+                and not PROMISE.search(y) and not INCOME.search(y):
+            return y
+    except Exception: pass
+    return None
+def _deoutcome(t, fill=True, repair=False):
     """fill=True (copy deliverables): a labelled field that empties gets a '[rewrite ...]' fill-in for the member to write.
     fill=False (chat/coaching replies): never a bracketed placeholder; the claim sentence is softened or dropped cleanly."""
-    out = []
+    out = []; nrep = [0]
     t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if _outcome(m.group(0)) or re.search(r"\d|result|transform|\blost\b|\blose\b|\bdrop", m.group(0), re.I) else m.group(0), t or "") if fill \
         else re.sub(r"[ \t]*" + PROOF_TAG.pattern, "", t or "", flags=re.I)
     fix = lambda xs: [y for y in ((x if not _outcome(x) else _soften(x)) for x in xs) if y]
@@ -405,12 +424,17 @@ def _deoutcome(t, fill=True):
         m = _LABEL.match(line) or _ITEM_LEAD.match(line); lead = m.group(0); body = line[len(lead):]
         keep = fix(_SENT.split(body))
         if keep: out.append(lead + " ".join(keep))
-        elif fill and (_LABEL.match(line) or "**" in lead): out.append(lead.rstrip() + " [rewrite without an outcome claim]")
+        elif fill and (_LABEL.match(line) or "**" in lead):
+            fixed = _repair_line(lead, body) if repair and nrep[0] < 4 else None
+            if repair: nrep[0] += 1
+            out.append(lead.rstrip() + " " + (fixed or "[rewrite without an outcome claim]"))
     return "\n".join(out)
 # Filter fill-ins that belong in copy deliverables only; a chat/coaching reply never shows one.
 CHAT_PLACEHOLDER = re.compile(r"\[(?:rewrite(?: without an outcome claim|: no outcome claim)|cut: a claim you can't back up[^\]]*|insert a real, verifiable result|Proof:[^\]\n]*|average client value)\]", re.I)
+FILLIN_TALK = re.compile(r"[^.!?\n]*\b(?:rewrite|re-write)\b[^.!?\n]{0,20}\b(?:without an?|no)\s+outcome claims?\b[^.!?\n]*[.!?]?[ \t]*", re.I)
 def chat_clean(t):
     """Drop any sentence carrying a filter placeholder; a line left with only its label/bullet goes; table cells get '-'."""
+    if FILLIN_TALK.search(t or ""): t = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", FILLIN_TALK.sub("", t))   # fix5q: 'it still needs the rewrite without an outcome claim' (the fill-in, retold unbracketed by the AI)
     if not CHAT_PLACEHOLDER.search(t or ""): return t
     out = []
     for line in t.split("\n"):
@@ -593,7 +617,7 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     t, _ = guardrails.redact_deceptive(t)
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
-    t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t)))))
+    t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t))), repair=True))
     if ads: t = _ad_safe(_de_before_after(t), allow_guarantee)
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return _tidy(scrub(t)).strip()
@@ -650,6 +674,28 @@ def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
     return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and not l.startswith("_AI-generated draft by"))
 
+# fix5q: onboarding / plans never invent a client, a booked meeting, or who runs it. Names, days and times not given by the member become fill-ins.
+_WD = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
+MEETING_RX = re.compile(r"\b(?:(?:on|this|next)\s+)?" + _WD + r"(?:\s+\d{1,2}(?:st|nd|rd|th)?(?:\s+[A-Z][a-z]+)?)?(?:,?\s+(?:at\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|(?=\s+with\s+[A-Z]))"
+                        r"(?:\s+with\s+([A-Z][a-z]{2,15}(?:\s+[A-Z][a-z]{2,15})?))?")
+CLIENT_RX = re.compile(r"\b([A-Z][a-z]{2,15})(?:'s|’s)?\s+(?:has\s+|have\s+|just\s+)*(?:signed|joined|started|starting|booked|paid|enrolled|come\s+on\s+board)\b")
+_NOT_NAME = {"You", "Your", "They", "Their", "The", "This", "That", "Client", "Clients", "Everyone", "Someone", "Each", "Every", "New", "When", "Once", "After",
+             "Before", "Today", "Who", "He", "She", "We", "It", "Once", "Payment", "Member", "Customer", "Student", "Monday", "Tuesday", "Wednesday", "Thursday",
+             "Friday", "Saturday", "Sunday", "If", "Then", "Day", "Week", "Kickoff", "Call", "Book"}
+def _uninvent(md, given):
+    g = (given or "").lower()
+    def meet(m):
+        when = re.sub(r"\s+with\s*$", "", m.group(0)[: m.start(1) - m.start(0)]) if m.group(1) else m.group(0)
+        who = m.group(1)
+        keep_when = re.sub(r"^(?:on|this|next)\s+", "", when.lower()).split(",")[0].split(" at ")[0].strip() in g and bool(re.search(r"\d", g))
+        out = when if keep_when else "[day and time you agree]"
+        if who: out += " with " + (who if who.split()[0].lower() in g else "[client name]")
+        return out
+    md = MEETING_RX.sub(meet, md)
+    for n in {m.group(1) for m in CLIENT_RX.finditer(md)}:
+        if n in _NOT_NAME or n.lower() in g: continue
+        md = re.sub(rf"\b{n}(?=(?:'s|’s)?\b)", "[client name]", md)
+    return md
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · built by MBang AI, an AI assistant built on MBang's method_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -782,6 +828,7 @@ def ask(text, user, skills=None, _started=None):
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
+        if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
