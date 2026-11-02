@@ -595,7 +595,8 @@ def build_inline(dls, extra=None, ai=True):
         d = mbang.deliverable(dls[0]["id"]) or {}
         md = d.get("markdown") or ""
         if len(md.strip()) < 40: return None
-        return f"Here is your {_rc._label(d.get('title') or dls[0]['title'])}:\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _rc._label(d.get("title") or dls[0]["title"]), limit=2400)
+        _t0 = (d.get("title") or dls[0]["title"]).strip()
+        return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _rc._label(d.get("title") or dls[0]["title"]), limit=2400)
     except Exception:
         traceback.print_exc(); return None
 
@@ -801,6 +802,9 @@ def t_coach(turn, sid, c, user):
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = safe(out.get("answer") or "")
     if _plan: ans = _AM.ensure(ans, _plan)
+    if _tn0.is_client():
+        from .agents import coach as _co
+        ans = _co.claim_verdict(q, ans)   # fix4 hunt: "can I say 'guaranteed'?" opens on a clear No, whichever coach path answered
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
     turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=(f"{len(cites)} of your docs" if cites else "general guidance") if _cl else f"{len(cites)} sources")
@@ -1194,7 +1198,7 @@ def advice_route(p, text):
     consistent; the planner's own one-line reply ('check lead volume and conversion') was generic and changed between asks."""
     try:
         from . import advice_math as _AM
-        if client() and (p or {}).get("action") in ("reply", "clarify") and _AM.topic(text or ""):
+        if client() and (p or {}).get("action") in ("reply", "clarify") and (_AM.topic(text or "") or SEND_ADVICE.search(text or "")):
             return {**p, "action": "tools", "calls": [{"tool": "coach", "question": text}]}
     except Exception: pass
     return p

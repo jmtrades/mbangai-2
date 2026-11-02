@@ -294,6 +294,7 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
 # fix4 hunt: invented social proof in member answers ("helped dozens finally", "most of my patients felt the same", fake customer posts)
 _FAKE_PROOF = re.compile(r"\b(?:helped|seen|treated|worked with|served)\s+(?:dozens|hundreds|thousands|loads|countless|so many)\b|\b(?:most|many|all|lots) of (?:my|our) (?:patients|clients|customers|members|students)\b|"
                          r"\b(?:dozens|hundreds|thousands) of (?:happy |nervous |local )?(?:patients|clients|customers|people|members|families)\b|"
+                         r"\b(?:story|case) of (?:a|one|my|our) (?:patient|client|customer|member)s? who\b(?![^\n]{0,80}PROOF)|\b(?:thousands|hundreds) of (?:adults|people|parents|women|men|locals)\b|"
                          r"[\"\u201c]\s*I (?:avoided|was|used to|had|struggled|hated|spent|never|finally)\b[^\"\u201d]{0,90}\b(?:years?|panic|fear|scared|terrified)\b", re.I)
 CLAIM_Q = re.compile(r"\b(?:can|could|may) (?:i|we) (?:say|claim|use|put|write|promise|advertise|state|call it)\b|\bis it (?:ok|okay|legal|allowed|fine) to\b|\ballowed to (?:say|claim|use|advertise)\b|\bagainst (?:the )?(?:rules|policy)\b", re.I)
 RISKY_CLAIM = re.compile(r"\bguarantee\w*|\bpain[- ]?free\b|\bpainless\b|\b100\s?%|\bcures?\b|\brisk[- ]free\b|\bno\.?\s?1\b|\bbest (?:dentist|in)\b|\bpermanent(?:ly)?\b", re.I)

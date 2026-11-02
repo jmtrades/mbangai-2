@@ -256,8 +256,8 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    if bits: bits.append("write for exactly this business: use its real offer, client and place names, never placeholders like [Your Offer], [ICP] or [specific outcome] (only [First Name], [Booking Link] and [PROOF: ...] may stay)")
-    return ("; ".join(bits)[:1700] + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
+    rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in Leeds') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders like [Your Offer], [ICP] or [specific outcome] (only [First Name], [Booking Link] and [PROOF: ...] may stay)") if bits else ""
+    return ("; ".join(bits)[:1500] + (f"; {rule}" if rule else "") + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
 
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "

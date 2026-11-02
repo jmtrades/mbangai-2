@@ -183,7 +183,7 @@ def test_member_build_shows_inline(monkeypatch):
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
     monkeypatch.setattr(mbang, "deliverable", lambda i: {"id": i, "title": "Email sequence: no-show follow-up", "markdown": "# Email sequence\n\n**Email 1**\nSubject: Still keen?\n\nHi [First Name], we kept your slot warm."})
     s = agent.build_inline([{"id": 7, "title": "Email sequence: no-show follow-up"}], {}, True)
-    assert s.startswith("Here is your email sequence:") and "Still keen?" in s and "#/deliverables?id=7" in s
+    assert s.startswith("Here it is: **Email sequence: no-show follow-up**") and "Still keen?" in s and "#/deliverables?id=7" in s
     assert agent.build_inline([{"id": 7, "title": "x"}], {"site": {"url": "u"}}, True) is None
     monkeypatch.setattr(tenancy, "is_client", lambda: False)
     assert agent.build_inline([{"id": 7, "title": "x"}], {}, True) is None
@@ -200,3 +200,19 @@ def test_claim_question_opens_with_no():
     assert a.startswith("**No, not as written.**") and "CAP Code" in a
     assert C.claim_verdict("Can I say 'gentle dentist' in my ads?", "Yes.") == "Yes."
     assert C.claim_verdict("Can I say pain-free?", "No. Here's why.") == "No. Here's why."
+
+def test_hunt3_guards():
+    from operator_ai import agent
+    from operator_ai.agents import coach as C
+    from operator_ai.roles import core
+    assert C._FAKE_PROOF.search("Open with a 2-minute story of a patient who hadn't been in 12 years.")
+    assert C._FAKE_PROOF.search("Thousands of adults in Leeds have avoided the dentist.")
+    md = "# No-show text\n\n_Copywriting · built by Operator, an AI assistant_\n\nHi [First Name], no worries.\n\n---\n_AI-generated draft by Operator_"
+    out = core.inline(md, 3, "no-show text")
+    assert out.startswith("Hi [First Name]") and "built by" not in out and "AI-generated" not in out
+    agent_client = agent.client
+    try:
+        agent.client = lambda: True
+        assert agent.advice_route({"action": "reply", "reply": "Want me to pull it up?"}, "Someone filled in my form and didn't book. What do I send them?")["calls"][0]["tool"] == "coach"
+    finally:
+        agent.client = agent_client

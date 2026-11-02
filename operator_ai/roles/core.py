@@ -187,6 +187,8 @@ def inline(md, did, label, limit=INLINE_MAX):
     body = re.sub(r"\A\s*#\s[^\n]*\n+", "", body)                                   # the '# Hook bank: ...' title line
     body = re.sub(r"\n+\*\*(?:Built on|Sources)[^\n]*(?:\n- [^\n]*)*", "", body)      # provenance block
     body = re.sub(r"\n*_Drafted by AI[^\n]*_\s*$", "", body).strip()
+    body = re.sub(r"\A\s*_[^\n]*\bbuilt by\b[^\n]*_\s*\n+", "", body)                # the '_Copywriting · built by ..._' byline
+    body = re.sub(r"\n+-{3,}\s*\n+_AI-generated[^\n]*_?\s*$", "", body).strip()
     body = re.sub(r"\A>\s*\*\*Template fallback[^\n]*(?:\n>[^\n]*)*\n*", "", body).strip()
     link = f"[Open the saved {label}](#/deliverables?id={did})"
     if not body: return link
