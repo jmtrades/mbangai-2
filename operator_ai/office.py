@@ -844,10 +844,13 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
             turn.step("tool", status="blocked"); turn.say(str(e)); return True
         turn.step("tool", status="done")
         turn.emit({"t": "card", "kind": "site", "site": s, "label": "A working mini-app on its own link. It runs sandboxed; any entries are stored in your workspace and nothing is emailed or sent."})
-        turn.say(f"Built: **{s['title']}**. It's live on its own link above, works on mobile, and anyone you share it with can use it. "
+        try:
+            from . import growth_systems as _G; _link = _G._abs(s.get("url") or "")
+        except Exception: _link = s.get("url") or ""
+        turn.say(f"Built: **{s['title']}**. It's live on its own link" + (f": {_link}\n\n" if _link else " above. ") + "It works on mobile, and anyone you share it with can use it. "
                  + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
-                 + (" Add a row per client each week; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
+                 + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
                  + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it."))
         return True
     return None

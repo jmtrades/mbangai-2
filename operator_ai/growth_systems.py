@@ -374,7 +374,7 @@ def h_noshow(turn, text, user, tid):
     n = len([r for r in W.segments(eid)["no_show"] if not r.get("demo")])
     turn.say(f"Done. Your no-show follow-up is switched on for **{ev['plan']['title']}** ({ev['when'].get('label') or 'your scheduled date'}).\n\n"
              f"**Trigger:** someone registered but didn't attend the live session.\n"
-             + "\n".join(f"- **{st['when'].lstrip('+')} after the start, {st['ch'].upper()}:** {_s(st.get('subject') or st['body'], 120)}" for st in seq) + "\n\n"
+             + "\n".join(f"- **{st['when'].lstrip('+')} after the start, {st['ch'].upper()}:** {_s(re.sub(r'\{first_name\},?\s*', '', st.get('subject') or st['body']).replace('{replay_url}', '(replay link)').replace(' Reply STOP to opt out.', ''), 120)}" for st in seq) + "\n\n"
              "When the session ends I check who registered and didn't show, and their messages drop into your approval queue as drafts with the replay link. Nothing goes out on its own. "
              + (f"Right now {n} real registrant{'s' if n != 1 else ''} would get it." if n else "No real registrants yet, so nobody is queued until people sign up."))
     return True

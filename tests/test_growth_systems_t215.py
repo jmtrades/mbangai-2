@@ -136,7 +136,7 @@ def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once
     b = W.register(ev["id"], "Andy Attend", "andy@example.com", "", "registration page")
     W.mark(ev["id"], b["token"], watch=600)
     t, r = _run("Set up an automated email follow-up for my webinar no-shows.")
-    assert r is True and "didn't attend" in t.said() and t.cards("ex_table")
+    assert r is True and "didn't attend" in t.said() and "{" not in t.said() and t.cards("ex_table")
     assert not G.latest() or "no-show" not in (G.latest()["trigger"] or "")   # not a generic new-lead system
     assert W.load(ev["id"])["auto_noshow"]
     assert W.queue_noshows(ev["id"], now=ev["when"]["starts"] - 10) == 0      # not before the session ends
