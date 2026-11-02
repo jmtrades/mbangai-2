@@ -515,11 +515,17 @@ def _build_offer(q):
         except Exception: name = None
     else:
         ks = mbang.route_rules(ask)[0]
-        if not ks: return None
-        calls, name = [{"tool": "build", "skill": ks[0], "request": q[:1500]}], None
+        if ks: calls, name = [{"tool": "build", "skill": ks[0], "request": q[:1500]}], None
+        else:   # a system that is built, not written (follow-up sequence + CRM, referral programme, portal...): replay the ask as a build request
+            try:
+                from . import growth_systems as _gs
+                built = f"{ask[0].upper()}{ask[1:]} for me." if _gs.wants(f"{ask} for me") else None
+            except Exception: built = None
+            if not built: return None
+            calls, name = [], None
     obj = re.sub(r"\b(?:my|our)\b", "your", re.sub(r"\b(?:me|us)\b", "you", obj, flags=re.I), flags=re.I)
     what = name or obj
-    return {"calls": calls, "say": f"On it. Building it now: {what}.",
+    return {"calls": calls, "ask": None if calls else built, "say": f"On it. Building it now: {what}.",
             "text": f"Want me to build it now? Reply **yes** or **do it** and I'll put together {what} for you."}
 
 def append_build_offer(turn, q):
@@ -528,14 +534,14 @@ def append_build_offer(turn, q):
     except Exception: offer = None
     if not offer: return None
     turn.say("\n\n" + offer["text"])
-    turn.emit({"t": "offer_build", "calls": offer["calls"], "say": offer["say"]})
+    turn.emit({"t": "offer_build", "calls": offer["calls"], "ask": offer.get("ask"), "say": offer["say"]})
     return offer
 
 def _pending_offer(tid):
     for h in reversed(_hist(tid, 4)):
         if h["role"] != "assistant" or (h.get("meta") or {}).get("status") == "running": continue
         evs = (h.get("meta") or {}).get("events") or []
-        return next((e for e in reversed(evs) if e.get("t") == "offer_build" and e.get("calls")), None)
+        return next((e for e in reversed(evs) if e.get("t") == "offer_build" and (e.get("calls") or e.get("ask"))), None)
     return None
 
 def _awaiting_consent(tid):
@@ -620,7 +626,7 @@ def plan(text, tid, user):
     t0 = (text or "").strip()
     if tid and GO_BUILD.match(t0) and len(t0.split()) <= 8:
         po = _pending_offer(tid)
-        if po: return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
+        if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     cg = _claim_guard(t0, owner)
@@ -1122,7 +1128,7 @@ def t_coach(turn, sid, c, user):
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
-    if offer: turn.emit({"t": "offer_build", "calls": offer["calls"], "say": offer["say"]})
+    if offer: turn.emit({"t": "offer_build", "calls": offer["calls"], "ask": offer.get("ask"), "say": offer["say"]})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}
 
 def t_review_work(turn, sid, c, user):
@@ -1706,6 +1712,10 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
             turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
             agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
+        if tid and GO_BUILD.match((text or "").strip()) and len(text.split()) <= 8:   # capmap: "yes" to a build offer for a system: replay the build ask through the normal pipeline
+            po = _pending_offer(tid)
+            if po and not po.get("calls") and po.get("ask"):
+                text = po["ask"]; turn.user_text = text
         try:   # capmap: an ask that quotes a course play's long title word for word goes to that play, past the review / system / office shortcuts
             from . import capmap as _cmq
             named_play = (not getattr(turn, "att_kinds", None) and not (tid and _latest_deliverable(tid)) and _cmq.named_words(text) >= 6)

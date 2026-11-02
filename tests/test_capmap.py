@@ -179,3 +179,11 @@ def test_title_with_a_leading_apply_still_names_the_play():
         r = capmap._load()[0]; r[0]["title"] = "Apply the chat segmentation prompt in the webinar opening"; capmap._PH.clear()
         p = capmap.route_named("Help me apply the chat segmentation prompt in the webinar opening for my business.")
         assert p and p["calls"][0]["playbook"] == r[0]["id"]
+
+def test_build_offer_for_a_system_replays_the_ask():
+    _seed()
+    with db.use(db.DB):
+        o = agent._build_offer("How do I set up a lead follow-up sequence?")
+        assert o and o["calls"] == [] and o["ask"].lower().startswith("set up a lead follow-up sequence")
+        from operator_ai import growth_systems as gs
+        assert gs.wants(o["ask"]) == "followup"
