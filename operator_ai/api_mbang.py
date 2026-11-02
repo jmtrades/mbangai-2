@@ -1,6 +1,7 @@
 """Routes for Ask MBang AI (operator_ai/mbang.py): capabilities, ask (background run, poll /api/runs/{id}), the Deliverables library and
 its exports (markdown download, print-ready HTML for Save-as-PDF). Nothing here sends: outward items land in the approval queue."""
 import re
+from .config import brand as _brand
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from . import auth, db, mbang, runtime, tenancy
@@ -22,7 +23,7 @@ def _fname(t): return (re.sub(r"[^a-z0-9]+", "-", (t or "deliverable").lower()).
 
 @router.get("/api/mbang/capabilities")
 def caps(u=Depends(R("mbang"))):
-    return {"brand": "Operator" if tenancy.is_client() else "MBang AI", "capabilities": mbang.capabilities()}
+    return {"brand": _brand(), "capabilities": mbang.capabilities()}
 
 @router.post("/api/mbang/route")
 def route(p: dict = Body(...), u=Depends(R("mbang"))):
@@ -32,7 +33,7 @@ def route(p: dict = Body(...), u=Depends(R("mbang"))):
 @router.post("/api/mbang/ask")
 def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     text = V.s(p, "text", maxlen=2000).strip()
-    if not text: raise HTTPException(400, "Type what you want MBang AI to do")
+    if not text: raise HTTPException(400, f"Type what you want {_brand()} to do")
     skills = p.get("skills") if isinstance(p.get("skills"), list) else None
     if skills and not all(isinstance(k, str) and k in mbang.BY for k in skills): raise HTTPException(400, "unknown skill")
     mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""

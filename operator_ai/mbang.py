@@ -7,6 +7,7 @@ Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach m
 queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
 The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
 import json
+from .config import brand as _brand
 import os
 import re
 import time
@@ -701,7 +702,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
 # ---------------- orchestrator ----------------
 def ask(text, user, skills=None, _started=None):
     text = scrub((text or "").strip())[:2000]
-    if not text: raise ValueError("Type what you want MBang AI to do")
+    if not text: raise ValueError(f"Type what you want {_brand()} to do")
     init()
     demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
     r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(clean_request(text)), {"request": clean_request(text)}, subject=user.get("username", ""))

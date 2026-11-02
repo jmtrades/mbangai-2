@@ -3,6 +3,7 @@
 action gate: creates are PAUSED and run immediately on the mock; pausing losers, scaling winners and budget shifts wait for owner approval.
 Every action stores prior state for one-click rollback."""
 import time
+from ..config import brand as _brand
 import json
 from .. import llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
@@ -89,7 +90,7 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         done = []
         tdc = next((c["id"] for c in acct["campaigns"] if "thunder" in c["name"].lower()), None)
         if mode == "build" or not tdc:
-            a = actions.propose("ads", "create_campaign", {"name": "DEMO | Thunder Dome | MBang AI build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
+            a = actions.propose("ads", "create_campaign", {"name": f"DEMO | Thunder Dome | {_brand()} build", "objective": "LEADS", "buying": "ABO"}, "Build a Thunder Dome test campaign (ABO) per course rules", ad.account_id, run_id=r.id)
             done.append(a); tdc = (a.get("result") or {}).get("id")
         new_cmp = tdc if (mode == "build" or not any("thunder" in c["name"].lower() for c in acct["campaigns"])) else None
         budgets, activate = {}, ([tdc] if new_cmp and tdc else [])

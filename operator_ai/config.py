@@ -13,6 +13,12 @@ DATA_DIR = Path(_env("OPERATOR_DATA_DIR", ROOT / "data"))
 BACKUP_DIR = Path(_env("OPERATOR_BACKUP_DIR", ROOT / "backups"))
 BRAND = _env("OPERATOR_BRAND", "MBang AI")   # owner instance product name; buyer workspaces use NEUTRAL_BRAND
 NEUTRAL_BRAND = "Operator"
+def brand():
+    """Product name for the current request: BRAND on the owner instance, NEUTRAL_BRAND in buyer workspaces (they never see the owner's name)."""
+    try:
+        from . import tenancy
+        return NEUTRAL_BRAND if tenancy.is_client() else BRAND
+    except Exception: return NEUTRAL_BRAND
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
 

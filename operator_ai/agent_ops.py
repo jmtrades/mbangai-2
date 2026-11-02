@@ -5,6 +5,7 @@
 - plan_goal: open-ended goals ("get me 10 clients this month", "set up my whole business") become a visible plan that runs every step it can.
 Nothing here sends, posts, launches or touches a real ad or client account. Outward pieces are drafts in the approval queue."""
 import re, time, math, json, subprocess, tempfile, threading, traceback, contextvars
+from .config import brand as _brand
 from pathlib import Path
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -128,7 +129,7 @@ def t_crm(turn, sid, c, user):
     where = "your local pipeline in this app" if local else "the DEMO pipeline"
     turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done",
               detail="Local pipeline inside the app (GHL not connected)" if local else "DEMO pipeline inside the app")
-    turn.emit({"t": "card", "kind": "crm", **r, "label": ("Local pipeline inside MBang AI (your real lead, stored here). GoHighLevel isn't connected, so nothing outside the app changed."
+    turn.emit({"t": "card", "kind": "crm", **r, "label": (f"Local pipeline inside {_brand()} (your real lead, stored here). GoHighLevel isn't connected, so nothing outside the app changed."
                                                           if local else "DEMO pipeline (in-app practice CRM). Nothing outside the app changed."),
                "switch_on": "To write to your real GoHighLevel: switch on live GHL in Settings and add your GHL token and location ID. Every live change then waits for your approval."})
     turn.say(f"Done. **{p['name']}** is {'updated' if r['existing'] else 'added'} in {where} as **{r['stage']}**"

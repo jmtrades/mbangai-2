@@ -3,6 +3,7 @@ credits/usage, what's waiting for approval, pipeline + revenue, board pack / inv
 who's off), saving the business profile from one message, and sign-in for a mini-app. Every answer comes from this workspace's
 own data; missing data is said plainly, never invented. Nothing here sends anything to anyone."""
 import json, re, time
+from .config import brand as _brand
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from . import db, settings
@@ -188,7 +189,7 @@ def _md_lines(md):
 def board_pdf(user):
     from . import pdfout, office
     b = _cached_board(user)
-    d = pdfout.Doc(f"Board pack: {b['month']}", f"{office._label()}" + ("  ·  DEMO data" if b["facts"]["demo"] else ""), "MBang AI")
+    d = pdfout.Doc(f"Board pack: {b['month']}", f"{office._label()}" + ("  ·  DEMO data" if b["facts"]["demo"] else ""), _brand())
     tiles = [(t["label"], t["value"], t.get("note") or "") for t in b["facts"]["tiles"]][:8]
     if tiles: d.tiles(tiles)
     buf = []

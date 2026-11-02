@@ -500,6 +500,10 @@ def _csv(head, rows):
         return ("'" + v) if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else v    # no spreadsheet formula injection
     w.writerow(head); [w.writerow([cell(v) for v in r]) for r in rows]; return s.getvalue().encode("utf-8-sig")
 
+def _brand():
+    from . import config
+    return config.brand()
+
 def _label():
     from . import tenancy
     t = tenancy.current() or {}
@@ -523,7 +527,7 @@ def export(what, fmt, user, ref=None):
         p = pulse(user)
         rows = [[t["label"], str(t["value"]), t.get("hint") or ""] for t in p["tiles"]]
         if fmt == "pdf":
-            d = pdfout.Doc("Business pulse", f"{p['date']}  ·  {_label()}" + ("  ·  DEMO data" if p["demo"] else ""), "MBang AI")
+            d = pdfout.Doc("Business pulse", f"{p['date']}  ·  {_label()}" + ("  ·  DEMO data" if p["demo"] else ""), _brand())
             d.tiles([(t["label"], t["value"], t.get("hint") or "") for t in p["tiles"]])
             d.h("What moved"); d.bullets(p["moved"] or ["Nothing moved enough to call out since last week."])
             if p["why"]: d.h("Why it matters"); d.bullets(p["why"])
@@ -548,7 +552,7 @@ def export(what, fmt, user, ref=None):
         fx = [[f.get("severity"), f.get("title") or f.get("text"), "; ".join(str(x.get("label") or x.get("op") or "") for x in f.get("actions") or [])] for f in r.get("findings") or []]
         if fmt == "pdf":
             rng = r.get("range") or {}
-            d = pdfout.Doc("Ad analysis", f"{rng.get('since', '')} to {rng.get('until', '')}  ·  {_label()}" + ("  ·  DEMO data" if r.get("demo") else ""), "MBang AI")
+            d = pdfout.Doc("Ad analysis", f"{rng.get('since', '')} to {rng.get('until', '')}  ·  {_label()}" + ("  ·  DEMO data" if r.get("demo") else ""), _brand())
             tl = []
             for p in r.get("platforms") or []:
                 t = p.get("totals") or {}
@@ -565,7 +569,7 @@ def export(what, fmt, user, ref=None):
         head = ["Feature", "Credits", "Share %"]; rows = [[f["label"], f["credits"], f["share"]] for f in u["by_feature"]]
         days = [[d["day"], d["credits"]] for d in u["by_day"]]
         if fmt == "pdf":
-            d = pdfout.Doc("Usage and credits", f"Last 30 days  ·  {_label()}", "MBang AI")
+            d = pdfout.Doc("Usage and credits", f"Last 30 days  ·  {_label()}", _brand())
             fc = u["forecast"]
             d.tiles([("Used (30 days)", f"{u['total']:,.0f}", "credits"), ("Daily pace", f"{fc['daily_rate']:,.0f}", "credits/day"),
                      ("Balance", f"{u['balance']:,.0f}" if u.get("balance") is not None else "n/a", ""), ("Days left", f"{fc['days_left']:.0f}" if fc.get("days_left") is not None else "n/a", "at this pace")])
@@ -580,7 +584,7 @@ def export(what, fmt, user, ref=None):
         rows = [[d["name"], d.get("company"), d.get("email"), STAGE_LABEL.get(d["stage"], d["stage"]), d.get("value"), d.get("currency"), d.get("next_step"), d.get("due"),
                  datetime.fromtimestamp(d.get("updated") or 0, TZ).strftime("%Y-%m-%d")] for d in deals(user)]
         if fmt == "pdf":
-            d = pdfout.Doc("Pipeline", f"{stamp}  ·  {_label()}", "MBang AI"); ps = _pipeline_section(user)
+            d = pdfout.Doc("Pipeline", f"{stamp}  ·  {_label()}", _brand()); ps = _pipeline_section(user)
             if ps["status"] == "ok": d.tiles([("Open deals", ps["open"], ""), ("Open value", _money(ps["open_value"]), ""), ("Won 30d", ps["won_30d"], _money(ps["won_value_30d"])), ("Stale", ps["stale"], "7+ days quiet")])
             d.table(["Name", "Company", "Stage", "Value", "Next step", "Due"], [[r[0], r[1], r[3], r[4], r[6], r[7]] for r in rows] or [["No deals yet", "", "", "", "", ""]], [2, 2, 1.2, 1, 3, 1.2])
             return d.bytes(), f"pipeline-{stamp}.pdf", "application/pdf"
@@ -592,7 +596,7 @@ def export(what, fmt, user, ref=None):
                 for r in db.q("SELECT * FROM audit ORDER BY id DESC LIMIT 5000")]
         if fmt == "xlsx": return _xlsx([("Audit", head, rows)]), f"audit-{stamp}.xlsx", XLSX
         if fmt == "pdf":
-            d = pdfout.Doc("Audit log", f"{stamp}  ·  {_label()}", "MBang AI"); d.table(head, rows[:1500] or [["-", "", "", "", ""]], [1.6, 1, 1.4, 1.4, 3]); return d.bytes(), f"audit-{stamp}.pdf", "application/pdf"
+            d = pdfout.Doc("Audit log", f"{stamp}  ·  {_label()}", _brand()); d.table(head, rows[:1500] or [["-", "", "", "", ""]], [1.6, 1, 1.4, 1.4, 3]); return d.bytes(), f"audit-{stamp}.pdf", "application/pdf"
         return _csv(head, rows), f"audit-{stamp}.csv", "text/csv"
     if what == "client":
         from . import client_memory as CM
@@ -606,7 +610,7 @@ def export(what, fmt, user, ref=None):
         fields = [(k.replace("_", " ").title(), sec(v)) for k, v in p.items() if sec(v)]
         hist = [[datetime.fromtimestamp(h.get("at") or 0, TZ).strftime("%Y-%m-%d"), h.get("kind"), str(h.get("text") or "")[:300]] for h in c.get("history") or []]
         if fmt == "pdf":
-            d = pdfout.Doc(f"Client report: {c['name']}"[:70], f"{stamp}  ·  {_label()}", "MBang AI")
+            d = pdfout.Doc(f"Client report: {c['name']}"[:70], f"{stamp}  ·  {_label()}", _brand())
             if c.get("website"): d.p(f"Website: {c['website']}", 9.5)
             for k, v in fields: d.h(k, 12); d.p(v)
             if hist: d.h("Recent work"); d.table(["Date", "Type", "What"], hist, [1, 1, 5])

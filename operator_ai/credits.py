@@ -22,6 +22,7 @@ How it works:
   file that only the owner can change. The owner's own workspace is never charged.
 """
 import calendar, contextlib, json, math, os, secrets, threading, time
+from .config import brand as _brand
 from pathlib import Path
 from . import db
 
@@ -437,7 +438,7 @@ def checkout(pack_id, username, base_url, transport=None):
     data = {"mode": "payment", "success_url": f"{base_url}/preview/#/credits?order={oid}&paid=1", "cancel_url": f"{base_url}/preview/#/credits?order={oid}&cancelled=1",
             "client_reference_id": oid, "metadata[credit_order]": oid, "metadata[tenant]": t["id"], "metadata[credits]": str(p["credits"]),
             "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": p["currency"],
-            "line_items[0][price_data][unit_amount]": str(p["price_minor"]), "line_items[0][price_data][product_data][name]": f"MBang AI credits: {p['label']}"}
+            "line_items[0][price_data][unit_amount]": str(p["price_minor"]), "line_items[0][price_data][product_data][name]": f"{_brand()} credits: {p['label']}"}
     from . import oauth_connect
     r = send("POST", "https://api.stripe.com/v1/checkout/sessions", data=data, timeout=30,
              headers={"Authorization": "Bearer " + oauth_connect.env("OPERATOR_STRIPE_PLATFORM_SECRET_KEY"), "Idempotency-Key": oid})
