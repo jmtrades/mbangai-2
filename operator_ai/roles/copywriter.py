@@ -108,6 +108,13 @@ def _rules(kind, f, n=None):
             "Honest question: what would you fix first if you had an extra day a week?", "What made you start working with clients in this space?", "Are enquiries steady, or more feast and famine?"][:want or 5], 1)) + "\n\n**Follow-up ladder:** day 1 value note, day 3 question, day 7 close the loop.\n\n**Qualify:** goal, timeline, budget, decision maker."
     return body
 
+_PAIR = re.compile(r"(?mi)^\s*(?:[-*]|\d+[.)])\s+\*{0,2}Angle:?\*{0,2}:?\s*(.+?)\s*\n\s*(?:[-*]|\d+[.)])?\s*\*{0,2}Hook:?\*{0,2}:?\s*(.+)$")
+_LONE_ANGLE = re.compile(r"(?mi)^\s*(?:[-*]|\d+[.)])\s+\*{0,2}Angle:?\*{0,2}:?\s*[^\n]*$\n?")
+def norm_hooks(md):
+    """'- **Angle:** pain' + '- **Hook:** text' -> '- **Pain:** text'; drops an angle line with no hook under it."""
+    md = _PAIR.sub(lambda m: f"- **{m.group(1).strip(' *').capitalize()}:** {m.group(2).strip()}", md)
+    return re.sub(r"\n{3,}", "\n\n", _LONE_ANGLE.sub("", md)).strip()
+
 def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
     n = how_many(kind, request); spec = _spec(kind, n)
@@ -116,6 +123,7 @@ def write(request, user, kind=None):
     out = core.ai_json(SYS, f"ASSET: {spec}\nBUSINESS: {f.get('business') or '-'}; offer={f['offer']}; niche={f['niche']}; promise={f['promise']}; price={f['price']}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n"
                             f"REQUEST: {request[:800]}\n{ctx}")
     md = (out or {}).get("markdown") if isinstance((out or {}).get("markdown"), str) and len((out or {}).get("markdown")) > 200 else None
+    if md and kind == "hooks": md = norm_hooks(md)   # fix4: 'Angle:' / 'Hook:' pairs count as ONE hook
     if md and n and kind in ("hooks", "dm"):   # the model must give the number asked for; short lists are topped up from the rules set
         have = len(re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+\S", md))
         if have < n:

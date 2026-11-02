@@ -97,3 +97,17 @@ def test_member_disclosure_never_says_course(monkeypatch):
 def test_recommendation_kind_in_memory_ui():
     src = open(os.path.join(os.path.dirname(__file__), "..", "web", "src", "components", "AgentExtras.tsx")).read()
     assert 'recommendation: "My recommendations"' in src
+
+def test_hook_pairs_count_as_one():
+    from operator_ai.roles import copywriter as C
+    md = "- **Angle:** pain\n- **Hook:** Still putting it off?\n\n- **Angle:** curiosity\n- **Hook:** What if the first 15 minutes was a chat?\n- **Angle:** contrarian\n"
+    out = C.norm_hooks(md)
+    assert [l for l in out.splitlines() if l.strip()] == ["- **Pain:** Still putting it off?", "- **Curiosity:** What if the first 15 minutes was a chat?"]
+    assert C.norm_hooks("- **Pain:** a\n- **Curiosity:** b") == "- **Pain:** a\n- **Curiosity:** b"
+
+def test_metric_block_wording(monkeypatch):
+    from operator_ai import advice_math as A
+    monkeypatch.setattr(A, "_recall", lambda *a, **k: None); monkeypatch.setattr(A, "_save", lambda *a, **k: None)
+    monkeypatch.setattr(A, "figures", lambda u, q: dict(F))
+    b, p = A.block("u", "Which metric should I check every Monday?")
+    assert "enquiry-to-booking" in b and "margin, close rate" not in b

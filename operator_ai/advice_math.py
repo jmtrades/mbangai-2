@@ -177,7 +177,8 @@ def block(user, q, tid=None):
     if not p.get("pinned"): _save(user, t, f"{'Ad budget' if t == 'ad_budget' else 'Weekly metric'} ({time.strftime('%d %b %Y')}): " + " ".join(lines[:2]), fp, tid)
     head = ("ADVICE MATHS (worked out from THIS member's own figures and the method: work back from the goal, judge on cost per booking, cut losers fast, scale slowly). "
             "Use THESE exact figures as your one recommendation, never different ones; show the reasoning in 2 to 4 short lines with the maths; say which figures are "
-            "assumptions they can change and that you'll redo it if they give you their real numbers (budget, margin, close rate). "
+            + ("assumptions they can change and that you'll redo it if they give you their real numbers (budget, margin, close rate). " if t == "ad_budget" else
+   "assumptions (the enquiry-to-booking rate) in one natural sentence, and what to do on Monday if they are behind. ")
             + ("For ads: target by location and age, never by health, medical, money or other sensitive conditions, and never write copy that says you know the reader has one. " if t == "ad_budget" else "") +
             "\n" + "\n".join("- " + x for x in lines) + note)
     return head, p
