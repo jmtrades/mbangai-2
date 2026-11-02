@@ -31,11 +31,23 @@ def _price(user):
     try: p = AM.figures(user["username"], "")["price"]
     except Exception: p = None
     txt = " ".join(str(b.get(k) or "") for k in ("price", "offer"))
+    split = split_price(txt)
+    if split: return split
     return p, bool(re.search(r"/\s*mo\b|\bmonth|\bmonthly\b|\bretainer\b|\bper month\b|\ba month\b", txt, re.I))
 
-def compute(f, price=None, monthly=False):
+MO_RX = re.compile(r"^\s*(?:/\s*mo|a month|per month|monthly|/\s*month|pm\b)", re.I)
+def split_price(txt):
+    """'£2,500 one-off plus £99 a month' -> (2500, False, 99): the one-off pays back, the monthly is extra."""
+    amts = [(float(a.replace(",", "")), txt[m_end:m_end + 20]) for a, m_end in
+            ((m.group(1), m.end()) for m in re.finditer(r"£\s?(\d[\d,]*(?:\.\d+)?)", txt or ""))]
+    mo = [a for a, after in amts if MO_RX.search(after)]
+    one = [a for a, after in amts if not MO_RX.search(after)]
+    if mo and one: return one[0], False, mo[0]
+    return None
+
+def compute(f, price=None, monthly=False, recurring=None):
     booked = f["cpl"] / f["book"]; show = booked / f["show"]; cac = show / f["close"]
-    r = {**f, "per_booked": booked, "per_show": show, "cac": cac, "price": price, "monthly": monthly}
+    r = {**f, "per_booked": booked, "per_show": show, "cac": cac, "price": price, "monthly": monthly, "recurring": recurring}
     if price:
         r["payback_months"] = cac / price if monthly else None
         r["ok"] = (cac <= price) if not monthly else (cac / price <= 3)
@@ -49,11 +61,17 @@ def text(r):
          f"- {r['close']*100:g}% close → cost per client: {_gbp(r['per_show'])} ÷ {r['close']:g} = **{_gbp(r['cac'])}**", ""]
     p = r.get("price")
     if p and r["monthly"]:
-        L.append(f"At {_gbp(p)} a month, a new client pays back their acquisition cost in about {r['payback_months']:.1f} months.")
-        L.append(f"That works if clients stay well past {r['payback_months']:.0f} month{'s' if round(r['payback_months']) != 1 else ''}: scale spend in steps of about 20% a week while cost per client holds, and watch who cancels early." if r["ok"] else
+        if r["payback_months"] <= 1:
+            L.append(f"At {_gbp(p)} a month, the first month's payment covers the acquisition cost, so each client is profitable from month one.")
+            L.append("You can scale: raise spend about 20% a week while cost per client holds, and watch who cancels early.")
+        else:
+          L.append(f"At {_gbp(p)} a month, a new client pays back their acquisition cost in about {r['payback_months']:.1f} months.")
+          L.append(f"That works if clients stay well past {r['payback_months']:.0f} month{'s' if round(r['payback_months']) != 1 else ''}: scale spend in steps of about 20% a week while cost per client holds, and watch who cancels early." if r["ok"] else
                  "That's too slow to pour money in: fix show-up and close first (they're the cheapest levers), then scale in 20% steps.")
     elif p:
-        L.append(f"At {_gbp(p)} a sale you make about {_gbp(p - r['cac'])} per client after ad cost." if r["ok"] else f"At {_gbp(p)} a sale you lose about {_gbp(r['cac'] - p)} per client on ad cost alone.")
+        _rec = f", plus {_gbp(r['recurring'])} a month after that" if r.get("recurring") else ""
+        L.append(f"At {_gbp(p)} up front you make about {_gbp(p - r['cac'])} per client after ad cost{_rec}." if r["ok"] and _rec else
+                 f"At {_gbp(p)} a sale you make about {_gbp(p - r['cac'])} per client after ad cost." if r["ok"] else f"At {_gbp(p)} a sale you lose about {_gbp(r['cac'] - p)} per client on ad cost alone.")
         L.append("You can scale: raise spend about 20% a week while cost per client holds." if r["ok"] else "Don't scale yet: lift show-up or close first, then re-run this.")
     else:
         L.append("Tell me your price and I'll tell you whether that cost per client lets you scale.")
@@ -77,7 +95,7 @@ def t_funnel_math(turn, sid, c, user):
             turn.step(sid, label="From what we worked out", status="done")
             turn.say(f"From what we worked out together: {rec['text']} Give me new numbers any time and I'll redo it."); return {"tool": "funnel_math", "final": True}
         turn.say("Give me your cost per lead and the % that book, show up and close, and I'll work out your exact cost per client."); return {"tool": "funnel_math", "final": True}
-    p, mo = _price(user); r = compute(f, p, mo)
+    _pp = _price(user); r = compute(f, *_pp)
     turn.step(sid, label=f"Cost per client: {_gbp(r['cac'])}", status="done")
     AM._save(user["username"], "funnel_math", summary(r), "fm", getattr(turn, "tid", None))
     turn.say(text(r))

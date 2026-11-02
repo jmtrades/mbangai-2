@@ -187,3 +187,17 @@ def test_edit_afters_dedupe_case_insensitive():
     assert len(afters) == 2
     src = open(__import__("operator_ai.agent", fromlist=["x"]).__file__).read()
     assert '_k == re.sub(r"[^a-z0-9]+", " ", b.lower()).strip()' in src
+
+
+def test_funnel_math_one_off_plus_monthly():
+    from operator_ai import funnel_math as FM
+    assert FM.split_price("£2,500 one-off plus £99 a month") == (2500.0, False, 99.0)
+    assert FM.split_price("£2,500 build + £99/mo hosting") == (2500.0, False, 99.0)
+    assert FM.split_price("£150/mo") is None
+    f = {"cpl": 18, "book": .4, "show": .6, "close": .25}
+    t = FM.text(FM.compute(f, 2500.0, False, 99.0))
+    assert "£2,200 per client" in t and "£99 a month after that" in t and "0.1 months" not in t
+    t2 = FM.text(FM.compute(f, 500.0, True))
+    assert "profitable from month one" in t2 and "past 0 month" not in t2
+    t3 = FM.text(FM.compute(f, 150.0, True))
+    assert "2.0 months" in t3
