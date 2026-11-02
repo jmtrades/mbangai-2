@@ -48,3 +48,26 @@ def test_studio_registration_template_grammar():
     from operator_ai import studio
     a = [x for x in studio._assets("funnels", {"audience": "nervous adults", "outcome": "a calm first check-up"}) if "how to a" in x["body"]]
     assert not a
+
+
+def test_webinar_topic_for_audience_not_coaching_default():
+    from operator_ai import webinar_system as W
+    r = W._parse_req("Build me a webinar funnel for nervous patients: a free online Q&A next Tuesday at 7pm.")
+    assert "nervous patients" in r["topic"] and "clients online" not in r["topic"]
+    assert W._parse_req("run a webinar on cold outreach for my offer Scale Lab")["topic"] == "cold outreach"
+    assert W._parse_req("plan a webinar for my offer X")["topic"] == ""
+
+
+def test_webinar_plan_uses_member_setup_business(monkeypatch):
+    from operator_ai import webinar_system as W, settings, llm
+    monkeypatch.setattr(llm, "budget_zero", lambda: True)
+    monkeypatch.setattr(settings, "get", lambda k, d=None: {"name": "DEMO Calm Dental", "offer": "DEMO Calm Visit: slow first check-up", "icp": "Nervous adults in Leeds. Not cosmetic."} if k == "business" else d)
+    p = W.plan("host a webinar", {"username": "m", "role": "member"}, owner=False, prof={})
+    import json; blob = json.dumps(p)
+    assert "clients online" not in blob and "Calm Visit" in p["topic"] and "Nervous adults in Leeds" in p["audience"]
+
+
+def test_coach_prompts_forbid_unknowable_market_figures():
+    import inspect
+    from operator_ai.agents import coach
+    assert inspect.getsource(coach).count("you can't know it") == 2

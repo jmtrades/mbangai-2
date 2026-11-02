@@ -93,13 +93,26 @@ def _parse_req(text):
     topic = re.search(r"\b(?:webinar|workshop|masterclass|training)\s+(?:on|about|for teaching|teaching)\s+(.+?)(?=\s+(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)|[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
     offer = re.search(r"\b(?:for|selling|to sell|with)\s+(?:my|our|the)\s+(?:offer|program|programme|course|coaching)\s*[:\-]?\s*['\"]?(.+?)['\"]?(?=[.,;]|\s+on\s+\w+day|\s+at\s+\d|$)", t, re.I)
     price = re.search(r"([$£€])\s?([\d,]{3,7})", t)
-    return {"topic": (topic.group(1).strip() if topic else "how to get your first clients online")[:140],
+    fb = None
+    if not topic:   # fix3: "webinar funnel for nervous patients: a free Q&A ..." names who it's for, not "on X"; never fall back to a coaching-business topic
+        m = re.search(r"\b(?:webinar|workshop|masterclass|training|q\s?&\s?a|session)\b(?:\s+funnel)?\s+for\s+(?:my\s+|our\s+)?([^.:;,!?]{3,80}?)(?=\s*[:.;,!?]|\s+(?:next|this|on|at|tomorrow)\b|$)", t, re.I)
+        if m and not re.match(r"(?i)((my|our|the)\s+)?(offer|program|programme|course|coaching)\b", m.group(1)): fb = "your questions answered, for " + m.group(1).strip()
+    return {"topic": (topic.group(1).strip() if topic else fb or "")[:140], "asked_for": bool(topic or fb), "request": t[:300],
             "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(2).replace(",", "")) if price else None, "cur": price.group(1) if price else "$"}
 
 def plan(text, user, owner=None, prof=None):
     owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
-    r = _parse_req(text); prof = prof or {}
-    topic = r["topic"]; offer = r["offer"] or prof.get("offer") or "your core offer"; aud = prof.get("audience") or prof.get("avatar") or "your ideal client"
+    r = _parse_req(text); prof = dict(prof or {})
+    try:   # fix3: the member's Get started answers (settings 'business') fill what the worker profile lacks
+        from . import settings as _S
+        biz = _S.get("business", {}) or {}
+        for k, v in (("offer", biz.get("offer")), ("audience", biz.get("audience") or biz.get("icp")), ("business_name", biz.get("name"))):
+            if v and not prof.get(k): prof[k] = str(v)
+    except Exception: pass
+    offer = r["offer"] or prof.get("offer") or "your core offer"; aud = prof.get("audience") or prof.get("avatar") or "your ideal client"
+    aud = re.split(r"(?<=[a-z])\.\s", aud)[0][:120]
+    topic = r["topic"] or ("what to expect from " + re.split(r"[:.,;]", offer)[0][:80] if prof.get("offer") else "your questions answered")
+    r["business"] = prof.get("business_name") or ""
     title = f"Free live workshop: {topic[0].upper() + topic[1:]}"
     hook = f"The 3 shifts that let {aud} get results with {topic} — without guessing, and without starting from zero."
     promise = f"By the end you'll have a clear 3-step plan for {topic} you can start this week."
@@ -134,7 +147,7 @@ def plan(text, user, owner=None, prof=None):
     if not owner: p = json.loads(NAMES.sub("the course", json.dumps(p)))
     return p
 
-POLISH_SYS = """You write webinar copy for a coach/consultant. Return JSON only:
+POLISH_SYS = """You write webinar copy for the business described (a coach, consultant, or a local/service business such as a clinic). Return JSON only:
 {"title": str (<=70 chars, specific outcome, no hype), "hook": str (<=160, names the audience's real frustration and the outcome),
  "promise": str (<=140, what they will be able to DO after, concrete), "shifts": [3 x {"title": str (<=60, a specific teaching headline about the topic, e.g. 'Why posting more is not the bottleneck'; never just 'The vehicle shift'), "old": str (<=110, the belief they hold now),
  "new": str (<=110, the replacement belief), "example": str (<=130, a plain illustrative example, clearly hypothetical, no numbers about money)}],
@@ -159,7 +172,9 @@ def _ai_polish(p, r):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return
     try:
         j, _ = llm.chat(POLISH_SYS, "Write the full JSON copy (every key filled, exactly 3 shifts and 3 objections) for this free live webinar.\n"
-                        f"Topic: {p['topic']}\nPaid offer it leads to: {p['offer']}\nAudience: {p['audience']}\nReturn only the JSON object.", json_mode=True, max_tokens=1100, temperature=0.4)
+                        f"Topic: {p['topic']}\nPaid offer it leads to: {p['offer']}\nAudience: {p['audience']}\n"
+                        + (f"Business: {r.get('business')}\n" if r.get("business") else "") + (f"What they asked for: {r.get('request')}\n" if r.get("request") else "")
+                        + "Write for this business and its audience (it may be a local or service business, not a coach). Return only the JSON object.", json_mode=True, max_tokens=1100, temperature=0.4)
     except Exception: return
     if not isinstance(j, dict): return
     _REJ.clear(); used = False

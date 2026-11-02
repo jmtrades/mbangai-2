@@ -254,7 +254,7 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
-             "never as a precise market fact, and never invent a source or study. "
+             "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
 def _plain(question):
@@ -279,7 +279,7 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give benchmarks as ranges with 'often' or 'a common rule of thumb', "
-             "never as a precise market fact, and never invent a source or study. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
+             "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
              "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
              "Vary how you open: answer THIS question first, never a stock opener. 120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
