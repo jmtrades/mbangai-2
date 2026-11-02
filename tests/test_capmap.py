@@ -162,3 +162,13 @@ def test_metric_and_intro_asks_are_not_link_requests():
     assert gs.wants("Set me up to track cPM; link CTR vs CTR; opt-in rate; webinar show rate") != "link"
     assert gs.wants("Track cPL, link click-through rate, opt-in rate, show rate for my funnel") != "link"
     assert gs.wants('Client-referral follow-up: "I wanted to link you with one of our existing clients", build me the page') != "link"
+
+def test_long_quoted_play_title_skips_the_shortcuts():
+    _seed()
+    with db.use(db.DB):
+        t = next(x["title"] for x in ITEMS if x["id"] == "EML-9002")
+        assert capmap.named_words(f"Use the '{t}' approach for my business and give me the finished piece I can use.") >= 6
+        assert capmap.named_words("Write me a follow-up email") == 0
+        assert capmap.named_words(f"review my {t}") == 0
+        assert not capmap.NOT_FOR.search('I made a reel about that, check this out') and capmap.NOT_FOR.search("check this for me")
+        assert not capmap.NOT_FOR.search("a quick marketing fix that works everywhere") and capmap.NOT_FOR.search("fix this please")

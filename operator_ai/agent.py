@@ -1706,7 +1706,11 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
             turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
             agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
-        rk = agent_lead.review_kind(text)
+        try:   # capmap: an ask that quotes a course play's long title word for word goes to that play, past the review / system / office shortcuts
+            from . import capmap as _cmq
+            named_play = (not getattr(turn, "att_kinds", None) and not (tid and _latest_deliverable(tid)) and _cmq.named_words(text) >= 6)
+        except Exception: named_play = False
+        rk = None if named_play else agent_lead.review_kind(text)
         if rk and not getattr(turn, "att_kinds", None):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Review"]})
             turn.step("s1", label="Review", tool="review_work", status="running")
@@ -1731,7 +1735,7 @@ def run_turn(tid, mid, user, text):
         if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
-        if not do_here and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
+        if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:
                 from . import growth_systems
                 gs = growth_systems.chat_turn(turn, text, user, tid)
@@ -1740,7 +1744,7 @@ def run_turn(tid, mid, user, text):
             if isinstance(gs, str) and gs.strip(): text = gs; turn.user_text = gs
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
-        if do_here:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions
+        if do_here or named_play:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions
             o = None
         else:
           try:   # office layer (office.py): business pulse, plan my day, finished files, playbooks, build a tool

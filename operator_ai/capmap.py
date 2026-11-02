@@ -120,6 +120,18 @@ def _phrase_hit(rows, idx, q):
             if n in nq and (best is None or len(n) > best[0]): best = (len(n), i)
     return best[1] if best else None
 
+def named_words(text):
+    """How many words of a course play's title the ask quotes word for word (0 when none). Long quotes are unambiguous."""
+    t = (text or "").strip()
+    if not on() or not t or NOT_FOR.search(t) or len(t.split()) > 120: return 0
+    rows, _m, _t = _load()
+    if not rows: return 0
+    q = ASK_FRAME.sub("", t).strip() or t
+    i = _phrase_hit(rows, range(len(rows)), q)
+    if i is None: return 0
+    nq = _norm(q)
+    return max((len(n.split()) for n in _PH[id(rows)][i] if n in nq), default=0)
+
 def match(text, skill=None, k=1):
     """Best playbook(s) for a request: [(row, score)]. Cosine over bge-small (title + description) when the model is there, else token overlap."""
     if not on(): return []
@@ -156,7 +168,7 @@ def _with_phrase(out, rows, idx, q, base):
     return [(rows[i], min(max(base(i) + TITLE_BONUS, PHRASE), 0.999))] + rest   # share of the ask's words the playbook covers, on the embedding scale (0.5..0.95)
 
 # ---------------------------------------------------------------- routing
-NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|our)\b|^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|audit|grade|score|look at|check)\s+the\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
+NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|our)\b(?!\s+out\b)|^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|audit|grade|score|look at|check)\s+the\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b(?!\s+(?:works?|will|can|helps?|gets?|actually)\b)", re.I)
 def route_named(text):
     """The ask quotes a course play by its full title or member-facing name: build that play, ahead of the specialist fast paths
     (an email-sequence tool or a media-buyer plan would otherwise answer without the play's steps)."""
