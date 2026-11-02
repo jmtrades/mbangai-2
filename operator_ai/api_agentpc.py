@@ -40,6 +40,19 @@ def download(path: str, u=Depends(R("mbang"))):
     return FileResponse(p, media_type="text/plain" if mt.startswith("text/") else mt, filename=p.name,
                         content_disposition_type="inline" if inline else "attachment", headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
 
+@router.get("/p/{tok}/", include_in_schema=False)
+@router.get("/p/{tok}/{rel:path}", include_in_schema=False)
+def preview(tok: str, rel: str = ""):
+    """grokparity-v1: a member's published static build. Public (shareable), read-only, sandboxed: the page gets an opaque origin
+    (CSP sandbox without allow-same-origin) so it can't read the app's storage or call its API, and connect-src is shut."""
+    from .agentpc import tools as T
+    p = T.preview_file(tok, rel)
+    if not p: raise HTTPException(404, "Not found")
+    mt = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+    if p.suffix.lower() == ".md": mt = "text/plain"
+    return FileResponse(p, media_type=mt, headers={"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
+        "Content-Security-Policy": "sandbox allow-scripts allow-forms allow-modals allow-popups; default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'"})
+
 @router.post(P + "/files/upload")
 def upload(p: dict = Body(...), u=Depends(R("mbang"))):
     name = re.sub(r"[^\w.-]", "_", str((p or {}).get("name") or ""))[:80].lstrip(".")

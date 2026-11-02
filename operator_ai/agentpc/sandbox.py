@@ -12,7 +12,7 @@ from .. import config, db
 
 LAUNCHER = "/opt/mbang-agentpc/apc_run.py"
 DEFAULTS = {"agentpc_enabled": True, "agentpc_max_concurrent": 3, "agentpc_cpu": 1.0, "agentpc_mem_mb": 768, "agentpc_browser_mem_mb": 1024,
-            "agentpc_pids": 128, "agentpc_disk_mb": 200, "agentpc_step_timeout_s": 120, "agentpc_task_steps": 14, "agentpc_task_minutes": 10,
+            "agentpc_pids": 128, "agentpc_disk_mb": 200, "agentpc_step_timeout_s": 120, "agentpc_task_steps": 24, "agentpc_task_minutes": 10,
             "agentpc_daily_tasks": 30, "agentpc_daily_compute_min": 60, "agentpc_persist": True, "agentpc_queue_wait_s": 240}
 KEYS = tuple(DEFAULTS)
 CLAMP = {"agentpc_max_concurrent": (1, 6), "agentpc_cpu": (0.25, 2), "agentpc_mem_mb": (256, 2048), "agentpc_browser_mem_mb": (512, 2048),
@@ -99,6 +99,8 @@ def wipe(key):
     for c in root.iterdir():
         if c.is_dir() and not c.is_symlink(): shutil.rmtree(c)
         else: c.unlink()
+    pub = root.parent / "published"   # grokparity-v1: wiping the computer takes its preview links down too
+    if pub.is_dir() and not pub.is_symlink(): shutil.rmtree(pub)
 
 # ---------------- daily quotas + run log (owner DB, one table for all members: the owner sees the whole box)
 _ready = set(); _rl = threading.Lock()

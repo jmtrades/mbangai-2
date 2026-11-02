@@ -32,10 +32,10 @@ def attachment_args(ctx, a):
     """An attached file (CSV etc.) goes onto the computer as uploads/<name>."""
     from .. import uploads
     p = uploads.file_path(a.get("owner") or ctx.username, a.get("id") or "")
-    if not p or p.stat().st_size > T.MAX_FILE: return None
+    if not p or p.stat().st_size > T.MAX_FILE * 3: return None
     name = re.sub(r"[^\w.-]", "_", a.get("name") or p.name)[:80]
     try: content = p.read_text()
-    except UnicodeDecodeError: return None
+    except UnicodeDecodeError: return {"path": f"uploads/{name}", "content": p.read_bytes()}   # grokparity: images/xlsx/docx go on as real bytes
     return {"path": f"uploads/{name}", "content": content}
 
 # ---------------- what kind of job is this

@@ -37,6 +37,7 @@ BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 SITE_RE = re.compile(r"^/s/[A-Za-z0-9_-]{6,64}(/[\w.-]{0,40})?/?$")   # built funnel previews: unguessable slug, shareable without sign-in (forms only store entries)
+PREVIEW_RE = re.compile(r"^/p/[A-Za-z0-9]{12,24}/(?:(?!\.)[\w.-]{1,80}/){0,6}(?:(?!\.)[\w.-]{1,80})?$")   # no dot-leading segments: no .., no dotfiles
 WEBINAR_RE = re.compile(r"^/w/[a-z0-9]{14}/(room|event\.ics|chat|ping|offer|me)$")   # evergreen webinar room (webinar_system.py): unguessable id; POSTs only record chat/attendance
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
@@ -194,7 +195,7 @@ async def app(scope, receive, send):
             q = _prune(_buyer[ip], 3600, now)
             if len(q) >= BUYER_PER_HOUR: return await _send(send, 429, {"detail": "Too many attempts from this connection. Try again later."}, extra=[(b"retry-after", b"3600")])
             q.append(now)
-    elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and (OPEN_GET.match(path) or SITE_RE.match(path))) \
+    elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and (OPEN_GET.match(path) or SITE_RE.match(path) or PREVIEW_RE.match(path))) \
             or (method == "POST" and SITE_RE.match(path) and path.rstrip("/").endswith("/submit")) \
             or (method in ("GET", "HEAD", "POST") and WEBINAR_RE.match(path)):
         pass

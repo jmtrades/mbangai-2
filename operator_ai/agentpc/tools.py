@@ -24,8 +24,8 @@ def _store_room(ctx, add):
 def write_file(ctx, a):
     path, content = str(a.get("path") or ""), a.get("content")
     if content is None: raise ToolError("write_file needs content")
-    data = content.encode() if isinstance(content, str) else json.dumps(content, indent=1).encode()
-    if len(data) > MAX_FILE: raise ToolError("That file is over 2 MB; write it from code instead.")
+    data = content if isinstance(content, bytes) else content.encode() if isinstance(content, str) else json.dumps(content, indent=1).encode()
+    if len(data) > (MAX_FILE * 3 if isinstance(content, bytes) else MAX_FILE): raise ToolError("That file is over 2 MB; write it from code instead.")
     _store_room(ctx, len(data))
     with sb.member_lock(ctx.key):
         p = sb.safe_path(ctx.key, path); p.parent.mkdir(parents=True, exist_ok=True)
@@ -202,14 +202,109 @@ def queue_for_approval(ctx, a):
     ctx.queued += n
     return f"{n} draft(s) put in the approval queue. Nothing was sent."
 
+PREVIEW_EXT = re.compile(r"\.(?:html?|css|js|mjs|json|svg|png|jpe?g|gif|webp|ico|txt|md|woff2?|map)$", re.I)
+PREVIEW_MAX = 10 * 1048576
+
+def publish_preview(ctx, a):
+    """grokparity-v1: a static web build (index.html + css/js/assets) from the member's files gets a shareable preview link.
+    The files are COPIED out of the sandbox store (the sandbox never sees or serves them) and served sandboxed under /p/<token>/
+    (opaque origin, no cookies, no app API, no network calls), so nothing in the preview can touch the app, other members or the host."""
+    import secrets, shutil
+    d = str(a.get("dir") or "").strip().strip("/") or "."
+    root = sb.store(ctx.key).resolve()
+    src = root if d == "." else sb.safe_path(ctx.key, d)
+    if not src.is_dir() or not (src / "index.html").is_file(): raise ToolError(f"{d}/index.html not found: put the web build (index.html + assets) in one folder first.")
+    files, total = [], 0
+    for p in sorted(src.rglob("*")):
+        if p.is_symlink(): raise ToolError("symlinks can't be published")
+        if not p.is_file(): continue
+        rel = p.relative_to(src)
+        if any(x.startswith(".") or x in ("node_modules", "__pycache__", ".venv", "venv") for x in rel.parts): continue
+        if not PREVIEW_EXT.search(p.name): continue
+        total += p.stat().st_size; files.append((rel, p))
+        if len(files) > 300 or total > PREVIEW_MAX: raise ToolError("That build is too big to preview (max 300 files / 10 MB).")
+    tok = secrets.token_urlsafe(12).replace("-", "x").replace("_", "y")
+    dst = sb.store(ctx.key).parent / "published" / tok
+    for rel, p in files:
+        q = dst / rel; q.parent.mkdir(parents=True, exist_ok=True, mode=0o700); shutil.copyfile(p, q)
+    url = f"/p/{tok}/"
+    ctx.links.append(url)
+    return f"Published {len(files)} files ({total:,} bytes) from {d}/ as a preview: {url} (sandboxed: no cookies, no network calls, no localStorage)."
+
+def preview_file(tok, rel):
+    """Host side for GET /p/<token>/<path>: the published copy only, never the live member store."""
+    import glob
+    if not re.fullmatch(r"[A-Za-z0-9]{12,24}", tok or ""): return None
+    hits = glob.glob(os.path.join(sb.base(), "members", "*", "published", tok))
+    if len(hits) != 1: return None
+    root = Path(hits[0]).resolve(); rel = (rel or "").strip("/") or "index.html"
+    if "\x00" in rel or any(x in ("..",) or x.startswith(".") for x in Path(rel).parts): return None
+    p = (root / rel)
+    if p.is_dir(): p = p / "index.html"
+    if p.is_symlink() or not p.is_file() or not str(p.resolve()).startswith(str(root) + os.sep) or not PREVIEW_EXT.search(p.name): return None
+    return p
+
+def ai_image(ctx, a):
+    """grokparity-v1: a real AI image (or an AI edit of an uploaded image) through the owner-enabled image provider. Off -> says so."""
+    from .. import media_providers as M
+    if not M.xai_image_on(): return "AI image generation is switched off on this server. Use Pillow for edits, or tell the member it needs switching on."
+    ctx.ai_images = getattr(ctx, "ai_images", 0) + 1
+    if ctx.ai_images > 4: raise ToolError("Max 4 AI images per task.")
+    prompt = str(a.get("prompt") or "").strip()
+    if not prompt: raise ToolError("ai_image needs a prompt")
+    save = re.sub(r"\.[A-Za-z0-9]{2,5}$", "", str(a.get("save_as") or f"images/ai_{ctx.n}")).strip("/") or f"images/ai_{ctx.n}"
+    src = None
+    if a.get("edit"):
+        sp = sb.safe_path(ctx.key, a["edit"])
+        if not sp.is_file(): raise ToolError(f"No such file: {a['edit']}")
+        if sp.stat().st_size > 8 * 1024 * 1024: raise ToolError("That image is over 8 MB.")
+        src = sp.read_bytes()
+        mime = "image/jpeg" if src[:3] == b"\xff\xd8\xff" else "image/webp" if src[8:12] == b"WEBP" else "image/png"
+    _store_room(ctx, 4 * 1024 * 1024)
+    import tempfile, pathlib
+    with tempfile.TemporaryDirectory() as td:
+        try: out = M.xai_image(prompt, pathlib.Path(td) / "img.png", aspect=str(a.get("aspect") or "1:1"), image_bytes=src, image_mime=mime if src else "image/png")
+        except Exception as e: raise ToolError(f"AI image failed: {str(e)[:160]}")
+        res = pathlib.Path(out["path"]); rel = save + res.suffix
+        with sb.member_lock(ctx.key):
+            p = sb.safe_path(ctx.key, rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(res.read_bytes())
+    ctx.touched(rel)
+    return f"Saved {rel} ({'AI edit of ' + str(a['edit']) if src else 'AI image'}, {out['model']}, ~${out['usd']:.3f})."
+
+def voice_note(ctx, a):
+    """grokparity-v1: text -> a spoken .mp3 in the member's files (xAI stock voice, the server's daily voice cap applies)."""
+    from .. import voice as V
+    text = str(a.get("text") or "").strip()
+    if not text: raise ToolError("voice_note needs text")
+    if len(text) > V.TTS_MAX_CHARS: raise ToolError(f"Keep a voice note under {V.TTS_MAX_CHARS} characters (about 90 seconds).")
+    try: data, ctype = V.tts(text)
+    except V.VoiceError as e: raise ToolError({"cap": "Today's voice limit is reached.", "offline": "Voice is offline on this server."}.get(str(e), "The voice service had a snag; try again."))
+    ext = {"audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/wav": "wav", "audio/ogg": "ogg"}.get(ctype, "mp3")
+    rel = re.sub(r"\.[A-Za-z0-9]{2,5}$", "", str(a.get("save_as") or f"audio/voice_note_{ctx.n}")).strip("/") + "." + ext
+    _store_room(ctx, len(data))
+    with sb.member_lock(ctx.key):
+        p = sb.safe_path(ctx.key, rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
+    ctx.touched(rel)
+    return f"Saved {rel} ({len(data):,} bytes of speech, {len(text)} characters read out)."
+
 INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)
 
 TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "read_file": read_file, "list_files": list_files,
-         "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval}
+         "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval,
+         "publish_preview": publish_preview, "ai_image": ai_image, "voice_note": voice_note}
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
-         "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval"}
-DOC = """run_python {code, save_as?}  run Python 3 on the computer (pandas, openpyxl, xlsxwriter, matplotlib, python-docx, reportlab, bs4, lxml). Working dir = the member's files. NO internet from code.
-shell {cmd}  run a bash command on the computer (no internet, no sudo).
+         "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
+         "publish_preview": "Publishing a preview link", "ai_image": "Generating an AI image", "voice_note": "Recording a voice note"}
+DOC = """run_python {code, save_as?}  run Python 3 on the computer (pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml,
+  fastapi, pydantic, flask, jinja2, httpx, pytest). Working dir = the member's files. NO internet from code (no pip install, no npm install). Never create a venv: everything listed is already installed.
+shell {cmd}  run a bash command on the computer (no internet, no sudo). e.g. "cd booking_api && python3 -m pytest -q".
+  Word file: python-docx -> .docx. Slides: python-pptx -> .pptx (real slides with titles + bullets + speaker notes). Excel: openpyxl with real formulas (=SUM...).
+  Image edits: Pillow on uploads/<file> (recolour, crop, resize, text, background fill) -> save a NEW file and say exactly what changed.
+  Codebase: write every file (write_file), run its tests (shell), then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass.
+publish_preview {dir}  give a static web build in <dir> (index.html + css/js) a shareable preview link. Runs sandboxed: keep state in memory (localStorage is blocked), no fetch() calls.
+ai_image {prompt, edit?, aspect?, save_as?}  a real AI picture, or an AI edit of an image in the files (edit="uploads/x.png"); max 4 per task.
+  Only works when the owner has AI images switched on; if it says it's off, use Pillow for edits and say a generated picture isn't available.
+voice_note {text, save_as?}  read text out loud into an .mp3 (max 1500 characters). Write the full script yourself first.
 write_file {path, content}  save a text file.   read_file {path}  read a text file.   list_files {}  list files.
 web_search {query, n?}  search the public web.   fetch_url {url, save_as?}  read one public page (save_as stores its text/links as JSON).
 browse {url, actions?:[{do:"click",text}|{do:"scroll"}|{do:"goto",url}]}  real headless browser, read-only; saves page text, links, tables and screenshots under browser/.

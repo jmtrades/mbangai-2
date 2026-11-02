@@ -1,0 +1,155 @@
+"""grokparity-v1: Grok-style capabilities. Owner-gated xAI images (off by default), member-computer routing for files/code,
+preview links (traversal-safe, sandboxed), proxy allow-list."""
+import base64, io, json, os, tempfile
+from pathlib import Path
+import pytest
+os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
+from operator_ai import media_providers as M, config
+from operator_ai.agentpc import chat, tools as T, sandbox as sb
+
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==") + b"\0" * 2000
+
+@pytest.fixture()
+def xoff(monkeypatch):
+    monkeypatch.delenv("OPERATOR_IMAGE_PROVIDER", raising=False)
+    real = M._secret; monkeypatch.setattr(M, "_secret", lambda n: "" if n == "OPERATOR_IMAGE_PROVIDER" else real(n))
+
+@pytest.fixture()
+def xon(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPERATOR_IMAGE_PROVIDER", "xai"); monkeypatch.setenv("OPERATOR_XAI_IMAGE_DAILY", "3")
+    monkeypatch.setattr(M, "_secret", lambda n: "test-key" if n == "XAI_API_KEY" else "")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    calls = []
+    class R:
+        def __init__(s, b): s.b = b
+        def read(s): return s.b
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+    def fake(req, timeout=0):
+        calls.append({"url": req.full_url, "body": json.loads(req.data), "auth": req.headers.get("Authorization")})
+        return R(json.dumps({"data": [{"b64_json": base64.b64encode(PNG).decode()}]}).encode())
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    return calls
+
+def test_off_by_default_everything_refused(xoff):
+    assert not M.xai_image_on()
+    with pytest.raises(M.BlockedProvider): M.guard_url("https://api.x.ai/v1/images/generations")
+    with pytest.raises(M.BlockedProvider): M.xai_image("x", "/tmp/x.png")
+    with pytest.raises(M.BlockedProvider): M.generate("image", "x", provider="xai")
+
+def test_on_allows_only_image_endpoints(xon):
+    assert M.xai_image_on()
+    M.guard_url("https://api.x.ai/v1/images/generations"); M.guard_url("https://api.x.ai/v1/images/edits")
+    for bad in ("https://api.x.ai/v1/videos/generations", "https://api.x.ai/v1/images/variations", "https://api.openai.com/v1/images/generations",
+                "https://evil.example/api.x.ai/v1/images/generations"):
+        with pytest.raises(M.BlockedProvider): M.guard_url(bad)
+    with pytest.raises(M.BlockedProvider): M.generate("image", "x", provider="xai")   # the Higgsfield generate() entry stays Higgsfield-only
+
+def test_generate_and_edit_write_file_and_ledger(xon, tmp_path):
+    out = M.xai_image("a cosy garden cafe", tmp_path / "a.png", aspect="16:9")
+    assert Path(out["path"]).read_bytes() == PNG and out["usd"] == 0.02
+    assert xon[0]["url"].endswith("/images/generations") and xon[0]["body"]["aspect_ratio"] == "16:9" and xon[0]["auth"] == "Bearer test-key"
+    e = M.xai_image("make the sky purple", tmp_path / "b.png", image_bytes=PNG)
+    assert xon[1]["url"].endswith("/images/edits") and xon[1]["body"]["image"]["url"].startswith("data:image/png;base64,") and e["usd"] == 0.022
+    u = M.xai_usage(); assert u["n"] == 2 and abs(u["usd"] - 0.042) < 1e-9 and "test-key" not in json.dumps(u)
+
+def test_daily_cap(xon, tmp_path):
+    for i in range(3): M.xai_image("x", tmp_path / f"{i}.png")
+    with pytest.raises(M.XaiCap): M.xai_image("x", tmp_path / "4.png")
+
+def test_creative_job_uses_xai_when_on_and_falls_back(xon, monkeypatch, tmp_path):
+    from operator_ai import creative_jobs as J, creatives as C
+    monkeypatch.setattr(C, "FILES", tmp_path / "files")
+    j = J.start("image", "1:1", "a garden cafe at dawn", user="t", sync=True, ai=True, inhouse=True, fallback=True)
+    assert j["source"] == "xai" and j["status"] == "done" and (tmp_path / "files" / j["file"]).exists()
+    called = []
+    monkeypatch.setattr(M, "xai_image", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    monkeypatch.setattr(J, "run_inhouse", lambda jid, why: called.append(why))
+    J.start("image", "1:1", "x", user="t", sync=True, ai=True, inhouse=True, fallback=True)
+    assert called == ["failed"]
+
+def test_creative_job_without_ai_flag_unchanged(xon, monkeypatch):
+    from operator_ai import creative_jobs as J
+    seen = []; monkeypatch.setattr(J, "run_inhouse", lambda jid, why=None: seen.append(why))
+    j = J.start("image", "1:1", "x", user="t", sync=True, inhouse=True)
+    assert j.get("source") != "xai"
+
+@pytest.fixture()
+def base(tmp_path, monkeypatch):
+    (tmp_path / "members").mkdir(); monkeypatch.setenv("OPERATOR_AGENTPC_BASE", str(tmp_path)); return tmp_path
+
+class Ctx:
+    def __init__(s, key): s.key, s.n, s.links, s.t = key, 1, [], []; s.cfg = {"agentpc_disk_mb": 50}
+    def touched(s, p): s.t.append(p)
+
+def test_ai_image_tool_off_and_on(base, xoff):
+    c = Ctx("c" * 32); assert "switched off" in T.ai_image(c, {"prompt": "x"})
+
+def test_ai_image_tool_edits_upload(base, xon):
+    k = "d" * 32; (sb.store(k) / "uploads").mkdir(parents=True); (sb.store(k) / "uploads" / "p.png").write_bytes(PNG)
+    c = Ctx(k); r = T.ai_image(c, {"prompt": "purple sky", "edit": "uploads/p.png", "save_as": "images/edited.png"})
+    assert "AI edit" in r and (sb.store(k) / "images" / "edited.png").exists() and xon[0]["url"].endswith("/edits")
+    with pytest.raises(Exception): T.ai_image(c, {"prompt": "x", "edit": "../../etc/passwd"})
+
+def test_publish_preview_and_serve(base):
+    k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+    (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+    os.symlink("/etc/passwd", d / "pw.css")
+    c = Ctx(k)
+    with pytest.raises(T.ToolError): T.publish_preview(c, {"dir": "site"})
+    (d / "pw.css").unlink(); T.publish_preview(c, {"dir": "site"})
+    tok = c.links[0].rstrip("/").split("/")[-1]
+    assert tok.isalnum() and T.preview_file(tok, "index.html").read_text() == "<h1>hi</h1>"
+    for bad in (".env", "pw.css", "../files/site/index.html", "../../x"):
+        try: r = T.preview_file(tok, bad)
+        except Exception: r = None
+        assert r is None, bad
+    try: r = T.preview_file("nosuchtoken123", "index.html")
+    except Exception: r = None
+    assert r is None
+
+def test_proxy_preview_regex():
+    from operator_ai import public_proxy as P
+    assert P.PREVIEW_RE.match("/p/AbCdEf123456/") and P.PREVIEW_RE.match("/p/AbCdEf123456/js/app.js")
+    for bad in ("/p/short/", "/p/AbCdEf123456/../x", "/p/AbCdEf123456/.env", "/p/AbCd-f123456/", "/api/x"):
+        assert not P.PREVIEW_RE.match(bad), bad
+
+def test_routing_grok_style(monkeypatch):
+    monkeypatch.setattr(chat, "enabled_for", lambda u: True)
+    yes = ["Make me a Word doc explaining compound interest for beginners", "Create a 5-slide PowerPoint deck on cold email basics",
+           "Build me an Excel spreadsheet budget tracker with formulas", "Run some Python to simulate 10,000 coin flips and tell me the result",
+           "Scaffold a FastAPI project for a booking API with tests and give me a zip",
+           "Make me a 30-second voice note welcoming new members to the programme"]
+    no = ["Export my ad audit as Excel", "make me a spreadsheet of my leads", "give me a word doc of the offer", "write my webinar script", "Make the hook punchier"]
+    for t in yes: assert chat.wants(t, {"username": "m"}), t
+    for t in no: assert not chat.wants(t, {"username": "m"}), t
+    assert chat.wants_image_edit("Make the background of this image blue", [{"name": "a.png", "ext": "png"}])
+    assert not chat.wants_image_edit("Review this ad and score it", [{"name": "a.png", "ext": "png"}])
+
+def test_voice_note_tool(base, monkeypatch):
+    from operator_ai import voice as V
+    monkeypatch.setattr(V, "tts", lambda t: (b"ID3" + b"\0" * 500, "audio/mpeg"))
+    k = "f" * 32; sb.store(k); c = Ctx(k)
+    assert "Saved audio/welcome.mp3" in T.voice_note(c, {"text": "Welcome in.", "save_as": "audio/welcome"})
+    assert (sb.store(k) / "audio" / "welcome.mp3").read_bytes()[:3] == b"ID3"
+    monkeypatch.setattr(V, "tts", lambda t: (_ for _ in ()).throw(V.VoiceError("cap")))
+    with pytest.raises(T.ToolError, match="limit"): T.voice_note(c, {"text": "x"})
+
+
+def test_ai_loop_repeat_guard(monkeypatch):
+    """A model that repeats the exact same step is not re-run and the task finishes (no TTS / step burn)."""
+    from operator_ai import llm
+    from operator_ai.agentpc import runner, tools as T
+    calls = []
+    class Ctx:
+        cfg = {"agentpc_task_steps": 24}; text = "voice note"; n = 0; t_end = 9e18; files = ["a.mp3"]
+        class turn:
+            @staticmethod
+            def say(x): pass
+        def run(self, tool, args):
+            calls.append(tool); self.n += 1; return "Saved a.mp3"
+    monkeypatch.setattr(T, "list_files", lambda ctx: "a.mp3")
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"tool": "voice_note", "args": {"text": "hi"}}, 0))
+    out = runner.ai_loop(Ctx())
+    assert calls == ["voice_note"] and out.startswith("Done.") and "a.mp3" in out

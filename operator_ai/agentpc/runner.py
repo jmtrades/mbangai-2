@@ -19,7 +19,7 @@ class Ctx:
         self.web_failures: list[str] = []; self.blocked: list[str] = []; self.queued = 0; self.compute = 0.0; self.n_pages = 0
         self.t0 = time.time(); self.t_end = self.t0 + cfg["agentpc_task_minutes"] * 60; self.task_id = 0; self.log: list[dict] = []
     def touched(self, p):
-        if p and not p.startswith(".") and p not in self.files: self.files.append(p)
+        if p and not p.startswith(".") and p not in self.files and not re.search(r"(?:^|/)(?:venv|\.venv|node_modules|__pycache__|\.pytest_cache)/", p): self.files.append(p)
     def untouch(self, p):
         if p in self.files: self.files.remove(p)
     def source(self, url, title):
@@ -68,13 +68,20 @@ def _sys():
 You are {agent.brand()} working on the member's own computer: a private sandboxed Linux machine with their files, Python, a read-only web browser and the programme tools.
 Today is {time.strftime("%A %d %B %Y")}: any plan or schedule starts from today, never from a past date.
 Speak as {agent.brand()} in the first person: confident, direct, operator-to-operator, British spelling, no hedging, no filler, no emoji. Never quote or invent anything said by a real person.
-Do the task for real with the tools, one step at a time, checking each result. Make real files the member can download (reports .md/.docx, data .csv/.xlsx, charts .png).
+Do the task for real with the tools, one step at a time, checking each result. Make real files the member can download (documents .docx, slides .pptx, data .csv/.xlsx with live formulas, charts .png, edited images, code projects as a folder + .zip).
+Writing content (a proposal, slides, an email) is part of the job: write it yourself in full, properly, then build the file. Code: write it, RUN it, fix errors, show the real output.
+A codebase: one run_python step can write several files at once; run the tests with shell; zip the folder; a web front end goes in one folder with index.html and gets publish_preview.
+Never say a file, edit, test run or link exists unless a step above actually made it; if something failed, say so.
 Never invent data, results, testimonials, prices or quotes: only use what pages, files or the member gave you, and cite source URLs in reports.
 Mark any placeholder or sample data as SAMPLE. Nothing goes out: outgoing messages only via queue_for_approval; spending, posting and deploying are never done here.
 If the web is unreachable, say so plainly and do what you can offline.
 TOOLS:
 {T.DOC}
 Reply with JSON only: {{"say": "one short line about this step (optional)", "tool": "<name>", "args": {{...}}}}. End with tool "finish" and args {{"summary": "what you did, what's in which file, next move"}}.""")
+
+def _auto_finish(ctx):
+    made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
+    return (f"Done. I made {', '.join(made[:6])}{' and more' if len(made) > 6 else ''}. The files are below." if made else "Done.")
 
 def ai_loop(ctx):
     from .. import llm
@@ -83,15 +90,29 @@ def ai_loop(ctx):
         prompt = (f"TASK: {ctx.text[:6000]}\n\nFILES ON THE COMPUTER:\n{T.list_files(ctx)[:2000]}\n\nSTEPS SO FAR:\n" +
                   ("\n".join(f"[{h['n']}] {h['tool']} {json.dumps(h['args'])[:400]}\n-> {h['obs'][:1800]}" for h in hist[-8:]) or "(none yet)") +
                   f"\n\nSteps left: {ctx.cfg['agentpc_task_steps'] - ctx.n}. Minutes left: {max(0, (ctx.t_end - time.time()) / 60):.1f}. Next step as JSON.")
-        out, _ = llm.chat(_sys(), prompt, json_mode=True, max_tokens=1800, temperature=0.2)
+        out = None
+        for _try in range(3):   # grokparity: a truncated / non-JSON step is retried (with a nudge) instead of ending the task
+            try: out, _ = llm.chat(_sys(), prompt if not _try else prompt + "\n\nYour last reply was not one valid JSON step. Reply with ONE JSON object only; "
+                                   "keep each step small (write big files in several steps).", json_mode=True, max_tokens=6000, temperature=0.2)
+            except llm.LLMError:
+                if _try == 2: raise
+                continue
+            if isinstance(out, dict) and out.get("tool"): break
         if not isinstance(out, dict) or not out.get("tool"): raise llm.LLMError("no step")
         tool, args = str(out["tool"]), out.get("args") if isinstance(out.get("args"), dict) else {}
         if out.get("say") and ctx.n == 0: ctx.turn.say(str(out["say"])[:300])
         if tool == "finish": return str(args.get("summary") or out.get("say") or "Done.")
         if tool not in T.TOOLS: hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": f"ERROR: unknown tool {tool}"}); continue
+        sig = tool + json.dumps(args, sort_keys=True)[:4000]
+        if hist and hist[-1].get("sig") == sig:   # grokparity: the model repeating the exact same step is not re-run (it burned TTS / steps)
+            reps = sum(1 for h in hist[-3:] if h.get("sig") == sig)
+            if reps >= 2: return _auto_finish(ctx)
+            hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": "ALREADY DONE: you just ran this exact step and it worked (see the step above). "
+                         "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)
-        hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": obs})
+        hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": obs})
         if "limit for one task reached" in obs: break
+    print(f"[agentpc] ai_loop ran out of steps ({ctx.n}): " + " ".join(f"{h['tool']}:{h['obs'][:60]!r}" for h in hist[-6:]), flush=True)
     return None
 
 # ---------------- recipes (AI off / stub / model failure): real work, deterministic
@@ -116,15 +137,18 @@ def run(turn, sid, user, text, atts=None, cfg=None):
             n0 = ctx.n
             try:
                 summary = ai_loop(ctx) or ""; how = "ai"
-            except llm.LLMError:
+            except llm.LLMError as e:
                 summary = ""
+                print(f"[agentpc] ai_loop model stop after {ctx.n} steps: {str(e)[:160]}", flush=True)
                 if ctx.n > n0:   # the model dropped out mid-task: keep its work, don't bolt an unrelated recipe on top
                     how = "ai"
         if not summary and how != "ai":
             name, fn = recipe or ("fallback", R.fallback)   # fix7: a no-match job is never turned into a competitor report
             summary = fn(ctx) or ""
         elif not summary:
-            summary = "I ran out of steps before finishing. Everything done so far is saved below; ask me to carry on."; status = "partial"
+            made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
+            summary = (f"I made {', '.join(made[:6])}{' and more' if len(made) > 6 else ''} but didn't get to check and wrap up. The files are below; ask me to carry on if anything's missing."
+                       if made else "I ran out of steps before finishing. Everything done so far is saved below; ask me to carry on."); status = "partial"
     except sb.QuotaHit as e:
         status, summary = "quota", str(e)
     except sb.Busy as e:

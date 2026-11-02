@@ -6,6 +6,7 @@ which refuse any known non-Higgsfield image/video generation endpoint or model (
 images/videos/DALL-E/Sora, Stability, Replicate, fal, Runway, Midjourney, Ideogram, Leonardo, Luma, Pika, Google Imagen/Veo).
 Higgsfield itself is reached only through the box-side runner (MCP connector), see creatives.py."""
 import re
+import os as _os
 
 PROVIDER = "higgsfield"
 
@@ -22,7 +23,88 @@ _URL = re.compile(
     r"api\.pika\.art|generativelanguage\.googleapis\.com/.*(?:imagen|veo)|aiplatform\.googleapis\.com/.*(?:imagen|veo)", re.I)
 _MODEL = re.compile(r"imagine|grok-\d[\w.-]*-image|\bimage\b|-image\b|image-|video|dall-?e|sora|gpt-image|imagen|veo|flux|stable-diffusion|sdxl|midjourney", re.I)
 
+# ---------------- grokparity-v1: optional xAI Grok Imagine images, OFF unless the owner switches it on ----------------
+# OPERATOR_IMAGE_PROVIDER=xai (env or secrets file) + XAI_API_KEY present -> image jobs render on xAI's image API instead of
+# falling back to the in-house template builder when Higgsfield can't (no credits). Default stays Higgsfield-only: with the flag
+# off every xAI image/video endpoint is still refused by guard_url. Spend is capped per day (OPERATOR_XAI_IMAGE_DAILY, default 25)
+# and every call is logged with its list-price estimate. Video on xAI is not wired (separate approval: $0.05+/second).
+_XAI_IMG_URL = re.compile(r"^https://api\.x\.ai/v1/images/(?:generations|edits)$")
+XAI_IMAGE_MODEL_DEFAULT = "grok-imagine-image"
+XAI_PRICE = {"grok-imagine-image": 0.02, "grok-imagine-image-2.0": 0.06, "grok-imagine-image-quality": 0.06}   # USD list price per output image (docs, Nov 2026)
+XAI_EDIT_INPUT = 0.002
+XAI_ASPECTS = ("1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "2:1", "1:2", "auto")
+
+def _flag(name, default=""):
+    v = _os.environ.get(name, "").strip()
+    return v if v else (_secret(name) or default)
+
+def xai_image_on():
+    return _flag("OPERATOR_IMAGE_PROVIDER").lower() == "xai" and bool(_secret("XAI_API_KEY"))
+
+def xai_image_model():
+    m = _flag("OPERATOR_XAI_IMAGE_MODEL", XAI_IMAGE_MODEL_DEFAULT)
+    return m if m in XAI_PRICE else XAI_IMAGE_MODEL_DEFAULT
+
+def _xai_ledger_path():
+    from . import config
+    return config.DATA_DIR / "xai_image_usage.json"
+
+def xai_usage():
+    import json, time
+    try: d = json.loads(_xai_ledger_path().read_text())
+    except Exception: d = {}
+    day = time.strftime("%Y-%m-%d")
+    return d if d.get("day") == day else {"day": day, "n": 0, "usd": 0.0, "calls": []}
+
+def _xai_bump(kind, model, usd):
+    import json, time, threading
+    d = xai_usage(); d["n"] += 1; d["usd"] = round(d["usd"] + usd, 4)
+    d["calls"] = (d.get("calls") or [])[-200:] + [{"at": time.time(), "kind": kind, "model": model, "usd": usd}]
+    p = _xai_ledger_path(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); _os.replace(tmp, p)
+
+class XaiCap(RuntimeError):
+    pass
+
+def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/png"):
+    """One image from xAI (generate, or edit when image_bytes is given). Writes dest, returns {"path","model","usd"}. The key is read
+    from env/secrets here only and never logged, returned or put in an error."""
+    import base64, json, time, urllib.request, urllib.error
+    if not xai_image_on(): raise BlockedProvider(MSG.format(what="xAI image generation (OPERATOR_IMAGE_PROVIDER is not xai)"))
+    cap = int(_flag("OPERATOR_XAI_IMAGE_DAILY", "25") or 25)
+    if xai_usage()["n"] >= cap: raise XaiCap(f"today's AI image limit ({cap}) is reached")
+    model = xai_image_model()
+    url = "https://api.x.ai/v1/images/" + ("edits" if image_bytes else "generations")
+    body = {"model": model, "prompt": str(prompt)[:3800], "n": 1, "response_format": "b64_json"}
+    if image_bytes:
+        body["image"] = {"url": f"data:{image_mime};base64," + base64.b64encode(image_bytes).decode(), "type": "image_url"}
+    else:
+        body["aspect_ratio"] = aspect if aspect in XAI_ASPECTS else "1:1"
+    try: from . import usage as _um; _um.record("media_render", 1, f"xai image {'edit' if image_bytes else 'generate'}", enforce=True)
+    except ImportError: pass
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + _secret("XAI_API_KEY"), "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r: d = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        try: msg = json.loads(e.read()).get("error") or ""
+        except Exception: msg = ""
+        raise RuntimeError(f"xAI image API returned {e.code} {str(msg)[:160]}") from None
+    usd = XAI_PRICE.get(model, 0.02) + (XAI_EDIT_INPUT if image_bytes else 0.0)
+    _xai_bump("edit" if image_bytes else "generate", model, usd)
+    item = (d.get("data") or [{}])[0]
+    if item.get("b64_json"): data = base64.b64decode(item["b64_json"])
+    elif item.get("url"):
+        with urllib.request.urlopen(item["url"], timeout=120) as r: data = r.read()
+    else: raise RuntimeError("xAI returned no image")
+    if len(data) < 1000: raise RuntimeError("xAI returned an empty image")
+    from pathlib import Path as _P
+    dest = _P(dest)
+    ext = ".jpg" if data[:3] == b"\xff\xd8\xff" else ".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".webp" if data[8:12] == b"WEBP" else dest.suffix
+    dest = dest.with_suffix(ext); dest.write_bytes(data)
+    return {"path": str(dest), "model": model, "usd": usd}
+
 def guard_url(url):
+    if url and _XAI_IMG_URL.match(re.sub(r"[?#].*", "", str(url))) and xai_image_on(): return   # owner-enabled xAI images only
     if url and _URL.search(str(url)):
         raise BlockedProvider(MSG.format(what=f"Endpoint {re.sub(r'[?#].*', '', str(url))[:80]}"))
 

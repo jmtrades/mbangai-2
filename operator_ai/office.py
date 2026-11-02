@@ -748,6 +748,11 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
         turn.say("\n".join(lines)); return True
     m = R_EXPORT.search(t)
     if m:
+        try:   # grokparity: "make me an Excel budget with formulas" is a NEW file for the member computer, not an export of app data
+            from .agentpc import chat as _apc
+            if _apc.OFFICE.search(t) and not _apc.OFFICE_NOT.search(t): m = None
+        except Exception: pass
+    if m:
         low = t.lower(); ref = None
         what = ("ads" if re.search(r"\bads?\b|ad analysis|campaign", low) else "usage" if re.search(r"usage|credits", low) else "pipeline" if re.search(r"pipeline|deals", low)
                 else "audit" if re.search(r"audit log|audit trail|\baudit\b", low) and user.get("role") == "owner" else "pulse" if re.search(r"pulse|numbers|summary|report", low) else None)

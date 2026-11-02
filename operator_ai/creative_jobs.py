@@ -80,11 +80,13 @@ def owned_by_current(name_or_jid):
     return bool(j and tid and j.get("tenant") == tid)
 def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
-INHOUSE_WHY = {"no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
+INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
                "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house"}
 
-def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False):
-    """fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
+def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False):
+    """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
+    (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
+    fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
     if kind not in ("image", "video"): raise ValueError("kind must be image or video")
     q = C.HIGGSFIELD_QUALITY[kind]
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
@@ -107,12 +109,19 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
-        if inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
+        if ai and kind == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
+            j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
+                 "updated": time.time(), "fallback": True}
+        elif inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
             j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
             j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
                  "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         d[jid] = j; _save(d)
+    if j["status"] == "queued" and j.get("source") == "xai":
+        if sync: run_xai(jid)
+        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai, jid), daemon=True, name=f"xai-{jid}").start()
+        return get(jid)
     if defer and j["status"] == "queued" and j.get("source") == "inhouse": return get(jid)   # the caller renders it (run_inhouse) in its own queue
     if j["status"] == "queued" and j.get("source") == "inhouse":
         if sync: run_inhouse(jid)
@@ -182,6 +191,21 @@ def run(jid):
     else:
         _set(jid, status="failed", stage="Didn't pass the quality gate", progress=100, message=FRIENDLY["failed"], gate=gate_log)
 
+
+def run_xai(jid):
+    """grokparity-v1: one real AI image on xAI (owner-enabled, capped per day). Any failure falls back to the in-house builder, labelled."""
+    j = _load()[jid]
+    C.FILES.mkdir(parents=True, exist_ok=True)
+    _set(jid, status="generating", stage="Generating the AI image", progress=20, attempts_made=1)
+    aspect = j.get("want_aspect") or j.get("aspect") or "1:1"
+    try:
+        out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1")
+    except M.XaiCap:
+        return run_inhouse(jid, "cap")
+    except Exception as e:
+        _set(jid, error=f"xai:{type(e).__name__}"[:80]); return run_inhouse(jid, "failed")
+    _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai",
+         message=f"Made as a real AI image ({out['model']}, about ${out['usd']:.3f}).", spec={"model": out["model"], "usd": out["usd"]})
 
 def _copy_for(j):
     """The written copy for an in-house ad: the job's own copy, or written now from the brief + saved profile."""

@@ -10,6 +10,22 @@ FILEY = re.compile(r"\b(?:scrape|extract|crawl)\b.{0,80}\b(?:csv|spreadsheet|tab
                    r"|\brun (?:this|my|the) (?:code|script|python)\b|```(?:python|py)\b", re.I | re.S)
 COMPETE = re.compile(r"\bcompetitor (?:research|analysis|report)|\bresearch (?:my )?competitors?\b", re.I)
 SUMMARISE_URL = re.compile(r"\b(?:browse|go to|visit|open)\b.{0,40}https?://\S+.{0,80}\bsummar", re.I | re.S)
+# grokparity-v1: real files and real code. "Make me a Word doc / PowerPoint / Excel sheet", "run some Python", "scaffold a FastAPI
+# project" go to the computer, which builds the actual .docx/.pptx/.xlsx or codebase (tests run, zip + preview link). Exports of
+# existing analyses ("export my ad audit as Excel") and webinar decks stay with their own flows.
+OFFICE = re.compile(r"\b(?:make|create|build|generate|give|draft|write|put together|prepare|produce)\b(?:\s+me)?\b.{0,30}?\b(?:word (?:doc|document|file)|\.?docx|"
+                    r"power ?point|\.?pptx|(?:\d+|five|six|seven|eight|ten)[- ]slides?\b|slide ?deck|excel|\.?xlsx|spreadsheet|workbook|google sheet)", re.I | re.S)
+OFFICE_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
+                        r"\b(?:of|from|for|with) (?:my|our|the) (?:leads?|offer|pipeline|deals|crm|contacts|clients|funnel|vsl|ads?|followers?)\b", re.I)
+CODEJOB = re.compile(r"\brun (?:some |a |this |my |the )?(?:python|code|script|simulation|program)\b|\b(?:write|use) (?:some |a )?(?:python|code|script) (?:to|that)\b.{0,80}\b(?:run|tell me|show|calculate|simulate|compute)|"
+                     r"\bscaffold\b|\b(?:build|create|make|write|generate|set up)\b(?:\s+me)?\s+(?:an? |the )?(?:\w+ ){0,3}(?:python|fastapi|flask|django|node|express|react|typescript|cli|command[- ]line) "
+                     r"(?:\w+ ){0,3}(?:project|app|api|tool|script|codebase|repo|service|package|backend)\b|\b(?:codebase|code ?base|git repo)\b.{0,40}\b(?:zip|tests?)\b", re.I | re.S)
+IMG_EDIT = re.compile(r"\b(?:edit|change|make|turn|recolou?r|crop|resize|rotate|flip|remove|add|put|blur|brighten|darken|sharpen|convert|watermark|swap|replace)\b.{0,60}"
+                      r"\b(?:image|photo|picture|background|colou?rs?|text|logo|size|square|black and white|grayscale|greyscale|png|jpe?g|it)\b", re.I | re.S)
+VOICEJOB = re.compile(r"\b(?:voice ?note|voice memo|audio (?:file|version|recording|clip)|\.?mp3\b|record (?:me )?(?:an? )?(?:audio|voice)|read (?:it|this|that) (?:out|aloud) (?:as|into) (?:an? )?(?:audio|mp3|file))", re.I)
+IMG_REVIEW = re.compile(r"\b(?:review|critique|score|rate|feedback|what does (?:this|it) say|better ad|improve)\b", re.I)
+IMG_EXT = ("png", "jpg", "jpeg", "webp", "gif")
+
 ANALYSE = re.compile(r"\b(?:analy[sz]e|crunch|break down|go through|review|look at|what do|which)\b", re.I)
 
 def enabled_for(user):
@@ -23,7 +39,16 @@ def wants(text, user, has_csv=False):
     if EXPLICIT.search(t): return True
     if FILEY.search(t) or COMPETE.search(t) or SUMMARISE_URL.search(t): return True
     if has_csv and ANALYSE.search(t): return True
+    if OFFICE.search(t) and not OFFICE_NOT.search(t): return True
+    if VOICEJOB.search(t) and not OFFICE_NOT.search(t): return True
+    if CODEJOB.search(t): return True
     return False
+
+def wants_image_edit(text, atts):
+    """An attached image plus an edit verb: the computer edits the real pixels (PIL). Reviews of the image stay with review_work."""
+    t = (text or "").strip()
+    if not t or not any(str(a.get("ext") or "").lower() in IMG_EXT for a in atts or []): return False
+    return bool(IMG_EDIT.search(t)) and not IMG_REVIEW.search(t)
 
 def route(text, tid, user):
     if T.INNER.get() or not enabled_for(user): return None
@@ -36,8 +61,11 @@ def attachment_route(turn):
     if T.INNER.get() or not user or not enabled_for(user): return None
     atts = getattr(turn, "atts", None) or []
     csv = any(str(a.get("ext") or "").lower() in ("csv", "tsv") for a in atts)
-    if csv and wants(getattr(turn, "raw_text", "") or "", user, has_csv=True):
-        return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": getattr(turn, "raw_text", "")}]}, "computer"
+    raw = getattr(turn, "raw_text", "") or ""
+    if csv and wants(raw, user, has_csv=True):
+        return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": raw}]}, "computer"
+    if wants_image_edit(raw, atts) or (atts and wants(raw, user)):
+        return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": raw}]}, "computer"
     return None
 
 def t_computer(turn, sid, c, user):
@@ -48,7 +76,7 @@ def t_computer(turn, sid, c, user):
         turn.say("The member computer is switched off right now."); return {"tool": "computer", "final": True, "status": "off"}
     text = str(c.get("request") or getattr(turn, "raw_text", "") or "")
     turn.step(sid, label="Your computer", tool="computer", status="running", detail="starting a private sandbox")
-    atts = [a for a in (getattr(turn, "atts", None) or []) if str(a.get("ext") or "").lower() in ("csv", "tsv", "txt", "md", "json")]
+    atts = [a for a in (getattr(turn, "atts", None) or []) if str(a.get("ext") or "").lower() in ("csv", "tsv", "txt", "md", "json", "xlsx", "docx", "pptx", "pdf") + IMG_EXT]
     tok = T.INNER.set(True)
     try: res = runner.run(turn, sid, user, text, atts, cfg)
     finally: T.INNER.reset(tok)

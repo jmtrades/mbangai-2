@@ -260,6 +260,12 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
 _BP_BAD = re.compile(r"\[S\d+\]|\bM[\s-]?Bang\b(?!\s+AI)|\b(?:the\s+)?(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bhe\s+(?:says|teaches|said)\b", re.I)
 def _plain(question):
+    try:   # grokparity: off-topic questions get a full general answer in the app's voice, not a 1-3 sentence line
+        from .. import agent_general
+        if agent_general.on():
+            a = agent_general.answer_text(question)
+            if a and not _CLIENT_BP_BAD.search(a): return a
+    except Exception: pass
     try:
         out, _ = llm.chat("You are a helpful assistant. Answer the question directly and briefly (1-3 sentences), British spelling, no em dashes. "
                           "Don't relate it to business, offers or coaching unless asked. No sources, no [S#]. Return JSON: {\"answer\": \"text\"}",
