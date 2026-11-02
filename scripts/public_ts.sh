@@ -10,8 +10,15 @@
 # then keeps "Funnel on" locally but the Funnel edge can't reach it (outsiders get TLS EOF / broken pipe), and re-enabling Funnel
 # doesn't help -- only a tailscaled restart does. So health = box curl AND an outside-in check (check-host.net nodes, cached 3 min,
 # 1 min while failing); 2 bad checks -> member links drop to ngrok, 3 -> tailscaled restart (at most every 10 min).
+# Root cause of the ~11-13 min drops (2 Nov): the whole box is paused for 0.5-9 min at a time (tailscaled logs "time jump detected
+# (slept 3m5s)", ngrok logs "session closed" at the same second). ngrok reconnects in <1 s on resume; tailscaled's DERP/control
+# connections are dead and it doesn't notice for minutes, so Funnel stayed broken until the guard restarted it 2-3 min later.
+# `watch` (kept alive by ensure) spots the pause from the wall clock within 2 s and restarts tailscaled at once (Funnel is back
+# from outside in ~10-25 s), then puts member links back on ts.net as soon as box + outside checks pass. Nothing on the box can
+# serve while the box itself is paused (ngrok included).
 # OPERATOR_ROOT lets cron run this copy from a branch worktree against the live data dir.
 set -uo pipefail
+SELF=$(readlink -f "$0")
 cd "${OPERATOR_ROOT:-$(dirname "$0")/..}"
 ROOT=$PWD; PORT=8860; BIN=/home/box/tools/tailscale; ST=/home/box/.local/share/tailscale; SOCK=$ST/tailscaled.sock
 P=$ROOT/data/public_prod; LOG=$P/logs; URLF=$ROOT/data/public_url_ts.txt; mkdir -p "$LOG" "$ST"; chmod 700 "$ST"
@@ -43,7 +50,7 @@ r=[v[0] for v in d.values() if v]; ok=sum(1 for x in r if x and x[0]==1 and str(
 print(ok, len(r), ",".join(sorted({str(x[2]).replace(" ","_") for x in r if x and x[0]!=1})) or "-")' 2>/dev/null || echo "0 0 nocheck"; }
 ext_ok() {        # 0 = outside OK (or check service unavailable: trust the box check), 1 = outsiders failing
   local now t ok n note age max; now=$(date +%s); { read -r t ok n note <"$EXTF"; } 2>/dev/null || t=0
-  age=$(( now - ${t:-0} )); max=180; [ "$(cat "$P/ts_fails" 2>/dev/null || echo 0)" -gt 0 ] && max=60
+  age=$(( now - ${t:-0} )); max=900; [ "$(cat "$P/ts_fails" 2>/dev/null || echo 0)" -gt 0 ] && max=60
   if [ $age -ge $max ]; then read -r ok n note <<<"$(ext_check)"; echo "$now $ok $n $note" >"$EXTF"; fi
   [ "${n:-0}" -lt 2 ] && return 0                        # no usable outside result: don't flap on the checker itself
   [ $(( ok * 4 )) -ge $(( n * 3 )) ]; }                  # >= 75% of outside nodes got 200
@@ -52,6 +59,25 @@ restart_daemon() {
   date +%s >"$P/ts_restart_at"; pkill -f "$BIN/tailscaled .*--socket=$SOCK"; sleep 3; start_daemon
   for i in $(seq 1 10); do [ "$(state)" = Running ] && break; sleep 2; done
   funnel_on || enable_funnel; rm -f "$EXTF"; ev "tailscaled restarted (funnel unreachable from outside); funnel $(funnel_on && echo on || echo OFF)"; }
+WPID=$P/ts_watch.pid
+watch_loop() {    # resume detector: a >20 s wall-clock gap in a 2 s sleep loop = the box was paused
+  local last now gap; last=$(date +%s)
+  while sleep 2; do now=$(date +%s); gap=$(( now - last )); last=$now
+    [ $gap -le 20 ] && continue
+    [ -f "$P/ts_stopped" ] && continue
+    ( flock -w 90 8 || exit 0
+      rm -f "$P/primary_url"; ev "box resumed after a ${gap}s pause: restarting tailscaled now (links on ngrok until Funnel checks pass)"
+      pkill -f "$BIN/tailscaled .*--socket=$SOCK"; sleep 2; start_daemon
+      for i in $(seq 1 15); do [ "$(state)" = Running ] && break; sleep 2; done
+      funnel_on || enable_funnel
+      for i in $(seq 1 20); do public_ok && break; sleep 3; done
+      rm -f "$EXTF"; echo 0 >"$P/ts_fails"; date +%s >"$P/ts_restart_at"; sync_primary
+      ev "after resume: funnel $(funnel_on && echo on || echo OFF), box $(public_ok && echo ok || echo FAIL), outside $(cut -d' ' -f2,3 "$EXTF" 2>/dev/null | tr ' ' /), links $([ -f "$P/primary_url" ] && echo ts.net || echo ngrok)"
+    ) 8>"$P/ts_guard.lock"
+    last=$(date +%s)
+  done; }
+ensure_watch() { [ -f "$WPID" ] && kill -0 "$(cat "$WPID")" 2>/dev/null && return
+  setsid nohup "$SELF" watch </dev/null >/dev/null 2>&1 8>&- 9>&- & echo $! >"$WPID"; ev "resume watcher started pid $!"; }
 sync_primary() {   # primary_url = the link the app puts in invite/funnel/webinar links (oauth_connect.public_base); only while healthy
   [ -f "$P/ts_primary" ] || { rm -f "$P/primary_url"; return; }
   if public_ok && ext_ok; then
@@ -67,12 +93,14 @@ case "${1:-status}" in
   start|ensure) [ -f "$P/ts_stopped" ] && [ "$1" = ensure ] && exit 0; rm -f "$P/ts_stopped"
          start_daemon; [ "$(state)" = Running ] || { [ "$1" = start ] && echo "not signed in yet: run scripts/public_ts.sh login"; exit 0; }
          funnel_on || { enable_funnel; funnel_on && ev "funnel enabled -> 127.0.0.1:$PORT" || ev "funnel enable FAILED (see ts_funnel.log; tailnet policy may need Funnel allowed)"; }
-         record_url; sync_primary; [ "$1" = start ] && { pub_url; public_ok && echo "public /health ok" || echo "public /health FAILING"; } ;;
+         ensure_watch; record_url; sync_primary; [ "$1" = start ] && { pub_url; public_ok && echo "public /health ok" || echo "public /health FAILING"; } ;;
   make-primary) touch "$P/ts_primary"; sync_primary; cat "$P/primary_url" 2>/dev/null || echo "not healthy yet: links stay on ngrok" ;;
   unprimary) rm -f "$P/ts_primary" "$P/primary_url"; echo "links back on the ngrok URL" ;;
+  watch) watch_loop ;;
   url) pub_url || echo "no Tailscale URL (not signed in)" ;;
   status) echo "daemon: $(state || echo down)"; echo "url: $(pub_url || echo none)"; funnel_on && echo "funnel -> :$PORT on" || echo "funnel off"
           public_ok && echo "public /health ok (from box)" || echo "public /health FAILING (from box)"
+          echo "resume watcher: $([ -f "$WPID" ] && kill -0 "$(cat "$WPID")" 2>/dev/null && echo running || echo down)"
           echo "outside check: $(cat "$EXTF" 2>/dev/null | awk -v now="$(date +%s)" '{print $2"/"$3" "$4" ("now-$1"s ago)"}' || echo none)"; [ -f "$P/primary_url" ] && echo "member links use it" || echo "member links use ngrok" ;;
-  stop) touch "$P/ts_stopped"; timeout 15 $TS funnel --https=443 off >/dev/null 2>&1; rm -f "$P/primary_url"; echo "funnel off (guard paused until next start)" ;;
+  stop) touch "$P/ts_stopped"; [ -f "$WPID" ] && kill "$(cat "$WPID")" 2>/dev/null; timeout 15 $TS funnel --https=443 off >/dev/null 2>&1; rm -f "$P/primary_url"; echo "funnel off (guard paused until next start)" ;;
 esac
