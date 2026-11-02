@@ -120,3 +120,76 @@ def test_member_money_question_never_gets_planner_one_liner(monkeypatch):
     assert agent.advice_route({"action": "reply", "reply": "hi"}, "thanks!")["action"] == "reply"
     monkeypatch.setattr(agent, "client", lambda: False)
     assert agent.advice_route({"action": "reply"}, "Which metric should I check every Monday?")["action"] == "reply"
+
+# ---------------- fix4 hunt ----------------
+def test_ad_check_verdicts_use_the_same_ceiling():
+    from operator_ai import advice_math as A
+    assert A.topic("My ad spent £40 and got 1 booking. Is it working?") == "ad_check"
+    assert A.topic("What's a good cost per lead for my Facebook ads?") == "ad_check"
+    p = A.plan("My ad spent £40 and got 1 booking. Is it working?", dict(F))
+    assert p["short"] == "keep it, don't scale it yet" and "£28" in p["verdict"]
+    assert A.plan("I spent £70 on ads and got no bookings", dict(F))["short"] == "cut it"
+    assert A.plan("Spent £20 on facebook ads, 3 bookings", dict(F))["short"] == "keep it and scale slowly"
+    c = A.plan("What's a good cost per lead for my Facebook ads?", dict(F))
+    assert c["verdict"] is None and c["cpl"] == 8
+    p["figs"] = F
+    fixed = A.ensure("Yes, your ad is working. That's solid.", p)
+    assert fixed.startswith("**My call: keep it, don't scale it yet.**") and "your ad is working" not in fixed
+
+def test_member_numbers_block(ws):
+    A, MM, store = ws
+    b = A.numbers_block("u1")
+    assert "MEMBER NUMBERS" in b and "40 consults in 90 days" in b and "about 4 a week" in b
+    assert "Never restate the goal over a different timeframe" in b and "Don't invent show" in b
+    A.block("u1", "How much should I spend on Facebook ads to start?")
+    assert "£13 a day" in A.numbers_block("u1")
+
+def test_build_context_uses_business_settings(monkeypatch):
+    from operator_ai import mbang, settings, workers
+    monkeypatch.setattr(workers, "get_profile", lambda s: {"data": {}})
+    monkeypatch.setattr(settings, "get", lambda k, d=None: {"business": {"name": "Smile Dent (DEMO)", "offer": "Calm first visit", "icp": "nervous adults in Leeds", "price": "£95"}}.get(k, d))
+    c = mbang._context("u1")
+    assert "offer: Calm first visit" in c and "ideal client: nervous adults in Leeds" in c and "never placeholders" in c
+
+def test_send_advice_is_not_a_send():
+    from operator_ai import agent
+    for q in ("What do I send them?", "What should I text a lead who went quiet?", "How do I follow up after a no-show?"):
+        assert agent.SEND_ADVICE.search(q)
+    assert not agent.SEND_ADVICE.search("Send it to all my leads now")
+
+def test_template_request_is_not_a_schedule():
+    from operator_ai import agent_schedules as S
+    assert S.parse("Give me a weekly report template I can fill in each Friday") is None
+    assert S.parse("Every Friday at 5pm send me my numbers summary") is not None
+
+def test_accountability_route_saves_commitments_not_ads(monkeypatch):
+    from operator_ai import agent_plus as P, tenancy
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    t = "Hold me accountable: this week I'll post 3 times, send 20 DMs and launch one ad."
+    plan, _ = P.fast_plan(t, 1, {"username": "u1", "role": "student"})
+    assert plan["calls"][0]["tool"] == "accountability"
+    assert P.commitments(t) == ["post 3 times", "send 20 DMs", "launch one ad"]
+
+def test_claim_question_may_mention_guarantee_but_fake_proof_is_bad():
+    from operator_ai.agents import coach as C
+    assert C.CLAIM_Q.search("Can I say 'pain-free dentistry guaranteed' in my ads?")
+    for bad in ("We've helped dozens of nervous patients.", "Most of my patients felt the same.", "Post this: \"I avoided the dentist for 8 years because of panic attacks.\""):
+        assert C._FAKE_PROOF.search(bad)
+    assert not C._FAKE_PROOF.search("Ask a real patient for a consented story: [PROOF: a real, consented story]")
+    assert "NO INVENTED PROOF" in C.CLIENT_BP_PROMPT
+
+def test_member_build_shows_inline(monkeypatch):
+    from operator_ai import agent, mbang, tenancy
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    monkeypatch.setattr(mbang, "deliverable", lambda i: {"id": i, "title": "Email sequence: no-show follow-up", "markdown": "# Email sequence\n\n**Email 1**\nSubject: Still keen?\n\nHi [First Name], we kept your slot warm."})
+    s = agent.build_inline([{"id": 7, "title": "Email sequence: no-show follow-up"}], {}, True)
+    assert s.startswith("Here is your email sequence:") and "Still keen?" in s and "#/deliverables?id=7" in s
+    assert agent.build_inline([{"id": 7, "title": "x"}], {"site": {"url": "u"}}, True) is None
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    assert agent.build_inline([{"id": 7, "title": "x"}], {}, True) is None
+
+def test_plain_line_hooks_are_bulleted_and_niche_shortened():
+    from operator_ai.roles import copywriter as CW
+    md = CW.norm_hooks("# Hooks\n\nHere are your hooks.\n\nStill avoiding the dentist after all these years?\nWhat if your next check-up was calm?\nNervous? We go at your pace.")
+    assert md.count("\n- ") == 3 and "- Here are" not in md
+    assert CW.short_niche("Adults in Leeds who have avoided the dentist. Not for people wanting cosmetic deals.") == "adults in Leeds"

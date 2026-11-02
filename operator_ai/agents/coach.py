@@ -278,12 +278,22 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "and say so once ('for your offer'). Never deflect, never say you lack material, never tell them to ask someone else instead of answering. "
              "HARD RULES: never name or quote any real person, coach, author, course or programme brand; never say 'the course says', 'the lessons' or "
              "'my programme'; no [S#] refs; numbers as your specific recommendation for their case, never as market facts; no income claims, guarantees or "
-             "results-by-a-deadline promises; no first-person stories. Legal, tax or medical specifics: say to check with a qualified professional. "
+             "results-by-a-deadline promises; no first-person stories. "
+             "NO INVENTED PROOF: never invent customer or patient stories, counts ('dozens', 'most of my patients', 'hundreds of clients'), reviews or "
+             "first-person experiences for them to post as if they were a customer ('I avoided the dentist for 8 years'); where a real story would help, write [PROOF: a real, consented story]. "
+             "Ad targeting: by location and age, never by health, medical, money or other sensitive conditions. "
+             "If they ask whether they can say or claim something in ads or posts, answer yes or no in the first line, say why (UK advertising rules and Meta's ad "
+             "policies; health and 'guaranteed' outcome claims need proof), and give a compliant line they can use instead. Legal, tax or medical specifics: say to check with a qualified professional. "
              "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give numbers as ONE specific recommendation for THEIR situation ('aim for 3 to 5 booked calls a week', 'set it at £97'), worked out from the METHOD NOTES, BUSINESS INFO or the maths of their own figures, stated plainly as your call, not as a market fact; never write 'rule of thumb', 'it depends', 'generally speaking' or 'every business is different', "
              "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
              "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
              "Vary how you open: answer THIS question first, never a stock opener. 120-220 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
+# fix4 hunt: invented social proof in member answers ("helped dozens finally", "most of my patients felt the same", fake customer posts)
+_FAKE_PROOF = re.compile(r"\b(?:helped|seen|treated|worked with|served)\s+(?:dozens|hundreds|thousands|loads|countless|so many)\b|\b(?:most|many|all|lots) of (?:my|our) (?:patients|clients|customers|members|students)\b|"
+                         r"\b(?:dozens|hundreds|thousands) of (?:happy |nervous |local )?(?:patients|clients|customers|people|members|families)\b|"
+                         r"[\"\u201c]\s*I (?:avoided|was|used to|had|struggled|hated|spent|never|finally)\b[^\"\u201d]{0,90}\b(?:years?|panic|fear|scared|terrified)\b", re.I)
+CLAIM_Q = re.compile(r"\b(?:can|could|may) (?:i|we) (?:say|claim|use|put|write|promise|advertise|state|call it)\b|\bis it (?:ok|okay|legal|allowed|fine) to\b|\ballowed to (?:say|claim|use|advertise)\b|\bagainst (?:the )?(?:rules|policy)\b", re.I)
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
 def _client_business():
@@ -326,8 +336,8 @@ def _member_memory(history):
     """The member's saved memory block (t_coach puts it first in history), so general guidance uses THEIR price/offer/goal, not invented ones."""
     for h in (history or [])[:1]:
         t = str(h.get("text") or "")
-        if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper() or "ADVICE MATHS" in t):
-            return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:2600 if "ADVICE MATHS" in t else 1400]
+        if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper() or "ADVICE MATHS" in t or "MEMBER NUMBERS" in t):
+            return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:2600 if ("ADVICE MATHS" in t or "MEMBER NUMBERS" in t) else 1400]
     return ""
 
 METHOD_CARDS = [   # fix3: rules-only method cards (no AI). Generic operating principles in our own words; nothing quoted, nobody named.
@@ -382,7 +392,9 @@ def _best_practice(question, r=None, history=None):
         def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
         def bad(a):
             return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
-                    [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")])   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
+                    (client and _FAKE_PROOF.search(a)) or
+                    [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")
+                     and not (CLAIM_Q.search(question) and f.get("rule") == "guarantee")])   # fix4: "can I say 'guaranteed'?" has to be able to answer no   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"
         ans = None
         for attempt in range(2):   # one automatic retry with a stricter reminder before falling back to the not-covered line
             extra = "" if attempt == 0 else ("\nYOUR LAST DRAFT BROKE A HARD RULE (a name, an attribution, a first-person story or an income/results claim). "

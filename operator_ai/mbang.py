@@ -240,6 +240,14 @@ def _context(subject):
     except Exception: d = {}
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
     bits = [f"{k.replace('_', ' ')}: {d[k]}" for k in keys if d.get(k) not in (None, "")]
+    try:   # fix4: members fill 'Get started > Your business' (settings), not the Profile page; builds used to get NO business at all
+        from . import settings as _st
+        b = _st.get("business", {}) or {}
+        have = {k.split(":")[0] for k in bits}
+        for k, lab in (("name", "business name"), ("offer", "offer"), ("icp", "ideal client"), ("price", "price"), ("audience", "channels"), ("goal", "goal")):
+            v = str(b.get(k) or "").strip()
+            if v and lab not in have and not (lab == "business name" and "business name" in have): bits.append(f"{lab}: {v[:300]}")
+    except Exception: pass
     try:
         from . import agent_memory
         mem = agent_memory.context(subject, 500)
@@ -248,7 +256,8 @@ def _context(subject):
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
-    return ("; ".join(bits)[:900] + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
+    if bits: bits.append("write for exactly this business: use its real offer, client and place names, never placeholders like [Your Offer], [ICP] or [specific outcome] (only [First Name], [Booking Link] and [PROOF: ...] may stay)")
+    return ("; ".join(bits)[:1700] + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
 
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "

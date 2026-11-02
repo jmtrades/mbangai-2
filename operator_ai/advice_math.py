@@ -13,9 +13,17 @@ SPEND = re.compile(r"\b(?:budget|spend|how much|£|per day|a day|daily|money)\b"
 METRIC_Q = re.compile(r"\b(?:which|what|one|main|key|single)\b[^?\n]{0,40}\b(?:metric|number|kpi|stat|figure|measure)s?\b|\b(?:track|measure|check|watch|review|look at)\b[^?\n]{0,40}\b(?:every|each)\s+(?:monday|week|morning|day|friday)\b|"
                       r"\bhow (?:do|should) i (?:know|tell) (?:if|whether) (?:it'?s|this is|i'?m) working\b", re.I)
 
+# fix4 hunt: "my ad spent £40 and got 1 booking, kill it?" and "what's a good cost per lead?" get a verdict worked from the same ceiling
+AD_RESULT = re.compile(r"\b(?:spent|spend|spending|cost me|burned|blown)\b[^?\n]{0,30}£\s?\d[^?\n]{0,60}\b(\d+|no|zero|one|two|three)\s+(?:new\s+)?(bookings?|booked|consults?|calls?|leads?|enquir\w+|sales?|clients?|patients?)\b|"
+                       r"£\s?\d[\d,.]*\s+(?:on|in)\s+(?:ads?|facebook|meta)\b[^?\n]{0,60}\b(\d+|no|zero|one|two|three)\s+(bookings?|booked|consults?|calls?|leads?|sales?)\b", re.I)
+CPL_Q = re.compile(r"\b(?:good|target|normal|decent|ok|okay|acceptable|max(?:imum)?|right)\s+(?:cost per (?:lead|booking|call|consult\w*|acquisition|sale)|cpl|cpa)\b|"
+                   r"\bhow much (?:should|can) (?:i|we) (?:pay|afford) (?:for|per) (?:a |each )?(?:lead|booking|call|consult\w*|patient|client)\b|\b(?:should i|do i) (?:kill|cut|turn off|pause|stop) (?:this|my|the) ad\b", re.I)
+_WORDN = {"no": 0, "zero": 0, "one": 1, "two": 2, "three": 3}
+
 def topic(q):
     q = q or ""
     if len(q) > 600: return None
+    if AD_RESULT.search(q) or CPL_Q.search(q): return "ad_check"
     if AD_Q.search(q) and SPEND.search(q): return "ad_budget"
     if METRIC_Q.search(q): return "weekly_metric"
     return None
@@ -115,8 +123,35 @@ def weekly_metric(f):
     return {"topic": "weekly_metric", "metric": f"{unit} booked this week", "target": wk, "units": int(units), "unit": unit, "horizon": hz, "step": step,
             "enquiries": enquiries, "show": f.get("show"), "price": f.get("price")}
 
+def ad_check(f, q=""):
+    """Verdict on a running ad (spend + results) or the target cost per lead/booking, from the same ceiling as the budget advice."""
+    b = ad_budget(f)
+    if not b: return None
+    lead_rate = 0.3   # assumption, said as one
+    cpl = max(1, round(b["per_booking"] * lead_rate))
+    out = {**b, "topic": "ad_check", "cpl": cpl, "spent": None, "results": None, "kind": None, "verdict": None, "short": None}
+    m = re.search(r"£\s?(\d[\d,]*(?:\.\d+)?)", q or "")
+    r = AD_RESULT.search(q or "")
+    if m and r:
+        spent = _num(m.group(1)); g = [x for x in r.groups() if x]
+        n = _WORDN.get(g[0].lower(), None) if not g[0].isdigit() else int(g[0]); kind = "lead" if re.match(r"(?i)lead|enquir", g[1]) else "booking"
+        target = cpl if kind == "lead" else b["per_booking"]
+        out.update(spent=spent, results=n, kind=kind, target=target)
+        if not n:
+            if spent >= 2 * target: v, sh = f"Cut it: it has spent {_gbp(spent)} (over twice your {_gbp(target)} target per {kind}) with no {kind}s.", "cut it"
+            else: v, sh = f"Keep it running until it has spent {_gbp(2 * target)}; if there's still no {kind} by then, cut it.", f"keep it until {_gbp(2 * target)}"
+        else:
+            cpr = spent / n; out["cpr"] = cpr
+            if cpr <= target: v, sh = f"Keep it: {_gbp(cpr)} per {kind} is inside your {_gbp(target)} target. Give it about 20% more budget every 3 to 4 days while it holds.", "keep it and scale slowly"
+            elif cpr <= 2 * target: v, sh = (f"Don't kill it yet, but don't scale it: {_gbp(cpr)} per {kind} is above your {_gbp(target)} target. {n} {kind}{'s' if n != 1 else ''} is too little to judge, "
+                                               f"so run one new hook beside it and judge both once each has spent {_gbp(2 * target)} in total."), "keep it, don't scale it yet"
+            else: v, sh = f"Cut it: {_gbp(cpr)} per {kind} is more than twice your {_gbp(target)} target.", "cut it"
+        out.update(verdict=v, short=sh)
+    return out
+
 def plan(q, f):
     t = topic(q)
+    if t == "ad_check": return ad_check(f, q)
     if t == "ad_budget": return ad_budget(f)
     if t == "weekly_metric": return weekly_metric(f)
     return None
@@ -132,6 +167,13 @@ def describe(p, f):
         L.append(f"Maths: {p['units']} x {_gbp(p['ceiling'])} = {_gbp(p['total'])} over {p['horizon']} days, about {_gbp(p['need'])} a day.")
         if p["capped"]: L.append(f"Your stated budget caps it: the goal needs about {_gbp(p['capped'][0])} a day, your budget allows {_gbp(p['capped'][1])}, so start at that and expect fewer bookings until it proves itself.")
         L.append(f"Rules: cut any ad that spends {_gbp(p['kill_after'])} without a booking; once cost per booking stays under {_gbp(p['per_booking'])} for a week, raise the budget about 20% every 3 to 4 days.")
+        return L
+    if p["topic"] == "ad_check":
+        L = []
+        if p.get("verdict"): L.append(f"Verdict: {p['verdict']}")
+        L.append(f"Your targets: under {_gbp(p['per_booking'])} ad cost per booked {p['unit'].rstrip('s')}, {p['why_ceiling']}. That's about {_gbp(p['cpl'])} per lead, "
+                 f"assuming about 3 in 10 enquiries book (change it once you know your own rate).")
+        L.append(f"Rules: cut an ad that spends {_gbp(p['kill_after'])} without a booking; scale a winner about 20% every 3 to 4 days. Your starting budget for the goal is {_gbp(p['daily'])} a day.")
         return L
     L = [f"Monday number: {p['metric']}, target {p['target']} a week ({p['units']} in {p['horizon']} days)."]
     if p["step"]: L.append(f"Step before it: {p['step']}.")
@@ -174,12 +216,13 @@ def block(user, q, tid=None):
         note = "\nYou gave this same recommendation before and their figures haven't changed: give the same figures again (say it's the same call as before)."
     elif prev:
         note = f"\nTHEIR FIGURES CHANGED since your last recommendation ({prev['text'][:220]}). Give the new figures and say in one line what changed."
-    if not p.get("pinned"): _save(user, t, f"{'Ad budget' if t == 'ad_budget' else 'Weekly metric'} ({time.strftime('%d %b %Y')}): " + " ".join(lines[:2]), fp, tid)
+    if not p.get("pinned") and t != "ad_check": _save(user, t, f"{'Ad budget' if t == 'ad_budget' else 'Weekly metric'} ({time.strftime('%d %b %Y')}): " + " ".join(lines[:2]), fp, tid)
     head = ("ADVICE MATHS (worked out from THIS member's own figures and the method: work back from the goal, judge on cost per booking, cut losers fast, scale slowly). "
             "Use THESE exact figures as your one recommendation, never different ones; show the reasoning in 2 to 4 short lines with the maths; say which figures are "
             + ("assumptions they can change and that you'll redo it if they give you their real numbers (budget, margin, close rate). " if t == "ad_budget" else
+   "the verdict first in plain words, then the targets; say the 3-in-10 enquiry rate is an assumption. " if t == "ad_check" else
    "assumptions (the enquiry-to-booking rate) in one natural sentence, and what to do on Monday if they are behind. ")
-            + ("For ads: target by location and age, never by health, medical, money or other sensitive conditions, and never write copy that says you know the reader has one. " if t == "ad_budget" else "") +
+            + ("For ads: target by location and age, never by health, medical, money or other sensitive conditions, and never write copy that says you know the reader has one. " if t in ("ad_budget", "ad_check") else "") +
             "\n" + "\n".join("- " + x for x in lines) + note)
     return head, p
 
@@ -199,6 +242,39 @@ def ensure(ans, p, f=None):
         if not daily_nums:
             return f"**My call: {_gbp(p['daily'])} a day to start.**\n\n" + a
         return a
+    if p["topic"] == "ad_check":
+        key = _gbp(p["target"] if p.get("verdict") else p["per_booking"])
+        if p.get("verdict") and (re.search(r"(?i)\byour ad is working\b|\bthat'?s solid\b", a) or key not in a):
+            return f"**My call: {p['short']}.** {p['verdict']}\n\n" + "\n".join(describe(p, f or {})[1:]) + "\n\n" + _move(a)
+        if not p.get("verdict") and key not in a:
+            return f"**Your target: under {key} per booked {p['unit'].rstrip('s')}, about {_gbp(p['cpl'])} per lead.**\n\n" + a
+        return a
     if not re.search(rf"\b{p['target']}\b", a):
         return f"**Your Monday number: {p['metric']}, target {p['target']} a week.**\n\n" + a
     return a
+
+def _move(a):
+    m = re.search(r"(?im)^\s*\**your move today:?\**.*$", a or "")
+    return m.group(0).strip() if m else "Your move today: write your target cost per booking on a sticky note and check the ad against it every morning."
+
+def numbers_block(user):
+    """fix4 hunt: every member coaching answer gets their real figures (goal, timeframe, per-week pace, known rates, saved recommendations),
+    so general answers stop inventing '40 in a month' or '25% show rate'."""
+    if not user: return ""
+    try: f = figures(user, "")
+    except Exception: return ""
+    L = []
+    if f.get("price"): L.append(f"Price: {_gbp(f['price'])}.")
+    if f.get("units"):
+        stated = (f.get("sources") or {}).get("horizon")
+        L.append(f"Goal: {int(f['units'])} {f.get('unit') or 'new clients'} in {f['horizon']} days" + ("" if stated else " (no deadline given: assume 90 days and say it's an assumption)")
+                 + f", about {math.ceil(f['units'] / (max(7, f['horizon']) / 7))} a week. Never restate the goal over a different timeframe.")
+    known = [f"{k} {int(f[k] * 100)}%" for k in ("close", "show", "margin") if f.get(k)] + ([f"ad budget {_gbp(f['budget_month'])}/month"] if f.get("budget_month") else [])
+    L.append("Known rates: " + (", ".join(known) if known else "none given") + ". Don't invent show, close or conversion rates; if you need one, say 'assuming ...'.")
+    try:
+        from . import member_memory as MM
+        recs = [r["text"] for r in MM.list_(user, ["recommendation"], 5)]
+    except Exception: recs = []
+    if recs: L.append("Recommendations you already gave them (stay consistent with these figures): " + " | ".join(x[:240] for x in recs))
+    if not f.get("price") and not f.get("units") and not recs: return ""
+    return "MEMBER NUMBERS (their real figures; use them exactly, never different ones):\n" + "\n".join("- " + x for x in L)

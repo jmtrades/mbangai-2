@@ -1,0 +1,1 @@
+- 03:05 hunt fixes: builds use 'Your business' settings + no placeholders; SEND_ADVICE; ad_check verdict/CPL topic; MEMBER NUMBERS block (goal horizon, no invented rates); no invented proof + compliance-question answers; template != schedule; accountability handler; member single builds inline; plain-line hooks bulleted + short niche in top-ups. 22 tests pass.

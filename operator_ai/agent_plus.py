@@ -9,6 +9,9 @@ SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bsca
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None
+    if ACCOUNT_Q.search(t) and len(t) <= 600:   # fix4 hunt: "hold me accountable: ... launch one ad" is a commitment to save, not an ad launch
+        from . import tenancy as _tn
+        if _tn.is_client(): return {"action": "tools", "say": "", "calls": [{"tool": "accountability"}]}, "fast"
     from . import goals as _goals
     g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
     if g: return g
@@ -59,6 +62,40 @@ CONTENT_Q = re.compile(r"^\s*(?:so\s+)?(?:what|which)\b[^?\n]{0,25}\b(?:should|c
                        r"^\s*(?:give me |any )?(?:some )?(?:content|post|posting|reel|story) ideas\b", re.I)
 
 NUMBERS = re.compile(r"^\s*(?:(?:send|show|give|write|make|build|draft|pull|do) me\s+|(?:write|make|build|draft|pull|do|run|create)\s+)?(?:up\s+)?(?:my\s+|the\s+|a\s+)?(?:weekly\s+|daily\s+|monthly\s+)?(?:numbers|kpis?|metrics|stats|scorecard)(?:\s+(?:summary|report|update))?\s*[.!]?\s*$", re.I)
+
+# ---------------- accountability (fix4 hunt) ----------------
+ACCOUNT_Q = re.compile(r"\b(?:hold|keep) me accountable\b|\baccountability (?:partner|check|for this week)\b|\bmy commitments? (?:this|for the|for this) week\b|\bcheck (?:up )?on me\b", re.I)
+
+def commitments(text):
+    t = re.sub(r"(?is)^.*?\b(?:accountable|commitments?|check (?:up )?on me)\b\W*", "", text or "").strip() or (text or "")
+    t = re.sub(r"(?i)^(?:for|to|on)?\s*(?:this|next) week,?\s*(?:i'?(?:ll| will| am going to| want to)|i commit to|i'?m going to)?\s*", "", t)
+    parts = re.split(r"\s*(?:\n|;|,|\band then\b|\band\b|\+)\s*(?:i'?ll |i will )?", t)
+    return [re.sub(r"[.!]+$", "", x).strip()[:120] for x in parts if len(x.strip()) > 2][:8]
+
+def t_accountability(turn, sid, c, user):
+    import datetime as _dt
+    from . import member_memory as MM, advice_math as AM
+    items = commitments(turn.user_text)
+    y, w, _ = _dt.date.today().isocalendar()
+    if not items:
+        turn.step(sid, label="Your commitments", status="done")
+        turn.question("What are you committing to this week? List them, e.g. 'post 3 times, send 20 DMs, launch one ad'.", ["Post 3 times, send 20 DMs, launch one ad"])
+        return {"tool": "accountability", "final": True}
+    try: MM.save(user["username"], "goal", f"Commitments for week {w}: " + "; ".join(items), source="chat", tid=turn.tid, key=f"commitment:{y}-W{w:02d}")
+    except Exception: pass
+    turn.step(sid, label=f"Saved {len(items)} commitment{'s' if len(items) != 1 else ''} for this week", status="done")
+    L = [f"Locked in for this week (week {w}):"] + [f"- [ ] {x[0].upper() + x[1:]}" for x in items]
+    if any(re.search(r"(?i)\bads?\b|campaign|facebook|meta", x) for x in items):
+        rec = AM._recall(user["username"], "ad_budget")
+        if rec: L.append(f"\nFor the ad, stick to what we set: {rec['text'].split(' Why:')[0].strip()} I haven't launched anything; you'll set it live yourself.")
+        else:
+            try: p = AM.ad_budget(AM.figures(user["username"], ""))
+            except Exception: p = None
+            L.append(f"\nFor the ad: start at {AM._gbp(p['daily'])} a day and cut it if it spends {AM._gbp(p['kill_after'])} without a booking. " if p else "\nFor the ad: ")
+            L[-1] += "I haven't launched anything; you'll set it live yourself."
+    L.append("\nTell me as you tick each one off. Want a check-in to make sure it happens?")
+    turn.question("\n".join(L), ["Check in with me every Friday at 5pm", "No reminder, thanks"])
+    return {"tool": "accountability", "final": True}
 
 # ---------------- schedules (in-app only) + numbers summary ----------------
 def t_schedule(turn, sid, c, user):
@@ -331,6 +368,7 @@ def register():
     agent.TOOLS["schedules"] = t_schedules; agent.LABELS["schedules"] = "Your schedules"
     agent.TOOLS["numbers_summary"] = t_numbers_summary; agent.LABELS["numbers_summary"] = "Numbers summary"
     agent.TOOLS["quick_answer"] = t_quick_answer; agent.LABELS["quick_answer"] = "Answering from the lessons"
+    agent.TOOLS["accountability"] = t_accountability; agent.LABELS["accountability"] = "Your commitments"
     agent.TOOLS["scaling_plan"] = t_scaling_plan; agent.LABELS["scaling_plan"] = "Scaling plan"
 
 if "scaling_plan" not in agent.TOOLS: register()

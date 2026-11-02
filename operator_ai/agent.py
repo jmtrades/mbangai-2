@@ -32,6 +32,8 @@ SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+
 WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
 TESTI = re.compile(r"^\s*[\"\u201c][^\"\u201d]{3,240}[\"\u201d]\s*(?:[-\u2013\u2014~]|,)\s*[A-Z][\w.]*|\bchanged my (?:life|business)\b|\b(?:best|greatest) (?:investment|decision) I(?:'ve| have)? (?:ever )?made\b", re.I)
 COACH_Q = re.compile(r"^\s*(?:how|why|what|when|should|is|do|does|which|where)\b", re.I)
+# fix4: "what do I send them?" asks for advice/a draft, not for the bot to send something
+SEND_ADVICE = re.compile(r"\bwhat (?:do|should|can|could|would) (?:i|we) (?:send|say|text|email|message|dm|post|write)\b|\bwhat to (?:send|say|text|email|post|write)\b|\bwhat (?:should|do) (?:i|we) (?:reply|respond)\b|\bhow (?:do|should|can) (?:i|we) (?:reply|respond|follow (?:them )?up)\b", re.I)
 SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|go live|push live)\b[^.?!\n]{0,40}\b(?:it|this|them|that|to|out|now|the (?:email|dms?|messages?|ads?|campaign))\b", re.I)
 
 _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
@@ -580,8 +582,22 @@ def t_build(turn, sid, c, user):
     try: extra = _make_real(turn, sid, sk, dls, user, lock, req)
     except Stopped: raise
     except Exception: traceback.print_exc()
+    show = build_inline(dls, extra, out.get("ai"))
     return {"tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
-            "ids": [d["id"] for d in dls], **extra}
+            "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
+
+def build_inline(dls, extra=None, ai=True):
+    """fix4 hunt: a member's single text build (email sequence, script, DMs, offer stack) shows in chat, not only as a card."""
+    try:
+        from . import tenancy as _t
+        if not _t.is_client() or len(dls) != 1 or ai is False or (extra or {}).get("site"): return None
+        from .roles import core as _core, chat as _rc
+        d = mbang.deliverable(dls[0]["id"]) or {}
+        md = d.get("markdown") or ""
+        if len(md.strip()) < 40: return None
+        return f"Here is your {_rc._label(d.get('title') or dls[0]['title'])}:\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _rc._label(d.get("title") or dls[0]["title"]), limit=2400)
+    except Exception:
+        traceback.print_exc(); return None
 
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
@@ -776,6 +792,7 @@ def t_coach(turn, sid, c, user):
     _mem = agent_memory.block(user["username"], q)
     from . import advice_math as _AM, tenancy as _tn0
     _am, _plan = _AM.block(user["username"], q, turn.tid) if _tn0.is_client() else ("", None)   # fix4: worked, repeatable money/metric figures
+    if _tn0.is_client() and not _am: _am = _AM.numbers_block(user["username"])   # fix4 hunt: real goal/pace/rates for every coaching answer
     if _am: _mem = _am + ("\n\n" + _mem if _mem else "\n\nMEMBER MEMORY: (nothing else saved yet)")
     hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
     if _mem: hist = [{"role": "student", "text": _mem}] + hist
@@ -1222,7 +1239,7 @@ def run_turn(tid, mid, user, text):
             if isinstance(o0, str): text = o0; turn.user_text = o0
             else: text = nv; turn.user_text = nv; do_here = True
         do_here = do_here or nav_intent.is_do_instead(text)   # also the pre-filled ask from an unknown #/hash
-        if not do_here and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
         mem = None if do_here else _memory_turn(turn, text, user)
@@ -1424,6 +1441,8 @@ def _wrap(turn, results, locked=None):
                         else "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft")
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}."); continue
+            if r.get("inline"):
+                fb.append(r["inline"] + (f"\n\n{r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else "")); continue
             fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")

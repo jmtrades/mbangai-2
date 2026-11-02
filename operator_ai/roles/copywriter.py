@@ -52,7 +52,7 @@ _EXTRA_HOOKS = [("Pain", "You're busy every day and still not sure what's workin
     ("Process", "Step 1 takes 10 minutes. Here it is."), ("Identity", "Built for {n} who keep their promises."), ("Question", "Who answers your enquiries at 9pm?"), ("Story", "The call that changed how we sell {o}.")]
 
 def _rules(kind, f, n=None):
-    o, n_, pr = f["offer"], f["niche"], f["promise"]
+    o, n_, pr = f["offer"], short_niche(f["niche"]), f["promise"]
     want = n
     n = n_
     if kind == "ads":
@@ -113,7 +113,16 @@ _LONE_ANGLE = re.compile(r"(?mi)^\s*(?:[-*]|\d+[.)])\s+\*{0,2}Angle:?\*{0,2}:?\s
 def norm_hooks(md):
     """'- **Angle:** pain' + '- **Hook:** text' -> '- **Pain:** text'; drops an angle line with no hook under it."""
     md = _PAIR.sub(lambda m: f"- **{m.group(1).strip(' *').capitalize()}:** {m.group(2).strip()}", md)
-    return re.sub(r"\n{3,}", "\n\n", _LONE_ANGLE.sub("", md)).strip()
+    md = re.sub(r"\n{3,}", "\n\n", _LONE_ANGLE.sub("", md)).strip()
+    if len(re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+\S", md)) < 2:   # fix4 hunt: hooks written as plain lines are still hooks: bullet them so they count
+        md = "\n".join("- " + ln.strip() if (15 <= len(ln.strip()) <= 220 and not re.match(r"\s*(?:#|>|\*\*[^*]+:\*\*\s*$|_|\[)", ln)
+                                              and not ln.strip().endswith(":") and not re.match(r"(?i)\s*(?:here (?:are|is)|these|below|use (?:these|them))\b", ln)) else ln for ln in md.split("\n"))
+    return md
+
+def short_niche(n):
+    """'Adults in Leeds who have avoided the dentist. Not for cosmetic deals.' -> 'adults in Leeds' (rule-set top-ups read as one sentence)."""
+    n = re.split(r"\.\s|;|\s+who\s+|\s+that\s+|\s+-\s+|,", (n or "").strip(), maxsplit=1)[0].strip(" .")
+    return (n[:1].lower() + n[1:] if n[:2] != n[:2].upper() else n)[:60] or "your ideal clients"
 
 def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)

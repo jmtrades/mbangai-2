@@ -31,6 +31,8 @@ def parse(text):
     if LF.days(scan) is not None and not re.search(r"\b(?:numbers?|kpis?|metrics|stats|scorecard|summary|check[- ]?ins?|accountab\w*|remind me|report)\b", scan, re.I):
         return LF.parsed(scan)   # 'follow up with my leads who haven't replied in 3 days': a daily job drafting into the approval queue
     if not SCHEDULE.search(scan) or not VERB.search(scan): return None
+    if re.search(r"\b(?:template|checklist|format|sheet|form|worksheet)\b", scan, re.I) and re.search(r"\b(?:i|we)\s+(?:can|could|will|would|should)?\s*(?:fill|use|complete|update|tick|go through)\b", scan, re.I):
+        return None   # fix4 hunt: "a weekly report template I can fill in each Friday" is a writing request, not a job for me to run
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
     low = t.lower()
     freq, dow, dom = "weekly", 0, 1
