@@ -303,8 +303,8 @@ def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""
     m = CLAIM_Q.search(question or "") and RISKY_CLAIM.search(question or "")
     if not m or re.match(r"\W*(?:no|not as (?:written|it stands))\b", ans or "", re.I): return ans
-    return ("**No, not as written.** Guaranteed outcomes and absolute health claims like 'pain-free' need hard proof under the UK advertising rules (the ASA's CAP Code), "
-            "and Meta restricts health claims in ads, so it risks a rejected ad or a complaint. Say what you actually do instead.\n\n" + (ans or ""))
+    return ("**No, not as written.** Promising a result, or an absolute health claim about how a treatment feels, needs hard proof under the UK ad rules (the ASA's CAP Code), "
+            "and Meta restricts health claims in ads, so it risks a rejected ad or a complaint. Describe what you actually do instead (the process and how you look after people), not the outcome.\n\n" + (ans or ""))
 
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 

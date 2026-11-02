@@ -848,7 +848,7 @@ def t_review_work(turn, sid, c, user):
         return {"tool": "review_work", "needs": "text", "final": True}
     kind = {"landing": "funnel_page", "funnel": "funnel_page", "webinar": "vsl", "dm": "dm_script", "loom": "loom_transcript"}.get(c.get("kind"), c.get("kind"))
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
-    out, rid = _tail(turn, sid, "Reviewing against the programme rubric", reviewer.run, text[:12000], kind, user["username"])
+    out, rid = _tail(turn, sid, ("Checking it against a proven structure" if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])
     deep = out.get("deep") or {}
     card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": safe(out.get("summary", "")),
             "top_fixes": [safe(str(f)) for f in (out.get("top_fixes") or [])][:4], "rewrite": safe(out.get("rewrite") or ""),
@@ -1483,6 +1483,8 @@ def _wrap(turn, results, locked=None):
               "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity. No emoji.")
+    if client(): sysmsg += ("\nThis is a member's own workspace: never mention a programme, course, lesson, module or rubric; say 'proven structure' or name the piece itself. "
+                            "Don't repeat the line already said above (e.g. 'Reviewing your ... now').")
     if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move, in 2 short complete lines. Don't open with 'Here it is'."
     if any(r.get("tool") in ("research", "browse") for r in results):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "

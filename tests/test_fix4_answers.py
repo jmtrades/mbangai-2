@@ -221,3 +221,10 @@ def test_claim_question_goes_to_coach():
     from operator_ai.agents import coach as C
     q = 'Can I say "pain-free dentistry guaranteed" in my ads?'
     assert C.CLAIM_Q.search(q) and C.RISKY_CLAIM.search(q)
+
+def test_claim_verdict_survives_chat_scrub(monkeypatch):
+    from operator_ai import agent
+    from operator_ai.agents import coach as C
+    monkeypatch.setattr(agent, "client", lambda: True)
+    out = agent.safe(C.claim_verdict('Can I say "pain-free dentistry guaranteed" in my ads?', "Reframe it."))
+    assert out.startswith("**No, not as written.**") and "CAP Code" in out
