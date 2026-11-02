@@ -1,0 +1,99 @@
+"""fix4: grounded, repeatable money/metric advice (advice_math) and short deliverables shown inline."""
+import importlib, os, sqlite3, tempfile
+import pytest
+
+F = {"price": 95.0, "units": 40.0, "unit": "consults", "horizon": 90, "budget_month": None, "margin": None, "close": None, "show": None, "ltv": None,
+     "sources": {"price": "profile", "goal": "profile"}}
+
+def test_topics():
+    from operator_ai import advice_math as A
+    assert A.topic("How much should I spend on Facebook ads to start?") == "ad_budget"
+    assert A.topic("What should my daily ad budget be?") == "ad_budget"
+    assert A.topic("Which metric should I check every Monday?") == "weekly_metric"
+    assert A.topic("What number should I track each week?") == "weekly_metric"
+    for q in ("Write me 3 hooks for a reel", "how do I handle the price objection?", "Should I boost posts or run ads?"):
+        assert A.topic(q) is None
+
+def test_ad_budget_maths_adds_up_and_is_deterministic():
+    from operator_ai import advice_math as A
+    p = A.ad_budget(dict(F)); q = A.ad_budget(dict(F))
+    assert p == q and p["daily"] == 13 and p["ceiling"] == 28 and p["total"] == 40 * 28
+    txt = "\n".join(A.describe(p, F))
+    assert "£13 a day" in txt and "40 x £28 = £1,120" in txt and "assumption" in txt
+
+def test_budget_cap_margin_close_rate():
+    from operator_ai import advice_math as A
+    p = A.ad_budget(dict(F, budget_month=200.0, margin=0.6))
+    assert p["daily"] == 6 and p["capped"] == (13, 6)
+    assert "half of your 60% margin" in p["why_ceiling"]
+    p = A.ad_budget(dict(F, price=2000.0, units=10, unit="clients", close=0.25))
+    assert p["ceiling"] == 600 and p["per_booking"] == 150 and p["daily"] == 67
+
+def test_ensure_replaces_drifted_figure():
+    from operator_ai import advice_math as A
+    p = A.ad_budget(dict(F)); p["figs"] = F
+    out = A.ensure("Start with £30 a day on Facebook ads.", p)
+    assert "£13 a day" in out and "£30 a day" not in out
+    assert A.ensure("Start with £13 a day. Then scale.", p).startswith("Start with £13")
+    assert A.ensure("Spend a bit and see.", p).startswith("**My call: £13 a day")
+
+def test_metric_specific():
+    from operator_ai import advice_math as A
+    p = A.weekly_metric(dict(F)); txt = " ".join(A.describe(p, F))
+    assert p["target"] == 4 and "consults booked this week" in txt and "14 a week" in txt
+
+@pytest.fixture
+def ws(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path))
+    from operator_ai import db, settings, member_memory as MM, advice_math as A
+    monkeypatch.setattr(db, "path", lambda: tmp_path / "t.db")
+    MM._READY.clear()
+    store = {"business": {"price": "£95 first visit (DEMO)", "goal": "40 new nervous-patient consults"}}
+    monkeypatch.setattr(settings, "get", lambda k, d=None: store.get(k, d))
+    return A, MM, store
+
+def test_figures_from_profile_memory_and_message(ws):
+    A, MM, store = ws
+    f = A.figures("u1", "How much should I spend on ads?")
+    assert f["price"] == 95 and f["units"] == 40 and f["unit"] == "consults" and f["horizon"] == 90
+    MM.save("u1", "fact", "My ad budget is £300 a month", "auto", key="my ad budget")
+    assert round(A.figures("u1", "")["budget_month"]) == 300
+    assert A.figures("u1", "my margin is 50%")["margin"] == 0.5
+
+def test_recommendation_saved_reused_and_changes_flagged(ws):
+    A, MM, store = ws
+    b1, p1 = A.block("u1", "How much should I spend on Facebook ads to start?")
+    assert "ADVICE MATHS" in b1 and "£13 a day" in b1 and "sensitive conditions" in b1
+    recs = MM.list_("u1", ["recommendation"])
+    assert len(recs) == 1 and "£13 a day" in recs[0]["text"]
+    b2, p2 = A.block("u1", "How much should I spend on Facebook ads to start?")
+    assert p2["daily"] == p1["daily"] and "same recommendation before" in b2
+    MM.save("u1", "fact", "My ad budget is £150 a month", "auto", key="my ad budget")
+    b3, p3 = A.block("u1", "How much should I spend on Facebook ads?")
+    assert p3["daily"] == 5 and "FIGURES CHANGED" in b3
+    assert len(MM.list_("u1", ["recommendation"])) == 1   # one row per topic, updated in place
+    MM.edit("u1", recs[0]["id"], "Ad budget: I'm sticking to £10 a day")
+    b4, p4 = A.block("u1", "How much should I spend on Facebook ads?")
+    assert p4.get("pinned") and "sticking to £10" in b4 and A.ensure("x £10 a day", p4) == "x £10 a day"
+
+def test_inline_short_deliverable_shows_content_and_link():
+    from operator_ai.roles import core, chat
+    md = ("# Hook bank: DEMO Calm Visit: a slow first check-up\n\n- **Pain:** Hook one here?\n- **Curiosity:** Hook two here?\n- **Contrarian:** Hook three.\n\n"
+          "**Built on the growth method** (x)\n\n" + core.MEMBER_DISCLOSURE)
+    out = core.inline(md, 7, "hook bank")
+    assert "Hook one here?" in out and "Hook three." in out and "(#/deliverables?id=7)" in out
+    assert "# Hook bank" not in out and "Drafted by AI" not in out and "Built on" not in out
+    long = "# T\n\n" + "\n".join(f"- line {i} " + "x" * 80 for i in range(60))
+    o2 = core.inline(long, 8, "email sequence")
+    assert len(o2) < 1700 and "full email sequence is saved" in o2 and "id=8" in o2
+    assert chat._label("Hook bank: DEMO Calm Visit: a slow") == "hook bank" and chat._label("VSL script") == "VSL script"
+
+def test_member_disclosure_never_says_course(monkeypatch):
+    from operator_ai.roles import core
+    monkeypatch.setattr(core, "member", lambda: True)
+    assert "course" not in core.disclosure().lower()
+    assert "course" not in core.evidence_md([{"title": "Hooks"}]).lower()
+
+def test_recommendation_kind_in_memory_ui():
+    src = open(os.path.join(os.path.dirname(__file__), "..", "web", "src", "components", "AgentExtras.tsx")).read()
+    assert 'recommendation: "My recommendations"' in src

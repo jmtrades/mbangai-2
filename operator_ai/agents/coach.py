@@ -326,8 +326,8 @@ def _member_memory(history):
     """The member's saved memory block (t_coach puts it first in history), so general guidance uses THEIR price/offer/goal, not invented ones."""
     for h in (history or [])[:1]:
         t = str(h.get("text") or "")
-        if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper()):
-            return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:1400]
+        if h.get("role") == "student" and ("SAVED BUSINESS INFO" in t or "MEMBER MEMORY" in t.upper() or "WHAT THE MEMBER TOLD" in t.upper() or "ADVICE MATHS" in t):
+            return "\n\nMEMBER MEMORY (what this member told you; use their exact numbers, never a different price or goal):\n" + t[:2600 if "ADVICE MATHS" in t else 1400]
     return ""
 
 METHOD_CARDS = [   # fix3: rules-only method cards (no AI). Generic operating principles in our own words; nothing quoted, nobody named.
@@ -379,7 +379,7 @@ def _best_practice(question, r=None, history=None):
         if r is not None: r.method_n = len(ns)
         if ns and r: r.note(f"Member method layer: {len(ns)} built-in method note(s) used as private guidance (names scrubbed, never quoted or cited).")
         mtxt = (member_method.PROMPT + member_method.fmt(ns)) if ns else ""
-        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=0.4 if client else 0.3)
+        def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
         def bad(a):
             return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
                     [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")])   # pricing wording is an outreach rule; coaching advice may say "costs"/"fee"

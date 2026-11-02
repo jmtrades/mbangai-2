@@ -14,6 +14,8 @@ RESULT_CLAIM = re.compile(r"\b(?:lose|drop|shed|make|earn|add|double|triple)\s+(
 CLAIMS = re.compile(r"\b(?:guaranteed?|make \$?\d[\d,]*k?\s*(?:/|per|a)\s*(?:month|week|day)|\d+x your (?:income|revenue)|get rich|risk[- ]free income)\b", re.I)
 FAKE_PROOF = re.compile(r"[\"\u201c][^\"\u201d]{10,200}[\"\u201d]\s*[-\u2014]\s*[A-Z][a-z]+ [A-Z]\.?", re.M)
 DISCLOSURE = "_Drafted by AI from your profile and the course playbook. Review before you use it; nothing has been sent or published._"
+MEMBER_DISCLOSURE = "_Drafted by AI from your profile and the built-in growth method. Review before you use it; nothing has been sent or published._"   # fix4: members never see 'course'
+def disclosure(): return MEMBER_DISCLOSURE if member() else DISCLOSURE
 DEMO = "PRACTICE / DEMO DATA"
 
 def member(): return tenancy.is_client()
@@ -109,7 +111,7 @@ def ground(request, queries, k=6):
 def evidence_md(ev, n=4):
     if not ev: return ""
     if member():   # members get the method, not the names or file paths
-        return "\n\n**Built on the course playbook** (" + ", ".join(sorted({scrub(e.get('title') or 'lesson') for e in ev[:n]})) + ")"
+        return "\n\n**Built on the growth method** (" + ", ".join(sorted({scrub(e.get('title') or 'lesson') for e in ev[:n]})) + ")"
     return "\n\n**Sources (owner view)**\n" + "\n".join(f"- [{e.get('ref')}] {e.get('title')} - \"{str(e.get('quote') or '')[:140]}\"" for e in ev[:n])
 
 def scrub(t):
@@ -171,11 +173,29 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     from .. import mbang
-    md = scrub(md).rstrip() + evidence_md(ev or []) + "\n\n" + DISCLOSURE
+    md = scrub(md).rstrip() + evidence_md(ev or []) + "\n\n" + disclosure()
     did = mbang.save(user["username"], skill, title, request, md, ev or [], {"role": skill, **(meta or {})}, None, demo)
     try: db.audit(user["username"], "role_artifact", f"deliverable:{did}", f"{skill}: {title[:120]}")
     except Exception: pass
     return did
+
+INLINE_MAX = 1800
+def inline(md, did, label, limit=INLINE_MAX):
+    """fix4: short deliverables are SHOWN in the chat (hooks, a few lines of copy), with the saved link; long ones show the opening part.
+    The saved title line, the provenance footer and the AI disclosure stay on the saved copy only."""
+    body = str(md or "")
+    body = re.sub(r"\A\s*#\s[^\n]*\n+", "", body)                                   # the '# Hook bank: ...' title line
+    body = re.sub(r"\n+\*\*(?:Built on|Sources)[^\n]*(?:\n- [^\n]*)*", "", body)      # provenance block
+    body = re.sub(r"\n*_Drafted by AI[^\n]*_\s*$", "", body).strip()
+    body = re.sub(r"\A>\s*\*\*Template fallback[^\n]*(?:\n>[^\n]*)*\n*", "", body).strip()
+    link = f"[Open the saved {label}](#/deliverables?id={did})"
+    if not body: return link
+    if len(body) <= limit: return body + "\n\n" + link
+    cut, n = [], 0
+    for line in body.split("\n"):
+        if n + len(line) > limit * 0.7 and cut: break
+        cut.append(line); n += len(line) + 1
+    return "\n".join(cut).rstrip() + f"\n\n_That's the start; the full {label} is saved._ " + link
 
 def emit_deliverable(turn, did, user):
     from .. import agent

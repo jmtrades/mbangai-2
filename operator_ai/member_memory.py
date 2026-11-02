@@ -11,9 +11,9 @@ import json, re, threading, time
 from pathlib import Path
 from . import db
 
-KINDS = ("fact", "preference", "goal", "progress", "coaching", "deliverable", "conversation")
+KINDS = ("fact", "preference", "goal", "progress", "coaching", "deliverable", "conversation", "recommendation")   # fix4: recommendation = worked money/metric advice (advice_math)
 ABOUT = ("fact", "preference", "goal", "progress")
-LIMITS = {"fact": 300, "preference": 100, "goal": 50, "progress": 200, "coaching": 300, "deliverable": 500, "conversation": 500}
+LIMITS = {"fact": 300, "preference": 100, "goal": 50, "progress": 200, "coaching": 300, "deliverable": 500, "conversation": 500, "recommendation": 50}
 _READY, _RL = set(), threading.Lock()
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
@@ -263,10 +263,12 @@ LAST_TIME = re.compile(r"\b(?:what did (?:we|i) (?:talk|chat) about|last (?:time
 def recall_answer(user, tid=None):
     conv = [r for r in list_(user, ["conversation"], 6) if r["thread_id"] != tid][:4]
     about = list_(user, ABOUT, 8); coach = list_(user, ["coaching"], 2); dls = list_(user, ["deliverable"], 4)
-    if not (conv or about or coach or dls): return None
+    if not (conv or about or coach or dls or list_(user, ["recommendation"], 1)): return None
     parts = []
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
     if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {r['text']}" for r in dls))
+    recs = list_(user, ["recommendation"], 3)
+    if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

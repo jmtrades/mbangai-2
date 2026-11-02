@@ -774,12 +774,16 @@ def t_coach(turn, sid, c, user):
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
     from . import agent_memory
     _mem = agent_memory.block(user["username"], q)
+    from . import advice_math as _AM, tenancy as _tn0
+    _am, _plan = _AM.block(user["username"], q, turn.tid) if _tn0.is_client() else ("", None)   # fix4: worked, repeatable money/metric figures
+    if _am: _mem = _am + ("\n\n" + _mem if _mem else "\n\nMEMBER MEMORY: (nothing else saved yet)")
     hist = [{"role": "student" if h["role"] == "user" else "coach", "text": h["text"][:900]} for h in _hist(turn.tid, 6)[:-1] if h["text"]]
     if _mem: hist = [{"role": "student", "text": _mem}] + hist
     from . import tenancy as _tn
     _cl = _tn.is_client()
     out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
     ans = safe(out.get("answer") or "")
+    if _plan: ans = _AM.ensure(ans, _plan)
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
     turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=(f"{len(cites)} of your docs" if cites else "general guidance") if _cl else f"{len(cites)} sources")

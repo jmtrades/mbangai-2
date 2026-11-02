@@ -34,6 +34,11 @@ def route(text, tid, user):
     if k and len(t) < 600 and R["gap"].search(t): return go("growth_task", key=k)
     return None
 
+def _label(title):
+    """'Hook bank: DEMO Calm Visit: a slow...' -> 'hook bank'; keeps short titles as they are."""
+    t = re.split(r"\s*[:(]\s*", str(title or "draft"))[0].strip() or "draft"
+    return t[0].lower() + t[1:] if not t[:2].isupper() else t
+
 def _ok(turn, sid, label, detail=""): turn.step(sid, label=label, status="done", detail=detail[:200])
 
 def t_growth_team(turn, sid, c, user):
@@ -86,7 +91,9 @@ def t_copywriter(turn, sid, c, user):
     did = core.save(user, "copywriter", f"{title}", req, md, ev, meta={"kind": kind, "ai": ai})
     core.emit_deliverable(turn, did, user)
     _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
-    turn.say(f"Your {title.lower()} is written and saved, {(f"grounded in {len(ev)} source section{'s' if len(ev) != 1 else ''}" if ev else "built from your profile and the method (add your own material to ground it further)")}. It's marked as AI-written, with no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+    lab = _label(title)
+    turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab) +   # fix4: shown inline, not only saved
+             f"\n\nSaved and marked as AI-written{(f', grounded in {len(ev)} source section' + ('s' if len(ev) != 1 else '')) if ev else ', built from your profile and the method'}; no invented testimonials or income claims. Say 'editor' to score and tighten it.")
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):
@@ -123,7 +130,7 @@ def t_ideation(turn, sid, c, user):
     md, ev, rows = ID.ideas(req, user)
     did = core.save(user, "ideation", "Ranked campaign + offer ideas", req, md, ev)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{len(rows)} ideas ranked")
-    turn.say(f"I've ranked {len(rows)} ideas by impact, confidence and ease. Top pick: {rows[0][2] if rows and len(rows[0]) > 2 else 'see the table'}. The reasons for each are in the saved table.")
+    turn.say(f"I've ranked {len(rows)} ideas by impact, confidence and ease. Top pick: {rows[0][2] if rows and len(rows[0]) > 2 else 'see the table'}.\n\n" + core.inline(core.scrub(md), did, "ideas table", limit=2400))
     return {"tool": "ideation", "ideas": len(rows), "ids": [did], "final": True}
 
 def t_editor(turn, sid, c, user):
@@ -149,7 +156,7 @@ def t_growth_task(turn, sid, c, user):
     title, md, ev, ai = EX.run(key, req, user)
     did = core.save(user, f"growth_{key}", title, req, md, ev, meta={"ai": ai}, demo=core.DEMO in md)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{title} ready")
-    turn.say(f"Your {title.lower()} is ready and saved." + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
+    turn.say(f"Your {_label(title)} is ready and saved.\n\n" + core.inline(core.scrub(md), did, _label(title)) + "\n\n" + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
              + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))
     return {"tool": "growth_task", "key": key, "ids": [did], "final": True}
 

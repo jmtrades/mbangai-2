@@ -247,7 +247,7 @@ export function MemoryCard({ c }: { c: Ev }) {
   );
 }
 interface MemItem { id: number; kind: string; text: string; created: number }
-const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats" };
+const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
 export function MemoryManager() {
   const [open, setOpen] = React.useState(false);
