@@ -69,6 +69,10 @@ def count(request, noun, default, lo=1, hi=30):
 def facts(username, request=""):
     """Profile facts, with what the member states in THIS request winning (they asked for that offer/audience this time)."""
     p = profile(username); r = from_request(request)
+    try:   # fix3/t210u: fall back to the member's Get started answers (current tenant) before generic defaults
+        from .. import settings as _st; b = _st.get("business", {}) or {}
+        p = {**{k: v for k, v in {"offer": b.get("offer"), "niche": b.get("icp"), "avatar": b.get("icp"), "price": b.get("price"), "outcome": b.get("goal")}.items() if v}, **{k: v for k, v in p.items() if v}}
+    except Exception: pass
     niche = r["audience"] or p.get("niche") or p.get("avatar") or "business owners"
     return {"offer": str(r["offer"] or p.get("offer") or p.get("offer_name") or "your programme"), "niche": str(niche),
             "avatar": str(r["audience"] or p.get("avatar") or p.get("niche") or "your ideal client"), "price": str(r["price"] or p.get("price") or ""),

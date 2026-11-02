@@ -19,6 +19,8 @@ R = {
 def route(text, tid, user):
     t = (text or "").strip()
     if not t or len(t) > 6000 or "[Attached " in t: return None
+    from .. import nav_intent
+    if nav_intent.is_do_instead(t): return None   # t210u: a screen that doesn't exist -> the planner builds it grounded, not a canned template
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, "request": t, **kw}]}, "fast"
     if R["growth_help"].search(t): return go("growth_team")
     if R["growth_team"].search(t) and user.get("role") in ("owner", "coach"): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"

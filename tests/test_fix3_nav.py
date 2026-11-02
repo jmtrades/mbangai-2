@@ -56,3 +56,15 @@ def test_do_instead_text_is_not_a_status_question():
     from operator_ai import office_chat
     t = nav_intent.do_instead("content calendar")
     assert nav_intent.is_do_instead(t) and not office_chat.R_WAITING.search(t)
+
+def test_do_instead_skips_canned_role_templates():
+    from operator_ai.roles import chat as rc
+    assert rc.route(nav_intent.do_instead("content calendar"), None, {"username": "x", "role": "member"}) is None
+
+def test_role_facts_use_get_started_business(monkeypatch):
+    from operator_ai.roles import core
+    from operator_ai import settings
+    monkeypatch.setattr(core, "profile", lambda u: {})
+    monkeypatch.setattr(settings, "get", lambda k, d=None: {"name": "DEMO Clinic", "icp": "nervous patients", "offer": "calm check-up"} if k == "business" else d)
+    f = core.facts("x", "make me a content calendar")
+    assert f["niche"] == "nervous patients" and f["offer"] == "calm check-up"
