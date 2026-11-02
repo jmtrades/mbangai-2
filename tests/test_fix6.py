@@ -166,3 +166,13 @@ def test_t214_unnamed_new_client_is_not_the_lead():
     assert not agent._names_client("A new client just signed. Set up their onboarding and a first-week plan.", said)
     assert agent._names_client("Claire just signed! Set up her onboarding.", said)
     assert agent._names_client("That lead signed, set up onboarding", said)
+
+
+def test_t214_landing_booking_ask_is_not_a_webinar_funnel():
+    from operator_ai import agent
+    req = "Offer: DEMO 6-week online reactive-dog training programme with two live Zoom sessions a week"
+    assert agent._site_kind("funnel", "Build me a funnel: a landing page and a booking page for my offer \u0001 " + req) == "vsl"
+    assert agent._site_kind("funnel", "Build my webinar funnel \u0001 " + req) == "webinar"
+    assert agent._site_kind("funnel", "Build me a funnel for a free live training \u0001 " + req) == "webinar"
+    assert agent._site_kind("funnel", "Build me a funnel \u0001 " + req) == "vsl"
+    assert agent._site_kind("webinar", "anything") == "webinar"

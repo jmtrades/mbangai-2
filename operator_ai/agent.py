@@ -719,7 +719,11 @@ def build_inline(dls, extra=None, ai=True, ask=""):
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
     if sk in SITE_KIND: return SITE_KIND[sk]
-    if sk == "funnel": return "webinar" if re.search(r"webinar|training|masterclass|workshop|live class", text or "", re.I) else "vsl"
+    if sk == "funnel":   # fix6 t214: the member's ask decides; their offer text ("dog training programme", "live Zoom sessions") made a landing+booking ask a webinar funnel
+        ask = (text or "").split(" \u0001 ")[0]
+        if re.search(r"\bwebinar|masterclass|workshop|live (?:class|training|event)|free training", ask, re.I): return "webinar"
+        if re.search(r"landing|booking|book(?:ing)?[- ]page|sales page|opt-?in|lead magnet|vsl|application|apply page|squeeze", ask, re.I): return "vsl"
+        return "webinar" if re.search(r"\bwebinar|masterclass", text or "", re.I) else "vsl"
     if sk == "copy" and re.search(r"landing|sales page|vsl|page", text or "", re.I): return "vsl"
     return None
 
@@ -727,7 +731,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
     """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
     if not dls: return {}
     out = {}
-    kind = _site_kind(sk, (turn.user_text or "") + " " + (req or "")[:600])
+    kind = _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])
     if kind:
         from . import sites
         ssid = sid + "p"
