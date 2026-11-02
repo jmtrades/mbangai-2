@@ -66,10 +66,11 @@ def test_tool_and_browser_limits(env):
     with tenancy.use(env["tb"]):
         settings.put("usage_limits", {"tool_call": 0, "browser_page": 0}); usage._cache.clear()
         with pytest.raises(usage.UsageLimit): usage.record("tool_call", 1, enforce=True)
-        orig = browse.enabled; browse.enabled = lambda: True
+        orig, ochk = browse.enabled, browse.check; browse.enabled = lambda: True
+        browse.check = lambda url: None   # the limit is under test, not the box's DNS (a sandbox resolver can answer 198.18.x)
         try:
             with pytest.raises(browse.BrowseError, match="limit"): browse.read("https://example.com", shots=False)
-        finally: browse.enabled = orig
+        finally: browse.enabled, browse.check = orig, ochk
         settings.put("usage_limits", {}); usage._cache.clear()
 
 def test_token_limit_turns_ai_off_not_crash(env):
