@@ -43,6 +43,7 @@ KINDS = [
     ("code", lambda t, c: bool(CODE.search(t))),
     ("ad_stats", lambda t, c: bool(re.search(r"\b(?:ad|ads|campaign|meta|facebook|tiktok)\b.{0,30}\b(?:stats?|data|results|numbers|report|csv|export)\b|\bcsv\b.{0,40}\b(?:ads?|campaign)", t, re.I)) and _has_csv(c)),
     ("scrape_csv", lambda t, c: bool(re.search(r"\b(?:scrape|extract|pull|grab)\b", t, re.I) and (URL.search(t) or re.search(r"\bcsv|spreadsheet|table\b", t, re.I)))),
+    ("unit_economics", lambda t, c: bool(ECON.search(t))),
     ("competitor", lambda t, c: bool(re.search(r"\bcompetitor|competition|rivals?\b", t, re.I))),
     ("calendar", lambda t, c: bool(re.search(r"\bcontent (?:calendar|plan|schedule)\b", t, re.I))),
     ("crm_sequence", lambda t, c: bool(re.search(r"\bfollow[- ]?ups?\b|\bnurture\b|\bcrm\b", t, re.I) and re.search(r"\bsequence|emails?|messages?|crm\b", t, re.I))),
@@ -101,28 +102,42 @@ def find(*keys):
 num = lambda c: pd.to_numeric(df[c].astype(str).str.replace(r"[^0-9.\-]", "", regex=True), errors="coerce").fillna(0) if c else None
 name = find("campaignname", "campaign", "adsetname", "adset", "adname", "ad", "name")
 imp, clk, spend = find("impressions", "impr"), find("linkclicks", "clicks"), find("amountspent", "spend", "cost", "amount")
-conv = find("leads", "results", "conversions", "purchases", "registrations", "signups", "bookings")
-rev = find("purchasevalue", "conversionvalue", "revenue", "value", "sales")
+# fix7: money only from a value/revenue column (a bare "sales" or "purchases" column is a COUNT, not revenue); conversions = the
+# deepest funnel stage present (sales > booked calls > leads), so "which campaign to cut" is judged on what actually pays.
+rev = find("purchasevalue", "conversionvalue", "salesvalue", "revenue", "income", "value")
+used = {c for c in (name, imp, clk, spend, rev) if c}
+def stage(*keys):
+    c = find(*keys)
+    if c and c not in used: used.add(c); return c
+sale = stage("purchases", "sales", "enrolments", "enrollments", "customers", "students", "purchase", "sale")
+book = stage("booked", "bookings", "booking", "calls", "appointments", "callsbooked")
+lead = stage("leads", "registrations", "signups", "optins", "lead")
+conv = sale or book or stage("results", "conversions") or lead
 if not name: df["_name"] = [f"row {i + 1}" for i in range(len(df))]; name = "_name"
 g = pd.DataFrame({"name": df[name].astype(str)})
-for k, c in (("impressions", imp), ("clicks", clk), ("spend", spend), ("conversions", conv), ("revenue", rev)):
+for k, c in (("impressions", imp), ("clicks", clk), ("spend", spend), ("leads", lead if lead != conv else None), ("bookings", book if book != conv else None), ("conversions", conv), ("revenue", rev)):
     if c: g[k] = num(c)
 t = g.groupby("name", as_index=False).sum(numeric_only=True)
 def div(a, b): return (t[a] / t[b]).where(t[b] > 0) if a in t and b in t else None
-for k, v in (("ctr_pct", div("clicks", "impressions")), ("cpc", div("spend", "clicks")), ("cpa", div("spend", "conversions")), ("cvr_pct", div("conversions", "clicks")), ("roas", div("revenue", "spend"))):
+for k, v in (("ctr_pct", div("clicks", "impressions")), ("cpc", div("spend", "clicks")), ("cost_per_lead", div("spend", "leads")), ("cost_per_booking", div("spend", "bookings")),
+             ("cpa", div("spend", "conversions")), ("cvr_pct", div("conversions", "clicks")), ("roas", div("revenue", "spend"))):
     if v is not None: t[k] = v * (100 if k.endswith("pct") else 1)
 if "impressions" in t and "spend" in t: t["cpm"] = (t["spend"] / t["impressions"] * 1000).where(t["impressions"] > 0)
 t = t.round(2)
 key = "roas" if "roas" in t else "cpa" if "cpa" in t else "ctr_pct" if "ctr_pct" in t else None
 asc = key == "cpa"
-t = t.sort_values(key, ascending=asc, na_position="last") if key else t
+if key == "cpa" and "spend" in t:   # spent money and got none of the deepest stage = the worst CPA there is, never dropped from the ranking
+    t["_k"] = t["cpa"].where(~((t["conversions"] <= 0) & (t["spend"] > 0)), float("inf"))
+    t = t.sort_values("_k", ascending=True, na_position="last").drop(columns="_k")
+else:
+    t = t.sort_values(key, ascending=asc, na_position="last") if key else t
 def md_table(d):
     h = list(d.columns); rows = [["" if (isinstance(v, float) and v != v) else str(v) for v in r] for r in d.values.tolist()]
     return "\n".join(["| " + " | ".join(map(str, h)) + " |", "|" + "---|" * len(h)] + ["| " + " | ".join(r) + " |" for r in rows])
 os.makedirs("analysis", exist_ok=True)
 t.to_csv("analysis/ad_stats_by_campaign.csv", index=False)
 with pd.ExcelWriter("analysis/ad_stats_by_campaign.xlsx") as xw: t.to_excel(xw, index=False, sheet_name="By campaign"); g.to_excel(xw, index=False, sheet_name="Raw rows")
-tot = {k: float(g[k].sum()) for k in ("impressions", "clicks", "spend", "conversions", "revenue") if k in g}
+tot = {k: float(g[k].sum()) for k in ("impressions", "clicks", "spend", "leads", "bookings", "conversions", "revenue") if k in g}
 if tot.get("impressions"): tot["ctr_pct"] = round(tot.get("clicks", 0) / tot["impressions"] * 100, 2)
 if tot.get("clicks") and "spend" in tot: tot["cpc"] = round(tot["spend"] / tot["clicks"], 2)
 if tot.get("conversions") and "spend" in tot: tot["cpa"] = round(tot["spend"] / tot["conversions"], 2)
@@ -132,13 +147,18 @@ if key:
     s = t.set_index("name")[key].dropna()
     s.sort_values().plot.barh(ax=ax, color="#2f6fed"); ax.set_title(f"{key.upper().replace('_PCT', ' %')} by campaign ({os.path.basename(src)})"); plt.tight_layout(); plt.savefig("analysis/ad_stats_chart.png", dpi=110)
 best = t.iloc[0]["name"] if key and len(t) else None
-worst = t.dropna(subset=[key]).iloc[-1]["name"] if key and len(t.dropna(subset=[key])) > 1 else None
-lines = [f"# Ad stats analysis: {os.path.basename(src)}", "", f"{len(df)} rows, {len(t)} campaigns/ads. Columns used: " + ", ".join(f"{k}={c}" for k, c in (("name", name), ("impressions", imp), ("clicks", clk), ("spend", spend), ("conversions", conv), ("revenue", rev)) if c and c != "_name"), "",
+_ranked = t[(t["spend"] > 0) if "spend" in t else t.index == t.index] if key == "cpa" else t.dropna(subset=[key]) if key else t
+worst = _ranked.iloc[-1]["name"] if key and len(_ranked) > 1 else None
+conv_label = {sale: "sales", book: "booked calls", lead: "leads"}.get(conv, "conversions") if conv else None
+lines = [f"# Ad stats analysis: {os.path.basename(src)}", "", f"{len(df)} rows, {len(t)} campaigns/ads. Columns used: " + ", ".join(f"{k}={c}" for k, c in (("name", name), ("impressions", imp), ("clicks", clk), ("spend", spend), ("leads", lead if lead != conv else None), ("bookings", book if book != conv else None), ("conversions", conv), ("revenue", rev)) if c and c != "_name"), "",
          "## Totals", *[f"- **{k}**: {v:,.2f}" for k, v in tot.items()], "", f"## Ranked by {key}", "", md_table(t)]
 if best: lines += ["", f"**Strongest:** {best}" + (f"  \n**Weakest:** {worst}" if worst else "")]
 lines += ["", "Files: analysis/ad_stats_by_campaign.csv, analysis/ad_stats_by_campaign.xlsx, analysis/ad_stats_chart.png. Script: scripts/ad_stats_analysis.py."]
 open("analysis/ad_stats_analysis.md", "w").write("\n".join(lines))
-print(json.dumps({"src": src, "rows": len(df), "groups": len(t), "key": key, "best": best, "worst": worst, "totals": tot,
+for k in ("leads", "bookings"):
+    if tot.get(k) and "spend" in tot: tot["cost_per_" + k.rstrip("s")] = round(tot["spend"] / tot[k], 2)
+zero = [str(n) for n in t[(t["conversions"] <= 0) & (t["spend"] > 0)]["name"]] if "conversions" in t and "spend" in t else []
+print(json.dumps({"src": src, "rows": len(df), "groups": len(t), "key": key, "best": best, "worst": worst, "totals": tot, "conv_label": conv_label, "zero": zero,
                   "top": t.head(5).to_dict("records")}, default=str))
 '''
 
@@ -152,10 +172,13 @@ def ad_stats(ctx):
     k = r.get("key")
     bits = [f"{r['rows']} rows across {r['groups']} campaigns"]
     if "spend" in t: bits.append(f"Spend {t['spend']:,.2f}")
-    for lab, kk in (("CTR", "ctr_pct"), ("CPC", "cpc"), ("CPA", "cpa"), ("ROAS", "roas")):
+    cl = r.get("conv_label") or "conversions"
+    for lab, kk in (("CTR", "ctr_pct"), ("CPC", "cpc"), ("cost per lead", "cost_per_lead"), ("cost per booked call", "cost_per_booking"),
+                    (f"cost per {cl.rstrip('s')}" if cl != "conversions" else "CPA", "cpa"), ("ROAS", "roas")):
         if kk in t: bits.append(f"{lab} {t[kk]:,.2f}{'%' if kk == 'ctr_pct' else 'x' if kk == 'roas' else ''}")
     s = "Your ad stats are analysed. " + ", ".join(bits) + "."
-    if r.get("best"): s += f"\n\nStrongest on {k.upper().replace('_PCT', '')}: **{r['best']}**." + (f" Weakest: **{r['worst']}**. Cut or fix the weakest before you add budget anywhere." if r.get("worst") else "")
+    klab = "ROAS" if k == "roas" else (f"cost per {cl.rstrip('s')}" if k == "cpa" and cl != "conversions" else (k or "").upper().replace("_PCT", ""))
+    if r.get("best"): s += f"\n\nStrongest on {klab}: **{r['best']}**." + (f" Weakest: **{r['worst']}**" + (f" (money spent, zero {cl})" if r['worst'] in (r.get('zero') or []) else "") + ". Cut or fix the weakest before you add budget anywhere." if r.get("worst") else "")
     return s + "\n\nThe ranked table, spreadsheet, chart and the script I used are in your files."
 
 # ---------------- 3. scrape a page into a CSV
@@ -218,12 +241,30 @@ for p in sorted(glob.glob("research/src_*.json")):
     except Exception: pass
 MONEY = re.compile(r"(?:£|\$|€|USD|GBP)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:/|per)\s?(?:mo|month|year|yr|week))?", re.I)
 CTA = re.compile(r"\b(?:book (?:a|your) (?:free )?(?:call|consult\w*|session)|apply now|apply here|join (?:now|today)|start (?:your )?free trial|get started|enrol\w* now|buy now|sign up)\b", re.I)
-rows = []
+# fix7: a bot-check / error page ("Just a moment...", "Access denied") is not a competitor; it's listed as unreadable instead
+BLOCKED = re.compile(r"^\s*(?:just a moment|attention required|access denied|are you a robot|verify you are human|security check|captcha|403\b|404\b|page not found|forbidden|not acceptable)", re.I)
+ROUNDUP = re.compile(r"^\s*(?:the\s+)?\d+\s+(?:best|top)\b|\bbest\b.{0,40}\b(?:courses|lessons|programmes|programs|apps|classes|teachers|tutors)\b|\breviews?\b", re.I)
+def short(t, n=48):
+    t = re.sub(r"\s+", " ", t or "").strip()
+    if len(t) <= n: return t
+    cut = t[:n].rsplit(" ", 1)[0].rstrip(" :,-|—–")
+    return (cut or t[:n]) + "…"
+def site_name(s):
+    meta = s.get("meta") or {}
+    t = re.sub(r"\s+", " ", s.get("title") or "").strip()
+    sn = (meta.get("og:site_name") or "").strip()
+    if sn and len(sn) <= 40: return sn
+    head = re.split(r"\s+[|—–-]\s+", t)[0].strip() if t else ""
+    return head or t or (s.get("final_url") or s.get("url") or "")
+rows, unreadable = [], []
 for s in srcs:
     text = s.get("text") or ""
     meta = s.get("meta") or {}
+    title = s.get("title") or ""
+    if s.get("error") or BLOCKED.search(title) or len(text.split()) < 25:
+        unreadable.append(s.get("final_url") or s.get("url") or title); continue
     desc = meta.get("description") or meta.get("og:description") or ""
-    rows.append({"name": (s.get("title") or s.get("final_url") or "")[:90], "url": s.get("final_url") or s.get("url"),
+    rows.append({"name": site_name(s)[:90], "kind": "roundup article (lists several providers)" if ROUNDUP.search(title) else "provider", "url": s.get("final_url") or s.get("url"),
                  "pitch": desc[:300], "prices_seen": sorted(set(m.group(0) for m in MONEY.finditer(text)))[:6],
                  "calls_to_action": sorted(set(m.group(0).lower() for m in CTA.finditer(text)))[:5],
                  "words": len(text.split()), "first_lines": " ".join(text.split()[:60])})
@@ -236,7 +277,7 @@ with open(base + ".csv", "w", newline="") as f:
 md = [f"# Competitor research: {topic}", "", f"{len(rows)} competitor pages read. Everything below is what their own pages say, with links. Nothing is guessed.", ""]
 doc = Document(); doc.add_heading(f"Competitor research: {topic}", 0); doc.add_paragraph(md[2])
 for i, r in enumerate(rows, 1):
-    md += [f"## {i}. {r['name']}", f"Link: {r['url']}", "", f"**Their pitch:** {r['pitch'] or '(no description on the page)'}",
+    md += [f"## {i}. {r['name']}", f"Link: {r['url']}", f"Type: {r['kind']}", "", f"**Their pitch:** {r['pitch'] or '(no description on the page)'}",
            f"**Prices on the page:** {', '.join(r['prices_seen']) or 'none shown'}", f"**Calls to action:** {', '.join(r['calls_to_action']) or 'none found'}",
            f"**Opening copy:** {r['first_lines']}", ""]
     doc.add_heading(f"{i}. {r['name']}", 1); doc.add_paragraph(f"Link: {r['url']}")
@@ -247,9 +288,10 @@ gaps = ["## Where you can win", f"- {len(priced)} of {len(rows)} show a price on
         f"- {len(booked)} of {len(rows)} push a call or application; the rest sell straight from the page.",
         "- Pick the angle none of them lead with and make it your headline. Back every claim with your own numbers, never theirs."]
 md += gaps; doc.add_heading("Where you can win", 1); [doc.add_paragraph(g[2:]) for g in gaps[1:]]
+if unreadable: md += ["", "## Pages that blocked the reader", *[f"- {u} (bot check or error page: open it yourself)" for u in unreadable]]
 if not rows: md += ["", "No competitor pages could be read from this server just now (the web didn't answer), so this report has no entries yet."]
 open(base + ".md", "w").write("\n".join(md)); doc.save(base + ".docx")
-print(json.dumps({"n": len(rows), "files": [base + ".md", base + ".docx", base + ".csv"], "priced": len(priced), "call_led": len(booked), "names": [r["name"][:50] for r in rows]}))
+print(json.dumps({"n": len(rows), "files": [base + ".md", base + ".docx", base + ".csv"], "priced": len(priced), "call_led": len(booked), "names": [short(r["name"]) for r in rows], "unreadable": len(unreadable)}))
 '''
 
 SKIP = re.compile(r"(?:wikipedia|youtube|reddit|facebook|instagram|linkedin|tiktok|twitter|x\.com|quora|amazon|trustpilot|glassdoor|indeed|yelp|pinterest|medium\.com)", re.I)
@@ -268,7 +310,7 @@ def research(ctx):
         h = urllib.parse.urlsplit(u).hostname or ""
         if SKIP.search(h) or any(urllib.parse.urlsplit(x).hostname == h for x in urls): continue
         urls.append(u)
-    for i, u in enumerate(urls[:4]):
+    for i, u in enumerate(urls[:5]):   # fix7: one spare, since bot-check pages are dropped from the report
         ctx.run("fetch_url", {"url": u, "save_as": f"research/src_{i + 1}.json", "max_chars": 600}, label=f"Reading competitor {i + 1}: {urllib.parse.urlsplit(u).hostname}")
     obs2 = ctx.run("run_python", {"code": REPORT_CODE % {"topic": json.dumps(topic)}, "save_as": "competitor_report"}, label="Writing the report")
     r = _json_out(obs2) or {}
@@ -276,7 +318,8 @@ def research(ctx):
         return (f"I set up the competitor report for {topic}, but I couldn't read any competitor pages from this server just now "
                 f"({'; '.join(ctx.web_failures[:2]) or 'search returned nothing usable'}). The empty report is saved; ask again once the web is reachable or send me their links.")
     return (f"Competitor research on **{topic}** is done: {r['n']} competitors read ({', '.join(r['names'][:4])}). {r['priced']} show prices, {r['call_led']} push a call or application. "
-            f"Full report in {r['files'][0]} (and .docx), side-by-side table in {r['files'][2]}. Every line is from their own pages, linked.")
+            f"Full report in {r['files'][0]} (and .docx), side-by-side table in {r['files'][2]}. Every line is from their own pages, linked."
+            + (f" {r['unreadable']} page{'s' if r['unreadable'] != 1 else ''} blocked the reader with a bot check, so I left {'them' if r['unreadable'] != 1 else 'it'} out rather than guess." if r.get("unreadable") else ""))
 
 # ---------------- 5. content calendar spreadsheet
 CAL_CODE = r'''
@@ -395,6 +438,73 @@ open(out, "w").write("\n".join(md))
 print(json.dumps({"ok": True, "file": out, "title": p.get("title"), "points": top[:4], "heads": (p.get("heads") or [])[:6], "words": len(text.split())}))
 '''
 
+# ---------------- 9. unit economics: break-even / max cost per sale (fix7: this used to fall through to a competitor report)
+ECON = re.compile(r"\bbreak[- ]?even\b|\bunit economics\b|\b(?:max(?:imum)?|most) (?:i|we) can (?:afford to )?(?:spend|pay)\b|"
+                  r"\b(?:max(?:imum)?|allowable|target) (?:cpa|cac|cost per (?:sale|student|client|customer|acquisition))\b", re.I)
+ECON_CODE = r'''
+import json, csv, os
+p = json.loads(%(p)s)
+price, refund, margin, cost = p["price"], p["refund"], p["margin"], p["cost"]
+net = price * (1 - refund) - cost            # what one sale is really worth after refunds and delivery cost
+breakeven = net                              # spend more than this per sale and every sale loses money
+target = net - price * margin                # leaves the margin target on the sticker price
+rows = [["input / result", "value", "how it's worked out"],
+        ["price", round(price, 2), "given"], ["refund rate", f"{refund:.0%%}", "given"], ["delivery cost per sale", round(cost, 2), "given" if p["cost_given"] else "not given, taken as 0"],
+        ["margin target", f"{margin:.0%%}", "given" if p["margin_given"] else "not given, taken as 0"],
+        ["net revenue per sale", round(net, 2), "price x (1 - refund rate) - delivery cost"],
+        ["break-even ad spend per sale", round(breakeven, 2), "= net revenue per sale"],
+        ["max ad spend per sale at your margin target", round(target, 2), "net revenue per sale - price x margin target"]]
+for close in (0.2, 0.25, 0.3):
+    rows.append([f"max cost per booked call if {close:.0%%} of calls buy", round(target * close, 2), "max ad spend per sale x close rate"])
+os.makedirs("results", exist_ok=True)
+with open("results/break_even.csv", "w", newline="") as f: csv.writer(f).writerows(rows)
+md = ["# Break-even ad spend", "", "| " + " | ".join(rows[0]) + " |", "|---|---|---|"] + ["| " + " | ".join(str(x) for x in r) + " |" for r in rows[1:]]
+md += ["", f"Spend up to **{breakeven:,.2f}** per sale and you break even; keep it under **{target:,.2f}** to hold your margin target."]
+open("results/break_even.md", "w").write("\n".join(md))
+print(json.dumps({"net": round(net, 2), "breakeven": round(breakeven, 2), "target": round(target, 2), "calls": [round(target * c, 2) for c in (0.2, 0.25, 0.3)],
+                  "files": ["results/break_even.csv", "results/break_even.md", "scripts/break_even.py"]}))
+'''
+
+def _econ_inputs(ctx, text):
+    t = text or ""
+    cur = (re.search(r"[£$€]", t) or re.search(r"(?:£|\$|€)", str(_profile(ctx).get("offer") or "")) or None)
+    m = re.search(r"[£$€]\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?", t)
+    price = float(m.group(1).replace(",", "")) * (1000 if m and m.group(2) else 1) if m else None
+    if price is None:
+        pm = re.search(r"[£$€]\s?(\d[\d,]*(?:\.\d+)?)", str(_profile(ctx).get("offer") or "") + " " + str(_profile(ctx).get("price") or ""))
+        price = float(pm.group(1).replace(",", "")) if pm else None
+    pct = lambda rx: (float(re.search(rx, t, re.I).group(1)) / 100) if re.search(rx, t, re.I) else None
+    refund = pct(r"(\d+(?:\.\d+)?)\s?%\s*(?:refund|chargeback)") or pct(r"refunds?(?: rate)?(?: of| at| is)?\s*(\d+(?:\.\d+)?)\s?%") or 0.0
+    margin = pct(r"(\d+(?:\.\d+)?)\s?%\s*(?:profit\s+)?margin") or pct(r"margin(?: target)?(?: of| at| is)?\s*(\d+(?:\.\d+)?)\s?%")
+    cm = re.search(r"(?:delivery|fulfil+ment|cost to deliver|delivery cost)[^£$€\d]{0,20}[£$€]\s?(\d[\d,]*(?:\.\d+)?)", t, re.I)
+    return {"price": price, "refund": refund, "margin": margin or 0.0, "margin_given": margin is not None, "cost": float(cm.group(1).replace(",", "")) if cm else 0.0,
+            "cost_given": bool(cm), "cur": cur.group(0) if cur else "£"}
+
+def unit_economics(ctx):
+    p = _econ_inputs(ctx, ctx.text)
+    if not p["price"]:
+        return "Give me your price (and your refund rate and margin target if you have them) and I'll work out your break-even ad spend per sale on my computer."
+    code = ECON_CODE % {"p": repr(json.dumps(p))}
+    ctx.run("write_file", {"path": "scripts/break_even.py", "content": code.lstrip()}, label="Writing the break-even script")
+    obs = ctx.run("run_python", {"code": code, "save_as": "break_even"}, label="Running the numbers")
+    r = _json_out(obs) or {}
+    if "target" not in r: return "The script didn't finish: " + _why(obs)
+    c = p["cur"]
+    return (f"Done. At {c}{p['price']:,.0f} with {p['refund']:.0%} refunds" + (f" and {c}{p['cost']:,.0f} delivery cost" if p["cost_given"] else "") +
+            f", one sale is worth **{c}{r['net']:,.2f}**. That's your break-even ad spend per sale" +
+            (f"; to hold a {p['margin']:.0%} margin keep it under **{c}{r['target']:,.2f}**." if p["margin_given"] else ".") +
+            f" Off a sales call, that's a max of {c}{r['calls'][0]:,.2f} to {c}{r['calls'][2]:,.2f} per booked call at a 20-30% close rate.\n\n"
+            "The script is scripts/break_even.py and the results are in results/break_even.csv and results/break_even.md. "
+            "Track cost per sale against that line weekly and cut anything above it.")
+
+def fallback(ctx):
+    """No recipe matched and the model isn't driving: never bolt an unrelated job on. Research only when it's a research job."""
+    if re.search(r"\b(?:research|market|look up|find out|search|who else|what are .{0,20} charging)\b", ctx.text, re.I): return research(ctx)
+    path = f"tasks/{_slug(ctx.text[:60])}.md"
+    ctx.run("write_file", {"path": path, "content": f"# Job\n\n{ctx.text.strip()}\n\nStatus: waiting for the AI step (it didn't answer on this run).\n"}, label="Saving the job")
+    return (f"My AI step didn't answer on this run, so I saved the job to {path} instead of guessing at it. "
+            "Send it again and I'll do it start to finish on my computer.")
+
 def browse_summary(ctx):
     url = _url(ctx.text)
     if not url: return "Send me the link and I'll read it and summarise it."
@@ -420,4 +530,4 @@ def browse_summary(ctx):
     return f"Read **{r.get('title')}** ({r.get('words')} words). The main points, in the page's own words:\n\n{pts}\n\nFull summary saved to {r['file']}, screenshot under browser/."
 
 FN = {"code": code, "ad_stats": ad_stats, "scrape_csv": scrape_csv, "competitor": research, "calendar": calendar, "crm_sequence": crm_sequence,
-      "funnel": funnel, "browse_summary": browse_summary, "research": research}
+      "funnel": funnel, "browse_summary": browse_summary, "research": research, "unit_economics": unit_economics}

@@ -167,6 +167,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if covered == "yes" and not used:
             covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
     cites = [e for e in ev if e["ref"] in used] if used else []
+    if not cites and getattr(r, "method_cites", None): cites = list(r.method_cites)   # fix7: programme member, cited by lesson name
     if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
         translated, ok = _tr.translate_answer(src_lang, answer)
@@ -408,6 +409,16 @@ def _client_no_cover(question):
     return (f"{head} Add a doc on it under Your knowledge and ask again for a cited answer, or tell me what to build "
             "(for example 'build my offer', 'write me 10 hooks' or 'plan my webinar') and I'll make it from your profile.")
 
+_SRC_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)\b[^?\n]{0,40}\b(?:training|course|lessons?|programme|program|material|docs?)\b|"
+                    r"\bwhere (?:does|did) (?:that|this|it) come from\b|\b(?:cite|quote) (?:the |your )?(?:source|lesson|training)s?\b|\bwhat(?:'s| is) (?:the|your) source\b", re.I)
+def _prev_student(history):
+    """The member's previous question from either history shape (t_coach: role student/text; API: role user/content), skipping memory blocks."""
+    for m in reversed(history or []):
+        if not isinstance(m, dict) or m.get("role") not in ("student", "user"): continue
+        t = str(m.get("text") or m.get("content") or "").strip()
+        if t and not re.match(r"\s*[A-Z]{3,}(?: [A-Z]{2,})+\b", t) and "SAVED BUSINESS INFO" not in t and "MEMBER MEMORY" not in t: return t[:400]
+    return ""
+
 def _best_practice(question, r=None, history=None):
     from .. import tenancy, voice_style
     if not llm.available(): return None
@@ -415,12 +426,19 @@ def _best_practice(question, r=None, history=None):
     try:
         from .. import member_method
         biz = (_client_business() + _member_memory(history)) if client else ""
-        ns = member_method.notes(question) if client else []
-        if r is not None: r.method_n = len(ns)
-        if ns and r: r.note(f"Member method layer: {len(ns)} built-in method note(s) used as private guidance (names scrubbed, never quoted or cited).")
-        mtxt = (member_method.PROMPT + member_method.fmt(ns)) if ns else ""
+        cite = client and member_method.cites_on()   # fix7: programme members get [S#] pointers to the lesson/SOP by name
+        nq = question
+        if cite and _SRC_Q.search(question):   # "which part of the training is that from?" -> look up the earlier question's lessons
+            pq = _prev_student(history)
+            if pq: nq = f"{pq} {question}"
+        nm = member_method.notes_meta(nq) if cite else []
+        ns = [n["text"] for n in nm] if cite else (member_method.notes(nq) if client else [])
+        if r is not None: r.method_n = len(ns); r.method_cites = []
+        if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
+        mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         def call(extra=""): return llm.chat(tools.persona() + (CLIENT_BP_PROMPT if client else BP_PROMPT) + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
         def bad(a):
+            a = tools.REF.sub("", a) if cite else a   # refs are checked separately (verify_citations); the rules still apply to the words
             return (not a or (ns and member_method.copied(a, ns)) or _BP_BAD.search(a) or (client and _CLIENT_BP_BAD.search(a)) or voice_style.first_person_claims(a) or voice_style.profanity(a) or
                     (client and _FAKE_PROOF.search(a)) or
                     [f for f in guardrails.scan(voice_style.brand_safe(a)) if f["group"] in ("claims", "identity")
@@ -458,6 +476,15 @@ def _best_practice(question, r=None, history=None):
     if not ans:
         if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
         return None
-    if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
+    if cite and ns:   # keep only refs a note really supports; unknown refs are stripped; the member sees lesson names only
+        ev = member_method.evidence(nm)
+        ans = tools.prune_citations(ans, ev)
+        ans, used, _bad = tools.verify_citations(ans, ev)
+        ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
+        if r is not None: r.method_cites = member_method.public_cites(nm, used)
+        if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")
+    elif cite:
+        ans = tools.REF.sub("", ans)
+    if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

@@ -6,7 +6,7 @@ order, frameworks) without the course itself reaching them:
 - they are scrubbed (no MBang/Haynes/Fladlien/Devin or other names) and only ever go into the PROMPT as hidden guidance;
 - the model is told to apply the ideas in its own words: no quotes, no [S#], no titles, no paths, no 'the course says';
 - answers are checked for copied runs (copied()) and for names before they are shown (coach._best_practice).
-Member retrieval, citations and the Knowledge screen are unchanged: members still only see and cite their own material.
+Member retrieval and the Knowledge screen are unchanged. fix7: programme members (cites_on) also get [S#] pointers to the lesson/SOP by name.
 Switch off with OPERATOR_MEMBER_METHOD=0 (members then get general guidance, as before)."""
 import os, re
 
@@ -35,14 +35,18 @@ def _clean(t):
 
 def notes(question, k=5, maxc=520):
     """Up to k scrubbed method passages for a member question ([] when off, off-topic or nothing relevant). Prompt-only."""
+    return [n["text"] for n in notes_meta(question, k, maxc)]
+
+def notes_meta(question, k=5, maxc=520):
+    """notes() with each passage's lesson/SOP title and kind ("lesson" | "SOP"), for programme members' citations (fix7)."""
     if not on() or not is_business(question): return []
     try:
-        from . import index, guardrails
+        from . import index, guardrails, config
         ix = index.course_index()
         hits = ix.search(question, k=40)
     except Exception:
         return []
-    roots = _roots()
+    roots = _roots(); sop = str(config.SOPS_DIR)
     hits = [h for h in hits if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
     hits, _ = guardrails.screen_results(hits)
     top = max([h.get("score", 0) for h in hits] or [0])
@@ -55,9 +59,38 @@ def notes(question, k=5, maxc=520):
         if per.get(d, 0) >= 2: continue
         per[d] = per.get(d, 0) + 1
         t = _clean(c.text)[:maxc]
-        if len(t) > 80: out.append(t)
+        if len(t) > 80:
+            title = _clean(getattr(c, "title", "") or "").strip(" -|:") or "Programme lesson"
+            out.append({"text": t, "title": title[:90], "kind": "SOP" if str(c.path).startswith(sop) else "lesson"})
         if len(out) >= k: break
     return out
+
+def cites_on():
+    """fix7: members who joined through MBang's programme (tenancy.is_programme) are his students, so answers built on his lessons/SOPs
+    point to the lesson by name ([S#] + a sources card: title and kind only, never the passage, a path or a timestamp). Buyer /
+    white-label workspaces stay on the private, uncited method layer. Switch off with OPERATOR_MEMBER_CITES=0."""
+    if os.environ.get("OPERATOR_MEMBER_CITES", "1") == "0": return False
+    try:
+        from . import tenancy
+        return tenancy.is_client() and tenancy.is_programme()
+    except Exception:
+        return False
+
+CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's own lessons and SOPs, numbered [S#] with the lesson name): base your answer on the "
+               "principles, order and frameworks in these notes and apply them to the member's situation. After each point that comes from a note put its "
+               "ref in square brackets, e.g. [S2]; only cite a note that really says it. Put every idea in your own words: never quote or copy a sentence, "
+               "never name any person, never write 'the course says'. If the notes don't fit the question, answer from solid practice with no refs.\n")
+
+def fmt_cite(ns): return "".join(f"\n[S{i}] ({n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
+
+def evidence(ns):
+    """Internal ev rows for tools.prune_citations / verify_citations (quote = the note text; never shown to the member)."""
+    return [{"ref": f"S{i}", "quote": n["text"], "title": n["title"], "kind": n["kind"]} for i, n in enumerate(ns, 1)]
+
+def public_cites(ns, used):
+    """What the member sees: the lesson/SOP name and kind for each cited note. No passage text, path, lines or timestamps."""
+    by = {f"S{i}": n for i, n in enumerate(ns, 1)}
+    return [{"ref": r, "title": by[r]["title"], "kind": by[r]["kind"], "method": "MBang's programme", "quote": ""} for r in used if r in by]
 
 PROMPT = ("\n\nMETHOD NOTES (private guidance from this workspace's built-in growth method; the member never sees them): base your answer on the "
           "principles, order and frameworks in these notes and apply them to the member's situation. Put every idea in your own words: never quote "

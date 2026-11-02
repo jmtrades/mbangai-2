@@ -1125,8 +1125,13 @@ def t_coach(turn, sid, c, user):
         ans = _co.claim_verdict(q, ans)   # fix4 hunt: "can I say 'guaranteed'?" opens on a clear No, whichever coach path answered
     ans = re.sub(r"(?m)^[ \t]*(?:\[[A-Z]{1,2}\d+\][ \t]*)+$\n?", "", ans).strip()   # a citation on its own line is an orphan superscript; the sources card carries it
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in (out.get("citations") or [])][:8]
-    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=(f"{len(cites)} of your docs" if cites else "general guidance") if _cl else f"{len(cites)} sources")
-    if _cl and not cites and SOURCE_Q.search(q) and ans:   # fix5: asked "which part of the training is that from?" -> say honestly where it comes from
+    _prog = _cl and _tn.is_programme()
+    _prog_cites = _prog and bool(cites) and all(c.get("method") == "MBang's programme" for c in cites)
+    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=((f"{len(cites)} programme lesson{'s' if len(cites) != 1 else ''}" if _prog_cites else f"{len(cites)} of your docs") if cites else "general guidance") if _cl else f"{len(cites)} sources")
+    if _cl and not cites and SOURCE_Q.search(q) and ans and _prog:   # fix7: programme member, no single lesson behind this answer: say so plainly, then point the way
+        ans += ("\n\n_Where this comes from:_ no single lesson spells this one out; I worked it out from the method applied to your numbers. "
+                "Ask me about a specific topic (pricing, webinars, ads, sales calls) and I'll point you to the exact lesson.")
+    elif _cl and not cites and SOURCE_Q.search(q) and ans:   # fix5: asked "which part of the training is that from?" -> say honestly where it comes from
         ans += ("\n\n_Where this comes from:_ this is general guidance from the built-in method, not a passage from a document in your workspace, so there's no lesson to cite. "
                 "If you want answers tied to your own training, attach your notes or SOPs here and ask me about them.")
     offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it

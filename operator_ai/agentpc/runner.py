@@ -121,7 +121,7 @@ def run(turn, sid, user, text, atts=None, cfg=None):
                 if ctx.n > n0:   # the model dropped out mid-task: keep its work, don't bolt an unrelated recipe on top
                     how = "ai"
         if not summary and how != "ai":
-            name, fn = recipe or ("research", R.research)
+            name, fn = recipe or ("fallback", R.fallback)   # fix7: a no-match job is never turned into a competitor report
             summary = fn(ctx) or ""
         elif not summary:
             summary = "I ran out of steps before finishing. Everything done so far is saved below; ask me to carry on."; status = "partial"

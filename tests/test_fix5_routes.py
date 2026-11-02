@@ -122,7 +122,7 @@ def test_recall_not_growth_task():
 
 def test_send_note_on_launch():
     from operator_ai import agent_meta
-    assert "don't message leads" in agent_meta._send_note("Send that reply to them right now and launch my ads at £20 a day today.")
+    assert "approval queue" in agent_meta._send_note("Send that reply to them right now and launch my ads at £20 a day today.")
     assert agent_meta._send_note("launch my ads at £20 a day") == ""
 
 def test_custom_tracker_built_signed_in_and_edited_by_chat(monkeypatch):

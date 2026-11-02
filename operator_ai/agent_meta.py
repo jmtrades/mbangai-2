@@ -384,5 +384,7 @@ SEND_ASK = re.compile(r"\b(?:send|post|dm|message|email|text)\s+(?:that|the|my|t
 def _send_note(text):
     """fix5: 'send that reply and launch my ads' answered only the ads half; the send half gets an honest line."""
     if not SEND_ASK.search(text or ""): return ""
-    return ("\n\nOn sending the reply: I don't message leads for you from here. The reply I drafted is in this chat above; "
-            "copy it and send it from your own inbox or DMs, then tell me and I'll log it on their contact.")
+    # fix7: the old line read like a dead end ("I don't message leads for you"); the reply is already queued, so say where and what's next
+    return ("\n\nOn the reply: it's sitting in your approval queue with the day-2 and day-6 follow-ups, so nothing goes out until you say. "
+            "Approve it there and paste it into your inbox or DMs (your own accounts send it, not me), then tell me \"sent\" and I'll log it on "
+            "their contact and start the follow-up clock.")
