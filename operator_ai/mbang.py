@@ -414,7 +414,7 @@ def _repair_line(lead, body):
 def _deoutcome(t, fill=True, repair=False):
     """fill=True (copy deliverables): a labelled field that empties gets a '[rewrite ...]' fill-in for the member to write.
     fill=False (chat/coaching replies): never a bracketed placeholder; the claim sentence is softened or dropped cleanly."""
-    out = []; nrep = [0]
+    out = []; todo = []
     t = PROOF_TAG.sub(lambda m: "[Proof: a real member story, used with written consent]" if _outcome(m.group(0)) or re.search(r"\d|result|transform|\blost\b|\blose\b|\bdrop", m.group(0), re.I) else m.group(0), t or "") if fill \
         else re.sub(r"[ \t]*" + PROOF_TAG.pattern, "", t or "", flags=re.I)
     fix = lambda xs: [y for y in ((x if not _outcome(x) else _soften(x)) for x in xs) if y]
@@ -426,10 +426,20 @@ def _deoutcome(t, fill=True, repair=False):
         keep = fix(_SENT.split(body))
         if keep: out.append(lead + " ".join(keep))
         elif fill and (_LABEL.match(line) or "**" in lead):
-            fixed = _repair_line(lead, body) if repair and nrep[0] < 4 else None
-            if repair: nrep[0] += 1
-            out.append(lead.rstrip() + " " + (fixed or "[rewrite without an outcome claim]"))
+            out.append(None); todo.append((len(out) - 1, lead, body))
+    if todo:   # fix5q: repair emptied fields in parallel (up to 10); a list/slide line that can't be repaired is dropped, never shown as a fill-in
+        fixed = {}
+        if repair:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=5) as ex:
+                for (i, _l, _b), y in zip(todo[:10], ex.map(lambda a: _repair_line(a[1], a[2]), todo[:10])): fixed[i] = y
+        for i, lead, body in todo:
+            if fixed.get(i): out[i] = lead.rstrip() + " " + fixed[i]
+            elif repair and _LIST_LEAD.match(lead): out[i] = ""
+            else: out[i] = lead.rstrip() + " [rewrite without an outcome claim]"
+        out = [x for i, x in enumerate(out) if not (x == "" and any(i == j for j, _a, _b in todo))]
     return "\n".join(out)
+_LIST_LEAD = re.compile(r"\s*(?:[-*](?!\*)|\d+[.)]|(?:\*\*)?(?:Slide|Step|Day|Post|Idea|Hook|Tip|Point|Scene|Shot)\s*\d+\b)", re.I)
 # Filter fill-ins that belong in copy deliverables only; a chat/coaching reply never shows one.
 CHAT_PLACEHOLDER = re.compile(r"\[(?:rewrite(?: without an outcome claim|: no outcome claim)|cut: a claim you can't back up[^\]]*|insert a real, verifiable result|Proof:[^\]\n]*|average client value)\]", re.I)
 FILLIN_TALK = re.compile(r"[^.!?\n]*\b(?:rewrite|re-write)\b[^.!?\n]{0,20}\b(?:without an?|no)\s+outcome claims?\b[^.!?\n]*[.!?]?[ \t]*", re.I)

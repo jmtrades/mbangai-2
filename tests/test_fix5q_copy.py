@@ -31,3 +31,16 @@ def test_bad_rewrite_falls_back_to_fillin(monkeypatch):
     monkeypatch.setattr(llm, "available", lambda: True)
     monkeypatch.setattr(llm, "chat", lambda *a, **k: ("Lose 2 stone fast", 0.1))
     assert "[rewrite without an outcome claim]" in mbang._deoutcome("**Headline:** Drop 2 stone in 12 weeks", fill=True, repair=True)
+
+def test_unrepairable_slide_line_dropped_not_filled(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ("Lose 2 stone fast", 0.1))
+    out = mbang._deoutcome("Slide 3: It's a process problem.\nSlide 4: Clients get results fast and double revenue.\nSlide 5: Comment 21.", fill=True, repair=True)
+    assert "[rewrite" not in out and out == "Slide 3: It's a process problem.\nSlide 5: Comment 21."
+
+def test_many_fields_all_repaired(monkeypatch):
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ("A calmer week for busy agency owners", 0.1))
+    src = "\n".join(f"**Headline {i}:** Get results fast" for i in range(7))
+    out = mbang._deoutcome(src, fill=True, repair=True)
+    assert "[rewrite" not in out and out.count("A calmer week") == 7
