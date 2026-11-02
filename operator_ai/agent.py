@@ -1090,8 +1090,22 @@ SOURCE_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|pag
                       r"\bwhere (?:does|did) (?:that|this|it) come from\b|\b(?:cite|quote) (?:the |your )?(?:source|lesson|training)s?\b|\bwhat(?:'s| is) (?:the|your) source\b", re.I)
 
 _NUMW = r"(?:\d{1,3}|one|two|three|four|five|six|seven|ten|fourteen|twenty-one|thirty)"
-DEADLINE_RX = re.compile(r"\b(?:an?|the)?\s*(?:clear|short|firm|tight|strict|hard)?\s*(?:" + _NUMW + r"[- ](?:day|week|hour)s?\s+(?:decision\s+|enrol?ment\s+|booking\s+|sign-?up\s+|buying\s+)?(?:window|deadline|close|cut-?off)"
+DEADLINE_RX = re.compile(r"\b(?:an?|the)?\s*(?:clear|short|firm|tight|strict|hard)?\s*(?:" + _NUMW + r"[- ](?:day|week|hour)s?\s+(?:early[- ]?bird\s+|launch\s+|founding\s+|bonus\s+)?(?:decision\s+|enrol?ment\s+|booking\s+|sign-?up\s+|buying\s+)?(?:window|deadline|close|cut-?off|period)"
                          r"|(?:enrol?ment|decision|booking|sign-?up)\s+(?:window|period)\s+(?:that\s+|which\s+)?(?:closes|ends|shuts)\s+(?:after|in|within)\s+" + _NUMW + r"\s+(?:days?|weeks?|hours?)(?:\s+or\s+when\s+[^.;,\n]{0,50})?)", re.I)
+_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+PAST_CLOSE_RX = re.compile(r"\b((?:close|closes|closing|ends?|ending|until|by|before|deadline|shuts?|expires?|last day)\b[^.\n]{0,25}?)"
+                           r"((?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MONTHS) + r"|(?:jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec))\b(?:\s+(20\d\d))?)", re.I)
+def _no_past_dates(ans, today=None):
+    """fix7 t221: a coaching answer told the member 'Doors close 31 October' on 2 November. A close/deadline date already in the past is never printed."""
+    import datetime as _dt
+    today = today or _dt.date.today()
+    def rep(m):
+        mon = next(i for i, n in enumerate(_MONTHS, 1) if n.startswith(m.group(4).lower()[:3]))
+        try: d = _dt.date(int(m.group(5) or today.year), mon, int(m.group(3)))
+        except ValueError: return m.group(0)
+        return m.group(1) + "[your real close date]" if d < today else m.group(0)
+    return PAST_CLOSE_RX.sub(rep, ans or "")
+
 def _no_invented_deadline(ans, given=""):
     """fix6 t214: the coach invented a 'seven-day enrolment window' the member never had. A deadline is advice to set a real one, never a made-up day count or cohort."""
     g = (given or "").lower()
@@ -1100,7 +1114,7 @@ def _no_invented_deadline(ans, given=""):
         if n and re.search(rf"\b{re.escape(n.group(0).lower())}[- ](?:day|week|hour)", g): return m.group(0)
         lead = re.match(r"\s*", m.group(0)).group(0)
         return lead + "a real deadline you will actually keep ([deadline you set])"
-    out = DEADLINE_RX.sub(rep, ans or "")
+    out = _no_past_dates(DEADLINE_RX.sub(rep, ans or ""))
     out = re.sub(r"\b(an?|the)\s+a real deadline", "a real deadline", out, flags=re.I)
     return re.sub(r"\s+or when the next (?:cohort|group|intake) fills\b", "", out, flags=re.I)
 

@@ -253,6 +253,7 @@ def retrieve(q):
 QUICK_SYS = ("Speak to the operator as 'you'; when a source talks about a prospect as 'him/her', say 'the prospect'. \nAnswer the user's short question in the chat, ONLY from the numbered SOURCES. After each claim put the source ref in square brackets, e.g. [S2]. "
              "3-6 short lines or a tight list, under 120 words, practical, plain words. Copy numbers exactly as the source states them and treat them as the speaker's claims. "
              "If the sources only partly answer it, say which part they don't cover in one sentence. Never speak as the course owner, never claim results, never invent examples, "
+             "Never invent a deadline, enrolment window, cohort, day count, discount or date for their offer: if a deadline helps, say to set a real one they will keep. "
              "no headings, no sign-off, don't open with a filler word (Listen, Look, So). Open on the answer itself in one short line. "
              "If they ask what to say (an objection, a reply, a DM), give one suggested line to say, introduced with 'Say something like:' (it's your suggestion, not a quote). "
              "End with one short line starting 'Your move today:' naming one concrete action. "
@@ -288,7 +289,7 @@ def t_quick_answer(turn, sid, c, user):
     ans = voice_style.depersonalise(ans)
     try: ans, used, _bad = tools.verify_citations(ans, ev)
     except Exception: used = [e["ref"] for e in ev]
-    ans = agent.safe(ans).strip()
+    ans = agent._no_invented_deadline(agent.safe(ans).strip(), q)   # fix7: no made-up day-count window or past close date here either
     if ev and not any(f"[{e['ref']}]" in ans for e in ev):   # model skipped inline markers: tag the first paragraph with the top passages it was given
         refs = " ".join(f"[{e['ref']}]" for e in ev[:2]); head, sep, rest = ans.partition("\n\n")
         ans = head.rstrip() + " " + refs + sep + rest
