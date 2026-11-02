@@ -431,9 +431,12 @@ def _de_before_after(t):
             line = " · ".join(x for x in (_de_before_after(f) for f in line.split(" · ")) if x.strip() and not re.fullmatch(r"\s*(?:-\s*)?\w[\w ]{0,20}:\s*", x))
             out.append(line); continue
         if not BEFORE_AFTER.search(line): out.append(line); continue
-        parts = re.split(r"(?<=[,;.!?])\s+|\s+(?=intercut\s+with\b)", line)
+        lm = _ITEM_LEAD.match(line); lead = lm.group(0) if lm and "**" in lm.group(0) else ""   # fix5j: '1. **Angle name** (video): ' stays (it names the section below)
+        parts = re.split(r"(?<=[,;.!?])\s+|\s+(?=intercut\s+with\b)", line[len(lead):])
         keep = [x for x in parts if not BEFORE_AFTER.search(x)]
-        line2 = re.sub(r"[,;]\s*$", "", " ".join(keep)).rstrip()
+        if lead and keep: keep[0] = keep[0][:1].upper() + keep[0][1:]
+        line2 = lead + re.sub(r"[,;]\s*$", "", " ".join(keep)).rstrip()
+        if lead and not keep: line2 = lead.rstrip().rstrip(":")
         if line2 and not re.fullmatch(r"\s*(?:[-*>|]\s*)?(?:\*\*[^*]+:\*\*)?\s*", line2): out.append(line2)
     return "\n".join(out)
 ADS_KEYS = {"ads", "copy", "media_buying", "content", "vsl"}

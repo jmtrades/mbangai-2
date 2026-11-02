@@ -230,3 +230,10 @@ def test_build_context_carries_worked_funnel_maths():
     with tenancy.use(tenant()):
         AM._save("boss", "funnel_math", "Cost per client £300 (CPL £18, 40% book, 60% show, 25% close).", "fm")
         assert "Cost per client £300" in mbang._context("boss")
+
+
+def test_angle_title_survives_before_after_scrub():
+    from operator_ai import mbang
+    line = "1. **Dad Bod Escape** (video): You're 40 with a dad bod, and it's killing your confidence as a father _Hits the pain_"
+    out = mbang._de_before_after(line)
+    assert out.startswith("1. **Dad Bod Escape** (video): ") and "killing your confidence" in out
