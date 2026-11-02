@@ -40,7 +40,8 @@ def public_name(title):
     """Short, scrubbed capability name a member may see: no quotes, no names, no lesson labels."""
     from . import name_scrub
     t = re.sub(r"^(?:Use the framework|Apply|Run the rule|Track)\s*:\s*", "", title or "", flags=re.I)
-    t = re.sub(r"[\"“][^\"”]{0,200}[\"”]?", "", t)
+    # a short quoted term ("state of release") is the play's name: keep the words, drop the marks. A longer quote is someone's words: drop it.
+    t = re.sub(r"[\"“]([^\"”]{0,200})[\"”]?", lambda m: m.group(1) if len(m.group(1).split()) <= 4 and m.group(0)[-1] in "\"”" else "", t)
     t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
     t = re.sub(r"\s+—\s+.*$", "", t)   # inventory v2 appends the source SOP's name ("— Hammer Them Ad Strategy"): course labels stay owner-only
     t = re.sub(r"\s*[:–—-]\s*$", "", re.sub(r"\s+", " ", t)).strip(" .,;:…")
@@ -239,6 +240,13 @@ def section(pb):
         return f"## The play: {nm}\n\n{st}\n\n_From: {'; '.join(pb.get('cites') or [])}_\n"
     return f"## The play: {nm}\n\n" + _worksheet(pb) + "\n"
 
+def _short(nm, n=48):
+    """A play name short enough to sit inside a worksheet blank: the part before any colon or bracket, cut at a word."""
+    t = re.split(r"\s*[:(\u2014]|\s+-\s+", nm or "", maxsplit=1)[0].strip(" .\u2026") or (nm or "this play")
+    if len(t) > n:
+        t = t[:n].rsplit(" ", 1)[0]
+    return t.rstrip(" ,;.\u2026")
+
 def _worksheet(pb):
     nm = pb["name"]; k = pb.get("kind")
     if k == "metric":
@@ -250,7 +258,7 @@ def _worksheet(pb):
     if k == "framework":
         return (f"| Part of {nm} | What it is for you |\n|---|---|\n| Who it is for | [your buyer] |\n| The problem it solves | [their main problem] |\n"
                 "| How you apply it | [the step in your offer or funnel] |\n| What you say | [the exact line you will use] |\n| How you know it worked | [the number you will watch] |")
-    return (f"1. Decide the outcome of this step for your business: [the result you want from {nm[:60].lower()}].\n2. Do it once by hand and write down each step you took.\n"
+    return (f"1. Decide the outcome of this step for your business: [the result you want from {_short(nm).lower()}].\n2. Do it once by hand and write down each step you took.\n"
             "3. Turn those steps into a checklist and a template you reuse.\n4. Put a date on it: [the day you will do it this week].\n5. Measure it: [the number that tells you it worked].")
 
 # ---------------------------------------------------------------- tool: run a non-builder playbook (plan / sequence / tracker / system / doc)

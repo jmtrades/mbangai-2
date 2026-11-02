@@ -187,3 +187,20 @@ def test_build_offer_for_a_system_replays_the_ask():
         assert o and o["calls"] == [] and o["ask"].lower().startswith("set up a lead follow-up sequence")
         from operator_ai import growth_systems as gs
         assert gs.wants(o["ask"]) == "followup"
+
+
+def test_worksheet_blank_uses_a_short_clean_play_name():
+    from operator_ai import capmap
+    pb = {"name": "Exclusive bonuses with a deadline: add bonuses the ICP genuinely values (e.g. for an ads offer) \u2014 not filler", "kind": "step"}
+    w = capmap._worksheet(pb)
+    assert "[the result you want from exclusive bonuses with a deadline]" in w
+    assert "\u2026" not in w and "(e.g" not in w
+    long = {"name": "one two three four five six seven eight nine ten eleven twelve thirteen", "kind": "step"}
+    blank = capmap._worksheet(long).split("from ", 1)[1].split("]", 1)[0]
+    assert len(blank) <= 48 and not blank.endswith(" ") and blank.split()[-1] in long["name"].split()
+
+
+def test_public_name_keeps_a_short_quoted_term_and_drops_a_long_quote():
+    from operator_ai import capmap
+    assert capmap.public_name('Get into a "state of release": speak with energy and conviction') == "Get into a state of release: speak with energy and conviction"
+    assert "money is made" not in capmap.public_name('Say \u201cthe money is made in the follow up every single time\u201d on calls')
