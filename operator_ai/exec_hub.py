@@ -358,7 +358,7 @@ def settle_message(xid):
         threads.messages(tid)            # materialise any lazily-stored reply text first
         e = a.get("error") if isinstance(a.get("error"), dict) else {"message": a.get("error") or "It stopped."}
         now = {"done": "Approved and done.", "rejected": "Not approved, so nothing was done.",
-               "failed": f"Approved, but it stopped: {e.get('message', '')} {e.get('fix', '')}".strip()}[a["status"]]
+               "failed": f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()}[a["status"]]
         for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (tid, f"%{xid}%")):
             if PENDING_SAY.search(m["text"] or ""):
                 db.x("UPDATE messages SET text=? WHERE id=?", (PENDING_SAY.sub(lambda _: now, m["text"], count=1), m["id"]))

@@ -146,7 +146,7 @@ def t_gads_run(turn, sid, c, user):
 def t_gads_perf(turn, sid, c, user):
     a = hub.propose("google_ads", "perf", {"target_cpa": 40}, user, turn.tid)
     if a["status"] != "done":
-        e = a.get("error") or {}; turn.step(sid, label="Google Ads results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {e.get('fix', '')}"); return {"tool": "gads_perf", "final": True}
+        e = a.get("error") or {}; turn.step(sid, label="Google Ads results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()); return {"tool": "gads_perf", "final": True}
     rows = a["result"]["rows"]
     turn.step(sid, label=f"Google Ads results: {len(rows)} campaign{'s' if len(rows) != 1 else ''}", status="done", detail="last 7 days")
     table_card(turn, "google_ads", "Google Ads · last 7 days", GA_COLS, rows, mode_line("google_ads"))

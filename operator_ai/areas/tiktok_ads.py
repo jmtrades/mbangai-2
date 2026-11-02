@@ -217,7 +217,7 @@ def chat(X):
     def _perf(turn, sid, user):
         a = hub.propose("tiktok_ads", "perf", {"target_cpa": 40}, user, turn.tid)
         if a["status"] != "done":
-            e = a.get("error") or {}; turn.step(sid, label="TikTok results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {e.get('fix', '')}"); return None
+            e = a.get("error") or {}; turn.step(sid, label="TikTok results", status="failed", detail=e.get("message", "")); turn.say(f"{e.get('message')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()); return None
         return a["result"]["rows"]
 
     def t_perf(turn, sid, c, user):

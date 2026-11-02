@@ -417,7 +417,7 @@ def settle_message(aid):
                 "scale": "Raised the winning ad sets' budgets", "resume": "Switched it back on"}.get(r["kind"], "Done")
         sim = " (practice run: simulated, nothing real was created or spent)" if r["mode"] != "live" else ""
         now = {"done": f"Approved. {what}{sim}.", "rejected": "Not approved, so nothing was created or spent.",
-               "failed": f"Approved, but it stopped: {e.get('message', '')} {e.get('fix', '')}".strip()}[r["status"]]
+               "failed": f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()}[r["status"]]
         for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (r["thread_id"], f"%{aid}%")):
             if PENDING_SAY.search(m["text"] or ""):
                 db.x("UPDATE messages SET text=? WHERE id=?", (PENDING_SAY.sub(lambda _: now, m["text"], count=1), m["id"]))

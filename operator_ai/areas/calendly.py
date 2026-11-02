@@ -90,7 +90,7 @@ def chat(X):
         X.action_card(turn, a, user)
         if a["status"] != "done":
             e = a.get("error") or {}; turn.step(sid, label="Calendly link: stopped", status="failed", detail=(e.get("message") or "")[:200])
-            turn.say(f"{e.get('message', 'It stopped.')} {e.get('fix', '')}".strip()); return {"tool": "calendly_link", "final": True}
+            turn.say(f"{e.get('message', 'It stopped.')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()); return {"tool": "calendly_link", "final": True}
         r = a["result"]; turn.step(sid, label=f"Calendly link: {r['event']}", status="done")
         turn.say(f"{'Single-use' if r['single_use'] else 'Booking'} link for {r['event']} ({r['minutes']} min): {r['link']}. I haven't sent it to anyone; paste it where you need it. {X.mode_line('calendly')}")
         return {"tool": "calendly_link", "final": True}
