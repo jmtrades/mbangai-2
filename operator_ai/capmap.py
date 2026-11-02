@@ -157,6 +157,20 @@ def _with_phrase(out, rows, idx, q, base):
 
 # ---------------------------------------------------------------- routing
 NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|our)\b|^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|audit|grade|score|look at|check)\s+the\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
+def route_named(text):
+    """The ask quotes a course play by its full title or member-facing name: build that play, ahead of the specialist fast paths
+    (an email-sequence tool or a media-buyer plan would otherwise answer without the play's steps)."""
+    t = (text or "").strip()
+    if not on() or not t or NOT_FOR.search(t) or len(t.split()) > 120: return None
+    rows, _m, _t = _load()
+    if not rows: return None
+    q = ASK_FRAME.sub("", t).strip() or t
+    i = _phrase_hit(rows, range(len(rows)), q)
+    if i is None: return None
+    pb = rows[i]; name = name_for(pb); say = f"On it. Building this the way the method does it: {name}."
+    if pb["skill"]: return {"action": "tools", "say": say, "calls": [{"tool": "build", "skill": pb["skill"], "request": t, "playbook": pb["id"], "pb_score": PHRASE}]}
+    return {"action": "tools", "say": say, "calls": [{"tool": "run_playbook", "playbook": pb["id"], "request": t, "pb_score": PHRASE}]}
+
 # "review the data after the first webinar" inside a capability ask is a step of the play; "check the copy" as the whole ask is a review
 def route(text, skills=None, fallback=False):
     """A plan for agent.plan when the request clearly names a course capability. skills: what route_rules picked (a different builder

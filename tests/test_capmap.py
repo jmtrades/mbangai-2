@@ -140,3 +140,11 @@ def test_finished_turns_leave_the_live_bus():
         with agent._BL: agent._reap_bus(now=1.0 + agent.BUS_KEEP_S + 1)
         assert agent.live(999999001) is None and agent.live(999999002) is r
         with agent._BL: agent._BUS.pop(r.bk, None)
+
+def test_a_play_named_word_for_word_builds_that_play():
+    _seed()
+    with db.use(db.DB):
+        p, how = agent.plan("Write me the chat segmentation prompt in the webinar opening for my coaching offer", 0, {"username": "x", "role": "owner"})
+        assert how == "capmap" and p["calls"][0].get("playbook") == "WEB-9001" and p["calls"][0]["skill"] == "webinar"
+        assert capmap.route_named("write me a sales call script") is None
+        assert capmap.route_named("review my no-show recovery sequence within the hour") is None

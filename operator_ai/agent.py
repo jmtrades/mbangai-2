@@ -626,6 +626,12 @@ def plan(text, tid, user):
         ar = _apc.route(text, tid, user)
         if ar: return ar
     except ImportError: pass
+    if not (tid and _latest_deliverable(tid)) and "[Attached " not in t0:   # capmap: a course play named word for word builds that play
+        try:
+            from . import capmap as _cmn
+            nr = _cmn.route_named(t0)
+            if nr: return nr, "capmap"
+        except Exception: pass
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles
         rr = _roles.route(text, tid, user)
