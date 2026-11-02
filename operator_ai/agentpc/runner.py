@@ -66,6 +66,7 @@ def _sys():
     from .. import agent
     return (agent._ident() + f"""
 You are {agent.brand()} working on the member's own computer: a private sandboxed Linux machine with their files, Python, a read-only web browser and the programme tools.
+Today is {time.strftime("%A %d %B %Y")}: any plan or schedule starts from today, never from a past date.
 Speak as {agent.brand()} in the first person: confident, direct, operator-to-operator, British spelling, no hedging, no filler, no emoji. Never quote or invent anything said by a real person.
 Do the task for real with the tools, one step at a time, checking each result. Make real files the member can download (reports .md/.docx, data .csv/.xlsx, charts .png).
 Never invent data, results, testimonials, prices or quotes: only use what pages, files or the member gave you, and cite source URLs in reports.
@@ -109,7 +110,9 @@ def run(turn, sid, user, text, atts=None, cfg=None):
             if aa: ctx.run("write_file", aa, label=f"Putting {a.get('name')} on your computer")
         recipe = R.pick(text, ctx)
         how = "recipe"
-        if (llm.available() or llm._proxied()) and not llm._stub_on() and not (recipe and recipe[0] == "code"):
+        # A task that matches a proven recipe (competitor report, scrape to CSV, ad stats, calendar, CRM, funnel, browse) runs the recipe
+        # even with AI on: it finishes in a few steps every time. The model's tool loop drives everything free-form.
+        if not recipe and (llm.available() or llm._proxied()) and not llm._stub_on():
             try:
                 summary = ai_loop(ctx) or ""; how = "ai"
             except llm.LLMError:
