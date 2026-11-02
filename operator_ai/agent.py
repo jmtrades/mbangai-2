@@ -489,6 +489,8 @@ def _normalise_plan(out):
     return out
 
 SETUP_Q = re.compile(r"\bhow (?:do|would|should|can|could) (?:i|we|you)\s+(?:actually\s+|best\s+|go about\s+)?(set(?:ting)? up|build(?:ing)?|creat(?:e|ing)|mak(?:e|ing)|writ(?:e|ing)|put(?:ting)? together|launch(?:ing)?|structur(?:e|ing)|design(?:ing)?|plan(?:ning)?)\s+(.{3,240})", re.I)
+HOW_TO_Q = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|quick question|question)[,:]?\s+)?how\b", re.I)
+BUILD_CUE = re.compile(r"\b(?:for me|build (?:it|me|this|that)|make me|write me|do it for me|just (?:build|do|make)|can you|could you|will you|would you)\b", re.I)
 GO_BUILD = re.compile(r"^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|please|go on|go ahead|do it|build it|make it|let'?s do it|let'?s go|sounds good|do that)\b[\w\s,.!'-]*$", re.I)
 
 def _build_offer(q):
@@ -678,6 +680,9 @@ def plan(text, tid, user):
             cr = capmap.route(text, mbang.route_rules(text)[0])
             if cr: return cr, "playbook"
         except Exception: traceback.print_exc()
+    if HOW_TO_Q.match(t0) and SETUP_Q.search(t0) and not BUILD_CUE.search(t0) and len(t0.split()) <= 40 and not URL.search(t0) and "[Attached " not in t0 \
+            and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):   # capmap: "how do I set up X?" is coached (the answer offers to build it); "yes" builds
+        return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if agent_plus.quick_question(t0, tid) else {"tool": "coach", "question": t0}]}, "coach"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])

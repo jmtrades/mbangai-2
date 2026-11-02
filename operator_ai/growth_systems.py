@@ -352,6 +352,8 @@ def chat_turn(turn, text, user, tid):
         import traceback; traceback.print_exc(); return None
 
 NOSHOW = re.compile(r"no[- ]?shows?|didn'?t (?:show|turn up|attend)|did not (?:show|attend)|missed (?:the|my) (?:webinar|training|workshop|live)|(?:don'?t|didn'?t|never) (?:show up|attend)", re.I)
+WEBINAR_WORDS = re.compile(r"\b(?:webinars?|trainings?|workshops?|masterclass(?:es)?|challenges?|live (?:session|event|call|stream)|replays?|registrants?|attend(?:ees?)?)\b", re.I)
+NOSHOW_CALLS = "Build me a no-show recovery sequence for my booked calls: tag no-shows in the CRM and send missed-you messages that rebook them."
 def h_noshow(turn, text, user, tid):
     """fix6 run_f: a no-show follow-up hangs off the member's webinar, not every new lead."""
     from . import sites, webinar_system as W
@@ -361,6 +363,8 @@ def h_noshow(turn, text, user, tid):
         try: eid = (sites._meta(x["slug"]) or {}).get("webinar")
         except Exception: eid = None
         if eid: break
+    if not eid and not WEBINAR_WORDS.search(text or ""):   # capmap: no webinar and the ask isn't about one: these are booked-call no-shows
+        return NOSHOW_CALLS
     if not eid:
         turn.say("You don't have a webinar yet, so I'm building it now. The no-show follow-up comes built in: once it's set, say 'follow up my no-shows' again and I'll switch it on.")
         return "Build me a webinar funnel"

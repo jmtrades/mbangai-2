@@ -204,3 +204,30 @@ def test_public_name_keeps_a_short_quoted_term_and_drops_a_long_quote():
     from operator_ai import capmap
     assert capmap.public_name('Get into a "state of release": speak with energy and conviction') == "Get into a state of release: speak with energy and conviction"
     assert "money is made" not in capmap.public_name('Say \u201cthe money is made in the follow up every single time\u201d on calls')
+
+
+def test_how_do_i_question_is_coached_even_when_the_planner_would_build(monkeypatch):
+    _seed()
+    from operator_ai import llm
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"action": "tools", "calls": [{"tool": "build", "skill": "webinar", "request": "x"}]}, None))
+    with db.use(db.DB):
+        u = {"username": "x", "role": "owner"}
+        for q in ["How do I build a webinar registration page?", "How do I write a cold DM to gym owners?", "So how should I structure my offer stack?"]:
+            p, how = agent.plan(q, 0, u)
+            assert [c["tool"] for c in p["calls"]] in (["quick_answer"], ["coach"]), (q, p)
+        p, _ = agent.plan("How do I build a webinar registration page? Build it for me.", 0, u)
+        assert p["calls"][0]["tool"] == "build"
+
+
+def test_no_show_follow_up_without_a_webinar_is_a_booked_call_recovery():
+    from operator_ai import growth_systems as gs
+    class T:
+        def say(self, *a): self.said = a
+        def step(self, *a, **k): pass
+        def emit(self, *a, **k): pass
+    _seed()
+    with db.use(db.DB):
+        u = {"username": "nows_" + uuid.uuid4().hex[:4], "role": "owner"}
+        assert gs.h_noshow(T(), "Set up a no-show follow-up sequence for me.", u, None) == gs.NOSHOW_CALLS
+        assert gs.h_noshow(T(), "Follow up my webinar no-shows", u, None) == "Build me a webinar funnel"
