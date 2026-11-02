@@ -300,6 +300,11 @@ def _check_item(meta, subject, body):
     return check(f"{subject}\n{body}", prospect=bool(meta.get("prospect_facing")), report=bool(meta.get("report")), client_asset=bool(meta.get("client_asset")),
                  coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing"))
 
+def _member_tenant():
+    try:
+        from . import tenancy; return tenancy.is_client()
+    except Exception: return False
+
 def check(text, prospect=False, opener=False, report=False, client_asset=False, coaching=False):
     """Return dict(blocked: bool, flags: [...]). Pricing and identity flags block; claims flags block too (owner must rewrite).
     prospect=True adds the money rule: any dollar amount other than the fixed '$50k-$100k a month' range blocks.
@@ -316,7 +321,7 @@ def check(text, prospect=False, opener=False, report=False, client_asset=False, 
         f = [x for x in f if x["group"] != "pricing"]
     if prospect or opener:
         f = f + money_flags(text)
-    if opener:
+    if opener and not _member_tenant():   # fix3: the '$50k-$100k a month' opener is the owner's agency rule; a member's outreach (e.g. a dentist to patients) never has to lead with an income figure
         f = f + opener_flags(text)
     if report:
         f = f + report_flags(text)

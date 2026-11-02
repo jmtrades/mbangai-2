@@ -118,3 +118,12 @@ def test_chat_webinar_edit_two_fields_routes_and_parses():
 def test_page_field_edit_not_sent_to_script_revise():
     src = open(__import__("operator_ai.agent", fromlist=["x"]).__file__).read()
     assert "page fields are the funnel's (publish_site)" in src
+
+
+def test_member_outreach_not_forced_to_lead_with_owner_income_range(monkeypatch):
+    from operator_ai import guardrails as G, tenancy
+    body = "Your calm first visit with Dr Patel is a 15-minute chat before you sit in the chair.\nReply YES and I'll send times."
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    assert any("opener: line 1" in x["rule"] for x in G.check(body, prospect=True, opener=True)["flags"])
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    assert not any(x["rule"].startswith("opener:") for x in G.check(body, prospect=True, opener=True)["flags"])
