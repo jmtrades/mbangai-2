@@ -104,6 +104,22 @@ def get(pid):
     rows, _, _ = _load()
     return next((r for r in rows if r["id"] == pid), None)
 
+PHRASE = float(os.environ.get("OPERATOR_CAPMAP_PHRASE", "0.9"))
+_NORM = re.compile(r"[^a-z0-9]+")
+def _norm(t): return " " + _NORM.sub(" ", (t or "").lower()).strip() + " "
+_PH = {}
+def _phrase_hit(rows, idx, q):
+    """The play whose full title (or member-facing name) the ask quotes word for word: the longest such title wins."""
+    key = id(rows)
+    if key not in _PH:
+        _PH.clear()
+        _PH[key] = [[n for n in {_norm(r["title"]), _norm(r.get("name")), _norm(re.sub(r"^(?:Use the framework|Run the rule)\s*:\s*", "", r["title"])), _norm(r["title"].split(" — ")[0])} if len(n.split()) >= 3 and len(n) >= 16] for r in rows]
+    nq, best = _norm(q), None
+    for i in idx:
+        for n in _PH[key][i]:
+            if n in nq and (best is None or len(n) > best[0]): best = (len(n), i)
+    return best[1] if best else None
+
 def match(text, skill=None, k=1):
     """Best playbook(s) for a request: [(row, score)]. Cosine over bge-small (title + description) when the model is there, else token overlap."""
     if not on(): return []
@@ -120,8 +136,9 @@ def match(text, skill=None, k=1):
         def tb(j):   # near-identical plays (one SOP section per audience) differ by a few title words: the one whose title the ask names wins
             tt = set(_toks(rows[idx[j]]["title"])) - {"challenge", "funnel", "mastery", "sop", "strategy"}
             return TITLE_BONUS * (len(tt & qt) / len(tt)) if tt and qt else 0.0
-        sc = sorted(((float(s[j]) + tb(j), j) for j in order), reverse=True)[:k]
-        return [(rows[idx[j]], min(x, 0.999)) for x, j in sc]
+        sc = sorted(((float(s[j]) + tb(j), j) for j in order), reverse=True)
+        out = [(rows[idx[j]], min(x, 0.999)) for x, j in sc]
+        return _with_phrase(out, rows, idx, q, lambda i: float(mat[i] @ v))[:k]
     qt = set(_toks(q))
     if not qt: return []
     sc = []
@@ -129,7 +146,14 @@ def match(text, skill=None, k=1):
         n = len(qt & tok[i])
         if n >= min(2, len(qt)): sc.append((n / len(qt), n / len(qt | tok[i]), i))
     sc.sort(reverse=True)
-    return [(rows[i], 0.5 + 0.45 * cov) for cov, _j, i in sc[:k]]   # share of the ask's words the playbook covers, on the embedding scale (0.5..0.95)
+    out = [(rows[i], 0.5 + 0.45 * cov) for cov, _j, i in sc[:max(k, RERANK)]]
+    return _with_phrase(out, rows, idx, q, lambda i: 0.5)[:k]
+
+def _with_phrase(out, rows, idx, q, base):
+    i = _phrase_hit(rows, idx, q)
+    if i is None: return out
+    rest = [(r, x) for r, x in out if r["id"] != rows[i]["id"]]
+    return [(rows[i], min(max(base(i) + TITLE_BONUS, PHRASE), 0.999))] + rest   # share of the ask's words the playbook covers, on the embedding scale (0.5..0.95)
 
 # ---------------------------------------------------------------- routing
 NOT_FOR = re.compile(r"https?://|\[Attached |\b(?:review|critique|audit|grade|score|feedback on|look at|check)\s+(?:my|this|our)\b|^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|audit|grade|score|look at|check)\s+the\b|\b(?:change|edit|rewrite|shorten|tweak|fix)\s+(?:it|this|that)\b", re.I)
