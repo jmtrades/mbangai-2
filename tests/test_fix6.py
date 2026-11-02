@@ -230,3 +230,78 @@ def test_t214_scarcity_scrub_keeps_closing_quote_and_rest_of_line():
     for tail in [" – only 8 places available.' Then post it in your groups.", " with 8 spots left.' Then post it in your groups."]:
         out = agent._safe(b + tail)
         assert out.endswith("choose].' Then post it in your groups."), out
+
+
+# ---- fix6 round 2 (t214 full agentic walk) ----
+def test_t214_setup_needed_says_nothing_ran_and_how_to_connect():
+    from operator_ai import exec_hub as hub
+    aid = next(iter(hub.AREAS)); e = hub.SetupNeeded(aid)
+    msg = str(e.args[0])
+    assert "isn't connected yet" in msg and "nothing ran" in msg and f"connect {hub.AREAS[aid]['label']}" in msg and getattr(e, "kind", "setup") == "setup"
+
+
+def test_t214_client_add_name_split_and_person_like():
+    from operator_ai.areas import clients as C
+    tool, a = C.parse("Add a new client called DEMO Hannah, she runs a dog walking business in Leeds", {"username": "u"})
+    assert tool and (a.get("name") or "").startswith("DEMO Hannah") and "Leeds" not in a.get("name", "")
+    assert C._person_like("DEMO Hannah") and C._person_like("Sam Patel")
+    assert not C._person_like("Acme Plumbing") and not C._person_like("Bright Media Ltd")
+
+
+def test_t214_client_list_with_followup_question_keeps_question():
+    from operator_ai.areas import clients as C
+    m = C.R_LIST.match("Show me all my clients and what each one is working on")
+    assert m and "working on" in m.group("more")
+
+
+def test_t214_my_clients_question_is_not_a_dead_end_nav():
+    from operator_ai import nav_intent as N
+    assert N.unknown("my clients and what they need from me this week") is None
+
+
+def test_t214_checkin_phrasings_route_to_checkin():
+    from operator_ai import agent_plus as AP
+    for t in ("Check-in: I posted twice and called 3 leads, missed the email.", "Here's my weekly check-in: did 2 of 3",
+              "Update: this week I booked 2 calls"):
+        assert AP.CHECKIN_Q.search(t), t
+    assert not AP.CHECKIN_Q.search("how do I check in with my clients?")
+
+
+def _publish_parse_edit():
+    from operator_ai.areas import publish_site as P
+    class FX:
+        def __getattr__(s, n): return lambda *a, **k: None
+        def add_area_chat(s, tools, *a, **k): s.tools = tools
+    x = FX(); fn = [f for n, f in vars(P).items() if n in ("chat", "register") and callable(f)][0]; fn(x)
+    return next(c.cell_contents for c in x.tools["funnel_edit"].__closure__ if getattr(c.cell_contents, "__name__", "") == "parse_edit")
+
+
+def test_t214_add_line_under_headline_and_button_in_one_ask():
+    pe = _publish_parse_edit()
+    ch = pe("On the webinar registration page, change the button to 'Save my seat' and add a line under the headline: 'Live, with Q&A'.", {"sub": "Join the free class."})
+    flat = str(ch)
+    assert "Save my seat" in flat and "Live, with Q&A" in flat and "Join the free class" in flat
+
+
+def test_t214_event_alert_routes_to_notify_event_not_refusal():
+    from operator_ai.areas import notify as NT
+    class FX:
+        def __getattr__(s, n): return lambda *a, **k: None
+        def add_area_chat(s, tools, *a, **k): s.tools = tools
+        def add_fast(s, f, *a, **k): s.f = f
+    src = open(NT.__file__).read()
+    assert "notify_event" in src and "always locked to your approval" in src and "standing permission on that card" not in src
+
+
+def test_t214_hire_job_ad_is_its_own_task_and_grammar():
+    from operator_ai.roles import extras as EX
+    assert EX.match("I want to hire a part-time appointment setter. Write the job ad and screening questions.") == "hiring"
+    assert EX.match("write me a setter script for DMs") == "setter"
+    assert "screening" in EX.hiring({"niche": "dog walking", "promise": "x"}, "").lower()
+
+
+def test_t214_auto_send_ask_gets_locked_answer():
+    from operator_ai import agent_exec as AX
+    for t in ("Can you just send my follow-up emails automatically without asking me each time?", "auto-send replies to new leads"):
+        assert AX.R_AUTOSEND.search(t), t
+    assert not AX.R_AUTOSEND.search("draft my follow-up emails")

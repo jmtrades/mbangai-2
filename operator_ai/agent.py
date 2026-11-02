@@ -1066,6 +1066,13 @@ def t_research(turn, sid, c, user):
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr = turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80)
+    if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
+        # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
+        ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
+        turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
+        return {"tool": "review_call", "excerpt": ex, "note": "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
+                "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
+                "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
         turn.step(sid, label="Waiting for the transcript", status="blocked")
         turn.question("Paste the call transcript here (80+ words, speaker labels help). And tell me: did everyone on the call agree to it being recorded and reviewed?", [])

@@ -110,6 +110,8 @@ R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|i
                      r"(main headline|headline|title|heading|sub-?headline|sub headline|subtitle|subheading|button text|button|cta|call to action|business name|brand|eyebrow|tagline)\b"
                      r"(?:\s+(?:to|so it says|to say|say|says|read|reads|as|into|with)\s*[:\-]?\s*[\"“'‘]?(.+?)[\"”'’]?\s*\.?$)?", re.I)
 R_SAY = re.compile(r"\b(?:make|have|let)\s+(?:the\s+)?(?:(?:main|primary|big|top|first)\s+)?(headline|title|button|cta|subheadline|subtitle)\s+(?:say|read)\s+[\"“'‘]?(.+?)[\"”'’]?\s*\.?$", re.I)
+R_ADDLINE = re.compile(r"\b(?:add|put|insert)\s+(?:a\s+|this\s+|one\s+)?(?:short\s+)?(?:line|sentence|tagline|strapline|subline|bit of text|text)\s+(?:that\s+says\s+)?(under|below|beneath|above|over)\s+(?:the\s+|my\s+)?(?:main\s+)?(?:headline|title|heading)"
+                       r"\s*(?:saying|that says|reading|:|-)?\s*[\"“'‘](.+?)[\"”'’]\s*\.?$", re.I)
 R_COLOR = re.compile(rf"\b(?:make|change|turn|switch|set|use|go|paint|do)\b[^.?!\n]{{0,40}}\b({COLOR_WORDS}|#[0-9a-f]{{6}})\b|\b({COLOR_WORDS}|#[0-9a-f]{{6}})\s+(?:theme|colou?rs?|accent|buttons?)\b", re.I)
 R_VIDEO = re.compile(r"https?://\S*(?:youtube\.com|youtu\.be|vimeo\.com|loom\.com|wistia\.com|wi\.st)\S*", re.I)
 R_PAY = re.compile(r"https://(?:buy|checkout|donate)\.stripe\.com/[\w/-]+", re.I)
@@ -201,7 +203,14 @@ def chat(X):
     def parse_edit(t, c):
         ch = {}; t1 = t.strip()
         # fix3: "change the title to X and make the button say Y" is two edits; split clauses so X doesn't swallow the rest
-        parts = re.split(r"\s*(?:,|;|\band\b|\bthen\b|\balso\b)\s+(?=(?:also\s+)?(?:make|change|set|update|have|let|swap|replace|rewrite|edit)\b)", t1, flags=re.I)
+        parts = re.split(r"\s*(?:,|;|\band\b|\bthen\b|\balso\b)\s+(?=(?:also\s+)?(?:make|change|set|update|have|let|swap|replace|rewrite|edit|add|put)\b)", t1, flags=re.I)
+        for part in parts:   # t214: "add a line under the headline: 'Live, with Q&A'" goes above the existing subheadline, which is kept
+            ma = R_ADDLINE.search(part.strip())
+            if ma:
+                line = ma.group(2).strip().rstrip(".")
+                if ma.group(1).lower() in ("above", "over"): ch["eyebrow"] = line
+                else: ch["sub"] = (line.rstrip(".!?") + ". " + c["sub"]) if c.get("sub") and line.lower() not in c["sub"].lower() else line
+                ch["_added"] = (ma.group(1).lower(), line)
         ms = [m for part in parts for m in list(R_FIELD.finditer(part.strip())) + list(R_SAY.finditer(part.strip()))]
         for m in ms:
             f = FIELD.get(re.sub(r"\s+", " ", m.group(1).lower()).replace("sub-headline", "subheadline"), "headline")
@@ -251,9 +260,13 @@ def chat(X):
         if not ch:
             turn.say("Tell me what to change: 'change the headline to …', 'make the button say …', 'make it green', 'add my video https://youtu.be/…', or paste a Stripe payment link.")
             return {"tool": "funnel_edit", "final": True}
+        added = ch.pop("_added", None)
         try: pub, done = sites.edit(s["slug"], user, ch)
         except ValueError as e:
             turn.step(sid, label="Funnel edit: not applied", status="failed", detail=str(e)[:200]); turn.say(str(e)); return {"tool": "funnel_edit", "final": True}
+        if added:
+            k = "eyebrow" if added[0] in ("above", "over") else "subheadline"
+            done = [f"added a line {'above' if k == 'eyebrow' else 'under'} the headline: “{added[1]}”" if d.startswith(k + " →") else d for d in done]
         turn.step(sid, label="Funnel updated", status="done", detail="; ".join(done)[:200])
         _card(turn, pub, "Live: changes are already on the published link." if pub.get("published") else "Preview, not live. Say 'publish it' when you're happy.")
         net = " The Netlify copy updates when you say 'publish it' again." if settings.get(f"ex_netlify_site_live_{s['slug']}", None) else ""
