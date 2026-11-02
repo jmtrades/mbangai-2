@@ -252,6 +252,11 @@ def _context(subject):
         from . import agent_memory
         mem = agent_memory.context(subject, 500)
     except Exception: mem = ""
+    try:   # fix5i: the cost-per-client worked out in chat is the one number every later piece uses (no re-derived £332 vs £300)
+        from . import advice_math as _am
+        _fm = _am._recall(subject, "funnel_math")
+        if _fm and _fm.get("text"): mem = (mem + "; " if mem else "") + f"their worked funnel maths (use these exact figures, don't recompute): {str(_fm['text'])[:300]}"
+    except Exception: pass
     try:
         from . import agent_assistants
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())

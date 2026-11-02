@@ -223,3 +223,10 @@ def test_ad_edit_closing_line_lands_in_primary_text():
     assert pt.endswith("Book a free call.") and "**CTA button:** Book Now" in out
     assert agent._ensure_closing(out, "end with 'Book a free call'") == out
     src = open(agent.__file__).read(); assert "fix5h: no ad preview" in src
+
+
+def test_build_context_carries_worked_funnel_maths():
+    from operator_ai import mbang, advice_math as AM
+    with tenancy.use(tenant()):
+        AM._save("boss", "funnel_math", "Cost per client £300 (CPL £18, 40% book, 60% show, 25% close).", "fm")
+        assert "Cost per client £300" in mbang._context("boss")
