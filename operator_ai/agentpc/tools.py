@@ -263,7 +263,7 @@ def ai_image(ctx, a):
     _store_room(ctx, 4 * 1024 * 1024)
     import tempfile, pathlib
     with tempfile.TemporaryDirectory() as td:
-        try: out = M.xai_image(prompt, pathlib.Path(td) / "img.png", aspect=str(a.get("aspect") or "1:1"), image_bytes=src, image_mime=mime if src else "image/png")
+        try: out = M.xai_image(prompt, pathlib.Path(td) / "img.png", aspect=str(a.get("aspect") or "1:1"), image_bytes=src, image_mime=mime if src else "image/png", member=getattr(ctx, "tenant", None))
         except Exception as e: raise ToolError(f"AI image failed: {str(e)[:160]}")
         res = pathlib.Path(out["path"]); rel = save + res.suffix
         with sb.member_lock(ctx.key):

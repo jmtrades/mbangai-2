@@ -81,7 +81,8 @@ def owned_by_current(name_or_jid):
 def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
 
 INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
-               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house"}
+               "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house",
+               "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through"}
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
@@ -199,11 +200,11 @@ def run_xai(jid):
     _set(jid, status="generating", stage="Generating the AI image", progress=20, attempts_made=1)
     aspect = j.get("want_aspect") or j.get("aspect") or "1:1"
     try:
-        out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1")
+        out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1", member=j.get("tenant"))
     except M.XaiCap:
-        return run_inhouse(jid, "cap")
+        return run_inhouse(jid, "xai_cap")
     except Exception as e:
-        _set(jid, error=f"xai:{type(e).__name__}"[:80]); return run_inhouse(jid, "failed")
+        _set(jid, error=f"xai:{type(e).__name__}"[:80]); return run_inhouse(jid, "xai_failed")
     _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai",
          message=f"Made as a real AI image ({out['model']}, about ${out['usd']:.3f}).", spec={"model": out["model"], "usd": out["usd"]})
 

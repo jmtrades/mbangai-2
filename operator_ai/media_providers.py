@@ -26,7 +26,7 @@ _MODEL = re.compile(r"imagine|grok-\d[\w.-]*-image|\bimage\b|-image\b|image-|vid
 # ---------------- grokparity-v1: optional xAI Grok Imagine images, OFF unless the owner switches it on ----------------
 # OPERATOR_IMAGE_PROVIDER=xai (env or secrets file) + XAI_API_KEY present -> image jobs render on xAI's image API instead of
 # falling back to the in-house template builder when Higgsfield can't (no credits). Default stays Higgsfield-only: with the flag
-# off every xAI image/video endpoint is still refused by guard_url. Spend is capped per day (OPERATOR_XAI_IMAGE_DAILY, default 25)
+# off every xAI image/video endpoint is still refused by guard_url. Spend is capped per day (OPERATOR_XAI_IMAGE_DAILY, default 50; per member OPERATOR_XAI_IMAGE_MEMBER_DAILY, default 20)
 # and every call is logged with its list-price estimate. Video on xAI is not wired (separate approval: $0.05+/second).
 _XAI_IMG_URL = re.compile(r"^https://api\.x\.ai/v1/images/(?:generations|edits)$")
 XAI_IMAGE_MODEL_DEFAULT = "grok-imagine-image"
@@ -56,22 +56,58 @@ def xai_usage():
     day = time.strftime("%Y-%m-%d")
     return d if d.get("day") == day else {"day": day, "n": 0, "usd": 0.0, "calls": []}
 
-def _xai_bump(kind, model, usd):
-    import json, time, threading
-    d = xai_usage(); d["n"] += 1; d["usd"] = round(d["usd"] + usd, 4)
-    d["calls"] = (d.get("calls") or [])[-200:] + [{"at": time.time(), "kind": kind, "model": model, "usd": usd}]
-    p = _xai_ledger_path(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); _os.replace(tmp, p)
+_XAI_LOCK = __import__("threading").Lock()
+
+def xai_caps():
+    """grokparity-v2 spend guards: a global daily cap (OPERATOR_XAI_IMAGE_DAILY, default 50 = about $1.10/day max) and a
+    per-member (workspace) daily cap (OPERATOR_XAI_IMAGE_MEMBER_DAILY, default 20). Both reset at midnight server time."""
+    def _i(name, d):
+        try: return max(0, int(_flag(name, str(d)) or d))
+        except ValueError: return d
+    return {"global": _i("OPERATOR_XAI_IMAGE_DAILY", 50), "member": _i("OPERATOR_XAI_IMAGE_MEMBER_DAILY", 20)}
+
+def xai_status():
+    """Owner view: on/off, today's count + spend, caps and per-member counts. No key material."""
+    d = xai_usage(); c = xai_caps(); by = d.get("by") or {}
+    return {"on": xai_image_on(), "model": xai_image_model(), "day": d["day"], "today": d["n"], "usd_today": round(d["usd"], 4),
+            "cap_global": c["global"], "cap_member": c["member"], "price_usd": XAI_PRICE.get(xai_image_model(), 0.02),
+            "by_member": sorted(({"member": k, "n": v} for k, v in by.items()), key=lambda r: -r["n"])[:50]}
+
+def _xai_reserve(member):
+    """Check both caps and count the image before the paid call, under a lock, so parallel jobs can't overshoot."""
+    import json
+    c = xai_caps(); m = str(member or "unknown")[:80]
+    with _XAI_LOCK:
+        d = xai_usage(); by = d.setdefault("by", {})
+        if d["n"] >= c["global"]: raise XaiCap(f"today's AI image limit for the server ({c['global']}) is reached")
+        if by.get(m, 0) >= c["member"]: raise XaiCap(f"your daily AI image limit ({c['member']}) is reached; it resets at midnight")
+        d["n"] += 1; by[m] = by.get(m, 0) + 1
+        p = _xai_ledger_path(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); _os.replace(tmp, p)
+    return m
+
+def _xai_release(member):
+    import json
+    with _XAI_LOCK:
+        d = xai_usage(); by = d.setdefault("by", {})
+        d["n"] = max(0, d["n"] - 1)
+        if by.get(member): by[member] -= 1
+        p = _xai_ledger_path(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); _os.replace(tmp, p)
+
+def _xai_bump(kind, model, usd, member=None):
+    import json, time
+    with _XAI_LOCK:
+        d = xai_usage(); d["usd"] = round(d["usd"] + usd, 4)
+        d["calls"] = (d.get("calls") or [])[-200:] + [{"at": time.time(), "kind": kind, "model": model, "usd": usd, "member": member}]
+        p = _xai_ledger_path(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); _os.replace(tmp, p)
 
 class XaiCap(RuntimeError):
     pass
 
-def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/png"):
+def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/png", member=None):
     """One image from xAI (generate, or edit when image_bytes is given). Writes dest, returns {"path","model","usd"}. The key is read
     from env/secrets here only and never logged, returned or put in an error."""
     import base64, json, time, urllib.request, urllib.error
     if not xai_image_on(): raise BlockedProvider(MSG.format(what="xAI image generation (OPERATOR_IMAGE_PROVIDER is not xai)"))
-    cap = int(_flag("OPERATOR_XAI_IMAGE_DAILY", "25") or 25)
-    if xai_usage()["n"] >= cap: raise XaiCap(f"today's AI image limit ({cap}) is reached")
     model = xai_image_model()
     url = "https://api.x.ai/v1/images/" + ("edits" if image_bytes else "generations")
     body = {"model": model, "prompt": str(prompt)[:3800], "n": 1, "response_format": "b64_json"}
@@ -81,6 +117,7 @@ def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/pn
         body["aspect_ratio"] = aspect if aspect in XAI_ASPECTS else "1:1"
     try: from . import usage as _um; _um.record("media_render", 1, f"xai image {'edit' if image_bytes else 'generate'}", enforce=True)
     except ImportError: pass
+    member = _xai_reserve(member)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + _secret("XAI_API_KEY"), "Content-Type": "application/json"})
     try:
@@ -88,9 +125,10 @@ def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/pn
     except urllib.error.HTTPError as e:
         try: msg = json.loads(e.read()).get("error") or ""
         except Exception: msg = ""
+        if e.code < 500: _xai_release(member)   # refused before render: not billed, give the slot back
         raise RuntimeError(f"xAI image API returned {e.code} {str(msg)[:160]}") from None
     usd = XAI_PRICE.get(model, 0.02) + (XAI_EDIT_INPUT if image_bytes else 0.0)
-    _xai_bump("edit" if image_bytes else "generate", model, usd)
+    _xai_bump("edit" if image_bytes else "generate", model, usd, member)
     item = (d.get("data") or [{}])[0]
     if item.get("b64_json"): data = base64.b64decode(item["b64_json"])
     elif item.get("url"):

@@ -67,7 +67,7 @@ def test_creative_job_uses_xai_when_on_and_falls_back(xon, monkeypatch, tmp_path
     monkeypatch.setattr(M, "xai_image", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr(J, "run_inhouse", lambda jid, why: called.append(why))
     J.start("image", "1:1", "x", user="t", sync=True, ai=True, inhouse=True, fallback=True)
-    assert called == ["failed"]
+    assert called == ["xai_failed"]
 
 def test_creative_job_without_ai_flag_unchanged(xon, monkeypatch):
     from operator_ai import creative_jobs as J
@@ -184,3 +184,21 @@ def test_ai_loop_same_result_nudges_finish(monkeypatch):
         return {"tool": "run_python", "args": {"code": f"print({len(seen)})"}}, 0
     monkeypatch.setattr(llm, "chat", chat)
     assert runner.ai_loop(Ctx()) == "Saved a.xlsx" and len(seen) == 4
+
+def test_per_member_cap_and_owner_status(xon, monkeypatch, tmp_path):
+    monkeypatch.setenv("OPERATOR_XAI_IMAGE_DAILY", "10"); monkeypatch.setenv("OPERATOR_XAI_IMAGE_MEMBER_DAILY", "2")
+    for i in range(2): M.xai_image("x", tmp_path / f"a{i}.png", member="t-a")
+    with pytest.raises(M.XaiCap): M.xai_image("x", tmp_path / "a3.png", member="t-a")
+    M.xai_image("x", tmp_path / "b0.png", member="t-b")   # another member still has room
+    s = M.xai_status()
+    assert s["on"] and s["today"] == 3 and s["cap_global"] == 10 and s["cap_member"] == 2
+    assert {r["member"]: r["n"] for r in s["by_member"]} == {"t-a": 2, "t-b": 1}
+    assert "test-key" not in json.dumps(s)
+
+def test_caps_default_and_refused_call_not_counted(xon, monkeypatch, tmp_path):
+    monkeypatch.delenv("OPERATOR_XAI_IMAGE_DAILY"); assert M.xai_caps() == {"global": 50, "member": 20}
+    import urllib.request, urllib.error
+    def bad(req, timeout=0): raise urllib.error.HTTPError(req.full_url, 400, "bad", {}, io.BytesIO(b'{"error":"nope"}'))
+    monkeypatch.setattr(urllib.request, "urlopen", bad)
+    with pytest.raises(RuntimeError): M.xai_image("x", tmp_path / "z.png", member="t-a")
+    assert M.xai_usage()["n"] == 0 and (M.xai_usage().get("by") or {}).get("t-a", 0) == 0

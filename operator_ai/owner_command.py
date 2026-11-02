@@ -312,6 +312,8 @@ def _fix_credit_series(out):
 def command(u=Depends(R("usage_admin"))):
     _owner_only(); t0 = time.time()
     out = _fix_credit_series(build())
+    try: from . import media_providers as _mp; out["ai_images"] = _mp.xai_status()
+    except Exception: out["ai_images"] = None
     out["ms"] = round((time.time() - t0) * 1000, 1); return out
 
 _LOGMEMO = {"ver": -1, "rows": [], "areas": []}

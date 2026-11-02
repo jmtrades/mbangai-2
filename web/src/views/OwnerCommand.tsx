@@ -16,7 +16,7 @@ interface Log { ts: number; member: string; area: string; status: string; ms?: n
 interface Person { name: string; stage: string; source: string; ts?: number; demo?: boolean; detail?: string; workspace?: string }
 interface Cmd {
   generated: number; stale: number; ms: number; refresh_secs: number; members_total: number;
-  totals: Record<string, number>; feed: Feed[]; log: Log[]; members: Member[];
+  totals: Record<string, number>; ai_images?: AiImg | null; feed: Feed[]; log: Log[]; members: Member[];
   pipeline: { stages: string[]; counts: Record<string, number>; people: Person[]; total_people: number };
   followups: Record<string, number>; fulfilment: Record<string, number>;
   reporting: { days: string[]; chats: number[]; credits: number[]; signups: number[]; p50_ms: number | null; p95_ms: number | null; error_rate: number };
@@ -77,7 +77,7 @@ function Bar({ v, max, tone = "signal" }: { v: number; max: number; tone?: strin
 }
 const KIND_TONE: Record<string, "ok" | "warn" | "bad" | "neutral" | "signal"> = { signup: "signal", login: "neutral", chat: "neutral", build: "ok", run_finished: "ok", queued_for_approval: "warn", guardrail_blocked: "bad", profile_saved: "ok", setup_step: "ok" };
 const STATUS_TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { done: "ok", running: "warn", error: "bad", failed: "bad", busy: "warn" };
-const NAV = [["system", "System"], ["activity", "Activity"], ["credits", "Credits"], ["agents", "Agent log"], ["pipeline", "Pipeline"], ["onboarding", "Onboarding"], ["followups", "Follow-ups"], ["delivery", "Delivery"], ["reporting", "Reporting"]];
+const NAV = [["system", "System"], ["activity", "Activity"], ["credits", "Credits"], ["aiimages", "AI images"], ["agents", "Agent log"], ["pipeline", "Pipeline"], ["onboarding", "Onboarding"], ["followups", "Follow-ups"], ["delivery", "Delivery"], ["reporting", "Reporting"]];
 
 function usePoll<T>(url: string, every: number) {
   const [data, setData] = React.useState<T>(); const [error, setError] = React.useState<unknown>(); const [at, setAt] = React.useState(0);
@@ -125,6 +125,7 @@ export default function OwnerCommand() {
       <SystemHealth />
       <Activity d={d} />
       <CreditsSec d={d} />
+      <AiImages d={d} />
       <AgentLog d={d} />
       <Pipeline d={d} />
       <Onboarding d={d} />
@@ -190,6 +191,29 @@ function Activity({ d }: { d: Cmd }) {
             </li>
           ))}
         </ol>}
+    </Section>
+  );
+}
+
+interface AiImg { on: boolean; model: string; day: string; today: number; usd_today: number; cap_global: number; cap_member: number; price_usd: number; by_member: { member: string; n: number }[] }
+/* grokparity-v2: real AI image spend (xAI), today's count against the global + per-member daily caps. Read-only. */
+function AiImages({ d }: { d: Cmd }) {
+  const a = d.ai_images; if (!a) return null;
+  const name = (tid: string) => { const m = d.members.find((x) => x.id === tid); return m ? (m.member || m.name) : tid; };
+  const demo = (tid: string) => !!d.members.find((x) => x.id === tid)?.demo;
+  return (
+    <Section id="cc-aiimages" title="AI images" hint={`Real AI images and edits (${a.model}, about $${a.price_usd.toFixed(2)} each). Caps reset at midnight: ${a.cap_global}/day across the server, ${a.cap_member}/day per member.`}
+      right={<div className="flex gap-2"><Pill tone={a.on ? "ok" : "neutral"}>{a.on ? "On" : "Off"}</Pill><Pill tone={a.today >= a.cap_global ? "bad" : "signal"}>{fmtN(a.today)} / {fmtN(a.cap_global)} today</Pill><Pill>${a.usd_today.toFixed(2)} spent today</Pill></div>}>
+      <div data-testid="cc-aiimages">
+      {!a.by_member.length ? <Empty>No AI images made today.</Empty> :
+        <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+          {a.by_member.map((r) => (
+            <div key={r.member} className="grid gap-1.5">
+              <div className="flex items-center justify-between gap-3"><Who name={name(r.member)} demo={demo(r.member)} /><span className="text-[12.5px] tabular-nums">{r.n} / {a.cap_member}{r.n >= a.cap_member && <> · <span className="text-warn">at cap</span></>}</span></div>
+              <Bar v={r.n} max={Math.max(1, a.cap_member)} />
+            </div>))}
+        </div>}
+      </div>
     </Section>
   );
 }
