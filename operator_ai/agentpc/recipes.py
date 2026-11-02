@@ -5,7 +5,14 @@ from __future__ import annotations
 import json, re, urllib.parse
 from . import tools as T
 
-URL = re.compile(r"https?://[^\s)>\]\"']+")
+URL = re.compile(r"https?://[^\s>\]\"']+")
+
+def _url(text):
+    m = URL.search(text or "")
+    if not m: return None
+    u = m.group(0).rstrip(".,;:!?")
+    while u.endswith(")") and u.count(")") > u.count("("): u = u[:-1]
+    return u
 CODE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 
 def _profile(ctx):
@@ -143,7 +150,7 @@ def ad_stats(ctx):
     except Exception: return "The analysis ran; the full breakdown is in analysis/ad_stats_analysis.md."
     t = r.get("totals") or {}
     k = r.get("key")
-    bits = [f"{r['rows']} rows across {r['groups']} campaigns."]
+    bits = [f"{r['rows']} rows across {r['groups']} campaigns"]
     if "spend" in t: bits.append(f"Spend {t['spend']:,.2f}")
     for lab, kk in (("CTR", "ctr_pct"), ("CPC", "cpc"), ("CPA", "cpa"), ("ROAS", "roas")):
         if kk in t: bits.append(f"{lab} {t[kk]:,.2f}{'%' if kk == 'ctr_pct' else 'x' if kk == 'roas' else ''}")
@@ -175,13 +182,13 @@ print(json.dumps({"rows": len(rows) - 1, "cols": len(rows[0]), "kind": kind, "he
 '''
 
 def scrape_csv(ctx):
-    m = URL.search(ctx.text)
-    if not m:
-        return "Give me the page link to scrape and I'll put it straight into a CSV."
-    url = m.group(0).rstrip(".,")
+    url = _url(ctx.text)
+    if not url: return "Give me the page link to scrape and I'll put it straight into a CSV."
     obs = ctx.run("browse", {"url": url}, label=f"Opening {urllib.parse.urlsplit(url).hostname}")
     mm = re.search(r"Saved the full page data to (\S+)\.", obs)
     if not mm: return f"I couldn't load {url} from here ({_why(obs)}). Nothing was scraped."
+    st = re.search(r"^PAGE (\d+)", obs, re.M)
+    if st and int(st.group(1)) >= 400: return f"{url} answered with HTTP {st.group(1)}, so there was nothing real to scrape. Check the link and send it again."
     out = f"scraped/{_slug(urllib.parse.urlsplit(url).hostname + urllib.parse.urlsplit(url).path)}.csv"
     obs2 = ctx.run("run_python", {"code": SCRAPE_CODE % {"src": json.dumps(mm.group(1)), "out": json.dumps(out)}, "save_as": "scrape_to_csv"}, label="Turning the page into a CSV")
     r = _json_out(obs2)
@@ -248,7 +255,7 @@ print(json.dumps({"n": len(rows), "files": [base + ".md", base + ".docx", base +
 SKIP = re.compile(r"(?:wikipedia|youtube|reddit|facebook|instagram|linkedin|tiktok|twitter|x\.com|quora|amazon|trustpilot|glassdoor|indeed|yelp|pinterest|medium\.com)", re.I)
 
 def _topic(ctx, text):
-    m = re.search(r"\b(?:competitors?|competition|rivals?)\s+(?:for|in|of|to)\s+(?:my\s+)?(.+?)(?:[.?!]|\bthen\b|\band (?:put|save|make|draft)\b|$)", text, re.I)
+    m = re.search(r"\b(?:competitors?|competition|rivals?)\s+(?:for|in|of|to)\s+(?:my\s+)?(.+?)(?:[.?!]|\bthen\b|\band (?:put|save|make|draft|give|write|send|turn|create|build)\b|$)", text, re.I)
     if m: return m.group(1).strip()[:80]
     pr = _profile(ctx)
     return (pr.get("niche") or pr.get("offer") or re.sub(r"\b(?:research|my|competitors?|report|file|a|the|and|write|make|do)\b", " ", text, flags=re.I).strip())[:80] or "coaching programmes"
@@ -340,16 +347,16 @@ def crm_sequence(ctx):
     leads = []
     try:
         from .. import db
-        leads = [dict(r) for r in db.q("SELECT name, email FROM leads WHERE email IS NOT NULL AND email != '' ORDER BY id DESC LIMIT 5")]
+        leads = [dict(r) for r in db.q("SELECT name, email, demo FROM leads WHERE email IS NOT NULL AND email != '' ORDER BY id DESC LIMIT 5")]
     except Exception: leads = []
     if leads:
         ctx.run("queue_for_approval", {"items": [{"channel": "email", "recipient": l["email"], "subject": rows[0]["subject"],
-                                                    "body": rows[0]["body"].replace("[first name]", (l.get("name") or "there").split()[0]), "kind": "follow-up 1 of 5"} for l in leads]},
+                                                    "body": rows[0]["body"].replace("[first name]", (l.get("name") or "there").split()[0]), "kind": "follow-up 1 of 5", "demo": bool(l.get("demo"))} for l in leads]},
                 label=f"Queueing email 1 for {len(leads)} CRM leads")
-        q = f" Email 1 is drafted for your {len(leads)} newest CRM leads and waiting in your approval queue. Nothing was sent."
+        q = f" Email 1 is drafted for your {len(leads)} newest CRM leads" + (" (demo leads, labelled demo)" if any(l.get("demo") for l in leads) else "") + " and waiting in your approval queue. Nothing was sent."
     else:
         q = " Your CRM has no leads with an email yet, so nothing was queued. Add leads and ask me to queue email 1 for them."
-    return ("Your 5-email follow-up sequence is ready: **crm/follow_up_sequence.md** and **.csv** (day 0, 1, 3, 5, 8), written in the method's order: answer, breakdown, objection, "
+    return ("Your 5-email follow-up sequence is ready: **crm/follow_up_sequence.md** and **.csv** (day 0, 1, 3, 5, 8), in this order: answer, breakdown, objection, "
             "priority check, close the loop." + q)
 
 # ---------------- 7. funnel with a live link (the regular funnel tool, inside the same turn)
@@ -389,12 +396,13 @@ print(json.dumps({"ok": True, "file": out, "title": p.get("title"), "points": to
 '''
 
 def browse_summary(ctx):
-    m = URL.search(ctx.text)
-    if not m: return "Send me the link and I'll read it and summarise it."
-    url = m.group(0).rstrip(".,")
+    url = _url(ctx.text)
+    if not url: return "Send me the link and I'll read it and summarise it."
     obs = ctx.run("browse", {"url": url, "actions": [{"do": "scroll"}]}, label=f"Opening {urllib.parse.urlsplit(url).hostname} in my browser")
     mm = re.search(r"Saved the full page data to (\S+)\.", obs)
     if not mm or "PAGE " not in obs: return f"I couldn't load {url} from here ({_why(obs)})."
+    st = re.search(r"^PAGE (\d+)", obs, re.M)
+    if st and int(st.group(1)) >= 400: return f"{url} answered with HTTP {st.group(1)}, so there's nothing to summarise. Check the link."
     ai = None
     try:
         from .. import llm

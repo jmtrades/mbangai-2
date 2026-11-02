@@ -495,6 +495,11 @@ def plan(text, tid, user):
         if rk and not (tid and _latest_deliverable(tid)):   # inside a chat that already has a piece, the normal edit path changes that piece
             return {"action": "tools", "say": "", "calls": [{"tool": "edit", "instruction": t0, "skill": rk[0]}]}, "fast"
     from . import agent_plus, agent_web, goals as _goals
+    try:   # agentpc-v1: jobs that need a real computer (files, code, scraping, browsing) run on the member's own sandbox
+        from .agentpc import chat as _apc
+        ar = _apc.route(text, tid, user)
+        if ar: return ar
+    except ImportError: pass
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles
         rr = _roles.route(text, tid, user)
@@ -1361,6 +1366,10 @@ def _register_plus():
         if hasattr(agent_video, "register"): agent_video.register()
     except ImportError: pass
     try:
+        from .agentpc import chat as _apc   # agentpc-v1: the member's own computer
+        _apc.register()
+    except ImportError: pass
+    try:
         from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
         roles.register()
     except ImportError: pass
@@ -1534,6 +1543,11 @@ def _attachment_plan(turn):
     if not kinds: return None
     from . import agent_video
     if agent_video.wants_cut(turn): return {"action": "tools", "calls": [{"tool": "video_ads"}], "say": ""}, "attachment"
+    try:   # agentpc-v1: "analyse these ad stats" with a CSV runs real code on the member's computer
+        from .agentpc import chat as _apc
+        ar = _apc.attachment_route(turn)
+        if ar: return ar
+    except ImportError: pass
     t = turn.raw_text or ""
     if t and (mbang.route_rules(t)[0] or creative_intent(t) or EDIT_INTENT.search(t)): return None
     speakers = len(re.findall(r"(?m)^\s*(?:\[?[\d:]+\]?\s*)?[A-Z][\w .'-]{0,30}:\s", turn.user_text or ""))
