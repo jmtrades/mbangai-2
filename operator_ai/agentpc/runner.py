@@ -113,10 +113,13 @@ def run(turn, sid, user, text, atts=None, cfg=None):
         # A task that matches a proven recipe (competitor report, scrape to CSV, ad stats, calendar, CRM, funnel, browse) runs the recipe
         # even with AI on: it finishes in a few steps every time. The model's tool loop drives everything free-form.
         if not recipe and (llm.available() or llm._proxied()) and not llm._stub_on():
+            n0 = ctx.n
             try:
                 summary = ai_loop(ctx) or ""; how = "ai"
             except llm.LLMError:
                 summary = ""
+                if ctx.n > n0:   # the model dropped out mid-task: keep its work, don't bolt an unrelated recipe on top
+                    how = "ai"
         if not summary and how != "ai":
             name, fn = recipe or ("research", R.research)
             summary = fn(ctx) or ""

@@ -121,3 +121,31 @@ def test_live_bus_is_per_tenant(monkeypatch):
     cur["t"] = {"id": "tenant-a", "kind": "client"}
     assert agent.live(987654) is a and agent.live(987654).text == "alpha only"
     a.done = b.done = True
+
+def _fake_run(monkeypatch, recipe, loop):
+    from operator_ai.agentpc import runner
+    from operator_ai import llm
+    for n, v in {"check_quota": lambda *a: None, "task_open": lambda *a: 1, "task_close": lambda *a: None, "list_files": lambda k: []}.items():
+        monkeypatch.setattr(runner.sb, n, v)
+    monkeypatch.setattr(llm, "available", lambda: True); monkeypatch.setattr(llm, "_stub_on", lambda: False)
+    monkeypatch.setattr(runner.R, "pick", lambda t, c: recipe); monkeypatch.setattr(runner.R, "research", lambda c: "RESEARCH")
+    monkeypatch.setattr(runner, "ai_loop", loop)
+    class Tn:
+        said = []
+        def emit(self, e): pass
+        def step(self, *a, **k): pass
+        def say(self, s): self.said.append(s)
+    cfg = {"agentpc_task_minutes": 1, "agentpc_task_steps": 5}
+    return runner.run(Tn(), "s1", {"username": "m"}, "x", cfg=cfg)
+
+def test_known_recipe_runs_even_with_ai_on(monkeypatch):
+    def loop(c): raise AssertionError("AI loop must not run for a proven recipe")
+    r = _fake_run(monkeypatch, ("competitor", lambda c: "REPORT"), loop)
+    assert r["status"] == "done"
+
+def test_free_form_model_dropout_is_partial_not_unrelated_recipe(monkeypatch):
+    from operator_ai import llm
+    def loop(c):
+        c.n += 2; raise llm.LLMError("down")
+    r = _fake_run(monkeypatch, None, loop)
+    assert r["status"] == "partial"
