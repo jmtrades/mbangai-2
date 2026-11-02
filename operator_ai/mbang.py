@@ -349,7 +349,15 @@ def _extra_base(skill, request):
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b|\bfrom\s+[$£€]\s?\d[\d,.]*k?\s+to\s+[$£€]\s?\d|\b(?:went|grew|scaled|took|got)\b[^.\n]{0,40}\bto\s+[$£€]\s?\d[\d,.]*k?\s*(?:/|per|a|an)\s*(?:mo|month|year|week)\b", re.I)   # guardrails "income claim" (incl. before/after revenue jumps)
 LASTCH = re.compile(r"\blast\s+chance\b", re.I)
 URGE = re.compile(r"[ \t]*[–—-]?[ \t]*(?:(?:spots?|seats?|places?|space)\s+(?:are|is)\s+(?:limited|filling(?:\s+up)?(?:\s+fast)?|running out)|only\s+\d+\s+(?:spots?|seats?|places?)(?:\s+left)?|limited\s+(?:spots?|seats?|places?|time|availability|spaces?)|(?:spots?|seats?|places?)\s+(?:are\s+)?(?:limited|fill(?:ing|s)?|run(?:ning)?\s+out|go(?:ing)?\s+fast)|before\s+(?:the\s+)?(?:spots?|seats?|places?)\s+(?:fill|run|go|sell)|(?:spots?|seats?|places?)\s+left|while\s+(?:spots?|seats?|stocks?|places?)\s+last|filling\s+(?:up\s+)?fast|limited\s+(?:intake|numbers|cohort|enrol?ments?|availability)|(?:spots?|seats?|places?)\s+(?:are\s+|now\s+)?open\s+for\s+(?:the\s+)?(?:next|this|our)\s+(?:group|cohort|intake|round|batch)|(?:doors?|offer|cart)\s+closes?\s+(?:tonight|soon|forever)|ends\s+tonight)[^.!\n]*[.!]?", re.I)
-def _deurge(t): return re.sub(r"\[\s*(?:\]|$)", "", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t or "")), flags=re.M)   # guardrails "scarcity pressure": reworded, never shipped
+_EMPTYBR = re.compile(r"\[\s*(?:\]|$)", re.M)
+def _deurge(t):
+    """guardrails "scarcity pressure": reworded, never shipped. Drops only the '[ ]' a removed phrase leaves behind;
+    brackets that were already empty in the text (code output 'hits []', a list opening 'x = [') stay."""
+    keep = []
+    def _hold(m): keep.append(m.group(0)); return f"\x00apcbr{len(keep) - 1}\x00"
+    t = _EMPTYBR.sub(_hold, t or "")
+    t = _EMPTYBR.sub("", LASTCH.sub(lambda m: "Final reminder" if m.group(0)[0].isupper() else "final reminder", URGE.sub("", t)))
+    return re.sub(r"\x00apcbr(\d+)\x00", lambda m: keep[int(m.group(1))], t) if keep else t
 DECLAIM = [(re.compile(r"\b(?:that|which)(?:'s|’s|\s+has|\s+have)\s+(?:worked|helped|delivered|got results)\s+(?:for|with)\b", re.I), "built for"),
            (re.compile(r"\bproven\s+(process|system|method|framework|playbook)\b", re.I), r"simple \1"),
            (re.compile(r"\b(?:battle-|field-|time-)?(?:tested and )?proven\s+", re.I), ""), (re.compile(r"\bproven\b", re.I), "tested")]
