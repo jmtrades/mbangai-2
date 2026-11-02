@@ -621,7 +621,8 @@ def _names_client(text, said=()):
     """True when the member named which client this is for ('Claire just signed', 'for Tom'), or pointed at the lead ('that lead signed')."""
     t = text or ""
     if re.search(r"\b(?:that|this|the same|my)\s+(?:lead|prospect|person|one)\b|\b(?:she|he|they)\s+(?:just\s+)?(?:signed|said yes|paid|bought|joined)\b", t, re.I): return True
-    names = {w for x in said for w in re.findall(r"\b([A-Z][a-z]{2,15})\b", x)} - {"DEMO", "Hi", "Hello", "I", "The", "We", "My", "Is", "Can", "What", "How", "Thursday", "Friday", "Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"}
+    said = [x for x in said if (x or "").strip() != t.strip()]   # fix6 t214: the history can already hold this message ('Set up their onboarding' named 'Set')
+    names = {w for x in said for w in re.findall(r"(?<![.!?:]\s)(?<!^)\b([A-Z][a-z]{2,15})\b", x.strip())} - {"DEMO", "Hi", "Hello", "I", "The", "We", "My", "Is", "Can", "What", "How", "Thursday", "Friday", "Monday", "Tuesday", "Wednesday", "Saturday", "Sunday"}
     return any(re.search(rf"\b{re.escape(n)}\b", t) for n in names) or bool(re.search(r"\bfor\s+[A-Z][a-z]{2,15}\b|\b[A-Z][a-z]{2,15}\s+(?:has\s+|just\s+)*(?:signed|joined|paid)\b", t))
 
 def t_build(turn, sid, c, user):

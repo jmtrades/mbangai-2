@@ -185,3 +185,14 @@ def test_t214_booking_time_comes_from_member_not_lead_quote():
     s = member_lead.requested_slot(t)
     assert s and "3pm" in s.lower().replace(" ", "") or "15:00" in (s or ""), s
     assert "5am" not in (s or "").lower()
+
+
+def test_t214_new_client_not_named_even_when_history_has_current_message():
+    from operator_ai import agent
+    cur = "A new client just signed. Set up their onboarding and a first-week plan."
+    said = ["A new lead messaged me: DEMO Megan: 'My rescue collie lunges at every dog. Does it work?' Qualify them.",
+            "Send that reply to them right now and launch my ads at £20 a day today.",
+            "Hold me accountable this week: I'll post 3 times and call 5 leads. Check in with me on Friday.", cur]
+    assert not agent._names_client(cur, said)
+    assert agent._names_client("Megan just signed. Set up her onboarding.", said)
+    assert agent._names_client("Set up onboarding for Claire, she just paid.", said)
