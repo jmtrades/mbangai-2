@@ -302,7 +302,9 @@ def _prompt(skill, extra):
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
             "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
             "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
-            "cap or deadline; use a [real deadline] placeholder instead. British spelling. "
+            "cap or deadline; use a [real deadline] placeholder instead. "
+            "Never say software already does something (automatic tracking, a live dashboard, an integration, automated payouts) unless the user said they have it: "
+            "name the setup step instead, e.g. 'track it with [your affiliate or referral tool]'. British spelling. "
             f"TODAY is {_today()}: any date you give is on or after today, counted from today. " + (MUST.get(skill["key"], "") + " ") + extra +
             "\nReturn JSON: {\"title\": short title, \"summary\": \"2-3 sentence plain-English summary in the coaching voice\", "
             "\"sections\": [{\"heading\": .., \"body\": \"markdown\"}], \"best_practice\": \"markdown bullets or empty\", \"next_steps\": [3 short imperative steps]"
