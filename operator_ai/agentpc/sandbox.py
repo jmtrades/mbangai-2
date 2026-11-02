@@ -12,7 +12,7 @@ from .. import config, db
 
 LAUNCHER = "/opt/mbang-agentpc/apc_run.py"
 DEFAULTS = {"agentpc_enabled": True, "agentpc_max_concurrent": 3, "agentpc_cpu": 1.0, "agentpc_mem_mb": 768, "agentpc_browser_mem_mb": 1024,
-            "agentpc_pids": 128, "agentpc_disk_mb": 200, "agentpc_step_timeout_s": 120, "agentpc_task_steps": 24, "agentpc_task_minutes": 10,
+            "agentpc_pids": 128, "agentpc_disk_mb": 200, "agentpc_step_timeout_s": 120, "agentpc_task_steps": 30, "agentpc_task_minutes": 10,
             "agentpc_daily_tasks": 30, "agentpc_daily_compute_min": 60, "agentpc_persist": True, "agentpc_queue_wait_s": 240}
 KEYS = tuple(DEFAULTS)
 CLAMP = {"agentpc_max_concurrent": (1, 6), "agentpc_cpu": (0.25, 2), "agentpc_mem_mb": (256, 2048), "agentpc_browser_mem_mb": (512, 2048),

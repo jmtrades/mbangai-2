@@ -300,7 +300,7 @@ DOC = """run_python {code, save_as?}  run Python 3 on the computer (pandas, nump
 shell {cmd}  run a bash command on the computer (no internet, no sudo). e.g. "cd booking_api && python3 -m pytest -q".
   Word file: python-docx -> .docx. Slides: python-pptx -> .pptx (real slides with titles + bullets + speaker notes). Excel: openpyxl with real formulas (=SUM...).
   Image edits: Pillow on uploads/<file> (recolour, crop, resize, text, background fill) -> save a NEW file and say exactly what changed.
-  Codebase: write every file (write_file), run its tests (shell), then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass.
+  Codebase: write every file (write_file), run its tests (shell), then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass. Pick one layout up front and keep it (no rewriting files you already wrote just to re-read them; use read_file if needed). Budget: about 1 step per file plus 2-4 to test, fix and zip.
 publish_preview {dir}  give a static web build in <dir> (index.html + css/js) a shareable preview link. Runs sandboxed: keep state in memory (localStorage is blocked), no fetch() calls.
 ai_image {prompt, edit?, aspect?, save_as?}  a real AI picture, or an AI edit of an image in the files (edit="uploads/x.png"); max 4 per task.
   Only works when the owner has AI images switched on; if it says it's off, use Pillow for edits and say a generated picture isn't available.

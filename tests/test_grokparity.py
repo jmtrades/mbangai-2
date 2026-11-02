@@ -153,3 +153,34 @@ def test_ai_loop_repeat_guard(monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"tool": "voice_note", "args": {"text": "hi"}}, 0))
     out = runner.ai_loop(Ctx())
     assert calls == ["voice_note"] and out.startswith("Done.") and "a.mp3" in out
+
+
+def test_partial_summary_survives_safe_filter():
+    """'I made <file with a number>' read as an income claim and was stripped; the partial/auto-finish wording must survive agent.safe."""
+    from operator_ai import agent
+    from operator_ai.agentpc import runner
+    class Ctx: files = ["ad_budget_3months.xlsx"]
+    s = runner._auto_finish(Ctx())
+    assert "ad_budget_3months.xlsx" in agent.safe(s)
+    s2 = "Saved so far: ad_budget_3months.xlsx. I ran out of steps before a final check, so ask me to carry on if anything's missing or broken."
+    assert "ad_budget_3months.xlsx" in agent.safe(s2)
+
+
+def test_ai_loop_same_result_nudges_finish(monkeypatch):
+    from operator_ai import llm
+    from operator_ai.agentpc import runner, tools as T
+    seen = []
+    class Ctx:
+        cfg = {"agentpc_task_steps": 30}; text = "sheet"; n = 0; t_end = 9e18; files = ["a.xlsx"]
+        class turn:
+            @staticmethod
+            def say(x): pass
+        def run(self, tool, args):
+            self.n += 1; return "exit 0\nSTDOUT:\nBudget rebuilt"
+    monkeypatch.setattr(T, "list_files", lambda ctx: "a.xlsx")
+    def chat(sysm, prompt, **k):
+        seen.append(prompt)
+        if "The work is done: call finish now" in prompt: return {"tool": "finish", "args": {"summary": "Saved a.xlsx"}}, 0
+        return {"tool": "run_python", "args": {"code": f"print({len(seen)})"}}, 0
+    monkeypatch.setattr(llm, "chat", chat)
+    assert runner.ai_loop(Ctx()) == "Saved a.xlsx" and len(seen) == 4

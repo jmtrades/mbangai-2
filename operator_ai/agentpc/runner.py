@@ -81,7 +81,7 @@ Reply with JSON only: {{"say": "one short line about this step (optional)", "too
 
 def _auto_finish(ctx):
     made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
-    return (f"Done. I made {', '.join(made[:6])}{' and more' if len(made) > 6 else ''}. The files are below." if made else "Done.")
+    return (f"Done. Saved: {', '.join(made[:6])}{' and more' if len(made) > 6 else ''}. The files are below." if made else "Done.")
 
 def ai_loop(ctx):
     from .. import llm
@@ -110,6 +110,12 @@ def ai_loop(ctx):
             hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": "ALREADY DONE: you just ran this exact step and it worked (see the step above). "
                          "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)
+        same = [h for h in hist[-2:] if h["tool"] == tool and h["obs"][:160] == obs[:160]]
+        if len(same) == 2 and not obs.startswith("ERROR"):   # the same result three times running: the work is done, stop polishing
+            obs += "\n\nNOTE: that is the same result as your last two steps. The work is done: call finish now with your summary."
+        left = ctx.cfg["agentpc_task_steps"] - ctx.n
+        if 0 < left <= 3:
+            obs += f"\n\nNOTE: only {left} step(s) left. Call finish now with a summary of what's done and anything still left to do."
         hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": obs})
         if "limit for one task reached" in obs: break
     print(f"[agentpc] ai_loop ran out of steps ({ctx.n}): " + " ".join(f"{h['tool']}:{h['obs'][:60]!r}" for h in hist[-6:]), flush=True)
@@ -147,7 +153,7 @@ def run(turn, sid, user, text, atts=None, cfg=None):
             summary = fn(ctx) or ""
         elif not summary:
             made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
-            summary = (f"I made {', '.join(made[:6])}{' and more' if len(made) > 6 else ''} but didn't get to check and wrap up. The files are below; ask me to carry on if anything's missing."
+            summary = (f"Saved so far: {', '.join(made[:6])}{' and more' if len(made) > 6 else ''}. I ran out of steps before a final check, so ask me to carry on if anything's missing or broken."
                        if made else "I ran out of steps before finishing. Everything done so far is saved below; ask me to carry on."); status = "partial"
     except sb.QuotaHit as e:
         status, summary = "quota", str(e)
