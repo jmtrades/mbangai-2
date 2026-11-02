@@ -612,10 +612,28 @@ def hooks_from(md):
         h = re.sub(r"^[\s\"“”'*_]+|[\s\"“”'*_]+$", "", h or "").strip()
         k = re.sub(r"\W+", " ", h.lower()).strip()
         if len(h) >= 8 and not any(k == x or k.startswith(x) or x.startswith(k) for x in seen): seen.add(k); out.append(h)
-    bank = re.search(r"(?im)^#{1,4}\s*hooks?\s*bank[^\n]*\n([\s\S]*?)(?=^#{1,4}\s|\Z)", md or "")
-    if bank:
-        for m in re.finditer(r"(?m)^\s*(?:\d+[.)]|[-*])\s+(.+)$", bank.group(1)): add(m.group(1))
-    for m in re.finditer(r"(?m)^\*\*Hook:\*\*\s*(.+)$", md or ""): add(m.group(1))
+    for bank in re.finditer(r"(?im)^#{1,4}\s*(?:\d+\s+)?(?:[\w'’-]+\s+){0,3}?hooks?\b[^\n]*\n([\s\S]*?)(?=^#{1,4}\s|\Z)", md or ""):   # 'Hooks bank', '## Hooks', '## More hooks'
+        for m in re.finditer(r"(?m)^\s*(?:\d+[.)]|[-*])\s+(.+)$", bank.group(1)): add(re.sub(r"^\**Hook(?:\s*\d+)?\s*:\**\s*", "", m.group(1), flags=re.I))
+    for m in re.finditer(r"(?im)^\s*(?:[-*]\s+)?\**Hook(?:\s*\d+)?\s*:\**\s*(.+)$", md or ""): add(m.group(1))   # '**Hook:**', 'Hook 1:', '**Hook 2:**'
+    return out
+
+HOOKS_SYS = ("Write extra scroll-stopping ad hooks for this ad pack. One hook per line, no numbering, no quotes, max 16 words each, plain UK English. "
+             "Each must be different from the existing hooks (new angle or new wording, not a copy). No promised results, weights, money, time-to-result, "
+             "'fast/real results', guarantees, scarcity, invented stats, testimonials or names. Call out the buyer's situation or pain, or the process.")
+def more_hooks(md, have, n):
+    """fix5q: 'give me 5 hooks' gets 5. When the pack has fewer distinct hooks, one short AI call writes the rest, through the same claim filters."""
+    if n <= len(have) or not (llm.available() or llm._proxied()): return []
+    try:
+        got, _ = llm.chat(HOOKS_SYS, f"EXISTING HOOKS:\n" + "\n".join(have) + f"\n\nAD PACK:\n{(md or '')[:2500]}\n\nWrite {n - len(have) + 2} new hooks.", max_tokens=400, temperature=0.7)
+    except Exception: return []
+    seen = {re.sub(r"\W+", " ", h.lower()).strip() for h in have}; out = []
+    for line in str(got or "").splitlines():
+        h = re.sub(r"^\s*(?:\d+[.)]|[-*•])?\s*|[\s\"“”'*_]+$", "", line).strip().strip('"“”')
+        k = re.sub(r"\W+", " ", h.lower()).strip()
+        if not (8 <= len(h) <= 140) or "[" in h or k in seen: continue
+        if mbang._outcome(h) or mbang.PROMISE.search(h) or mbang.INCOME.search(h) or mbang.BEFORE_AFTER.search(h) or mbang._deurge(h) != h: continue
+        seen.add(k); out.append(h)
+        if len(have) + len(out) >= n: break
     return out
 
 def build_inline(dls, extra=None, ai=True, ask=""):
@@ -631,7 +649,14 @@ def build_inline(dls, extra=None, ai=True, ask=""):
         hm = HOOKS_ASK.search(ask or "")
         if hm:   # fix5: "give me 5 hooks" shows 5 hooks, not the opening of an ad pack
             n = int({"three": 3, "five": 5, "ten": 10}.get(hm.group(1).lower(), hm.group(1)))
-            hs = hooks_from(md)[:max(1, min(n, 20))]
+            n = max(1, min(n, 20)); hs = hooks_from(md)[:n]
+            if hs and len(hs) < n:
+                extra_h = more_hooks(md, hs, n)
+                if extra_h:   # saved with the pack too, so the deliverable matches what the chat showed
+                    hs += extra_h
+                    md2 = md.rstrip() + "\n\n## More hooks\n\n" + "\n".join(f"{i}. {h}" for i, h in enumerate(extra_h, 1)) + "\n"
+                    try: db.x("UPDATE deliverables SET markdown=? WHERE id=?", (md2, d.get("id") or dls[0]["id"]))
+                    except Exception: traceback.print_exc()
             if hs:
                 more = "" if len(hs) >= n else f" (the pack had {len(hs)} distinct ones; say 'more hooks' for extra)"
                 return (f"Here are your {len(hs)} hooks{more}:\n\n" + "\n".join(f"{i}. {h}" for i, h in enumerate(hs, 1)) +
