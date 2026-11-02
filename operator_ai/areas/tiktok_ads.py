@@ -209,7 +209,7 @@ def chat(X):
         s = spec(user, turn.user_text); errs = validate(s)
         if errs:
             turn.step(sid, label="TikTok plan needs a fix first", status="blocked", detail=errs[0]); X.connect_card(turn, "tiktok_ads", user)
-            turn.say("Before I can launch on TikTok: " + " ".join(errs)); return {"tool": "tt_run", "status": "needs_fix", "final": True}
+            turn.say("Nothing was launched or charged yet. Before I can set up the TikTok launch: " + " ".join(errs) + " Paste those links here and I'll put the launch in your approval queue for your OK."); return {"tool": "tt_run", "status": "needs_fix", "final": True}
         a = X.propose_and_report(turn, sid, user, "tiktok_ads", "launch", s, "TikTok launch",
                                  lambda a: f"Launched under your standing permission: {a['summary']['text']}. {X.mode_line('tiktok_ads')}")
         return {"tool": "tt_run", "status": a["status"], "action": a["id"], "final": True}

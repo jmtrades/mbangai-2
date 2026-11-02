@@ -14,3 +14,8 @@ def test_no_raw_fix_suffix_left_in_area_sayers():
     for f in [root / "areas" / "calendly.py", root / "areas" / "tiktok_ads.py", root / "agent_exec.py", root / "exec_hub.py", root / "meta_ads.py"]:
         src = f.read_text()
         assert not re.search(r"\{e\.get\('message'[^}]*\)\} \{e\.get\('fix', ''\)\}", src), f
+
+def test_tiktok_needs_fix_reply_is_gated_and_has_next_step():
+    import pathlib
+    src = (pathlib.Path(exec_hub.__file__).parent / "areas" / "tiktok_ads.py").read_text()
+    assert "Nothing was launched or charged yet" in src and "approval queue" in src
