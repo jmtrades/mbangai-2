@@ -239,3 +239,9 @@ def test_shown_build_gets_fixed_closing(monkeypatch):
     t = T()
     agent._wrap(t, [{"tool": "build", "deliverables": [{"id": 1, "title": "Reminder"}], "ai": True, "inline": "Here it is: **Reminder**\n\nHi [First Name]"}])
     assert t.text.startswith("Here it is: **Reminder**") and "[brackets]" in t.text and t.text.count("Here it is") == 1
+
+def test_no_invented_track_record():
+    from operator_ai.agents import coach as C
+    out = C.no_num_proof('Add: "After helping 47 nervous patients this year alone at Smile Dental, we use our calm protocol"')
+    assert "47" not in out and "[PROOF:" in out
+    assert C.no_num_proof("Book 4 consults a week") == "Book 4 consults a week"

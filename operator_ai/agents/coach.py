@@ -299,6 +299,12 @@ _FAKE_PROOF = re.compile(r"\b(?:helped|seen|treated|worked with|served)\s+(?:doz
 CLAIM_Q = re.compile(r"\b(?:can|could|may) (?:i|we) (?:say|claim|use|put|write|promise|advertise|state|call it)\b|\bis it (?:ok|okay|legal|allowed|fine) to\b|\ballowed to (?:say|claim|use|advertise)\b|\bagainst (?:the )?(?:rules|policy)\b", re.I)
 RISKY_CLAIM = re.compile(r"\bguarantee\w*|\bpain[- ]?free\b|\bpainless\b|\b100\s?%|\bcures?\b|\brisk[- ]free\b|\bno\.?\s?1\b|\bbest (?:dentist|in)\b|\bpermanent(?:ly)?\b", re.I)
 
+NUM_PROOF = re.compile(r"\b(?:after |we've |we have |i've )?(?:helping|helped|served|treated|worked with) (?:over |more than |nearly )?\d[\d,]*\+? (?:[\w-]+ ){0,3}?(?:patients|clients|customers|people|adults|members)"
+                       r"(?: (?:this|last) (?:year|month))?(?: alone)?", re.I)
+def no_num_proof(text):
+    """fix4 hunt 7: a member's copy suggestion never carries an invented track record ('After helping 47 nervous patients this year')."""
+    return NUM_PROOF.sub("[PROOF: a real number you can back up]", text or "")
+
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""
     m = CLAIM_Q.search(question or "") and RISKY_CLAIM.search(question or "")
