@@ -229,7 +229,7 @@ def _offline(pb, request, ctx):
                        "- [ ] Written down\n- [ ] Tested once\n- [ ] Handed to [who runs it]\n- [ ] Reviewed weekly"],
             "doc": [f"{nm}, applied to {ctx or 'your business'}.", how, "- [your version of each step, in your words]", "- [ ] Done once\n- [ ] Written into your process\n- [ ] Checked weekly"]}[a]
     secs = [{"heading": h, "body": b} for h, b in zip(SECTIONS[a], body)]
-    out = {"title": nm, "summary": f"{nm}: built as a {pb['deliverable'].lower()} you can use straight away. Fill the [brackets] with your numbers.", "sections": secs,
+    out = {"title": nm, "summary": f"{nm}: built as {'an' if pb['deliverable'][:1].lower() in 'aeiou' else 'a'} {re.sub(r'\s*\(.*?\)', '', pb['deliverable']).lower()} you can use straight away. Fill the [brackets] with your numbers.", "sections": secs,
            "best_practice": "", "next_steps": ["Fill in the [brackets]", f"Do it once this week ({d[0]})", "Write down the result"]}
     if a == "sequence":
         out["outbound"] = [{"channel": "email", "to": "[first name]", "subject": f"Next step: {nm[:60]}", "body": secs[1]["body"].split("\n")[0][3:]}]
