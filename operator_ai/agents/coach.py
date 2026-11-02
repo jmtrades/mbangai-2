@@ -252,7 +252,8 @@ BP_PROMPT = ("\nThe retrieved lessons are thin on this question. Answer it fully
              "as facts unless they are common knowledge, and state them as your specific recommendation for this case, not as market facts; no income claims; no first-person stories. "
              "If the question is about something you can't responsibly advise on (legal, tax, medical specifics), say to check with a qualified professional. "
              "Example titles, hooks or headlines must not promise money, client numbers or results by a deadline ('first 10k', '5 clients in 30 days'). "
-             "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
+             "ACCURACY: a funnel example must chain every step (e.g. 40 sign-ups x 40% attend x 25% book = 4 consults), never skip a rate; "
+             "every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give numbers as ONE specific recommendation for THEIR situation ('aim for 3 to 5 booked calls a week', 'set it at £97'), worked out from the METHOD NOTES, BUSINESS INFO or the maths of their own figures, stated plainly as your call, not as a market fact; never write 'rule of thumb', 'it depends', 'generally speaking' or 'every business is different', "
              "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. "
              "Under 170 words. End with 'Your move today:' and one action. Return JSON: {\"answer\": \"markdown\"}")
@@ -284,7 +285,8 @@ CLIENT_BP_PROMPT = ("\nThis workspace's own documents don't cover this question 
              "Ad targeting: by location and age, never by health, medical, money or other sensitive conditions. "
              "If they ask whether they can say or claim something in ads or posts, answer yes or no in the first line, say why (UK advertising rules and Meta's ad "
              "policies; health and 'guaranteed' outcome claims need proof), and give a compliant line they can use instead. Legal, tax or medical specifics: say to check with a qualified professional. "
-             "ACCURACY: every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
+             "ACCURACY: a funnel example must chain every step (e.g. 40 sign-ups x 40% attend x 25% book = 4 consults), never skip a rate; "
+             "every number in a worked example must add up (check totals, per-client sums and instalments, e.g. £1,000 over 3 months is about £333 a month) "
              "and frame it as an example ('say your target is...'); number steps 1, 2, 3 with no gaps; give numbers as ONE specific recommendation for THEIR situation ('aim for 3 to 5 booked calls a week', 'set it at £97'), worked out from the METHOD NOTES, BUSINESS INFO or the maths of their own figures, stated plainly as your call, not as a market fact; never write 'rule of thumb', 'it depends', 'generally speaking' or 'every business is different', "
              "never as a precise market fact, and never invent a source or study; never state what competitors or their local market charge or achieve (you can't know it): tell them to check two or three local competitors instead. If MEMBER MEMORY or BUSINESS INFO gives their price, offer or goal, use those exact "
              "figures and never substitute a different one; never claim what their offer delivers 'for most clients' or in a set number of days. "
@@ -294,6 +296,15 @@ _FAKE_PROOF = re.compile(r"\b(?:helped|seen|treated|worked with|served)\s+(?:doz
                          r"\b(?:dozens|hundreds|thousands) of (?:happy |nervous |local )?(?:patients|clients|customers|people|members|families)\b|"
                          r"[\"\u201c]\s*I (?:avoided|was|used to|had|struggled|hated|spent|never|finally)\b[^\"\u201d]{0,90}\b(?:years?|panic|fear|scared|terrified)\b", re.I)
 CLAIM_Q = re.compile(r"\b(?:can|could|may) (?:i|we) (?:say|claim|use|put|write|promise|advertise|state|call it)\b|\bis it (?:ok|okay|legal|allowed|fine) to\b|\ballowed to (?:say|claim|use|advertise)\b|\bagainst (?:the )?(?:rules|policy)\b", re.I)
+RISKY_CLAIM = re.compile(r"\bguarantee\w*|\bpain[- ]?free\b|\bpainless\b|\b100\s?%|\bcures?\b|\brisk[- ]free\b|\bno\.?\s?1\b|\bbest (?:dentist|in)\b|\bpermanent(?:ly)?\b", re.I)
+
+def claim_verdict(question, ans):
+    """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""
+    m = CLAIM_Q.search(question or "") and RISKY_CLAIM.search(question or "")
+    if not m or re.match(r"\W*(?:no|not as (?:written|it stands))\b", ans or "", re.I): return ans
+    return ("**No, not as written.** Guaranteed outcomes and absolute health claims like 'pain-free' need hard proof under the UK advertising rules (the ASA's CAP Code), "
+            "and Meta restricts health claims in ads, so it risks a rejected ad or a complaint. Say what you actually do instead.\n\n" + (ans or ""))
+
 _CLIENT_BP_BAD = re.compile(r"\bm[\s-]?bang\b|haynes|fladlien|\bdevin\b|\bthe\s+(?:lessons?|course)\b|\b(?:lessons?|course|programme)\s+(?:says?|teach(?:es)?|covers?)\b|\bmy\s+programme\b", re.I)
 
 def _client_business():
@@ -429,4 +440,5 @@ def _best_practice(question, r=None, history=None):
         if r: r.note("Best-practice answer failed the attribution/guardrail checks twice; showing the not-covered answer instead.")
         return None
     if r: r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
+    if client: ans = claim_verdict(question, ans)
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

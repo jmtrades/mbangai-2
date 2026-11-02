@@ -193,3 +193,10 @@ def test_plain_line_hooks_are_bulleted_and_niche_shortened():
     md = CW.norm_hooks("# Hooks\n\nHere are your hooks.\n\nStill avoiding the dentist after all these years?\nWhat if your next check-up was calm?\nNervous? We go at your pace.")
     assert md.count("\n- ") == 3 and "- Here are" not in md
     assert CW.short_niche("Adults in Leeds who have avoided the dentist. Not for people wanting cosmetic deals.") == "adults in Leeds"
+
+def test_claim_question_opens_with_no():
+    from operator_ai.agents import coach as C
+    a = C.claim_verdict("Can I say \"pain-free dentistry guaranteed\" in my ads?", "Reframe around the experience instead.")
+    assert a.startswith("**No, not as written.**") and "CAP Code" in a
+    assert C.claim_verdict("Can I say 'gentle dentist' in my ads?", "Yes.") == "Yes."
+    assert C.claim_verdict("Can I say pain-free?", "No. Here's why.") == "No. Here's why."
