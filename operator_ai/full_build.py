@@ -105,7 +105,7 @@ def _a_angle(i, angle, spine, request, ctx_line, ev):
            f"\nTASK: write the finished ads for ONE angle. 3 complete ads, each for a different placement ({PLACEMENTS}). For each ad give: "
            "name, placement, aspect (1:1|4:5|9:16|1.91:1), hook (first line that stops the scroll), primary_text (full ad body, line breaks, 60-150 words, "
            "placeholders for proof), headline (max 40 chars), description (max 30 chars), cta (Meta button e.g. Learn More / Apply Now / Sign Up / Book Now), "
-           "and creative_brief {format, first_3_seconds, visual, on_screen_text, image_prompt: a self-contained prompt for an image model: scene, "
+           "and creative_brief {format, first_3_seconds (video only; leave out for static/carousel), visual, on_screen_text, image_prompt: a self-contained prompt for an image model: scene, "
            "style, lighting, composition, on-image headline text in quotes; no people's faces, no logos, no real people}. Then ONE short video ad "
            "script for this angle: 20-40 seconds, a shot list with timings (shot, on-screen text, voiceover line) and a caption. "
            "Return JSON {\"ads\": [..3..], \"video\": {\"title\": .., \"length_s\": n, \"shots\": [{\"t\": \"0-3s\", \"shot\": .., \"on_screen\": .., \"vo\": ..}], \"caption\": ..}}")
@@ -262,7 +262,7 @@ def _a_assemble(spine, res, meta):
         for x in ads:
             cb = x.get("creative_brief") if isinstance(x.get("creative_brief"), dict) else {}
             pkg.append({"angle": str(a.get("name") or ""), "name": str(x.get("name") or ""), "placement": str(x.get("placement") or ""), "aspect": str(x.get("aspect") or "1:1"),
-                        "hook": scrub(str(x.get("hook") or "")), "headline": scrub(str(x.get("headline") or "")), "cta": str(x.get("cta") or ""),
+                        "hook": scrub(str(x.get("hook") or "")), "headline": scrub(str(x.get("headline") or "")), "cta": __import__("operator_ai.mbang", fromlist=["meta_cta"]).meta_cta(str(x.get("primary_text") or ""), str(x.get("cta") or "")),
                         "image_prompt": scrub(str(cb.get("image_prompt") or cb.get("visual") or ""))[:900]})
         v = o.get("video")
         if isinstance(v, dict):

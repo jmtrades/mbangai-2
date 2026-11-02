@@ -1179,7 +1179,7 @@ def _clean_keep_refs(t, skill):
     t, _ = guardrails.redact_deceptive(t)
     t = "\n".join(l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l)) or l.lstrip().startswith(">"))
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(mbang._deurge(t))))
-    if skill == "ads": t = mbang._de_before_after(t)
+    if skill == "ads": t = mbang._align_ads(mbang._de_before_after(t))
     return (scrub(t) if client() else scrub_persona(t)).strip()
 
 LIVE_JOB = ("queued", "generating", "checking")

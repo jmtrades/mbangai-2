@@ -329,7 +329,8 @@ def _extra_base(skill, request):
         return ("Media buying: give the testing campaign structure, daily budgets (use the budget in the request if given, otherwise say 'set your test budget' and "
                 "show the split), the KPI targets, explicit kill and scale rules as IF/THEN lines, and the retargeting layer. The campaign object is for a PRACTICE "
                 "build on a mock account. ")
-    if skill["key"] == "ads": return ("Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, first 3 seconds, visual). "
+    if skill["key"] == "ads": return ("Ads: at least 3 angles and 3 complete ads (hook, body, CTA), plus a creative brief per ad (format, visual; first 3 seconds for video only). "
+                                      "The CTA button is a standard Meta button that matches the text's ask (book a call -> Book Now, DM -> Send Message). "
                                       "No promised outcomes ('real results', 'results that last', 'drop the weight', 'get fit in 12 weeks') and no before/after or "
                                       "body-transformation visuals (ad platforms reject them): show the routine and the person's day, not a result. ")
     if skill["key"] in ("vsl", "webinar"): return "Scripts: write the actual spoken lines, with timings. "
@@ -559,6 +560,45 @@ def _scrub_claims(t):
 PROMISE = re.compile(r"(?:guarantee[sd]?|you will (?:make|earn)|(?:make|earn|hit|reach|generate|add)\s+[£$€]\s?\d[\d,.]*k?(?:\s*(?:/|per|a)\s*(?:mo|month|year|week))?)", re.I)
 
 AD_GUAR = re.compile(r"money[- ]back|guarantee|or your money|risk[- ]free|refund", re.I)
+# fix5q: the Meta button matches what the ad text asks for ("Book a free call." -> Book Now, not Learn More).
+CTA_INTENTS = [("Book Now", r"\bbook\b(?:\s+(?:a|an|your|my|in|now))?(?:\s+free)?(?:\s+(?:call|consult\w*|session|chat|appointment|slot|visit|demo|table))?"),
+               ("Apply Now", r"\bapply\b"),
+               ("Sign Up", r"\b(?:sign\s?up|register|reserve|save\s+(?:your|a|my)\s+(?:free\s+)?(?:seat|spot|place)|grab\s+(?:your|a)\s+(?:free\s+)?(?:seat|spot)|join\s+(?:the|our|my|us)\b)"),
+               ("Send Message", r"\b(?:dm|message|send\s+(?:us|me)\s+a\s+(?:message|dm)|drop\s+(?:us|me)\s+a\s+(?:message|line|dm|note)|whatsapp|text\s+(?:us|me))\b"),
+               ("Get Quote", r"\bget\s+(?:a|your)\s+(?:free\s+)?quote\b"),
+               ("Contact Us", r"\b(?:contact\s+us|get\s+in\s+touch|call\s+us|ring\s+us)\b"),
+               ("Download", r"\bdownload\b"),
+               ("Shop Now", r"\b(?:shop\s+now|buy\s+now|order\s+(?:now|online|today))\b"),
+               ("Watch More", r"\bwatch\b"),
+               ("Learn More", r"\b(?:learn|find\s+out|read)\s+more\b|\bsee\s+how\b")]
+def meta_cta(text, current=""):
+    """The standard Meta button for the ad's last call-to-action sentence; the current button is kept when the text asks for nothing specific."""
+    sents = [x for x in re.split(r"(?<=[.!?])\s+|\n+", text or "") if x.strip()]
+    for sent in reversed(sents[-4:]):
+        hits = [(m.start(), b) for b, rx in CTA_INTENTS for m in [re.search(rx, sent, re.I)] if m]
+        if hits: return min(hits)[1]
+    cur = (current or "").strip()
+    for b, rx in CTA_INTENTS:
+        if cur.lower() == b.lower(): return b
+    return ([b for _, b in sorted((m.start(), b) for b, rx in CTA_INTENTS for m in [re.search(rx, cur, re.I)] if m)] or ["Learn More"])[0] if cur else cur
+_STATIC = re.compile(r"\bformat:\s*(?:static|image|still|photo|carousel|graphic)", re.I)
+def _align_ads(t):
+    """Per ad block: the **CTA button:** matches the primary text's ask; a static/carousel brief has no 'first 3 seconds' line, and no field reads N/A."""
+    lines = (t or "").split("\n"); body = []
+    for i, line in enumerate(lines):
+        if re.match(r"\s*(?:#{2,4}\s|\**Hook(?:\s*\d+)?:)", line): body = []
+        m = re.match(r"(\s*\**CTA(?:\s+button)?:\**\s*)(.*)$", line, re.I)
+        if m and body:
+            txt = "\n".join(x for x in body if not re.match(r"\s*\**(?:Headline|Description|Hook(?:\s*\d+)?)\s*:", x, re.I))
+            lines[i] = m.group(1) + meta_cta(txt, m.group(2)); continue
+        if re.match(r"\s*\**Creative brief:", line, re.I):
+            static = bool(_STATIC.search(line))
+            line = re.sub(r";?\s*first\s*3\s*(?:seconds|s):\s*(?:n/?a|none|not applicable|-|—)\b[^;\n]*", "", line, flags=re.I)
+            if static: line = re.sub(r";?\s*first\s*3\s*(?:seconds|s):[^;\n]*", "", line, flags=re.I)
+            line = re.sub(r";?\s*[\w ]{2,25}:\s*(?:n/?a|none|not applicable)\s*(?=;|$)", "", line, flags=re.I)
+            lines[i] = re.sub(r"(Creative brief:\**)\s*;\s*", r"\1 ", line); continue
+        body.append(line)
+    return "\n".join(lines)
 def _ad_safe(t, allow_guarantee=False):
     """Ad TEXT passes the same claims filter as the rendered ad images (inhouse_ad._CLAIMS + the guarantee words): money amounts, income per
     month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
@@ -618,7 +658,7 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     t = voice_style.depersonalise(t)
     t = "\n".join(l for l in t.split("\n") if not (PROMISE.search(l) or INCOME.search(l)) or l.lstrip().startswith(">"))
     t = voice_style.human(_deoutcome(_deproof(_scrub_claims(_deurge(t))), repair=True))
-    if ads: t = _ad_safe(_de_before_after(t), allow_guarantee)
+    if ads: t = _align_ads(_ad_safe(_de_before_after(t), allow_guarantee))
     if hasattr(voice_style, "brand_safe"): t = voice_style.brand_safe(t)
     return _tidy(scrub(t)).strip()
 
