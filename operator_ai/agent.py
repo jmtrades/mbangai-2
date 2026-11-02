@@ -1091,6 +1091,7 @@ SOURCE_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|pag
 
 _NUMW = r"(?:\d{1,3}|one|two|three|four|five|six|seven|ten|fourteen|twenty-one|thirty)"
 DEADLINE_RX = re.compile(r"\b(?:an?|the)?\s*(?:clear|short|firm|tight|strict|hard)?\s*(?:" + _NUMW + r"[- ](?:day|week|hour)s?\s+(?:early[- ]?bird\s+|launch\s+|founding\s+|bonus\s+)?(?:decision\s+|enrol?ment\s+|booking\s+|sign-?up\s+|buying\s+)?(?:window|deadline|close|cut-?off|period)"
+                         r"|" + _NUMW + r"[- ](?:day|week|hour)s?\s+early[- ]?bird\b(?:\s+(?:offer|price|discount|deal))?"
                          r"|(?:enrol?ment|decision|booking|sign-?up)\s+(?:window|period)\s+(?:that\s+|which\s+)?(?:closes|ends|shuts)\s+(?:after|in|within)\s+" + _NUMW + r"\s+(?:days?|weeks?|hours?)(?:\s+or\s+when\s+[^.;,\n]{0,50})?)", re.I)
 _MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
 PAST_CLOSE_RX = re.compile(r"\b((?:close|closes|closing|ends?|ending|until|by|before|deadline|shuts?|expires?|last day)\b[^.\n]{0,25}?)"

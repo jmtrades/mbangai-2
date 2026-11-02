@@ -15,3 +15,17 @@ def test_past_close_date_removed():
     assert "31 October" not in out and "[your real close date]" in out
     assert "13 November" in agent._no_past_dates("Doors close 13 November.", today=t)
     assert "31 October" in agent._no_past_dates("You launched on 31 October.", today=t)   # not a deadline: left alone
+
+def test_bare_early_bird_day_count_replaced():
+    out = agent._no_invented_deadline("1. Set a 7-day early bird at £297 that ends on a date you pick.")
+    assert "7-day" not in out
+
+def test_webinar_reminder_preview_fills_placeholders_and_cuts_on_words():
+    import pathlib, re
+    src = (pathlib.Path(agent.__file__).parent / "areas" / "webinar.py").read_text()
+    ns = {"re": re, "title": "My Webinar"}
+    body = src.split("def _pv(m, n):", 1)[1].split("\n        lines", 1)[0]
+    exec("def _pv(m, n):" + body, ns)
+    assert ns["_pv"]({"subject": "Tomorrow: {title}"}, 70) == "Tomorrow: My Webinar"
+    out = ns["_pv"]({"body": "{first_name}, we start in 1 hour: {room_url} Reply STOP to opt out."}, 50)
+    assert "{" not in out and "[first name]" in out and out.endswith("…") and not out.endswith("o…")

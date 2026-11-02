@@ -73,8 +73,12 @@ def chat(X):
         turn.emit({"t": "card", "kind": "queue" if any(queued.values()) else "note",
                    **({"count": 1, "text": "Webinar emails are waiting for your approval. Nothing has been sent."} if any(queued.values()) else
                       {"text": "No registrants yet: each reminder queues for your approval as people register. Nothing has been sent."})})
-        lines = "\n".join(f"- {m['when']}: {m.get('subject') or m['body'][:60]} ({'text message, kept as a draft' if m['ch'] == 'sms' else 'email'})" for m in seq["reminders"])
-        fu = "\n".join(f"- {seg.replace('_', '-')}: " + "; ".join(f"{m['when']} {m.get('subject') or m['body'][:40]}" for m in ms) for seg, ms in seq["followup"].items())
+        def _pv(m, n):   # fix7 t221: previews showed raw {title}/{first_name} and cut mid-word ("Reply STOP to o")
+            txt = re.sub(r"\{(\w+)\}", lambda g: title if g.group(1) == "title" else f"[{g.group(1).replace('_url', ' link').replace('_', ' ')}]", m.get("subject") or m["body"])
+            txt = re.sub(r"\s+", " ", txt).strip()
+            return txt if len(txt) <= n else txt[:n].rsplit(" ", 1)[0].rstrip(" ,.:;") + "…"
+        lines = "\n".join(f"- {m['when']}: {_pv(m, 70)} ({'text message, kept as a draft' if m['ch'] == 'sms' else 'email'})" for m in seq["reminders"])
+        fu = "\n".join(f"- {seg.replace('_', '-')}: " + "; ".join(f"{m['when']} {_pv(m, 60)}" for m in ms) for seg, ms in seq["followup"].items())
         turn.say(f"All set for **{title}** on {ev['when']['label']}.\n\n**Reminders** (timed from the start):\n{lines}\n\n**Follow-ups after it**, split by what each person did:\n{fu}\n\n"
                  + (f"{n_reg} people are registered, so their invite and reminders are in your approval queue now: one tap sends them. " if n_reg else
                     "Nobody has registered yet, so there is nothing to send. As people sign up on your registration page, their reminders queue for your approval; after the webinar I queue the right follow-ups for attendees, no-shows and buyers. ")
