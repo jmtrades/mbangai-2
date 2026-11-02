@@ -319,9 +319,9 @@ def parse_start(text, tz="Europe/London", now=None):
     dm = re.search(r"\b(next\s+)?(" + "|".join(days) + r")\b", t); picked = bool(dm or hm or "tomorrow" in t)
     if "tomorrow" in t: d = n.date() + dt.timedelta(days=1)
     else:
-        from .dates import days_ahead
+        from .dates import days_ahead, week_later
         wd = days.index(dm.group(2)) if dm else 3
-        d = n.date() + dt.timedelta(days=days_ahead(wd, n.weekday(), bool(dm and dm.group(1))))
+        d = n.date() + dt.timedelta(days=days_ahead(wd, n.weekday(), bool(dm) and week_later(t)))
     return dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=z).timestamp(), picked
 
 # ------------------------------------------------------------------ create / registrants / attendance

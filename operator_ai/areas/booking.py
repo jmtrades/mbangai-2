@@ -93,8 +93,8 @@ def parse_when(text, z=None, now=None):
         for i, d in enumerate(DAYS):
             mm_ = re.search(rf"\b(next\s+)?{d[:3]}(?:{d[3:]})?\b", tl)
             if mm_:
-                from ..dates import days_ahead
-                day = now.date() + dt.timedelta(days=days_ahead(i, now.weekday(), bool(mm_.group(1)))); break
+                from ..dates import days_ahead, week_later
+                day = now.date() + dt.timedelta(days=days_ahead(i, now.weekday(), week_later(tl))); break
     t = TIME.search(text)
     if not (day and t): return None
     if t.group(1): hh, mm, ap = int(t.group(1)), int(t.group(2) or 0), t.group(3).lower(); hh = hh % 12 + (12 if ap == "pm" else 0)

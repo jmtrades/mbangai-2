@@ -455,8 +455,8 @@ def parse_when(text, now=None):
     if day is None:
         m = re.search(r"\b(next\s+)?(" + "|".join(_DAYS) + r")\b", t)
         if m:
-            from .dates import days_ahead
-            day = now.date() + dt.timedelta(days=days_ahead(_DAYS.index(m.group(2)), now.weekday(), bool(m.group(1))))
+            from .dates import days_ahead, week_later
+            day = now.date() + dt.timedelta(days=days_ahead(_DAYS.index(m.group(2)), now.weekday(), week_later(t)))
     hh, mm = None, 0
     m = re.search(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b", t) or re.search(r"\b(?:at\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)\b", t)
     if m:
