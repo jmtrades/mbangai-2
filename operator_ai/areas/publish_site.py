@@ -316,11 +316,11 @@ def chat(X):
         free = [r for r in rows if r["status"] == "available"]
         turn.step(sid, label="Domains checked", status="done", detail=f"{len(free)} of {len(rows)} available (registry RDAP lookup)")
         turn.emit({"t": "card", "kind": "domain", "rows": rows,
-                   "note": "Availability from the registries' public RDAP lookup; prices from Porkbun's public list (USD, first year, other registrars differ). "
+                   "note": "Availability from the registries' public RDAP lookup; prices from Porkbun's public list: Porkbun charges in US dollars; the £ figure is approximate at today's ECB rate (first year, other registrars differ). "
                            "You buy and pay at the registrar yourself; nothing is bought or charged from here."})
         if free:
             f = free[0]; pr = f.get("price") or {}
-            turn.say(f"{f['domain']} is available" + (f" (about ${pr['registration']} for the first year at Porkbun)" if pr.get("registration") else "") +
+            turn.say(f"{f['domain']} is available" + (f" ({pr['display'].replace(' first year', '')} for the first year at Porkbun, which charges in US dollars)" if pr.get("display") else (f" (US${pr['registration']} for the first year at Porkbun)" if pr.get("registration") else "")) +
                      f". Buy it here: {f['checkout'][0]['url']}\nYou pay the registrar directly; I don't buy anything. When it's yours, say 'I bought {f['domain']}' and I'll give you the exact settings and check them until it's live.")
         elif all(r["status"] == "unknown" for r in rows):   # fix5: registry lookup timed out: say so, never "none are free"
             turn.say(f"The domain registry lookup didn't answer in time, so I can't confirm {rows[0]['domain']} is free right now. You can check and buy it here: {rows[0]['checkout'][0]['url']} "

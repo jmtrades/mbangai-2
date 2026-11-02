@@ -46,10 +46,41 @@ def prices(client=None):
     except Exception: pass
     return _price_cache["p"]
 
+_fx = {"at": 0, "rate": None, "date": ""}
+def usd_gbp(client=None):
+    """Live USD->GBP reference rate (ECB, via frankfurter.app), cached 12h. None when it can't be fetched: we then label US$ only, never guess."""
+    with _lock:
+        if _fx["rate"] and time.time() - _fx["at"] < 12 * 3600: return _fx["rate"], _fx["date"]
+    try:
+        r = (client or httpx).get("https://api.frankfurter.app/latest?from=USD&to=GBP", headers=UA, timeout=_TO, follow_redirects=True)
+        j = r.json(); v = float((j.get("rates") or {}).get("GBP") or 0)
+        if 0.3 < v < 2:
+            with _lock: _fx.update(at=time.time(), rate=v, date=str(j.get("date") or ""))
+    except Exception: pass
+    return _fx["rate"], _fx["date"]
+
+def _fmt(v):
+    try: return f"{float(v):,.2f}"
+    except (TypeError, ValueError): return None
+
+def _shape(p, client=None, fx=True):
+    """Porkbun charges in US dollars. Show US$ explicitly, plus an approximate GBP figure for UK members."""
+    reg, ren = _fmt(p.get("registration")), _fmt(p.get("renewal"))
+    out = {"registration": p.get("registration"), "renewal": p.get("renewal"), "currency": "USD", "source": "Porkbun public price list"}
+    rate, day = usd_gbp(client) if fx else (_fx["rate"], _fx["date"])
+    if rate and reg:
+        out["gbp_registration"] = f"{float(p['registration']) * rate:,.2f}"
+        if ren: out["gbp_renewal"] = f"{float(p['renewal']) * rate:,.2f}"
+        out["fx"] = {"rate": rate, "date": day, "source": "ECB reference rate"}
+    if reg:
+        out["display"] = (f"about £{out['gbp_registration']} (US${reg}) first year" if out.get("gbp_registration") else f"US${reg} first year") + \
+                         (f" · renews about £{out['gbp_renewal']} (US${ren})" if out.get("gbp_renewal") else (f" · renews US${ren}" if ren else ""))
+    return out
+
 def price(d, client=None):
     p = (prices(client) or {}).get(tld(d))
     if not p: return None
-    return {"registration": p.get("registration"), "renewal": p.get("renewal"), "currency": "USD", "source": "Porkbun public price list"}
+    return _shape(p, client)
 
 def checkout(d):
     """Registrar pages with the domain prefilled. The user signs in and pays there."""
@@ -88,7 +119,7 @@ def check_many(ds, client=None, deadline=None):
 
 def price_cached(d):
     p = (_price_cache["p"] or {}).get(tld(d))
-    return {"registration": p.get("registration"), "renewal": p.get("renewal"), "currency": "USD", "source": "Porkbun public price list"} if p else None
+    return _shape(p, fx=False) if p else None
 
 def records(d, mode, target=None):
     """mode 'netlify': A/CNAME at the registrar. mode 'forward': registrar URL forwarding to the hosted funnel URL."""

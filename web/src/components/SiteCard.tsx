@@ -146,7 +146,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
   );
 }
 
-export interface DomainRow { domain: string; status: string; price?: { registration?: string; renewal?: string; currency?: string; source?: string } | null; checkout: { name: string; url: string }[] }
+export interface DomainRow { domain: string; status: string; price?: { registration?: string; renewal?: string; currency?: string; source?: string; display?: string } | null; checkout: { name: string; url: string }[] }
 /** Domain search result: availability (RDAP) + public price + registrar checkout links. The owner buys and pays at the registrar. */
 export function DomainCard({ rows, note }: { rows: DomainRow[]; note?: string }) {
   return (
@@ -155,7 +155,7 @@ export function DomainCard({ rows, note }: { rows: DomainRow[]; note?: string })
       <ul className="mt-2 divide-y divide-border/70">{rows.map((r) => (
         <li key={r.domain} className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 text-[13px]">
           <span className="font-medium">{r.domain} <span className={cn("ml-1 text-[11.5px]", r.status === "available" ? "text-ok" : "text-muted-foreground")}>{r.status === "available" ? "available" : r.status === "taken" ? "taken" : "couldn't check"}</span>
-            {r.price?.registration && r.status !== "taken" ? <span className="ml-2 text-[11.5px] text-muted-foreground">about ${r.price.registration}/yr first year · renews ${r.price.renewal}</span> : null}</span>
+            {r.price?.registration && r.status !== "taken" ? <span className="ml-2 text-[11.5px] text-muted-foreground">{r.price.display || `US$${r.price.registration} first year · renews US$${r.price.renewal}`}</span> : null}</span>
           {r.status !== "taken" && <span className="flex gap-2">{r.checkout.map((c, i) => <a key={c.name} href={c.url} target="_blank" rel="noreferrer" className={cn("rounded-full px-3 py-1 text-[12px] font-medium", i === 0 ? "bg-foreground text-background" : "border border-border hover:bg-muted")}>Buy at {c.name}</a>)}</span>}
         </li>))}</ul>
       <p className="border-t border-border/70 px-5 py-3 text-[11.5px] text-muted-foreground">{note ?? "You buy and pay at the registrar yourself; nothing is bought or charged from here. Then tell me 'I bought it' and I'll set it up."}</p>
