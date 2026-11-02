@@ -125,6 +125,13 @@ def _no_fake_target(t):
     t = FAKE_TARGET.sub("", t or "")
     return FAKE_TARGET2.sub(lambda m: f"the {m.group(1)} cost per call held", t)
 
+# fix6 run_f: a built opt-in page was described as 'connects straight to your email tool and delivers the checklist on submit'. Nothing is wired to an email tool; sign-ups land in Leads.
+FAKE_WIRE = re.compile(r"\b(?:it\s+)?(?:connects|is connected|hooks up|plugs)\s+(?:straight |directly |automatically )?(?:in)?to your (?:email tool|email platform|email list|autoresponder|crm|mailing list)(?:\s+and\s+(?:automatically\s+)?(?:delivers|sends|emails)\b[^.!?\n]{0,80})?", re.I)
+FAKE_DELIVER = re.compile(r"\b(?:and\s+)?(?:automatically\s+)?(?:delivers|sends|emails) (?:the|your) (?:checklist|guide|pdf|lead magnet|freebie|download)\b[^.!?\n]{0,40}\b(?:on submit|instantly|automatically|straight away|the moment[^.!?\n]{0,40})", re.I)
+def _no_fake_wire(t):
+    t = FAKE_WIRE.sub("it saves each sign-up to your Leads; nothing is emailed until you approve it", t or "")
+    return FAKE_DELIVER.sub("", t)
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     k = os.environ.get("XAI_API_KEY", "")
@@ -134,6 +141,7 @@ def _safe(text):
     t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"[add proof: \1]", t)   # fix4 hunt 8 / fix6: stays a [bracket] so 'fill in anything in [brackets]' covers it
     t = _plain_terms(t)
     t = _no_fake_target(t)
+    t = _no_fake_wire(t)
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
@@ -793,7 +801,7 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
-                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent. Don't quote targets, show rates or conversion rates the member didn't give you."
+                           "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")

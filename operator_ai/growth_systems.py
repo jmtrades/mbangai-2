@@ -263,6 +263,8 @@ def _register_tick():
     try:
         from . import exec_hub as hub
         if tick not in hub.TICKS: hub.TICKS.append(tick)
+        from . import webinar_system as _W
+        if _W.noshow_tick not in hub.TICKS: hub.TICKS.append(_W.noshow_tick)
     except Exception: pass
 _register_tick()
 
@@ -349,7 +351,36 @@ def chat_turn(turn, text, user, tid):
     except Exception:
         import traceback; traceback.print_exc(); return None
 
+NOSHOW = re.compile(r"no[- ]?shows?|didn'?t (?:show|turn up|attend)|did not (?:show|attend)|missed (?:the|my) (?:webinar|training|workshop|live)|(?:don'?t|didn'?t|never) (?:show up|attend)", re.I)
+def h_noshow(turn, text, user, tid):
+    """fix6 run_f: a no-show follow-up hangs off the member's webinar, not every new lead."""
+    from . import sites, webinar_system as W
+    xs = sorted(_sites_of(user, "webinar"), key=lambda x: x.get("created") or 0, reverse=True)
+    eid = None
+    for x in xs:
+        try: eid = (sites._meta(x["slug"]) or {}).get("webinar")
+        except Exception: eid = None
+        if eid: break
+    if not eid:
+        turn.say("You don't have a webinar yet, so I'm building it now. The no-show follow-up comes built in: once it's set, say 'follow up my no-shows' again and I'll switch it on.")
+        return "Build me a webinar funnel"
+    turn.step("ns", label="Switching on your webinar no-show follow-up", status="running", tool="followup_system")
+    ev = W.load(eid); ev["auto_noshow"] = True; W.save(ev)
+    seq = ev["plan"]["sequence"]["followup"]["no_show"]
+    turn.step("ns", label=f"On: {len(seq)} no-show messages after {ev['plan']['title'][:60]}", status="done")
+    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "No-show follow-up", "cols": ["When", "Channel", "Message"],
+               "rows": [[f"{st['when'].lstrip('+')} after the start", st["ch"].upper(), (st.get("subject") or st["body"])[:90]] for st in seq],
+               "note": "Only registrants who didn't attend. Every message waits for your approval.", "mode": "approval"})
+    n = len([r for r in W.segments(eid)["no_show"] if not r.get("demo")])
+    turn.say(f"Done. Your no-show follow-up is switched on for **{ev['plan']['title']}** ({ev['when'].get('label') or 'your scheduled date'}).\n\n"
+             f"**Trigger:** someone registered but didn't attend the live session.\n"
+             + "\n".join(f"- **{st['when'].lstrip('+')} after the start, {st['ch'].upper()}:** {_s(st.get('subject') or st['body'], 120)}" for st in seq) + "\n\n"
+             "When the session ends I check who registered and didn't show, and their messages drop into your approval queue as drafts with the replay link. Nothing goes out on its own. "
+             + (f"Right now {n} real registrant{'s' if n != 1 else ''} would get it." if n else "No real registrants yet, so nobody is queued until people sign up."))
+    return True
+
 def h_followup(turn, text, user, tid):
+    if NOSHOW.search(text or ""): return h_noshow(turn, text, user, tid)
     turn.step("fu", label="Building your follow-up system", status="running", tool="followup_system")
     s = build_followup(user, text, tid); cfg = s["crm"]
     turn.step("fu", label=f"Built: trigger + {len(s['steps'])} timed steps + CRM connection", status="done", detail=s["trigger"][:160])
@@ -543,7 +574,7 @@ def h_survey(turn, text, user, tid):
     turn.step("sv", label="Built: feedback survey (answers saved to your workspace)", status="done")
     _site_card(turn, f, "Feedback survey. Every answer is saved in your workspace (Sites > Entries) and exports as CSV.")
     turn.say(f"Done. Your feedback survey is live: {_abs(f['url'])}\n\nFive questions: overall rating, what changed, the one thing to improve, would they recommend you, and permission to quote them. "
-             f"Every answer is saved in your workspace, and you can see them all and download a CSV at {_abs('/api/mbang/sites/' + f['slug'] + '/submissions')} or in Sites > Entries.\n\n"
+             f"Every answer is saved in your workspace, and you can see them all and download a CSV at {_abs('/api/assistant/sites/' + f['slug'] + '/submissions')} or in Sites > Entries.\n\n"
              "Send the link to each client on their last day. Only quote people who ticked yes, and only their real words.")
     return True
 

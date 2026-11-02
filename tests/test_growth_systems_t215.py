@@ -124,3 +124,29 @@ def test_tick_queues_the_next_due_step_and_stops_on_booked():
     ("What is a content calendar?", None), ("How should a referral program work?", None), ("Build me a webinar funnel.", None), ("Should I use GoHighLevel or HubSpot?", None)])
 def test_routing(q, k):
     assert G.wants(q) == k
+
+def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once():
+    from operator_ai import sites, agent, webinar_system as W
+    if not G._sites_of(U, "webinar"):
+        t, r = _run("Set up an automated email follow-up for my webinar no-shows.")
+        assert isinstance(r, str) and "webinar funnel" in r.lower()      # no webinar yet: builds one, no dead end
+    site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
+    ev = agent._link_webinar_event(site, U)
+    a = W.register(ev["id"], "Nora Noshow", "nora@example.com", "", "registration page")
+    b = W.register(ev["id"], "Andy Attend", "andy@example.com", "", "registration page")
+    W.mark(ev["id"], b["token"], watch=600)
+    t, r = _run("Set up an automated email follow-up for my webinar no-shows.")
+    assert r is True and "didn't attend" in t.said() and t.cards("ex_table")
+    assert not G.latest() or "no-show" not in (G.latest()["trigger"] or "")   # not a generic new-lead system
+    assert W.load(ev["id"])["auto_noshow"]
+    assert W.queue_noshows(ev["id"], now=ev["when"]["starts"] - 10) == 0      # not before the session ends
+    end = ev["when"]["starts"] + 4 * 3600
+    assert W.noshow_tick(now=end) >= 1
+    rows = db.q("SELECT * FROM queue WHERE agent='webinar_system' AND kind LIKE 'webinar no-show%'")
+    assert rows and {x["recipient"] for x in rows} == {"nora@example.com"} and all(x["status"] in ("pending", "blocked_guardrail") for x in rows)
+    assert W.noshow_tick(now=end + 60) == 0                                    # once per event
+
+def test_lead_magnet_reply_never_claims_an_email_tool_is_wired():
+    from operator_ai import agent
+    out = agent._safe("Test the opt-in form – it connects straight to your email tool and delivers the checklist on submit.")
+    assert "email tool" not in out and "Leads" in out
