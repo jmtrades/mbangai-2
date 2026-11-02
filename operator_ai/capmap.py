@@ -87,6 +87,9 @@ STOP = set("a an the and or of to for in on my me i you your it is be with this 
            "business finished piece need want so we our they them their run rule track framework approach".split())
 def _toks(t): return [w for w in re.findall(r"[a-z0-9]+", (t or "").lower()) if w not in STOP and len(w) > 2]
 
+RERANK = 8
+TITLE_BONUS = float(os.environ.get("OPERATOR_CAPMAP_TITLE_BONUS", "0.03"))
+
 def _qvec(text):
     if os.environ.get("OPERATOR_CAPMAP_EMB", "1") == "0": return None
     try:
@@ -112,8 +115,13 @@ def match(text, skill=None, k=1):
     v = _qvec(q) if mat is not None else None
     if v is not None:
         s = mat[idx] @ v
-        order = s.argsort()[::-1][:k]
-        return [(rows[idx[j]], float(s[j])) for j in order]
+        order = s.argsort()[::-1][:max(k, RERANK)]
+        qt = set(_toks(q))
+        def tb(j):   # near-identical plays (one SOP section per audience) differ by a few title words: the one whose title the ask names wins
+            tt = set(_toks(rows[idx[j]]["title"])) - {"challenge", "funnel", "mastery", "sop", "strategy"}
+            return TITLE_BONUS * (len(tt & qt) / len(tt)) if tt and qt else 0.0
+        sc = sorted(((float(s[j]) + tb(j), j) for j in order), reverse=True)[:k]
+        return [(rows[idx[j]], min(x, 0.999)) for x, j in sc]
     qt = set(_toks(q))
     if not qt: return []
     sc = []

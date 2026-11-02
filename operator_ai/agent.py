@@ -412,6 +412,46 @@ def _normalise_plan(out):
         out["action"] = "tools" if calls else ("reply" if str(out.get("reply") or "").strip() else out.get("action"))
     return out
 
+SETUP_Q = re.compile(r"\bhow (?:do|would|should|can|could) (?:i|we|you)\s+(?:actually\s+|best\s+|go about\s+)?(set(?:ting)? up|build(?:ing)?|creat(?:e|ing)|mak(?:e|ing)|writ(?:e|ing)|put(?:ting)? together|launch(?:ing)?|structur(?:e|ing)|design(?:ing)?|plan(?:ning)?)\s+(.{3,240})", re.I)
+GO_BUILD = re.compile(r"^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|please|go on|go ahead|do it|build it|make it|let'?s do it|let'?s go|sounds good|do that)\b[\w\s,.!'-]*$", re.I)
+
+def _build_offer(q):
+    """A coaching answer to 'how do I set up X?' ends with an offer to build X now. Returns the offer text and the build calls it would run."""
+    m = SETUP_Q.search(q or "")
+    if not m: return None
+    verb = m.group(1).lower()
+    verb = next(v for k, v in (("set", "set up"), ("put", "put together"), ("build", "build"), ("creat", "create"), ("mak", "make"), ("writ", "write"),
+                               ("launch", "launch"), ("structur", "structure"), ("design", "design"), ("plan", "plan")) if verb.startswith(k))
+    obj = re.split(r"[?\n]", m.group(2))[0].strip(" .,!")
+    if not obj: return None
+    ask = f"{verb} {obj}"
+    p = None
+    try:
+        from . import capmap
+        p = capmap.route(ask, None, fallback=True)
+    except Exception: p = None
+    if p and p.get("calls"):
+        calls = [{**c, "request": q[:1500]} for c in p["calls"][:1]]
+        try:
+            from . import capmap as _cm
+            pb = _cm.get(calls[0].get("playbook")) if calls[0].get("playbook") else None
+            name = _cm.name_for(pb) if pb else None
+        except Exception: name = None
+    else:
+        ks = mbang.route_rules(ask)[0]
+        if not ks: return None
+        calls, name = [{"tool": "build", "skill": ks[0], "request": q[:1500]}], None
+    what = name or obj
+    return {"calls": calls, "say": f"On it. Building it now: {what}.",
+            "text": f"Want me to build it now? Reply **yes** or **do it** and I'll put together {what} for you."}
+
+def _pending_offer(tid):
+    for h in reversed(_hist(tid, 4)):
+        if h["role"] != "assistant" or (h.get("meta") or {}).get("status") == "running": continue
+        evs = (h.get("meta") or {}).get("events") or []
+        return next((e for e in reversed(evs) if e.get("t") == "offer_build" and e.get("calls")), None)
+    return None
+
 def _awaiting_consent(tid):
     for h in reversed(_hist(tid, 4)):
         if h["role"] != "assistant" or h["meta"].get("status") == "running": continue
@@ -492,6 +532,9 @@ def plan(text, tid, user):
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    if tid and GO_BUILD.match(t0) and len(t0.split()) <= 8:
+        po = _pending_offer(tid)
+        if po: return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
     cg = _claim_guard(t0, owner)
@@ -927,8 +970,11 @@ def t_coach(turn, sid, c, user):
     if _cl and not cites and SOURCE_Q.search(q) and ans:   # fix5: asked "which part of the training is that from?" -> say honestly where it comes from
         ans += ("\n\n_Where this comes from:_ this is general guidance from the built-in method, not a passage from a document in your workspace, so there's no lesson to cite. "
                 "If you want answers tied to your own training, attach your notes or SOPs here and ask me about them.")
+    offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
+    if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
+    if offer: turn.emit({"t": "offer_build", "calls": offer["calls"], "say": offer["say"]})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}
 
 def t_review_work(turn, sid, c, user):

@@ -110,3 +110,22 @@ def test_growth_task_follows_a_strongly_named_play(monkeypatch):
     ids = [e["id"] for e in (m.get("meta") or {}).get("events") or [] if e.get("t") == "deliverable"]
     with db.use(db.DB): d = mbang.deliverable(ids[0])
     assert d["meta"]["playbook"]["id"] == "EML-9002" and "EML-9002" not in d["title"]
+
+def test_how_do_i_set_up_coaches_then_offers_and_yes_builds(monkeypatch):
+    _seed()
+    from tests.test_agent import turn as say
+    from tests.test_parity_v3 import client
+    c = client("owner")
+    real = agent.plan
+    monkeypatch.setattr(agent, "plan", lambda text, tid, user: ({"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "rules")
+                        if text.lower().startswith("how do i") else real(text, tid, user))
+    tid, m = say(c, "How do I set up a no-show recovery sequence within the hour?")
+    ev = (m.get("meta") or {}).get("events") or []
+    assert {e.get("tool") for e in ev if e.get("tool")} == {"coach"} and not any(e.get("t") == "deliverable" for e in ev)
+    assert "build it now" in (m.get("text") or "").lower() and any(e.get("t") == "offer_build" for e in ev)
+    _, m2 = say(c, "do it", tid)
+    ev2 = (m2.get("meta") or {}).get("events") or []
+    assert "run_playbook" in [e.get("tool") for e in ev2 if e.get("tool")] and any(e.get("t") == "deliverable" for e in ev2)
+    t2, m3 = say(c, "yes please")   # a bare yes in a fresh chat has nothing pending: no build
+    assert not any(e.get("t") == "deliverable" for e in (m3.get("meta") or {}).get("events") or [])
+    assert agent._build_offer("What is a good close rate?") is None
