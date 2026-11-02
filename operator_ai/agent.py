@@ -1477,7 +1477,9 @@ def _wrap(turn, results, locked=None):
     if fails and len(fails) == len(results): turn.say(fallback); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
-    for x in shown: turn.say(x + "\n\n")   # fix4 hunt: a member's single text build is shown in the chat, then the short wrap-up
+    if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
+        turn.say(shown[0] + "\n\n" + ("Fill in anything in [brackets] before you use it. " if "[" in shown[0] else "") + "It's saved in your deliverables if you want to edit it later.")
+        return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
@@ -1493,6 +1495,12 @@ def _wrap(turn, results, locked=None):
     _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
     if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    if got and got.strip():   # fix4 hunt: the wrap-up must not re-say the opener line the planner already said ("Reviewing your VSL script now.")
+        first, _, rest_ = got.strip().partition("\n")
+        i = turn.text.rfind(got.strip()[:60])
+        if i > 0 and len(first) < 120 and first.strip() and first.strip() in turn.text[:i] and rest_.strip():
+            turn.text = turn.text[:i] + rest_.lstrip(); got = rest_.lstrip()
+            turn.emit({"t": "final_text", "text": turn.text})
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
         # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
         i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1

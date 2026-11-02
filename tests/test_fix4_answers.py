@@ -228,3 +228,14 @@ def test_claim_verdict_survives_chat_scrub(monkeypatch):
     monkeypatch.setattr(agent, "client", lambda: True)
     out = agent.safe(C.claim_verdict('Can I say "pain-free dentistry guaranteed" in my ads?', "Reframe it."))
     assert out.startswith("**No, not as written.**") and "CAP Code" in out
+
+def test_shown_build_gets_fixed_closing(monkeypatch):
+    from operator_ai import agent, llm
+    monkeypatch.setattr(llm, "available", lambda: True)
+    class T:
+        text = ""; user = {"username": "x"}; user_text = "write a reminder text"
+        def say(self, s): self.text += s
+        def stream(self, *a, **k): raise AssertionError("no AI wrap-up after inline content")
+    t = T()
+    agent._wrap(t, [{"tool": "build", "deliverables": [{"id": 1, "title": "Reminder"}], "ai": True, "inline": "Here it is: **Reminder**\n\nHi [First Name]"}])
+    assert t.text.startswith("Here it is: **Reminder**") and "[brackets]" in t.text and t.text.count("Here it is") == 1

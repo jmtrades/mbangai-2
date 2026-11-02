@@ -3,3 +3,4 @@
 - 03:19 hunt 3: inline drops byline/footer and keeps the real title; claim verdict applied on every member coach path; send-advice questions go to the coach; invented patient stories/'thousands of adults' blocked in coach and in build context. 24 tests pass.
 - 03:21 hunt 4: member claim questions routed from quick answer to the coach so they open on the verdict; inline link keeps the title's case; wrap-up no longer gets the inline text (was truncating/repeating). 25 tests pass.
 - 03:23 hunt 5: claim verdict reworded so the chat claim scrub no longer deletes it (root cause of the missing 'No'); member wrap-ups never mention programme/lesson/rubric and don't repeat the opener. 26 tests pass.
+- 03:24 hunt 6: a shown member build ends with one fixed line (fill [brackets], saved in deliverables) instead of an AI re-summary; wrap-ups drop a repeated opener line. 27 tests pass.
