@@ -105,7 +105,7 @@ def build(p, run_id=None):
             ad = _p("create_ad", {"adset_id": sid, "name": f"[PRACTICE] {h[:50]}", "creative": {"headline": h, "primary_text": f"{h}. {p['offer']} for {p['niche']}."}},
                                  "Media buyer: ad (paused)", run_id=run_id)
             if ((ad or {}).get("result") or {}).get("id"): ads.append(ad["result"]["id"])
-    launch = _p("launch_test", {"budgets": {sid: p["budgets"][n] for sid, n in adsets}, "activate": [cid] + [s for s, _ in adsets] + ads},
+    launch = _p("launch_test", {"budgets": {sid: p["budgets"][n] for sid, n in adsets}, "activate": [cid] + [s for s, _ in adsets] + ads, "cur": p.get("cur") or "£"},
                              f"Media buyer: go live with the {p['objective'].lower()} test at {fmt(p, p['daily_budget'])}/day (practice money)", target=cid, run_id=run_id)
     return {"campaign": cid, "adsets": len(adsets), "ads": len(ads), "launch_action": (launch or {}).get("id"), "launch_status": (launch or {}).get("status")}
 

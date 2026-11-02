@@ -125,3 +125,9 @@ def test_advice_to_drop_scarcity_is_not_cut_mid_sentence():
     assert "limited spots" not in agent.safe("Close with: limited spots, book today.").lower()
     t = agent.safe("Change it to: see if the structure is right for you. Built around the in-house image.")
     assert "structure" not in t and "in-house" not in t
+
+
+def test_launch_description_shows_currency():
+    from operator_ai import actions
+    d = actions.describe("launch_test", "c1", {"budgets": {"a": 6.0, "b": 6.0, "c": 8.0}, "activate": ["x"] * 10, "cur": "£"}, {})
+    assert "£6 and £8/day each" in d and "total £20/day" in d and "6.0" not in d
