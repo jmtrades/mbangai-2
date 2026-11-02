@@ -45,7 +45,7 @@ hub.area("domain_registrar", "Domain purchase (real registrar)", "porkbun", {
 import re
 R_AUTO = re.compile(r"\b(?:find|get|pick|choose|register|buy|secure|grab)\b[^.?!\n]{0,40}\bdomain\b[^.?!\n]{0,60}\b(?:build|create|make|set up|launch|put|host|publish|move|stick)\b[^.?!\n]{0,40}\b(?:funnel|landing page|pages|site)\b|"
                     r"\b(?:build|create|make|launch)\b[^.?!\n]{0,40}\bfunnel\b[^.?!\n]{0,60}\b(?:on|with)\s+(?:a|its own|a new|their own|my own)\s+(?:new\s+)?domain\b", re.I)
-R_BRAND = re.compile(r"\bfor\s+([A-Z][\w&' -]{1,40}?)(?:[,.]|\s+(?:which|that|who|selling|offering|a|an|\u2014|-|on|with)\b|$)")
+R_BRAND = re.compile(r"\bfor\s+([A-Z][\w&' -]{1,40}?)(?:[,.]|\s+(?:which|that|who|selling|offering|a|an|\u2014|-|on|with|and|then|so|please|but|to)\b|$)")
 
 def chat(X):
     from .. import autofunnel
@@ -58,6 +58,11 @@ def chat(X):
             turn.say("Only the workspace owner or a coach can have me pick a domain and build a funnel on it."); return {"tool": "domain_funnel_auto", "final": True}
         m = R_BRAND.search(t); brand = (c.get("brand") or (m.group(1).strip() if m else "")).strip()
         offer = c.get("offer") or (re.search(r"\b(?:selling|offering|offer is|programme|program)\s+([^.?!\n]{3,80})", t, re.I) or [None, ""])[1]
+        if not brand or not offer:   # fix3: fall back to the member's Get started answers
+            try:
+                from .. import settings as _st; biz = _st.get("business") or {}
+                brand = brand or (biz.get("name") or "").strip(); offer = offer or (biz.get("offer") or "").strip()
+            except Exception: pass
         if not brand: turn.say("Tell me the brand name (e.g. 'find a domain and build the funnel for Bright Path Coaching')."); return {"tool": "domain_funnel_auto", "final": True}
         turn.step(sid, label=f"Finding a domain for {brand}", status="running")
         res = autofunnel.run(user, brand, offer or "", c.get("niche") or "", thread_id=turn.tid)

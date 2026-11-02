@@ -99,3 +99,9 @@ def test_publish_site_defers_domain_plus_funnel_build_to_sandbox_autofunnel(monk
     from operator_ai.areas import publish_site as P
     src = open(P.__file__).read()
     assert "from .domain_registrar import R_AUTO" in src
+
+
+def test_domain_brand_stops_at_and():
+    from operator_ai.areas import domain_registrar as D
+    m = D.R_BRAND.search("Find me a domain name for DEMO Calm Smile Dental and put my funnel on it. Sandbox only.")
+    assert m and m.group(1).strip() == "DEMO Calm Smile Dental"
