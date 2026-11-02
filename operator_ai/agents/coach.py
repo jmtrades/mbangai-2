@@ -303,7 +303,7 @@ NUM_PROOF = re.compile(r"\b(?:after |we've |we have |i've )?(?:helping|helped|se
                        r"(?: (?:this|last) (?:year|month))?(?: alone)?", re.I)
 def no_num_proof(text):
     """fix4 hunt 7: a member's copy suggestion never carries an invented track record ('After helping 47 nervous patients this year')."""
-    return NUM_PROOF.sub("[PROOF: a real number you can back up]", text or "")
+    return NUM_PROOF.sub("(add proof here: a real number you can back up)", text or "")
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""

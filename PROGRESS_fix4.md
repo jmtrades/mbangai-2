@@ -5,3 +5,4 @@
 - 03:23 hunt 5: claim verdict reworded so the chat claim scrub no longer deletes it (root cause of the missing 'No'); member wrap-ups never mention programme/lesson/rubric and don't repeat the opener. 26 tests pass.
 - 03:24 hunt 6: a shown member build ends with one fixed line (fill [brackets], saved in deliverables) instead of an AI re-summary; wrap-ups drop a repeated opener line. 27 tests pass.
 - 03:25 hunt 7: VSL/page review for members: no invented track record ('After helping 47 patients') in the wrap-up or card (replaced by [PROOF: ...]); suggested lines keep the member's real offer/CTA. 28 tests pass.
+- 03:26 hunt 8: chat keeps proof placeholders as '(add proof here: ...)' (the claim scrub was deleting '[PROOF: ...]' and leaving broken sentences); member wrap-ups say 'the proven structure', not 'the programme'. 29 tests pass.

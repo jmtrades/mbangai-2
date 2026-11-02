@@ -78,6 +78,7 @@ def _safe(text):
     k = os.environ.get("XAI_API_KEY", "")
     if k: t = t.replace(k, "[REDACTED]")
     t = SECRETISH.sub("[hidden]", t)
+    t = re.sub(r"\[PROOF:\s*([^\]\n]{1,120})\]", r"(add proof here: \1)", t)   # fix4 hunt 8: the claim scrubs drop '[PROOF: ...]' in chat, leaving 'and put.'
     t, _ = guardrails.redact_deceptive(t)
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l)) or "$50k-$100k" in l.replace("–", "-")]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
@@ -1502,7 +1503,7 @@ def _wrap(turn, results, locked=None):
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
     if got and client():   # fix4 hunt 7: no invented track record in a member's wrap-up suggestions
         from .agents import coach as _co
-        _np = _co.no_num_proof(turn.text)
+        _np = re.sub(r"\bthe programme\b", "the proven structure", re.sub(r"(?:(?<=[.?!:\"] )|^)The programme\b", "Our approach", _co.no_num_proof(turn.text), flags=re.M))
         if _np != turn.text:
             got = _co.no_num_proof(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
     if got and got.strip():   # fix4 hunt: the wrap-up must not re-say the opener line the planner already said ("Reviewing your VSL script now.")

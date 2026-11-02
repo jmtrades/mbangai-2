@@ -243,5 +243,10 @@ def test_shown_build_gets_fixed_closing(monkeypatch):
 def test_no_invented_track_record():
     from operator_ai.agents import coach as C
     out = C.no_num_proof('Add: "After helping 47 nervous patients this year alone at Smile Dental, we use our calm protocol"')
-    assert "47" not in out and "[PROOF:" in out
+    assert "47" not in out and "add proof here" in out
     assert C.no_num_proof("Book 4 consults a week") == "Book 4 consults a week"
+
+def test_proof_placeholder_survives_chat(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "client", lambda: True)
+    assert agent.safe("Then add [PROOF: a real, consented story].") == "Then add (add proof here: a real, consented story)."
