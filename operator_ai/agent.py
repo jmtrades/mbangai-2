@@ -351,7 +351,7 @@ def _system(owner):
 You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
 operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. You always disclose you are an AI if asked.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
-Never invent results, testimonials, income figures, client names or scarcity.
+Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it; write [result] instead.
 Ask a clarifying question ONLY when the job truly can't start (e.g. a call review with no transcript, or no idea what the business sells AND no profile).
 If the profile already says what they sell, just build it. Prefer doing over asking.
 Routing rules: any question about HOW to do something in their business (sales, offers, ads, objections, hiring, pricing, fulfilment, mindset) -> the coach tool,
@@ -498,7 +498,9 @@ def plan(text, tid, user):
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "say": f"On it. Writing the brief and making the ad {ck} now.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
-    if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and not _latest_deliverable(tid) and not URL.search(text):
+    _fresh_ask = bool(re.match(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:give me|write me|build me|create me|draft me|put together)\b", text or "", re.I)
+                      and not re.search(r"\b(?:it|this|that|these|them|those)\b", text or "", re.I))   # fix5g: "give me 5 hooks" in a chat that already has a piece is still a new build
+    if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and (not _latest_deliverable(tid) or _fresh_ask) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
             names = " and ".join(re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), mbang.BY[k]["title"].lower()) for k in ks[:2])

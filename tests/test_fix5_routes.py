@@ -201,3 +201,15 @@ def test_funnel_math_one_off_plus_monthly():
     assert "profitable from month one" in t2 and "past 0 month" not in t2
     t3 = FM.text(FM.compute(f, 150.0, True))
     assert "2.0 months" in t3
+
+
+def test_hooks_ask_builds_even_with_existing_piece(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "_latest_deliverable", lambda tid: {"id": 1, "title": "x"}); monkeypatch.setattr(agent, "_hist", lambda tid, n=40: [])
+    with tenancy.use(tenant()):
+        out, how = agent.plan("Give me 5 scroll-stopping hooks for my ads.", 1, {"username": "boss", "role": "owner"})
+        assert how == "fast" and out["calls"][0]["tool"] == "build" and out["calls"][0]["skill"] == "ads"
+        out2, _ = agent.plan("make it shorter", 1, {"username": "boss", "role": "owner"})
+        assert not (out2.get("calls") and out2["calls"][0].get("tool") == "build" and _ == "fast")
+    src = open(agent.__file__).read()
+    assert "_fresh_ask" in src and "15kg lighter" in src
