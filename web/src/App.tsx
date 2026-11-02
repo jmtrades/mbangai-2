@@ -276,9 +276,10 @@ export default function App() {
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
-  // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else says plainly it isn't available.
+  // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.
   const has = (k: string) => allowed.some((s) => s.key === k.split("?")[0]);
-  const alias = hash && !has(hash) ? aliasFor(hash, has) : undefined;
+  // t210u: no dead end. An unknown hash with no clear alias opens the AI chat with the request filled in and run ("do it for me here").
+  const alias = hash && !has(hash) ? (aliasFor(hash, has) ?? (has("agent") ? askFor(hash) : undefined)) : undefined;
   const missing = !!hash && !has(hash) && !alias;
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
@@ -306,12 +307,19 @@ const ALIASES: Record<string, string[]> = {
   memory: ["settings"], plan: ["billing"], pricing: ["billing"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["accountability"],
 };
 function aliasFor(h: string, has: (k: string) => boolean) { return (ALIASES[h.toLowerCase()] ?? []).find(has); }
+/** "#/content-calendar" -> "#/agent?ask=…": the chat works out what that should be for their business and builds it. */
+export function askFor(h: string) {
+  const thing = decodeURIComponent(h.split("?")[0]).replace(/[-_/+.]+/g, " ").replace(/[^\p{L}\p{N} '&]/gu, "").trim().slice(0, 60);
+  if (!thing) return undefined;
+  const ask = `I tried to open '${thing}', which has no screen of its own. Do it for me here instead: work out what '${thing}' should be for my business the way the method would, and build it now (the plan, page, asset or drafts), keeping anything outgoing as a draft for my approval.`;
+  return `agent?ask=${encodeURIComponent(ask)}`;
+}
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
 function notHere(h: string): Screen {
-  return { key: "__missing", label: "Not available", feature: "", group: "", el: ({ go }) => (
+  return { key: "__missing", label: "Choose where to go", feature: "", group: "", el: ({ go }) => (
     <div role="alert" className="max-w-[56ch]">
-      <h1 className="font-display text-[34px] leading-tight">That screen isn't here</h1>
-      <p className="mt-3 text-[14px] text-muted-foreground">There's no “{h.slice(0, 40)}” screen in your workspace for your role, so nothing has moved. Pick where you want to go.</p>
+      <h1 className="font-display text-[34px] leading-tight">Let's get you there another way</h1>
+      <p className="mt-3 text-[14px] text-muted-foreground">“{h.slice(0, 40)}” opens from another place in your workspace. Pick where you want to go and I'll take it from there.</p>
       <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => go("start")}>Home (all tools)</Button><Button onClick={() => go("agent")}>AI chat</Button><Button onClick={() => history.back()}>Go back</Button></div>
     </div>) };
 }

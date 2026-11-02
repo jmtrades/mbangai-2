@@ -1,7 +1,7 @@
 """fix3 #2: chat navigation ("take me to my funnels", "open settings", "where are my leads?"). Before this the planner treated these as
 build/coach requests: "open the webinar screen" ran the webinar builder and said "Opening…" while nothing moved; "go to settings" got
 "No settings here". Rules only, no AI. Returns a nav card (href + label) the chat screen follows; screens the member's role can't open
-get a plain answer, never a silent jump to another screen."""
+are done in chat instead (t210u: never a "not here" dead end), never a silent jump to another screen."""
 import re
 from . import auth
 
@@ -50,6 +50,11 @@ _TAIL = r"(?:\s+(?:screen|page|tab|section|area|view))?(?:\s+(?:please|now|for m
 _BUILDY = re.compile(r"\b(?:build|make|write|create|draft|generate|design|launch|fix|improve|edit|rewrite|change|review my|critique|send|post|book)\b", re.I)
 _RX = [(h, f, l, re.compile(_LEAD + _VERB + r"\s+(?:(?:my|the|our|your|a|an)\s+)?(?:" + rx + r")" + _TAIL, re.I)) for h, f, l, rx in TARGETS]
 
+# Screens some roles don't have -> the clear equivalent they do have.
+ALT = {"crm": [("leads", "leads", "Leads")], "pipeline": [("leads", "leads", "Leads")], "sales": [("leads", "leads", "Leads")],
+       "students": [("accountability", "accountability", "Accountability")], "usage": [("credits", "usage", "Credits")],
+       "coaching": [("coach", "coach", "Coach")], "today": [("start", "mbang", "Home (all tools)")], "reviewer": [("calls", "calls", "Call review")]}
+
 def match(text):
     t = (text or "").strip()
     if not t or len(t) > 90 or len(t.split()) > 12 or _BUILDY.search(t): return None
@@ -57,16 +62,36 @@ def match(text):
         if rx.search(t): return {"href": "#/" + h, "feature": f, "label": l}
     return None
 
+# t210u: "take me to my content calendar" when there's no such screen is a request to get that thing DONE, not a dead end.
+_ANY = re.compile(_LEAD + _VERB + r"\s+(?:(?:my|the|our|your|a|an)\s+)?(.{3,60}?)" + _TAIL, re.I)
+def do_instead(thing):
+    thing = re.sub(r"\s+", " ", (thing or "").strip(" .?!"))[:60]
+    return (f"I tried to open '{thing}', which has no screen of its own. Do it for me here instead: work out what '{thing}' should be for my business "
+            f"the way the method would, and build it now (the plan, page, asset or drafts), keeping anything outgoing as a draft for my approval.")
+
+def unknown(text):
+    """The thing a short 'take me to / open / show me X' asks for, when X matches no screen. None otherwise."""
+    t = (text or "").strip()
+    if not t or len(t) > 90 or len(t.split()) > 12 or _BUILDY.search(t) or match(t): return None
+    m = _ANY.search(t)
+    if not m: return None
+    x = m.group(1).strip()
+    if re.match(r"^(?:it|this|that|them|there|here|me|you|up|in|out|more|again|back)$", x, re.I) or "http" in x.lower(): return None
+    if re.match(r"^(?:how|what|why|when|who|which|whether|if|where|an? example|examples?)\b", x, re.I): return None   # "show me how to…" is a question
+    return x
+
 def turn(turn_obj, text, user):
-    """True when the message was a navigation request and has been answered."""
+    """True when the message was a navigation request and has been answered; a str (a do-it-here request to run instead)
+    when it asked for a screen this member doesn't have; False otherwise."""
     m = match(text)
-    if not m: return False
+    if not m:
+        x = unknown(text)
+        return do_instead(x) if x else False
     if not auth.allowed(user, m["feature"]):
-        turn_obj.emit({"t": "plan", "how": "rules", "tools": []})
-        turn_obj.say(f"{m['label'][:1].upper() + m['label'][1:]} isn't part of your workspace for your role, so I haven't moved you. "
-                     "Open Home to see every screen you have, or tell me what you want done and I'll do it here.")
-        turn_obj.emit({"t": "card", "kind": "nav", "href": "#/start", "label": "Home (all tools)", "auto": False})
-        return True
+        for h, f, l in ALT.get(m["href"][2:], []):   # the closest real screen this role has, when the alias is clear
+            if auth.allowed(user, f): m = {"href": "#/" + h, "feature": f, "label": l}; break
+    if not auth.allowed(user, m["feature"]):
+        return do_instead(re.sub(r"\s*\(.*\)$", "", m["label"]))
     turn_obj.emit({"t": "plan", "how": "rules", "tools": []})
     import time
     turn_obj.emit({"t": "card", "kind": "nav", "href": m["href"], "label": m["label"], "auto": True, "issued": time.time()})  # "at" is overwritten by the emitter

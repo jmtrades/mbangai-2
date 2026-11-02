@@ -27,8 +27,27 @@ def test_turn_allowed_emits_auto_nav(monkeypatch):
     card = [e for e in t.ev if e.get("kind") == "nav"][0]
     assert card["href"] == "#/agent?lib" and card["auto"] and t.text.startswith("Opening")
 
-def test_turn_disallowed_does_not_move(monkeypatch):
+def test_turn_disallowed_is_done_in_chat_not_dead_end(monkeypatch):   # t210u
     monkeypatch.setattr(auth, "allowed", lambda u, f: False)
-    t = T(); assert nav_intent.turn(t, "open the audit log", {"role": "member"})
-    card = [e for e in t.ev if e.get("kind") == "nav"][0]
-    assert card["auto"] is False and card["href"] == "#/start" and "isn't part of your workspace" in t.text
+    t = T(); r = nav_intent.turn(t, "open the audit log", {"role": "member"})
+    assert isinstance(r, str) and "Do it for me here" in r and not t.ev and "isn't" not in t.text
+
+def test_turn_disallowed_uses_clear_alias(monkeypatch):
+    monkeypatch.setattr(auth, "allowed", lambda u, f: f == "leads")
+    t = T(); assert nav_intent.turn(t, "take me to the CRM", {"role": "member"}) is True
+    assert [e for e in t.ev if e.get("kind") == "nav"][0]["href"] == "#/leads"
+
+@pytest.mark.parametrize("q,thing", [("take me to my content calendar", "content calendar"), ("open the referral programme", "referral programme"),
+                                     ("show me my quiz funnel", "quiz funnel")])
+def test_unknown_screen_becomes_a_do_it_request(monkeypatch, q, thing):
+    monkeypatch.setattr(auth, "allowed", lambda u, f: True)
+    t = T(); r = nav_intent.turn(t, q, {"role": "member"})
+    assert isinstance(r, str) and f"'{thing}'" in r and "build it now" in r
+
+@pytest.mark.parametrize("q", ["show me how to price my offer", "hello", "build me a content calendar", "open it"])
+def test_unknown_leaves_other_messages_alone(q):
+    assert nav_intent.unknown(q) is None
+
+def test_planner_never_says_not_here():
+    from operator_ai import agent
+    assert "isn't here" in agent._system(False) and "DO it with the tools" in agent._system(False)
