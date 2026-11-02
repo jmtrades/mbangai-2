@@ -129,3 +129,14 @@ def test_how_do_i_set_up_coaches_then_offers_and_yes_builds(monkeypatch):
     t2, m3 = say(c, "yes please")   # a bare yes in a fresh chat has nothing pending: no build
     assert not any(e.get("t") == "deliverable" for e in (m3.get("meta") or {}).get("events") or [])
     assert agent._build_offer("What is a good close rate?") is None
+
+def test_finished_turns_leave_the_live_bus():
+    from tests.test_parity_v3 import client
+    client("owner")
+    with db.use(db.DB):
+        t = agent.Turn(0, 999999001, {"username": "x", "role": "owner"})
+        t.done, t.done_at = True, 1.0
+        r = agent.Turn(0, 999999002, {"username": "x", "role": "owner"})
+        with agent._BL: agent._reap_bus(now=1.0 + agent.BUS_KEEP_S + 1)
+        assert agent.live(999999001) is None and agent.live(999999002) is r
+        with agent._BL: agent._BUS.pop(r.bk, None)

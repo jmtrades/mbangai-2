@@ -185,7 +185,10 @@ class Turn:
         self.deliverables, self.last_save = [], 0.0
         self._lock, self._waiters = threading.RLock(), set()
         self.bk = _bk(mid)
-        with _BL: _BUS[self.bk] = self
+        with _BL:
+            _BUS[self.bk] = self
+            if len(_BUS) > 64: _reap_bus()
+
 
     def emit(self, ev, save=True):
         with self._lock: out = self._emit(ev, save)
@@ -273,12 +276,19 @@ class Turn:
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")
         self.emit({"t": "done", "ms": int((time.time() - self.t0) * 1000), "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "status": status}, save=False)
-        self.done = True; self.persist(status)
+        self.done = True; self.done_at = time.time(); self.persist(status)
         try:   # long-term member memory: facts said, coaching gist, deliverables, one summary per chat (member_memory, zero AI)
             from . import member_memory
             member_memory.after_turn(self, status)
         except Exception: pass
         self.wake()
+
+BUS_KEEP_S = float(os.environ.get("OPERATOR_TURN_KEEP_S", "300"))
+def _reap_bus(now=None):
+    """Finished turns leave the live bus after BUS_KEEP_S (caller holds _BL); readers fall back to the saved copy in the DB.
+    capmap sweep: without this every turn's events stayed in memory for the life of the worker (~1 MB a build turn)."""
+    now = now or time.time()
+    for k in [k for k, t in _BUS.items() if t.done and now - (getattr(t, "done_at", None) or now) > BUS_KEEP_S]: _BUS.pop(k, None)
 
 def live(mid):
     with _BL: return _BUS.get(_bk(mid))
