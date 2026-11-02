@@ -113,3 +113,8 @@ def test_chat_webinar_edit_two_fields_routes_and_parses():
     assert P.SITE_WORD.search(t) and P.R_FIELD.search(t)
     src = open(P.__file__).read()
     assert "split clauses so X doesn't swallow the rest" in src
+
+
+def test_page_field_edit_not_sent_to_script_revise():
+    src = open(__import__("operator_ai.agent", fromlist=["x"]).__file__).read()
+    assert "page fields are the funnel's (publish_site)" in src

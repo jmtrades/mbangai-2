@@ -470,7 +470,7 @@ def plan(text, tid, user):
     cg = _claim_guard(t0, owner)
     if cg: return cg
     if (REVISE_EXISTING.search(t0) and not NEW_PIECE.search(t0) and len(t0.split()) < 60 and not URL.search(t0) and "[Attached " not in t0
-            and not re.search(r"\b(?:pages?|site|website)\b", t0, re.I)):   # "make the webinar more aggressive on the offer" in ANY chat: revise their saved one (builds it if none yet)
+            and not re.search(r"\b(?:pages?|site|website|button|cta|headline|sub-?headline|registration|opt-?in)\b", t0, re.I)):   # fix3: page fields are the funnel's (publish_site), not the script's   # "make the webinar more aggressive on the offer" in ANY chat: revise their saved one (builds it if none yet)
         rk = mbang.route_rules(t0)[0]
         if rk and not (tid and _latest_deliverable(tid)):   # inside a chat that already has a piece, the normal edit path changes that piece
             return {"action": "tools", "say": "", "calls": [{"tool": "edit", "instruction": t0, "skill": rk[0]}]}, "fast"
