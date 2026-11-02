@@ -104,3 +104,7 @@ print(__import__("json").dumps(out))
     assert not o["workspace"] and not o["home_box"] and not o["other"] and o["8850"] != "open"
     assert not any(x for x in o["env"] if "KEY" in x or "TOKEN" in x or "SECRET" in x or x.startswith("OPERATOR"))
     sb.wipe(k); sb.wipe(other)
+
+def test_member_workspaces_can_reach_their_computer():
+    from operator_ai import app as A
+    assert A.client_path_ok("/api/agentpc/files") and A.client_path_ok("/api/agentpc/files/download")

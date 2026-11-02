@@ -93,7 +93,7 @@ async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "
 # A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
 # lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
 # pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
-CLIENT_ALLOW = ("/api/me", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+CLIENT_ALLOW = ("/api/me", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",

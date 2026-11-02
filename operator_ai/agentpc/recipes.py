@@ -362,7 +362,7 @@ def crm_sequence(ctx):
 # ---------------- 7. funnel with a live link (the regular funnel tool, inside the same turn)
 def funnel(ctx):
     req = re.sub(r"\b(?:use|on|with)\s+(?:your|the|my)\s+computer\b[:,]?", "", ctx.text, flags=re.I).strip() or "Build me a funnel and publish it"
-    if not re.search(r"\bpublish|live|link\b", req, re.I): req += " and publish it so I get the live link"
+    req = re.sub(r"[\s,]*(?:and|then)?\s*(?:give|send|get|hand)\s+(?:me\s+)?(?:back\s+)?(?:the|a|my)?\s*(?:live\s+)?(?:link|url)s?\b.*$", "", req, flags=re.I | re.S).strip() or req
     obs = ctx.run("mbang", {"request": req}, label="Building your funnel with my funnel tool")
     if ctx.links:
         ctx.run("write_file", {"path": "funnel/live_links.md", "content": "# Your funnel\n\n" + "\n".join(f"- {u}" for u in ctx.links) + "\n"}, label="Saving the live link")

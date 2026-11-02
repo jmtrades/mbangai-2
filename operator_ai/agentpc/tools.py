@@ -46,14 +46,23 @@ def list_files(ctx, a=None):
 def _job(ctx, argv, kind="code", **kw):
     left = ctx.t_end - time.time()
     if left < 5: raise ToolError("This task is out of time.")
-    before = {f["path"]: f["mtime"] for f in sb.list_files(ctx.key)}
+    before = _sig(ctx.key)
     res = sb.run_job(ctx.key, argv, kind=kind, timeout_s=min(int(left), kw.pop("timeout_s", None) or 10 ** 6), tenant=ctx.tenant, username=ctx.username,
                      task=str(ctx.task_id), on_wait=lambda: ctx.note("Queued: every computer slot on this server is busy, waiting for one."), cfg=ctx.cfg, **kw)
     if not res.get("ok", True) and res.get("error"): raise ToolError(f"The computer couldn't start that step ({res['error']}).")
     ctx.compute += float(res.get("secs") or 0)
-    for f in sb.list_files(ctx.key):
-        if before.get(f["path"]) != f["mtime"]: ctx.touched(f["path"])
+    for path, sig in _sig(ctx.key).items():   # the store is copied in and back, so mtimes all move: compare size + content hash
+        if before.get(path) != sig: ctx.touched(path)
     return res
+
+def _sig(key):
+    import hashlib
+    out = {}
+    for f in sb.list_files(key, 2000):
+        try: h = hashlib.blake2b(sb.safe_path(key, f["path"]).read_bytes(), digest_size=12).hexdigest() if f["bytes"] <= 64 * 1048576 else f["mtime"]
+        except Exception: h = f["mtime"]
+        out[f["path"]] = (f["bytes"], h)
+    return out
 
 def _report(res):
     bits = []
@@ -159,8 +168,10 @@ def mbang(ctx, a):
         if ev.get("t") != "card": continue
         cards.append(ev.get("kind"))
         site = ev.get("site") or {}
-        u = (site.get("published") or {}).get("url") or ev.get("url") if ev.get("kind") in ("site", "page") else None
-        if u: links.append(u)
+        # published (own domain) beats the hosted page; the hosted /s/<slug>/... page is live on this app either way
+        u = ((site.get("published") or {}).get("url") or site.get("url") or ev.get("url")) if ev.get("kind") in ("site", "page") else None
+        if u and u not in links: links.append(u)
+        if ev.get("kind") == "queue": ctx.approvals.append(str(ev.get("text") or "Drafts are waiting in your approval queue.")[:160])
         if ev.get("kind") == "ex_action": ctx.approvals.append((ev.get("action") or {}).get("summary", {}).get("text", "an action")[:160])
     from .. import mbang as mb
     saved = []
