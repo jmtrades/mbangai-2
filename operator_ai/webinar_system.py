@@ -454,6 +454,31 @@ def queue(ev, kind, user, base="", seg=None, thread_id=None):
     ev = load(ev["id"]); ev["queued"].append({"kind": kind, "segment": seg, "count": len(ds), "action": a.get("id"), "status": a.get("status"), "at": time.time()}); save(ev)
     return {"status": a.get("status"), "count": len(ds), "action": a.get("id"), "mode": a.get("mode")}
 
+def queue_person(eid, r, base=None):
+    """t215u: one new registrant's own show-up reminders go to the approval queue the moment they register (drafts; approval never
+    delivers on its own). Runs in the webinar's workspace. DEMO registrants are skipped."""
+    if not r or r.get("demo"): return 0
+    ev = load(eid)
+    if base is None:
+        try:
+            from . import oauth_connect
+            b = oauth_connect.public_base(None); base = b if b.startswith("https://") else ""
+        except Exception: base = ""
+    def go():
+        from . import db
+        n = 0
+        for st in ev["plan"]["sequence"]["reminders"]:
+            to = r["email"] if st["ch"] == "email" else r.get("phone")
+            if not to: continue
+            send_at = ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None and st.get("when") != "confirm" else time.time()
+            db.enqueue(None, "webinar_system", f"webinar reminder {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
+                       {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"], "send_at": send_at})
+            n += 1
+        return n
+    cur = tenancy.current(); tid = ev.get("tenant") or "main"
+    if (cur and cur.get("id") == tid) or (tid == "main" and not cur): return go()
+    with tenancy.use(tid): return go()
+
 def adapters():
     z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))
     return {"in_app_room": {"on": True, "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time."},

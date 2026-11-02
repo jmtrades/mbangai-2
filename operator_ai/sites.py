@@ -666,9 +666,14 @@ async def site_submit(slug: str, request: Request):
         from . import webinar_system as _W
         try:
             r = _W.register(m["webinar"], fields.get("name") or fields.get("first_name") or "", fields["email"], fields.get("phone", ""), "registration page")
+            try:   # t215u: a registrant is a lead too (Leads page + follow-up system), and their show-up reminders queue for approval
+                from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
+            except Exception as ex: print("webinar lead capture failed:", type(ex).__name__)
+            try: _W.queue_person(m["webinar"], r)
+            except Exception as ex: print("webinar reminder queue failed:", type(ex).__name__)
             return RedirectResponse(f"/s/{slug}/{nxt}?r={r['token']}", status_code=303)
         except Exception: pass
-    if m.get("kind") != "tool" and not m.get("webinar"):   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
+    if (m.get("kind") != "tool" and not m.get("webinar")) or (m.get("tool") == "form" and ((m.get("params") or {}).get("form") or {}).get("leads")):   # domains-v1: funnel form entries also land in the workspace lead pipeline (leads table, the site's own tenant)
         try:
             from . import autofunnel; autofunnel.capture_lead(m, page, fields, answers)
         except Exception as ex: print("site lead capture failed:", type(ex).__name__)
@@ -698,6 +703,11 @@ def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         if not when["picked"]: raise HTTPException(400, "I couldn't read that date. Try 'Thursday 12 November 7pm'.")
     if dt.datetime.fromisoformat(when["iso"]) < dt.datetime.now(UK): raise HTTPException(400, "That time has already passed")
     m["when"] = when; m["copy"]["when_label"] = when["label"]
+    if m.get("webinar"):   # t215u: the linked event (reminder timing, calendar file) moves with the page date
+        try:
+            from . import webinar_system as _W
+            ev = _W.load(m["webinar"]); ev["when"] = {**_W.when_obj(dt.datetime.fromisoformat(when["iso"]).timestamp(), ev["when"].get("tz") or "Europe/London"), "picked": True}; _W.save(ev)
+        except Exception as ex: print("webinar date sync failed:", type(ex).__name__)
     with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
     return public(m)
 @router.post("/api/mbang/sites/{slug}/customise")

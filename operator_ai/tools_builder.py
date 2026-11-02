@@ -9,7 +9,7 @@ from . import sites
 # No form-action: inside the sandbox the page has an opaque origin, so 'self' would block its own submit. The only form target is our fixed /s/<slug>/submit.
 TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
             "frame-ancestors 'self'; base-uri 'none'; connect-src 'none'")
-KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker", "custom": "Custom tracker"}
+KINDS = {"calories": "Calorie and macro calculator", "calc": "Calculator", "roi": "ROI calculator", "ads": "Ad budget planner", "quiz": "Lead quiz", "checklist": "Checklist", "intake": "Client intake form", "kpi": "KPI tracker", "custom": "Custom tracker", "form": "Form"}
 ASK = re.compile(r"\b(?:build|make|create|give)\b(?:\s+me)?\s+(?:an?\s+|my\s+|the\s+)?(?:[\w£$%-]+\s+){0,4}?(calculator|quiz|checklist|check-list|tracker|intake form|"
                  r"onboarding form|application form|planner|mini[- ]?app|tool|web ?app)\b", re.I)
 NOT_TOOL = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|ads? creative|script|email|deck)\b", re.I)
@@ -98,17 +98,31 @@ def title_for(kind, p):
     b = re.sub(r"\b(roi|kpi)\b", lambda m: m.group(1).upper(), base.lower())
     return f"{p['for'][:1].upper()}{p['for'][1:]} {b}"[:80]
 
-def build(user, text, thread_id=None, kind=None):
+def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     kind = kind or detect(text)
     if kind not in KINDS: raise ValueError("I can build calculators, quizzes, checklists, intake forms and trackers.")
-    p = params(kind, text)
+    if kind == "form" and not spec: raise ValueError("A form needs its questions.")
+    p = params(kind if kind != "form" else "intake", text) if not (spec and kind in ("custom", "form")) else {"currency": "£", "for": ""}
+    if spec and kind == "custom": p["spec"] = _clean_spec(spec) or default_spec(text)
+    if kind == "form": p["form"] = _clean_form(spec)
     if kind == "calc" and not p.get("spec"): raise ValueError("I couldn't design that calculator. Tell me the inputs and what it should work out, e.g. \"a pricing calculator: hours, hourly rate, margin\".")
-    title = sites._clean(title_for(kind, p), 80) or KINDS[kind]
+    title = sites._clean(title or (p["form"]["title"] if kind == "form" else title_for(kind, p)), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": ""}
     (d / "site.json").write_text(json.dumps(meta))
     return {**sites.public(meta), **({"spec": p["spec"]} if kind == "custom" else {})}
+
+def _clean_form(sp):
+    """t215u: a hosted form built to the questions a system needs (onboarding portal, referral page, feedback survey). Fixed field types only."""
+    fs, used = [], set()
+    for f in (sp or {}).get("fields") or []:
+        fid = re.sub(r"[^a-z0-9_]", "", str(f.get("id") or "").lower())[:30]
+        if not fid or fid in used or fid.startswith("_") or fid == "website": continue
+        t = f.get("type"); t = [sites._clean(str(o), 60) for o in t][:10] if isinstance(t, list) else t if t in ("text", "email", "textarea", "tel", "date", "number") else "text"
+        fs.append({"id": fid, "label": sites._clean(str(f.get("label") or fid), 120), "type": t}); used.add(fid)
+    return {"title": sites._clean(str(sp.get("title") or "Form"), 80), "sub": sites._clean(str(sp.get("sub") or ""), 160), "fields": fs[:14],
+            "cta": sites._clean(str(sp.get("cta") or "Submit"), 40), "leads": bool(sp.get("leads"))}
 
 # ---------------- rendering ----------------
 E = html.escape
@@ -241,6 +255,9 @@ def render(m, page):
         body = body.replace("name='website' type='text'", "name='site' type='text'").replace("for='website'", "for='site'").replace("id='website'", "id='site'")
         return _page(t, "Intake form", "A few questions so the first call is useful.", body)
     if k == "custom": return _render_custom(m, t)
+    if k == "form":
+        fm = (m.get("params") or {}).get("form") or {"fields": [], "cta": "Submit", "sub": ""}
+        return _page(t, "Form", fm.get("sub") or "", _form([(f["id"], f["label"], f["type"]) for f in fm["fields"]], fm.get("cta") or "Submit"))
     if k == "kpi":
         body = ("<div class='card'><div class='grid'><div><label>Date</label><input id='d' type='date'></div><div><label>Leads</label><input id='l' type='number' min='0'></div>"
                 "<div><label>Calls booked</label><input id='c' type='number' min='0'></div><div><label>Sales</label><input id='s' type='number' min='0'></div></div>"

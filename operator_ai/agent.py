@@ -744,6 +744,19 @@ def _site_kind(sk, text):
     if sk == "copy" and re.search(r"landing|sales page|vsl|page", text or "", re.I): return "vsl"
     return None
 
+def _link_webinar_event(site, user):
+    """A webinar funnel built from the chat gets its event: registrant list, schedule from the page date, reminder and follow-up sequence."""
+    from . import webinar_system as W, sites
+    from datetime import datetime
+    when = (sites._meta(site["slug"]).get("when") or {})
+    try: st = datetime.fromisoformat(when["iso"]).timestamp()
+    except Exception: st = None
+    ev = W.create(f"Plan a webinar on {site['title']}", user, site=site, starts=st)
+    ev["plan"]["title"] = site["title"]; ev["plan"]["sequence"] = W.sequence(site["title"])
+    if when.get("picked") is not None: ev["when"]["picked"] = bool(when.get("picked"))
+    W.save(ev); W.link_site(ev, site)
+    return ev
+
 def _make_real(turn, sid, sk, dls, user, lock, req):
     """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
     if not dls: return {}
@@ -759,6 +772,9 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
         live_url = None
+        if site and kind == "webinar":
+            try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
+            except Exception: traceback.print_exc()
         if site:
             try:   # a build ends with a REAL public link: the app hosts the pages at the public URL (Netlify later if they connect it)
                 from . import oauth_connect
@@ -779,6 +795,8 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
                            "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries stay in the workspace; nothing is sent. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
+    if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
+        out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
         n = _render_ad_set(turn, sid + "r", dls[0]["id"], user)
         if n: out["rendered"] = n
@@ -1572,6 +1590,13 @@ def run_turn(tid, mid, user, text):
         if not do_here and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0])) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say("I don't send or post anything. Everything outward sits in your approval queue as a draft until you approve it there yourself. "
                      "Want me to tighten the draft first?"); return turn.finish()
+        if not do_here and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
+            try:
+                from . import growth_systems
+                gs = growth_systems.chat_turn(turn, text, user, tid)
+            except Exception: gs = None
+            if gs is True: return turn.finish()
+            if isinstance(gs, str) and gs.strip(): text = gs; turn.user_text = gs
         mem = None if do_here else _memory_turn(turn, text, user)
         if mem: return turn.finish()
         if do_here:   # straight to the planner (it builds the closest skill); the office shortcuts misread these as status questions

@@ -323,6 +323,8 @@ from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import legal as _legal
 app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)
+from . import growth_systems as _growth
+app.include_router(_growth.router)   # t215u: follow-up systems (sequence, CRM config, CSV export, webhook)
 from . import api_office as _office_api
 app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
 R = auth.require

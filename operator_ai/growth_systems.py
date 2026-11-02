@@ -1,0 +1,576 @@
+"""t215u: 'do it, don't describe it'. Real working systems for the general growth asks that used to end as a document only:
+- a lead follow-up system (trigger, timed steps, messages) with a CRM connection config (GoHighLevel practice/live, generic webhook,
+  CSV export). New leads from any form are enrolled automatically; every message is a DRAFT in the approval queue (approval never
+  delivers by itself), webhook deliveries to the member's own CRM wait for a tap too. Missing credentials are asked for in chat
+  while everything else is finished.
+- 'what's the link for my webinar/funnel': the real /s/<slug> URLs, absolute when the app has a public base.
+- referral programme, client onboarding portal, sales objection tracker, content calendar (posts queued for approval), feedback survey:
+  each builds the hosted page/tracker it needs (tools_builder) and captures entries into the workspace.
+No testimonials, no income claims, no scarcity, nothing sent."""
+from __future__ import annotations
+import csv, datetime as dt, io, ipaddress, json, re, secrets, socket, time
+from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
+from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi.responses import Response
+from . import auth, db
+
+Z = ZoneInfo("Europe/London")
+router = APIRouter(); R = auth.require
+
+# ------------------------------------------------------------------ storage
+def _init():
+    db.x("""CREATE TABLE IF NOT EXISTS followup_systems(id TEXT PRIMARY KEY, owner TEXT, name TEXT, trigger TEXT, steps TEXT, crm TEXT,
+            status TEXT DEFAULT 'active', deliverable_id INTEGER, thread_id TEXT, created REAL, updated REAL)""")
+    db.x("""CREATE TABLE IF NOT EXISTS followup_enrollments(id INTEGER PRIMARY KEY AUTOINCREMENT, system_id TEXT, lead_id INTEGER, name TEXT, email TEXT,
+            phone TEXT, source TEXT, step INTEGER DEFAULT 0, next_at REAL, status TEXT DEFAULT 'active', created REAL, demo INTEGER DEFAULT 0)""")
+
+def _prof(user):
+    try:
+        from . import workers
+        return workers.get_profile(user["username"])["data"] or {}
+    except Exception: return {}
+
+def _s(v, n=120): return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+
+def _book_url(user):
+    try:
+        from . import sites
+        for s in sites.mine(user):
+            for p in s.get("pages") or []:
+                if re.search(r"book|apply", p["key"]): return _abs(p["url"])
+    except Exception: pass
+    return ""
+
+def _base():
+    try:
+        from . import oauth_connect
+        b = oauth_connect.public_base(None)
+        return b if b.startswith("https://") else ""
+    except Exception: return ""
+
+def _abs(u):
+    b = _base(); return (b + u) if (b and u.startswith("/")) else u
+
+# ------------------------------------------------------------------ the follow-up system
+STOP_ON = ["they reply", "they book a call", "they buy", "they unsubscribe or say stop"]
+
+def steps_for(prof, user):
+    biz = _s(prof.get("business_name"), 60) or "my business"; offer = _s(prof.get("offer"), 90) or "the programme"
+    who = _s(prof.get("avatar"), 80) or "people like you"; res = _s(prof.get("result"), 90) or "the result you came for"
+    pain = _s(prof.get("pain"), 90) or "the thing that's been holding you back"
+    me = _s((user.get("name") or "").split(" ")[0], 30) or "me"
+    book = "{book_url}"
+    return [
+        {"n": 1, "delay_h": 0, "when": "Instantly", "ch": "email", "subject": "Got it {first_name}: here's what happens next",
+         "body": f"Hi {{first_name}},\n\nThanks for reaching out to {biz}. I read every one of these.\n\nHere's the next step: book a short call and we'll look at where you are with {pain} and what it takes to get {res}.\n\n{book}\n\nIf now's not the time, reply and tell me what you're stuck on. I'll point you the right way.\n\n{me}"},
+        {"n": 2, "delay_h": 0.1, "when": "+5 minutes", "ch": "sms",
+         "body": f"Hi {{first_name}}, it's {me} from {biz}. Got your details. Quick one: what's the main thing you want sorted first?"},
+        {"n": 3, "delay_h": 24, "when": "Day 1", "ch": "email", "subject": "The one thing most {who_short} get wrong",
+         "body": f"Hi {{first_name}},\n\nMost {who} try to fix {pain} by doing more of what isn't working. More effort, same result.\n\nThe fix is a clear plan, done in the right order. That's exactly what {offer} is built around.\n\nWant me to map it for you? Pick a time here: {book}\n\n{me}"},
+        {"n": 4, "delay_h": 72, "when": "Day 3", "ch": "email", "subject": "How {offer_short} works",
+         "body": f"Hi {{first_name}},\n\nStraight answer on how it works: {offer}. The goal is {res}.\n\nNo pressure and no hard sell on the call. We look at your situation and decide together if it's a fit.\n\n{book}\n\n{me}"},
+        {"n": 5, "delay_h": 120, "when": "Day 5", "ch": "sms",
+         "body": f"Hi {{first_name}}, {me} here. Still want help with {pain}? Reply YES and I'll send you a time."},
+        {"n": 6, "delay_h": 168, "when": "Day 7", "ch": "email", "subject": "Should I close your file?",
+         "body": f"Hi {{first_name}},\n\nI haven't heard back, so I'll assume the timing isn't right and stop emailing after this one.\n\nIf you still want to sort {pain}, just reply 'still in' and I'll pick it up from here.\n\n{me}"},
+    ]
+
+def _fill(t, lead, prof, user):
+    first = (_s(lead.get("name"), 40).split(" ") or [""])[0] or "there"
+    v = {"first_name": first, "book_url": _book_url(user) or "[your booking link]", "who_short": (_s(prof.get("avatar"), 40) or "people").split(" ")[0].lower() + ("" if (_s(prof.get("avatar"), 40) or "people").split(" ")[0].endswith("s") else "s"),
+         "offer_short": _s(prof.get("offer"), 40) or "it"}
+    return re.sub(r"\{(\w+)\}", lambda m: v.get(m.group(1), m.group(0)), t)
+
+def crm_from(text):
+    t = (text or "").lower()
+    if re.search(r"\b(?:ghl|go ?high ?level|highlevel|lead ?connector)\b", t): return "ghl"
+    if re.search(r"\b(?:hubspot|pipedrive|salesforce|zoho|keap|activecampaign|close\.com|monday|airtable|notion)\b", t): return "webhook"
+    if "webhook" in t or "zapier" in t or "make.com" in t: return "webhook"
+    if re.search(r"\bcsv|spreadsheet|google sheets?|excel\b", t): return "csv"
+    return "ghl" if re.search(r"\bcrm\b", t) else "csv"
+
+def _ghl_state():
+    try:
+        from . import exec_hub as hub
+        hub.load_areas(); st = hub.area_status("ghl_full"); return st
+    except Exception: return {"mode": "setup", "connected": False, "label": "GoHighLevel"}
+
+def connection_config(sid, crm, prev=None):
+    prev = prev or {}; g = _ghl_state()
+    wh = dict(prev.get("webhook") or {})
+    cfg = {"primary": crm,
+           "ghl": {"mode": g.get("mode"), "connected": bool(g.get("connected")),
+                   "needs": [] if g.get("connected") else ["Private Integration token (Sub-account Settings > Private Integrations)", "Location ID (Settings > Business Profile)"],
+                   "pipeline": ["New lead", "Contacted", "Call booked", "Won", "Lost"], "tags": ["new-lead", f"followup-{sid}"],
+                   "field_map": {"name": "firstName + lastName", "email": "email", "phone": "phone", "source": "source"},
+                   "workflow": "Enrol new contacts in 'New lead follow-up' (mirrors the steps here)",
+                   "note": "Until it's connected, contacts and enrolments run on the labelled GoHighLevel PRACTICE simulator: nothing reaches a real account."},
+           "webhook": {"url": wh.get("url") or None, "method": "POST", "content_type": "application/json", "events": ["lead.created", "followup.step_due"],
+                       "status": "ready (each delivery waits for your approval)" if wh.get("url") else "needs your webhook URL",
+                       "payload_example": {"event": "lead.created", "lead": {"name": "DEMO Sam Example", "email": "sam@example.com", "phone": "", "source": "funnel:<page>"},
+                                           "followup_system": sid, "step": 1, "at": "2026-11-02T09:00:00Z"}},
+           "csv": {"url": f"/api/growth/followup/{sid}/export.csv", "columns": ["name", "email", "phone", "source", "step", "next_message_at", "status"]}}
+    return cfg
+
+def build_followup(user, text, thread_id=None):
+    _init(); prof = _prof(user); crm = crm_from(text)
+    sid = "fu_" + secrets.token_hex(4); steps = steps_for(prof, user)
+    cfg = connection_config(sid, crm)
+    m = re.search(r"https://[^\s\"'<>]+", text or "")
+    if m and _url_ok(m.group(0)): cfg["webhook"].update(url=m.group(0), status="ready (each delivery waits for your approval)")
+    trig = "A new lead comes in: any form on your pages (opt-in, application, registration), a lead you add in Leads, or a lead your CRM sends in"
+    md = _md(sid, prof, steps, cfg, trig)
+    did = None
+    try:
+        from . import mbang
+        did = mbang.save(user["username"], "outreach", "Lead follow-up system", text or "", md, [], {"followup_system": sid, "mode": "system"}, None, bool(db.is_demo_db()))
+    except Exception: pass
+    now = time.time()
+    db.x("INSERT INTO followup_systems(id,owner,name,trigger,steps,crm,status,deliverable_id,thread_id,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+         (sid, user["username"], "Lead follow-up system", trig, json.dumps(steps), json.dumps(cfg), "active", did, thread_id, now, now))
+    db.audit(user["username"], "followup_system_built", sid, crm)
+    return get(sid)
+
+def _md(sid, prof, steps, cfg, trig):
+    lines = [f"# Lead follow-up system", "", f"**Trigger:** {trig}.", f"**Stops when:** " + ", ".join(STOP_ON) + ".", "",
+             "| Step | When | Channel | Message |", "|---|---|---|---|"]
+    for s in steps: lines.append(f"| {s['n']} | {s['when']} | {s['ch'].upper()} | {(s.get('subject') + ': ') if s.get('subject') else ''}{s['body'][:140].replace(chr(10), ' ')}… |")
+    lines += ["", "## Messages in full", ""]
+    for s in steps: lines += [f"### {s['n']}. {s['when']} · {s['ch'].upper()}", *( [f"**Subject:** {s['subject']}"] if s.get("subject") else []), "", s["body"], ""]
+    lines += ["## CRM connection", "", f"- **Primary:** {cfg['primary']}",
+              f"- **GoHighLevel:** pipeline {' > '.join(cfg['ghl']['pipeline'])}; tags {', '.join(cfg['ghl']['tags'])}; {cfg['ghl']['note']}",
+              f"- **Webhook:** POST JSON to {cfg['webhook']['url'] or '(your URL)'} on {', '.join(cfg['webhook']['events'])}",
+              f"- **CSV export:** {cfg['csv']['url']}", "", "Every message and every CRM delivery waits in your approval queue. Nothing goes out on its own."]
+    return "\n".join(lines)
+
+def get(sid):
+    _init(); r = db.q("SELECT * FROM followup_systems WHERE id=?", (sid,), one=True)
+    if not r: return None
+    en = db.q("SELECT * FROM followup_enrollments WHERE system_id=? ORDER BY id DESC LIMIT 200", (sid,))
+    return {"id": r["id"], "name": r["name"], "trigger": r["trigger"], "steps": json.loads(r["steps"]), "crm": json.loads(r["crm"]), "status": r["status"],
+            "deliverable_id": r["deliverable_id"], "created": r["created"], "enrolled": len(en), "enrollments": en,
+            "csv_url": f"/api/growth/followup/{r['id']}/export.csv"}
+
+def latest():
+    _init(); r = db.q("SELECT id FROM followup_systems WHERE status='active' ORDER BY created DESC LIMIT 1", one=True)
+    return get(r["id"]) if r else None
+
+def _url_ok(u):
+    """A member's webhook must be public https: no localhost / private ranges (it's their CRM, not our network)."""
+    try:
+        p = urlparse(u)
+        if p.scheme != "https" or not p.hostname: return False
+        h = p.hostname
+        if h in ("localhost",) or h.endswith(".local") or h.endswith(".internal") or h.endswith(".ts.net"): return False
+        try: ip = ipaddress.ip_address(h)
+        except ValueError: return True
+        return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved)
+    except Exception: return False
+
+def set_webhook(sid, url, by="owner"):
+    if not _url_ok(url): raise ValueError("That webhook needs to be a public https:// URL from your CRM, Zapier or Make.")
+    s = get(sid); cfg = s["crm"]; cfg["webhook"].update(url=url, status="ready (each delivery waits for your approval)")
+    if cfg["primary"] == "csv": cfg["primary"] = "webhook"
+    db.x("UPDATE followup_systems SET crm=?, updated=? WHERE id=?", (json.dumps(cfg), time.time(), sid)); db.audit(by, "followup_webhook_set", sid, urlparse(url).hostname)
+    return get(sid)
+
+def add_channel(sid, crm):
+    s = get(sid); cfg = s["crm"]
+    if crm == "webhook" and cfg["primary"] == "csv": cfg["primary"] = "webhook"
+    cfg.setdefault("also", []); 
+    if crm not in cfg["also"] and crm != cfg["primary"]: cfg["also"].append(crm)
+    db.x("UPDATE followup_systems SET crm=?, updated=? WHERE id=?", (json.dumps(cfg), time.time(), sid)); return get(sid)
+
+def export_csv(sid):
+    s = get(sid)
+    if not s: return ""
+    out = io.StringIO(); w = csv.writer(out); w.writerow(s["crm"]["csv"]["columns"])
+    for e in s["enrollments"]:
+        w.writerow([e["name"] or "", e["email"] or "", e["phone"] or "", e["source"] or "", e["step"], dt.datetime.fromtimestamp(e["next_at"], Z).strftime("%Y-%m-%d %H:%M") if e["next_at"] else "", e["status"]])
+    return out.getvalue()
+
+def _queue_step(s, e, step, user):
+    prof = _prof(user); lead = {"name": e["name"]}
+    to = e["email"] if step["ch"] == "email" else e.get("phone")
+    if not to:
+        return None
+    meta = {"prospect_facing": True, "opener": False, "prior_contact": f"opted in via {e.get('source') or 'a form'}", "followup_system": s["id"], "step": step["n"],
+            "enrollment": e["id"], "send_at": e.get("next_at")}
+    return db.enqueue(None, "followup_system", f"follow-up {step['ch']}", step["ch"], to, _fill(step.get("subject") or f"Step {step['n']}", lead, prof, user),
+                      _fill(step["body"], lead, prof, user), meta, demo=bool(e.get("demo")))
+
+def _webhook_item(s, e, event="lead.created"):
+    url = ((s["crm"].get("webhook") or {}).get("url"))
+    if not url: return None
+    body = json.dumps({"event": event, "lead": {"name": e["name"], "email": e["email"], "phone": e.get("phone") or "", "source": e.get("source") or ""},
+                       "followup_system": s["id"], "step": e.get("step"), "at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")})
+    return db.enqueue(None, "followup_system", "crm webhook", "webhook", urlparse(url).hostname, f"CRM webhook: {event}", body,
+                      {"prospect_facing": False, "webhook_url_host": urlparse(url).hostname, "followup_system": s["id"]}, demo=bool(e.get("demo")))
+
+def enroll(lead, user=None, s=None):
+    """A new lead joins every active follow-up system: step 1 is queued for approval now; later steps queue as they fall due (tick)."""
+    _init(); s = s or latest()
+    if not s: return None
+    if not (lead.get("email") or lead.get("phone")): return None
+    if lead.get("email") and db.q("SELECT id FROM followup_enrollments WHERE system_id=? AND lower(email)=lower(?)", (s["id"], lead["email"]), one=True): return None
+    now = time.time()
+    eid = db.x("INSERT INTO followup_enrollments(system_id,lead_id,name,email,phone,source,step,next_at,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               (s["id"], lead.get("id"), _s(lead.get("name"), 120), _s(lead.get("email"), 200), _s(lead.get("phone"), 30), _s(lead.get("source"), 120), 0, now, "active", now, int(bool(lead.get("demo")))))
+    if not user:   # users live in the auth store; the system row knows whose it is
+        o = db.q("SELECT owner FROM followup_systems WHERE id=?", (s["id"],), one=True)
+        user = {"username": (o or {}).get("owner") or "owner"}
+    e = db.q("SELECT * FROM followup_enrollments WHERE id=?", (eid,), one=True)
+    q = _advance(s, e, user)
+    wq = _webhook_item(s, e)
+    return {"enrollment": eid, "queued": q, "webhook_queued": wq}
+
+def _advance(s, e, user, now=None):
+    """Queue every step that is due now for this person, then park them until the next one."""
+    queued = []; steps = s["steps"]; step = e["step"]; now = now or time.time()
+    while step < len(steps) and e["created"] + steps[step]["delay_h"] * 3600 <= now + 60:
+        qid = _queue_step(s, e, steps[step], user)
+        if qid: queued.append(qid)
+        step += 1
+    nxt = (e["created"] + steps[step]["delay_h"] * 3600) if step < len(steps) else None
+    db.x("UPDATE followup_enrollments SET step=?, next_at=?, status=? WHERE id=?", (step, nxt, "active" if nxt else "complete", e["id"]))
+    return queued
+
+def tick(now=None):
+    _init(); n = 0; now = now or time.time()
+    for e in db.q("SELECT * FROM followup_enrollments WHERE status='active' AND next_at IS NOT NULL AND next_at<=? LIMIT 200", (now + 60,)):
+        try:
+            if e.get("lead_id"):
+                l = db.q("SELECT status FROM leads WHERE id=?", (e["lead_id"],), one=True)
+                if l and (l.get("status") or "").lower() in ("booked", "won", "lost", "unsubscribed", "client", "closed"):
+                    db.x("UPDATE followup_enrollments SET status='stopped' WHERE id=?", (e["id"],)); continue
+            s = get(e["system_id"])
+            if not s or s["status"] != "active": continue
+            u = {"username": (db.q("SELECT owner FROM followup_systems WHERE id=?", (s["id"],), one=True) or {}).get("owner") or "owner"}
+            n += len(_advance(s, e, u, now))
+        except Exception: pass
+    return n
+
+def on_new_lead(lead_id, name, email, phone="", source="", demo=False):
+    """Called by every lead capture (funnel forms, webinar registration). Never raises."""
+    try:
+        _init()
+        if not db.q("SELECT 1 AS x FROM followup_systems WHERE status='active' LIMIT 1", one=True): return None
+        return enroll({"id": lead_id, "name": name, "email": email, "phone": phone, "source": source, "demo": demo})
+    except Exception: return None
+
+def _register_tick():
+    try:
+        from . import exec_hub as hub
+        if tick not in hub.TICKS: hub.TICKS.append(tick)
+    except Exception: pass
+_register_tick()
+
+# ------------------------------------------------------------------ hosted pages for the off-script systems
+def _tool(user, tid, kind, text, spec=None, title=None):
+    from . import tools_builder as tb
+    return tb.build(user, text, tid, kind, spec=spec, title=title)
+
+OBJ_SPEC = {"title": "Sales call objection tracker", "sub": "One row per call: what they said, what you said, what happened next.",
+            "columns": [{"id": "date", "label": "Call date", "type": "date"}, {"id": "prospect", "label": "Prospect", "type": "text"},
+                        {"id": "objection", "label": "Objection", "type": "select", "options": ["Price", "Timing", "Need to ask partner", "Not sure it works for me", "Need to think", "Other"]},
+                        {"id": "exact_words", "label": "Their exact words", "type": "longtext"}, {"id": "my_answer", "label": "What I said", "type": "longtext"},
+                        {"id": "outcome", "label": "Outcome", "type": "select", "options": ["Closed", "Follow-up booked", "Lost", "Thinking"]},
+                        {"id": "follow_up", "label": "Follow-up date", "type": "date"}],
+            "due": "follow_up", "done": "outcome", "done_values": ["Closed", "Lost"]}
+REF_SPEC = {"title": "Referral tracker", "sub": "Who referred who, where it's at, and the thank-you owed.",
+            "columns": [{"id": "referrer", "label": "Referred by (client)", "type": "text"}, {"id": "friend", "label": "Referred person", "type": "text"},
+                        {"id": "contact", "label": "Their email or phone", "type": "text"}, {"id": "date", "label": "Date introduced", "type": "date"},
+                        {"id": "status", "label": "Status", "type": "select", "options": ["Introduced", "Call booked", "Joined", "Not a fit"]},
+                        {"id": "thanks", "label": "Thank-you sent", "type": "check"}, {"id": "next", "label": "Next follow-up", "type": "date"}],
+            "due": "next", "done": "status", "done_values": ["Joined", "Not a fit"]}
+REF_FORM = {"title": "Referred by a client? Start here", "sub": "Leave your details and we'll be in touch to see if it's a fit. No obligation.",
+            "fields": [{"id": "name", "label": "Your name", "type": "text"}, {"id": "email", "label": "Email", "type": "email"},
+                       {"id": "referred_by", "label": "Who referred you?", "type": "text"}, {"id": "goal", "label": "What do you want help with?", "type": "textarea"}], "cta": "Send my details", "leads": True}
+ONB_FORM = {"title": "Welcome aboard: let's get you set up", "sub": "Two minutes. This is how we make your first week count.",
+            "fields": [{"id": "name", "label": "Your name", "type": "text"}, {"id": "email", "label": "Email", "type": "email"}, {"id": "phone", "label": "Best phone number", "type": "text"},
+                       {"id": "goal", "label": "The one result you want most from this", "type": "textarea"}, {"id": "where_now", "label": "Where you are with it right now", "type": "textarea"},
+                       {"id": "availability", "label": "Best days and times for sessions", "type": "text"},
+                       {"id": "anything", "label": "Anything we should know before we start?", "type": "textarea"}], "cta": "Finish my onboarding"}
+SURVEY_FORM = {"title": "Quick feedback: how did it go?", "sub": "Five questions, two minutes. Honest answers help us get better.",
+               "fields": [{"id": "respondent", "label": "Your name (optional)", "type": "text"}, {"id": "reply_email", "label": "Email (optional)", "type": "email"},
+                          {"id": "rating", "label": "Overall, how was it?", "type": ["5 - Excellent", "4 - Good", "3 - OK", "2 - Poor", "1 - Bad"]},
+                          {"id": "result", "label": "What changed for you?", "type": "textarea"}, {"id": "improve", "label": "What one thing should we improve?", "type": "textarea"},
+                          {"id": "recommend", "label": "Would you recommend us to a friend?", "type": ["Yes", "Maybe", "No"]},
+                          {"id": "quote_ok", "label": "Can we quote your answer (first name only)?", "type": ["No", "Yes"]}], "cta": "Send feedback"}
+
+def _onb_checklist(prof):
+    offer = _s(prof.get("offer"), 80) or "the programme"
+    return ["Fill in the welcome form (link sent with this checklist)", "Book your kick-off call", f"Read the {offer} start-here guide",
+            "Join the client group / channel", "Set your goal for week 1", "Put your sessions in your calendar", "Send any questions before the kick-off call"]
+
+# ------------------------------------------------------------------ chat
+FU_ASK = re.compile(r"\b(?:follow[\s-]?up|nurture|drip|lead\s+follow)\w*\b[^.?!\n]{0,60}\b(?:system|sequence|automation|flow|cadence|process|machine|workflow)\b|"
+                    r"\b(?:system|sequence|automation|workflow)\b[^.?!\n]{0,30}\bfollow[\s-]?up\b", re.I)
+CRM_ASK = re.compile(r"\b(?:send|push|sync|pass|feed)\b[^.?!\n]{0,40}\bleads?\b[^.?!\n]{0,50}\b(?:crm|webhook|zapier|make\.com|hubspot|pipedrive)\b|"
+                     r"\b(?:webhook|csv export)\b[^.?!\n]{0,60}\b(?:leads?|follow[\s-]?ups?|crm|contacts?)\b|\b(?:leads?|follow[\s-]?ups?)\b[^.?!\n]{0,60}\b(?:webhook|csv)\b", re.I)
+HOOK_URL = re.compile(r"\b(?:webhook|zapier|make\.com|crm)\b[^\n]{0,80}(https://[^\s\"'<>]+)|(https://hooks\.[^\s\"'<>]+)", re.I)
+LINK_ASK = re.compile(r"\b(?:link|url|address)\b[^?!\n]{0,60}\b(?:register|registration|sign ?up|share|opt[\s-]?in|webinar|funnel|page)\b|"
+                      r"\b(?:where|what)(?:'s| is)\b[^?!\n]{0,30}\b(?:my|the)\b[^?!\n]{0,20}\b(?:webinar|registration|funnel|landing)\b[^?!\n]{0,20}\b(?:link|page|url)\b", re.I)
+REFERRAL = re.compile(r"\b(?:build|make|create|set up|setup|design|start|give me)\b[^.?!\n]{0,40}\breferral\s+(?:program(?:me)?|system|scheme|plan|engine)\b", re.I)
+PORTAL = re.compile(r"\b(?:build|make|create|set up|setup|give me)\b[^.?!\n]{0,40}\b(?:client\s+)?onboarding\s+(?:portal|hub|system|area|page|flow|process)\b|\bclient\s+portal\b", re.I)
+OBJ = re.compile(r"\bobjection\s+(?:tracker|log|sheet|tracking)\b", re.I)
+CAL = re.compile(r"\bcontent\s+calendar\b|\b(?:posting|social|content)\s+(?:schedule|plan)\b[^.?!\n]{0,40}\bschedul", re.I)
+SURVEY = re.compile(r"\b(?:build|make|create|set up|give me|write)\b[^.?!\n]{0,40}\b(?:feedback\s+)?(?:survey|feedback form|questionnaire|nps)\b", re.I)
+
+def wants(text):
+    t = text or ""
+    if len(t) > 800: return None
+    for k, rx in (("followup", FU_ASK), ("crm", CRM_ASK), ("hook_url", HOOK_URL), ("referral", REFERRAL), ("portal", PORTAL), ("objection", OBJ), ("calendar", CAL), ("survey", SURVEY), ("link", LINK_ASK)):
+        if rx.search(t):
+            if k == "link" and re.search(r"\b(?:build|make|create|write)\b", t, re.I): continue
+            if k == "hook_url" and not latest(): continue
+            return k
+    return None
+
+def _site_card(turn, s, label):
+    turn.emit({"t": "card", "kind": "site", "site": s, "label": label})
+
+def _dl_emit(turn, did, user):
+    try:
+        from . import agent
+        x = agent._dl(did, agent._ownf(user)); turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
+    except Exception: pass
+
+def chat_turn(turn, text, user, tid):
+    k = wants(text)
+    if not k: return None
+    try: return HANDLERS[k](turn, text, user, tid)
+    except Exception:
+        import traceback; traceback.print_exc(); return None
+
+def h_followup(turn, text, user, tid):
+    turn.step("fu", label="Building your follow-up system", status="running", tool="followup_system")
+    s = build_followup(user, text, tid); cfg = s["crm"]
+    turn.step("fu", label=f"Built: trigger + {len(s['steps'])} timed steps + CRM connection", status="done", detail=s["trigger"][:160])
+    rows = [[st["when"], st["ch"].upper(), (st.get("subject") or st["body"])[:90]] for st in s["steps"]]
+    turn.emit({"t": "card", "kind": "ex_table", "area": "followup", "title": "Follow-up sequence", "cols": ["When", "Channel", "Message"], "rows": rows,
+               "note": "Stops when " + ", ".join(STOP_ON) + ". Every message waits for your approval.", "mode": "approval"})
+    if s.get("deliverable_id"): _dl_emit(turn, s["deliverable_id"], user)
+    # backfill: the leads already in the workspace join the sequence now (their step 1 drafts go to the approval queue)
+    leads = db.q("SELECT * FROM leads WHERE (email IS NOT NULL AND email<>'') AND (status IS NULL OR status IN ('new','contacted','open','')) ORDER BY created DESC LIMIT 25")
+    queued = 0
+    for l in leads:
+        r = enroll({"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "demo": l.get("demo")}, user, s)
+        if r: queued += len(r["queued"])
+    ghl_line = ""
+    if cfg["primary"] == "ghl" or re.search(r"\bcrm\b", text, re.I):
+        g = _ghl_state(); from . import exec_hub as hub
+        if g.get("mode") == "setup" and hub.can_approve(user):
+            try: hub.set_practice("ghl_full", True, user); g = _ghl_state()
+            except Exception: pass
+        n_ct = 0; pend = None
+        if g.get("mode") in ("practice", "live"):
+            ids = []
+            for l in leads[:10]:
+                try:
+                    a = hub.propose("ghl_full", "upsert_contact", {"email": l["email"], "firstName": (l["name"] or "").split(" ")[0], "tags": cfg["ghl"]["tags"], "source": "follow-up system"}, user, tid)
+                    if a.get("status") == "done": n_ct += 1; ids.append((a.get("result") or {}).get("contact_id"))
+                except Exception: pass
+            if ids:
+                try: pend = hub.propose("ghl_full", "enroll", {"contact_ids": [i for i in ids if i], "workflow_name": "New lead follow-up"}, user, tid)
+                except Exception: pend = None
+        live = g.get("mode") == "live"
+        ghl_line = (f"**GoHighLevel:** {'LIVE' if live else 'PRACTICE simulator (labelled, nothing reaches a real account)'}. Pipeline {' > '.join(cfg['ghl']['pipeline'])}, tags {', '.join(cfg['ghl']['tags'])}."
+                    + (f" {n_ct} of your leads were added as contacts" + (", and enrolling them in the workflow is waiting for your approval." if pend and pend.get("status") == "awaiting" else ".") if n_ct else ""))
+        if pend: 
+            try:
+                from . import agent_exec as X; X.action_card(turn, pend, user)
+            except Exception: pass
+    wh = cfg["webhook"]
+    turn.say("Done. Your follow-up system is built and switched on.\n\n"
+             f"**Trigger:** {s['trigger']}.\n**Sequence:** {len(s['steps'])} steps over 7 days (instant email, 5-minute text, day 1, day 3, day 5, day 7). It stops the moment they reply, book or buy.\n"
+             f"**Approval:** every message lands in your approval queue as a draft. Nothing goes out on its own.\n\n"
+             + (ghl_line + "\n" if ghl_line else "")
+             + f"**Webhook (any other CRM, Zapier or Make):** {('connected to ' + urlparse(wh['url']).hostname + '. Each delivery waits for your approval.') if wh.get('url') else 'set up and waiting for your URL.'}\n"
+             f"**CSV export:** {_abs(s['csv_url'])}\n\n"
+             + (f"{queued} message drafts for the leads you already have are in your approval queue now.\n\n" if queued else "No leads in your workspace yet, so nothing is queued. The second someone fills in one of your forms, their first message drops into your approval queue.\n\n"))
+    need = []
+    if not _ghl_state().get("connected") and cfg["primary"] == "ghl": need.append("your GoHighLevel **Private Integration token** and **Location ID** (use the secure Connect box, not the chat)")
+    if not wh.get("url"): need.append("your **webhook URL** if you want leads pushed to another CRM (paste it here)")
+    if need:
+        try:
+            from . import agent_exec as X; X.connect_card(turn, "ghl_full", user, "Paste your Private Integration token and Location ID here. They're stored encrypted, never shown in chat.")
+        except Exception: pass
+        turn.question("To take it live I need " + " and ".join(need) + ". Everything else is finished and running.", [])
+    return True
+
+def h_crm(turn, text, user, tid):
+    s = latest()
+    if not s: return h_followup(turn, text, user, tid)
+    turn.step("crm", label="Connecting your follow-up system", status="running", tool="followup_system")
+    m = re.search(r"https://[^\s\"'<>]+", text or ""); out = []
+    if m:
+        try: s = set_webhook(s["id"], m.group(0), user["username"]); out.append(f"Webhook connected to {urlparse(m.group(0)).hostname}. Every delivery waits for your approval.")
+        except ValueError as e: out.append(str(e))
+    elif re.search(r"webhook|zapier|make\.com|hubspot|pipedrive|other crm", text, re.I):
+        s = add_channel(s["id"], "webhook")
+        out.append("Webhook delivery is set up: on every new lead (and every step that falls due) I prepare a JSON POST to your CRM and put it in your approval queue.")
+    if re.search(r"\bcsv|spreadsheet|export\b", text, re.I) or True:
+        out.append(f"CSV export of everyone in the sequence (name, email, phone, source, step, next message, status): {_abs(s['csv_url'])}")
+    ex = json.dumps(s["crm"]["webhook"]["payload_example"], indent=2)
+    turn.step("crm", label="Connection ready", status="done")
+    turn.emit({"t": "card", "kind": "note", "text": "Webhook payload (POST, JSON):\n" + ex})
+    turn.say("Done.\n\n" + "\n".join(f"- {x}" for x in out) + "\n\nThe payload format is in the card above, so your CRM, Zapier or Make can map the fields.")
+    if not s["crm"]["webhook"].get("url"):
+        turn.question("Paste your CRM's webhook URL (it starts with https://) and I'll connect it. Everything else is done.", [])
+    return True
+
+def h_hook_url(turn, text, user, tid): return h_crm(turn, text, user, tid)
+
+def _sites_of(user, kind=None):
+    from . import sites
+    try: xs = sites.mine(user)
+    except Exception: xs = []
+    return [x for x in xs if not kind or x.get("kind") == kind]
+
+def h_link(turn, text, user, tid):
+    from . import sites
+    want_web = bool(re.search(r"webinar|regist", text, re.I))
+    xs = _sites_of(user, "webinar") if want_web else []
+    if want_web and not xs:   # no dead end: there's no webinar funnel yet, so build one now
+        turn.say("You don't have a webinar funnel yet, so I'm building it now: registration, thank-you and replay pages, then the link.")
+        return "Build me a webinar funnel"
+    xs = xs or _sites_of(user)
+    if not xs: return None
+    s = sorted(xs, key=lambda x: x.get("created") or 0, reverse=True)[0]
+    base = _base()
+    def u(p): return (base + p) if base else p
+    first = u(s["url"])
+    _site_card(turn, s, "Your live pages. Entries land in your workspace.")
+    pages = "\n".join(f"- {p['label']}: {u(p['url'])}" for p in s["pages"])
+    turn.say(f"Here's the link to share for **{s['title']}**:\n\n{first}\n\nAll the pages:\n{pages}\n\n"
+             + ("Everyone who registers lands on your registrant list and in Leads, and their reminders queue for your approval. " if s.get("kind") == "webinar"
+                else "Every entry is saved in your workspace. " if s.get("kind") == "tool" else "Every form entry lands in Leads. ")
+             + ("" if base else "This is the in-app link; it works for anyone who can reach this app. ") + "Copy it into your bio, posts and DMs.")
+    return True
+
+def h_referral(turn, text, user, tid):
+    prof = _prof(user); offer = _s(prof.get("offer"), 80) or "the programme"
+    turn.step("ref", label="Building your referral programme: tracker + referral page", status="running", tool="build")
+    t = _tool(user, tid, "custom", text, spec=REF_SPEC); f = _tool(user, tid, "form", text, spec=REF_FORM)
+    turn.step("ref", label="Built: referral tracker + referral landing page", status="done")
+    _site_card(turn, f, "Referral page: share this link with clients. Every entry lands in your workspace and Leads.")
+    _site_card(turn, t, "Referral tracker: one row per introduction.")
+    turn.say("Done. Your referral programme is built and live.\n\n"
+             f"**1. Referral page:** {_abs(f['url'])}\nClients share this. Their friend leaves their details, it lands in Leads, and your follow-up system picks them up.\n\n"
+             f"**2. Referral tracker:** {_abs(t['url'])}\nWho referred who, status, and the thank-you you owe.\n\n"
+             "**3. When to ask:** right after a client hits a win, not before. The ask is simple:\n"
+             f"> \"Glad that's working. Who else do you know who's dealing with the same thing? Send them this link and I'll look after them: {_abs(f['url'])}\"\n\n"
+             f"**4. The thank-you:** a personal thank-you plus something useful from {offer} (an extra session or a resource). Keep any reward simple and tell the friend about it upfront.\n\n"
+             "Nothing goes to your clients until you send it. Want me to draft the ask for each client and put them in your approval queue?")
+    return True
+
+def h_portal(turn, text, user, tid):
+    prof = _prof(user)
+    turn.step("onb", label="Building the onboarding portal: welcome form + checklist", status="running", tool="build")
+    f = _tool(user, tid, "form", text, spec=ONB_FORM)
+    items = _onb_checklist(prof)
+    c = _tool(user, tid, "checklist", "Build me a checklist: " + ", ".join(items), title="New client start-here checklist")
+    turn.step("onb", label="Built: welcome form + start-here checklist", status="done")
+    _site_card(turn, f, "Welcome form: answers land in your workspace (Sites > Entries).")
+    _site_card(turn, c, "Start-here checklist for new clients.")
+    turn.say("Done. Your client onboarding portal is live.\n\n"
+             f"**1. Welcome form:** {_abs(f['url'])}\nNew clients fill this in first: goal, where they are now, availability. Every answer is saved in your workspace.\n\n"
+             f"**2. Start-here checklist:** {_abs(c['url'])}\n" + "\n".join(f"- {x}" for x in items) + "\n\n"
+             "**How to use it:** the moment someone pays, send them both links in your welcome message. Then check their answers before the kick-off call. "
+             "Say 'add a question about …' or 'add a step for …' and I'll update it on the same link.")
+    return True
+
+def h_objection(turn, text, user, tid):
+    turn.step("obj", label="Building your objection tracker", status="running", tool="build")
+    t = _tool(user, tid, "custom", text, spec=OBJ_SPEC)
+    turn.step("obj", label="Built: objection tracker", status="done")
+    _site_card(turn, t, "Fill one row in after every call. Rows past their follow-up date turn red.")
+    turn.say(f"Objection tracker built and live: {_abs(t['url'])}\nColumns: " + ", ".join(c["label"] for c in OBJ_SPEC["columns"]) + ". Fill one row in after every call. After 10 calls you'll see which objection keeps coming up, and that's where we sharpen the script.\n")
+    rest = re.sub(r"\b(?:and\s+)?(?:an?\s+)?objection\s+(?:tracker|log|sheet|tracking)\b[^.?!\n]*", "", text, flags=re.I).strip(" ,.")
+    if re.search(r"\b(?:script|call|pitch)\b", rest, re.I): return rest   # the sales script itself is written by the normal build
+    return True
+
+def h_calendar(turn, text, user, tid):
+    from .areas import social_schedule as ss
+    prof = _prof(user); tl = text.lower()
+    days = 14 if re.search(r"\b(?:2|two)[\s-]weeks?\b|fortnight", tl) else 7 if re.search(r"\b(?:1|one|a)[\s-]week\b", tl) else 30 if re.search(r"\bmonth\b", tl) else 14
+    days = int(re.search(r"\b(\d{1,2})[\s-]days?\b", tl).group(1)) if re.search(r"\b(\d{1,2})[\s-]days?\b", tl) else days
+    n = max(3, min(days, 30))
+    nets = [x for x in ("instagram", "facebook", "linkedin", "tiktok") if x in tl or (x == "instagram" and re.search(r"\b(?:ig|insta)\b", tl))] or ["instagram"]
+    topic = _s(prof.get("offer"), 100) or _s(prof.get("niche"), 60) or "my offer"
+    turn.step("cal", label=f"Planning {n} days of content for {', '.join(x.title() for x in nets)}", status="running", tool="content")
+    caps, ai = ss.captions(topic, n)
+    pillars = ["Teach", "Story from the work", "Myth vs truth", "Behind the scenes", "Client question answered", "Invite"]
+    fmt = ["Reel", "Carousel", "Single image", "Story"]
+    start = (dt.datetime.now(Z) + dt.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+    rows, qn, cid = [], 0, "cal_" + secrets.token_hex(4)
+    for i in range(n):
+        at = start + dt.timedelta(days=i)
+        for nw in nets:
+            p = pillars[i % len(pillars)]; f_ = fmt[i % len(fmt)]
+            rows.append([at.strftime("%a %d %b %H:%M"), nw.title(), f"{p} · {f_}", caps[i][:110]])
+            try:
+                db.enqueue(None, "content_calendar", "social_post", nw, f"{nw} feed", f"{nw.title()} {f_.lower()} · {at.strftime('%a %d %b %H:%M')} · {p}", caps[i],
+                           {"prospect_facing": False, "scheduled_at": at.timestamp(), "calendar": cid, "pillar": p, "format": f_,
+                            "needs_media": nw in ("instagram", "tiktok")}); qn += 1
+            except Exception: pass
+    md = "# Content calendar\n\n| When | Network | Pillar / format | Caption |\n|---|---|---|---|\n" + "\n".join("| " + " | ".join(r_[:3] + [caps[j // len(nets)]]) + " |" for j, r_ in enumerate(rows))
+    try:
+        from . import mbang
+        did = mbang.save(user["username"], "content", f"{n}-day content calendar", text, md, [], {"calendar": cid, "queued": qn}, None, bool(db.is_demo_db()))
+        _dl_emit(turn, did, user)
+    except Exception: pass
+    turn.step("cal", label=f"Calendar built: {len(rows)} posts, {qn} queued for approval", status="done")
+    turn.emit({"t": "card", "kind": "ex_table", "area": "content", "title": "Content calendar", "cols": ["When", "Network", "Pillar / format", "Caption"], "rows": rows,
+               "note": ("AI-drafted captions. " if ai else "Template captions. ") + "Each post is scheduled in your approval queue; nothing posts until you approve it.", "mode": "approval"})
+    turn.emit({"t": "card", "kind": "queue", "count": qn, "text": f"{qn} scheduled posts are waiting for your approval. Nothing has been posted."})
+    turn.say(f"Done. {n} days of content for {', '.join(x.title() for x in nets)}, one post a day at 9am, mixing teach, story, myth-busting, behind the scenes and a clear invite.\n\n"
+             f"All {qn} posts are scheduled in your approval queue with their date and time. Nothing posts until you approve it"
+             + (", and Instagram posts need a photo or video added before they can go out" if "instagram" in nets or "tiktok" in nets else "") + ".\n\n"
+             "Want any day changed? Say 'swap day 3 for a client question' and I'll update it.")
+    return True
+
+def h_survey(turn, text, user, tid):
+    turn.step("sv", label="Building your feedback survey", status="running", tool="build")
+    f = _tool(user, tid, "form", text, spec=SURVEY_FORM)
+    turn.step("sv", label="Built: feedback survey (answers saved to your workspace)", status="done")
+    _site_card(turn, f, "Feedback survey. Every answer is saved in your workspace (Sites > Entries) and exports as CSV.")
+    turn.say(f"Done. Your feedback survey is live: {_abs(f['url'])}\n\nFive questions: overall rating, what changed, the one thing to improve, would they recommend you, and permission to quote them. "
+             f"Every answer is saved in your workspace, and you can see them all and download a CSV at {_abs('/api/mbang/sites/' + f['slug'] + '/submissions')} or in Sites > Entries.\n\n"
+             "Send the link to each client on their last day. Only quote people who ticked yes, and only their real words.")
+    return True
+
+HANDLERS = {"followup": h_followup, "crm": h_crm, "hook_url": h_hook_url, "link": h_link, "referral": h_referral, "portal": h_portal,
+            "objection": h_objection, "calendar": h_calendar, "survey": h_survey}
+
+# ------------------------------------------------------------------ API
+@router.get("/api/growth/followup")
+def api_list(u=Depends(R("mbang"))):
+    _init(); return {"systems": [get(r["id"]) for r in db.q("SELECT id FROM followup_systems ORDER BY created DESC LIMIT 20")]}
+
+@router.get("/api/growth/followup/{sid}")
+def api_get(sid: str, u=Depends(R("mbang"))):
+    s = get(sid)
+    if not s: raise HTTPException(404, "No such follow-up system")
+    return s
+
+@router.get("/api/growth/followup/{sid}/export.csv")
+def api_csv(sid: str, u=Depends(R("mbang"))):
+    if not get(sid): raise HTTPException(404, "No such follow-up system")
+    return Response(export_csv(sid), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="followup-{sid}.csv"'})
+
+@router.post("/api/growth/followup/{sid}/webhook")
+def api_webhook(sid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    if not get(sid): raise HTTPException(404, "No such follow-up system")
+    try: return set_webhook(sid, str(p.get("url") or "")[:500], u.get("username") or "owner")
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/growth/followup/{sid}/enroll")
+def api_enroll(sid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    s = get(sid)
+    if not s: raise HTTPException(404, "No such follow-up system")
+    r = enroll({"name": p.get("name"), "email": p.get("email"), "phone": p.get("phone"), "source": "manual", "demo": bool(p.get("demo"))}, u, s)
+    if not r: raise HTTPException(400, "Needs an email or phone, and they mustn't already be in this sequence")
+    return {**r, "note": "Queued for your approval. Nothing was sent."}
