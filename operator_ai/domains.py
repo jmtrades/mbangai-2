@@ -6,6 +6,7 @@ import json, re, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 import httpx
+_TO = httpx.Timeout(10, connect=5)   # bound at import so stubs/monkeypatched clients still get it
 
 UA = {"User-Agent": "OperatorAI-domain-check/1.0"}
 DOMAIN = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$")
@@ -28,7 +29,7 @@ def tld(d):
 def availability(d, client=None):
     """'available' | 'taken' | 'unknown' from RDAP (404 = not registered)."""
     try:
-        r = (client or httpx).get(f"https://rdap.org/domain/{quote(apex(d))}", headers=UA, timeout=httpx.Timeout(10, connect=5), follow_redirects=True)
+        r = (client or httpx).get(f"https://rdap.org/domain/{quote(apex(d))}", headers=UA, timeout=_TO, follow_redirects=True)
         if r.status_code == 404: return "available"
         if r.status_code == 200: return "taken"
     except Exception: pass
@@ -38,7 +39,7 @@ def prices(client=None):
     with _lock:
         if time.time() - _price_cache["at"] < 6 * 3600 and _price_cache["p"]: return _price_cache["p"]
     try:
-        r = (client or httpx).post("https://api.porkbun.com/api/json/v3/pricing/get", json={}, headers=UA, timeout=httpx.Timeout(10, connect=5))
+        r = (client or httpx).post("https://api.porkbun.com/api/json/v3/pricing/get", json={}, headers=UA, timeout=_TO)
         j = r.json()
         if j.get("status") == "SUCCESS":
             with _lock: _price_cache.update(at=time.time(), p=j.get("pricing") or {})
