@@ -22,6 +22,10 @@ def review_kind(text):
     w = m.group("what").lower().replace("-", "")
     return KIND.get(w.split()[0], "auto")
 
+# fix5q: a lead who says 'we're a 12-person agency' / 'I run a curry house' / 'my receipts...' speaks as the owner
+OWNER_RX = re.compile(r"\b(?:i run|i own|we run|we own|i'?m a (?:self-employed|sole trader|freelance)|self-employed|my (?:own )?(?:agency|business|company|firm|clinic|practice|studio|shop|restaurant|salon|gym)\b|we(?:'re| are) an? [\w -]{0,20}?(?:agency|business|company|firm|clinic|practice|studio|shop|restaurant|salon|gym)\b)")
+PAIN_RX = re.compile(r"\b(?:i'?m|i am|we'?re|we are)\s+((?:working|stuck|drowning|spending|losing|burning|wasting|chasing|fixing|struggling)\b[^.\n]{4,140})|\b((?:\w+ )?takes? \d{1,2}\s?%[^.\n]{0,100})|\b(my [\w ]{2,20} (?:are|is) (?:in a shoebox|a mess|all over the place|behind)[^.\n]{0,80})", re.I)
+
 def parse_lead(text):
     t = text or ""
     body = t.split(":", 1)[1] if ":" in t[:80] else t
@@ -37,10 +41,11 @@ def parse_lead(text):
     capital = "yes" if spend and money(spend.group(0)) >= 1000 else "some" if spend else ("yes" if re.search(r"\b(?:has|got) (?:the )?(?:budget|money|capital)\b", low) else "")
     timeline = "now" if re.search(r"\b(?:now|asap|this week|next week|in (?:1|2|one|two|a couple of) weeks?|immediately|ready to start)\b", low) else \
                "1-3 months" if re.search(r"\b(?:next month|in (?:1|2|3|one|two|three) months?|this quarter)\b", low) else ""
-    decision = "yes" if re.search(r"\b(?:owner|founder|ceo|director|decision[- ]maker|runs the|sole)\b", low) else "shared" if re.search(r"\b(?:partner|board|wife|husband)\b", low) else ""
+    decision = "yes" if re.search(r"\b(?:owner|founder|ceo|director|decision[- ]maker|runs the|sole)\b", low) or OWNER_RX.search(low) else "shared" if re.search(r"\b(?:partner|board|wife|husband)\b", low) else ""
     want = re.search(r"\b(?:wants?|needs?|looking for|struggl\w+ with|problem is|bottleneck is)\s+([^.\n]{4,140})", t, re.I)
+    want = want or PAIN_RX.search(t)   # fix5q: 'I'm working 60-hour weeks fixing client issues' is a stated bottleneck
     answers = {"revenue": rev or (spend.group(0) if spend else ""), "capital": capital, "timeline": timeline, "decision": decision,
-               "bottleneck": (want.group(1).strip() if want else "")}
+               "bottleneck": (next((g for g in want.groups() if g), "").strip() if want else "")}
     return {"name": name, "email": em.group(0) if em else "", "source": "chat", "message": t[:1500], "answers": answers}
 
 def t_qualify_lead(turn, sid, c, user):
