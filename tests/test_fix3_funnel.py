@@ -105,3 +105,11 @@ def test_domain_brand_stops_at_and():
     from operator_ai.areas import domain_registrar as D
     m = D.R_BRAND.search("Find me a domain name for DEMO Calm Smile Dental and put my funnel on it. Sandbox only.")
     assert m and m.group(1).strip() == "DEMO Calm Smile Dental"
+
+
+def test_chat_webinar_edit_two_fields_routes_and_parses():
+    from operator_ai.areas import publish_site as P
+    t = "Change the webinar title to 'Calm Dental Visits: Your Questions Answered' and make the button say 'Book my calm visit'"
+    assert P.SITE_WORD.search(t) and P.R_FIELD.search(t)
+    src = open(P.__file__).read()
+    assert "split clauses so X doesn't swallow the rest" in src

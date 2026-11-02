@@ -106,7 +106,7 @@ COLOR_WORDS = r"dark blue|light blue|dark green|blue|navy|sky|red|green|emerald|
 FIELD = {"headline": "headline", "title": "headline", "heading": "headline", "main headline": "headline", "subheadline": "sub", "sub-headline": "sub", "sub headline": "sub",
          "subtitle": "sub", "subheading": "sub", "sub": "sub", "button": "cta", "button text": "cta", "cta": "cta", "call to action": "cta", "brand": "brand",
          "business name": "brand", "name": "brand", "eyebrow": "eyebrow", "tagline": "eyebrow"}
-R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|improve|fix|shorten|make|set|punch up)\s+(?:the\s+|my\s+|its\s+)?(?:page'?s?\s+|funnel'?s?\s+)?"
+R_FIELD = re.compile(r"\b(?:change|update|edit|rewrite|redo|swap|replace|tweak|improve|fix|shorten|make|set|punch up)\s+(?:the\s+|my\s+|its\s+)?(?:(?:registration\s+)?page'?s?\s+|funnel'?s?\s+|webinar'?s?\s+)?"
                      r"(main headline|headline|title|heading|sub-?headline|sub headline|subtitle|subheading|button text|button|cta|call to action|business name|brand|eyebrow|tagline)\b"
                      r"(?:\s+(?:to|so it says|to say|say|says|read|reads|as|into|with)\s*[:\-]?\s*[\"“'‘]?(.+?)[\"”'’]?\s*\.?$)?", re.I)
 R_SAY = re.compile(r"\b(?:make|have|let)\s+(?:the\s+)?(headline|title|button|cta|subheadline|subtitle)\s+(?:say|read)\s+[\"“'‘]?(.+?)[\"”'’]?\s*\.?$", re.I)
@@ -124,7 +124,7 @@ R_DOM_SET = re.compile(r"\b(?:i(?:'ve| have)?\s*(?:just\s+)?(?:bought|purchased|
                        r"\b(?:connect|point|use|attach|map|hook up)\s+(?:my )?\S+\.[a-z]{2,}\S*\s+(?:to|for|on|with)\b", re.I)
 R_DOM_CHK = re.compile(r"\b(?:verify|check|test)\b[^?!\n]{0,20}\b(?:domain|dns)\b|\b(?:is|are)\s+(?:my\s+)?(?:domain|dns)\b[^?!\n]{0,20}\b(?:live|working|connected|set up|ready|done)\b|\bdomain status\b", re.I)
 DOM_IN = re.compile(r"\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|co\.uk|org\.uk|uk|io|co|net|org|ai|app|dev|me|biz|info|online|site|store|shop|academy|coach|agency|pro|xyz|[a-z]{2}))\b", re.I)
-SITE_WORD = re.compile(r"\b(?:funnel|page|pages|site|website|vsl|landing|webinar page|order page|registration page)\b", re.I)
+SITE_WORD = re.compile(r"\b(?:funnel|page|pages|site|website|vsl|landing|webinar|webinar page|order page|registration page)\b", re.I)
 R_BROAD = re.compile(r"\b(?:make|rewrite|change|tweak|punch up|tone down|redo|sharpen|customi[sz]e|improve)\s+(?:the|my|this|our)\s+(?:\w+\s+){0,2}?(?:pages?|site|website|page copy|funnel copy)\b", re.I)
 OTHER_THING = re.compile(r"\b(?:ads?|ad copy|creative|campaign|email|newsletter|post|reel|tiktok|instagram|facebook|caption|script|deck|slide|sop|doc|document|invoice|dm|sequence)\b", re.I)
 
@@ -200,7 +200,10 @@ def chat(X):
 
     def parse_edit(t, c):
         ch = {}; t1 = t.strip()
-        for m in list(R_FIELD.finditer(t1)) + list(R_SAY.finditer(t1)):
+        # fix3: "change the title to X and make the button say Y" is two edits; split clauses so X doesn't swallow the rest
+        parts = re.split(r"\s*(?:,|;|\band\b|\bthen\b|\balso\b)\s+(?=(?:also\s+)?(?:make|change|set|update|have|let|swap|replace|rewrite|edit)\b)", t1, flags=re.I)
+        ms = [m for part in parts for m in list(R_FIELD.finditer(part.strip())) + list(R_SAY.finditer(part.strip()))]
+        for m in ms:
             f = FIELD.get(re.sub(r"\s+", " ", m.group(1).lower()).replace("sub-headline", "subheadline"), "headline")
             new = (m.group(2) or "").strip()
             if new and not re.match(r"^(?:something|better|shorter|punchier|more \w+|less \w+|clearer|bolder|stronger)\b", new, re.I): ch[f] = new
