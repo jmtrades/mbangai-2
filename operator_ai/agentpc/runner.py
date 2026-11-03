@@ -252,7 +252,13 @@ def ai_loop(ctx):
         sig = tool + json.dumps(args, sort_keys=True)[:4000]
         if hist and hist[-1].get("sig") == sig:   # grokparity: the model repeating the exact same step is not re-run (it burned TTS / steps)
             reps = sum(1 for h in hist[-3:] if h.get("sig") == sig)
-            if reps >= 2: return _auto_finish(ctx)
+            if reps >= 2:
+                gaps = [g for g in unmet(ctx) if "zip" not in g]; left = ctx.cfg["agentpc_task_steps"] - ctx.n
+                if gaps and left >= 3 and getattr(ctx, "pushbacks", 0) < 5:   # gp7: a stuck re-read while tests fail gets the next concrete step, not an early stop
+                    ctx.pushbacks = getattr(ctx, "pushbacks", 0) + 1
+                    hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": "STOP REPEATING that step. NOT FINISHED: " + "; ".join(gaps) + ". " + _gap_steps(ctx, gaps)}); continue
+                print(f"[agentpc] ai_loop repeat-stop at step {ctx.n}: {tool}", flush=True)
+                return _auto_finish(ctx)
             hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": "ALREADY DONE: you just ran this exact step and it worked (see the step above). "
                          "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)

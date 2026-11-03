@@ -275,3 +275,21 @@ def test_research_summary_knows_today(monkeypatch):
     monkeypatch.setattr(bs, "ask_llm", lambda sys, user, **kw: seen.setdefault("sys", sys) and "Rate is X [1]. Bottom line: X [1]")
     research.summarise("current UK NLW", [{"n": 1, "title": "t", "url": "u", "text": "x"}])
     assert datetime.date.today().strftime("%B %Y") in seen["sys"] and "in force on today's date" in seen["sys"]
+
+def test_repeated_step_while_tests_fail_gets_pushback_not_stop(base, monkeypatch):
+    """gp7 live: 'carry on' re-read one file three times and stopped after 1 step with the tests still failing."""
+    from operator_ai import llm
+    k = "d" * 32; sb.store(k); _put(k, "booking_api/app.py")
+    c = _ctx(k, SCAFFOLD, ["booking_api/app.py"]); c.last_test = {"ok": False, "cmd": "python3 -m pytest -q", "obs": "exit 2\nE   ImportError"}
+    ran, calls = [], []
+    def fake_run(tool, args):
+        c.n += 1; ran.append(tool); return "import pytest"
+    c.run = fake_run
+    def chat(sysm, prompt, **kw):
+        calls.append(prompt)
+        if len(calls) <= 3: return {"tool": "read_file", "args": {"path": "booking_api/app.py"}}, 0
+        if len(calls) == 4: return {"tool": "shell", "args": {"cmd": "cd booking_api && python3 -m pytest -q"}}, 0
+        return {"tool": "finish", "args": {"summary": "x"}}, 0
+    monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/app.py")
+    runner.ai_loop(c)
+    assert "STOP REPEATING" in calls[3] and ran[:2] == ["read_file", "shell"]
