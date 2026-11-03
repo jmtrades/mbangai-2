@@ -65,3 +65,20 @@ def test_method_citations_noop_when_already_on_method():
     ev = [{"ref": "S1", "doc_id": "sop:show_rate_sales_guide", "quote": "reconfirm the call the same day"}]
     t = "Reconfirm the call the same day by text. [S1]"
     assert tools.method_citations(t, ev, "show rate", {"sop:show_rate_sales_guide"}) == t
+
+
+def test_shell_report_hints_lifespan_table():
+    from operator_ai.agentpc import tools as t
+    out = t._report({"exit": 1, "secs": 0.9, "stdout": "FF.\n" + "x\n" * 3000 + "E   sqlite3.OperationalError: no such table: bookings\n"})
+    assert "HINT:" in out and "with TestClient(app) as client" in out
+    assert "HINT" not in t._report({"exit": 0, "secs": 0.5, "stdout": "3 passed"})
+
+
+def test_attach_note_refs_tags_supported_sentences_only():
+    from operator_ai import tools
+    ev = [{"ref": "S1", "quote": "Send a reminder ladder: text the prospect a day before, an hour before and reconfirm the call on the day."},
+          {"ref": "S2", "quote": "Scale ad budgets by twenty percent when cost per lead holds."}]
+    txt = "Run a reminder ladder: text the prospect a day before and reconfirm the call on the day. Pick a colour you like. Your move today: text five prospects."
+    out = tools.attach_note_refs(txt, ev)
+    assert "on the day. [S1]" in out and "like. [S" not in out and "prospects. [S" not in out
+    assert tools.attach_note_refs("", ev) == "" and tools.attach_note_refs(txt, []) == txt

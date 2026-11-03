@@ -73,7 +73,22 @@ def _report(res):
     out = f"exit {res.get('exit')} in {res.get('secs')}s" + (f" [{'; '.join(bits)}]" if bits else "")
     if res.get("stdout"): out += "\nSTDOUT:\n" + _clip(res["stdout"], 2500)
     if res.get("stderr"): out += "\nSTDERR:\n" + _clip(res["stderr"], 1500)
+    hint = _hint(f"{res.get('stdout') or ''}\n{res.get('stderr') or ''}")
+    if hint: out += "\nHINT: " + hint
     return out
+
+# polish1: well-known test pitfalls the model loops on; the key line is often clipped out of a long traceback
+_HINTS = (
+    (re.compile(r"no such table", re.I),
+     "'no such table' under pytest usually means the tables are created in a lifespan/startup hook, which TestClient(app) only runs "
+     "inside `with TestClient(app) as client:`. Create the tables at import time (call init_db() at module level) or use the `with` form, "
+     "and give tests their own temporary database file."),
+    (re.compile(r"ModuleNotFoundError: No module named '(?:app|main)'"),
+     "the test cannot import your app module: run pytest from the project folder (cd into it first) or add a conftest.py that puts the project folder on sys.path."),
+)
+
+def _hint(text):
+    return " ".join(h for rx, h in _HINTS if rx.search(text or ""))[:600]
 
 def run_python(ctx, a):
     code = str(a.get("code") or "")

@@ -378,3 +378,26 @@ def method_citations(text, ev, question="", mdocs=None):
             last = m.end()
         out.append(line[last:]); out_lines.append("".join(out))
     return "\n".join(out_lines)
+
+
+def attach_note_refs(text, ev, floor=0.3, min_shared=3, max_refs=3):
+    """polish1 (deterministic, no AI): a programme member's method answer came back with no [S#] ref the notes support.
+    Tag up to max_refs sentences with the note whose words they share most (share of the sentence's content words >= floor and
+    at least min_shared words). Sentences that already carry a ref, and the closing 'Your move today' line, are left alone."""
+    if not text or not ev: return text
+    from .index import tokens
+    toks = {e["ref"]: set(tokens(e.get("quote", ""))) for e in ev}
+    n = 0
+    def tag(m):
+        nonlocal n
+        s = m.group(0)
+        if n >= max_refs or REF.search(s) or re.match(r"\s*(?:\*\*|_)?your move today", s, re.I): return s
+        st = set(tokens(s))
+        if len(st) < 4: return s
+        best = max(((len(st & t), r) for r, t in toks.items()), default=(0, None))
+        if best[1] and best[0] >= min_shared and best[0] / len(st) >= floor:
+            n += 1
+            body = s.rstrip(); tail = s[len(body):]
+            return f"{body} [{best[1]}]{tail}"
+        return s
+    return re.sub(r"[^.!?\n]+[.!?]?[ \t]*", tag, text)

@@ -535,6 +535,8 @@ def _best_practice(question, r=None, history=None):
         ev = member_method.evidence(nm)
         ans = tools.prune_citations(ans, ev)
         ans, used, _bad = tools.verify_citations(ans, ev)
+        if not used:   # polish1: the model skipped the refs: point the sentences a note clearly states at that note
+            ans, used, _bad = tools.verify_citations(tools.attach_note_refs(ans, ev), ev)
         ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used)
         if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")

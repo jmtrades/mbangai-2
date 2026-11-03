@@ -51,9 +51,21 @@ def notes_meta(question, k=5, maxc=520):
     hits, _ = guardrails.screen_results(hits)
     top = max([h.get("score", 0) for h in hits] or [0])
     out, per = [], {}
-    for h in sorted(hits, key=lambda h: -h.get("score", 0)):
+    lead = []
+    try:   # polish1: a clear framework match puts up to 2 passages from that framework's own lessons/SOPs first
+        from . import mbang_method as _mm
+        md = _mm.source_docs(question)
+        if md:
+            fh = [h for h in ix.search(question, k=6, doc_ids=md) if str(getattr(h["chunk"], "path", "") or "").startswith(roots)]
+            fh = [h for h in guardrails.screen_results(fh)[0] if getattr(h["chunk"], "quality", "ok") != "garbled"]
+            sops = [h for h in fh if str(h["chunk"].path).startswith(sop)]   # an SOP states the step plainly: one SOP + one lesson when both exist
+            lead = [dict(h, _lead=True) for h in (sops[:1] + [h for h in fh if h not in sops[:1]])[:2]]
+    except Exception:
+        lead = []
+    seen_ids = {h["chunk"].id for h in lead}
+    for h in lead + sorted([h for h in hits if h["chunk"].id not in seen_ids], key=lambda h: -h.get("score", 0)):
         c = h["chunk"]
-        if h.get("score", 0) < top * 0.45: break
+        if not h.get("_lead") and h.get("score", 0) < top * 0.45: break
         if getattr(c, "quality", "ok") == "garbled": continue
         d = getattr(c, "doc_id", c.path)
         if per.get(d, 0) >= 2: continue
