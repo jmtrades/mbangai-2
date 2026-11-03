@@ -163,7 +163,8 @@ def ai_loop(ctx):
             obs += "\n\nNOTE: that is the same result as your last two steps. The work is done: call finish now with your summary."
         left = ctx.cfg["agentpc_task_steps"] - ctx.n
         if 0 < left <= 3:
-            obs += f"\n\nNOTE: only {left} step(s) left. Call finish now with a summary of what's done and anything still left to do."
+            obs += (f"\n\nNOTE: only {left} step(s) left. Call publish_app on the app folder NOW, then finish with the link." if _app_task(ctx) and not getattr(ctx, "app_pub", None)
+                    else f"\n\nNOTE: only {left} step(s) left. Call finish now with a summary of what's done and anything still left to do.")
         hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": obs})
         if "limit for one task reached" in obs: break
     print(f"[agentpc] ai_loop ran out of steps ({ctx.n}): " + " ".join(f"{h['tool']}:{h['obs'][:60]!r}" for h in hist[-6:]), flush=True)
