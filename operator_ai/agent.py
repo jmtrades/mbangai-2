@@ -1785,7 +1785,8 @@ def run_turn(tid, mid, user, text):
             turn.say("I'm MBang AI, built on MBang's method to run your growth exactly how he would. Offers, ads, funnels, webinars, sales calls, "
                      "follow-up: I do the work with you, end to end, and nothing goes out without your OK. What are we building first?"
                      if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
-        from . import agent_lead, vslfunnel
+        from . import agent_lead, vslfunnel, webinarrun
+        if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory

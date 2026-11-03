@@ -493,6 +493,17 @@ def tool_build_funnel(run, step):
     if prev and prev.get("slug"): return prev
     u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
     md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
+    from . import vslfunnel, webinarrun
+    if re.search(r"\bwebinars?\b", run["goal"] or "", re.I):   # webrun: a goal that asks for a webinar gets the done-for-you webinar
+        m = webinarrun.build_for(u, run["goal"], thread_id=run.get("thread_id")); st = webinarrun.state(m, u)
+        out = {"slug": m["slug"], "title": st["title"], "url": st["preview"], "published": False, "kind": "webr", "qa": st["qa"]["score"],
+               "note": f"Your webinar is built as a private preview for {st['event']['starts_label']}. Tap Approve & go live on its card; I run it from there."}
+        post(run["id"], "builder", "funnel", out); return out
+    if vslfunnel.INTENT.search(run["goal"] or ""):   # webrun: VSL funnel goals -> the done-for-you VSL funnel
+        m = vslfunnel.build_for(u, run["goal"], thread_id=run.get("thread_id"), fallback_offer=p.get("offer") or topic); st = vslfunnel.state(m, u)
+        out = {"slug": m["slug"], "title": m["title"], "url": f"/s/{m['slug']}/{m['pages'][0]}", "published": False, "kind": "vslf", "qa": (st.get("qa") or {}).get("score"),
+               "note": "Your VSL funnel is built as a private preview. Tap Approve & go live on its card after the quality check."}
+        post(run["id"], "builder", "funnel", out); return out
     s_ = sites.build("vsl", u, md, f"VSL funnel · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
     s_ = sites.go_live(s_, u)   # t228u: the funnel runs live on their public link; the download is an optional copy
     live = (s_.get("published") or {}).get("url")

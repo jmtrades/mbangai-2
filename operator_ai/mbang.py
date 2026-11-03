@@ -1025,6 +1025,20 @@ def _build_real(text, user, results, ids, r):
                 (sites.root() / site["slug"] / "site.json").write_text(json.dumps(m))
         else:
             d, md = doc
+            from . import vslfunnel, webinarrun
+            if kind == "vsl" and (vslfunnel.wants_funnel(text) or vslfunnel.INTENT.search(text or "")):   # webrun: Start/Ask -> the done-for-you VSL funnel
+                m = vslfunnel.build_for(user, text); m["deliverable_id"] = did; vslfunnel._save(m)
+                if did: _attach(did, sites.public(m))
+                st = vslfunnel.state(m, user); qa = st.get("qa") or {}
+                r.note(f"Your VSL funnel is built and hosted as a private preview (quality check {qa.get('score', 0)}/100). Open it from Funnels and tap Approve & go live."); r.mark(idx, "done")
+                return [sites.public(m)]
+            if kind == "webinar":   # webrun: Start/Ask -> the done-for-you webinar that MBang AI hosts and runs
+                m = webinarrun.build_for(user, text); m["deliverable_id"] = did; webinarrun._save(m)
+                if did: _attach(did, sites.public(m))
+                st = webinarrun.state(m, user)
+                r.note(f"Your webinar is built and hosted as a private preview for {st['event']['starts_label']} (quality check {st['qa']['score']}/100). "
+                       "Open it from Webinars and tap Approve & go live; I run it from there and every reminder waits for your OK."); r.mark(idx, "done")
+                return [sites.public(m)]
             site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text)
             if kind == "webinar":
                 try:

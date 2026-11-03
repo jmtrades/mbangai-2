@@ -224,4 +224,7 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "") == "funnel-publish":   # vslfn: approving is the ONLY way a VSL funnel goes live
         from . import vslfunnel
         vslfunnel.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if (item.get("kind") or "") == "webinar-publish":   # webrun: approving is the ONLY way a done-for-you webinar goes live
+        from . import webinarrun
+        webinarrun.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)

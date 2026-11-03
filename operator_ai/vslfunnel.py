@@ -470,6 +470,12 @@ def build(user, a, thread_id=None):
     from . import sample_scope; sample_scope.own("site", slug)
     return m
 
+def build_for(user, text, thread_id=None, fallback_offer=""):
+    """webrun: the Start/Ask and goals entry point. One call builds the full done-for-you VSL funnel (a private preview until the member approves it)."""
+    a = merge_answers(text or "", prefill(user, text or ""))
+    if not a.get("offer"): a["offer"] = _plain(fallback_offer or "your coaching programme", 160)
+    return build(user, a, thread_id=thread_id)
+
 def _rep_name(user):
     n = ""
     try:

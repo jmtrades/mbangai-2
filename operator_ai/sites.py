@@ -343,7 +343,7 @@ def unpreview(h, ai_tail=""):
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
-    ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] not in ("tool", "vslf"))]   # built tools / VSL funnels (vslfunnel.py) never hijack page follow-ups
+    ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] not in ("tool", "vslf", "webr"))]   # built tools / VSL funnels (vslfunnel.py) never hijack page follow-ups
     if tid:
         for s in ss:
             try:
@@ -354,7 +354,7 @@ def latest(user, tid=None, kind=None):
 def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
-    if m.get("kind") == "vslf": raise ValueError("Change this funnel from its card: Edit copy, Booking, Video or Tracking.")
+    if m.get("kind") in ("vslf", "webr"): raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
         v = changes.get(k)
@@ -391,7 +391,7 @@ def customise(slug, user, instruction, mode=""):
     """Customise with AI (t208u): rewrite the page copy from a free-text instruction ('more aggressive on the offer', 'aim it at dentists'),
     from scratch, or on the method. The previous copy is kept in versions. AI only: when it is unavailable nothing changes and it says so."""
     m = _own(slug, user)
-    if m.get("kind") == "vslf": raise ValueError("Change this funnel from its card: Edit copy, Booking, Video or Tracking.")
+    if m.get("kind") in ("vslf", "webr"): raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than customised: ask me to build it again with the change.")
     instruction = _clean(str(instruction or ""), 800)
     if not instruction and not mode: raise ValueError("Tell me what to change, e.g. 'make the headline more direct and aim it at dentists'.")
@@ -447,6 +447,7 @@ def landing_url(user):
 def publish_hosted(slug, user, base):
     """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away)."""
     m = _own(slug, user)
+    if m.get("kind") in ("vslf", "webr"): raise ValueError("This goes live from its own card after the quality check: tap Approve & go live there.")   # webrun: no QA-gate bypass
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return m["published"]["url"]
@@ -456,7 +457,7 @@ def go_live(site, user):
     """t228u: a member's build RUNS live on their own public link (the app hosts it; no files to handle),
     the same as the chat path already did. Returns the refreshed public site (kit etc. kept); never raises."""
     try:
-        if not site or site.get("kind") == "tool": return site
+        if not site or site.get("kind") in ("tool", "vslf", "webr"): return site   # webrun: VSL funnels / webinars publish only through their QA-gated approval
         if (_meta(site["slug"]).get("published") or {}).get("url"): return {**site, **public(_meta(site["slug"]))}
         from . import oauth_connect
         base = (oauth_connect.public_base(None) or "").rstrip("/")
@@ -535,7 +536,7 @@ BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call
 def page_label(m, p):
     c = m.get("copy") or {}
     if p == "apply" and c.get("booking"): return "Booking page"
-    return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL[p]
+    return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL.get(p) or {"registered": "You're registered", "room": "Webinar room", "replay": "Replay", "register": "Registration"}.get(p, p.replace("-", " ").title())   # webrun pages
 
 def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
     kind = kind if kind in PAGES else "webinar"
@@ -568,7 +569,7 @@ def public(m):
             **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
 
 def _kit(m):
-    if m.get("kind") == "vslf": return None   # vslfunnel.py has its own single download
+    if m.get("kind") in ("vslf", "webr"): return None   # vslfunnel.py / webinarrun.py has its own single download
     try:
         from . import build_kit
         return build_kit.summary(m)
@@ -669,7 +670,7 @@ _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy
 @router.get("/s/{slug}", include_in_schema=False)
 @router.get("/s/{slug}/", include_in_schema=False)
 def site_root(slug: str, request: Request):
-    m = _meta(slug); qs = request.url.query if m.get("kind") == "vslf" else ""   # vslfn: ad UTMs survive the short link
+    m = _meta(slug); qs = request.url.query if m.get("kind") in ("vslf", "webr") else ""   # vslfn: ad UTMs survive the short link
     return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
@@ -677,6 +678,9 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
     if m.get("kind") == "vslf":   # vslfn: the done-for-you VSL funnel renders and routes itself
         from . import vslfunnel
         return vslfunnel.page(m, page, request)
+    if m.get("kind") == "webr":   # webrun: the done-for-you webinar renders, hosts and runs itself
+        from . import webinarrun
+        return webinarrun.page(m, page, request)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
     if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
@@ -703,6 +707,9 @@ async def site_submit(slug: str, request: Request):
     if m.get("kind") == "vslf":
         from . import vslfunnel
         return await vslfunnel.submit(m, request)
+    if m.get("kind") == "webr":
+        from . import webinarrun
+        return await webinarrun.submit(m, request)
     if m.get("archived"): raise HTTPException(404, "not found")
     raw = await request.body()
     if len(raw) > 20000: raise HTTPException(413, "too large")
@@ -792,6 +799,9 @@ def site_restore(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u)
+    if m.get("kind") == "webr":
+        from . import webinarrun
+        return Response(webinarrun.deck_txt(m), media_type="text/plain; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="webinar-slides.txt"'})
     if m.get("kind") == "vslf":
         from . import vslfunnel
         return Response(vslfunnel.download_zip(m), media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="my-funnel.zip"'})
