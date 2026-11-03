@@ -238,7 +238,7 @@ class Turn:
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
-             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), **({"assistant": self.assistant} if getattr(self, "assistant", None) else {})}, default=str)[:400000], self.mid))
+             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID, **({"assistant": self.assistant} if getattr(self, "assistant", None) else {})}, default=str)[:400000], self.mid))
 
     def say(self, text, pace=True):
         """Show a short line as a stream (pacing only; the words are already final)."""
@@ -2296,14 +2296,27 @@ def get_thread(tid, user):
     return t
 
 ORPHAN_S = float(os.environ.get("OPERATOR_TURN_ORPHAN_S", "900"))
+TURN_MAX_S = float(os.environ.get("OPERATOR_TURN_MAX_S", "1800"))
 ORPHAN_NOTE = "This reply was cut off when the app restarted. Ask again and I'll pick it straight back up."
+
+def _pstart(pid):
+    """Process start time (clock ticks since boot) from /proc: a pid reused by a new process gets a different value."""
+    try: return open(f"/proc/{int(pid)}/stat").read().rsplit(")", 1)[1].split()[19]
+    except Exception: return None
+WORKER_ID = f"{os.getpid()}:{_pstart(os.getpid())}"
+def _owner_gone(m):
+    """hardening2: the worker process that ran this turn is gone (crashed / killed / restarted). Same box, so /proc tells us at once."""
+    w = m.get("w")
+    if not w or w == WORKER_ID or ":" not in str(w): return False
+    pid, st = str(w).split(":", 1)
+    return _pstart(pid) != st
 
 def _orphan(r, m, now=None):
     """gp2: a turn whose worker restarted mid-run stayed 'running' forever (spinner, regenerate refused). A running turn saves at least
     every step; one not live in this worker and silent for ORPHAN_S (default 15 min, far past the longest sandbox step) is marked stopped."""
     if r["role"] != "assistant" or m.get("status") != "running" or live(r["id"]): return m
     last = (r["created"] or 0) + (m.get("ms") or 0) / 1000.0
-    if (now or time.time()) - last < ORPHAN_S: return m
+    if (now or time.time()) - last < ORPHAN_S and not _owner_gone(m): return m   # hardening2: its worker died: release it now, not in 15 min
     m = {**m, "status": "stopped", "interrupted": True}
     txt = ((r["text"] or "").rstrip() + "\n\n" + ORPHAN_NOTE).strip()
     try:
@@ -2312,6 +2325,20 @@ def _orphan(r, m, now=None):
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (txt[:20000], json.dumps(m, default=str)[:400000], r["id"]))
     except Exception: return m
     r["text"] = txt; return m
+
+def _unstick(mid):
+    """Close a turn that ran far past TURN_MAX_S: halt it, mark it stopped with a plain note, free the chat."""
+    t = live(mid)
+    try:
+        if t: t.halt = True; t.done = True; t.wake()
+        r = db.q("SELECT text, meta FROM messages WHERE id=?", (mid,), one=True)
+        if r:
+            m = json.loads(r["meta"] or "{}")
+            if m.get("status") == "running":
+                m = {**m, "status": "stopped", "interrupted": True}
+                txt = ((r["text"] or "").rstrip() + "\n\n" + "This one took far too long, so I stopped it. Ask again and I'll start it fresh.").strip()
+                db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (txt[:20000], json.dumps(m, default=str)[:400000], mid))
+    except Exception: traceback.print_exc()
 
 def thread_messages(tid):
     out = []
@@ -2336,10 +2363,12 @@ def post(tid, user, text, attachments=None, regen=False):
     from . import agent_assistants
     helper, run_text = agent_assistants.resolve(user["username"], tid, text)
     busy = [m for m in db.q("SELECT id FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 1", (tid,)) if (live(m["id"]) and not live(m["id"]).done)]
+    if busy and time.time() - live(busy[0]["id"]).t0 > TURN_MAX_S:   # hardening2: a turn hung past any real step never locks the chat
+        _unstick(busy[0]["id"]); busy = []
     if busy: raise ValueError("Still working on the last one. Give it a moment.")
     if not regen: threads.add_message(tid, "user", text, meta={"attachments": atts} if atts else None)
     if t["title"] in ("New chat", ""): threads.auto_title(tid, smart_title(text if not atts or len(text) > 14 else f"{text} {atts[0]['name']}"))
-    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], **({"assistant": helper["name"]} if helper else {})})
+    mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running", "events": [], "w": WORKER_ID, **({"assistant": helper["name"]} if helper else {})})
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text; turn.att_kinds = [a["kind"] for a in atts]; turn.atts = atts; turn.assistant = helper["name"] if helper else None
     tok = agent_assistants.ACTIVE.set(helper)

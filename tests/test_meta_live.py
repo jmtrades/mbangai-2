@@ -4,6 +4,7 @@ from operator_ai import tenancy, settings, connections, actions, db
 from operator_ai.adapters import ads as ads_mod
 from operator_ai.live import meta, net
 from tests.fakes import Wire
+from tests.sg_helpers import ticket
 
 PW = "correct-horse-battery-1"
 @pytest.fixture
@@ -98,7 +99,7 @@ def test_post_is_not_retried_on_5xx(wire, monkeypatch):
     monkeypatch.setattr(meta, "read_only", lambda: False)
     c = meta.MetaClient("EAAx", "s", tenant="t")
     wire.meta.fail_next = [(503, {"error": {"code": 2}}, None)]
-    with pytest.raises(net.LiveError): c.post("act_111/campaigns", name="x", status="PAUSED")
+    with ticket(), pytest.raises(net.LiveError): c.post("act_111/campaigns", name="x", status="PAUSED")
     assert len(wire.meta.requests) == 1
 
 def test_webhook_signature_and_handshake():
@@ -127,10 +128,10 @@ def test_read_only_is_the_default_reads_work_writes_never_leave_the_box(wire):
         assert LM.read_only()
         c = LM.client_for_tenant("act_111")
         n0 = len(wire.meta.requests) if hasattr(wire.meta, "requests") else None
-        with pytest.raises(LM.MetaReadOnly): c.post("act_111/campaigns", name="x", status="PAUSED")
+        with ticket(), pytest.raises(LM.MetaReadOnly): c.post("act_111/campaigns", name="x", status="PAUSED")
         if n0 is not None: assert len(wire.meta.requests) == n0          # nothing was sent
         g = meta_graph.Graph(token, "appsec", account="act_111", mode="live", tenant=t)
-        with pytest.raises(meta_graph.MetaError) as e: g.request("POST", "act_111/campaigns", op="create_campaign", data={"name": "x"})
+        with ticket(), pytest.raises(meta_graph.MetaError) as e: g.request("POST", "act_111/campaigns", op="create_campaign", data={"name": "x"})
         assert e.value.kind == "read_only"
         settings.put("meta_read_only", False, "test"); assert not LM.read_only()
 
@@ -143,5 +144,5 @@ def test_live_writes_only_reach_the_allowlisted_account(monkeypatch):
     for acct, path in (("act_2", "act_2/campaigns"), ("act_1", "act_9/campaigns"), (None, "123/campaigns")):
         g = meta_graph.Graph("EAAx", "s", account=acct, mode="live", tenant="t")
         monkeypatch.setattr(g, "_log", lambda **k: None)
-        with pytest.raises(meta_graph.MetaError) as e: g.request("POST", path, op="create_campaign", data={"name": "x"})
+        with ticket(), pytest.raises(meta_graph.MetaError) as e: g.request("POST", path, op="create_campaign", data={"name": "x"})
         assert e.value.kind == "allowlist"

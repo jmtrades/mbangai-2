@@ -19,12 +19,13 @@ import contextvars, datetime as dt, json, os, re, secrets, threading, time, urll
 from . import db, settings
 from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
 from . import meta_graph
+from . import spend_guard as SG
 
 SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads",
           "pages_manage_posts", "pages_messaging", "instagram_basic", "instagram_content_publish", "instagram_manage_messages"]   # last five: Instagram + Facebook posting and inbox (social_meta)
 SYNC = False                     # tests: run approved launches inline
 MAX_SCALE = 0.20
-APPROVAL_TTL = 48 * 3600
+APPROVAL_TTL = 2 * 3600   # hardening2: a spend card lasts 2 hours (spend_guard.REQUEST_TTL), then ask again
 KB = {"judge": "sop:thunderdome (let an ad set spend at least your cost per result before pulling the plug)",
       "keep": "sop:if_this_then_that (never turn off something that is profitable)",
       "ctr": "sop:if_this_then_that (good CTR is over 2%; under 2%, rotate new creatives every 72 hours)",
@@ -296,12 +297,41 @@ def summary(spec):
 _AL = threading.Lock()
 def _aid(): return "ma_" + secrets.token_hex(5)
 
+def _risk(kind, spec, summ):
+    """What a Meta action can do to spend, for the guard's caps and preview (amounts in the account currency, per day)."""
+    if kind == "launch":
+        d = float(spec.get("daily_total") or 0)
+        return {"risk": "spend", "amount_after": d, "delta": d, "pct": None, "before": {"daily": 0}, "after": {"daily": d, "days": spec.get("days")},
+                "text": f"Launch at {summ.get('daily_txt')} for {summ.get('days')} days (most it can spend {summ.get('max_total_txt')})"}
+    if kind == "scale":
+        items = spec.get("items") or []
+        new = sum(float(i.get("new") or 0) for i in items); old = sum(float(i.get("old") or 0) for i in items)
+        pct = max([(float(i["new_minor"]) / float(i["old_minor"]) - 1) * 100 for i in items if i.get("old_minor")] or [None]) if items else None
+        if not items or any(not i.get("old_minor") for i in items): return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}
+        return {"risk": "spend", "amount_after": round(new, 2), "delta": round(new - old, 2), "pct": round(pct, 2) if pct is not None else None,
+                "before": {i["adset_id"]: i.get("old") for i in items}, "after": {i["adset_id"]: i.get("new") for i in items}, "text": summ.get("change_txt", "")}
+    if kind == "pause":
+        return {"risk": "reduce", "before": {"status": "ACTIVE"}, "after": {"status": "PAUSED", "adsets": spec.get("adset_ids")}, "text": summ.get("change_txt", "")}
+    return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}   # resume and anything new: amount unknown -> the guard refuses
+
+def _fp(r):
+    return SG.fingerprint("meta", r["kind"], json.loads(r["spec"] or "{}"), r["account"], r["mode"])
+
 def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
     init()
     aid = _aid(); m = spec.get("mode") or mode()
     acct = practice_account_id() if m == "practice" else _conn().get("ad_account_id")
+    who = user.get("username") or user.get("email") or "owner"
+    spec = json.loads(json.dumps(spec))   # exactly what is stored is what the approval fingerprint covers
+    try:
+        summ = {**summ, "safety": SG.register("meta", aid, kind, spec, account=acct, mode=m, by=who, currency=spec.get("currency") or summ.get("currency") or "", **_risk(kind, spec, summ))}
+    except SG.Blocked as e:   # frozen / over a cap / unknown amount: nothing is queued, the member is told why
+        db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+             (aid, kind, "failed", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]", json.dumps(e.public())))
+        db.audit("meta_ads", "meta_action_blocked", aid, f"{kind} {m} {e.kind}")
+        return public(aid)
     db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-         (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), user.get("username") or user.get("email") or "owner", thread_id, "[]"))
+         (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]"))
     title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"Raise Meta ad budget: {summ.get('change_txt', '')}",
              "resume": "Resume paused Meta ads",
              "pause": f"Pause Meta ad sets: {summ.get('change_txt', '')}"}.get(kind, kind)
@@ -310,7 +340,7 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
                                                 ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
     try:
         qid = db.enqueue(None, "meta_ads", f"meta-{kind}", "meta", acct or "", title, body, {"meta_action": aid, "prospect_facing": False}, demo=(m == "practice"))
-        db.x("UPDATE meta_actions SET qid=? WHERE id=?", (qid, aid))
+        db.x("UPDATE meta_actions SET qid=? WHERE id=?", (qid, aid)); SG.link_queue("meta", aid, qid)
     except Exception: pass
     db.audit("meta_ads", "meta_action_proposed", aid, f"{kind} {m} {json.dumps(summ)[:300]}")
     return public(aid)
@@ -325,11 +355,12 @@ def public(aid):
     for c in spec.get("creatives", []): c.pop("path", None); c.pop("thumb", None)
     return {"id": r["id"], "kind": r["kind"], "status": r["status"], "mode": r["mode"], "spec": spec, "summary": json.loads(r["summary"] or "{}"),
             "progress": json.loads(r["progress"] or "[]"), "result": json.loads(r["result"] or "null"), "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"],
-            "created": r["created"], "decided_by": r["decided_by"], "auto": bool(r["auto"])}
+            "created": r["created"], "decided_by": r["decided_by"], "auto": bool(r["auto"]), "safety": (json.loads(r["summary"] or "{}") or {}).get("safety"), "safety_status": (SG.get("meta", aid) or {}).get("status")}
 
 def _close(r, why):
     """Awaiting -> expired/cancelled, and its approval-queue card with it (so nothing stale stays pending)."""
     n = db.x("UPDATE meta_actions SET status=? WHERE id=? AND status='awaiting'", (why, r["id"]))
+    SG.close("meta", r["id"], why)
     if r.get("qid"):
         try: db.x("UPDATE queue SET status=?, decided=? WHERE id=? AND status='pending'", (why, time.time(), r["qid"]))
         except Exception: pass
@@ -358,6 +389,17 @@ def decide(aid, decision, user, wait=None):
         if not r: raise KeyError(aid)
         pub = public(aid)
         if pub["status"] != "awaiting": return pub
+        if decision == "approved":
+            try: SG.approve("meta", aid, user, _fp(r))   # a person's tap, bound to this exact action + amount; single use
+            except SG.Duplicate: return public(aid)
+            except SG.Blocked as e:
+                if e.kind in ("not_human", "not_owner"): raise PermissionError(str(e))
+                db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=? AND status='awaiting'", (json.dumps(e.public()), aid))
+                if r["qid"]:
+                    try: db.x("UPDATE queue SET status='failed', decided=? WHERE id=? AND status IN ('pending','approved')", (time.time(), r["qid"]))
+                    except Exception: pass
+                settle_message(aid); return public(aid)
+        else: SG.reject("meta", aid, user)
         new = "running" if decision == "approved" else "rejected"
         db.x("UPDATE meta_actions SET status=?, decided=?, decided_by=? WHERE id=?", (new, time.time(), user.get("username") or "owner", aid))
     db.audit(user.get("username") or "owner", f"meta_action_{decision}", aid, r["kind"])
@@ -390,9 +432,16 @@ def _run(aid):
         if t and not t.get("legacy") and (tenancy.get(t["id"]) or {}).get("status") != "active":
             raise MetaError("This workspace was suspended after the action was approved, so nothing was sent.", fix="Resume the workspace and propose again.", kind="gate")
         if r["mode"] == "live" and mode() != "live": raise MetaError("Live Meta was switched off after this was proposed, so nothing was sent.", fix="Switch it back on and propose again.", kind="gate")
-        res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume, "pause": execute_pause}[r["kind"]](aid, spec, r["mode"])
+        with SG.execute("meta", aid, _fp(r)):   # the choke point: single-use claim, fingerprint, expiry, caps, kill switch
+            res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume, "pause": execute_pause}[r["kind"]](aid, spec, r["mode"])
         db.x("UPDATE meta_actions SET status='done', result=? WHERE id=?", (json.dumps(res), aid))
         db.audit("meta_ads", "meta_action_done", aid, json.dumps(res)[:400])
+    except SG.Duplicate:
+        return   # already ran / running elsewhere: change nothing
+    except SG.Blocked as e:
+        _progress(aid, "Stopped: " + str(e), "failed", e.fix)
+        db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=?", (json.dumps(e.public()), aid))
+        db.audit("meta_ads", "meta_action_blocked", aid, e.kind)
     except MetaError as e:
         _progress(aid, "Stopped: " + str(e), "failed", e.fix)
         db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=?", (json.dumps(e.public()), aid))
@@ -417,7 +466,8 @@ def settle_message(aid):
                 "scale": "Raised the winning ad sets' budgets", "resume": "Switched it back on"}.get(r["kind"], "Done")
         sim = " (practice run: simulated, nothing real was created or spent)" if r["mode"] != "live" else ""
         now = {"done": f"Approved. {what}{sim}.", "rejected": "Not approved, so nothing was created or spent.",
-               "failed": f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()}[r["status"]]
+               "failed": (f"Stopped: {e.get('message', '')}" if str(e.get("kind", "")).startswith("spend_guard:") else
+                          f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip())}[r["status"]]
         for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (r["thread_id"], f"%{aid}%")):
             if PENDING_SAY.search(m["text"] or ""):
                 db.x("UPDATE messages SET text=? WHERE id=?", (PENDING_SAY.sub(lambda _: now, m["text"], count=1), m["id"]))
@@ -602,14 +652,8 @@ def scale_summary(plan):
 def scale_winners(user, thread_id=None, perf=None, pct=MAX_SCALE, auto=False):
     plan = scale_plan(perf, pct)
     if not plan["go"]: return {"status": "nothing", "plan": plan}
-    cap = auto_cap()
+    cap = auto_cap()   # hardening2: no automatic path exists any more; every raise is an approval card checked by spend_guard
     spec = {"mode": plan["mode"], "items": plan["go"]}
-    if cap and plan["total_after"] <= cap:
-        aid = _aid()
-        db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,1)",
-             (aid, "scale", "running", plan["mode"], "", json.dumps(spec), json.dumps(scale_summary(plan)), time.time(), "auto-optimise", thread_id, "[]"))
-        db.audit("meta_ads", "meta_auto_scale", aid, f"under standing cap {cap}: total after {plan['total_after']}")
-        _run(aid); return {"status": "auto", "action": public(aid), "plan": plan}
     return {"status": "approval", "action": propose("scale", spec, scale_summary(plan), user, thread_id), "plan": plan, "cap": cap}
 
 def execute_scale(aid, spec, m):
@@ -630,14 +674,13 @@ def execute_resume(aid, spec, m):
     _progress(aid, f"Resumed {len(spec['adset_ids'])} ad set(s)"); return {"resumed": spec["adset_ids"]}
 
 def daily_check(user, thread_id=None):
-    """The scheduled optimisation pass. With no standing cap: reports and proposes (pause card + scale approval).
-    With a cap: pauses losers and scales winners within the cap by itself."""
+    """The scheduled optimisation pass: reports and proposes (scale approval card). hardening2: it never changes the account
+    by itself any more, whatever the standing cap says; every change is a card the owner taps (spend_guard)."""
     p = performance(); cap = auto_cap()
     out = {"perf": p, "auto": bool(cap), "paused": [], "scale": None}
     if not p["rows"]: return out
-    if cap: out["paused"] = pause_losers("auto-optimise", p, auto=True)["paused"]
-    if out["paused"]: p = performance()
-    out["scale"] = scale_winners(user, thread_id, p, auto=bool(cap)); out["perf"] = p
+    out["auto"] = False   # hardening2: the scheduled pass only ever proposes (cards); nothing runs without the owner's tap
+    out["scale"] = scale_winners(user, thread_id, p); out["perf"] = p
     db.audit("meta_ads", "meta_daily_check", p["mode"], f"rows={len(p['rows'])} paused={len(out['paused'])} scale={out['scale']['status']}")
     return out
 

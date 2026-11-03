@@ -145,3 +145,31 @@ def get_adapter(account_id=None):
     if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
         raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
     return MockAdsAdapter(account_id if account_id and account_id.startswith("act_DEMO") else "act_DEMO_0001")
+
+# ---------------------------------------------------------------- hardening2: every adapter write needs a spend_guard ticket
+def _spends(self, name, args, kw):
+    if name in ("delete", "upload_creative"): return False
+    if name == "set_status": return str((args[1] if len(args) > 1 else kw.get("status")) or "").upper() not in ("PAUSED", "ARCHIVED")
+    if name in ("create_campaign", "create_adset"): return False   # forced PAUSED and re-read PAUSED; spend needs an approved activation
+    if name == "create_ad": return False   # created PAUSED, no budget of its own
+    if name == "set_budget":
+        new = args[1] if len(args) > 1 else kw.get("daily_budget")
+        try:
+            cur = (self.get(args[0] if args else kw.get("obj_id")) or {}).get("daily_budget")
+            return float(new or 0) > float(cur or 0) + 1e-9
+        except Exception: return True   # can't read the current budget: treat it as a raise (fail closed)
+    if name == "set_targeting":
+        try: return str((self.get(args[0] if args else kw.get("adset_id")) or {}).get("status") or "ACTIVE").upper() == "ACTIVE"
+        except Exception: return True
+    return True                         # anything new
+
+def _wrap(cls):
+    from .. import spend_guard
+    for name in ("create_campaign", "create_adset", "upload_creative", "create_ad", "set_targeting", "set_status", "set_budget", "delete"):
+        orig = cls.__dict__.get(name)
+        if orig is None or getattr(orig, "_sg", False): continue
+        def w(self, *args, _o=orig, _n=name, **kw):
+            spend_guard.require(f"ads_adapter:{self.name}.{_n}", spends=_spends(self, _n, args, kw))
+            return _o(self, *args, **kw)
+        w._sg = True; w.__name__ = name; w.__doc__ = orig.__doc__; setattr(cls, name, w)
+for _c in (MockAdsAdapter, MetaGraphAdapter): _wrap(_c)

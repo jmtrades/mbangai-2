@@ -5,6 +5,8 @@ import json, os, time, uuid, pytest, httpx
 from operator_ai import tenancy, settings, connections, db, meta_ads, meta_graph
 from operator_ai.meta_graph import Graph, MetaError, PracticeGraph, map_error
 from operator_ai.live import net
+from operator_ai import spend_guard as SG
+from tests.sg_helpers import ticket
 
 OWNER = {"role": "owner", "username": "boss"}
 COACH = {"role": "coach", "username": "coachy"}
@@ -121,7 +123,8 @@ def test_double_approve_runs_once_and_replay_is_idempotent(env):
         meta_ads.decide(a["id"], "approved", OWNER); meta_ads.decide(a["id"], "approved", OWNER)
         n = len(posts(env["fake"], r"campaigns$"))
         spec = json.loads(db.q("SELECT spec FROM meta_actions WHERE id=?", (a["id"],), one=True)["spec"])
-        meta_ads.execute_launch(a["id"], spec, "practice")                  # a crash-and-rerun of the same action
+        with pytest.raises(SG.Blocked): meta_ads.execute_launch(a["id"], spec, "practice")   # hardening2: a rerun with no fresh approval is refused outright
+        with ticket(): meta_ads.execute_launch(a["id"], spec, "practice")                  # a crash-and-rerun of the same action
         assert n == 1 and len(posts(env["fake"], r"campaigns$")) == 1 and len(posts(env["fake"], r"adsets$")) == 2
         assert len(posts(env["fake"], r"adimages$")) == 2                    # image hashes replayed too
         assert db.q("SELECT COUNT(*) n FROM meta_calls WHERE error='idempotent replay'", one=True)["n"] >= 7
@@ -204,7 +207,7 @@ def test_network_failure_on_read_retries_and_on_write_is_not_blindly_reposted(en
         assert g.me()["id"] == "u1" and calls["n"] == 3
         def slow(req): raise httpx.ReadTimeout("slow")
         g2 = Graph(TOKEN, SECRET, account="act_111", transport=httpx.MockTransport(slow))
-        with pytest.raises(MetaError): g2.request("POST", "act_111/x_edge", op="t", data={"a": 1})   # unknown outcome, no lookup: stop, never re-POST
+        with ticket(), pytest.raises(MetaError): g2.request("POST", "act_111/x_edge", op="t", data={"a": 1})   # unknown outcome, no lookup: stop, never re-POST
         assert db.q("SELECT COUNT(*) n FROM meta_calls WHERE path LIKE '%x_edge'", one=True)["n"] == 1
 
 def test_video_ad_uploads_video_and_thumbnail(env):
@@ -224,7 +227,7 @@ def test_video_processing_error_is_explained(env):
             if req.method == "POST": return httpx.Response(200, json={"id": "v9"})
             return httpx.Response(200, json={"id": "v9", "status": {"video_status": "error"}})
         g = Graph(TOKEN, SECRET, account="act_111", transport=httpx.MockTransport(t))
-        with pytest.raises(MetaError) as e: g.upload_video(env["vid"], "i")
+        with ticket(), pytest.raises(MetaError) as e: g.upload_video(env["vid"], "i")
         assert e.value.kind == "upload"
 
 def test_paging_follows_cursors(env):
@@ -284,7 +287,8 @@ def test_scale_skips_if_budget_changed_since_proposal(env):
     with tenancy.use(tenant()):
         _, a = launch(env, q=[0.95, 0.95]); meta_ads.decide(a["id"], "approved", OWNER); _run_days(env, 4)
         r = meta_ads.scale_winners(OWNER)
-        sid = r["plan"]["go"][0]["adset_id"]; meta_graph.practice_graph().update(sid, "manual", daily_budget=4000)
+        sid = r["plan"]["go"][0]["adset_id"]
+        with ticket(): meta_graph.practice_graph().update(sid, "manual", daily_budget=4000)   # someone changed it in Ads Manager
         meta_ads.decide(r["action"]["id"], "approved", OWNER)
         assert "changed since" in json.dumps(meta_ads.public(r["action"]["id"])["progress"])
 

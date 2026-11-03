@@ -14,7 +14,15 @@ if [ "${OPERATOR_NO_CRON:-0}" != 1 ] && command -v "${CRONTAB%% *}" >/dev/null; 
 fi
 [ "${1:-}" = "--cron-only" ] && exit 0
 mkdir -p data/logs
-if ! { [ -f data/watchdog$SFX.pid ] && kill -0 "$(cat data/watchdog$SFX.pid)" 2>/dev/null; }; then
+# hardening2: a watchdog that is frozen (stopped, state T) or a zombie still answers kill -0; replace it so the port is watched again
+WPID="$(cat data/watchdog$SFX.pid 2>/dev/null || true)"
+if [ -n "$WPID" ] && [ -r "/proc/$WPID/stat" ]; then
+  WST="$(sed -E 's/^.*\) ([A-Za-z]).*$/\1/' "/proc/$WPID/stat" 2>/dev/null)"
+  if [ "$WST" = T ] || [ "$WST" = t ] || [ "$WST" = Z ]; then
+    kill -9 "$WPID" 2>/dev/null; sleep 1; echo "$(date -Is) watchdog $WPID was frozen/defunct (state $WST); replaced" >> data/logs/watchdog.log
+  fi
+fi
+if ! { [ -f data/watchdog$SFX.pid ] && kill -0 "$(cat data/watchdog$SFX.pid)" 2>/dev/null && ! grep -qE '^State:\s+[TtZ]' "/proc/$(cat data/watchdog$SFX.pid)/status" 2>/dev/null; }; then
   OPERATOR_PORT=$PORT nohup scripts/watchdog.sh >/dev/null 2>&1 &
   echo "$(date -Is) watchdog started" >> data/logs/watchdog.log
 fi

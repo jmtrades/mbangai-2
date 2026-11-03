@@ -214,8 +214,10 @@ def _contexts():
             if t.get("kind") != "owner" and t.get("status") == "active" and not t.get("legacy"): yield ("tenant", t)
     except Exception: pass
 
-def tick(now=None):
-    """Run every due schedule in every workspace. Returns how many ran."""
+def tick(now=None, hub=True):
+    """Run every due schedule in every workspace. Returns how many ran.
+    hardening2: the background loop calls this with hub=False and runs exec_hub on its own thread (hub_tick), so a slow sweep of
+    every workspace's sequences/posts/webinars can never hold back members' reminders (it delayed them by minutes at 300+ members)."""
     from . import tenancy
     now = now or time.time(); ran = 0
     for kind, c in _contexts():
@@ -231,21 +233,46 @@ def tick(now=None):
                             u = db.q("SELECT * FROM users WHERE username=?", (s["user"],), one=True)
                             if not u: continue
                             ctx = contextvars.copy_context()
-                            ctx.run(run, dict(u), s["id"], False, now); ran += 1
-                try:
-                    from . import exec_hub; exec_hub.tick(now)        # due sequence emails / scheduled posts (already approved)
-                except Exception: traceback.print_exc()
+                            try: ctx.run(run, dict(u), s["id"], False, now); ran += 1
+                            except Exception:   # hardening2: one broken schedule can't starve the rest or retry every 30s forever
+                                traceback.print_exc(); _defer(s["user"], s["id"], now)
+                if hub:
+                    try:
+                        from . import exec_hub; exec_hub.tick(now)        # due sequence emails / scheduled posts (already approved)
+                    except Exception: traceback.print_exc()
         except Exception:
             traceback.print_exc()
     return ran
+
+def hub_tick(now=None):
+    """exec_hub's per-workspace tick (due sequence emails, approved scheduled posts, webinar no-shows) for every workspace."""
+    from . import tenancy, exec_hub
+    now = now or time.time(); n = 0
+    for kind, c in _contexts():
+        try:
+            with (db.use(c) if kind == "db" else tenancy.use(c)): n += exec_hub.tick(now) or 0
+        except Exception: traceback.print_exc()
+    return n
+
+def _defer(username, sid, now, secs=300):
+    try:
+        xs = items(username); x = next((y for y in xs if y["id"] == sid), None)
+        if x and x.get("active"):
+            x["next_run"] = max(now, time.time()) + secs
+            x["runs"] = (x.get("runs") or [])[-19:] + [{"at": time.time(), "status": "error", "manual": False, "retry_in_s": secs}]
+            _save(username, xs)
+    except Exception: traceback.print_exc()
 
 def start(every=30):
     global _started
     if _started: return
     _started = True
-    def loop():
+    def loop(fn, name):
         while True:
             time.sleep(every)
-            try: tick()
+            a = time.time()
+            try: fn()
             except Exception: traceback.print_exc()
-    threading.Thread(target=loop, daemon=True, name="agent-schedules").start()
+            if time.time() - a > 120: print(f"[{name}] slow sweep {time.time() - a:.0f}s", flush=True)
+    threading.Thread(target=loop, args=(lambda: tick(hub=False), "agent-schedules"), daemon=True, name="agent-schedules").start()
+    threading.Thread(target=loop, args=(hub_tick, "exec-hub"), daemon=True, name="exec-hub-tick").start()

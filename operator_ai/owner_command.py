@@ -382,3 +382,25 @@ def command_export(u=Depends(R("usage_admin"))):
         w.writerow([m["id"], m["name"], m.get("member") or "", "yes" if m.get("demo") else "", iso(m.get("created")), iso(m.get("last_active")), m.get("chats") or 0, m.get("builds") or 0,
                     m.get("funnels") or 0, c.get("used", 0), c.get("balance", 0), o.get("done", 0), o.get("total", 0), f.get("awaiting_approval", 0), f.get("overdue", 0), fl.get("clients", 0)])
     return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="owner_command_centre.csv"'})
+
+
+# ------------------------------------------------------------------ hardening2: ad-spend safety (kill switch + caps)
+@router.get("/api/owner/ad-safety")
+def ad_safety(u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import spend_guard as SG
+    c = SG.config_all()
+    return {"frozen_all": bool(c.get("frozen")), "caps_all": {**SG.DEFAULT_CAPS, **(c.get("caps") or {})}, "defaults": SG.DEFAULT_CAPS,
+            "limits": SG.CAP_LIMITS, "tenants": c.get("tenants") or {}, "audit": SG.global_audit_tail(100)}
+
+@router.post("/api/owner/ad-safety")
+def ad_safety_set(p: dict, u=Depends(R("usage_admin"))):
+    """Owner kill switch + caps. {"frozen_all": true} stops every ad write on the platform at once (checked again at execution)."""
+    _owner_only()
+    if (u or {}).get("role") != "owner": raise HTTPException(403, "Only the owner can change ad safety settings")
+    from . import spend_guard as SG
+    try:
+        SG.set_config(u.get("username") or "owner", frozen_all=p.get("frozen_all"), caps_all=p.get("caps_all"), tenant=p.get("tenant"),
+                      tenant_frozen=p.get("tenant_frozen"), tenant_caps=p.get("tenant_caps"))
+    except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
+    return ad_safety(u)

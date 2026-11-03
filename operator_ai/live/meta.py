@@ -115,6 +115,8 @@ class MetaClient:
         return out
     def post(self, path, **data):
         if read_only(): raise MetaReadOnly()
+        from .. import spend_guard as _SG
+        _SG.require(f"live_meta:POST {str(path)[-60:]}", spends=_SG.write_spends(data))   # hardening2: approved ticket or nothing
         return self._call("POST", self._url(path), data={**{k: (json.dumps(v) if isinstance(v, (dict, list)) else v) for k, v in data.items()}, **self._auth()})
 
     # ---- reads

@@ -130,9 +130,13 @@ def decide(tid: str, qid: int, request: Request, p: dict = Body(...)):
         if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
         item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
         if not item: raise HTTPException(404)
-        if (item["kind"] == "calendar-invite" or item["kind"].endswith("-change")) and u["role"] != "owner":
-            raise HTTPException(403, "Only the owner can approve calendar invites and external-system changes")
-        r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
+        from . import spend_guard as _SG
+        if (item["kind"] == "calendar-invite" or item["kind"].endswith("-change") or _SG.ad_kind(item["kind"])) and u["role"] != "owner":
+            raise HTTPException(403, "Only the owner can approve calendar invites, ad changes and external-system changes")
+        try:
+            with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
+                r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
+        except PermissionError as e: raise HTTPException(403, str(e))
         r["meta"] = json.loads(r["meta"] or "{}")
         if r["kind"] == "calendar-invite":
             b = db.q("SELECT status,mode,error FROM chain_bookings WHERE queue_id=?", (qid,), one=True) or {}

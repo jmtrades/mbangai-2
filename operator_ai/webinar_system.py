@@ -47,6 +47,7 @@ def load(eid): return json.loads((_d(eid) / "event.json").read_text())
 def save(ev):
     d = root() / ev["id"]; d.mkdir(parents=True, exist_ok=True)
     tmp = d / "event.json.tmp"; tmp.write_text(json.dumps(ev)); tmp.replace(d / "event.json")
+    _NS["at"] = 0.0   # the no-show index is rebuilt on the next tick
 def people(eid):
     f = root() / eid / "people.json"
     try: return json.loads(f.read_text())
@@ -512,12 +513,26 @@ def queue_noshows(eid, base=None, now=None):
 def noshow_tick(now=None):
     """Scheduler tick (runs in each workspace): queue no-show follow-ups for this workspace's finished webinars that have auto_noshow on."""
     n = 0; tid = _tid()
-    for d in root().iterdir():
+    for eid in _noshow_index().get(tid, ()):
         try:
-            ev = json.loads((d / "event.json").read_text())
+            ev = load(eid)
             if (ev.get("tenant") or "main") == tid and ev.get("auto_noshow") and not ev.get("noshow_done"): n += queue_noshows(ev["id"], now=now)
         except Exception: pass
     return n
+
+_NS = {"at": 0.0, "root": None, "idx": {}}
+def _noshow_index(ttl=20):
+    """hardening2: {tenant: [event ids with auto no-show still pending]}, built once per sweep instead of re-reading every webinar for
+    every workspace (that was workspaces x webinars file reads per tick)."""
+    r = str(root()); now = time.time()
+    if _NS["root"] == r and now - _NS["at"] < ttl: return _NS["idx"]
+    idx = {}
+    for d in root().iterdir():
+        try:
+            ev = json.loads((d / "event.json").read_text())
+            if ev.get("auto_noshow") and not ev.get("noshow_done"): idx.setdefault(ev.get("tenant") or "main", []).append(d.name)
+        except Exception: pass
+    _NS.update(at=now, root=r, idx=idx); return idx
 
 def adapters():
     z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))

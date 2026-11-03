@@ -770,7 +770,9 @@ def tick(now=None):
             with cm:
                 try: rows = db.q("SELECT id FROM goal_runs WHERE status IN ('queued','running','waiting_approval')")
                 except Exception: continue
-                for r in rows: n += step_run(r["id"], now, wait=False)
+                for r in rows:
+                    try: n += step_run(r["id"], now, wait=False)
+                    except Exception: traceback.print_exc()   # hardening2: one bad run can't stop the others
         except Exception: traceback.print_exc()
     return n
 

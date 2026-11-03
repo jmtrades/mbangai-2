@@ -9,6 +9,7 @@ op proposed again within 15 minutes returns the first action instead of running 
 from __future__ import annotations
 import contextvars, hashlib, json, re, secrets, threading, time
 from . import connections, db, settings
+from . import spend_guard as SG
 
 SYNC = False                 # tests: run approved actions inline
 SLEEP = time.sleep           # tests patch this so backoff costs nothing
@@ -147,6 +148,8 @@ class Http:
     def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
         self.calls.append({"method": method, "url": re.sub(r"/bot[^/]+/", "/bot***/", url.split("?")[0])})   # Telegram puts the token in the path
         if self.mode == "setup": raise SetupNeeded(self.aid)
+        if self.aid in AD_AREAS and method.upper() not in ("GET", "HEAD", "OPTIONS") and not _AD_READ.search(url):
+            SG.require(f"{self.aid}:{method} {url.split('?')[0][-80:]}")   # no approved ticket -> nothing reaches the ad platform (or the simulator)
         if self.mode != "live":
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
             return AREAS[self.aid]["practice"](method, url, body or {})
@@ -244,6 +247,17 @@ def propose(aid, op, payload, user, thread_id=None):
         if False and st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
     status = "awaiting" if gate and not auto else "running"
     xid = "ex_" + secrets.token_hex(5)
+    if _guarded(aid, op):   # hardening2: every ad write is registered with spend_guard (caps, kill switch, dry-run preview)
+        payload = json.loads(json.dumps(payload, default=str))
+        try:
+            summ["safety"] = SG.register("ex", xid, f"{aid}.{op}", payload, account=str(payload.get("account") or ""), mode=m, by=_who(user),
+                                         **_ad_risk(aid, op, payload, money))
+        except SG.Blocked as e:
+            db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                 (xid, aid, op, "failed", m, json.dumps(payload), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 0, json.dumps(e.public())))
+            db.audit("exec_hub", "ex_blocked", xid, f"{aid}.{op} {e.kind}")
+            return public(xid)
+        status = "awaiting"   # no standing permission, no auto path, ever, for ad writes
     db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (xid, aid, op, status, m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 1 if auto else 0))
     db.audit("exec_hub", "ex_proposed", xid, f"{aid}.{op} {m} gate={gate} auto={auto}")
@@ -252,9 +266,36 @@ def propose(aid, op, payload, user, thread_id=None):
             qid = db.enqueue(None, "exec_hub", f"ex-{aid}", aid, "", f"{a['label']}: {summ['text'][:120]}",
                              f"Mode: {summ['mode_label']}\n{summ['text']}", {"ex_action": xid, "prospect_facing": False}, demo=(m == "practice"))
             db.x("UPDATE ex_actions SET qid=? WHERE id=?", (qid, xid))
+            if _guarded(aid, op):
+                SG.link_queue("ex", xid, qid)
         except Exception: pass
         return public(xid)
     _run(xid); return public(xid)
+
+_AD_READ = re.compile(r"(oauth2\.googleapis\.com/token|googleAds:searchStream$|:listAccessibleCustomers$|/oauth2/access_token/?$)")
+AD_AREAS = {"google_ads", "tiktok_ads", "adsfix_meta", "adsfix_google", "adsfix_tiktok"}
+def _guarded(aid, op):
+    """Every gated op in an ad-platform area (launch, budget, scale, hook test, pause, duplicate) goes through spend_guard."""
+    return aid in AD_AREAS and bool((AREAS.get(aid, {}).get("ops", {}).get(op) or {}).get("gate"))
+
+def _ad_risk(aid, op, p, money):
+    gate = AREAS[aid]["ops"][op].get("gate")
+    if gate != "spend":
+        return {"risk": "reduce" if "pause" in op else "change", "before": None, "after": {"op": op, "target": p.get("id") or p.get("name")}}
+    try: after = float(p.get("daily_budget")) if p.get("daily_budget") not in (None, "") else (float(money) if money is not None else None)
+    except (TypeError, ValueError): after = None
+    if op == "hook_test":
+        try: after = float(p.get("per_adgroup") or 0) * len(p.get("ads") or [])
+        except (TypeError, ValueError): after = None
+    try: was = float(p["was"]) if p.get("was") not in (None, "") else None
+    except (TypeError, ValueError): was = None
+    delta = (after - was) if (after is not None and was is not None) else (after if op in ("launch", "hook_test") else None)
+    pct = ((after / was - 1) * 100) if (after is not None and was) else None
+    return {"risk": "spend", "amount_after": after, "delta": delta, "pct": pct, "before": {"daily": was if was is not None else 0},
+            "after": {"daily": after, "days": p.get("days")}, "text": f"{AREAS[aid]['label']}: {op}"}
+
+def _fp(r):
+    return SG.fingerprint("ex", f"{r['area']}.{r['op']}", json.loads(r["payload"] or "{}"), str(json.loads(r["payload"] or "{}").get("account") or ""), r["mode"])
 
 def public(xid):
     _init()
@@ -265,7 +306,8 @@ def public(xid):
     return {"id": r["id"], "area": r["area"], "op": r["op"], "status": r["status"], "mode": r["mode"], "payload": json.loads(r["payload"] or "{}"),
             "summary": json.loads(r["summary"] or "{}"), "result": json.loads(r["result"] or "null"),
             "error": json.loads(r["error"]) if (r["error"] or "").startswith("{") else r["error"], "calls": json.loads(r["calls"] or "[]"),
-            "auto": bool(r["auto"]), "created": r["created"], "decided_by": r["decided_by"]}
+            "auto": bool(r["auto"]), "created": r["created"], "decided_by": r["decided_by"],
+            "safety": (json.loads(r["summary"] or "{}") or {}).get("safety")}
 
 def _workspace_active():
     from . import tenancy
@@ -278,6 +320,8 @@ def _expire(r, why="expired"):
     """An approval nobody tapped in time (or whose workspace/client went away) is closed on both the action and its queue card,
     so a stale Approve button can never run it later."""
     db.x("UPDATE ex_actions SET status=? WHERE id=? AND status='awaiting'", (why, r["id"]))
+    if r["area"] in AD_AREAS:
+        SG.close("ex", r["id"], why)
     if r["qid"]:
         try: db.x("UPDATE queue SET status=?, decided=?, decided_by=? WHERE id=? AND status='pending'", (why, time.time(), "system", r["qid"]))
         except Exception: pass
@@ -303,6 +347,18 @@ def decide(xid, decision, user, wait=None):
         r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
         if not r: raise KeyError(xid)
         if public(xid)["status"] != "awaiting": return public(xid)
+        if _guarded(r["area"], r["op"]):
+            if decision == "approved":
+                try: SG.approve("ex", xid, user, _fp(r))   # a person's tap, bound to this exact action + amount; single use
+                except SG.Duplicate: return public(xid)
+                except SG.Blocked as e:
+                    if e.kind in ("not_human", "not_owner"): raise PermissionError(str(e))
+                    db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='awaiting'", (json.dumps(e.public()), xid))
+                    if r["qid"]:
+                        try: db.x("UPDATE queue SET status='failed', decided=? WHERE id=? AND status IN ('pending','approved')", (time.time(), r["qid"]))
+                        except Exception: pass
+                    settle_message(xid); return public(xid)
+            else: SG.reject("ex", xid, user)
         db.x("UPDATE ex_actions SET status=?, decided=?, decided_by=? WHERE id=?", ("running" if decision == "approved" else "rejected", time.time(), _who(user), xid))
     db.audit(_who(user), f"ex_{decision}", xid, f"{r['area']}.{r['op']}")
     if r["qid"]:
@@ -333,7 +389,11 @@ def _run(xid):
         from . import usage as _um
         try:
             with _um.hold("send", 1, f"{aid}.{op} {r['mode']}"):   # credits reserved before the send, spent only if it succeeds
-                res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
+                if _guarded(aid, op):
+                    with SG.execute("ex", xid, _fp(r)):   # the choke point: single-use claim, fingerprint, expiry, caps, kill switch
+                        res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
+                else:
+                    res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
         except _um.OutOfCredits as e:
             raise ExError(str(e), e.fix, "credits", 402)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
@@ -341,6 +401,11 @@ def _run(xid):
     except ExError as e:
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
+    except SG.Duplicate:
+        return   # already ran / running elsewhere: change nothing
+    except SG.Blocked as e:
+        db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
+        db.audit("exec_hub", "ex_blocked", xid, f"{aid}.{op} {e.kind}")
     except Exception as e:
         db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?",
              (json.dumps({"message": f"Unexpected error ({type(e).__name__}).", "fix": "Nothing else was changed. Try again.", "kind": "bug"}), json.dumps(h.calls), xid))
@@ -368,7 +433,9 @@ def settle_message(xid):
 def _meta_expire(now):
     from . import meta_ads
     return meta_ads.expire_stale(now)
-TICKS = [lambda now: expire_stale(now), _meta_expire]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def _spend_sweep(now):
+    return SG.sweep(now)
+TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

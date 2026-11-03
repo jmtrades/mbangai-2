@@ -1,6 +1,6 @@
 """Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
 skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
-import json, re, threading, time
+import json, re, threading, time, traceback
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
@@ -36,10 +36,14 @@ def start_scheduler(interval=60):
     def loop():
         while True:
             time.sleep(interval)
-            for p in db.each():            # real owner's database and the demo one, each with its own workers
-                with db.use(p):
-                    try: workers.tick()
-                    except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+            try: dbs = list(db.each())     # real owner's database and the demo one, each with its own workers
+            except Exception: traceback.print_exc(); continue   # hardening2: never let the scheduler thread die
+            for p in dbs:
+                try:
+                    with db.use(p):
+                        try: workers.tick()
+                        except Exception as e: db.audit("scheduler", "tick_failed", "workers", str(e)[:200])
+                except Exception: traceback.print_exc()
     threading.Thread(target=loop, daemon=True).start()
 
 @router.get("/api/v3/status")

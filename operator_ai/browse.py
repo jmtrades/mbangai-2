@@ -164,7 +164,7 @@ def search(q, n=6):
     hit = _SCACHE.get(key)
     if hit and now - hit[0] < _SCACHE_TTL: return [dict(x) for x in hit[1]]
     out, errs = [], 0
-    with httpx.Client() as hx:
+    with httpx.Client(timeout=15) as hx:
         for eng in (_ddg_html, _ddg_lite, _bing):
             try: out = eng(q, n, hx)
             except Exception: errs += 1; continue

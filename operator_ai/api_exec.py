@@ -70,5 +70,8 @@ def action(xid: str, u=Depends(R("ads"))):
 def decide(xid: str, p: dict = Body(...), u=Depends(R("ads"))):
     d = p.get("decision")
     if d not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
-    try: return {**hub.decide(xid, d, u), "can_approve": hub.can_approve(u)}
+    from . import spend_guard as SG
+    try:
+        with SG.human_tap(u, "card", f"ex:{xid}"):   # this request IS the person's tap on this one card
+            return {**hub.decide(xid, d, u), "can_approve": hub.can_approve(u)}
     except Exception as e: _err(e)

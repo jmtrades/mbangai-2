@@ -5,6 +5,7 @@
  - Full audit log entries for propose / approve / execute / fail / rollback."""
 import json, time
 from . import db
+from . import spend_guard as SG
 from .adapters import ads as ads_mod
 from .adapters.crm import MockCRM
 
@@ -49,6 +50,44 @@ def describe(op, target, params, prior):
     if op == "set_targeting": return f"Change targeting of {target}"
     return f"{op} {json.dumps(params)[:160]}"
 
+def _budget_of(a, obj_id, depth=3):
+    """Daily budget that actually governs an object (its own, else its ad set's / campaign's). None if unknown."""
+    o = a.get(obj_id) if obj_id else None
+    for _ in range(depth):
+        if not o: return None
+        if o.get("daily_budget") not in (None, ""): return float(o["daily_budget"])
+        par = o.get("parent") or o.get("adset_id") or o.get("campaign_id")
+        o = a.get(par) if par else None
+    return None
+
+def _risk(a, op, target, params, prior):
+    """What an ads action can do to spend, for spend_guard's caps and before/after preview."""
+    if op.startswith("create_") or op == "upload_creative":
+        return {"risk": "change", "before": None, "after": {"created": op, "status": "PAUSED"}}
+    if op == "launch_test":
+        b = {k: float(v) for k, v in (params.get("budgets") or {}).items()}
+        was = sum(float((prior.get("objects") or {}).get(i, {}).get("daily_budget") or 0) for i in b)
+        return {"risk": "spend", "amount_after": round(sum(b.values()), 2), "delta": round(sum(b.values()) - was, 2), "pct": None,
+                "before": {"daily": was, "status": "PAUSED"}, "after": {"daily": sum(b.values()), "budgets": b, "activate": params.get("activate") or []}}
+    if op == "set_budget":
+        try: new = float(params["daily_budget"])
+        except (KeyError, TypeError, ValueError): return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}
+        old = float(prior.get("daily_budget") or 0)
+        if new <= old: return {"risk": "reduce", "before": {"daily": old}, "after": {"daily": new}}
+        return {"risk": "spend", "amount_after": new, "delta": round(new - old, 2), "pct": ((new / old - 1) * 100) if old else None,
+                "before": {"daily": old}, "after": {"daily": new}}
+    if op == "set_status":
+        st = str(params.get("status") or "").upper()
+        if st != "ACTIVE": return {"risk": "reduce", "before": {"status": prior.get("status")}, "after": {"status": st}}
+        if str(prior.get("status") or "").upper() == "ACTIVE": return {"risk": "change", "before": {"status": "ACTIVE"}, "after": {"status": "ACTIVE"}}
+        b = _budget_of(a, target)
+        return {"risk": "spend", "amount_after": b, "delta": b, "pct": None, "before": {"status": prior.get("status"), "daily": 0}, "after": {"status": "ACTIVE", "daily": b}}
+    if op == "set_targeting": return {"risk": "change", "before": {"targeting": prior.get("targeting")}, "after": {"targeting": params.get("targeting")}}
+    return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}
+
+def _fp(act):
+    return SG.fingerprint("actions", act["op"], {"target": act["target"], "params": act["params"]}, act["account"], "practice" if act["adapter"] == "mock" else "live")
+
 def propose(system, op, params, reason, account=None, target=None, run_id=None, demo=True):
     init()
     a = _adapter(system, account)
@@ -58,13 +97,23 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
     else:
         prior = (a.get(target) if target else None) or {}
     na = needs_approval(system, a, op, params, prior)
+    params = json.loads(json.dumps(params, default=str))
     aid = db.x("INSERT INTO actions(run_id,system,adapter,account,op,target,params,reason,needs_approval,status,prior,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                (run_id, system, a.name, getattr(a, "account_id", ""), op, target, json.dumps(params), reason, int(na), "awaiting_approval" if na else "approved", json.dumps(prior, default=str), time.time()))
     db.audit("agent", f"{system}_action_proposed", f"action:{aid}", f"{op} on {target or '-'} via {a.name}: {reason[:200]}")
+    if na and system == "ads":   # hardening2: caps + kill switch + dry-run preview before anything is queued
+        try:
+            SG.register("actions", aid, op, {"target": target, "params": params}, account=getattr(a, "account_id", ""),
+                        mode="practice" if a.name == "mock" else "live", by="agent", **_risk(a, op, target, params, prior))
+        except SG.Blocked as e:
+            db.x("UPDATE actions SET status='failed', error=? WHERE id=?", (str(e)[:300], aid))
+            db.audit("spend_guard", "ads_action_blocked", f"action:{aid}", f"{op} {e.kind}")
+            return get(aid)
     if na:
         qid = db.enqueue(run_id, "actions", f"{system}-change", f"{system} ({a.name} adapter)", getattr(a, "account_id", "crm"), describe(op, target, params, prior),
                          f"{describe(op, target, params, prior)}\nReason: {reason}\nAdapter: {a.name} ({'DEMO' if a.name == 'mock' else 'LIVE Meta: creates stay PAUSED, no spend until a separate approved change'}). Prior state stored; revertible.", {"action_id": aid}, demo)
         db.x("UPDATE actions SET queue_id=? WHERE id=?", (qid, aid))
+        if system == "ads": SG.link_queue("actions", aid, qid)
         return get(aid)
     return execute(aid, by="auto (no spend, paused/internal)")
 
@@ -79,6 +128,24 @@ def execute(aid, by="owner"):
     if not act or act["status"] not in ("approved", "awaiting_approval"): return act
     if act["needs_approval"] and act["status"] != "approved": raise PermissionError("action needs owner approval first")
     a = _adapter(act["system"], act["account"]); p = act["params"]; op = act["op"]
+    if act["system"] == "ads":   # hardening2: the one choke point (single-use claim, fingerprint, expiry, caps, kill switch)
+        try:
+            gate = (SG.execute("actions", aid, _fp(act), by) if act["needs_approval"] else
+                    SG.no_spend("actions", aid, op, {"target": act["target"], "params": p}, act["account"], "practice" if act["adapter"] == "mock" else "live", by))
+            with gate: return _do(act, a, p, op, aid, by)
+        except SG.Duplicate:
+            return get(aid)
+        except SG.Blocked as e:
+            db.x("UPDATE actions SET status='failed', error=? WHERE id=? AND status IN ('approved','awaiting_approval')", (str(e)[:300], aid))
+            db.audit("spend_guard", "ads_action_blocked", f"action:{aid}", f"{op} {e.kind}")
+            return get(aid)
+        except _Failed:
+            return get(aid)
+    return _do(act, a, p, op, aid, by, swallow=True)
+
+class _Failed(Exception): pass
+
+def _do(act, a, p, op, aid, by, swallow=False):
     try:
         if op == "create_campaign": res = a.create_campaign(p["name"], p.get("objective", "LEADS"), p.get("buying", "ABO"), p.get("daily_budget"))
         elif op == "create_adset": res = a.create_adset(p["campaign_id"], p["name"], p["daily_budget"], p.get("targeting"), p.get("exclusions"))
@@ -100,13 +167,41 @@ def execute(aid, by="owner"):
         db.x("UPDATE actions SET status='executed', result=?, executed=? WHERE id=?", (json.dumps(res, default=str), time.time(), aid))
         db.audit(by, f"{act['system']}_action_executed", f"action:{aid}", f"{op} via {a.name}")
     except Exception as e:
+        if isinstance(e, SG.Blocked): raise
         db.x("UPDATE actions SET status='failed', error=? WHERE id=?", (str(e)[:300], aid)); db.audit(by, f"{act['system']}_action_failed", f"action:{aid}", str(e)[:200])
+        if not swallow: raise _Failed() from e   # the guard records the run as failed (not executed)
     return get(aid)
+
+ROLLBACK_SPENDS = ("Undoing this would switch ads back on or raise a budget, so I won't do it as an undo. Ask me for that change and "
+                   "you'll get an approval card with the exact numbers. Nothing was changed.")
+
+def _rollback_raises_spend(a, act):
+    """True if restoring the prior state would activate something or raise a budget (that needs a fresh approval)."""
+    prior = act["prior"] or {}; op = act["op"]
+    def up(obj_id, st, bud):
+        now = a.get(obj_id) or {}
+        if str(st or "").upper() == "ACTIVE" and str(now.get("status") or "").upper() != "ACTIVE": return True
+        try: return bud is not None and float(bud) > float(now.get("daily_budget") or 0) + 1e-9
+        except (TypeError, ValueError): return True
+    if op == "launch_test": return any(up(i, v.get("status"), v.get("daily_budget")) for i, v in (prior.get("objects") or {}).items() if a.get(i) is not None)
+    if op == "set_status": return up(act["target"], prior.get("status", "PAUSED"), None)
+    if op == "set_budget": return up(act["target"], None, prior.get("daily_budget"))
+    if op == "set_targeting": return str((a.get(act["target"]) or {}).get("status") or "").upper() == "ACTIVE"
+    return False
 
 def rollback(aid, by="owner"):
     act = get(aid)
     if not act or act["status"] != "executed": return act
     a = _adapter(act["system"], act["account"]); prior = act["prior"] or {}; res = act["result"] or {}; op = act["op"]
+    if act["system"] == "ads":
+        if _rollback_raises_spend(a, act):
+            db.audit(by, "ads_rollback_refused", f"action:{aid}", "would raise spend or re-activate: needs a fresh approval")
+            raise PermissionError(ROLLBACK_SPENDS)
+        with SG.internal(f"rollback:{aid}"):   # reduce-only ticket: any write that could spend is refused by the adapters
+            return _rollback(act, a, prior, res, op, aid, by)
+    return _rollback(act, a, prior, res, op, aid, by)
+
+def _rollback(act, a, prior, res, op, aid, by):
     if op.startswith("create_"):
         if act["system"] == "ads": a.delete(res.get("id"))
         else: a.delete_contact(res.get("id"))
@@ -128,6 +223,15 @@ def on_queue_decision(item, decision):
     meta = json.loads(item.get("meta") or "{}"); aid = meta.get("action_id")
     if not aid: return
     if decision == "approved":
+        act = get(aid)
+        if act and act["system"] == "ads" and act["status"] == "awaiting_approval":
+            try: SG.approve("actions", aid, None, _fp(act))   # needs a person's tap on this exact queue card; single use
+            except SG.Duplicate: return
+            except SG.Blocked as e:
+                if e.kind in ("not_human", "not_owner"): raise PermissionError(str(e))
+                db.x("UPDATE actions SET status='failed', error=? WHERE id=? AND status='awaiting_approval'", (str(e)[:300], aid))
+                db.x("UPDATE queue SET status='failed' WHERE id=? AND status='approved'", (item["id"],)); return
         db.x("UPDATE actions SET status='approved' WHERE id=? AND status='awaiting_approval'", (aid,)); execute(aid)
     else:
-        db.x("UPDATE actions SET status='rejected' WHERE id=?", (aid,)); db.audit("owner", "action_rejected", f"action:{aid}")
+        SG.reject("actions", aid, None)
+        db.x("UPDATE actions SET status='rejected' WHERE id=? AND status='awaiting_approval'", (aid,)); db.audit("owner", "action_rejected", f"action:{aid}")

@@ -72,7 +72,13 @@ def init():
         c.execute("CREATE INDEX IF NOT EXISTS checkins_sid ON checkins(student_id, week)"); c.execute("CREATE INDEX IF NOT EXISTS leads_email ON leads(email)")
 
 def _exec(c, sql, args):
-    try: return c.execute(sql, args)
+    try:
+        for i in range(4):   # hardening2: a brief "database is locked"/busy across the 3 workers retries instead of failing the member's request
+            try: return c.execute(sql, args)
+            except sqlite3.OperationalError as e:
+                m = str(e).lower()
+                if i == 3 or c.in_transaction or not ("locked" in m or "busy" in m): raise
+                time.sleep(0.05 * (3 ** i))
     except (sqlite3.ProgrammingError, sqlite3.InterfaceError) as e:   # a list/object reached a bind: bad request input, not a server fault
         if "binding parameter" not in str(e) and "type" not in str(e): raise
         from .validate import BadInput
@@ -193,6 +199,11 @@ def decide(qid, decision, by="owner", note="", body=None):
         x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (qid,))
         audit(by, "approve_refused_guardrail", f"queue:{qid}", str([f["rule"] for f in g["flags"]]))
         return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
+    if decision == "approved":
+        from . import spend_guard as _SG
+        if _SG.ad_kind(item.get("kind")):
+            if item.get("status") != "pending": return item   # an ad card is approved once, from pending, or never
+            _SG.check_queue_tap(qid)   # hardening2: an ad card is approved only by the owner's own tap on it (PermissionError otherwise)
     x("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=?", (decision, time.time(), by, note, qid))
     # v0: approval NEVER triggers delivery. Approved items are marked ready for the owner to send manually / via a future connector.
     audit(by, decision, f"queue:{qid}", note or "")

@@ -79,6 +79,36 @@ def _up(token):
     i = worker_index(token)
     return client if i == 0 else _EXTRA[i - 1]
 
+# hardening2: a worker that is dead, frozen (SIGSTOP / swapped out) or restarting no longer takes its members down with it.
+# A background check marks a worker down after DOWN_AFTER failed /health probes; while down its members are served by the next
+# healthy worker (all workers share the same databases; only an in-flight chat stream is tied to one process). A connect error
+# on a request fails over at once (the body is buffered, so nothing was half-sent).
+HC_EVERY, HC_TIMEOUT, DOWN_AFTER = float(os.environ.get("OPERATOR_PUBLIC_HC_S", "3")), float(os.environ.get("OPERATOR_PUBLIC_HC_TIMEOUT", "4")), 2
+_hc = {"fails": defaultdict(int), "down": set(), "task": None}
+def _clients(): return [client, *_EXTRA]
+def _pick(token, avoid=()):
+    cs = _clients(); n = len(cs); i = worker_index(token, n)
+    for k in range(n):
+        j = (i + k) % n
+        if j not in _hc["down"] and j not in avoid: return j, cs[j]
+    return i, cs[i]                                  # everything looks down: try the member's own worker anyway
+async def _hc_loop():
+    while True:
+        await asyncio.sleep(HC_EVERY)
+        async def one(j, c):
+            try: ok = (await c.get("/health", timeout=HC_TIMEOUT)).status_code == 200
+            except Exception: ok = False
+            if ok: _hc["fails"][j] = 0; _hc["down"].discard(j)
+            else:
+                _hc["fails"][j] += 1
+                if _hc["fails"][j] >= DOWN_AFTER: _hc["down"].add(j)
+        try: await asyncio.gather(*[one(j, c) for j, c in enumerate(_clients())])
+        except Exception: pass
+def _ensure_hc():
+    if len(_clients()) > 1 and (_hc["task"] is None or _hc["task"].done()):
+        try: _hc["task"] = asyncio.get_running_loop().create_task(_hc_loop())
+        except RuntimeError: pass
+
 def _prune(q, window, now):
     while q and now - q[0] > window: q.popleft()
     return q
@@ -104,7 +134,11 @@ async def _real_session(token):
     hit = _sess.get(k)
     if hit and hit[0] > now: return hit[1]
     try:
-        r = await _up(token).get("/api/me", headers={"x-session": token}, timeout=10)
+        wi, up = _pick(token)
+        try: r = await up.get("/api/me", headers={"x-session": token}, timeout=10)
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
+            r = await _pick(token, avoid=(wi,))[1].get("/api/me", headers={"x-session": token}, timeout=10)
         if r.status_code >= 500: raise RuntimeError(r.status_code)
         u = (r.json() or {}).get("user") if r.status_code == 200 else None
         ok = bool(u) and not u.get("demo", 1) and str(u.get("username", "")).lower() in LOGIN_USERS and not token.startswith("T.")
@@ -227,10 +261,22 @@ async def app(scope, receive, send):
     fwd = [(k, v) for k, v in fwd if k != "x-mbang-public-host"]
     if path.startswith("/p/") and h.get("host"): fwd.append(("x-mbang-public-host", h["host"][:120]))   # gp2: a member app's CSP names the host the visitor used
     qs = scope.get("query_string", b"").decode("latin-1")
+    _ensure_hc()
     try:
-        up = client if login else _up(_cookie(h, "opai_session") or h.get("x-session"))
-        req = up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body)
-        r = await up.send(req, stream=True)
+        tok = None if login else (_cookie(h, "opai_session") or h.get("x-session"))
+        wi, up = (0, client) if login and 0 not in _hc["down"] else _pick(tok)
+        try:
+            r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
+        except (httpx.ConnectError, httpx.ConnectTimeout):   # that worker is gone: mark it and serve from a healthy one
+            _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
+            wi, up = _pick(tok, avoid=(wi,))
+            r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
+        except (httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError) if method in ("GET", "HEAD") else ():
+            # hardening2: the worker died mid-request. A read (GET/HEAD) is safe to ask again on a healthy worker; a write is not
+            # (it may have half-run), so it still gets the plain "restarting, try again" answer.
+            _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
+            wi, up = _pick(tok, avoid=(wi,))
+            r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
     except httpx.PoolTimeout:
         return await _send(send, 503, {"detail": "Busy right now: lots of people are signing in. Try again in a few seconds."}, extra=[(b"retry-after", b"10")])
     except Exception:

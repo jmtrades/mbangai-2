@@ -93,7 +93,7 @@ async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "
 # A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
 # lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
 # pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
-CLIENT_ALLOW = ("/api/me", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+CLIENT_ALLOW = ("/api/me", "/api/ad-safety", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
@@ -774,8 +774,12 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
 def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
-    if item and (item["kind"].endswith("-change") or item["kind"] == "calendar-invite") and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes and calendar invites")
-    r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
+    from . import spend_guard as _SG
+    if item and (item["kind"].endswith("-change") or item["kind"] == "calendar-invite" or _SG.ad_kind(item["kind"])) and u["role"] != "owner": raise HTTPException(403, "Only the owner can approve external-system changes, ad changes and calendar invites")
+    try:
+        with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
+            r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
+    except PermissionError as e: raise HTTPException(403, str(e))
     if not r: raise HTTPException(404)
     r["meta"] = json.loads(r["meta"] or "{}")
     if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat") and r["status"] == "approved":
@@ -809,8 +813,16 @@ def list_actions(limit: int = 100, u=Depends(R("actions"))):
     for r in rows:
         for k in ("params", "prior", "result"): r[k] = json.loads(r[k]) if r.get(k) else None
     return rows
+@app.get("/api/ad-safety")
+def ad_safety_status(u=Depends(R("ads"))):
+    """hardening2: this workspace's ad-spend safety: kill switch, caps, what's used in the last 24h, and recent decisions."""
+    from . import spend_guard as SG
+    return {**SG.status(), "recent": SG.recent(30)}
+
 @app.post("/api/actions/{aid}/rollback")
-def rollback(aid: int, u=Depends(R("actions"))): return actions.rollback(aid, u["username"])
+def rollback(aid: int, u=Depends(R("actions"))):
+    try: return actions.rollback(aid, u["username"])
+    except PermissionError as e: raise HTTPException(409, str(e))   # an undo that would raise spend or re-activate needs a fresh approval
 
 @app.post("/api/guardrail/check")
 def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=100000))

@@ -3,6 +3,7 @@
 Stripe writes carry an idempotency key, partial refunds keep access, and duplicate payment events are ignored. Fake network only."""
 import json, time
 import pytest, requests
+from operator_ai import spend_guard
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, db, auth, exec_hub as hub, usage
 from tests.exec_fakes import net, OWNER  # noqa: F401
@@ -69,7 +70,10 @@ def test_write_not_retried_after_read_timeout_reads_are(monkeypatch):
         return _Resp(200, {"ok": True})
     monkeypatch.setattr(requests, "request", boom)
     h = hub.Http("google_ads", "live", "ex_test")
-    with pytest.raises(hub.ExError) as e: h.req("POST", "https://example.invalid/send", json_body={"a": 1})
+    from tests.sg_helpers import ticket
+    with pytest.raises(spend_guard.Blocked): h.req("POST", "https://example.invalid/send", json_body={"a": 1})   # hardening2: no approved card, no ad write
+    assert calls == []
+    with ticket(), pytest.raises(hub.ExError) as e: h.req("POST", "https://example.invalid/send", json_body={"a": 1})
     assert e.value.kind == "unknown" and "twice" in e.value.fix and calls == ["POST"]
     calls.clear(); assert hub.Http("google_ads", "live").req("GET", "https://example.invalid/read") == {"ok": True} and calls == ["GET", "GET"]
     calls.clear()
@@ -78,7 +82,7 @@ def test_write_not_retried_after_read_timeout_reads_are(monkeypatch):
         if len(calls) == 1: raise requests.ConnectionError("HTTPSConnectionPool: NewConnectionError: Failed to establish a new connection")
         return _Resp(200, {"ok": True})
     monkeypatch.setattr(requests, "request", refused)
-    assert hub.Http("google_ads", "live").req("POST", "https://example.invalid/send") == {"ok": True} and calls == ["POST", "POST"]   # never sent: safe
+    with ticket(): assert hub.Http("google_ads", "live").req("POST", "https://example.invalid/send") == {"ok": True} and calls == ["POST", "POST"]   # never sent: safe
 
 def test_stripe_writes_carry_idempotency_key(monkeypatch):
     hub.load_areas(); seen = []

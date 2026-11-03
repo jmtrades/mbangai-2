@@ -285,7 +285,11 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 r.read()
                 if r.status_code in (429, 500, 502, 503, 504) and attempt + 1 < STREAM_TRIES: raise _Retry()
                 _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+            t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
+                if time.time() > t_end:
+                    if got: break
+                    raise httpx.ReadTimeout("stream exceeded total deadline")
                 if not line.startswith("data:"): continue
                 data = line[5:].strip()
                 if data == "[DONE]": break

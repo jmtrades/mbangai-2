@@ -38,16 +38,40 @@ def _loop(name, _db=None):
         except Exception:   # ent-v1: a busy/locked db used to kill this worker thread for good; back off and retry instead.
             if _db and not os.path.exists(_db): return   # its database was removed (test teardown, wiped workspace): stop quietly
             _stop.wait(min(5.0, 0.5 * (2 ** min(getattr(_loop, "_fails", 0), 3)))); continue
-        if not j: _stop.wait(0.3); continue
+        if not j:
+            _reap_stale(); _stop.wait(0.3); continue
         try:
             res = HANDLERS[j["kind"]](json.loads(j["payload"]))
-            db.x("UPDATE jobs SET status='done', result=?, finished=? WHERE id=?", (json.dumps(res, default=str)[:4000], time.time(), j["id"]))
-        except Exception as e:
+            _write("UPDATE jobs SET status='done', result=?, finished=? WHERE id=?", (json.dumps(res, default=str)[:4000], time.time(), j["id"]))
+        except BaseException as e:   # hardening2: nothing a handler raises (or a locked db afterwards) may kill this worker thread
+            if isinstance(e, (KeyboardInterrupt, SystemExit)) and _stop.is_set(): raise
             err = f"{type(e).__name__}: {e}"[:300]
-            if j["attempts"] < j["max_attempts"]:
-                db.x("UPDATE jobs SET status='queued', error=?, not_before=? WHERE id=?", (err, time.time() + 2 ** j["attempts"], j["id"]))
-            else:
-                db.x("UPDATE jobs SET status='failed', error=?, finished=? WHERE id=?", (err, time.time(), j["id"])); traceback.print_exc()
+            try:
+                if j["attempts"] < j["max_attempts"]:
+                    _write("UPDATE jobs SET status='queued', error=?, not_before=? WHERE id=?", (err, time.time() + 2 ** j["attempts"], j["id"]))
+                else:
+                    _write("UPDATE jobs SET status='failed', error=?, finished=? WHERE id=?", (err, time.time(), j["id"])); traceback.print_exc()
+            except Exception: traceback.print_exc()   # left 'running': _reap_stale / the next start puts it back on the queue
+
+STALE_S = float(os.environ.get("OPERATOR_JOB_STALE_S", "2700"))
+_last_reap = [0.0]
+def _write(sql, args, tries=6):
+    """A short retry for 'database is locked' so a finished job's result is never lost to a busy moment."""
+    for i in range(tries):
+        try: return db.x(sql, args)
+        except Exception:
+            if i + 1 == tries: raise
+            _stop.wait(min(2.0, 0.1 * (2 ** i)))
+def _reap_stale():
+    """A job 'running' far longer than any handler takes (its worker hung or the process was frozen/killed mid-job) goes back
+    on the queue (handlers are idempotent), or is marked failed once it has used its attempts. Never more than once a minute."""
+    now = time.time()
+    if now - _last_reap[0] < 60: return
+    _last_reap[0] = now
+    try:
+        db.x("UPDATE jobs SET status='queued', error='recovered: stuck running', not_before=? WHERE status='running' AND started<? AND attempts<max_attempts", (now, now - STALE_S))
+        db.x("UPDATE jobs SET status='failed', error='stuck running past its attempts', finished=? WHERE status='running' AND started<? AND attempts>=max_attempts", (now, now - STALE_S))
+    except Exception: pass
 
 def start(n):
     init()

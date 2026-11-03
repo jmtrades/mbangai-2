@@ -81,7 +81,10 @@ def action(aid: str, u=Depends(R("ads"))):
 @router.post(P + "/actions/{aid}/{decision}")
 def decide(aid: str, decision: str, u=Depends(R("ads"))):
     if decision not in ("approve", "reject"): raise HTTPException(404, "Not found")
-    try: a = meta_ads.decide(aid, "approved" if decision == "approve" else "rejected", u)
+    from . import spend_guard as SG
+    try:
+        with SG.human_tap(u, "card", f"meta:{aid}"):   # this request IS the person's tap on this one card
+            a = meta_ads.decide(aid, "approved" if decision == "approve" else "rejected", u)
     except Exception as e: _err(e)
     return {**a, "can_approve": meta_ads.can_approve(u)}
 

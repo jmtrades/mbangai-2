@@ -818,7 +818,15 @@ def _queue_outbound(skill, d, run_id, demo):
     return ids
 
 def practice_build(d, request):
-    """Media buying: build the plan as a PRACTICE campaign on the mock ad account. Every object is created PAUSED; no money, no Meta."""
+    """Media buying: build the plan as a PRACTICE campaign on the mock ad account. Every object is created PAUSED; no money, no Meta.
+    hardening2: runs under a spend_guard no-spend ticket (audited, stopped by the kill switch, can never activate or raise spend)."""
+    import secrets
+    from . import spend_guard as SG
+    with SG.no_spend("practice", "mbang:" + secrets.token_hex(6), "build_practice_campaign", {"request": str(request or "")[:200]},
+                     account="act_PRACTICE_MBANGAI", mode="practice", by="mbang_ai"):
+        return _practice_build(d, request)
+
+def _practice_build(d, request):
     from .adapters.ads import MockAdsAdapter
     ad = MockAdsAdapter(account_id="act_PRACTICE_MBANGAI", seed=False)
     c = d.get("campaign") if isinstance(d.get("campaign"), dict) else {}

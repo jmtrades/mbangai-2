@@ -51,6 +51,7 @@ def test_every_gated_op_waits_and_never_runs(net, monkeypatch):
             if "validate" in o: monkeypatch.setitem(o, "validate", lambda p: p)
             a = hub.propose(aid, op, {"probe": f"{aid}.{op}"}, OWNER)
             if a["status"] == "failed" and a["mode"] == "setup": continue          # not connected in a real workspace: nothing can run either
+            if a["status"] == "failed" and str((a.get("error") or {}).get("kind", "")).startswith("spend_guard:"): continue   # hardening2: an ad write with no clear amount is refused at proposal (fail closed)
             assert a["status"] == "awaiting" and not a["auto"], (aid, op, a["status"])
             q = db.q("SELECT status FROM queue WHERE id=(SELECT qid FROM ex_actions WHERE id=?)", (a["id"],), one=True)
             assert q and q["status"] == "pending", (aid, op)
