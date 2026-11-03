@@ -181,7 +181,55 @@ async def _meter(request: Request, call_next):
         return resp
     finally: _um.end(tok)
 
+@app.middleware("http")
+async def _idem_mw(request: Request, call_next):
+    """agentichard-v1: Idempotency-Key on every mutating /api/ and /t/ request. Registered after _meter, so it runs OUTSIDE metering
+    (a replay doesn't spend the member's quota) and inside _bind_db (keys live in the caller's own workspace DB, scoped by session).
+    First request runs; a repeat with the same key + body gets the stored answer (Idempotent-Replay: true); a repeat while the first is
+    still running gets 409 in_progress; the same key with a different body gets 422. 5xx answers are not stored (a retry runs again)."""
+    key = request.headers.get("idempotency-key") or ""
+    if not key or request.method not in ("POST", "PUT", "PATCH", "DELETE") or not request.url.path.startswith(("/api/", "/t/")):
+        return await call_next(request)
+    from . import action_safety as _AS
+    import hashlib as _hl
+    if not _AS.KEY_RX.match(key):
+        return JSONResponse({"detail": "Idempotency-Key must be 8-128 letters, digits, '-', '_', '.', ':'.", "code": "bad_idempotency_key"}, status_code=400)
+    raw = await request.body()
+    who = request.cookies.get("opai_session") or request.headers.get("x-session") or request.headers.get("authorization") or \
+        ("anon:" + (request.client.host if request.client else ""))
+    k = _AS.idem_scope(key, _hl.sha256(who.encode()).hexdigest(), request.method, request.url.path)
+    fp = _hl.sha256(raw or b"").hexdigest()
+    st, row = await asyncio.to_thread(_AS.idem_begin, k, fp)
+    if st == "mismatch":
+        return JSONResponse({"detail": "This Idempotency-Key was already used for a different request. Use a new key for a new action.", "code": "idempotency_mismatch"}, status_code=422)
+    if st == "busy":
+        return JSONResponse({"detail": "That's still being done from your first tap. Give it a moment; it won't run twice.", "code": "in_progress", "retry": True}, status_code=409)
+    if st == "replay":
+        if row.get("body") is None:
+            return JSONResponse({"detail": "That was already done. Refresh to see the result; it didn't run again.", "code": "already_done"}, status_code=409, headers={"Idempotent-Replay": "true"})
+        return Response(row["body"], status_code=row.get("code") or 200, media_type=row.get("ctype") or "application/json", headers={"Idempotent-Replay": "true"})
+    try: resp = await call_next(request)
+    except BaseException:
+        await asyncio.to_thread(_AS.idem_abort, k); raise
+    ct = resp.headers.get("content-type", "")
+    if resp.status_code in (401, 402, 403, 409, 429) or resp.status_code >= 500:   # refusals/limits/crashes: the next try runs fresh
+        await asyncio.to_thread(_AS.idem_abort, k); return resp
+    if "json" not in ct:
+        await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, b"", ct); await asyncio.to_thread(lambda: db.x("UPDATE idem_keys SET body=NULL WHERE k=?", (k,)))
+        return resp
+    chunks = [c async for c in resp.body_iterator]; body = b"".join(c if isinstance(c, bytes) else c.encode() for c in chunks)
+    await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, body, ct)
+    hdrs = {h: v for h, v in resp.headers.items() if h.lower() not in ("content-length",)}
+    return Response(body, status_code=resp.status_code, headers=hdrs, media_type=None)
+
 from .connections import ConnValueError as _ConnValueError
+from .action_safety import ActionError as _ActionError
+@app.exception_handler(_ActionError)
+async def _action_error(request, exc):
+    if exc.internal:
+        try: db.audit("system", "action_error", request.url.path[:120], f"{exc.code}: {exc.internal[:300]}")
+        except Exception: pass
+    return JSONResponse(exc.body(), status_code=exc.status)
 @app.exception_handler(_ConnValueError)
 async def _conn_value(request, exc): return JSONResponse({"detail": str(exc)}, status_code=400)
 
@@ -850,12 +898,43 @@ def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     meta = json.loads(item["meta"] or "{}")
     vs = meta.get("versions") or []; vs.append({"at": time.time(), "body": item.get("body") or "", "by": u["username"], "instruction": instr}); meta["versions"] = vs[-10:]
     meta["ai_revised"] = {"instruction": instr, "summary": str((o or {}).get("summary") or "")[:300], "at": time.time()}
-    db.x("UPDATE queue SET body=?, meta=? WHERE id=?", (nb, json.dumps(meta), qid))
+    if db.xn("UPDATE queue SET body=?, meta=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (nb, json.dumps(meta), qid)) == 0:   # decided while AI was rewriting:
+        raise HTTPException(409, "This was approved or rejected while I was rewriting it, so I left it exactly as it was decided.")   # the approved text never changes
     db.audit(u["username"], "queue_ai_revise", str(qid), instr[:200])
     r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True); r["meta"] = json.loads(r["meta"] or "{}")
     return r
+def _delivery_fn(r):
+    """The ONE delivery step an approved queue item gets (None when the app only marks it ready). Each is still behind its own gate:
+    channels_ext is live only with the box switch ON + vault keys (else mock); kb_bulk/ghl only apply after this approval;
+    Instagram/outreach/booking-ladder is the mock adapter only (never email, never live Meta)."""
+    meta = r.get("meta") or {}
+    if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat"):
+        from . import channels_ext; return "message", channels_ext.deliver
+    if r["agent"] == "kb_import":
+        from . import kb_bulk; return "notes import", kb_bulk.apply
+    if r["agent"] in ("ghl", "voice_setter"):
+        from .adapters import ghl; return "CRM change", ghl.apply
+    if r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (meta.get("outreach_loop") or meta.get("channel") == "instagram" or meta.get("ladder")
+                                                                     or meta.get("rescue") or (r.get("channel") or "").startswith("instagram")):
+        from . import outreach_loop; return "Instagram DM (mock)", outreach_loop.deliver_instagram_mock
+    return None, None
+
+def _run_delivery(r, by):
+    from . import action_safety as _AS
+    label, fn = _delivery_fn(r)
+    if fn is None:
+        r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
+        r["delivery_ok"] = True; return r
+    if not _AS.once(f"deliver:queue:{r['id']}:{(r.get('meta') or {}).get('delivery_failed', {}).get('attempts', 0)}", by):   # each attempt runs once, even across workers
+        r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r
+    d = _AS.safe_deliver(r, fn, label, by)
+    r["delivery"] = d["text"]; r["delivery_ok"] = d["ok"]
+    if not d["ok"]: r["delivery_retry"] = d.get("retry", True)
+    return r
+
 @app.post("/api/queue/{qid}/decide")
 def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+    from . import action_safety as _AS
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
     from . import spend_guard as _SG
@@ -865,31 +944,28 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
             r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
     except PermissionError as e: raise HTTPException(403, str(e))
     if not r: raise HTTPException(404)
+    r["meta"] = json.loads(r["meta"] or "{}") if isinstance(r.get("meta"), str) else (r.get("meta") or {})
+    if r.get("already_decided"):   # double tap / retry / approve-after-reject: the first decision stands and nothing runs again
+        r["delivery"] = "Nothing new: this was already decided, so nothing ran again."; r["confirmation"] = _AS.confirm(r); return r
+    if r["status"] == "approved": _run_delivery(r, u["username"])
+    r["confirmation"] = _AS.confirm(r, {"ok": r.get("delivery_ok", True), "text": r.get("delivery") or "", "retry": r.get("delivery_retry", True)} if r["status"] == "approved" else None)
+    return r
+
+@app.post("/api/queue/{qid}/retry-delivery")
+def retry_delivery(qid: int, u=Depends(R("queue"))):
+    """Graceful recovery: one more delivery attempt for an APPROVED item whose delivery failed. Owner-only kinds stay owner-only.
+    Never re-approves anything and never runs for pending/rejected items."""
+    from . import action_safety as _AS, spend_guard as _SG
+    r = db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
+    if not r: raise HTTPException(404)
+    if _SG.owner_only_kind(r["kind"]) and u["role"] != "owner": raise HTTPException(403, "Only the workspace owner can retry this.")
     r["meta"] = json.loads(r["meta"] or "{}")
-    if r["agent"] in ("telegram", "slack", "email", "sms", "whatsapp", "webchat") and r["status"] == "approved":
-        from . import channels_ext   # live only when that channel's box switch is ON and its keys are in the vault; else the mock transport
-        try: r["delivery"] = channels_ext.deliver(r)
-        except Exception as e: r["delivery"] = f"NOT SENT: {type(e).__name__}: {str(e)[:160]}"
-        return r
-    if r["agent"] == "kb_import" and r["status"] == "approved":
-        from . import kb_bulk   # staged bulk-import items enter owner notes only here, after the owner's approval tap (demo: recorded only)
-        try: r["delivery"] = kb_bulk.apply(r)
-        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
-        return r
-    if r["agent"] in ("ghl", "voice_setter") and r["status"] == "approved":
-        from .adapters import ghl   # GoHighLevel writes run only here, after the owner's approval tap
-        try: r["delivery"] = ghl.apply(r)
-        except Exception as e: r["delivery"] = f"NOT APPLIED: {type(e).__name__}: {str(e)[:160]}"
-        return r
-    # Outreach loop / Instagram DM / booking ladder / lead rescue: MOCK Instagram delivery only (never email, never live Meta).
-    meta = r.get("meta") or {}
-    is_ig = (r["agent"] in ("sales", "booking_ladder", "lead_rescue") and (
-             meta.get("outreach_loop") or meta.get("channel") == "instagram" or meta.get("ladder") or meta.get("rescue")
-             or (r.get("channel") or "").startswith("instagram")))
-    if is_ig and r["status"] == "approved":
-        from . import outreach_loop
-        r["delivery"] = outreach_loop.deliver_instagram_mock(r); return r
-    r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") and r["status"] == "approved" else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
+    _AS.retry_allowed(r)
+    db.audit(u["username"], "delivery_retry", f"queue:{qid}", f"attempt {(r['meta'].get('delivery_failed') or {}).get('attempts', 0) + 1}")
+    _run_delivery(r, u["username"])
+    r = {**r, **{k: v for k, v in db.q("SELECT * FROM queue WHERE id=?", (qid,), one=True).items() if k != "meta"}, "delivery": r["delivery"], "delivery_ok": r["delivery_ok"]}
+    r["meta"] = json.loads(db.q("SELECT meta FROM queue WHERE id=?", (qid,), one=True)["meta"] or "{}")
+    r["confirmation"] = _AS.confirm(r, {"ok": r["delivery_ok"], "text": r["delivery"]})
     return r
 @app.get("/api/actions")
 def list_actions(limit: int = 100, u=Depends(R("actions"))):

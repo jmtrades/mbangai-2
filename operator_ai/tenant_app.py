@@ -141,13 +141,21 @@ def decide(tid: str, qid: int, request: Request, p: dict = Body(...)):
             with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
                 r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))
         except PermissionError as e: raise HTTPException(403, str(e))
+        if not r: raise HTTPException(404)
+        from . import action_safety as _AS
         r["meta"] = json.loads(r["meta"] or "{}")
+        if r.get("already_decided"):   # agentichard-v1: a repeat tap never re-runs the booking/delivery
+            r["delivery"] = "Nothing new: this was already decided, so nothing ran again."; r["confirmation"] = _AS.confirm(r); return r
         if r["kind"] == "calendar-invite":
             b = db.q("SELECT status,mode,error FROM chain_bookings WHERE queue_id=?", (qid,), one=True) or {}
-            r["delivery"] = {"booking": b.get("status"), "calendar": b.get("mode"), "error": b.get("error")}
+            e = b.get("error") or ""   # member sees plain words; the provider's raw text stays in the audit log
+            r["delivery"] = {"booking": b.get("status"), "calendar": b.get("mode"),
+                             "error": (e if e.startswith(("calendar changed", "attendee must", "that address is on")) else _AS.plain(Exception(e))[0]) if e else None}
         elif r["status"] == "approved" and (r["meta"].get("outreach_loop") or (r.get("channel") or "").startswith("instagram")):
             from . import outreach_loop
-            r["delivery"] = outreach_loop.deliver_instagram_mock(r)
+            r["delivery"] = _AS.safe_deliver(r, outreach_loop.deliver_instagram_mock, "Instagram DM (mock)", u["username"])["text"] \
+                if _AS.once(f"deliver:queue:{qid}:0", u["username"]) else "Already delivered from your first tap; not sent again."
+        r["confirmation"] = _AS.confirm(r, {"ok": not str(r.get("delivery") or "").startswith("NOT"), "text": r["delivery"] if isinstance(r.get("delivery"), str) else "practice booking"} if r["status"] == "approved" else None)
         return r
 
 # ---------------- reporting, live status, connections (fields-set only), ads insights

@@ -36,12 +36,26 @@ async function fail(r: Response): Promise<never> {
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? "Busy for a moment. Give it a few seconds and try again." : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
 
-export async function api<T = unknown>(url: string, body?: unknown): Promise<T> {
+/** agentichard-v1: Idempotency-Key for a write. The same action (same url + body) tapped twice within a few seconds carries the same
+ *  key, so the server runs it once and answers the repeat with the first result (or 409 "still doing it"). */
+function hash53(str: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+export function idemKeyFor(url: string, payload: string, windowMs = 5000): string {
+  return `w-${hash53(url + "\n" + payload)}-${Math.floor(Date.now() / windowMs).toString(36)}`;
+}
+export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string): Promise<T> {
   let r: Response;
+  const payload = body === undefined ? "" : JSON.stringify(body);
+  const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
   for (let i = 0; ; i++) {
     try {
       r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
-        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: payload });
     } catch {
       throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
     }
@@ -64,7 +78,7 @@ export function newClientId(): string {
  *  restarting (network drop, 502/503, or the proxy's {retry:true}) it is safe to send it again: up to 3 more tries, 1.5s/3s/6s apart. */
 export async function sendOnce<T = unknown>(url: string, body: { client_id: string } & Record<string, unknown>, onRetry?: (n: number) => void): Promise<T> {
   for (let i = 0; ; i++) {
-    try { return await api<T>(url, body); }
+    try { return await api<T>(url, body, `c-${body.client_id}`.slice(0, 128)); }   // one key per logical send, reused on every retry
     catch (e) {
       const st = e instanceof ApiError ? e.status : 0;
       if (i >= 3 || !(st === 0 || st === 502 || st === 503 || st === 504)) throw e;

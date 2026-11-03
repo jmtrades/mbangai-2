@@ -1160,6 +1160,9 @@ def embed(m):
 def request_publish(slug, u):
     """The member's 'Approve & go live' tap: QA gate, then an approval item decided by that same tap (so the queue keeps the record)."""
     m = own(slug, u); qa = qa_score(m)
+    recent = db.q("SELECT id FROM queue WHERE kind='funnel-publish' AND status='approved' AND decided>? AND meta LIKE ?", (time.time() - 20, f'%"vsl_funnel": "{slug}"%'), one=True)
+    if recent:   # agentichard-v1: a double tap on 'Approve & go live' publishes (and notifies) once
+        db.audit(u["username"], "funnel_publish_repeat_ignored", slug, f"queue:{recent['id']}"); return {**state(m), "already": True}
     if not qa["can_publish"]:
         why = "; ".join(h["label"] for h in qa["hard_fails"]) or f"score {qa['score']}/100 is under 70"
         raise HTTPException(400, f"Not ready to go live yet: {why}. Fix the items in the card first.")

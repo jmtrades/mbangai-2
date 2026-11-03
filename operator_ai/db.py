@@ -185,18 +185,38 @@ def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, d
           f"{kind} -> {recipient} ({channel})" + (f" flags={[f['rule'] for f in g['flags']]}" if g["blocked"] else f" needs a person to check: {[f['match'] for f in g.get('review', [])]}" if g.get("review") else ""))
     return qid
 
+OPEN = ("pending", "blocked_guardrail")   # agentichard-v1: the only states a person can still decide; every decision is final
+
+def xn(sql, args=()):
+    """Like x() but returns the number of rows changed (used for atomic claims: UPDATE ... WHERE status IN OPEN)."""
+    with _lock:
+        c = _cached()
+        with c:
+            cur = _exec(c, sql, args); n = cur.rowcount
+        _rekey(c)
+    return n
+
+def _already(item, decision, by):
+    """A repeated or late decision (double tap, retry, second worker, approve after reject): nothing runs again."""
+    audit(by, "decide_repeat_ignored", f"queue:{item['id']}", f"asked {decision}; already {item.get('status')}")
+    item = dict(item); item["already_decided"] = True
+    return item
+
 def decide(qid, decision, by="owner", note="", body=None):
     assert decision in ("approved", "rejected")
     item = q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if not item: return None
+    if item.get("status") not in OPEN: return _already(item, decision, by)
     from .guardrails import check_item
     if body is not None:
-        x("UPDATE queue SET body=? WHERE id=?", (body, qid)); item["body"] = body
+        if xn("UPDATE queue SET body=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (body, qid)) == 0:
+            return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)
+        item["body"] = body
     meta = json.loads(item.get("meta") or "{}")
     g = check_item(meta, item.get("subject") or "", item["body"] or ""); meta["guardrail"] = g
     x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(meta), qid))
     if decision == "approved" and g["blocked"]:
-        x("UPDATE queue SET status='blocked_guardrail' WHERE id=?", (qid,))
+        x("UPDATE queue SET status='blocked_guardrail' WHERE id=? AND status IN ('pending','blocked_guardrail')", (qid,))
         audit(by, "approve_refused_guardrail", f"queue:{qid}", str([f["rule"] for f in g["flags"]]))
         return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
     if decision == "approved":
@@ -206,7 +226,8 @@ def decide(qid, decision, by="owner", note="", body=None):
             _SG.check_queue_tap(qid)   # hardening2: an ad card is approved only by the owner's own tap on it (PermissionError otherwise)
         elif (item.get("kind") or "").startswith("ex-"):
             _SG.check_queue_tap(qid)   # hardening3: executor-hub actions (email, social, CRM, payments...) also need the owner's own tap
-    x("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=?", (decision, time.time(), by, note, qid))
+    if xn("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=? AND status IN ('pending','blocked_guardrail')", (decision, time.time(), by, note, qid)) == 0:
+        return _already(q("SELECT * FROM queue WHERE id=?", (qid,), one=True), decision, by)   # another tap/worker won the claim: its hooks run, ours don't
     # v0: approval NEVER triggers delivery. Approved items are marked ready for the owner to send manually / via a future connector.
     audit(by, decision, f"queue:{qid}", note or "")
     if (item.get("kind") or "").endswith("-change"):   # external-system action: approval executes it (mock adapter by default)
