@@ -25,7 +25,11 @@ STORY = re.compile(
     r"|\bI was (?:guessing|lost|clueless|overwhelmed|struggling|drowning|stuck)\b|\bI know (?:that|this|the) (?:overwhelm|feeling|pain|struggle|frustration)\b"
     r"|\bI (?:created|built|made|designed|developed|found|came up with) (?:a|this|my|the|an) (?:[\w-]+ ){0,2}(?:system|method|framework|process|plan|way|formula|blueprint)\b"
     r"|\beverything I tried\b|\bthat (?:changed|transformed) everything\b|(?:^|[:*]\s*)used to (?:feel|be|stare|hate|spend|dread|think)\b|\bI (?:felt|was) (?:totally|completely|so|really) \w+"
-    r"|\bstar(?:ing|ed) at my\b|\bI (?:used to )?feel (?:exactly )?the same\b|\bmy own (?:[\w-]+ ){0,3}(?:garden|back ?yard|backyard|home|house|kitchen|business|journey)\b", re.I)
+    r"|\bstar(?:ing|ed) at my\b|\bI (?:used to )?feel (?:exactly )?the same\b|\bmy own (?:[\w-]+ ){0,3}(?:garden|back ?yard|backyard|home|house|kitchen|business|journey)\b"
+    # gp9: beats the v8 live ad still carried ("That was me a few years back", "My tiny Bristol backyard had me totally stuck", "From clueless in my…")
+    r"|\bthat was (?:me|us)\b|\bhad me (?:totally |completely |so |really )?(?:stuck|stumped|lost|overwhelmed|beat|defeated)\b"
+    r"|\bmy (?:old|tiny|little|first|small|messy|boring) (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio|home|house|flat)\b"
+    r"|\bfrom [\w-]+ (?:in|with|about) my\b|\bevery (?:weekend|day|summer) wasted\b", re.I)
 _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)

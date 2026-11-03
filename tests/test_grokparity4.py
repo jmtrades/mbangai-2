@@ -367,3 +367,19 @@ def test_story_guard_v8_residuals_from_live():
     assert out.startswith(sg.PLACEHOLDER) and "rip it" not in out and "DEMO Bloom shows you how." in out
     assert sg.scrub_stories("I tried the build twice and it passed.", member="") == "I tried the build twice and it passed."
     assert sg.scrub_stories(sg.PLACEHOLDER + " No clue how to make it work for my family.", member="") == sg.PLACEHOLDER
+
+
+def test_story_guard_v9_residuals_from_live():
+    from operator_ai import story_guard as sg
+    for bad in ("That was me a few years back.", "**Hook:** My tiny Bristol backyard had me totally stuck...",
+                "**Hook:** From clueless in my Bristol backyard to teaching garden design", 'with text "My old backyard" on the left'):
+        assert sg.PLACEHOLDER in sg.scrub_stories(bad, member=""), bad
+    keep = "## Pains in their words\nMy garden is a boring mess, I'm stuck."
+    assert sg.scrub_stories(keep, member="") == keep
+    assert sg.scrub_stories("Your small garden had you stuck? DEMO Bloom fixes that.", member="") == "Your small garden had you stuck? DEMO Bloom fixes that."
+
+def test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "_file_exists", lambda n: n == "booking_api.zip")
+    out = agent.unbacked_claims("Here is the full fixed project. Download booking_api.zip below.", [])
+    assert "say the word" not in out and "still in your files" in out

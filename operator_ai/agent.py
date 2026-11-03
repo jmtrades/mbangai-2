@@ -2104,6 +2104,8 @@ def unbacked_claims(text, results):
     if not cut: return text
     out = re.sub(r"[ \t]+\n", "\n", "\n".join(x for x in keep if x is not None)).strip()
     line = "I haven't made a new file for that yet; say the word and I'll make it now."
+    if not made and any(_file_exists(m.group(0)) for m in _FNAME.finditer(text)):   # gp9: a carry-on turn with no new work; the earlier files are still there
+        line = "Nothing new was made on this turn; the files from the last run are still in your files."
     return (out + ("\n\n" if out else "") + line).strip()
 
 def _wrap(turn, results, locked=None):
