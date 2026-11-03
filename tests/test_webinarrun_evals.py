@@ -1,6 +1,6 @@
 """Tier A sample of the webinar scenario harness (evals/webinarrun): a fresh subprocess, throwaway data dir, model off.
 The full run (3000 scenarios) is done before promote: python -m evals.core evals.webinarrun.tier_a -n 3000."""
-import json, os, subprocess, sys
+import json, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
