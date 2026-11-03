@@ -55,7 +55,7 @@ def default_pillars(a):
     who = a.get("who") or "people like you"; r = _res(a.get("result"))
     return [{"t": "Where you are now, and why the usual approach stalls", "b": [f"The three habits that keep {who} stuck", "Why more effort on the wrong thing doesn't move it", "The one thing to stop this week"]},
             {"t": "The approach that works instead", "b": ["The steps, in order", "What to focus on first and what to ignore", f"How it fits a normal week for {who}"]},
-            {"t": "Your first 30 days", "b": [f"A simple plan to start to {r}", "How to track progress honestly", "What to do when a week goes wrong"]}]
+            {"t": "Your first month", "b": [f"A simple plan to start to {r}", "How to track progress honestly", "What to do when a week goes wrong"]}]
 
 def slides_for(a, c):
     """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only."""
@@ -213,7 +213,7 @@ def rules_web(a, brand):
     if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")[:140]
     return {"title": title, "headline": _cap(topic) if re.match(r"(?i)^how\b", topic) else _cap(f"How {who} {t}"),
             "sub": f"A free online training for {who}. Learn how it works, step by step, then ask your questions live.",
-            "learn": ["Why the usual approach stalls, and what to do instead", "The steps, in order, and what to focus on first", "A simple plan for your first 30 days"],
+            "learn": ["Why the usual approach stalls, and what to do instead", "The steps, in order, and what to focus on first", "A simple plan for your first month"],
             "for": [f"{_cap(who)}", "You want a clear plan, not more information", "You can give it an hour, start to finish"],
             "not_for": [_cap(a.get("not_for") or "Anyone after a quick fix"), "Anyone not willing to put the work in"],
             "why_line": f"In this free training you'll see exactly how {who} {t}, and you can ask your own questions at the end.",
