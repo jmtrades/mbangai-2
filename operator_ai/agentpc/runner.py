@@ -99,11 +99,42 @@ def _project_dir(ctx):
         if "/" in f and not f.startswith(("uploads/", "browser/", "scripts/", ".apc/")): tops[f.split("/", 1)[0]] = tops.get(f.split("/", 1)[0], 0) + 1
     return max(tops, key=tops.get) if tops else ""
 
+ZIP_JUNK = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".venv", "venv", "node_modules", ".git", ".ipynb_checkpoints")
+_ZIP_CODE = """import os, zipfile
+JUNK = %r
+def junk(n):
+    parts = n.replace(chr(92), '/').split('/')
+    return any(p in JUNK for p in parts) or n.endswith(('.pyc', '.pyo')) or parts[-1] == '.DS_Store'
+made, cleaned = %r, []
+if made and not os.path.exists(made + '.zip') and os.path.isdir(made):
+    with zipfile.ZipFile(made + '.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+        for root, dirs, fs in os.walk(made):
+            dirs[:] = sorted(x for x in dirs if x not in JUNK)
+            for f in sorted(fs):
+                p = os.path.join(root, f)
+                if not junk(p) and not os.path.islink(p): z.write(p, p)
+    print('zipped', made + '.zip')
+for zp in %r:
+    if not os.path.isfile(zp): continue
+    with zipfile.ZipFile(zp) as zin:
+        items = zin.infolist()
+        if not any(junk(i.filename) for i in items): continue
+        tmp = zp + '.tmp'
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+            for i in items:
+                if not junk(i.filename): zout.writestr(i, zin.read(i.filename))
+    os.replace(tmp, zp); cleaned.append(zp)
+print('cleaned', cleaned)
+"""
+
 def _zip_net(ctx):
-    """The task asked for a zip and the project folder exists: make it (one reserved step) rather than end without it."""
+    """The task asked for a zip and the project folder exists: make it (one reserved step) rather than end without it.
+    polish1: any zip of the build (ours or the model's own make_archive) never ships __pycache__ / .pytest_cache / venv junk."""
     d = _project_dir(ctx)
-    if not d or not WANTS_ZIP.search(ctx.text or "") or _have(ctx, ZIP_FILE): return
-    try: ctx.run("run_python", {"code": f"import shutil\nprint(shutil.make_archive({d!r}, 'zip', '.', {d!r}))"}, label="Zipping the project", reserve=True)
+    zips = sorted({f for f in ctx.files if ZIP_FILE.search(f) and not f.startswith(("uploads/", "browser/", ".apc/"))})
+    make = d if (d and WANTS_ZIP.search(ctx.text or "") and not _have(ctx, ZIP_FILE)) else ""
+    if not make and not zips: return
+    try: ctx.run("run_python", {"code": _ZIP_CODE % (ZIP_JUNK, make, zips)}, label="Zipping the project" if make else "Tidying the zip", reserve=True)
     except Exception as e: print(f"[agentpc] zip net failed: {type(e).__name__}", flush=True)
 
 def honest_partial(ctx, gaps):
@@ -247,7 +278,8 @@ def ai_loop(ctx):
             if gaps and left >= 3 and getattr(ctx, "pushbacks", 0) < 5:   # gp4: not done yet: say what's missing and exactly what to do next
                 ctx.pushbacks = getattr(ctx, "pushbacks", 0) + 1
                 hist.append({"n": ctx.n, "tool": "finish", "args": args, "obs": "NOT FINISHED: " + "; ".join(gaps) + ". " + _gap_steps(ctx, gaps)}); continue
-            return str(args.get("summary") or out.get("say") or "Done.")
+            from .. import story_guard as _sg   # polish1: no '(replaced the placeholder)' / 'Task complete.' build notes
+            return _sg.scrub_build_notes(str(args.get("summary") or out.get("say") or "Done.")) or "Done."
         if tool not in T.TOOLS: hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": f"ERROR: unknown tool {tool}"}); continue
         sig = tool + json.dumps(args, sort_keys=True)[:4000]
         if hist and hist[-1].get("sig") == sig:   # grokparity: the model repeating the exact same step is not re-run (it burned TTS / steps)

@@ -99,3 +99,21 @@ def scrub_tool_names(text):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         out.append(line if fence else _RX.sub(lambda m: PLAIN.get(m.group(1), m.group(1).replace("_", " ")), line))
     return "\n".join(out)
+
+
+_BUILD_NOTE = re.compile(r"\s*\((?:[^()]{0,40}\b)?(?:replac|overwr|swapp)\w*\s+(?:the|a|an|my|our)?\s*(?:old\s+|earlier\s+|previous\s+)?(?:placeholder|stub|dummy|temp(?:orary)?)[^()]{0,40}\)", re.I)
+_BUILD_NOTE2 = re.compile(r"\s*\b(?:This |It )?(?:replaced|overwrote|swapped out) (?:the |a |an )?(?:old |earlier |previous )?(?:placeholder|stub|dummy|temporary)(?: file| video| image| clip)?\.", re.I)
+_TASK_DONE = re.compile(r"\s*\bTask (?:is )?(?:complete|completed|done|finished)[.!]?\s*$", re.I)
+def scrub_build_notes(text):
+    """polish1: the member never made a placeholder, so '(replaced the placeholder)' and a robotic 'Task complete.' are build notes,
+    not news for them. Removed from member-facing text; code blocks untouched."""
+    if not text or not re.search(r"placeholder|stub|dummy|temporar|task\s+(?:is\s+)?(?:complete|done|finished)", text, re.I): return text
+    out, fence = [], False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"): fence = not fence; out.append(line); continue
+        if not fence:
+            l2 = _TASK_DONE.sub("", _BUILD_NOTE2.sub("", _BUILD_NOTE.sub("", line)))
+            if not line[:1].isspace(): l2 = l2.lstrip()
+            line = l2 if l2.strip() or not line.strip() else line
+        out.append(line)
+    return "\n".join(out)

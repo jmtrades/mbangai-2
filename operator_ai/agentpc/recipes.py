@@ -106,6 +106,13 @@ imp, clk, spend = find("impressions", "impr"), find("linkclicks", "clicks"), fin
 # deepest funnel stage present (sales > booked calls > leads), so "which campaign to cut" is judged on what actually pays.
 rev = find("purchasevalue", "conversionvalue", "salesvalue", "revenue", "income", "value")
 used = {c for c in (name, imp, clk, spend, rev) if c}
+def _cur():   # polish1: the totals carry the account's currency symbol (column header, then the cells), GBP when nothing says
+    blob = " ".join(str(c) for c in (spend, rev) if c) + " " + " ".join(df[c].astype(str).head(50).str.cat(sep=" ") for c in (spend, rev) if c)
+    for sym, rx in (("£", r"£|\bGBP\b"), ("$", r"\$|\bUSD\b"), ("€", r"€|\bEUR\b")):
+        if re.search(rx, blob, re.I): return sym
+    return "£"
+cur = _cur()
+MONEY = {"spend", "revenue", "cpc", "cpa", "cpm", "cost_per_lead", "cost_per_booking"}
 def stage(*keys):
     c = find(*keys)
     if c and c not in used: used.add(c); return c
@@ -151,14 +158,14 @@ _ranked = t[(t["spend"] > 0) if "spend" in t else t.index == t.index] if key == 
 worst = _ranked.iloc[-1]["name"] if key and len(_ranked) > 1 else None
 conv_label = {sale: "sales", book: "booked calls", lead: "leads"}.get(conv, "conversions") if conv else None
 lines = [f"# Ad stats analysis: {os.path.basename(src)}", "", f"{len(df)} rows, {len(t)} campaigns/ads. Columns used: " + ", ".join(f"{k}={c}" for k, c in (("name", name), ("impressions", imp), ("clicks", clk), ("spend", spend), ("leads", lead if lead != conv else None), ("bookings", book if book != conv else None), ("conversions", conv), ("revenue", rev)) if c and c != "_name"), "",
-         "## Totals", *[f"- **{k}**: {v:,.2f}" for k, v in tot.items()], "", f"## Ranked by {key}", "", md_table(t)]
+         "## Totals", *[f"- **{k}**: " + (f"{cur}{v:,.2f}" if k in MONEY else f"{v:,.2f}%" if k.endswith("_pct") else f"{v:,.2f}x" if k == "roas" else f"{v:,.0f}" if float(v).is_integer() else f"{v:,.2f}") for k, v in tot.items()], "", f"## Ranked by {key}", "", md_table(t)]
 if best: lines += ["", f"**Strongest:** {best}" + (f"  \n**Weakest:** {worst}" if worst else "")]
 lines += ["", "Files: analysis/ad_stats_by_campaign.csv, analysis/ad_stats_by_campaign.xlsx, analysis/ad_stats_chart.png. Script: scripts/ad_stats_analysis.py."]
 open("analysis/ad_stats_analysis.md", "w").write("\n".join(lines))
 for k in ("leads", "bookings"):
     if tot.get(k) and "spend" in tot: tot["cost_per_" + k.rstrip("s")] = round(tot["spend"] / tot[k], 2)
 zero = [str(n) for n in t[(t["conversions"] <= 0) & (t["spend"] > 0)]["name"]] if "conversions" in t and "spend" in t else []
-print(json.dumps({"src": src, "rows": len(df), "groups": len(t), "key": key, "best": best, "worst": worst, "totals": tot, "conv_label": conv_label, "zero": zero,
+print(json.dumps({"src": src, "rows": len(df), "groups": len(t), "key": key, "best": best, "worst": worst, "totals": tot, "conv_label": conv_label, "zero": zero, "cur": cur,
                   "top": t.head(5).to_dict("records")}, default=str))
 '''
 
@@ -171,11 +178,13 @@ def ad_stats(ctx):
     t = r.get("totals") or {}
     k = r.get("key")
     bits = [f"{r['rows']} rows across {r['groups']} campaigns"]
-    if "spend" in t: bits.append(f"Spend {t['spend']:,.2f}")
+    cur = r.get("cur") or "£"   # polish1: money totals carry the currency symbol
+    if "spend" in t: bits.append(f"Spend {cur}{t['spend']:,.2f}")
+    if t.get("revenue"): bits.append(f"revenue {cur}{t['revenue']:,.2f}")
     cl = r.get("conv_label") or "conversions"
     for lab, kk in (("CTR", "ctr_pct"), ("CPC", "cpc"), ("cost per lead", "cost_per_lead"), ("cost per booked call", "cost_per_booking"),
                     (f"cost per {cl.rstrip('s')}" if cl != "conversions" else "CPA", "cpa"), ("ROAS", "roas")):
-        if kk in t: bits.append(f"{lab} {t[kk]:,.2f}{'%' if kk == 'ctr_pct' else 'x' if kk == 'roas' else ''}")
+        if kk in t: bits.append(f"{lab} {'' if kk in ('ctr_pct', 'roas') else cur}{t[kk]:,.2f}{'%' if kk == 'ctr_pct' else 'x' if kk == 'roas' else ''}")
     s = "Your ad stats are analysed. " + ", ".join(bits) + "."
     klab = "ROAS" if k == "roas" else (f"cost per {cl.rstrip('s')}" if k == "cpa" and cl != "conversions" else (k or "").upper().replace("_PCT", ""))
     if r.get("best"): s += f"\n\nStrongest on {klab}: **{r['best']}**." + (f" Weakest: **{r['worst']}**" + (f" (money spent, zero {cl})" if r['worst'] in (r.get('zero') or []) else "") + ". Cut or fix the weakest before you add budget anywhere." if r.get("worst") else "")

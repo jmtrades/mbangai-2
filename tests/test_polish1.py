@@ -1,0 +1,67 @@
+"""polish1: reply/zip/currency/tier/citation polish (deterministic, no AI)."""
+import os, subprocess, sys, zipfile
+
+
+def test_no_fake_footage():
+    from operator_ai.agent import no_fake_footage
+    assert no_fake_footage("Text burned over the calm lake footage.") == "Text burned over the animated brand background."
+    out = no_fake_footage("It uses b-roll and some stock clips. Done.")
+    assert "b-roll" not in out and "stock clip" not in out and out.startswith("It uses")
+    assert no_fake_footage("Burned over calm lake footage.") == "Burned over an animated brand background."
+    assert no_fake_footage("A video with b-roll of a lake.") == "A video with an animated brand background of a lake."
+    assert no_fake_footage("Created a 1-second AI video of a paper boat.") == "Created a 1-second AI video of a paper boat."
+
+
+def test_scrub_build_notes():
+    from operator_ai.story_guard import scrub_build_notes
+    s = scrub_build_notes("Created a 1-second AI video of a paper boat (replaced the placeholder). File: paper_boat_pond.mp4. Task complete.")
+    assert "placeholder" not in s and "Task complete" not in s and "paper_boat_pond.mp4" in s
+    assert "[your story here] placeholder" in scrub_build_notes("Fill in the [your story here] placeholder before you post.")
+    code = "```\n# replaced the placeholder\n```"
+    assert scrub_build_notes(code) == code
+
+
+def test_zip_excludes_junk(tmp_path):
+    from operator_ai.agentpc.runner import _ZIP_CODE, ZIP_JUNK
+    import shutil
+    proj = tmp_path / "app"; (proj / "__pycache__").mkdir(parents=True); (proj / ".pytest_cache").mkdir()
+    (proj / "main.py").write_text("print(1)"); (proj / "__pycache__" / "main.cpython-312.pyc").write_bytes(b"x")
+    (proj / ".pytest_cache" / "README.md").write_text("x")
+    old = tmp_path / "old"; shutil.copytree(proj, old); shutil.make_archive(str(old), "zip", tmp_path, "old")
+    code = _ZIP_CODE % (ZIP_JUNK, "app", ["old.zip"])
+    subprocess.run([sys.executable, "-c", code], cwd=tmp_path, check=True, capture_output=True)
+    for z in ("app.zip", "old.zip"):
+        names = zipfile.ZipFile(tmp_path / z).namelist()
+        assert any(n.endswith("main.py") for n in names), names
+        assert not any("__pycache__" in n or ".pytest_cache" in n or n.endswith(".pyc") for n in names), names
+
+
+def test_ad_stats_currency():
+    from operator_ai.agentpc import recipes
+    import json
+    class C:
+        def run(self, *a, **k):
+            return "STDOUT:\n" + json.dumps({"rows": 3, "groups": 2, "totals": {"spend": 200.5, "ctr_pct": 3.0, "cpc": 2.23, "cost_per_lead": 33.42, "roas": 1.5}, "key": "cost_per_lead", "cur": "£"})
+    s = recipes.ad_stats(C())
+    assert "Spend £200.50" in s and "CPC £2.23" in s and "cost per lead £33.42" in s and "CTR 3.00%" in s and "ROAS 1.50x" in s
+    assert "MONEY" in recipes.AD_CODE and '"cur"' in recipes.AD_CODE
+
+
+def test_no_invented_tiers():
+    from operator_ai.agents.coach import no_invented_tiers
+    out = no_invented_tiers("Run an early-bird price of £129 for 72 hours, then £149 founding price, then full price £179.", "My programme is £179.")
+    assert "£129" not in out and "£149" not in out and "£179" in out and "[your early-bird price]" in out
+    assert no_invented_tiers("Your early-bird is £129 as you said.", "I'll do an early bird at £129") == "Your early-bird is £129 as you said."
+
+
+def test_method_citations_strips_framework_tags_without_ev():
+    from operator_ai import tools
+    s = tools.method_citations("Contact every booking within minutes [Pre-call nurture and show-rate stack]. Reconfirm same day.", [], "show rate", set())
+    assert "[Pre-call" not in s and s.startswith("Contact every booking within minutes.")
+
+
+def test_method_citations_noop_when_already_on_method():
+    from operator_ai import tools
+    ev = [{"ref": "S1", "doc_id": "sop:show_rate_sales_guide", "quote": "reconfirm the call the same day"}]
+    t = "Reconfirm the call the same day by text. [S1]"
+    assert tools.method_citations(t, ev, "show rate", {"sop:show_rate_sales_guide"}) == t

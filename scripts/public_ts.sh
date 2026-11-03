@@ -71,7 +71,14 @@ watch_loop() {    # resume detector: a >20 s wall-clock gap in a 2 s sleep loop 
       for i in $(seq 1 15); do [ "$(state)" = Running ] && break; sleep 2; done
       funnel_on || enable_funnel
       for i in $(seq 1 20); do public_ok && break; sleep 3; done
-      rm -f "$EXTF"; echo 0 >"$P/ts_fails"; date +%s >"$P/ts_restart_at"; sync_primary
+      for try in 2 3; do public_ok && break   # polish1: first restart after a pause didn't bring Funnel back -> retry now, not in 10 min
+        ev "after resume: Funnel still failing from the box: tailscaled restart try $try"
+        pkill -f "$BIN/tailscaled .*--socket=$SOCK"; sleep 3; start_daemon
+        for i in $(seq 1 15); do [ "$(state)" = Running ] && break; sleep 2; done
+        funnel_on || enable_funnel
+        for i in $(seq 1 15); do public_ok && break; sleep 3; done
+      done
+      rm -f "$EXTF"; echo 0 >"$P/ts_fails"; public_ok && date +%s >"$P/ts_restart_at"; sync_primary
       ev "after resume: funnel $(funnel_on && echo on || echo OFF), box $(public_ok && echo ok || echo FAIL), outside $(cut -d' ' -f2,3 "$EXTF" 2>/dev/null | tr ' ' /), links $([ -f "$P/primary_url" ] && echo ts.net || echo ngrok)"
     ) 8>"$P/ts_guard.lock"
     last=$(date +%s)

@@ -93,7 +93,7 @@ def safe(text):
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
-    t = _sg.scrub_tool_names(_sg.scrub_stories(t))
+    t = _sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t)))
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
 PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
@@ -2220,6 +2220,11 @@ def _wrap(turn, results, locked=None):
         _line = f"{_why(_vcap)}, so this is the free in-house motion ad instead."
         turn.text = turn.text.replace(got, _line + " " + got, 1) if got in turn.text else _line + " " + turn.text; got = _line + " " + got
         turn.emit({"t": "final_text", "text": turn.text})
+    _inv = next((r for r in results if r.get("tool") == "creative" and r.get("source") == "inhouse" and r.get("kind") == "video"), None)
+    if _inv and got:   # polish1: the in-house motion ad is kinetic type on a brand background; it has no filmed footage to describe
+        _nf = no_fake_footage(got)
+        if _nf != got:
+            turn.text = turn.text.replace(got, _nf, 1); got = _nf; turn.emit({"t": "final_text", "text": turn.text})
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
         # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
         i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1
@@ -2228,6 +2233,15 @@ def _wrap(turn, results, locked=None):
             turn.text = turn.text[:i] + head.rstrip() + f" Every piece runs on {_names_said(locked)}." + sep + rest
             turn.emit({"t": "final_text", "text": turn.text})
         else: turn.say(f"Every piece runs on {_names_said(locked)}.")
+
+_FOOTAGE = re.compile(r"\b(?:the|your|some|a|an)\s+(?:(?!(?:with|and|or|of|over|on|in|from|plus|to|for|as|is|are|was)\b)[\w'-]+\s+){0,3}?(?:footage|b-?roll|stock clips?|filmed shots?)\b", re.I)
+_FOOTAGE2 = re.compile(r"\b(?:(?!(?:with|and|or|of|over|under|behind|on|onto|in|into|from|plus|to|for|as|is|are|was|were|it|its|this|that|their|my|our|uses?|used|using|adds?|added|has|have|had|includes?|included|including|shows?|showing|features?|featuring)\b)[a-z][\w'-]*\s+){0,2}(?:footage|b-?roll|stock clips?)\b", re.I)
+def no_fake_footage(text):
+    """polish1: the in-house motion ad is animated type on a brand-colour background, so a wrap-up must not describe filmed
+    footage ('captions burned over the calm lake footage'). Rewrites any footage phrase to what the file really is."""
+    if not text: return text
+    t = _FOOTAGE.sub("the animated brand background", text)
+    return _FOOTAGE2.sub("an animated brand background", t)
 
 # ---------------- thread API helpers ----------------
 _LEAD = re.compile(r"^(?:(?:hey|hi|hello|ok|okay|so|right|yo)\b[,!.]?\s*)?(?:(?:can|could|would|will) you(?: please)?\s+|please\s+|i (?:want|need|would like|'d like) you to\s+|help me(?: to)?\s+|i want to\s+|i need to\s+)?", re.I)

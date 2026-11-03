@@ -144,6 +144,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
         answer = tools.lesson_citations(answer, ev, question)   # breakdown cited -> the lesson itself, when its own passage states the claim as well
+        try:   # polish1: a clear framework match cites the framework's own lessons/SOPs when they state the claim
+            answer = tools.method_citations(answer, ev, question, _mm.source_docs(question))
+        except Exception as _e: print(f"[coach] method_citations failed: {type(_e).__name__}", flush=True)
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
@@ -195,6 +198,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     prov = "method" if bp_flags.get("method") else "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
     if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
+    try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
+        _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict)), str(_client_business() or "")])
+        answer = no_invented_tiers(answer, _known)
+    except Exception: pass
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
@@ -334,6 +341,20 @@ def no_num_proof(text):
     t = NUM_PROOF2.sub("[PROOF: a real number or client story you can back up]", t)
     t = RESULT_CLAIM.sub("[PROOF: a real result a client got, in their words, with permission]", t)
     return TESTI_CLAIM.sub(lambda m: (" " if m.group(0)[:1].isspace() else "") + "[PROOF: a real client quote, in their words, with permission]", t)
+
+# polish1: "super early bird at £129 for 48 hours, then early bird at £149" are tier prices the member never set. The lessons teach the
+# early-bird mechanism; the actual numbers are theirs to pick, so an invented tier price becomes a placeholder (their own figures stay).
+_TIER = r"(?:super[- ]?early[- ]?bird|early[- ]?bird|founding(?:[- ]?(?:member|student)s?)?|launch|intro(?:ductory)?|discount(?:ed)?|beta|pre-?sale|fast[- ]?action)"
+_AMT = r"[£$€]\s?\d[\d,]*(?:\.\d{1,2})?(?:k\b)?"
+_TIER_AFTER = re.compile(r"(\b" + _TIER + r"\b(?:\s+(?:price|pricing|rate|tier|offer|spots?|places?|seats?))?\s*(?:at|of|for|to|is|=|:|-|\u2013|\()?\s*)(" + _AMT + r")", re.I)
+_TIER_BEFORE = re.compile(r"(" + _AMT + r")(\s+(?:\w+\s+){0,1}" + _TIER + r"\b)", re.I)
+def _amts(t): return {re.sub(r"[^\d.k]", "", a.lower()).rstrip(".") for a in re.findall(_AMT, t or "")}
+def no_invented_tiers(text, known=""):
+    if not text or not re.search(_TIER, text, re.I): return text
+    ok = _amts(known)
+    keep = lambda a: re.sub(r"[^\d.k]", "", a.lower()).rstrip(".") in ok
+    t = _TIER_AFTER.sub(lambda m: m.group(0) if keep(m.group(2)) else m.group(1) + "[your early-bird price]", text)
+    return _TIER_BEFORE.sub(lambda m: m.group(0) if keep(m.group(1)) else "[your early-bird price]" + m.group(2), t)
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""

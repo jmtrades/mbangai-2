@@ -330,3 +330,51 @@ def lesson_citations(text, ev, question=""):
             last = m.end()
         out.append(line[last:]); out_lines.append("".join(out))
     return "\n".join(out_lines)
+
+METHOD_SWAP = {"ratio": 0.8, "floor": 0.3}
+def method_citations(text, ev, question="", mdocs=None):
+    """polish1 (deterministic, no AI; runs after lesson_citations). When the question clearly matches one programme framework
+    (mbang_method.source_docs) and the answer cites none of that framework's own lessons/SOPs, each claim's ref is swapped for the
+    framework's own passage when that passage supports the claim's content words (idf-weighted) at >= floor and >= ratio x the
+    current ref's support. Unsupported claims keep their ref. Also drops bracketed framework-name tags ('[Pre-call nurture and
+    show-rate stack]'), which read like citations but point at nothing. ev is extended in place with any passage used."""
+    if not text: return text
+    try:
+        from . import mbang_method as _mm
+        names = [f.get("name") for f in _mm.frameworks() if f.get("name")]
+    except Exception: names = []
+    if names:
+        text = re.sub(r"\s*\[(?:" + "|".join(map(re.escape, names)) + r")\]", "", text, flags=re.I)
+    if not ev or not mdocs: return text
+    by_ref = {e["ref"]: e for e in ev}
+    cited = {r.strip() for g in REF.findall(text) for r in re.split(r"[,;]", g) if r.strip() in by_ref}
+    if not cited or any(by_ref[r].get("doc_id") in mdocs for r in cited): return text
+    ix = index.get_index()
+    def sup(cl, toks):
+        den = sum(ix.idf(t) for t in cl)
+        return sum(ix.idf(t) for t in cl & toks) / den if den else 0.0
+    nxt = [max([int(e["ref"][1:]) for e in ev if e["ref"][1:].isdigit()] or [0]) + 1]
+    from . import guardrails
+    def cands(claim_text):
+        res, _ = guardrails.screen_results([r for r in ix.search(claim_text + " " + question, k=4, doc_ids=set(mdocs)) if r["chunk"].quality != "garbled"])
+        out = []
+        for r in res:
+            have = next((e for e in ev if e.get("chunk_id") == r["chunk"].id), None)
+            if not have:
+                have = evidence_from([r], start=nxt[0], query=claim_text)[0]; nxt[0] += 1; ev.append(have); by_ref[have["ref"]] = have
+            out.append(have)
+        return out
+    out_lines = []
+    for line in text.split("\n"):
+        out, last = [], 0
+        for m in GROUP.finditer(line):
+            claim_text = line[last:m.start()]; cl = set(index.tokens(claim_text))
+            refs = list(dict.fromkeys(r.strip() for g in REF.findall(m.group(0)) for r in re.split(r"[,;]", g) if r.strip() in by_ref))
+            if refs and len(cl) >= 3:
+                cur = max(sup(cl, set(index.tokens(by_ref[r].get("quote", "")))) for r in refs)
+                best = max(((sup(cl, set(index.tokens(e.get("quote", "")))), e["ref"]) for e in cands(claim_text)), default=(0.0, None))
+                if best[1] and best[0] >= METHOD_SWAP["floor"] and best[0] >= METHOD_SWAP["ratio"] * cur: refs = [best[1]]
+            out.append(line[last:m.start()]); out.append(" " + "".join(f"[{r}]" for r in refs) if refs else "")
+            last = m.end()
+        out.append(line[last:]); out_lines.append("".join(out))
+    return "\n".join(out_lines)
