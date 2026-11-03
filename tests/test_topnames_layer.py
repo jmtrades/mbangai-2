@@ -30,7 +30,8 @@ def test_income_claims_stripped():
     assert "$4" not in t and "50k" not in t and "seven-figure" not in t and "Then you loop back." in t and "Ask again." in t
 
 def test_routing_for_demo_questions():
-    assert layers.route("How should I handle 'I need to think about it' on a sales call?")[0] == "ref_sales_line"
+    pub = lambda q: [c for c in layers.route(q) if c != kb_sources.LIBRARY]   # haynes-kb-v1: the paid ads library joins on top when it fits
+    assert pub("How should I handle 'I need to think about it' on a sales call?")[0] == "ref_sales_line"
     assert "ref_agency" in layers.route("How do I land my first agency clients with outreach?")
     assert "ref_offers" in layers.route("How should I structure an offer so it converts?")
     assert layers.route("What colour is the sky?") == []

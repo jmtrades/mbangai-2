@@ -93,7 +93,7 @@ def tag(spec_name, rel, data, kbmeta=None):
         title = m.get("title") or stem
         extra = {k: m[k] for k in ("url", "wistia_id", "product", "section", "doc_type", "id") if m.get(k)}
         if cid in MBANG_CORPORA: return "mbang", f"mbang ({cid})", kind, title, extra
-        if cid.startswith("ref_ads_funnels") or cid == "haynes_library": return "haynes", f"jeremy-haynes ({cid})", kind, title, extra
+        if cid.startswith("ref_ads_funnels") or cid in ("haynes_library", LIBRARY_CORPUS): return "haynes", f"jeremy-haynes ({cid})", kind, title, extra
         if not cid: return "mbang", "kb-control", kind, title, extra
         return "third-party", f"{m.get('author') or 'third-party'} ({cid})", kind, title, extra
     return "unknown", "unknown", "document", stem, {}
@@ -423,6 +423,9 @@ def sync(store=None, only=None, withdraw_guard=0.9, withdraw_max=20):
 # ---------------------------------------------------------------- Haynes paid library ingest
 def _safe(s): return re.sub(r"[^A-Za-z0-9._-]+", "_", s or "")[:80].strip("_") or "x"
 
+LIBRARY_CORPUS = "ads_library"   # neutral corpus id / view dir for the Haynes paid library (product slugs are hashed too)
+def _lib_slug(slug): return "m" + hashlib.sha1((slug or "x").encode()).hexdigest()[:8]
+
 def _haynes_items(src):
     """Yield dicts {rid, path|text, kind, title, cite} from the crawler dir (manifest.db) or a manifest.jsonl."""
     src = Path(src)
@@ -481,9 +484,9 @@ def ingest_haynes(src, store=None, locked=False):
             if not data.strip() or (it["kind"] in ("lesson", "video-transcript", "download-text") and len(data.decode("utf-8", "ignore").split()) < 5):
                 continue
             cur = st.current(it["rid"])
-            if cur and p and cur["mtime"] == p.stat().st_mtime: continue
             name = f"{it['rid'].split(':', 1)[1].replace(':', '_')}.txt"
-            view = None if it.get("noview") else f"kb/haynes_library/{it['slug']}/{name}"
+            view = None if it.get("noview") else f"kb/{LIBRARY_CORPUS}/{_lib_slug(it['slug'])}/{name}"
+            if cur and p and cur["mtime"] == p.stat().st_mtime and (cur.get("view") or None) == view: continue   # moved view = new version
             st.stage(batch, it["rid"], data, source="haynes", authorship="jeremy-haynes (paid course library, Junior's member access)",
                      kind=it["kind"], title=it["title"], view=view, origin=str(p or src), mtime=p.stat().st_mtime if p else None,
                      cite=dict(it["cite"], file=view or ""))
@@ -500,7 +503,7 @@ def ingest_haynes(src, store=None, locked=False):
                                  doc_type="video" if r["kind"] == "video-transcript" else "lesson", url=cite.get("url", ""),
                                  product=cite.get("product", ""), section=cite.get("module", ""), words=int(r["bytes"] / 6)))
             st.stage(batch, "haynes:manifest", "".join(json.dumps(r) + "\n" for r in rows).encode(), source="haynes", authorship="generated",
-                     kind="control", title="haynes_library manifest", view="kb/haynes_library/manifest.jsonl", origin="generated")
+                     kind="control", title=f"{LIBRARY_CORPUS} manifest", view=f"kb/{LIBRARY_CORPUS}/manifest.jsonl", origin="generated")
             st.commit(batch, note=f"ingest haynes {src}")
             if not locked: st.build_view()
         n = len(batch)
@@ -564,12 +567,73 @@ def replicate(store=None, dest=None):
     log(f"replica {dest}: +{len(new)} entries, +{len(added)} blobs", st.root)
     return len(new)
 
+def _mirror_log(st): return st.root / "mirror_log.jsonl"
+
+def mirror_log(st):
+    f = _mirror_log(st)
+    return [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
+
+def _log_pack(st, rec):
+    f = _mirror_log(st); new = not f.exists()
+    fd = os.open(f, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try: os.write(fd, (canon(rec) + "\n").encode()); os.fsync(fd)
+    finally: os.close(fd)
+    if new: set_flag([f], "+a")
+
+def _pack_range(name):
+    a = name.split(".")[0].split("-"); return int(a[0][1:]), int(a[1]), int(a[2])
+
+def mirror_check(st, dest=None, deep=False, entries_n=None):
+    """Append-only check of the mirror against the primary's pack log: every logged pack present with the same sha256, no extra or
+    rewritten packs, numbering and ledger ranges contiguous from seq 1, HEAD.json never behind the log. Returns a list of problems."""
+    dest = Path(dest or MIRROR); probs = []; logd = mirror_log(st)
+    if not logd: return probs
+    on_disk = {p.name: p for p in (dest / "packs").glob("p*.tar")}
+    exp_n, exp_from = 1, 1
+    for r in logd:
+        n, a, b = _pack_range(r["pack"])
+        if n != exp_n or a != exp_from: probs.append(f"mirror log not contiguous at {r['pack']}"); break
+        exp_n, exp_from = n + 1, b + 1
+    for r in logd:
+        p = on_disk.get(r["pack"]); mk = dest / "packs" / (r["pack"] + ".sha256")
+        if p is None: probs.append(f"mirror pack {r['pack']} DELETED (logged {r['at']})"); continue
+        if not mk.exists() or mk.read_text().split()[0] != r["sha256"]: probs.append(f"mirror pack {r['pack']} checksum file missing/rewritten")
+        elif p.stat().st_size != r["size"] or (deep and sha_file(p) != r["sha256"]): probs.append(f"mirror pack {r['pack']} REWRITTEN (sha256/size differs from log)")
+    logged = {r["pack"] for r in logd}
+    extra = sorted(n for n in on_disk if n not in logged and (dest / "packs" / (n + ".sha256")).exists())
+    if extra: probs.append(f"{len(extra)} mirror pack(s) not in the primary's pack log (e.g. {extra[0]})")
+    hdf = dest / "HEAD.json"
+    if hdf.exists():
+        hd = json.loads(hdf.read_text()); last_to = _pack_range(logd[-1]["pack"])[2]
+        if hd["seq"] < last_to: probs.append(f"mirror HEAD.json regressed (seq {hd['seq']} < logged {last_to})")
+        if hd["packs"] < len(logd): probs.append("mirror HEAD.json pack count regressed")
+    else: probs.append("mirror HEAD.json missing")
+    return probs
+
+def _alert(st, problems, where):
+    """Push a problem into integrity.json now (the command centre's red alert) without waiting for the daily verify."""
+    f = st.root / "integrity.json"
+    try: r = json.loads(f.read_text())
+    except Exception: r = {"problems": [], "warnings": []}
+    r.update(ok=False, checked=now(), problems=[f"{where}: {x}" for x in problems] + [x for x in r.get("problems", []) if not x.startswith(where)])
+    f.write_text(json.dumps(r, indent=1))
+    with open(st.root / "integrity.log", "a") as fh: fh.write(canon({"checked": r["checked"], "ok": False, "problems": r["problems"]}) + "\n")
+
 def mirror(store=None, dest=None):
     """Incremental versioned packs on the persistent agent store: packs/pNNNNNN-<from>-<to>.tar (new blobs + ledger segment),
     then <pack>.sha256 (written last = pack complete), then HEAD.json. Existing packs are never rewritten."""
     st = (store or Store()).init(); dest = Path(dest or MIRROR); (dest / "packs").mkdir(parents=True, exist_ok=True)
     with st.lock():
         packs = sorted(p for p in (dest / "packs").glob("p*.tar") if Path(str(p) + ".sha256").exists())
+        if not mirror_log(st):   # first run with the pack log: adopt the existing complete packs (deep-checked) once
+            for p in packs:
+                d = sha_file(p)
+                if d != Path(str(p) + ".sha256").read_text().split()[0]: raise IOError(f"mirror pack {p.name} corrupt; not adopting")
+                n_, a_, b_ = _pack_range(p.name)
+                _log_pack(st, {"pack": p.name, "sha256": d, "size": p.stat().st_size, "from": a_, "to": b_, "at": now(), "adopted": True})
+        probs = mirror_check(st, dest)
+        if probs:   # never paper over a deleted/rewritten pack by writing new ones on top: alert and stop
+            _alert(st, probs, "mirror"); raise RuntimeError("mirror append-only check failed: " + "; ".join(probs)[:400])
         last = int(packs[-1].name.split("-")[2].split(".")[0]) if packs else 0
         entries = [e for e in st.read_ledger() if e["seq"] > last]
         mirrored = set()
@@ -590,11 +654,19 @@ def mirror(store=None, dest=None):
                 led = "".join(canon(e) + "\n" for e in seg).encode()
                 ti = tarfile.TarInfo("ledger.jsonl"); ti.size = len(led); ti.mtime = int(time.time()); tf.addfile(ti, io.BytesIO(led))
                 for h in blobs: tf.add(st.blob_path(h), arcname=f"blobs/{h[:2]}/{h}")
-            digest = sha_file(local)
-            shutil.copyfile(local, dest / "packs" / name)
-            if sha_file(dest / "packs" / name) != digest: raise IOError(f"mirror copy of {name} corrupt")
-            (dest / "packs" / (name + ".index")).write_text("\n".join(blobs))
-            (dest / "packs" / (name + ".sha256")).write_text(f"{digest}  {name}\n")
+            digest = sha_file(local); target = dest / "packs" / name
+            if target.exists():   # write-new-pack only: a leftover from an interrupted run is finished only if byte-identical
+                if Path(str(target) + ".sha256").exists() or sha_file(target) != digest:
+                    raise RuntimeError(f"mirror pack {name} already exists; refusing to overwrite")
+            else:
+                with open(local, "rb") as src_, open(target, "xb") as out_: shutil.copyfileobj(src_, out_, 1 << 20); out_.flush(); os.fsync(out_.fileno())
+            if sha_file(target) != digest: raise IOError(f"mirror copy of {name} corrupt")
+            for suffix, body in ((".index", "\n".join(blobs)), (".sha256", f"{digest}  {name}\n")):   # .sha256 last = pack complete
+                q = dest / "packs" / (name + suffix)
+                if q.exists() and q.read_text() != body: raise RuntimeError(f"mirror {q.name} exists with different content; refusing to overwrite")
+                if not q.exists():
+                    with open(q, "x") as fh: fh.write(body)
+            _log_pack(st, {"pack": name, "sha256": digest, "size": target.stat().st_size, "from": seg[0]["seq"], "to": seg[-1]["seq"], "at": now(), "blobs": len(blobs)})
             local.unlink(); made += 1
         seq, h = st.head()
         (dest / "HEAD.json").write_text(json.dumps({"format": FORMAT, "seq": seq, "h": h, "packs": n, "updated": now(),
@@ -673,6 +745,8 @@ def verify(store=None, deep=True, write=True):
             if deep and sha_file(p) != mk.read_text().split()[0]: problems.append(f"mirror pack {p.name} corrupt")
         if len([p for p in packs if Path(str(p) + ".sha256").exists()]) != hd["packs"]: problems.append("mirror pack count != HEAD.json")
         if hd["seq"] < n: warn.append(f"mirror behind by {n - hd['seq']} entries")
+        mp = mirror_check(st, MIRROR, deep=deep); problems += mp; mir["append_only"] = "ok" if not mp else "VIOLATED"
+        if not mirror_log(st): warn.append("mirror pack log not started yet (next mirror run adopts the existing packs)")
     elif Path(st.root) == ROOT: problems.append("no mirror HEAD.json")
     stats_ = stats(st)
     res = {"ok": not problems, "checked": now(), "seconds": round(time.time() - t0, 1), "deep": deep, "entries": n, "blobs": len(blobs),

@@ -53,8 +53,9 @@ CORPORA = {
                                   urls=["https://www.youtube.com/@TheHaynesFeed/videos"]),
     # Haynes paid course library (Junior's member access), ingested ONLY through the knowledge store
     # (python -m operator_ai.knowledge_store ingest --source haynes <dir|manifest>); live only after scripts/kb_build.py promotes it.
-    # Never spoken as Haynes: neutral labels like every third-party corpus.
-    "haynes_library": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="course_library",
+    # Never spoken as Haynes: neutral corpus id, view paths and labels like every third-party corpus (t230u item 2: Junior asked for it
+    # to be combined with the programme and answered in the MBang AI voice; programme material wins on conflicts, layers.PROMPT).
+    "ads_library": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="course_library",
                            method_internal="Haynes paid course library (member access)", method_label="High-ticket ads method",
                            urls=["https://jeremy-haynes.mykajabi.com/library"]),
     "ref_webinars": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="youtube",
@@ -125,7 +126,8 @@ CORPORA = {
                                 method_label="Direct-response method", layer="direct_response",
                                 urls=["https://rss.libsyn.com/shows/385907/destinations/3173804.xml", "https://magneticmarketing.com/sitemap.xml"]),
 }
-TOPNAMES = ("ref_sales_line", "ref_agency", "ref_scale", "ref_offers", "ref_funnels_story", "ref_direct_response")
+TOPNAMES = ("ref_sales_line", "ref_agency", "ref_scale", "ref_offers", "ref_funnels_story", "ref_direct_response", "ads_library")
+LIBRARY = "ads_library"   # the paid high-ticket ads library: enrichment in answers, and also allowed to ground builders (mbang.ground)
 
 def enabled(licence_status, third_party=None):
     if licence_status == PENDING: return False

@@ -117,6 +117,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
             gap_ex = [str(x).strip().strip('"“”') for x in (out.get("gap_examples") or []) if isinstance(x, str) and x.strip()][:3]
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
+            answer = voice_style.no_source_persona(answer)   # never "I'm Jeremy" / never names the library's author (t230u item 2)
+            answer, _cut = layers.cap_quotes(answer, ev)   # quotes from the enrichment layer stay <= 15 words
+            if _cut: r.note(f"{_cut} long verbatim run(s) from the reference library shortened to 15 words.")
         except llm.LLMError:
             from ..runtime import replay, _norm
             rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))

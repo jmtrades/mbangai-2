@@ -109,6 +109,17 @@ def _statements(text):   # lines that echo the student's own question ("How do I
 def first_person_claims(text):
     return [m.group(0) for m in FIRST_PERSON_CLAIM.finditer(_statements(text))]
 
+# t230u item 2: the paid ads library is answered in the MBang AI voice; the assistant never introduces itself as, or names, its author.
+_SOURCE_PERSONA = [(re.compile(r"\b(?:I'?m|I\s+am|my\s+name\s+is|this\s+is|it'?s)\s+Jeremy(?:\s+Haynes)?\b[,.!]?\s*", re.I), ""),
+                   (re.compile(r"\b(?:hey,?\s+)?Jeremy(?:\s+Haynes)?\s+here\b[,.!]?\s*", re.I), ""),
+                   (re.compile(r"\bJeremy(?:\s+Haynes)?'s\b", re.I), "the method's"),
+                   (re.compile(r"\b(?:Jeremy\s+Haynes|Haynes|Jeremy)\b", re.I), "the method")]
+def no_source_persona(text):
+    """Strip any self-introduction as, or naming of, the ads library's author from an answer."""
+    t = text or ""
+    for rx, rep in _SOURCE_PERSONA: t = rx.sub(rep, t)
+    return t
+
 def depersonalise(text):
     """Rewrite the few first-person phrasings that would make the assistant sound like it IS the owner. Leaves citations alone."""
     if not first_person_claims(text) and not re.search(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang)\b(?!\s+AI\b)", text or "", re.I): return tone_down(text or "")

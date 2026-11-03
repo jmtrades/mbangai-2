@@ -8,6 +8,7 @@ import re
 from . import index, kb_sources
 
 MAX_ENRICH = 3
+MAX_ENRICH_LIBRARY = 5   # with the paid ads library routed: up to 2 library passages on top of the 3 (still after every programme passage)
 OWNER_CORPORA = {"course", "sops", "kajabi", "owner_public", "owner_notes", "owner_guest"}
 ROUTES = [
     ("ref_sales_line", re.compile(r"\b(sales?\s*calls?|clos(e|er|ers|ing)|objections?|think about it|tonality|tone|rapport|certainty|loop(ing)?|"
@@ -21,6 +22,10 @@ ROUTES = [
                              r"discipline|motivation|long[\s-]term|compounding)", re.I)),
     ("ref_funnels_story", re.compile(r"\b(funnels?|webinars?|story|stories|storytelling|hook|epiphany|opt[\s-]?in|landing\s*page|vsl|"
                                      r"value\s*ladder|attractive\s*character|launch)", re.I)),
+    ("ads_library", re.compile(r"\b(ads?\b|advert|facebook|fb\b|meta\b|instagram|creatives?|cpm|cpl|cpa|roas|scal(e|ing)|budget|campaigns?|"
+                               r"show[\s-]?(up\s*)?rates?|no[\s-]?shows?|confirmation|thank[\s-]?you\s*page|booked\s*calls?|call\s*funnel|"
+                               r"applications?|vsl|webinars?|funnels?|landing\s*page|opt[\s-]?in|sales?\s*calls?|clos(e|er|ers|ing)|objections?|"
+                               r"setters?|appointment|high[\s-]?ticket|offers?|messaging|retarget|follow[\s-]?up)", re.I)),
     ("ref_direct_response", re.compile(r"\b(copy|copywriting|direct[\s-]?response|headlines?|sales\s*letter|newsletter|emails?|"
                                        r"ads?\b|advert|marketing\s*message|usp|positioning)", re.I)),
 ]
@@ -32,7 +37,8 @@ FOCUS = {"ref_sales_line": "objection objections loop looping certainty tonality
          "ref_offers": "offer value dream outcome perceived likelihood time delay effort sacrifice guarantee bonuses scarcity urgency",
          "ref_scale": "content scale mindset habits attention",
          "ref_funnels_story": "funnel hook story offer webinar",
-         "ref_direct_response": "direct response copy headline offer deadline follow-up"}
+         "ref_direct_response": "direct response copy headline offer deadline follow-up",
+         "ads_library": "funnel ads call show rate webinar close offer"}
 
 def focus_query(question, corp):
     rx = dict(ROUTES).get(corp)
@@ -49,13 +55,15 @@ def layer_of(c):
     return "enrichment" if corp in kb_sources.TOPNAMES else "reference"
 
 def route(question):
-    """Enrichment corpora that fit this question, best first (max 2)."""
-    hits = []
+    """Enrichment corpora that fit this question, best first (max 2 public layers; the paid ads library joins whenever it fits)."""
+    hits = []; lib = False
     for corp, rx in ROUTES:
         n = len(rx.findall(question or ""))
-        if n: hits.append((n, corp))
+        if not n: continue
+        if corp == kb_sources.LIBRARY: lib = True
+        else: hits.append((n, corp))
     hits.sort(key=lambda x: -x[0])
-    return [c for _, c in hits[:2]]
+    return ([kb_sources.LIBRARY] if lib else []) + [c for _, c in hits[:2]]
 
 _DOCS = {}
 def _doc_ids(corpus):
@@ -82,7 +90,9 @@ def blend(question, res, limit=12, recall=None):
                 enr.insert(len(info["added"]), r); have.add(r["chunk"].id); info["added"].append(r["chunk"].id)   # targeted hits lead
     routed = set(info["routed"])
     enr.sort(key=lambda r: 0 if getattr(r["chunk"], "corpus", "") in routed else 1)   # stable: routed layers first
-    enr = enr[:MAX_ENRICH]
+    lib = [r for r in enr if getattr(r["chunk"], "corpus", "") == kb_sources.LIBRARY][:2]
+    rest = [r for r in enr if getattr(r["chunk"], "corpus", "") != kb_sources.LIBRARY][:MAX_ENRICH]
+    enr = (lib + rest)[:MAX_ENRICH_LIBRARY if lib else MAX_ENRICH]
     keep_main = max(0, limit - len(enr))
     out = (prog + ref)[:keep_main] + enr
     info["enrichment"] = [r["chunk"].id for r in enr]
@@ -99,7 +109,41 @@ PROMPT = ("\nKNOWLEDGE LAYERS: sources tagged [ENRICHMENT] are the programme's e
           "source; never claim to be, or speak as, anyone. The 'which part isn't covered' opening sentence is only for a part that NO source "
           "covers (programme or extended library); if an extended-library source covers it, skip that sentence and just answer, citing it. "
           "Write short separate lines or numbered steps, each ending with its citation. If any extended-library source is on-topic, the answer "
-          "MUST include at least one concrete step taken from it (cited), placed after the programme's steps.")
+          "MUST include at least one concrete step taken from it (cited), placed after the programme's steps. "
+          "CONFLICTS: if an ENRICHMENT source disagrees with a programme source (numbers, order of steps, what to do), follow the programme "
+          "source and drop the conflicting enrichment point. PARAPHRASE enrichment sources in your own words as MBang AI; never copy a run "
+          "of more than 15 words from any source, and never write in the first person as the source's speaker (no 'I'm ...', 'my agency', "
+          "'my clients', 'when I ran').")
+
+QUOTE_MAX = 15
+_W = re.compile(r"[a-z0-9']+")
+def cap_quotes(answer, ev, max_words=QUOTE_MAX):
+    """Belt and braces for the quote limit: any run of more than max_words words copied verbatim from an enrichment passage is cut to
+    max_words words plus an ellipsis. Returns (answer, n_cut)."""
+    if not answer: return answer, 0
+    grams = set(); n = max_words + 1
+    for e in ev or []:
+        if e.get("layer") != "enrichment": continue
+        w = _W.findall((e.get("quote") or "").lower())
+        grams.update(tuple(w[i:i + n]) for i in range(len(w) - n + 1))
+    if not grams: return answer, 0
+    toks = [(m.group(0).lower(), m.start(), m.end()) for m in _W.finditer(answer.lower())]
+    hit = [False] * len(toks)
+    for i in range(len(toks) - n + 1):
+        if tuple(t[0] for t in toks[i:i + n]) in grams:
+            for j in range(i, i + n): hit[j] = True
+    spans = []; i = 0
+    while i < len(toks):
+        if hit[i]:
+            j = i
+            while j + 1 < len(toks) and hit[j + 1]: j += 1
+            spans.append((i, j)); i = j + 1
+        else: i += 1
+    out = answer
+    for i, j in reversed(spans):   # keep the first max_words words of the copied run
+        cut_from = toks[i + max_words - 1][2]; cut_to = toks[j][2]
+        out = out[:cut_from] + "\u2026" + out[cut_to:]
+    return out, len(spans)
 
 _TAG = [(re.compile(r"\*\*\s*ENRICHMENT\s+(drill|step|technique)\s*:?\s*\*\*", re.I), r"**Extra \1:**"),
         (re.compile(r"\bENRICHMENT\s+(drill|step|technique)\b", re.I), r"Extra \1"),

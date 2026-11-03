@@ -42,7 +42,7 @@ def tokens(text, expand=False):
 # older course transcripts of the same lessons. Third-party public material (only live when the licence switch is on) ranks
 # below every owner source, so it supplements and never outranks MBang's own method.
 CORPUS_WEIGHT = {"kajabi": 1.35, "owner_public": 1.1, "owner_notes": 1.1, "course": 1.0, "sops": 1.0,
-                 "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85, "ref_ads_funnels_clips": 0.8,
+                 "ads_library": 0.9, "ref_webinars": 0.85, "ref_ads_funnels": 0.85, "ref_ads_funnels_web": 0.85, "ref_ads_funnels_clips": 0.8,
                  "ref_webinars_podcast": 0.8, "ref_webinars_guest": 0.8, "owner_guest": 0.9, "ref_webinars_newsletter": 0.8, "ref_reading": 0.75,
                  # top-names enrichment layer (27 Oct): always below every owner corpus; the coach adds a topic lift (still < owner) per question
                  "ref_sales_line": 0.8, "ref_agency": 0.78, "ref_scale": 0.72, "ref_offers": 0.78, "ref_funnels_story": 0.75, "ref_direct_response": 0.75}

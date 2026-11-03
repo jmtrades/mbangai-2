@@ -217,12 +217,15 @@ def _lesson_ids(frags):
     _LESSON_IDS[key] = ids; return ids
 
 def ground(skill, request, ctx_line, k=8):
-    from . import layers
+    from . import layers, kb_sources
     qs = [request[:300]] + skill["queries"] + ([ctx_line[:200]] if ctx_line else [])
     pref = set() if tenancy.is_client() else {f"sop:{x}" for x in skill["sops"]} | _lesson_ids(skill["lessons"])
     res = tools.search(qs, k=k, doc_ids=pref, per_doc=2) if pref else []
     if len(res) < k:
-        extra = [r for r in tools.search(qs[:2], k=k * 2, per_doc=2) if layers.layer_of(r["chunk"]) != "enrichment" and r["chunk"].id not in {x["chunk"].id for x in res}]
+        # builders may draw on the paid ads library (t230u item 2) but never on the public top-names layers; programme passages rank first
+        extra = [r for r in tools.search(qs[:2], k=k * 2, per_doc=2) if (layers.layer_of(r["chunk"]) != "enrichment" or getattr(r["chunk"], "corpus", "") == kb_sources.LIBRARY)
+                 and r["chunk"].id not in {x["chunk"].id for x in res}]
+        extra.sort(key=lambda r: 1 if getattr(r["chunk"], "corpus", "") == kb_sources.LIBRARY else 0)
         res += extra[: k - len(res)]
     res, _excl = guardrails.screen_results(res) if hasattr(guardrails, "screen_results") else (res, [])
     return tools.evidence_from(res, query=qs)

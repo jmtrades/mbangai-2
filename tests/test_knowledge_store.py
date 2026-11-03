@@ -164,10 +164,57 @@ def test_haynes_ingest_cli_from_manifest_jsonl(ks):
     rec, data = st2.get("haynes:lesson:p1"); cite = json.loads(rec["cite"])
     assert rec["source"] == "haynes" and b"testing budget" in data
     assert cite["product"] == "Ads Mastery" and cite["module"] == "Module 2" and cite["lesson"] == "Testing budgets" and cite["url"].endswith("/l1")
-    man = (st.root / "views/current/kb/haynes_library/manifest.jsonl").read_text()
+    man = (st.root / "views/current/kb/ads_library/manifest.jsonl").read_text()
     assert "Testing budgets" in man and len(man.splitlines()) == 2
 
 def test_haynes_library_corpus_speaks_neutrally():
     from operator_ai import kb_sources
-    c = kb_sources.CORPORA["haynes_library"]
+    c = kb_sources.CORPORA["ads_library"]
     assert "haynes" not in c["method_label"].lower() and "mbang" not in c["method_label"].lower()
+
+# ---------------------------------------------------------------- haynes-kb-v1: neutral library paths + append-only mirror
+def test_library_view_paths_are_neutral(ks):
+    K, st, _, tmp = ks
+    h = tmp / "hd"; h.mkdir(); (h / "l.txt").write_text("Show rate: confirm every booked call by text and email the same day\n")
+    (h / "manifest.jsonl").write_text(json.dumps(dict(id="p9", kind="lesson", product="Jeremy's Masterclass Show Rate Mastery", lesson="Confirmations",
+                                                      text_file="l.txt")) + "\n")
+    assert K.ingest_haynes(h / "manifest.jsonl", st) == 2
+    rec = st.current("haynes:lesson:p9"); assert rec["view"].startswith("kb/ads_library/m") and "jeremy" not in rec["view"].lower()
+    assert K.ingest_haynes(h / "manifest.jsonl", st) == 0               # unchanged: no new versions
+
+def _mirrored(ks):
+    K, st, src, tmp = ks
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    (src / "sops/more.txt").write_text("more SOP text\n"); K.sync(st); assert K.mirror(st, m) == 1
+    assert [r["pack"][:7] for r in K.mirror_log(st)] == ["p000001", "p000002"] and K.mirror_check(st, m, deep=True) == []
+    return K, st, src, m
+
+def test_mirror_deleted_pack_raises_alert_and_blocks_new_packs(ks):
+    K, st, src, m = _mirrored(ks)
+    first = sorted((m / "packs").glob("p000001*.tar"))[0]; first.unlink()
+    (src / "sops/x.txt").write_text("x\n"); K.sync(st)
+    with pytest.raises(RuntimeError, match="append-only"): K.mirror(st, m)
+    integ = json.loads((st.root / "integrity.json").read_text())
+    assert integ["ok"] is False and any("DELETED" in p for p in integ["problems"])
+
+def test_mirror_rewritten_extra_and_regressed_head_are_problems(ks):
+    K, st, src, m = _mirrored(ks)
+    p2 = sorted((m / "packs").glob("p000002*.tar"))[0]; data = bytearray(p2.read_bytes()); data[-1] ^= 1; p2.write_bytes(bytes(data))
+    assert any("REWRITTEN" in x for x in K.mirror_check(st, m, deep=True))
+    (m / "packs/p000009-000000001-000000002.tar").write_bytes(b"x"); (m / "packs/p000009-000000001-000000002.tar.sha256").write_text("ab  x\n")
+    assert any("not in the primary's pack log" in x for x in K.mirror_check(st, m))
+    hd = json.loads((m / "HEAD.json").read_text()); hd["seq"] = 1; (m / "HEAD.json").write_text(json.dumps(hd))
+    assert any("regressed" in x for x in K.mirror_check(st, m))
+
+def test_mirror_never_overwrites_an_existing_pack(ks):
+    K, st, src, tmp = ks
+    K.sync(st); m = tmp / "mirror"; (m / "packs").mkdir(parents=True)
+    n = st.head()[0]; squat = m / "packs" / f"p000001-{1:09d}-{n:09d}.tar"; squat.write_bytes(b"someone else's bytes")
+    with pytest.raises(RuntimeError, match="refusing to overwrite"): K.mirror(st, m)
+    assert squat.read_bytes() == b"someone else's bytes"
+
+def test_mirror_adopts_existing_packs_once(ks):
+    K, st, src, m = _mirrored(ks)
+    K._mirror_log(st).unlink()                                        # a store from before the pack log
+    (src / "sops/y.txt").write_text("y\n"); K.sync(st); assert K.mirror(st, m) == 1
+    log = K.mirror_log(st); assert [r.get("adopted", False) for r in log] == [True, True, False] and K.mirror_check(st, m, deep=True) == []
