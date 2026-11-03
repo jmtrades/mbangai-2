@@ -141,3 +141,39 @@ def test_agent_line_has_no_whitelabel_placeholder_or_step_log():
     assert "[course author]" not in out and "(step 27)" not in out and "iterations" not in out
     assert "the programme's method" in out and "[your story here: what changed]" in out
     assert sg.scrub_internal_notes("```\n# (step 2)\n```") == "```\n# (step 2)\n```"
+
+
+def test_voice_note_same_text_is_not_re_recorded(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from operator_ai.agentpc import tools as T
+    from operator_ai import voice as V
+    calls = []
+    monkeypatch.setattr(V, "tts", lambda text: (calls.append(text) or b"ID3" + b"0" * 100, "audio/mpeg"))
+    monkeypatch.setattr(T, "_store_room", lambda ctx, n: None)
+    monkeypatch.setattr(T.sb, "safe_path", lambda key, rel: tmp_path / rel)
+    class L:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(T.sb, "member_lock", lambda key: L())
+    ctx = SimpleNamespace(n=1, key="k", files=[]); ctx.touched = lambda p: ctx.files.append(p)
+    assert T.voice_note(ctx, {"text": "Welcome to Bloom, let's design your garden."}).startswith("Saved audio/voice_note_1.mp3")
+    ctx.n = 2
+    out = T.voice_note(ctx, {"text": "welcome to bloom   let's design your garden"})
+    assert out.startswith("ALREADY RECORDED: audio/voice_note_1.mp3") and len(calls) == 1
+    for i in range(3): ctx.n += 1; T.voice_note(ctx, {"text": f"line {i} for the reel"})
+    import pytest
+    with pytest.raises(T.ToolError): ctx.n += 1; T.voice_note(ctx, {"text": "one more"})
+    assert len(calls) == 4
+
+
+def test_test_hint_sits_above_long_output():
+    from operator_ai.agentpc import tools as T
+    o = T._report({"exit": 1, "secs": 0.5, "stdout": "x" * 3000 + "\nE   assert 400 == 201\nE   sqlite3.OperationalError: no such table: bookings", "stderr": ""})
+    assert o.startswith("exit 1") and "HINT:" in o[:1800] and "no such table" in o[:1800] and "response.json()['detail']" in o[:1800]
+
+
+def test_quoted_copy_for_the_member_keeps_their_first_person():
+    from operator_ai import voice_style as v
+    out = v.depersonalise('Use something like: "I built a simple 6-week course that walks you through designing your garden in 6 weeks."')
+    assert '"I built a simple 6-week course' in out and "the programme built" not in out
+    assert "the programme" in v.depersonalise("I built my agency to 40 clients in a year.")

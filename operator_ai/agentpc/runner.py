@@ -313,6 +313,9 @@ def ai_loop(ctx):
                          "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)
         obs += _thrash_note(ctx, hist, tool, args)
+        if obs.startswith("ALREADY RECORDED") and any((h.get("obs") or "").startswith("ALREADY RECORDED") for h in hist):
+            print(f"[agentpc] ai_loop voice-repeat stop at step {ctx.n}", flush=True)   # polish2: asked to stop re-recording and did it again
+            return _auto_finish(ctx)
         polish = _polish_note(ctx, hist, tool, args, obs)
         if polish == "stop":   # polish2: the same document rebuilt again and again (27 xlsx rebuilds, 9 minutes): it's made, finish
             print(f"[agentpc] ai_loop polish-stop at step {ctx.n}: {tool}", flush=True)

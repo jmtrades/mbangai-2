@@ -71,10 +71,11 @@ def _report(res):
     if res.get("oom_killed"): bits.append("STOPPED: ran out of memory")
     if res.get("pids_limited"): bits.append("hit the process limit")
     out = f"exit {res.get('exit')} in {res.get('secs')}s" + (f" [{'; '.join(bits)}]" if bits else "")
-    if res.get("stdout"): out += "\nSTDOUT:\n" + _clip(res["stdout"], 2500)
-    if res.get("stderr"): out += "\nSTDERR:\n" + _clip(res["stderr"], 1500)
+    # polish2: the HINT goes right under the exit line; at the end it was clipped out of the model's view (it sees ~1800 chars of a step)
     hint = _hint(f"{res.get('stdout') or ''}\n{res.get('stderr') or ''}")
     if hint: out += "\nHINT: " + hint
+    if res.get("stdout"): out += "\nSTDOUT:\n" + _clip(res["stdout"], 2500)
+    if res.get("stderr"): out += "\nSTDERR:\n" + _clip(res["stderr"], 1500)
     return out
 
 # polish1: well-known test pitfalls the model loops on; the key line is often clipped out of a long traceback
@@ -83,6 +84,9 @@ _HINTS = (
      "'no such table' under pytest usually means the tables are created in a lifespan/startup hook, which TestClient(app) only runs "
      "inside `with TestClient(app) as client:`. Create the tables at import time (call init_db() at module level) or use the `with` form, "
      "and give tests their own temporary database file."),
+    (re.compile(r"assert 4\d\d == 20[01]\b"),
+     "your route answered 4xx: if it wraps the work in `except Exception as e: raise HTTPException(400, str(e))`, the real error is hidden "
+     "in response.json()['detail'] - print it in the test (or drop the blanket except) and fix that error."),
     (re.compile(r"ModuleNotFoundError: No module named '(?:app|main)'"),
      "the test cannot import your app module: run pytest from the project folder (cd into it first) or add a conftest.py that puts the project folder on sys.path."),
 )
@@ -413,12 +417,21 @@ def ai_video(ctx, a):
     ctx.touched(rel)
     return f"Saved {rel} ({out['seconds']} s AI video, {out['model']} {out['resolution']}, ~${out['usd']:.2f})."
 
+VOICE_PER_TASK = 4
 def voice_note(ctx, a):
     """grokparity-v1: text -> a spoken .mp3 in the member's files (xAI stock voice, the server's daily voice cap applies)."""
     from .. import voice as V
     text = str(a.get("text") or "").strip()
     if not text: raise ToolError("voice_note needs text")
     if len(text) > V.TTS_MAX_CHARS: raise ToolError(f"Keep a voice note under {V.TTS_MAX_CHARS} characters (about 90 seconds).")
+    # polish2: live smoke recorded the same 43-character line 28 times in one task (28 TTS calls). Same words again -> not re-recorded;
+    # and a hard cap per task.
+    voiced = ctx.__dict__.setdefault("voiced", {})
+    key = re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    if key in voiced:
+        return (f"ALREADY RECORDED: {voiced[key]} already reads out exactly this text (made earlier in this task). "
+                "Don't record it again: call finish now and point the member to that file.")
+    if len(voiced) >= VOICE_PER_TASK: raise ToolError(f"Max {VOICE_PER_TASK} voice notes per task.")
     try: data, ctype = V.tts(text)
     except V.VoiceError as e: raise ToolError({"cap": "Today's voice limit is reached.", "offline": "Voice is offline on this server."}.get(str(e), "The voice service had a snag; try again."))
     ext = {"audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/wav": "wav", "audio/ogg": "ogg"}.get(ctype, "mp3")
@@ -426,7 +439,7 @@ def voice_note(ctx, a):
     _store_room(ctx, len(data))
     with sb.member_lock(ctx.key):
         p = sb.safe_path(ctx.key, rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
-    ctx.touched(rel)
+    ctx.touched(rel); voiced[key] = rel
     return f"Saved {rel} ({len(data):,} bytes of speech, {len(text)} characters read out)."
 
 INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)

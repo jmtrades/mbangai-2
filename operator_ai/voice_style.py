@@ -115,8 +115,13 @@ def depersonalise(text):
     out = []
     for line in (text or "").split("\n"):
         if line.strip().rstrip("*_ ").endswith("?"): out.append(line); continue
-        for pat, rep in _SUBS: line = pat.sub(rep, line)
-        out.append(line)
+        # polish2: a quoted line written FOR the member to use ("I built a simple 6-week course...") is their own voice, not ours:
+        # only the "I'm MBang" impersonation fix applies inside quotes (live: it came out as "the programme built a simple 6-week course").
+        parts = re.split(r'(“[^”\n]{12,}”|"[^"\n]{12,}")', line)
+        for k, seg in enumerate(parts):
+            for pat, rep in (_SUBS[:1] if k % 2 else _SUBS): seg = pat.sub(rep, seg)
+            parts[k] = seg
+        out.append("".join(parts))
     t = "\n".join(out)
     t = re.sub(r"(^|[.!?]\s+|\n\s*(?:[-*]\s+|\d+[.)]\s+)?)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t) if t != (text or "") else t
     return tone_down(t)
