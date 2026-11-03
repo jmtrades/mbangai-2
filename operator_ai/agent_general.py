@@ -89,6 +89,7 @@ def t_answer(turn, sid, c, user):
                       "I couldn't finish that one just now. Ask me again and I'll pick it straight back up.", max_tokens=int(c.get("max_tokens") or 1400))
     ans, _red = guardrails.redact_deceptive(got or "")
     ans = agent.safe(voice_style.depersonalise(ans)).strip()
+    ans = agent.unbacked_claims(ans, [{"tool": "answer"}])   # gp5: a general answer makes no file, so it never says one is ready
     if ans and ans != (got or "").strip():
         turn.text = turn.text[:start] + ("\n\n" if start and not turn.text[:start].endswith("\n\n") else "") + ans
         turn.emit({"t": "final_text", "text": turn.text})

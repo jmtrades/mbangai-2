@@ -1831,7 +1831,7 @@ def run_turn(tid, mid, user, text):
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
         if p["action"] == "reply":
-            turn.say(safe(_unecho(str(p.get("reply") or ""), turn.user_text) or "Tell me what you want built and I'll get on it."))
+            turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), []) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
             return turn.finish()
         if p["action"] == "clarify":
             turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
@@ -2062,7 +2062,11 @@ def _abs_paths(t):
 # gp4: a wrap-up never claims a file / image / new version is ready when no tool made one (the review_work "watercolour version is ready" slip)
 _FNOUN = r"(?:image|picture|photo|version|file|document|docx|pdf|deck|slides?|spreadsheet|video|clip|zip|mp3|mp4|png|jpe?g|render|watercolou?r)"
 _CLAIM = re.compile(r"\b(?:is|are|'s)\s+(?:now\s+|all\s+)?(?:ready|saved|attached|done|finished|uploaded)\b|\bready (?:above|below|to download|for download|for you)\b"
-                    r"|\b(?:download|open) it (?:above|below|from)\b|\bI(?:'ve| have) (?:made|saved|created|generated|attached|edited|restyled|rendered|put)\b", re.I)
+                    r"|\b(?:download|open) it (?:above|below|from)\b|\bI(?:'ve| have) (?:made|saved|created|generated|attached|edited|restyled|rendered|put)\b"
+                    r"|\bhere(?:'s| is| are) (?:the|your) (?:completed|finished|updated|new|final|full) (?:[\w-]+ ){0,3}?(?:zip|file|files|project|scaffold|codebase|repo|image|video|deck|spreadsheet|document|pdf)\b|\b(?:download|grab|get) (?:it|the \w+|your \w+) (?:here|below|above)\b"
+                    r"|\[[^\]]{1,80}\.(?:zip|png|jpe?g|mp4|mp3|pdf|docx|pptx|xlsx|csv)\]\(", re.I)
+_IFFY = re.compile(r"\b(?:if|once|when|until|should|will|would|could|make sure|so that|to get|after you)\b", re.I)
+_TESTS_GREEN = re.compile(r"\btests? (?:now |are |all )*(?:pass(?:ing|ed|es)?|green)\b|\ball (?:\d+ )?(?:tests? )?(?:green|passing|passed)\b", re.I)
 _FNAME = re.compile(r"\b[\w][\w.-]{0,80}\.(?:png|jpe?g|webp|gif|mp4|mp3|wav|pdf|docx|pptx|xlsx|csv|zip|html?)\b", re.I)
 _PRODUCES = ("deliverables", "files", "file", "inline", "url", "path", "shots", "job", "job_id", "image", "video")
 def _file_exists(name):
@@ -2081,11 +2085,14 @@ def unbacked_claims(text, results):
     if not text: return text
     made = any(r.get(k) for r in results for k in _PRODUCES) or any(r.get("tool") in ("creative", "build", "edit", "computer") and not r.get("error") for r in results)
     blob = json.dumps(results, default=str).lower()
+    tests_ran = any(r.get("tool") == "computer" and r.get("status") == "done" and not r.get("error") for r in results)
     parts = re.split(r"(?<=[.!?])\s+|\n", text); keep, cut = [], []
     for sent in parts:
-        claim = _CLAIM.search(sent) and re.search(r"\b" + _FNOUN + r"\b", sent, re.I)
+        cm = _CLAIM.search(sent)
+        claim = cm and (re.search(r"\b" + _FNOUN + r"\b", sent, re.I) or _FNAME.search(sent) or re.search(r"\b(?:project|scaffold|codebase|repo)\b", cm.group(0), re.I))
         names = [m.group(0) for m in _FNAME.finditer(sent)] if claim else []
         bad = bool(claim) and (not made or any(nm.lower() not in blob and not _file_exists(nm) for nm in names))
+        bad = bad or (bool(_TESTS_GREEN.search(sent)) and not tests_ran and not _IFFY.search(sent))   # gp5: "tests all green" with no computer run behind it
         (cut if bad else keep).append(sent)
     if not cut: return text
     out = re.sub(r"[ \t]+\n", "\n", "\n".join(x for x in keep if x is not None)).strip()

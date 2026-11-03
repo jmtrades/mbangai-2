@@ -60,6 +60,7 @@ def _test_ok(obs):
 WANTS_TESTS = re.compile(r"\b(?:run|pass(?:ing|es)?|green)\b[^.?!]{0,30}\btests?\b|\btests?\b[^.?!]{0,30}\b(?:pass(?:ing|es)?|run|green)\b|\bwith (?:unit )?tests\b|\bpytest\b", re.I)
 WANTS_README = re.compile(r"\bread ?me\b", re.I)
 WANTS_ZIP = re.compile(r"\bzip(?:ped|file)?\b|\.zip\b|\bas an archive\b", re.I)
+CODEY = re.compile(r"\b(?:scaffold|codebase|fastapi|flask|django|api|repo|project)\b", re.I)
 CARRY_ON = re.compile(r"\b(?:carry on|continue|keep going|finish (?:it|the rest|off))\b", re.I)
 
 def _have(ctx, rx):
@@ -90,8 +91,11 @@ def unmet(ctx):
     return out
 
 def _project_dir(ctx):
-    tops = {}
-    for f in ctx.files:
+    tops = {}; names = list(ctx.files)
+    if not any("/" in f for f in names) and CARRY_ON.search(ctx.text or ""):   # gp5: a carry-on task works in the folder the first run made
+        try: names = [f["path"] for f in sb.list_files(ctx.key, 2000)]
+        except Exception: pass
+    for f in names:
         if "/" in f and not f.startswith(("uploads/", "browser/", "scripts/", ".apc/")): tops[f.split("/", 1)[0]] = tops.get(f.split("/", 1)[0], 0) + 1
     return max(tops, key=tops.get) if tops else ""
 
@@ -193,6 +197,31 @@ def _app_safety_net(ctx):
     obs = ctx.run("publish_app", {"dir": d}, label="Putting your app live", reserve=True)
     return obs if obs.startswith("LIVE:") else ""
 
+def _gap_steps(ctx, gaps):
+    """gp5: the concrete next steps for what's missing (a bare 'not finished' let the model just call finish again)."""
+    d = _project_dir(ctx) or "<project folder>"; out = []
+    if "the tests were never run" in gaps: out.append(f"Run the tests now: shell `cd {d} && python3 -m pytest -q` (write a tests file first if there isn't one).")
+    if "the last test run failed" in gaps:
+        lt = getattr(ctx, "last_test", None) or {}
+        out.append("Read the real error from the last test run, fix the code it points at (only change a test if the test itself is wrong), then run the same test command again: "
+                   f"`{lt.get('cmd', 'python3 -m pytest -q')[:200]}`. Last output ended: " + (lt.get("obs") or "")[-700:].replace("\n", " | "))
+    if "there is no README yet" in gaps: out.append(f"write_file {d}/README.md: what it is, how to install (only the listed packages), how to run it, how to run the tests.")
+    out.append("Only the packages listed in the tools are installed (no pip). The project is zipped for you when you finish. "
+               "If something truly can't be fixed, call finish and say plainly what's left.")
+    return " ".join(out)
+
+def _thrash_note(ctx, hist, tool, args):
+    """gp5: rewriting the same file again and again without running anything burned a whole task (12 rewrites of test_app.py)."""
+    if tool != "write_file" or not (WANTS_TESTS.search(ctx.text or "") or CODEY.search(ctx.text or "")): return ""
+    path = str(args.get("path") or ""); n = 1
+    for h in reversed(hist):
+        if h["tool"] in ("shell", "run_python"): break
+        if h["tool"] == "write_file" and str((h.get("args") or {}).get("path") or "") == path: n += 1
+    if n < 3: return ""
+    d = _project_dir(ctx) or "."
+    return (f"\n\nNOTE: you've written {path} {n} times without running anything. Stop rewriting: run it now "
+            f"(shell `cd {d} && python3 -m pytest -q`) and fix from the real error.")
+
 def ai_loop(ctx):
     from .. import llm
     hist = []
@@ -213,11 +242,10 @@ def ai_loop(ctx):
         tool, args = str(out["tool"]), out.get("args") if isinstance(out.get("args"), dict) else {}
         if out.get("say") and ctx.n == 0: ctx.turn.say(str(out["say"])[:300])
         if tool == "finish":
-            gaps = unmet(ctx); left = ctx.cfg["agentpc_task_steps"] - ctx.n
-            if gaps and left >= 2 and getattr(ctx, "pushbacks", 0) < 2:   # gp4: not done yet: say what's missing and let it fix that first
+            gaps = [g for g in unmet(ctx) if "zip" not in g]; left = ctx.cfg["agentpc_task_steps"] - ctx.n   # the zip is made for it at the end
+            if gaps and left >= 3 and getattr(ctx, "pushbacks", 0) < 3:   # gp4: not done yet: say what's missing and exactly what to do next
                 ctx.pushbacks = getattr(ctx, "pushbacks", 0) + 1
-                hist.append({"n": ctx.n, "tool": "finish", "args": args, "obs": "NOT FINISHED: " + "; ".join(gaps) + ". Fix that now (only the packages listed in the tools are installed; "
-                             "no pip), then call finish. If it truly can't be fixed, call finish and say plainly what's left."}); continue
+                hist.append({"n": ctx.n, "tool": "finish", "args": args, "obs": "NOT FINISHED: " + "; ".join(gaps) + ". " + _gap_steps(ctx, gaps)}); continue
             return str(args.get("summary") or out.get("say") or "Done.")
         if tool not in T.TOOLS: hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": f"ERROR: unknown tool {tool}"}); continue
         sig = tool + json.dumps(args, sort_keys=True)[:4000]
@@ -227,6 +255,7 @@ def ai_loop(ctx):
             hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": "ALREADY DONE: you just ran this exact step and it worked (see the step above). "
                          "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)
+        obs += _thrash_note(ctx, hist, tool, args)
         same = [h for h in hist[-2:] if h["tool"] == tool and h["obs"][:160] == obs[:160]]
         if len(same) == 2 and not obs.startswith("ERROR"):   # the same result three times running: the work is done, stop polishing
             obs += "\n\nNOTE: that is the same result as your last two steps. The work is done: call finish now with your summary."

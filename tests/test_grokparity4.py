@@ -93,7 +93,8 @@ def test_finish_pushback_then_honest_partial(base, monkeypatch):
         prompts.append(prompt); return {"tool": "finish", "args": {"summary": "Done. All tests pass and the zip is ready."}}, 0
     monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/main.py")
     out = runner.ai_loop(c)
-    assert len(prompts) == 3 and "NOT FINISHED: the last test run failed" in prompts[1]
+    assert len(prompts) == 4 and "NOT FINISHED: the last test run failed; there is no README yet." in prompts[1]
+    assert "python3 -m pytest -q" in prompts[1] and "booking_api/README.md" in prompts[1] and "ModuleNotFoundError" in prompts[1] and "zipped for you" in prompts[1]
     assert out.startswith("Done.")                      # the loop hands back the model's words; run() applies the guard
     gaps = runner.unmet(c); s = runner.honest_partial(c, gaps)
     assert s.startswith("Not finished yet: the last test run failed; there is no README yet; the zip hasn't been made yet.")
@@ -185,3 +186,47 @@ def test_reads_run_in_parallel_within_a_deadline(site, monkeypatch):
 
 def test_main_html_falls_back_to_whole_page():
     assert "Menu" not in bs.main_html("<nav>Menu</nav><main><p>Body</p></main>") and "Body" in bs.main_html("<p>Body</p>")
+
+
+# ---- gp5: found by the live retest
+def test_thrash_note_after_three_rewrites_without_running():
+    c = _ctx("a" * 32, SCAFFOLD, ["booking_api/app.py"])
+    h = [{"tool": "write_file", "args": {"path": "booking_api/test_app.py"}}] * 2
+    note = runner._thrash_note(c, h, "write_file", {"path": "booking_api/test_app.py"})
+    assert "written booking_api/test_app.py 3 times" in note and "cd booking_api && python3 -m pytest -q" in note
+    assert runner._thrash_note(c, [h[0], {"tool": "shell", "args": {}}, h[0]], "write_file", {"path": "booking_api/test_app.py"}) == ""
+    assert runner._thrash_note(_ctx("a" * 32, "make me a word doc"), h, "write_file", {"path": "booking_api/test_app.py"}) == ""
+
+def test_carry_on_after_partial_goes_back_to_the_computer(monkeypatch):
+    from operator_ai.agentpc import chat
+    from operator_ai import agent as A
+    partial = "Not finished yet: the tests were never run; there is no README yet. Saved so far: booking_api/app.py. Ask me to carry on and I'll fix those first."
+    rows = [{"role": "user", "text": SCAFFOLD}, {"role": "assistant", "text": partial}, {"role": "user", "text": "Carry on: fix what's left and give me the zip."}]
+    monkeypatch.setattr(A, "_hist", lambda tid, n=10: [dict(r, deliverables=[], meta={}) for r in rows])
+    monkeypatch.setattr(chat, "enabled_for", lambda u: True)
+    r, why = chat.route("Carry on: fix what's left and give me the zip.", 7, {"username": "m"})
+    req = r["calls"][0]["request"]
+    assert why == "computer" and req.startswith(SCAFFOLD) and "Carry on from where you stopped" in req
+    assert runner.CARRY_ON.search(req) and runner.WANTS_README.search(req)
+    # a second carry-on still finds the original task
+    rows[2:] = [{"role": "user", "text": "carry on"}, {"role": "assistant", "text": partial}, {"role": "user", "text": "ok keep going"}]
+    assert chat.carry_on("ok keep going", 7).startswith(SCAFFOLD)
+    # 'continue' after a normal finished reply is not hijacked
+    rows[:] = [{"role": "user", "text": "Write me a poem"}, {"role": "assistant", "text": "Roses are red."}, {"role": "user", "text": "continue"}]
+    assert chat.carry_on("continue", 7) is None
+    assert chat.carry_on("Carry on", None) is None
+
+def test_carry_on_task_finds_the_first_runs_folder(base):
+    k = "b" * 32; sb.store(k); _put(k, "booking_api/app.py", "booking_api/test_app.py")
+    c = _ctx(k, SCAFFOLD + "\n\nCarry on from where you stopped: carry on")
+    assert runner._project_dir(c) == "booking_api"
+
+def test_made_up_download_link_and_green_tests_removed():
+    t = ("Here's the completed scaffold with tests now passing, a full README, and the updated zip containing everything.\n\n"
+         "Download the zip here: [booking_api_complete.zip](https://demo.s3.example.com/booking_api_complete.zip) (tests run and all green). Let me know what to tweak next.")
+    out = agent.unbacked_claims(t, [])
+    assert "booking_api_complete.zip" not in out and "green" not in out and "Let me know what to tweak next." in out and "haven't made a new file" in out
+    for ok in ("Here's the updated version: Struggling with your garden?", "Once you fix the import, the tests pass.", "Here is your new hook: Tired of mud?"):
+        assert agent.unbacked_claims(ok, [{"tool": "answer"}]) == ok
+    assert agent.unbacked_claims("Done: all 6 tests pass.", [{"tool": "computer", "status": "done", "files": ["a/app.py"]}]) == "Done: all 6 tests pass."
+    assert "pass" not in agent.unbacked_claims("All 6 tests pass now.", [{"tool": "computer", "status": "partial", "files": []}])

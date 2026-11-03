@@ -77,9 +77,32 @@ def wants_image_edit(text, atts):
     if not t or not any(str(a.get("ext") or "").lower() in IMG_EXT for a in atts or []): return False
     return bool(IMG_EDIT.search(t)) and not IMG_REVIEW.search(t)
 
+CARRY = re.compile(r"^\W*(?:(?:ok(?:ay)?|yes|yep|sure|great|thanks|please|go on then)\W+)*(?:please\s+)?(?:carry on|continue|keep going|go on|resume|finish (?:it|that|this|the rest|off|up)"
+                   r"|fix (?:it|that|those|them|what'?s left|the rest|the tests?)|do the rest|get (?:it|the tests?) (?:working|passing|green))\b", re.I)
+PARTIAL_MARK = re.compile(r"\bask me to carry on\b|\bNot finished yet:", re.I)
+
+def carry_on(text, tid):
+    """gp5: 'carry on' right after a computer task stopped short goes back to the computer with the original task (it went to plain chat,
+    which made up a download link). -> the request text, or None."""
+    t = (text or "").strip()
+    if not tid or not CARRY.search(t) or len(t.split()) > 40: return None
+    try:
+        from .. import agent
+        hist = agent._hist(tid, 14)
+    except Exception: return None
+    if hist and hist[-1]["role"] == "user" and hist[-1]["text"].strip() == t: hist = hist[:-1]
+    if not hist or hist[-1]["role"] != "assistant" or not PARTIAL_MARK.search(hist[-1]["text"] or ""): return None
+    for h in reversed(hist[:-1]):
+        if h["role"] == "user" and not CARRY.search(h["text"] or ""):
+            orig = (h["text"] or "").split("\n\n[Attached ")[0].strip()
+            return f"{orig[:5000]}\n\nCarry on from where you stopped (the files so far are on the computer): {t}" if orig else None
+    return None
+
 def route(text, tid, user):
     if T.INNER.get() or not enabled_for(user): return None
     body = (text or "").split("\n\n[Attached ")[0]
+    co = carry_on(body, tid)
+    if co: return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": co}]}, "computer"
     if not wants(body, user): return None
     if VIDEOGEN.search(body) and not _video_room():   # gp2: today's AI video cap reached -> the main chat makes the free in-house motion ad, and says why
         if not (FILEY.search(body) or CODEJOB.search(body) or WEBAPP.search(body)): return None
