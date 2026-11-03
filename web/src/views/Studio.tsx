@@ -91,7 +91,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
             {busy && <Card><Skeleton className="mb-2 h-5 w-1/2" /><Skeleton className="h-24" /></Card>}
             {res && <>
               <p className="px-1 text-[12.5px] text-muted-foreground">{res.note}</p>
-              {res.site && <SiteCard site={res.site} label="Preview, not live. Form entries stay in your workspace; nothing is emailed or sent." />}
+              {res.site && <SiteCard site={res.site} label="Form entries stay in your workspace; nothing is emailed or sent." />}
               {res.site_error && <p className="px-1 text-[12.5px] text-warn">{res.site_error}</p>}
               {res.assets.map((a) => <AssetCard key={a.queue_id} a={a} />)}
             </>}

@@ -98,6 +98,11 @@ def title_for(kind, p):
     b = re.sub(r"\b(roi|kpi)\b", lambda m: m.group(1).upper(), base.lower())
     return f"{p['for'][:1].upper()}{p['for'][1:]} {b}"[:80]
 
+def _llm_on():
+    from . import llm
+    try: return bool(llm.available())
+    except Exception: return False
+
 def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     kind = kind or detect(text)
     if kind not in KINDS: raise ValueError("I can build calculators, quizzes, checklists, intake forms and trackers.")
@@ -109,7 +114,8 @@ def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     title = sites._clean(title or (p["form"]["title"] if kind == "form" else title_for(kind, p)), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
-            "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": ""}
+            "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": "",
+            "ai_spec": bool(kind in ("calc", "custom", "track") and p.get("spec") and _llm_on())}
     (d / "site.json").write_text(json.dumps(meta))
     return {**sites.public(meta), **({"spec": p["spec"]} if kind == "custom" else {})}
 
@@ -155,7 +161,7 @@ def _form(fields, cta, page="app"):
         else: out.append(f"<label for='{name}'>{E(label)}</label><input id='{name}' name='{name}' type='{typ}'" + (" required" if name in ("email", "name") else "") + ">")
     out.append(f"<button class='btn' type='submit'>{E(cta)}</button></form>"); return "".join(out)
 
-def render(m, page):
+def _render_raw(m, page):
     k, p, t = m.get("tool"), m.get("params") or {}, m["title"]; cur = p.get("currency") or "£"
     if page == "thanks":
         return _page("Thanks, that's in", "Received", "Your answers were saved. You can close this page.", "<div class='card'><p class='muted'>Nothing else to do here.</p></div>")
@@ -272,6 +278,14 @@ def render(m, page):
               "document.getElementById('tr').textContent=t[0]?Math.round(t[1]/t[0]*100)+'%':'-';document.getElementById('csv').value='date,leads,calls,sales\\n'+R.map(function(r){return r.join(',')}).join('\\n')}")
         return _page(t, "Tracker", "Log each day and watch the ratios.", body, js)
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
+
+TEMPLATE_FOOT = "built from a ready-made template, no AI writing"
+def render(m, page):
+    """build1: the footer only says 'built with AI' when AI actually designed the tool (an AI calculator/custom/tracker spec); fixed templates
+    (ROI, quiz, checklist, intake form) and AI-off / sample builds say they came from a template."""
+    h = _render_raw(m, page)
+    ai = m.get("ai_spec") if "ai_spec" in m else m.get("tool") in ("calc", "custom")   # tools built before build1: AI-specced kinds keep the old line
+    return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed · " + TEMPLATE_FOOT)
 
 def html_for(m, page): return render(m, page).replace("/s/{slug}/submit", f"/s/{m['slug']}/submit")
 

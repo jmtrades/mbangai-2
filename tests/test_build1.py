@@ -144,3 +144,34 @@ def test_build1_ai_off_pages_are_labelled_template_and_skip_internal_lines():
     assert "drafted with AI" not in ai_off and sites.TEMPLATE_NOTE in ai_off
     assert "Page drafted with AI · check" in sites.unpreview(sites.finish({"ai": True, "kind": "vsl", "copy": {}}, h), " · check every line before you publish")
     assert "Preview, not live" not in sites.unpreview(ai_off) and "Template copy" in sites.unpreview(ai_off)
+
+
+def test_build1_template_tools_never_claim_built_with_ai():
+    from operator_ai import tools_builder as tb
+    quiz = {"slug": "abc123abc123", "kind": "tool", "tool": "quiz", "params": tb.params("quiz", "make me a lead magnet quiz"), "title": "Lead quiz", "ai_spec": False}
+    h = tb.render(quiz, "app")
+    assert "built with AI" not in h and tb.TEMPLATE_FOOT in h
+    legacy_roi = {k: v for k, v in quiz.items() if k != "ai_spec"} | {"tool": "roi", "params": tb.params("roi", "ROI calculator"), "title": "ROI"}
+    assert "built with AI" not in tb.render(legacy_roi, "app")
+    assert "built with AI" in tb.render({**quiz, "ai_spec": True}, "thanks")
+
+
+def test_t228u_start_build_runs_live_on_public_link(monkeypatch):
+    """t228u: the funnel runs LIVE on the member's public link (no files to handle); the download pack is an optional copy."""
+    from operator_ai import oauth_connect
+    monkeypatch.setattr(oauth_connect, "public_base", lambda request=None: "https://funnels.example.test")
+    c = client("owner")
+    rid = c.post("/api/mbang/ask", json={"text": "build me a webinar funnel"}).json()["run_id"]
+    run = wait(c, rid, 120); s = run["output"]["sites"][0]
+    assert (s.get("published") or {}).get("url", "").startswith(f"https://funnels.example.test/s/{s['slug']}/")
+    assert s["kit"]["zip"]   # the copy is still there
+    notes = " ".join(n for n in run["trace"].get("notes", []) if isinstance(n, str))
+    assert "Your funnel is live: https://funnels.example.test/s/" in notes and not re.search(r"\b(?:unzip|upload)\b", notes, re.I)
+    h = c.get(f"/s/{s['slug']}/{s['pages'][0]['key']}").text
+    assert "Preview, not live" not in h
+
+
+def test_t228u_go_live_skips_tools_and_never_raises(monkeypatch):
+    assert sites.go_live(None, {}) is None
+    assert sites.go_live({"kind": "tool", "slug": "x"}, {}) == {"kind": "tool", "slug": "x"}
+    assert sites.go_live({"kind": "vsl", "slug": "doesnotexist0"}, {"username": "nobody"}) == {"kind": "vsl", "slug": "doesnotexist0"}

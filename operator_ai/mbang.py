@@ -1006,7 +1006,7 @@ def _build_real(text, user, results, ids, r):
             if kind: target = ("site", kind, did, (d, md)); break
     if not target: return []
     what, kind, did, doc = target
-    r.trace["plan"].append({"step": "Build the real pages + download pack (zip, Word, PDF)", "status": "doing"}); r._save()
+    r.trace["plan"].append({"step": "Build the real pages and put them live (download pack optional)", "status": "doing"}); r._save()
     idx = len(r.trace["plan"]) - 1
     try:
         if what == "tool":
@@ -1024,10 +1024,13 @@ def _build_real(text, user, results, ids, r):
                     from . import agent; agent._link_webinar_event(site, user)
                 except Exception:
                     import traceback; traceback.print_exc()
+        site = sites.go_live(site, user)   # t228u: it runs live on their public link
         if did: _attach(did, site)
         site = sites.public(sites._meta(site["slug"]))
         k = site.get("kit") or {}
-        r.note(f"Built {len(site.get('pages') or [])} real page(s) for {site['title']}" + (": live preview and a download pack (HTML, Word and PDF docs)." if k else ".")
+        live = (site.get("published") or {}).get("url")
+        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']}, ready to open from the card")
+               + (". A copy can be downloaded too (optional)." if k else ".")
                + (" AI writing was off, so the page copy is the labelled template fallback." if k.get("fallback") else ""))
         r.mark(idx, "done")
         return [site]

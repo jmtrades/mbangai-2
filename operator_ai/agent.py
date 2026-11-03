@@ -960,14 +960,15 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
                                    + ("registration" if kind == "webinar" else "application") + " form (entries land in their workspace, nothing is emailed), and that they can say 'change the headline to …', 'make it blue', 'add my video <link>', or 'put it on my own domain'."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default; they can change it with 'Change date' on the card.")) if site.get("when") else "")}
         elif site:
-            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Preview, not live. Form entries are stored in your workspace; nothing is emailed or sent."})
+            turn.emit({"t": "card", "kind": "site", "site": site, "label": "Form entries are stored in your workspace; nothing is emailed or sent."})
             turn.step(ssid, label=f"Built {len(site['pages'])} live preview pages", status="done", detail="Open them, fill the form, download the HTML")
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
                            "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
     if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
         out["site"]["download"] = site["kit"]["zip"]
-        out["site"]["note"] += " The card also has a 'Download pack' button: a zip of every page (HTML, CSS, JS) that works on any host, plus the copy doc, launch SOP and launch checklist as Word and PDF. Mention it in one line."
+        out["site"]["note"] += (" The card's main button opens their funnel; there is also a small optional 'Download a copy' link. Lead with the link, not files: never tell them to "
+                                "download, unzip, upload or host anything; at most one short line that a copy is there if they ever want it.")
     if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
@@ -2146,9 +2147,11 @@ def _wrap(turn, results, locked=None):
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
                           f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}.")
                 if r.get("site"):   # build1: the AI-off / sample path still ends in real pages + a download pack; say so plainly
-                    fb.append(f"I still built the {len(r['site'].get('pages') or [])} pages from a fixed template, no AI writing: open the live preview on the card, "
-                              "test the form, and press Download for the pack (the pages as a zip, plus the copy doc, SOP and checklist as Word and PDF). "
-                              "The page copy is template wording marked 'template copy'; rewrite it in your own words before you publish.")
+                    _u = str(r["site"].get("url") or "")
+                    fb.append(f"I still built your {len(r['site'].get('pages') or [])}-page funnel from a fixed template (no AI writing). "
+                              + (f"Your funnel is live: {_u}\n\n" if _u.startswith("https://") else "Open your funnel from the card above. ")
+                              + "Test the form; entries land in your workspace. The page copy is template wording marked 'template copy': "
+                              "tell me what to change, or switch AI on and ask again for copy in your words.")
                 continue
             if r.get("inline"):
                 fb.append(r["inline"] + (f"\n\n{r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else "")); continue

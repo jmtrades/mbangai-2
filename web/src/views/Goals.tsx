@@ -6,7 +6,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Empty, ErrorBox, PageHeader } from "@/components/ui";
 import { GoalCard } from "@/components/GoalCard";
-import { KitPanel, type SiteKit } from "@/components/SiteCard";
+import { KitPanel, LiveBar, type SiteKit } from "@/components/SiteCard";
 
 type Any = Record<string, unknown>;
 interface Step { id: string; role: string; tool: string; label: string; status: string; attempts: number; error?: string | null; output?: Any | null }
@@ -82,10 +82,11 @@ function Booking({ run, reload }: { run: Run; reload: () => void }) {
   );
 }
 
-function GoalKit({ run }: { run: Run }) {   // build1: the funnel a goal built: live preview + download pack
-  const f = run.board.filter((b) => b.key === "funnel").pop()?.value as { title?: string; kit?: SiteKit | null } | undefined;
-  if (!f?.kit) return null;
-  return <div className="mt-4 overflow-hidden rounded-[14px] border border-border bg-card" data-testid="goal-kit"><p className="px-5 pt-3 text-[13px] font-medium">{f.title}</p><KitPanel kit={f.kit} /></div>;
+function GoalKit({ run }: { run: Run }) {   // t228u: the funnel a goal built, live on its link first; the download is an optional copy
+  const f = run.board.filter((b) => b.key === "funnel").pop()?.value as { title?: string; url?: string; published?: boolean; kit?: SiteKit | null } | undefined;
+  if (!f?.kit && !f?.url) return null;
+  return <div className="mt-4 overflow-hidden rounded-[14px] border border-border bg-card" data-testid="goal-kit"><p className="px-5 pt-3 pb-2 text-[13px] font-medium">{f.title}</p>
+    <LiveBar url={f.url ?? f.kit?.preview ?? ""} live={!!f.published} />{f.kit && <KitPanel kit={f.kit} />}</div>;
 }
 
 function Agents({ run }: { run: Run }) {

@@ -449,6 +449,20 @@ def publish_hosted(slug, user, base):
     return m["published"]["url"]
 
 
+def go_live(site, user):
+    """t228u: a member's build RUNS live on their own public link (the app hosts it; no files to handle),
+    the same as the chat path already did. Returns the refreshed public site (kit etc. kept); never raises."""
+    try:
+        if not site or site.get("kind") == "tool": return site
+        if (_meta(site["slug"]).get("published") or {}).get("url"): return {**site, **public(_meta(site["slug"]))}
+        from . import oauth_connect
+        base = (oauth_connect.public_base(None) or "").rstrip("/")
+        if not base.startswith("https://"): return site
+        publish_hosted(site["slug"], user, base)
+        return {**site, **public(_meta(site["slug"]))}
+    except Exception:
+        import traceback; traceback.print_exc(); return site
+
 # ---------------- webinar date & time ----------------
 UK = ZoneInfo("Europe/London")
 _DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]

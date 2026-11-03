@@ -107,9 +107,9 @@ def plan(goal, kind):
                 ("reporter", "report", "One report: the funnel, the fixes and the ad plan", [2, 4])]
     if kind == "build":   # build1: ends in real pages + a live preview + the download pack (zip, Word, PDF)
         return [("strategist", "brief", "Pin down the offer, who it's for and the promise", []),
-                ("builder", "build_funnel", "Build the funnel pages + download pack (a draft; you publish it)", [0]),
+                ("builder", "build_funnel", "Build the funnel and put it live on your link (download pack optional)", [0]),
                 ("reviewer", "review_funnel", "Check the funnel against the checklist", [1]),
-                ("reporter", "report", "One report: the funnel, the download pack and the fixes", [2])]
+                ("reporter", "report", "One report: your live funnel, its link and the fixes", [2])]
     if kind == "review":
         return [("strategist", "brief", "Work out what to review", []),
                 ("reviewer", "review_funnel", "Review the newest funnel against the checklist", [0]),
@@ -494,8 +494,10 @@ def tool_build_funnel(run, step):
     u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
     md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
     s_ = sites.build("vsl", u, md, f"VSL funnel · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
-    out = {"slug": s_["slug"], "title": s_["title"], "url": s_.get("url") or f"/s/{s_['slug']}/", "published": False, "kit": s_.get("kit"),   # build1: preview + download pack
-           "note": "Draft only. Say 'publish my funnel' when you're happy with it."}
+    s_ = sites.go_live(s_, u)   # t228u: the funnel runs live on their public link; the download is an optional copy
+    live = (s_.get("published") or {}).get("url")
+    out = {"slug": s_["slug"], "title": s_["title"], "url": live or s_.get("url") or f"/s/{s_['slug']}/", "published": bool(live), "kit": s_.get("kit"),
+           "note": ("Your funnel is live. Open it, test the form, and say 'change the headline to …' to edit it." if live else "Ready to open from the card. Say 'publish my funnel' to put it live.")}
     post(run["id"], "builder", "funnel", out)
     return out
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarClock, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Package, Sparkles } from "lucide-react";
+import { CalendarClock, Check, Copy, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Share2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
@@ -13,20 +13,40 @@ export interface Site { slug: string; kind: string; title: string; brand?: strin
 /** build1: the download pack for a built funnel / tool: a zip of every page + docs, a public live preview, Word and PDF docs. */
 export interface SiteKit { preview: string | null; zip: string; fallback: boolean; files: number; docs: { key: string; label: string; docx: string; pdf: string }[] }
 
-export function KitPanel({ kit, kind }: { kit: SiteKit; kind?: string }) {
+const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${window.location.origin}${u.startsWith("/") ? "" : "/"}${u}`);
+
+/** t228u: the PRIMARY result of any build: "Your funnel is live" + one tap to open, share or copy the link. Members never handle files. */
+export function LiveBar({ url, live, kind }: { url: string; live: boolean; kind?: string }) {
+  const [copied, setCopied] = React.useState(false);
+  const what = kind === "tool" ? "tool" : "funnel"; const href = absUrl(url);
+  const copy = () => navigator.clipboard?.writeText(href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => undefined);
+  const share = () => (typeof navigator.share === "function" ? navigator.share({ url: href, title: `My ${what}` }).catch(() => undefined) : copy());
   return (
-    <div data-testid="kit-panel" className="border-t border-border/70 px-5 py-3 text-[12.5px]">
-      <div className="flex flex-wrap items-center gap-2">
-        <a data-testid="kit-zip" href={kit.zip} download className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 font-medium text-background hover:opacity-90"><Package size={13} aria-hidden /> Download pack (.zip)</a>
-        {kit.preview && <a data-testid="kit-preview" href={kit.preview} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 font-medium hover:bg-muted"><ExternalLink size={13} aria-hidden /> Live preview</a>}
-        <span className="text-[11.5px] text-muted-foreground">{kit.files} files: {kind === "tool" ? "the working tool" : "every page"} as HTML/CSS/JS (runs on any host) + the docs below</span>
-        {kit.fallback && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template fallback: AI writing was off</span>}
-      </div>
-      {!!kit.docs.length && <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">{kit.docs.map((d) => (
-        <li key={d.key} className="inline-flex items-center gap-1.5"><FileText size={12} className="text-muted-foreground" aria-hidden />{d.label}:
-          <a href={d.docx} download className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">Word</a>
-          <a href={d.pdf} download className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">PDF</a></li>))}</ul>}
+    <div data-testid="site-live" className="flex flex-wrap items-center gap-2 bg-ok/5 px-5 py-3">
+      <p className="mr-1 flex items-center gap-1.5 text-[14px] font-semibold"><Globe size={14} className="text-ok" aria-hidden /> Your {what} is {live || kind === "tool" ? "live" : "ready"}</p>
+      <a data-testid="site-open" href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background hover:opacity-90"><ExternalLink size={13} aria-hidden /> Open your {what}</a>
+      <button type="button" data-testid="site-share" onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Share2 size={13} aria-hidden /> Share</button>
+      <button type="button" data-testid="site-copy" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted">{copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />} {copied ? "Copied" : "Copy link"}</button>
+      <span className="w-full truncate text-[11.5px] text-muted-foreground sm:w-auto">{href}</span>
     </div>
+  );
+}
+
+/** build1 / t228u: the download is SECONDARY: one small optional link; the docs sit behind it. */
+export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
+  return (
+    <details data-testid="kit-panel" className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground">
+      <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download a copy (optional)</span>
+        {kit.fallback && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template copy: AI writing was off</span>}</summary>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <a data-testid="kit-zip" href={kit.zip} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">Everything (.zip)</a>
+        {kit.docs.map((d) => (
+          <span key={d.key} className="inline-flex items-center gap-1.5"><FileText size={12} aria-hidden />{d.label}:
+            <a href={d.docx} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">Word</a>
+            <a href={d.pdf} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">PDF</a></span>))}
+      </div>
+      <p className="mt-1.5 text-[11px]">You don't need these: your {"funnel"} already runs on the link above.</p>
+    </details>
   );
 }
 
@@ -135,8 +155,8 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
           <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : site.kind === "tool" ? "Mini-app" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
-        <a href={site.kit?.zip ?? site.zip} download className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> {site.kit ? "Download pack" : "HTML (.zip)"}</a>
       </div>
+      <div className="mt-3"><LiveBar url={site.published?.url ?? site.pages[0]?.url ?? site.url} live={!!site.published?.url} kind={site.kind} /></div>
       {site.kind === "webinar" && when && <WhenRow slug={site.slug} when={when} onSaved={(w) => { setWhen(w); setVer((v) => v + 1); }} />}
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5">
         {site.pages.map((p, i) => (
@@ -149,13 +169,12 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>
-        {site.published?.url && <a href={site.published.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-ok underline decoration-rule underline-offset-2"><Globe size={12} /> Live link</a>}
         {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
         <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
         {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
-        <span className="text-[11.5px] text-muted-foreground">{label ?? "Preview, not live. Entries stay in your workspace; nothing is emailed."}</span>
+        <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
       </div>
-      {site.kit && <KitPanel kit={site.kit} kind={site.kind} />}
+      {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download a copy (optional)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
       {subs !== null && (
         <div className="border-t border-border/70 px-5 py-3 text-[12.5px]">
           {subs.length === 0 ? <p className="text-muted-foreground">No entries yet. Open the page and fill the form to test it.</p> :

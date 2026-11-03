@@ -90,7 +90,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
 
       {run?.status === "done" && !!run.output?.sites?.length && <section aria-label="Pages and files" className="mt-10">
         <h2 className="text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Pages and files</h2>
-        {run.output.sites.map((s) => <SiteCard key={s.slug} site={s} label="Built as a live preview. Form entries stay in your workspace; nothing is emailed." />)}
+        {run.output.sites.map((s) => <SiteCard key={s.slug} site={s} label="Form entries land in your workspace; nothing is emailed." />)}
       </section>}
       {run?.status === "done" && !!run.output?.deliverables?.length && <section aria-label="Built" className="mt-10">
         <h2 className="text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Built</h2>
