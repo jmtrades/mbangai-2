@@ -112,3 +112,32 @@ def test_story_resolution_beat_is_scrubbed():
     assert "my backyard" not in out and sg.PLACEHOLDER in out
     keep = "Show them what their garden finally looks like after week 6."
     assert sg.scrub_stories(keep, member="") == keep
+
+
+# ---- polish2 (live smoke 2026-11-03): xlsx rebuilt 27 times; "[course author] method" / "(step 27)" in the agent's own line
+def test_doc_rebuild_loop_is_nudged_then_stopped():
+    from types import SimpleNamespace
+    from operator_ai.agentpc import runner as R
+    ctx = SimpleNamespace(text="Make me an Excel budget spreadsheet for my next 3 months of ads with formulas.")
+    code = "import openpyxl\nwb = openpyxl.Workbook()\nwb.save('ad_budget_3months.xlsx')\n"
+    step = lambda: {"tool": "run_python", "args": {"code": code}, "obs": "exit 0 in 0.4s"}
+    hist = [step()]
+    assert R._polish_note(ctx, hist, "run_python", {"code": code}, "exit 0 in 0.4s") == ""
+    hist.append(step())
+    assert "built 3 times" in R._polish_note(ctx, hist, "run_python", {"code": code}, "exit 0 in 0.4s")
+    hist += [step(), step(), step()]
+    assert R._polish_note(ctx, hist, "run_python", {"code": code}, "exit 0 in 0.4s") == "stop"
+    # a failed build or a code project is never cut short
+    assert R._polish_note(ctx, hist, "run_python", {"code": code}, "exit 1 in 0.4s") == ""
+    code_ctx = SimpleNamespace(text="Scaffold a FastAPI project and run the tests")
+    assert R._polish_note(code_ctx, hist, "run_python", {"code": code}, "exit 0 in 0.4s") == ""
+
+
+def test_agent_line_has_no_whitelabel_placeholder_or_step_log():
+    from operator_ai import story_guard as sg
+    t = ("Built and refined ad_budget_3months.xlsx over multiple iterations. It uses [course author] method: monthly goal. "
+         "Last version (step 27) has clean layout.\n\nWrite your hook here: [your story here: what changed]")
+    out = sg.scrub_internal_notes(t)
+    assert "[course author]" not in out and "(step 27)" not in out and "iterations" not in out
+    assert "the programme's method" in out and "[your story here: what changed]" in out
+    assert sg.scrub_internal_notes("```\n# (step 2)\n```") == "```\n# (step 2)\n```"

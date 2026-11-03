@@ -253,6 +253,24 @@ def _thrash_note(ctx, hist, tool, args):
     return (f"\n\nNOTE: you've written {path} {n} times without running anything. Stop rewriting: run it now "
             f"(shell `cd {d} && python3 -m pytest -q`) and fix from the real error.")
 
+DOC_SAVE = re.compile(r"""\.(?:save|savefig|to_excel|to_csv)\(\s*(?:[fr]?['"])([^'"]+\.(?:xlsx|docx|pptx|csv|png|jpe?g|pdf))['"]""", re.I)
+def _doc_target(tool, args):
+    if tool != "run_python": return ""
+    m = DOC_SAVE.findall(str(args.get("code") or ""))
+    return m[-1].rsplit("/", 1)[-1] if m else ""
+def _polish_note(ctx, hist, tool, args, obs):
+    """polish2: a document task (not a code project) that keeps rebuilding the same file after it already worked burned 27 steps / 9 minutes.
+    After 3 good builds of the same file: say it's made and to finish; after 6: stop and finish for it (the file is saved)."""
+    if WANTS_TESTS.search(ctx.text or "") or CODEY.search(ctx.text or ""): return ""
+    tgt = _doc_target(tool, args)
+    if not tgt or not re.match(r"^exit 0\b", obs or ""): return ""
+    n = 1 + sum(1 for h in hist if _doc_target(h["tool"], h.get("args") or {}) == tgt and re.match(r"^exit 0\b", h.get("obs") or ""))
+    if n >= 6: return "stop"
+    if n >= 3:
+        return (f"\n\nNOTE: {tgt} has now been built {n} times and it worked. It's made: don't rebuild it again. "
+                "If one specific thing is still wrong, fix just that; otherwise call finish now with your summary.")
+    return ""
+
 def ai_loop(ctx):
     from .. import llm
     hist = []
@@ -295,6 +313,11 @@ def ai_loop(ctx):
                          "Do the next thing the task needs, or call finish now with a summary."}); continue
         obs = ctx.run(tool, args)
         obs += _thrash_note(ctx, hist, tool, args)
+        polish = _polish_note(ctx, hist, tool, args, obs)
+        if polish == "stop":   # polish2: the same document rebuilt again and again (27 xlsx rebuilds, 9 minutes): it's made, finish
+            print(f"[agentpc] ai_loop polish-stop at step {ctx.n}: {tool}", flush=True)
+            return _auto_finish(ctx)
+        obs += polish
         same = [h for h in hist[-2:] if h["tool"] == tool and h["obs"][:160] == obs[:160]]
         if len(same) == 2 and not obs.startswith("ERROR"):   # the same result three times running: the work is done, stop polishing
             obs += "\n\nNOTE: that is the same result as your last two steps. The work is done: call finish now with your summary."

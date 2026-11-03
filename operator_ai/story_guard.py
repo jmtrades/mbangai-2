@@ -120,3 +120,21 @@ def scrub_build_notes(text):
             line = l2 if l2.strip() or not line.strip() else line
         out.append(line)
     return "\n".join(out)
+
+
+# polish2: the agent's own line never shows our white-label placeholders ("It uses [course author] method") or step-log notes
+# ("Last version (step 27)", "over multiple iterations"). Content placeholders for the member ("[your story here: ...]") are untouched.
+_WL_METHOD = re.compile(r"(?:\bthe\s+)?\[(?:course|source) author\](?:'s|’s)?\s+(method|framework|system|approach|money maths|playbook|process|model)\b", re.I)
+_WL_ANY = re.compile(r"(?:\bthe\s+)?\[(?:course author|source author|source brand)\](?:'s|’s)?", re.I)
+_STEP_NOTE = re.compile(r"\s*\((?:at |from |in |see )?step \d+\)|\s+over (?:multiple|several|many|a few) (?:iterations|passes|rounds)\b", re.I)
+def scrub_internal_notes(text):
+    if not text or not re.search(r"\[(?:course|source)|\bstep \d|iterations|passes|rounds", text, re.I): return text
+    out, fence = [], False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"): fence = not fence; out.append(line); continue
+        if not fence:
+            line = _WL_METHOD.sub(lambda m: "the programme's " + m.group(1), line)
+            line = _WL_ANY.sub("the programme", line)
+            line = _STEP_NOTE.sub("", line)
+        out.append(line)
+    return "\n".join(out)

@@ -93,7 +93,7 @@ def safe(text):
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
-    t = _sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t)))
+    t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
 PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
