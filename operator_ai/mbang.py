@@ -308,7 +308,7 @@ def _prompt(skill, extra):
             "\"best_practice\", which is general best practice: never attribute it to the lessons, the programme, 'he' or MBang, and no [S#] there. "
             "Never invent results, testimonials, income claims, guarantees of outcome, client names or statistics; figures in the sources are the "
             "speaker's illustrations, so label them that way if used. Copy the student will send uses placeholders like [first name], [result] "
-            "instead of made-up proof. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
+            "instead of made-up proof. A personal story the member has NOT told you is never invented: write [your story here: …] with a one-line prompt for what to put there. No fake scarcity or false urgency (no 'spots are limited', 'only N left', countdowns, 'last chance', 'doors close') unless the user stated a real "
             "cap or deadline; use a [real deadline] placeholder instead. "
             "Never say software already does something (automatic tracking, a live dashboard, an integration, automated payouts) unless the user said they have it: "
             "name the setup step instead, e.g. 'track it with [your affiliate or referral tool]'. British spelling. "

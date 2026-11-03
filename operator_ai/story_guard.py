@@ -23,10 +23,13 @@ STORY = re.compile(
     r"|\bI (?:redesigned|transformed|fixed|turned around|rebuilt) my\b|\bI changed that\b|\bI stared at my\b|\bthe (?:exact )?steps I (?:used|learned|learnt|took)\b"
     r"|\bI (?:wasted|spent|lost) (?:time|money|weekends|years|months|ages|hours|a fortune|so much)\b|\bI had (?:zero|no) (?:confidence|idea|clue|plan|real)\b"
     r"|\bI was (?:guessing|lost|clueless|overwhelmed|struggling|drowning|stuck)\b|\bI know (?:that|this|the) (?:overwhelm|feeling|pain|struggle|frustration)\b"
+    r"|\bI (?:created|built|made|designed|developed|found|came up with) (?:a|this|my|the|an) (?:[\w-]+ ){0,2}(?:system|method|framework|process|plan|way|formula|blueprint)\b"
+    r"|\beverything I tried\b|\bthat (?:changed|transformed) everything\b|(?:^|[:*]\s*)used to (?:feel|be|stare|hate|spend|dread|think)\b|\bI (?:felt|was) (?:totally|completely|so|really) \w+"
     r"|\bstar(?:ing|ed) at my\b|\bI (?:used to )?feel (?:exactly )?the same\b|\bmy own (?:[\w-]+ ){0,3}(?:garden|back ?yard|backyard|home|house|kitchen|business|journey)\b", re.I)
 _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
-_SENT = re.compile(r"(?<=[.!?])\s+")
+_SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)
+_PAST = re.compile(r"\bI (?:tried|built|made|created|found|felt|had|was|got|went|knew|thought|spent|learned|learnt|realised|realized|started|decided|changed|turned|figured|wasted)\b|\bmy (?:family|wife|husband|kids)\b", re.I)
 def _hit(x): return STORY.search((x or "").replace("\u2019", "'").replace("\u2018", "'"))
 
 def _told(sent, member):
@@ -45,21 +48,23 @@ def _seg(line, member):
                 pre = re.match(r"^(?:[-*>]\s+|\d+\.\s+)?(?:\*\*[^*]{1,40}:\*\*\s*|[A-Z][\w ]{0,30}:\s+)?", s).group(0)   # keep a 'Hook:' / bullet lead-in
                 keep.append(pre + PLACEHOLDER); put = True
             continue
+        if PLACEHOLDER in s: put = True   # already cut once (idempotent across passes)
+        elif put and _PAST.search(s.replace("\u2019", "'")) and not _told(s, member): continue   # the rest of the invented beat
         keep.append(s)
     return lead + " ".join(keep) + (" " if line.endswith(" ") else "")
 
 def scrub_stories(text, member=None):
     """-> text with invented first-person stories replaced by one placeholder per paragraph. Code blocks and coaching about
     stories ('avoid lines like "My wife and I…"') are left alone."""
-    if not text or not _hit(text): return text
+    if not text or not (_hit(text) or PLACEHOLDER in text): return text
     member = MEMBER_TEXT.get() if member is None else member
     out, fence, buyer = [], False, False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
         if line.startswith("#") and not fence: buyer = bool(_BUYER.match(line))   # buyer-voice quotes (ICP pains in their words) are not the owner's story
-        if fence or buyer or not _hit(line): out.append(line); continue
+        if fence or buyer or not (_hit(line) or PLACEHOLDER in line): out.append(line); continue
         if line.lstrip().startswith("|"):   # table row: each cell on its own so the columns survive
-            out.append("|".join(_seg(c, member) if _hit(c) else c for c in line.split("|"))); continue
+            out.append("|".join(_seg(c, member) if (_hit(c) or PLACEHOLDER in c) else c for c in line.split("|"))); continue
         out.append(_seg(line, member))
     return "\n".join(out)
 

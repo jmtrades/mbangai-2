@@ -357,3 +357,13 @@ def test_story_guard_curly_quotes_and_overlay():
     out = sg.scrub_stories("That\u2019s why I created DEMO Bloom.\n- **Ad 1** · First 3s: quick cut to the redesign · Overlay: \"I redesigned my tiny garden\"", member="")
     assert "I created" not in out and "I redesigned my" not in out
     assert sg.scrub_stories('Avoid lines like "I used to be broke" unless they are yours.', member="").startswith("Avoid lines like")
+
+def test_story_guard_v8_residuals_from_live():
+    from operator_ai import story_guard as sg
+    for bad in ("Everything I tried looked messy.", "I created a simple system that changed everything.",
+                "**Hook:** Used to feel totally stuck with my tiny Bristol garden", "I built a simple system with weekly live feedback."):
+        assert sg.PLACEHOLDER in sg.scrub_stories(bad, member=""), bad
+    out = sg.scrub_stories("I used to dread my garden. I had to rip it all out. I found a better way. DEMO Bloom shows you how.", member="")
+    assert out.startswith(sg.PLACEHOLDER) and "rip it" not in out and "DEMO Bloom shows you how." in out
+    assert sg.scrub_stories("I tried the build twice and it passed.", member="") == "I tried the build twice and it passed."
+    assert sg.scrub_stories(sg.PLACEHOLDER + " No clue how to make it work for my family.", member="") == sg.PLACEHOLDER
