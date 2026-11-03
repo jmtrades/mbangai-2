@@ -50,3 +50,28 @@ def test_global_daily_cap_busy_for_members_owner_exempt(monkeypatch):
 def test_global_cap_off_switch(monkeypatch):
     monkeypatch.setenv("OPERATOR_GLOBAL_DAILY_TOKENS", "off"); assert global_cap.limit() == 0
     monkeypatch.setenv("OPERATOR_GLOBAL_DAILY_TOKENS", ""); assert global_cap.limit() == global_cap.DEFAULT_TOKENS
+
+@pytest.mark.parametrize("url", ["--exec=touch /tmp/pwned https://loom.com/share/x", "--exec=id", "file:///etc/passwd.mp4",
+                                 "http://127.0.0.1:8850/api/x.mp4", "http://169.254.169.254/latest/meta-data/a.mp4", "http://localhost/a.mp3",
+                                 "http://10.0.0.5/clip.mp4", "https://loom.com/share/x\n--exec=id", "ftp://example.com/a.mp4"])
+def test_video_link_refuses_options_and_internal(url):
+    from operator_ai import agent_ops
+    with pytest.raises(ValueError): agent_ops._video_url_ok(url)
+
+def test_video_link_never_reaches_ytdlp_when_refused(monkeypatch):
+    from operator_ai import agent_ops
+    calls = []
+    monkeypatch.setattr(agent_ops.subprocess, "run", lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(AssertionError("ran")))
+    with pytest.raises(ValueError): agent_ops.fetch_transcript("http://127.0.0.1:8850/x.mp4")
+    assert not calls
+
+def test_showwork_redirect_to_internal_refused(monkeypatch):
+    from operator_ai import showwork
+    import httpx
+    class R:
+        def __init__(s, code, loc=""): s.status_code, s.headers, s.text, s.url = code, {"location": loc, "content-type": "text/html"}, "<title>x</title>" + "word " * 50, "u"
+    seen = []
+    def get(url, **k):
+        seen.append(url); return R(302, "http://169.254.169.254/latest/meta-data/") if len(seen) == 1 else R(200)
+    monkeypatch.setattr(httpx, "get", get); monkeypatch.setattr(showwork, "_public", lambda h: h != "169.254.169.254")
+    assert showwork.fetch_page("https://example.com/") is None and seen == ["https://example.com/"]

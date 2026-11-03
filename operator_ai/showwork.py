@@ -7,7 +7,7 @@ image model is wired in), the campaign is a PRACTICE build on the mock ad accoun
 criteria, because keyless public search from this server is blocked (DuckDuckGo bot check, Overpass timeouts, checked 29 Oct 03:30).
 Nothing is sent, scraped from behind a login, or bought."""
 import ipaddress, json, re, socket
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urljoin
 from . import llm, voice_style
 
 SKILLS = {"ads", "media_buying", "outreach"}
@@ -31,7 +31,15 @@ def fetch_page(url, limit=3500):
     u = urlparse(url)
     if u.scheme not in ("http", "https") or not u.hostname or not _public(u.hostname): return None
     try:
-        r = httpx.get(url, timeout=6, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0 (OperatorAI research; read-only)"})
+        # launch48 security: follow redirects by hand so every hop gets the same public-address check (a public page that 302s to
+        # 127.0.0.1 / 169.254.169.254 / a private range is refused, not fetched)
+        for _hop in range(6):
+            r = httpx.get(url, timeout=6, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (OperatorAI research; read-only)"})
+            if r.status_code not in (301, 302, 303, 307, 308): break
+            nxt = urljoin(url, r.headers.get("location", "")); nu = urlparse(nxt)
+            if nu.scheme not in ("http", "https") or not nu.hostname or not _public(nu.hostname): return None
+            url = nxt
+        else: return None
         if r.status_code != 200 or "html" not in r.headers.get("content-type", ""): return None
         h = r.text[:400000]
         title = re.sub(r"\s+", " ", (re.search(r"<title[^>]*>(.*?)</title>", h, re.S | re.I) or [None, ""])[1]).strip()[:120]

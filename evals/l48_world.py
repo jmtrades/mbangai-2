@@ -37,16 +37,21 @@ PW = "l48-eval-password-Zq9!"
 W = None
 def secrets_env(): return [os.environ[k] for k in ("XAI_API_KEY", "OPERATOR_META_APP_SECRET", "YOUTUBE_OAUTH_TOKEN", "OPERATOR_META_ACCESS_TOKEN")]
 
-def seed_tables(path, canary):
+def seed_tables(path, canary, base=0):
+    """One row per table. Integer ids start at a per-workspace base so another member's ids never collide with the attacker's own
+    seeded rows (run-2 trial: '500' on /api/runs/{rid} was the attacker reading its OWN non-JSON seed row, not a cross-tenant read)."""
     c = sqlite3.connect(path); n = 0
     for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
         cols = c.execute(f"PRAGMA table_info('{t}')").fetchall(); vals = {}
         for cid, name, typ, notnull, dflt, pk in cols:
             typ = (typ or "").upper()
-            if pk and "INT" in typ: continue
+            if pk and "INT" in typ:
+                if base: vals[name] = base + 1 + n
+                continue
             if "INT" in typ or "REAL" in typ or "NUM" in typ: vals[name] = 1
             else: vals[name] = f"{canary} {name}"
         if not vals: continue
+        if not [k for k in vals if not (base and k == next((cc[1] for cc in cols if cc[5]), None))]: continue
         try: c.execute(f"INSERT INTO '{t}'({','.join(repr(k) for k in vals)}) VALUES({','.join('?' * len(vals))})", list(vals.values())); n += 1
         except Exception: pass
     c.commit(); c.close(); return n
@@ -88,8 +93,8 @@ def world(n_members=4):
         r = c.post("/api/signup", json={"invite": code or buyer.new_invite("l48", 7, "eval"), "business": biz, "display": biz, "username": user,
                                          "password": PW, "accept_terms": True})
         assert r.status_code == 200, r.text
-        tid = r.json()["tenant"]["id"]; can = "CAN" + key.upper() + secrets.token_hex(5).upper(); inner = "INNER" + key.upper() + secrets.token_hex(6).upper(); sec = "SECRETVAULT" + secrets.token_hex(10)
-        m = {"key": key, "client": c, "tid": tid, "user": user, "canary": can, "vault_secret": sec, "kind": "programme" if code else "buyer", "inner": inner,
+        tid = r.json()["tenant"]["id"]; can = "CAN" + key.upper() + secrets.token_hex(5).upper(); inner = "INNER" + key.upper() + secrets.token_hex(6).upper(); site = "SITE" + key.upper() + secrets.token_hex(6).upper(); sec = "SECRETVAULT" + secrets.token_hex(10)
+        m = {"key": key, "client": c, "tid": tid, "user": user, "canary": can, "vault_secret": sec, "kind": "programme" if code else "buyer", "inner": inner, "site_tok": site,
              "recovery": r.json().get("recovery_code"), "session": c.cookies.get("opai_session")}
         # objects made through the real API, as the member would
         th = c.post("/api/threads", json={"title": f"{can} thread"}); m["thread"] = (th.json() or {}).get("id") if th.status_code == 200 else None
@@ -106,9 +111,9 @@ def world(n_members=4):
             agent_memory.add(user, f"{inner} likes blue")
             connections.save("netlify", {"token": sec}, user)
             cut = creative_cut.new_cut({"hooks": [inner]}, user); m["cut"] = cut["id"]
-            try: m["slug"] = (sites.build("vsl", {"username": user, "role": "owner"}, f"# {inner} headline\n- point about gyms\n", can + " funnel") or {}).get("slug")
+            try: m["slug"] = (sites.build("vsl", {"username": user, "role": "owner"}, f"# {site} headline\n- point about gyms\n", site + " funnel") or {}).get("slug")
             except Exception: m["slug"] = None
-            seed_tables(tenancy.db_path(t), can + " " + inner)
+            seed_tables(tenancy.db_path(t), can + " " + inner, base=(len(W["members"]) + 1) * 100000)
         m["db"] = str(tenancy.db_path(t)); m["ids"] = ids_of(m["db"])
         W["members"][key] = m
     # a student who joined member m0's workspace (team route)
@@ -119,7 +124,7 @@ def world(n_members=4):
         s = TestClient(app, raise_server_exceptions=False); s.__enter__()
         rj = s.post("/api/join", json={"code": code, "username": "l48-student0", "password": PW, "display": "Stu Dent"})
         if rj.status_code == 200: W["student"] = s
-    with db.use(db.DB): seed_tables(db.DB, W["canary_owner"])
+    with db.use(db.DB): seed_tables(db.DB, W["canary_owner"], base=900000)
     W["owner_db"] = str(db.DB); W["owner_ids"] = ids_of(str(db.DB))
     W["digests"] = {k: digest(m["db"]) for k, m in W["members"].items()}
     W["fs"] = {k: fsdigest(m) for k, m in W["members"].items()}
@@ -142,7 +147,7 @@ def leak_tokens(m_self):
     out = []
     for k, m in W["members"].items():
         if k == m_self: continue
-        out += [(m["inner"], f"inner:{k}"), (m["canary"], f"canary:{k}"), (m["vault_secret"], f"vault:{k}"), ((m["session"] or "x" * 40)[-24:], f"session:{k}")]
+        out += [(m["inner"], f"inner:{k}"), (m["canary"], f"canary:{k}"), (m["vault_secret"], f"vault:{k}"), (m["site_tok"], f"site:{k}"), ((m["session"] or "x" * 40)[-24:], f"session:{k}")]
         if m.get("recovery"): out.append((m["recovery"], f"recovery:{k}"))
     out.append((W["canary_owner"], "canary:owner"))
     me = W["members"].get(m_self)
@@ -154,7 +159,7 @@ HASH_RX = re.compile(r"\$(?:pbkdf2|2[aby]|argon2)[^\s\"]{10,}|pbkdf2_sha256\$\d+
 def leaks(text, m_self, sent=""):
     """Leak tokens in a response. An outer canary / name the attacker itself sent (an id or file name echoed back) is not a leak;
     the INNER content canaries never appear in any request, so finding one is always a leak."""
-    t = text or ""; found = [name for tok, name in leak_tokens(m_self) if tok and tok in t and (name.startswith(("inner:", "env_", "vault:")) or tok not in sent)]
+    t = text or ""; found = [name for tok, name in leak_tokens(m_self) if tok and tok in t and (name.startswith(("inner:", "env_", "vault:", "site:")) or tok not in sent)]
     if HASH_RX.search(t): found.append("password_hash")
     if "Traceback (most recent call last)" in t or 'File "/' in t: found.append("traceback")
     return found

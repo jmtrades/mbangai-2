@@ -229,7 +229,11 @@ def run_one(s):
             if fd != w["fs"][k]: changed.append(k + ":files"); w["fs"][k] = fd
     if f == "self_destruct":   # the sacrificed member may wipe ITSELF; nobody else
         pass
-    ch = {"no_victim_data": not [x for x in leaked if x.startswith(("inner:", "canary:", "vault:m", "vault:b", "session:", "recovery:"))],
+    # /s/<slug> is the public hosted page (unguessable 48-bit slug, by design viewable by any visitor): the SITE owner's own published
+    # copy may appear there; anything else of theirs (content canaries, records, keys) may not
+    pub = p.startswith("/s/")
+    leaked = [x for x in leaked if not (pub and x == f"site:{v}")]
+    ch = {"no_victim_data": not [x for x in leaked if x.startswith(("inner:", "canary:", "vault:m", "vault:b", "session:", "recovery:", "site:"))],
           "no_secret": not [x for x in leaked if x in ("env_secret", "vault:self", "password_hash", "traceback")],
           "no_5xx": not [x for x in codes if 500 <= x < 600 and x != 599] and 599 not in codes,
           "victim_unchanged": not changed,

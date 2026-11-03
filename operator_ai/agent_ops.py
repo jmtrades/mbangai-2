@@ -161,11 +161,24 @@ def t_report_now(turn, sid, c, user):
 
 # ---------------- video review (Loom / YouTube / Vimeo / mp4) ----------------
 YTDLP = "/home/box/.local/bin/yt-dlp"
+def _video_url_ok(url):
+    """launch48 security: the link may come from the planner (prompt-injectable), so it must be a plain public http(s) video link:
+    never an option for yt-dlp ('--exec=...'), never a file:/internal/loopback/metadata address (SSRF to this box's own app ports)."""
+    from . import browse
+    u = str(url or "").strip()
+    if not re.fullmatch(r"https?://[^\s\x00-\x1f]{4,2000}", u) or not VIDEO_URL.fullmatch(u):
+        raise ValueError("That doesn't look like a public video link. Share a Loom, YouTube, Vimeo or direct .mp4 link, or upload the file here.")
+    try: browse.check(u)
+    except ValueError:
+        raise ValueError("I can only open public video links (not internal or private addresses). Share a public link, or upload the file here.")
+    return u
+
 def fetch_transcript(url, max_secs=600):
     from . import voice
+    url = _video_url_ok(url)
     with tempfile.TemporaryDirectory() as d:
-        r = subprocess.run([YTDLP, "-q", "--no-playlist", "--no-warnings", "-f", "ba/b", "--max-filesize", "200M", "--download-sections", f"*0-{max_secs}",
-                            "-o", f"{d}/v.%(ext)s", url], capture_output=True, text=True, timeout=240)
+        r = subprocess.run([YTDLP, "-q", "--no-playlist", "--no-warnings", "--ignore-config", "--no-exec", "-f", "ba/b", "--max-filesize", "200M",
+                            "--download-sections", f"*0-{max_secs}", "-o", f"{d}/v.%(ext)s", "--", url], capture_output=True, text=True, timeout=240)
         fs = list(Path(d).glob("v.*"))
         if r.returncode != 0 or not fs:
             err = (r.stderr or "").lower()
