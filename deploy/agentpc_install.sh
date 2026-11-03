@@ -7,6 +7,8 @@ id mbagent >/dev/null 2>&1 || sudo useradd --system --no-create-home --home-dir 
 sudo mkdir -p $OPT/lib $OPT/etc
 [ -x $OPT/venv/bin/python ] || { sudo python3 -m venv $OPT/venv && sudo $OPT/venv/bin/pip install -q pandas openpyxl xlsxwriter matplotlib requests beautifulsoup4 lxml playwright==1.64.0 python-docx reportlab; }
 sudo install -o root -g root -m 0755 "$SRC/sbin/apc_run.py" $OPT/apc_run.py
+sudo install -o root -g root -m 0755 "$SRC/sbin/apc_serve.py" $OPT/apc_serve.py   # grokparity2-v1: member web apps (live /p/<token>/ links)
+$OPT/venv/bin/python -c "import uvicorn" 2>/dev/null || sudo $OPT/venv/bin/pip install -q "uvicorn==0.38.0"
 sudo install -o root -g root -m 0644 "$SRC/sandbox_lib/"*.py $OPT/lib/
 printf 'root:x:0:0:root:/root:/usr/sbin/nologin\nagent:x:1000:1000:MBang AI computer:/home/agent:/bin/bash\nnobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n' | sudo tee $OPT/etc/passwd >/dev/null
 printf 'root:x:0:\nagent:x:1000:\nnogroup:x:65534:\n' | sudo tee $OPT/etc/group >/dev/null

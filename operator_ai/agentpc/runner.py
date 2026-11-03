@@ -5,6 +5,7 @@ for the request type does the same work with real code, real files and real page
 Hard limits from the owner's settings: steps per task, wall-clock minutes per task, daily tasks and compute minutes per member."""
 from __future__ import annotations
 import json, re, time, traceback
+from pathlib import Path
 from . import sandbox as sb, tools as T
 
 URL = re.compile(r"https?://[^\s)>\]\"']+")
@@ -29,10 +30,10 @@ class Ctx:
     def note_done(self):
         if getattr(self, "waiting", False): self.turn.step(f"{self.sid}.q", label="Got a free computer slot", tool="computer", status="done"); self.waiting = False
 
-    def run(self, tool, args, label=None):
-        """One visible step on the computer."""
-        if self.n >= self.cfg["agentpc_task_steps"]: raise T.ToolError(f"Step limit for one task reached ({self.cfg['agentpc_task_steps']}).")
-        if time.time() > self.t_end: raise T.ToolError("Time limit for one task reached.")
+    def run(self, tool, args, label=None, reserve=False):
+        """One visible step on the computer. reserve=True: the one extra step kept back for the app safety net."""
+        if self.n >= self.cfg["agentpc_task_steps"] + (1 if reserve else 0): raise T.ToolError(f"Step limit for one task reached ({self.cfg['agentpc_task_steps']}).")
+        if time.time() > self.t_end + (90 if reserve else 0): raise T.ToolError("Time limit for one task reached.")
         self.n += 1; sid = f"{self.sid}.{self.n}"
         lab = label or T.LABEL.get(tool, tool)
         self.turn.step(sid, label=lab, tool="computer", status="running", detail=_detail(tool, args))
@@ -70,10 +71,12 @@ Today is {time.strftime("%A %d %B %Y")}: any plan or schedule starts from today,
 Speak as {agent.brand()} in the first person: confident, direct, operator-to-operator, British spelling, no hedging, no filler, no emoji. Never quote or invent anything said by a real person.
 Do the task for real with the tools, one step at a time, checking each result. Make real files the member can download (documents .docx, slides .pptx, data .csv/.xlsx with live formulas, charts .png, edited images, code projects as a folder + .zip).
 Writing content (a proposal, slides, an email) is part of the job: write it yourself in full, properly, then build the file. Code: write it, RUN it, fix errors, show the real output.
-A codebase: one run_python step can write several files at once; run the tests with shell; zip the folder; a web front end goes in one folder with index.html and gets publish_preview.
+A codebase: write each file with write_file (never embed a whole file inside a Python string: the quotes break); run the tests with shell; zip the folder; a static web front end goes in one folder with index.html and gets publish_preview.
+A WORKING app ("build me a working X app", anything with forms that save, an API, a database, logins-free CRUD): a Python server (Flask or FastAPI) + HTML in one folder, data in SQLite in that folder, tested, then publish_app so it runs live at its link. Mark demo rows as SAMPLE.
+  Do it in this order, about 6 steps: (1) write_file <app>/app.py: the server creates its own SQLite tables at startup (CREATE TABLE IF NOT EXISTS) and serves its HTML; (2) write_file any template/static files; (3) ONE run_python check that imports the app and uses Flask's test_client() or FastAPI's TestClient that adds, updates and deletes a row; every form action / fetch URL in the HTML must be a route the server has; fix and re-check only if it fails; (4) publish_app dir=<app>; (5) finish with the link. Don't create, inspect or reset the database by hand, and never call app.run() / uvicorn.run() in a check (it blocks until the step times out).
 Never say a file, edit, test run or link exists unless a step above actually made it; if something failed, say so.
 Never invent data, results, testimonials, prices or quotes: only use what pages, files or the member gave you, and cite source URLs in reports.
-Mark any placeholder or sample data as SAMPLE. Nothing goes out: outgoing messages only via queue_for_approval; spending, posting and deploying are never done here.
+Mark any placeholder or sample data as SAMPLE. Nothing goes out: outgoing messages only via queue_for_approval; spending, posting and deploying to outside hosts are never done here (publish_app's own sandboxed link is the only live hosting).
 If the web is unreachable, say so plainly and do what you can offline.
 TOOLS:
 {T.DOC}
@@ -83,13 +86,58 @@ def _auto_finish(ctx):
     made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
     return (f"Done. Saved: {', '.join(made[:6])}{' and more' if len(made) > 6 else ''}. The files are below." if made else "Done.")
 
+def _app_task(ctx):
+    if not isinstance(getattr(ctx, "text", None), str): return False
+    try:
+        from . import chat as C
+        return bool(C.WEBAPP.search(ctx.text or "") and not C.WEBAPP_NOT.search(ctx.text or ""))
+    except Exception: return False
+
+def _app_nudge(ctx):
+    """gp2: an app task near its step budget with no live link yet is told to publish now (the model dithered on the DB before)."""
+    if not _app_task(ctx): return ""
+    left = ctx.cfg["agentpc_task_steps"] - ctx.n
+    pub = getattr(ctx, "app_pub", None)
+    if pub and _app_task(ctx):
+        return (f"\nThe app is LIVE at {pub['url']}. Call finish now with that link. The link serves the copy taken when you published: "
+                "if you change its files, call publish_app again.")
+    if getattr(ctx, "links", None) or left > 5: return ""
+    return f"\nONLY {left} STEPS LEFT and the app isn't live yet: call publish_app on its folder now, then finish with the link."
+
+def _app_entry(ctx):
+    """The folder of the newest Python file that looks like a web server (Flask / FastAPI / http.server), or None."""
+    for f in reversed(list(ctx.files)):
+        if not f.endswith(".py") or f.startswith(("uploads/", "browser/", ".")): continue
+        try: src = sb.safe_path(ctx.key, f).read_text(errors="ignore")[:200000]
+        except Exception: continue
+        if re.search(r"\b(?:Flask\(|FastAPI\(|http\.server|HTTPServer\()", src): return str(Path(f).parent) if "/" in f else "."
+    return None
+
+def _app_safety_net(ctx):
+    """gp2: an app task that ended without publishing gets one publish attempt (a reserved step) so the member still gets a link."""
+    if not _app_task(ctx): return ""
+    pub = getattr(ctx, "app_pub", None)
+    if pub:   # live already: republish only if its files changed after the snapshot (the model kept editing after publishing)
+        root = sb.safe_path(ctx.key, pub["dir"]) if pub["dir"] != "." else sb.store(ctx.key)
+        try: changed = any(p.is_file() and p.stat().st_mtime > pub["t"] and not any(x.startswith(".") for x in p.relative_to(root).parts)
+                           for p in Path(root).rglob("*"))
+        except Exception: changed = False
+        if not changed: return ""
+        d = pub["dir"]
+    elif getattr(ctx, "links", None): return ""
+    else: d = _app_entry(ctx)
+    if not d: return ""
+    obs = ctx.run("publish_app", {"dir": d}, label="Putting your app live", reserve=True)
+    return obs if obs.startswith("LIVE:") else ""
+
 def ai_loop(ctx):
     from .. import llm
     hist = []
     for _ in range(ctx.cfg["agentpc_task_steps"]):
         prompt = (f"TASK: {ctx.text[:6000]}\n\nFILES ON THE COMPUTER:\n{T.list_files(ctx)[:2000]}\n\nSTEPS SO FAR:\n" +
                   ("\n".join(f"[{h['n']}] {h['tool']} {json.dumps(h['args'])[:400]}\n-> {h['obs'][:1800]}" for h in hist[-8:]) or "(none yet)") +
-                  f"\n\nSteps left: {ctx.cfg['agentpc_task_steps'] - ctx.n}. Minutes left: {max(0, (ctx.t_end - time.time()) / 60):.1f}. Next step as JSON.")
+                  f"\n\nSteps left: {ctx.cfg['agentpc_task_steps'] - ctx.n}. Minutes left: {max(0, (ctx.t_end - time.time()) / 60):.1f}. Next step as JSON." +
+                  (_app_nudge(ctx) or ""))
         out = None
         for _try in range(3):   # grokparity: a truncated / non-JSON step is retried (with a nudge) instead of ending the task
             try: out, _ = llm.chat(_sys(), prompt if not _try else prompt + "\n\nYour last reply was not one valid JSON step. Reply with ONE JSON object only; "
@@ -148,6 +196,16 @@ def run(turn, sid, user, text, atts=None, cfg=None):
                 print(f"[agentpc] ai_loop model stop after {ctx.n} steps: {str(e)[:160]}", flush=True)
                 if ctx.n > n0:   # the model dropped out mid-task: keep its work, don't bolt an unrelated recipe on top
                     how = "ai"
+        if how == "ai":
+            try:
+                net = _app_safety_net(ctx)
+            except Exception as e:
+                net = ""; print(f"[agentpc] app safety net failed: {type(e).__name__}", flush=True)
+            if net:
+                summary = (summary + "\n\n" if summary else "I built the app and put it live. ") + net.split(" Page starts:")[0]
+            elif not summary and getattr(ctx, "app_pub", None):
+                summary = (f"Your app is live at {ctx.app_pub['url']}. I hit my step limit while still polishing it, so open it, try it, "
+                           "and tell me anything to change.")
         if not summary and how != "ai":
             name, fn = recipe or ("fallback", R.fallback)   # fix7: a no-match job is never turned into a competitor report
             summary = fn(ctx) or ""

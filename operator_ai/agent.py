@@ -2212,11 +2212,30 @@ def get_thread(tid, user):
     if not t or t["username"] != user["username"]: raise PermissionError("not your chat")
     return t
 
+ORPHAN_S = float(os.environ.get("OPERATOR_TURN_ORPHAN_S", "900"))
+ORPHAN_NOTE = "This reply was cut off when the app restarted. Ask again and I'll pick it straight back up."
+
+def _orphan(r, m, now=None):
+    """gp2: a turn whose worker restarted mid-run stayed 'running' forever (spinner, regenerate refused). A running turn saves at least
+    every step; one not live in this worker and silent for ORPHAN_S (default 15 min, far past the longest sandbox step) is marked stopped."""
+    if r["role"] != "assistant" or m.get("status") != "running" or live(r["id"]): return m
+    last = (r["created"] or 0) + (m.get("ms") or 0) / 1000.0
+    if (now or time.time()) - last < ORPHAN_S: return m
+    m = {**m, "status": "stopped", "interrupted": True}
+    txt = ((r["text"] or "").rstrip() + "\n\n" + ORPHAN_NOTE).strip()
+    try:
+        cur = db.q("SELECT meta FROM messages WHERE id=?", (r["id"],), one=True)   # it may have just finished on another worker
+        if not cur or json.loads(cur["meta"] or "{}").get("status") != "running": return json.loads((cur or {})["meta"] or "{}") if cur else m
+        db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (txt[:20000], json.dumps(m, default=str)[:400000], r["id"]))
+    except Exception: return m
+    r["text"] = txt; return m
+
 def thread_messages(tid):
     out = []
     for r in db.q("SELECT id, role, text, meta, created FROM messages WHERE thread_id=? ORDER BY id", (tid,)):
-        m = json.loads(r["meta"] or "{}"); lv = live(r["id"])
+        r = dict(r); m = json.loads(r["meta"] or "{}"); lv = live(r["id"])
         if lv and not lv.done: m = {**m, "status": "running"}
+        else: m = _orphan(r, m)
         out.append({"id": r["id"], "role": r["role"], "text": r["text"], "created": r["created"], "meta": m})
     return out
 

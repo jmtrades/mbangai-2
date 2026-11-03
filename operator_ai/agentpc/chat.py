@@ -20,6 +20,16 @@ OFFICE_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?
 CODEJOB = re.compile(r"\brun (?:some |a |this |my |the )?(?:python|code|script|simulation|program)\b|\b(?:write|use) (?:some |a )?(?:python|code|script) (?:to|that)\b.{0,80}\b(?:run|tell me|show|calculate|simulate|compute)|"
                      r"\bscaffold\b|\b(?:build|create|make|write|generate|set up)\b(?:\s+me)?\s+(?:an? |the )?(?:\w+ ){0,3}(?:python|fastapi|flask|django|node|express|react|typescript|cli|command[- ]line) "
                      r"(?:\w+ ){0,3}(?:project|app|api|tool|script|codebase|repo|service|package|backend)\b|\b(?:codebase|code ?base|git repo)\b.{0,40}\b(?:zip|tests?)\b", re.I | re.S)
+# grokparity2-v1: "build me a working X app" builds a REAL codebase on the computer and puts it live (publish_app: /p/<token>/ link + zip).
+# Quick calculators / quizzes / checklists without "working/real" keep the instant no-code tool builder; funnels and pages keep theirs.
+_BUILD = r"\b(?:build|create|make|code|develop|write|ship|spin up|set up|put together)\b(?:\s+(?:me|us))?\s+(?:an? |the |my |our )?"
+_APPN = r"(?:web ?app|app|application|website|web ?site|dashboard|system|platform|crm|portal|tracker|api|backend|site|tool|game)\b"
+WEBAPP = re.compile(_BUILD + r"(?:[\w'-]+ ){0,3}?(?:fully |actually )?(?:working|real|functional|full[- ]?stack|live|actual|deployable|hosted)\b.{0,60}?\b" + _APPN
+                    + r"|" + _BUILD + r"(?:[\w'-]+ ){0,5}?" + _APPN + r".{0,80}?\b(?:with|that has|backed by|using|plus)\b.{0,20}\b(?:database|db|sqlite|backend|server|rest api|crud|log ?ins?|accounts?)\b"
+                    + r"|\b(?:deploy|host|put)\b.{0,30}\b(?:it|this|the|my)\b.{0,20}\b(?:app|code|codebase|project)\b.{0,20}\b(?:live|online|a link|a url)\b", re.I | re.S)
+WEBAPP_NOT = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|opt-?in page|ads?|ad creative|email sequence|thank[- ]you page)\b", re.I)
+VIDEOGEN = re.compile(r"\b(?:generate|make|create|render|produce|give)\b(?:\s+me)?\s+(?:an? |the )?(?:\d+[- ]?(?:s|sec|second)s?\b[- ]?)?(?:short |quick |little )?(?:ai[- ])?"
+                      r"(?:video|clip|animation|b-?roll)\b.{0,15}\b(?:of|showing|where|with|about)\b|\banimate (?:this|my|the) (?:image|photo|picture)\b", re.I | re.S)
 IMG_EDIT = re.compile(r"\b(?:edit|change|make|turn|recolou?r|crop|resize|rotate|flip|remove|add|put|blur|brighten|darken|sharpen|convert|watermark|swap|replace)\b.{0,60}"
                       r"\b(?:image|photo|picture|background|colou?rs?|text|logo|size|square|black and white|grayscale|greyscale|png|jpe?g|it)\b", re.I | re.S)
 VOICEJOB = re.compile(r"\b(?:voice ?note|voice memo|audio (?:file|version|recording|clip)|\.?mp3\b|record (?:me )?(?:an? )?(?:audio|voice)|read (?:it|this|that) (?:out|aloud) (?:as|into) (?:an? )?(?:audio|mp3|file))", re.I)
@@ -42,7 +52,15 @@ def wants(text, user, has_csv=False):
     if OFFICE.search(t) and not OFFICE_NOT.search(t): return True
     if VOICEJOB.search(t) and not OFFICE_NOT.search(t): return True
     if CODEJOB.search(t): return True
+    if WEBAPP.search(t) and not WEBAPP_NOT.search(t): return True
+    if VIDEOGEN.search(t) and _video_on(): return True   # grokparity2-v1: only when the owner switched AI video on; else the existing flows answer
     return False
+
+def _video_on():
+    try:
+        from .. import media_video
+        return media_video.on()
+    except Exception: return False
 
 def wants_image_edit(text, atts):
     """An attached image plus an edit verb: the computer edits the real pixels (PIL). Reviews of the image stay with review_work."""

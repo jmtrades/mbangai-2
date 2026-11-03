@@ -37,7 +37,9 @@ BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 SITE_RE = re.compile(r"^/s/[A-Za-z0-9_-]{6,64}(/[\w.-]{0,40})?/?$")   # built funnel previews: unguessable slug, shareable without sign-in (forms only store entries)
-PREVIEW_RE = re.compile(r"^/p/[A-Za-z0-9]{12,24}/(?:(?!\.)[\w.-]{1,80}/){0,6}(?:(?!\.)[\w.-]{1,80})?$")   # no dot-leading segments: no .., no dotfiles
+PREVIEW_RE = re.compile(r"^/p/[A-Za-z0-9]{12,24}(?:/(?:(?!\.)[\w.@~+-]{1,80}/){0,8}(?:(?!\.)[\w.@~+-]{1,80})?)?$")   # no dot-leading segments: no .., no dotfiles
+APP_METHODS = ("POST", "PUT", "PATCH", "DELETE", "OPTIONS")   # grokparity2-v1: a member's running app (/p/<token>/) takes its own forms/API calls; sandboxed, no session forwarded
+APP_WRITES_PER_MIN = int(os.environ.get("OPERATOR_PUBLIC_APP_WPM", "120"))
 WEBINAR_RE = re.compile(r"^/w/[a-z0-9]{14}/(room|event\.ics|chat|ping|offer|me)$")   # evergreen webinar room (webinar_system.py): unguessable id; POSTs only record chat/attendance
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
 OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
@@ -47,6 +49,7 @@ SEC = [(b"strict-transport-security", b"max-age=31536000"), (b"x-content-type-op
        (b"x-frame-options", b"DENY"), (b"referrer-policy", b"no-referrer"), (b"x-robots-tag", b"noindex, nofollow")]
 
 _lock = threading.Lock()
+_appw = defaultdict(deque)
 _hits, _src, _fails_ip, _fails_all, _buyer = defaultdict(deque), defaultdict(deque), defaultdict(deque), deque(), defaultdict(deque)
 _sess = {}   # sha256(token) -> (expires, ok)
 # NO cookie jar: a shared client must never remember a Set-Cookie (it would sign every visitor in as the owner).
@@ -195,6 +198,12 @@ async def app(scope, receive, send):
             q = _prune(_buyer[ip], 3600, now)
             if len(q) >= BUYER_PER_HOUR: return await _send(send, 429, {"detail": "Too many attempts from this connection. Try again later."}, extra=[(b"retry-after", b"3600")])
             q.append(now)
+    elif method in APP_METHODS and PREVIEW_RE.match(path):
+        with _lock:
+            q = _prune(_appw[ip], 60, now)
+            if len(q) >= APP_WRITES_PER_MIN: return await _send(send, 429, {"detail": "Too many requests to this app. Try again shortly."}, extra=[(b"retry-after", b"10")])
+            q.append(now)
+            if len(_appw) > 20000: _appw.clear()
     elif is_hook or (path == "/api/auth/logout" and method == "POST") or (method in ("GET", "HEAD") and (OPEN_GET.match(path) or SITE_RE.match(path) or PREVIEW_RE.match(path))) \
             or (method == "POST" and SITE_RE.match(path) and path.rstrip("/").endswith("/submit")) \
             or (method in ("GET", "HEAD", "POST") and WEBINAR_RE.match(path)):
@@ -215,6 +224,8 @@ async def app(scope, receive, send):
 
     fwd = [(k, v) for k, v in h.items() if k not in HOP and not k.startswith(("cf-", "x-forwarded", "x-real-ip"))]
     fwd.append(("x-forwarded-for", ip))        # the app's own per-connection limits (sign-up, join) key on the real client, not the tunnel
+    fwd = [(k, v) for k, v in fwd if k != "x-mbang-public-host"]
+    if path.startswith("/p/") and h.get("host"): fwd.append(("x-mbang-public-host", h["host"][:120]))   # gp2: a member app's CSP names the host the visitor used
     qs = scope.get("query_string", b"").decode("latin-1")
     try:
         up = client if login else _up(_cookie(h, "opai_session") or h.get("x-session"))

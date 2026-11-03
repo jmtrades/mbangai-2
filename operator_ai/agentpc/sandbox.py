@@ -101,6 +101,10 @@ def wipe(key):
         else: c.unlink()
     pub = root.parent / "published"   # grokparity-v1: wiping the computer takes its preview links down too
     if pub.is_dir() and not pub.is_symlink(): shutil.rmtree(pub)
+    try:   # grokparity2-v1: ...and stops and deletes its running apps
+        from . import apps
+        apps.remove_member(key)
+    except Exception: pass
 
 # ---------------- daily quotas + run log (owner DB, one table for all members: the owner sees the whole box)
 _ready = set(); _rl = threading.Lock()

@@ -23,10 +23,66 @@ def items(user):
     except Exception: return []
 def _save(user, xs): _file(user).write_text(json.dumps(xs, indent=1, default=str))
 
+# grokparity2-v1: one-off reminders/tasks ("remind me tomorrow at 3pm to call Sam", "in 2 hours remind me to stretch",
+# "on Friday at 10am give me 3 hook ideas"). Same in-app delivery as the recurring ones; the schedule switches itself off after it runs.
+_WHEN = (r"(?:in\s+(?:an?|\d{1,3})\s*(?:min(?:ute)?s?|hours?|hrs?|days?)\b|tomorrow(?:\s+(?:morning|afternoon|evening|night))?|tonight|later today|this (?:afternoon|evening)|"
+         r"(?:on\s+|next\s+)?(?:" + "|".join(DAYS) + r")\b|(?:today\s+)?at\s+\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)?\b|\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b)")
+ONCE = re.compile(r"\bremind me\b|^\s*(?:" + _WHEN + r")[^.?!\n]{0,40}\b(?:send me|give me|show me|tell me|remind me|run|check)\b", re.I)
+ONCE_WHEN = re.compile(_WHEN, re.I)
+
+def once_at(t, now=None):
+    """The moment a one-off request names, or None."""
+    low = t.lower(); now_dt = datetime.fromtimestamp(now or time.time(), TZ)
+    m = re.search(r"\bin\s+(an?|\d{1,3})\s*(min(?:ute)?s?|hours?|hrs?|days?)\b", low)
+    if m:
+        n = 1 if m.group(1) in ("a", "an") else int(m.group(1)); u = m.group(2)[0]
+        d = timedelta(minutes=n) if u == "m" else timedelta(hours=n) if u == "h" else timedelta(days=n)
+        return (now_dt + d).replace(second=0, microsecond=0).timestamp() if timedelta(minutes=1) <= d <= timedelta(days=60) else None
+    day = None
+    if "tomorrow" in low: day = now_dt + timedelta(days=1)
+    elif re.search(r"\btonight\b|later today|this (?:afternoon|evening)|\btoday\b", low): day = now_dt
+    else:
+        dm = re.search(r"\b(" + "|".join(DAYS) + r")\b", low)
+        if dm:
+            ahead = (DAYS.index(dm.group(1)) - now_dt.weekday()) % 7 or 7
+            day = now_dt + timedelta(days=ahead)
+    tm = re.search(r"\bat\s+(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b", low) or re.search(r"\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b", low)
+    if not tm and not day: return None
+    if tm:
+        hh = int(tm.group(1)) % 24; mm = int(tm.group(2) or 0) % 60
+        if tm.group(3) == "pm" and hh < 12: hh += 12
+        if tm.group(3) == "am" and hh == 12: hh = 0
+        if not tm.group(3) and 1 <= hh <= 7: hh += 12   # "at 3" = 15:00
+    else:
+        hh, mm = (20, 0) if re.search(r"tonight|evening|night", low) else (15, 0) if "afternoon" in low else (9, 0)
+    c = (day or now_dt).replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if c <= now_dt:
+        if day is None or day.date() == now_dt.date() and "tomorrow" not in low and not re.search(r"\btoday\b|tonight|later today|this ", low): c += timedelta(days=1)
+        else: return None
+    return c.timestamp()
+
+def parse_once(t, now=None):
+    if not ONCE.search(t) or not ONCE_WHEN.search(t) or SCHEDULE.search(t): return None
+    if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None
+    at = once_at(t, now)
+    if not at: return None
+    what = re.split(r"\b(?:send me|give me|show me|remind me(?: to)?|tell me|text me|email me)\b", t, maxsplit=1, flags=re.I)
+    body = what[1] if len(what) > 1 else t
+    body = ONCE_WHEN.sub(" ", body); body = re.sub(r"^\s*(?:to|that|about)\b|\bplease\b", " ", body, flags=re.I)
+    body = re.sub(r"\s+", " ", body).strip(" ,.:;-")
+    if not body or len(body) < 3: return None
+    reminder = bool(re.search(r"\bremind me\b", t, re.I))
+    dt = datetime.fromtimestamp(at, TZ)
+    return {"freq": "once", "at": at, "dow": dt.weekday(), "dom": dt.day, "hour": dt.hour, "minute": dt.minute, "kind": "reminder" if reminder else "prompt",
+            "title": (("Reminder: " + body) if reminder else body[:1].upper() + body[1:])[:70], "prompt": body, "outside_asked": bool(OUTSIDE.search(t))}
+
 def parse(text):
     """Cadence + what to run. Returns None when it isn't a schedule request."""
     t = (text or "").strip()
-    scan = QUOTED.sub(" ", t)   # pasted copy/transcripts in quotes ("...we check in every Friday...") is content, not a cadence
+    scan = QUOTED.sub(" ", t)
+    if len(t) < 300:
+        o = parse_once(scan)
+        if o: return o   # pasted copy/transcripts in quotes ("...we check in every Friday...") is content, not a cadence
     from . import lead_followups as LF
     if LF.days(scan) is not None and not re.search(r"\b(?:numbers?|kpis?|metrics|stats|scorecard|summary|check[- ]?ins?|accountab\w*|remind me|report)\b", scan, re.I):
         return LF.parsed(scan)   # 'follow up with my leads who haven't replied in 3 days': a daily job drafting into the approval queue
@@ -69,9 +125,12 @@ def parse(text):
 
 def label(s):
     at = f"{s['hour']:02d}:{s['minute']:02d}"
+    if s.get("freq") == "once": return "Once, " + datetime.fromtimestamp(s.get("at") or 0, TZ).strftime("%a %d %b at %H:%M") + " (UK time)"
     return {"daily": f"Every day at {at}", "weekdays": f"Weekdays at {at}", "monthly": f"1st of each month at {at}"}.get(s["freq"], f"Every {DAYS[s['dow']].title()} at {at}") + " (UK time)"
 
 def next_run(s, after=None):
+    if s.get("freq") == "once":
+        return s["at"] if s.get("at") and s["at"] > (after or time.time()) - 1 and not s.get("runs") else None
     now = datetime.fromtimestamp(after or time.time(), TZ)
     c = now.replace(hour=s["hour"], minute=s["minute"], second=0, microsecond=0)
     for _ in range(400):
@@ -137,7 +196,10 @@ def run(user_row, sid, manual=False, now=None):
     try: mid = agent.post(tid, user_row, text)
     except ValueError: mid = None   # the thread is still busy with the last run: skip, try next time
     s["runs"] = (s.get("runs") or [])[-19:] + [{"at": time.time(), "thread_id": tid, "message_id": mid, "status": "running" if mid else "skipped", "manual": manual}]
-    if not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None   # a manual "Run now" keeps the next slot
+    if s.get("freq") == "once" and not manual:
+        if mid: s["active"] = False; s["next_run"] = None
+        else: s["runs"].pop(); s["next_run"] = time.time() + 120   # busy thread: retry in 2 min instead of dropping a one-off
+    elif not manual: s["next_run"] = next_run(s, max(now or 0, time.time())) if s["active"] else None   # a manual "Run now" keeps the next slot
     _save(user_row["username"], xs)
     if mid: notifications.add(user_row["username"], f"{s['title']} is ready", f"#/agent?t={tid}", kind="schedule")
     return mid

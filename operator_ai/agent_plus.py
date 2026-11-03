@@ -138,7 +138,8 @@ def t_schedule(turn, sid, c, user):
     except Exception: pass
     turn.step(sid, label=f"Scheduled: {s['title']}", status="done", detail=AS.label(s))
     nxt = AS.datetime.fromtimestamp(s["next_run"], AS.TZ).strftime("%A %d %b at %H:%M") if s.get("next_run") else "not set"
-    turn.say(f"Done. **{s['title']}**, {AS.label(s).replace(' (UK time)', '')}, UK time. First one lands {nxt}, right here in this chat, with a ping on the bell."
+    turn.say((f"Done. **{s['title']}**, {nxt} UK time. It lands right here in this chat, with a ping on the bell." if s.get("freq") == "once" else
+              f"Done. **{s['title']}**, {AS.label(s).replace(' (UK time)', '')}, UK time. First one lands {nxt}, right here in this chat, with a ping on the bell.")
              + (" I only deliver inside the app; I don't email, text or message anyone, so you'll find it here." if p.get("outside_asked") else "")
              + " Press Run now on the card to see one straight away.")
     turn.emit({"t": "card", "kind": "schedule", "schedule": AS.public(s)})

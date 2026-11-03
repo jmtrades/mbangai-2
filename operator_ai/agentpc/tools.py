@@ -231,6 +231,54 @@ def publish_preview(ctx, a):
     ctx.links.append(url)
     return f"Published {len(files)} files ({total:,} bytes) from {d}/ as a preview: {url} (sandboxed: no cookies, no network calls, no localStorage)."
 
+def _missing_form_routes(tok, html):
+    """POST-form actions on the app's front page the server can't take. Probed with OPTIONS (Flask answers it per route, FastAPI 404s an
+    unknown path), so the check never runs an action."""
+    from . import apps as A
+    acts = []
+    for f in re.finditer(r"<form\b([^>]*)>", html or "", re.I):
+        at = f.group(1)
+        if not re.search(r"""method\s*=\s*["']?post""", at, re.I): continue
+        mm = re.search(r"""action\s*=\s*["']([^"'#?]*)""", at, re.I)
+        act = (mm.group(1) if mm else "").strip()
+        if not act or re.match(r"^(?:[a-z]+:)?//", act, re.I) or act in acts: continue
+        acts.append(act)
+    miss = []
+    for act in acts[:6]:
+        try:
+            r = A.request(tok, "OPTIONS", act if act.startswith("/") else "/" + act, timeout=10)
+            allow = (r.headers.get("allow") or "").upper()
+            if r.status_code == 404 or (allow and "POST" not in allow): miss.append(act)
+        except Exception: pass
+    return miss
+
+def publish_app(ctx, a):
+    """grokparity2-v1: a working web app (Python server: Flask / FastAPI / http.server + its HTML/JS) gets a LIVE shareable link /p/<token>/
+    that serves the running app from its own locked-down sandbox (agentpc/apps.py). Test-starts it now and reports errors back."""
+    from . import apps as A
+    if not A.available(): raise ToolError("Live app links aren't available on this server; give the member the zip instead.")
+    try: m = A.publish(ctx.key, a.get("dir"), a.get("start"), a.get("title") or "")
+    except (A.AppError, sb.ComputerError) as e: raise ToolError(str(e))
+    A.prune_member(ctx.key, keep=m["tok"])
+    try:
+        r = A.request(m["tok"], "GET", "/", timeout=20)
+        code, body = r.status_code, r.text[:300]
+    except A.AppError as e:
+        A.stop(m["tok"]); time.sleep(1)
+        raise ToolError(f"The app didn't start ({e}). Its log:\n{A.log_tail(m['tok'], 2500) or '(empty)'}\nFix it and call publish_app again.")
+    except Exception as e:
+        raise ToolError(f"The app started but GET / failed: {type(e).__name__}. Log:\n{A.log_tail(m['tok'], 2500)}")
+    if code >= 500:
+        raise ToolError(f"The app is running but GET / returned {code}. Log:\n{A.log_tail(m['tok'], 2500)}\nFix it and call publish_app again.")
+    miss = _missing_form_routes(m["tok"], r.text)
+    if miss:   # the page posts to routes the server doesn't have (the model wrote the template and server out of step)
+        return (f"NOT DONE: {m['url']} is up, but its page posts to {', '.join(miss)} and the server has no POST route for it. "
+                "Make the HTML forms and the server routes match, re-check, and call publish_app again.")
+    ctx.links.append(m["url"]); ctx.app_pub = {"dir": m["dir"], "t": time.time(), "url": m["url"]}
+    z = f" Source zip: {m['zip']}." if m.get("zip") else ""
+    return (f"LIVE: {m['url']} is serving the running app (GET / -> {code}; start: {' '.join(m['start'])}). {m['files']} files.{z} "
+            f"It sleeps after {A.idle_s() // 60} idle minutes and wakes on the next visit; its saved data persists. Page starts: {body[:160]!r}")
+
 def preview_file(tok, rel):
     """Host side for GET /p/<token>/<path>: the published copy only, never the live member store."""
     import glob
@@ -271,6 +319,35 @@ def ai_image(ctx, a):
     ctx.touched(rel)
     return f"Saved {rel} ({'AI edit of ' + str(a['edit']) if src else 'AI image'}, {out['model']}, ~${out['usd']:.3f})."
 
+def ai_video(ctx, a):
+    """grokparity2-v1: a real AI video clip (.mp4) through the owner-enabled video provider (media_video.py). Off -> says so."""
+    from .. import media_video as V
+    if not V.on(): return "AI video generation is switched off on this server. Tell the member plainly; offer a storyboard, script or slides instead."
+    ctx.ai_videos = getattr(ctx, "ai_videos", 0) + 1
+    if ctx.ai_videos > 2: raise ToolError("Max 2 AI videos per task.")
+    prompt = str(a.get("prompt") or "").strip()
+    if not prompt: raise ToolError("ai_video needs a prompt")
+    try: secs = int(a.get("seconds") or 6)
+    except (TypeError, ValueError): secs = 6
+    save = re.sub(r"\.[A-Za-z0-9]{2,5}$", "", str(a.get("save_as") or f"videos/ai_{ctx.n}")).strip("/") or f"videos/ai_{ctx.n}"
+    img = None
+    if a.get("image"):
+        import base64
+        sp = sb.safe_path(ctx.key, a["image"])
+        if not sp.is_file() or sp.stat().st_size > 8 * 1024 * 1024: raise ToolError(f"No usable image at {a['image']} (max 8 MB).")
+        b = sp.read_bytes(); mime = "image/jpeg" if b[:3] == b"\xff\xd8\xff" else "image/webp" if b[8:12] == b"WEBP" else "image/png"
+        img = f"data:{mime};base64," + base64.b64encode(b).decode()
+    _store_room(ctx, 40 * 1024 * 1024)
+    import tempfile, pathlib
+    with tempfile.TemporaryDirectory() as td:
+        try: out = V.generate(prompt, pathlib.Path(td) / "clip.mp4", seconds=secs, aspect=str(a.get("aspect") or "16:9"), image_data_url=img, wait_s=420)
+        except Exception as e: raise ToolError(f"AI video failed: {str(e)[:160]}")
+        rel = save + ".mp4"
+        with sb.member_lock(ctx.key):
+            p = sb.safe_path(ctx.key, rel); p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(pathlib.Path(out["path"]).read_bytes())
+    ctx.touched(rel)
+    return f"Saved {rel} ({out['seconds']} s AI video, {out['model']} {out['resolution']}, ~${out['usd']:.2f})."
+
 def voice_note(ctx, a):
     """grokparity-v1: text -> a spoken .mp3 in the member's files (xAI stock voice, the server's daily voice cap applies)."""
     from .. import voice as V
@@ -291,19 +368,27 @@ INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)
 
 TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "read_file": read_file, "list_files": list_files,
          "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval,
-         "publish_preview": publish_preview, "ai_image": ai_image, "voice_note": voice_note}
+         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note}
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
          "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
-         "publish_preview": "Publishing a preview link", "ai_image": "Generating an AI image", "voice_note": "Recording a voice note"}
+         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note"}
 DOC = """run_python {code, save_as?}  run Python 3 on the computer (pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml,
   fastapi, pydantic, flask, jinja2, httpx, pytest). Working dir = the member's files. NO internet from code (no pip install, no npm install). Never create a venv: everything listed is already installed.
 shell {cmd}  run a bash command on the computer (no internet, no sudo). e.g. "cd booking_api && python3 -m pytest -q".
   Word file: python-docx -> .docx. Slides: python-pptx -> .pptx (real slides with titles + bullets + speaker notes). Excel: openpyxl with real formulas (=SUM...).
   Image edits: Pillow on uploads/<file> (recolour, crop, resize, text, background fill) -> save a NEW file and say exactly what changed.
   Codebase: write every file (write_file), run its tests (shell), then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass. Pick one layout up front and keep it (no rewriting files you already wrote just to re-read them; use read_file if needed). Budget: about 1 step per file plus 2-4 to test, fix and zip.
+publish_app {dir, start?, title?}  put a WORKING web app in <dir> live at a shareable link (it really runs: forms, API, database).
+  Build it as a Python server (Flask, FastAPI + uvicorn, or http.server) that listens on 127.0.0.1 port 8000 (os.environ["PORT"]), e.g.
+  start="python3 app.py" or "uvicorn main:app --host 127.0.0.1 --port 8000". It lives under /p/<token>/, so in HTML/JS use RELATIVE urls only
+  (href="add", fetch("api/items"), action="save"; never a leading "/"); redirects to "/" are fixed up automatically. Keep data in SQLite or JSON
+  files inside <dir> (they persist). No cookies/sessions/logins (visitors' cookies are stripped), no internet, no pip. Test it first (pytest or
+  Flask test client), then publish_app; if it reports an error, fix the code and call it again. publish_app also saves <dir>.zip for download.
 publish_preview {dir}  give a static web build in <dir> (index.html + css/js) a shareable preview link. Runs sandboxed: keep state in memory (localStorage is blocked), no fetch() calls.
 ai_image {prompt, edit?, aspect?, save_as?}  a real AI picture, or an AI edit of an image in the files (edit="uploads/x.png"); max 4 per task.
   Only works when the owner has AI images switched on; if it says it's off, use Pillow for edits and say a generated picture isn't available.
+ai_video {prompt, seconds?, aspect?, image?, save_as?}  a real AI video clip (.mp4, 1-8 s, default 6; image="uploads/x.png" animates that still);
+  max 2 per task, takes a minute or two. Only works when the owner has AI video switched on; if it says off, say so plainly (no fake video).
 voice_note {text, save_as?}  read text out loud into an .mp3 (max 1500 characters). Write the full script yourself first.
 write_file {path, content}  save a text file.   read_file {path}  read a text file.   list_files {}  list files.
 web_search {query, n?}  search the public web.   fetch_url {url, save_as?}  read one public page (save_as stores its text/links as JSON).

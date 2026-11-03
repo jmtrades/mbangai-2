@@ -29,6 +29,8 @@ _MODEL = re.compile(r"imagine|grok-\d[\w.-]*-image|\bimage\b|-image\b|image-|vid
 # off every xAI image/video endpoint is still refused by guard_url. Spend is capped per day (OPERATOR_XAI_IMAGE_DAILY, default 50; per member OPERATOR_XAI_IMAGE_MEMBER_DAILY, default 20)
 # and every call is logged with its list-price estimate. Video on xAI is not wired (separate approval: $0.05+/second).
 _XAI_IMG_URL = re.compile(r"^https://api\.x\.ai/v1/images/(?:generations|edits)$")
+# Owner-enabled xAI video (OPERATOR_VIDEO_PROVIDER=xai, see media_video.py): only start + poll on api.x.ai are let through.
+_XAI_VID_URL = re.compile(r"^https://api\.x\.ai/v1/videos/(?:generations|[\w-]{6,80})$")
 XAI_IMAGE_MODEL_DEFAULT = "grok-imagine-image"
 XAI_PRICE = {"grok-imagine-image": 0.02, "grok-imagine-image-2.0": 0.06, "grok-imagine-image-quality": 0.06}   # USD list price per output image (docs, Nov 2026)
 XAI_EDIT_INPUT = 0.002
@@ -141,7 +143,11 @@ def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/pn
     dest = dest.with_suffix(ext); dest.write_bytes(data)
     return {"path": str(dest), "model": model, "usd": usd}
 
+def xai_video_on():
+    return _flag("OPERATOR_VIDEO_PROVIDER").lower() == "xai" and bool(_secret("XAI_API_KEY"))
+
 def guard_url(url):
+    if url and _XAI_VID_URL.match(re.sub(r"[?#].*", "", str(url))) and xai_video_on(): return   # owner-enabled xAI video only
     if url and _XAI_IMG_URL.match(re.sub(r"[?#].*", "", str(url))) and xai_image_on(): return   # owner-enabled xAI images only
     if url and _URL.search(str(url)):
         raise BlockedProvider(MSG.format(what=f"Endpoint {re.sub(r'[?#].*', '', str(url))[:80]}"))

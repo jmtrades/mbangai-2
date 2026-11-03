@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = re.compile(r"grok-imagine|grok-\d[\w.-]*-image|/images/generations|/v1/images|/v1/videos|images\.generate\(|videos\.generate\(|"
                        r"dall-?e|\bsora\b|api\.stability\.ai|replicate\.run|api\.replicate|fal\.ai|fal_client|runwayml|api\.ideogram|"
                        r"leonardo\.ai|lumalabs|pika\.art|imagen-|veo-\d|diffusers|StableDiffusion|ImageDraw", re.I)
-ALLOWED = {"operator_ai/media_providers.py"}
+ALLOWED = {"operator_ai/media_providers.py", "operator_ai/media_video.py"}   # both gated by guard_url + an owner flag
 
 def test_no_other_generation_path_in_source():
     hits = []

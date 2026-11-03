@@ -40,18 +40,92 @@ def download(path: str, u=Depends(R("mbang"))):
     return FileResponse(p, media_type="text/plain" if mt.startswith("text/") else mt, filename=p.name,
                         content_disposition_type="inline" if inline else "attachment", headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
 
-@router.get("/p/{tok}/", include_in_schema=False)
-@router.get("/p/{tok}/{rel:path}", include_in_schema=False)
-def preview(tok: str, rel: str = ""):
-    """grokparity-v1: a member's published static build. Public (shareable), read-only, sandboxed: the page gets an opaque origin
-    (CSP sandbox without allow-same-origin) so it can't read the app's storage or call its API, and connect-src is shut."""
-    from .agentpc import tools as T
-    p = T.preview_file(tok, rel)
-    if not p: raise HTTPException(404, "Not found")
-    mt = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
-    if p.suffix.lower() == ".md": mt = "text/plain"
-    return FileResponse(p, media_type=mt, headers={"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store",
-        "Content-Security-Policy": "sandbox allow-scripts allow-forms allow-modals allow-popups; default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'"})
+_P_SEC = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"}
+_P_STATIC_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups; default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'; frame-ancestors 'self'"
+_P_HOP = {"connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate", "content-length",
+          "set-cookie", "content-security-policy", "x-frame-options", "strict-transport-security", "access-control-allow-origin",
+          "access-control-allow-credentials", "server", "date", "content-encoding"}
+_P_REQ_KEEP = {"accept", "accept-language", "content-type", "user-agent", "if-none-match", "if-modified-since", "range", "x-requested-with"}
+
+_ROOTREL = re.compile(r"""(\s(?:action|href|src|formaction|poster)\s*=\s*["'])/(?!/)""", re.I)
+
+def _app_html(data, tok, ctype):
+    """gp2: the app thinks it lives at /. Keep its root-relative links, forms and fetch()/XHR calls inside /p/<tok>/ so they reach it."""
+    if "text/html" not in (ctype or "").lower() or len(data) > 3_000_000: return data
+    try: html = data.decode("utf-8")
+    except UnicodeDecodeError: return data
+    pre = f"/p/{tok}/"
+    html = _ROOTREL.sub(lambda m: m.group(1) + pre, html)
+    html = html.replace(pre + "p/" + tok + "/", pre)   # already-prefixed links stay as they were
+    shim = ('<script>(function(){var P="/p/' + tok + '";function f(u){return (typeof u==="string"&&u.charAt(0)==="/"&&u.charAt(1)!=="/"&&u.indexOf(P+"/")!==0)?P+u:u}'
+            'var F=window.fetch;if(F)window.fetch=function(u,o){return F.call(this,f(u),o)};var O=XMLHttpRequest.prototype.open;'
+            'XMLHttpRequest.prototype.open=function(m,u){arguments[1]=f(u);return O.apply(this,arguments)}})();</script>')
+    m = re.search(r"<head[^>]*>", html, re.I)
+    html = (html[:m.end()] + shim + html[m.end():]) if m else shim + html
+    return html.encode("utf-8")
+
+def _app_csp(request):
+    # x-mbang-public-host is set only by public_proxy (from the visitor's Host) on /p/ requests; the worker's own Host is the proxy's upstream.
+    host = re.sub(r"[^\w.:-]", "", request.headers.get("x-mbang-public-host") or request.headers.get("host", ""))[:120]
+    me = f"https://{host} http://{host}" if host else ""
+    # grokparity2-v1: a running member app. Opaque origin (sandbox without allow-same-origin): it can't read MBang AI's cookies or storage
+    # or call its API as the visitor; it may call ITS OWN routes (CORS * without credentials, see below) and post its own forms.
+    return (f"sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads; default-src 'self' {me} 'unsafe-inline' data: blob:; "
+            f"connect-src 'self' {me}; form-action 'self' {me}; frame-ancestors 'self'; base-uri 'none'")
+
+@router.api_route("/p/{tok}", methods=["GET", "HEAD"], include_in_schema=False)
+def preview_slash(tok: str):
+    from fastapi.responses import RedirectResponse
+    from .agentpc import apps as A
+    if not re.fullmatch(r"[A-Za-z0-9]{12,24}", tok or ""): raise HTTPException(404, "Not found")
+    return RedirectResponse(f"/p/{tok}/", status_code=307)
+
+@router.api_route("/p/{tok}/", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], include_in_schema=False)
+@router.api_route("/p/{tok}/{rel:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], include_in_schema=False)
+async def preview(tok: str, request: Request, rel: str = ""):
+    """grokparity-v1 static builds + grokparity2-v1 running apps, public (shareable) and sandboxed.
+    Static: the published copy only, read-only, no network calls. App: proxied to the member's sandboxed app over its unix socket."""
+    import asyncio
+    from fastapi.responses import Response, HTMLResponse
+    from .agentpc import tools as T, apps as A
+    if request.method in ("GET", "HEAD"):
+        p = T.preview_file(tok, rel)
+        if p:
+            mt = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
+            if p.suffix.lower() == ".md": mt = "text/plain"
+            return FileResponse(p, media_type=mt, headers={**_P_SEC, "Content-Security-Policy": _P_STATIC_CSP})
+    if not A.find(tok): raise HTTPException(404, "Not found")
+    cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE", "Access-Control-Allow-Headers": "Content-Type, Accept, X-Requested-With",
+            "Access-Control-Max-Age": "600"}
+    if request.method == "OPTIONS": return Response(status_code=204, headers={**cors, **_P_SEC})
+    if "\x00" in rel or any(x == ".." for x in rel.split("/")): raise HTTPException(404, "Not found")
+    body = await request.body()
+    if len(body) > 1_000_000: raise HTTPException(413, "Too large")
+    fwd = {k: v for k, v in request.headers.items() if k.lower() in _P_REQ_KEEP}   # NEVER the visitor's cookies, session or auth headers
+    fwd.update({"host": "localhost", "x-forwarded-prefix": f"/p/{tok}", "x-script-name": f"/p/{tok}"})
+    path = "/" + rel + (("?" + request.url.query) if request.url.query else "")
+    def _call():
+        return A.request(tok, request.method, path, body=body, headers=fwd, timeout=25)
+    try: r = await asyncio.to_thread(_call)
+    except A.AppError as e:
+        msg = {"busy": "Every app slot on this server is busy right now. Try again in a minute.", "starting": "This app is starting up. This page refreshes in a few seconds.",
+               "crashed": "This app couldn't start. Its owner can ask MBang AI to fix it."}.get(str(e), "This app isn't available right now.")
+        refresh = '<meta http-equiv="refresh" content="4">' if str(e) in ("starting", "busy") else ""
+        return HTMLResponse(f"<!doctype html><html><head><meta charset=utf-8>{refresh}<title>App</title></head><body style='font-family:system-ui;padding:40px'><p>{msg}</p></body></html>",
+                            status_code=503, headers={**_P_SEC, "Retry-After": "5", "Content-Security-Policy": _P_STATIC_CSP})
+    except Exception:
+        return HTMLResponse("<!doctype html><p>This app didn't answer in time.</p>", status_code=504, headers={**_P_SEC, "Content-Security-Policy": _P_STATIC_CSP})
+    data = r.content
+    if len(data) > 15_000_000: raise HTTPException(502, "Response too large")
+    hdr = {k: v for k, v in r.headers.items() if k.lower() not in _P_HOP}
+    loc = hdr.pop("location", None) or hdr.pop("Location", None)
+    if loc:   # the app thinks it lives at /: keep its redirects inside its own /p/<tok>/ prefix
+        loc = re.sub(r"^https?://(?:localhost|127\.0\.0\.1|app)(?::\d+)?", "", loc)
+        if loc.startswith("/") and not loc.startswith(f"/p/{tok}/") and not loc.startswith("//"): loc = f"/p/{tok}" + loc
+        elif re.match(r"^(?:https?:)?//", loc): loc = f"/p/{tok}/"
+        hdr["location"] = loc
+    data = _app_html(data, tok, r.headers.get("content-type", ""))
+    return Response(content=data, status_code=r.status_code, headers={**hdr, **cors, **_P_SEC, "Content-Security-Policy": _app_csp(request)})
 
 @router.post(P + "/files/upload")
 def upload(p: dict = Body(...), u=Depends(R("mbang"))):
