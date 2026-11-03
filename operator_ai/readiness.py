@@ -1,8 +1,9 @@
 """Scorecard: the 38 parity rows against the reference system (Jeremy AI), plus the beyond-parity features (22 Oct overnight order).
-Owner only. The status is the honest one: REAL_OK (works on real data now, or on the built mock/local/practice path with an honest note that the live key is still optional),
+Owner only. The status is the honest one: REAL_OK (works on real data now: live key verified, live model on, or no outside key needed),
+PRACTICE_OK (honesty1: works on the mock/local/practice path only; the live key is not saved or has never passed its test),
 NEEDS_LOGIN (flow built on a mock; the only missing piece is the key), NEEDS_AI_BUDGET (rules/replay path works; remaining gap needs a model and AI budget).
 AI rows 1/23/26/34 promote to REAL_OK only when ai_token_budget > 0 and the model is available (live E2E verified 23 Oct).
-Login rows promote to REAL_OK on the practice/mock/local path (no personal login asks): Drive local inbox, hosting local preview,
+Login rows are PRACTICE_OK on the practice/mock/local path and REAL_OK only once the live key passes its connection test: Drive local inbox, hosting local preview,
 Gmail/Stripe MCP already-connected where honest, otherwise mock adapters with 'live still needs key' notes.
 Never names the reference system's people; no secrets (connection status only says which fields are set)."""
 from . import connections
@@ -139,44 +140,71 @@ def _budget():
     except Exception:
         return 0
 
+def _meta_writes():
+    """honesty1: whether Meta writes are actually possible right now (owner read-only setting + the platform ad-write kill switch).
+    Reads settings/ad_safety.json only; never calls Meta."""
+    out = {"read_only": True, "frozen": True}
+    try:
+        from .live import meta as _lm
+        out["read_only"] = bool(_lm.read_only())
+    except Exception: pass
+    try:
+        from . import spend_guard as _sg
+        out["frozen"] = bool(_sg.frozen())
+    except Exception: pass
+    out["writes_off"] = out["read_only"] or out["frozen"]
+    out["note"] = ("Ad writes OFF: " + " and ".join(x for x, on in (("Meta read-only", out["read_only"]), ("platform kill switch ON", out["frozen"])) if on)
+                   + ". Reads only; nothing can change or spend.") if out["writes_off"] else "Ad writes possible, each only after the owner's tap."
+    return out
+
+STATUSES = ("REAL_OK", "PRACTICE_OK", "NEEDS_LOGIN", "NEEDS_AI_BUDGET")
+
 def scorecard():
+    """honesty1: every row says whether it is REAL (live key verified by a passed connection test, live model on, or no outside
+    key needed) or PRACTICE (mock / sandbox / local path, live key not verified). A practice-path row is PRACTICE_OK, never REAL_OK."""
     st = {c["id"]: c for c in connections.status()}
     ai_ok = _ai_live(); bud = _budget()
     rows = []
     for n, name, status, how_gap, how_ok, test, cid in ROWS:
+        c = st.get(cid) if cid else None
+        lt = (c or {}).get("last_test") or {}
+        verified = bool(c and c["ready"] and lt.get("ok"))
         if n in AI_ROWS:
-            if ai_ok:
-                status, how = "REAL_OK", (how_ok or how_gap)
-            else:
-                status, how = "NEEDS_AI_BUDGET", how_gap
+            if ai_ok: status, mode, how = "REAL_OK", "REAL", (how_ok or how_gap)
+            else: status, mode, how = "NEEDS_AI_BUDGET", "RULES", how_gap
         elif n in LOGIN_PRACTICE:
-            status, how = "REAL_OK", (how_ok or how_gap)
-        else:
-            how = how_gap
-        r = {"row": n, "feature": name, "status": status, "how": how, "test": _ref(test)}
-        if cid:
-            c = st[cid]; lt = c.get("last_test") or {}
-            # Practice-promoted rows: key is optional. State still reports vault honestly.
-            if n in LOGIN_PRACTICE and not c["ready"]:
-                key_state = "practice path OK; live key optional"
-            elif lt.get("ok"):
-                key_state = "key saved, test passed"
-            elif c["ready"]:
-                key_state = "key saved, not tested"
+            if verified:
+                status, mode, how = "REAL_OK", "REAL", f"Live key verified (connection test passed). {how_gap}"
             else:
-                key_state = "waiting for the key"
+                status, mode = "PRACTICE_OK", "PRACTICE"
+                how = (how_ok or how_gap).replace("Practice path REAL_OK", "Practice path works").replace("Local/practice REAL_OK", "Local/practice path works").replace("Local hosting REAL_OK", "Local hosting works")
+                how += " Not live: " + ("the key is saved but has never passed a connection test." if c and c["ready"] else "no live key saved.")
+        else:
+            mode, how = "REAL", how_gap
+        r = {"row": n, "feature": name, "status": status, "mode": mode, "how": how, "test": _ref(test)}
+        if cid:
+            if verified: key_state = "key saved, test passed"
+            elif c["ready"]: key_state = "key saved, not tested"
+            elif n in LOGIN_PRACTICE: key_state = "practice only; no live key"
+            else: key_state = "waiting for the key"
             r["key"] = {"connection": cid, "label": c["label"], "login": c["login"], "how": c["how"],
                         "fields": [f["label"] for f in c["fields"] if f["required"]],
-                        "saved": c["ready"], "test_passed": bool(lt.get("ok")), "state": key_state}
+                        "saved": c["ready"], "test_passed": bool(lt.get("ok")), "verified": verified, "state": key_state}
+        if n == 20:
+            w = _meta_writes(); r["writes"] = w; r["how"] = f"{r['how']} {w['note']}"
         rows.append(r)
-    tot = {k: sum(1 for r in rows if r["status"] == k) for k in ("REAL_OK", "NEEDS_LOGIN", "NEEDS_AI_BUDGET")}
+    tot = {k: sum(1 for r in rows if r["status"] == k) for k in STATUSES}
+    split = {k: sum(1 for r in rows if r["mode"] == k) for k in ("REAL", "PRACTICE", "RULES")}
     logins = {}
     for r in rows:
         if r.get("key"):
             logins.setdefault(r["key"]["connection"], {**{k: r["key"][k] for k in ("label", "login", "how", "fields", "state")}, "rows": []})["rows"].append(r["row"])
     ai_note = (("AI budget is %s tokens. Rows 1/23/26/34 promoted after live model E2E." % bud) if ai_ok else
                "AI budget is 0 or the model is unavailable. These rows run on rules, replay and local models; the remaining gap is marked 'needs AI budget'.")
-    return {"rows": rows, "totals": tot, "beyond": [{"feature": a, "what": b, "test": _ref(c)} for a, b, c in BEYOND],
+    headline = (f"{split['REAL']} of {len(rows)} rows REAL (live key verified, live model, or no outside key needed); "
+                f"{split['PRACTICE']} PRACTICE (mock / sandbox / local, live key not verified); {split['RULES']} rules only (no model).")
+    return {"rows": rows, "totals": tot, "split": split, "headline": headline,
+            "beyond": [{"feature": a, "what": b, "test": _ref(c)} for a, b, c in BEYOND],
             "logins": [{"connection": k, **v} for k, v in logins.items()],
             "ai_budget": {"budget": bud, "live": ai_ok,
                           "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],

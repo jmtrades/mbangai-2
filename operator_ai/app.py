@@ -385,10 +385,34 @@ def _live_status():
     except Exception: nt = None
     return {"ads_adapter": "meta" if mg["ok"] else "mock", "meta_allowlist_size": mg.get("allowlist_size", 0),
             "live_meta_enabled": settings.get("live_meta_enabled", False) is True, "live_calendar_enabled": settings.get("live_calendar_enabled", False) is True,
-            "calendar": "google" if cg["ok"] else "local", "tenants": nt}
+            "calendar": "google" if cg["ok"] else "local", "tenants": nt, **_ad_write_state()}
+def _ad_write_state():
+    """honesty1: whether ad writes are actually possible (Meta read-only setting + platform kill switch). Reads only; no Meta call."""
+    out = {"meta_read_only": True, "ad_writes_frozen": True}
+    try: out["meta_read_only"] = bool(_meta_read_only())
+    except Exception: pass
+    try:
+        from . import spend_guard as _sg; out["ad_writes_frozen"] = bool(_sg.frozen())
+    except Exception: pass
+    return out
+def _meta_read_only():
+    from .live import meta as _meta
+    return _meta.read_only()
+def _job_workers():
+    """honesty1: (job workers, source). Job workers run only in the leader process, so a follower answering /ready, /api/jobs or
+    the command centre reports the LEADER's count from its fresh heartbeat (not its own 0). A stale or missing heartbeat is 0."""
+    from . import leader as _ld
+    if _ld.role() == "leader" or _ld.is_leader(): return jobs.alive(), "self"
+    try:
+        c = _ld.cluster()
+        fresh = c.get("leader_held") and c.get("hb_age_s") is not None and c["hb_age_s"] <= _ld.HB_STALE_S
+        if fresh and c.get("leader_job_workers") is not None: return int(c["leader_job_workers"]), "leader"
+        return 0, "leader_stale"
+    except Exception: return jobs.alive(), "self"
 @app.get("/ready")
 def ready():
-    checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jobs.alive(), "embeddings": STATE["embeddings"],
+    jw, src = _job_workers()
+    checks = {"db": bool(db.q("SELECT 1 x", one=True)), "index": index.get_index().N > 0, "workers": jw, "workers_source": src, "embeddings": STATE["embeddings"],
               "llm": llm.status(probe=False)["state"], **_live_status()}
     ok = checks["db"] and checks["index"] and checks["workers"] > 0
     return JSONResponse({"ready": ok, **checks}, status_code=200 if ok else 503)
@@ -405,10 +429,8 @@ def _sys_metrics():
     except Exception: out["mem_avail_mb"] = None
     try: out["queue_depth"] = (db.q("SELECT COUNT(*) n FROM jobs WHERE status IN ('queued','running')", one=True) or {}).get("n", 0)
     except Exception: out["queue_depth"] = None
-    out["job_workers"] = jobs.alive()
-    try:   # audit fix: the cluster view (leader lock + heartbeat), so the command centre alert does not depend on which worker answered
-        c = _ld.cluster(); out["cluster"] = c
-        if _ld.role() != "leader" and c.get("leader_job_workers") is not None: out["job_workers"] = c["leader_job_workers"]
+    out["job_workers"], out["job_workers_source"] = _job_workers()   # honesty1: one leader-aware count for every tile
+    try: out["cluster"] = _ld.cluster()   # audit fix: the cluster view (leader lock + heartbeat)
     except Exception: pass
     return out
 READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
@@ -730,7 +752,7 @@ def api_burst(p: dict = Body(default={}), u=Depends(R("burst"))):
 def api_burst_status(batch: str, u=Depends(R("burst"))): return pipeline.burst_report(batch)
 @app.get("/api/jobs")
 def api_jobs(u=Depends(R("dashboard"))):
-    return {"counts": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}, "workers": jobs.alive(),
+    return {"counts": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM jobs GROUP BY status")}, "workers": _job_workers()[0],
             "batches": db.q("SELECT batch, COUNT(*) n, MIN(created) started FROM jobs GROUP BY batch ORDER BY started DESC LIMIT 10")}
 
 # ---- approval queue + actions ----

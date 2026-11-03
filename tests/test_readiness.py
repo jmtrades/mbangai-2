@@ -1,6 +1,7 @@
-"""Go-live scorecard (22 Oct / updated 23 Oct): all 38 rows end as REAL_OK, NEEDS_LOGIN or NEEDS_AI_BUDGET.
+"""Go-live scorecard: all 38 rows end as REAL_OK, PRACTICE_OK, NEEDS_LOGIN or NEEDS_AI_BUDGET, each with mode REAL/PRACTICE/RULES.
 AI rows 1/23/26/34 promote to REAL_OK when ai_token_budget > 0 and the model is available (live E2E).
-Login rows 14/15/16/17/18/20/21/25/27/29/33 promote to REAL_OK on the practice/mock/local path; key slots remain.
+honesty1: login rows 14/15/16/17/18/20/21/25/27/29/33 are PRACTICE_OK on the practice/mock/local path and REAL_OK only once the
+live key is saved AND its connection test passed. Row 20 states whether Meta writes are off (read-only / kill switch).
 Every evidence test file exists; owner only; no secret is ever returned. ai_budget.budget reads live settings (not hardcoded 0)."""
 import re
 from pathlib import Path
@@ -21,25 +22,56 @@ def env():
     d = TestClient(app); d.__enter__(); assert d.post("/api/auth/demo", json={"role": "coach"}).status_code == 200
     return {"o": o, "d": d}
 
-def test_38_rows_with_only_the_three_final_statuses(env):
+def test_38_rows_with_honest_real_practice_split(env):
     j = env["o"].get("/api/owner/scorecard").json(); rows = j["rows"]
     assert [r["row"] for r in rows] == list(range(1, 39))
-    assert {r["status"] for r in rows} <= {"REAL_OK", "NEEDS_LOGIN", "NEEDS_AI_BUDGET"}
-    # Live budget is read from settings (never hardcoded 0 in the payload shape)
+    assert {r["status"] for r in rows} <= {"REAL_OK", "PRACTICE_OK", "NEEDS_LOGIN", "NEEDS_AI_BUDGET"}
+    assert {r["mode"] for r in rows} <= {"REAL", "PRACTICE", "RULES"}
     assert "budget" in j["ai_budget"] and isinstance(j["ai_budget"]["budget"], int)
     bud = j["ai_budget"]["budget"]
     ai_statuses = {r["row"]: r["status"] for r in rows if r["row"] in AI_ROWS}
-    login_statuses = {r["row"]: r["status"] for r in rows if r["row"] in LOGIN_ROWS}
     if bud > 0 and j["ai_budget"].get("live"):
-        assert set(ai_statuses.values()) == {"REAL_OK"}
-        assert j["totals"]["NEEDS_AI_BUDGET"] == 0
+        assert set(ai_statuses.values()) == {"REAL_OK"} and j["totals"]["NEEDS_AI_BUDGET"] == 0
     else:
-        assert set(ai_statuses.values()) == {"NEEDS_AI_BUDGET"}
-        assert j["totals"]["NEEDS_AI_BUDGET"] == 4
-    # Practice path closes all 11 login rows
-    assert set(login_statuses.values()) == {"REAL_OK"}
-    assert j["totals"]["NEEDS_LOGIN"] == 0
-    assert j["totals"]["REAL_OK"] + j["totals"]["NEEDS_AI_BUDGET"] + j["totals"]["NEEDS_LOGIN"] == 38
+        assert set(ai_statuses.values()) == {"NEEDS_AI_BUDGET"} and j["totals"]["NEEDS_AI_BUDGET"] == 4
+    for r in rows:
+        if r["row"] in LOGIN_ROWS:
+            # REAL only with a verified live key; otherwise PRACTICE, never a silent REAL_OK
+            if r["key"]["verified"]: assert (r["status"], r["mode"]) == ("REAL_OK", "REAL")
+            else: assert (r["status"], r["mode"]) == ("PRACTICE_OK", "PRACTICE") and "Not live" in r["how"]
+        if r["status"] == "REAL_OK": assert r["mode"] == "REAL"
+        if r["status"] == "PRACTICE_OK": assert r["mode"] == "PRACTICE"
+    assert sum(j["totals"].values()) == 38 and sum(j["split"].values()) == 38
+    assert j["split"]["REAL"] == j["totals"]["REAL_OK"] and j["split"]["PRACTICE"] == j["totals"]["PRACTICE_OK"]
+    assert j["totals"]["REAL_OK"] < 38 or all(r["key"]["verified"] for r in rows if r["row"] in LOGIN_ROWS)
+    assert f"{j['split']['REAL']} of 38 rows REAL" in j["headline"]
+
+def test_practice_rows_flip_to_real_only_when_the_key_test_passed(env, monkeypatch):
+    from operator_ai import connections, readiness
+    real = connections.status
+    def fake(cid=None):
+        out = real(cid)
+        for c in out:
+            if c["id"] == "drive": c["ready"] = True; c["last_test"] = {"ok": True, "at": 1}
+            if c["id"] == "slack": c["ready"] = True; c["last_test"] = {"ok": False, "at": 1}
+            if c["id"] == "stripe": c["ready"] = True; c["last_test"] = None
+        return out
+    monkeypatch.setattr(connections, "status", fake)
+    rows = {r["row"]: r for r in readiness.scorecard()["rows"]}
+    drive = rows[connections.CONN["drive"]["rows"][0]]; slack = rows[connections.CONN["slack"]["rows"][0]]; stripe = rows[connections.CONN["stripe"]["rows"][0]]
+    assert (drive["status"], drive["mode"], drive["key"]["state"]) == ("REAL_OK", "REAL", "key saved, test passed")
+    assert (slack["status"], slack["mode"]) == ("PRACTICE_OK", "PRACTICE")
+    assert (stripe["status"], stripe["key"]["state"]) == ("PRACTICE_OK", "key saved, not tested")
+
+def test_row20_reports_meta_writes_off(env, monkeypatch):
+    from operator_ai import readiness, spend_guard
+    from operator_ai.live import meta as lm
+    monkeypatch.setattr(lm, "read_only", lambda: True); monkeypatch.setattr(spend_guard, "frozen", lambda: True)
+    r20 = [r for r in readiness.scorecard()["rows"] if r["row"] == 20][0]
+    assert r20["writes"]["writes_off"] and "Meta read-only" in r20["how"] and "kill switch ON" in r20["how"]
+    monkeypatch.setattr(lm, "read_only", lambda: False); monkeypatch.setattr(spend_guard, "frozen", lambda: False)
+    r20 = [r for r in readiness.scorecard()["rows"] if r["row"] == 20][0]
+    assert not r20["writes"]["writes_off"] and "owner's tap" in r20["how"]
 
 def test_every_login_row_has_a_key_slot_and_practice_state(env):
     from operator_ai import connections
@@ -47,8 +79,7 @@ def test_every_login_row_has_a_key_slot_and_practice_state(env):
         if r["row"] not in LOGIN_ROWS: continue
         k = r["key"]; assert k["connection"] in connections.CONN and r["row"] in connections.CONN[k["connection"]]["rows"]
         assert k["login"] and k["fields"]
-        # practice path: either waiting-for-key phrasing replaced, or key saved
-        assert k["state"] in ("practice path OK; live key optional", "key saved, not tested", "key saved, test passed", "waiting for the key")
+        assert k["state"] in ("practice only; no live key", "key saved, not tested", "key saved, test passed", "waiting for the key")
 
 def test_every_evidence_test_exists(env):
     for r in env["o"].get("/api/owner/scorecard").json()["rows"] + env["o"].get("/api/owner/scorecard").json()["beyond"]:
