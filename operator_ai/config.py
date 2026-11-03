@@ -22,13 +22,20 @@ def brand():
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
 
-# READ-ONLY corpus locations (never written to)
-TRANSCRIPTS_DIR = Path(_env("OPERATOR_TRANSCRIPTS", "/workspace/course/transcripts"))
-SOPS_DIR = Path(_env("OPERATOR_SOPS", "/workspace/sops"))
-COURSE_DIR = Path(_env("OPERATOR_COURSE_DIR", "/workspace/course"))
+# Knowledge data center (datacenter-v1, operator_ai/knowledge_store.py): the ONLY place the app reads knowledge from.
+# Append-only, versioned, content-addressed; views/current is the read view materialised from the ledger. The raw originals
+# (course, SOPs, KB ingest dirs, Haynes crawl) are only ever read by the store's sync, never by the app.
+KNOWLEDGE_STORE = Path(_env("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store"))
+STORE_VIEW = KNOWLEDGE_STORE / "views" / "current"
+# READ-ONLY corpus locations: inside the store's read view
+TRANSCRIPTS_DIR = Path(_env("OPERATOR_TRANSCRIPTS", STORE_VIEW / "course" / "transcripts"))
+SOPS_DIR = Path(_env("OPERATOR_SOPS", STORE_VIEW / "sops"))
+COURSE_DIR = Path(_env("OPERATOR_COURSE_DIR", STORE_VIEW / "course"))
+METHOD_FILE = Path(_env("OPERATOR_METHOD_FILE", STORE_VIEW / "method" / "mbang_method.json"))
 
 # Extended knowledge base (SPEC_MBANG_v2.md). Ingested public material lives under KB_DIR/<corpus>/ (gitignored, never in /workspace/course or /sops).
-KB_DIR = Path(_env("OPERATOR_KB_DIR", DATA_DIR / "kb"))
+KB_DIR = Path(_env("OPERATOR_KB_DIR", DATA_DIR / "kb"))   # ingestion WRITE side; the app reads kb_sources.read_root()
+KB_STORE_SOURCE = Path(_env("OPERATOR_KS_KB_SRC", "/workspace/operator-ai/data/kb"))   # the KB dir the store syncs from
 # Third-party public material (licence_status=licence_pending). Junior switched it ON (21 Oct 2026, 13:10 UK, via Grok Bot).
 # Public still does not mean licensed for a paid product: every third-party chunk carries licence_pending, the owner view shows it,
 # and students only ever see neutral method labels. Set OPERATOR_KB_THIRD_PARTY_PUBLIC=0 to switch it off again.

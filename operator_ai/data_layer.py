@@ -25,6 +25,10 @@ STORES = [
      "backup": "yes", "rebuild": "restore only"},
     {"id": "kb_sources", "kind": "dir", "paths": [D("kb")], "holds": "ingested knowledge-base material (public/licensed corpora, owner notes); costly to recreate (transcription)",
      "backup": "yes", "rebuild": "re-ingest (slow, some sources may be gone)"},
+    {"id": "knowledge_store", "kind": "dir", "paths": [str(config.KNOWLEDGE_STORE)], "holds": "permanent knowledge data center: append-only ledger + immutable "
+     "content-addressed blobs; views/current is the ONLY place the app reads knowledge from (course, SOPs, method layer, KB, Haynes library)",
+     "backup": "own redundancy: on-box replica + versioned packs on the persistent store (knowledge_store mirror/verify/restore-drill)",
+     "rebuild": "python -m operator_ai.knowledge_store restore-drill --mirror <dir> --keep <out>"},
     {"id": "course_transcripts", "kind": "corpus", "paths": [str(config.TRANSCRIPTS_DIR)], "holds": "course transcripts (READ-ONLY source of truth, never written)",
      "backup": "yes (copy into the archive)", "rebuild": "original folder"},
     {"id": "sops", "kind": "corpus", "paths": [str(config.SOPS_DIR)], "holds": "SOPs (READ-ONLY source of truth, never written)", "backup": "yes (copy into the archive)", "rebuild": "original folder"},

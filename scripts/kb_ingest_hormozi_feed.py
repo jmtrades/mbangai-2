@@ -20,7 +20,7 @@ def main(feed, limit):
     eps = [e for e in eps if e["score"] >= 3 and e["dur"] >= 8 * 60]
     eps.sort(key=lambda e: -e["score"])
     d = Path(config.KB_DIR) / CID; d.mkdir(parents=True, exist_ok=True)
-    have = {m["id"] for m in kb_sources.read_manifest(CID)}; n = 0
+    have = {m["id"] for m in kb_sources.read_manifest(CID, source=True)}; n = 0
     for e in eps[:limit]:
         did = "ep-" + re.sub(r"[^a-z0-9]+", "-", e["title"].lower())[:60].strip("-") + "-" + hashlib.sha1((e["guid"] or e["audio"]).encode()).hexdigest()[:6]
         if did in have: continue

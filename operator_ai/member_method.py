@@ -13,8 +13,8 @@ import os, re
 def on(): return os.environ.get("OPERATOR_MEMBER_METHOD", "1") != "0"
 
 def _roots():
-    from . import config
-    r = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(config.KB_DIR / "kajabi"), "/workspace/operator-ai/data/kb/kajabi")
+    from . import config, kb_sources as _kb
+    r = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(_kb.read_root() / "kajabi") + "/")
     return tuple(dict.fromkeys(r))
 
 _OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|jokes?|poems?|haikus?|limericks?|song lyrics|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)

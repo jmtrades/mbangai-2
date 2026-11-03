@@ -14,7 +14,8 @@ Q = json.loads((HERE / f"tests/method_eval_{QSET}.json").read_text())["questions
 METHOD = json.loads((HERE / "operator_ai/method_data/mbang_method.json").read_text())
 FW = {f["id"]: f for f in METHOD["frameworks"]}
 TITLES = {}
-try: TITLES = {m["wistia_id"]: m["title"] for m in json.load(open("/workspace/course/media_ids.json"))}
+VIEW = os.environ.get("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store") + "/views/current"   # datacenter-v1: knowledge store read view
+try: TITLES = {m["wistia_id"]: m["title"] for m in json.load(open(VIEW + "/course/media_ids.json"))}
 except Exception: pass
 ORDER = [("numbers", r"\b(?:number|rate|%|per cent|metric|benchmark|cost per|ctr|how many)\b"),
          ("one_first", r"\b(?:first|one (?:thing|fix|stage|metric|lever)|single|bottleneck|before anything|start (?:with|by))\b"),
@@ -40,7 +41,7 @@ def _norm(c):
 def _exists(f):
     f = str(f)
     if f.startswith("sops/"): return os.path.exists("/workspace/" + f)
-    if f.startswith("transcripts/"): return os.path.exists("/workspace/course/" + f)
+    if f.startswith("transcripts/"): return os.path.exists(VIEW + "/course/" + f)
     if f.startswith("course/"): return os.path.exists("/workspace/" + f)
     return False
 

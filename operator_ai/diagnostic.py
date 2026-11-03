@@ -19,7 +19,7 @@ NO_BENCH = "no MBang benchmark"
 def _src(rel):
     root, _, rest = rel.partition("/")
     base = {"sops": config.SOPS_DIR, "course": config.COURSE_DIR}.get(root)
-    return (base / rest) if base else Path("/workspace") / rel
+    return (base / rest) if base else Path(config.STORE_VIEW) / rel   # every cited source lives in the knowledge store view
 
 def cite(file, line, quote, title, authorship):
     return {"file": file, "line": line, "quote": quote, "title": title, "authorship": authorship}

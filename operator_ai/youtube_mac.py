@@ -262,10 +262,10 @@ def supersede(by_corpus):
     """Older YouTube-derived text for videos that now have Mac captions: the pre-block caption doc (same id, same corpus) and,
     for Fladlien, the podcast-audio transcript of the matching episode. Blog write-ups are kept."""
     sup = _load(superseded_path(), {}); n = 0
-    pod = [m for m in kb_sources.read_manifest("ref_webinars_podcast") if m.get("doc_type") == "podcast_transcript" and m.get("status") == "ok"]
+    pod = [m for m in kb_sources.read_manifest("ref_webinars_podcast", source=True) if m.get("doc_type") == "podcast_transcript" and m.get("status") == "ok"]
     pod_titles = {_norm(m.get("title")): m["id"] for m in pod}
     for cid, recs in by_corpus.items():
-        have = {m["id"] for m in kb_sources.read_manifest(cid)}
+        have = {m["id"] for m in kb_sources.read_manifest(cid, source=True)}
         for r in recs:
             if r.get("status") != "ok": continue
             vid = r["video_id"]
@@ -282,7 +282,7 @@ def process_tar(p, sha):
     dest = lane_dir() / "extract" / sha[:12]; dest.parent.mkdir(parents=True, exist_ok=True)
     nfiles = extract(p, dest)
     vids = videos_in(dest); by_corpus, counts = {}, {}
-    prior = {m["id"]: m for c in set(CHANNELS.values()) for m in kb_sources.read_manifest(c) if str(m.get("id", "")).startswith("ytm-")}
+    prior = {m["id"]: m for c in set(CHANNELS.values()) for m in kb_sources.read_manifest(c, source=True) if str(m.get("id", "")).startswith("ytm-")}
     for vid, e in vids.items():
         throttle.wait()
         res, err = build_doc(vid, e, sha, prior)

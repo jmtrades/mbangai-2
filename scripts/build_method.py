@@ -1,12 +1,13 @@
 """Build + verify operator_ai/method_data/mbang_method.json from scripts/method_src.py.
-Reads /workspace/course and /workspace/sops READ-ONLY. Every cite anchor must occur in its file (line recorded); any miss fails the build.
+Reads the course + SOPs from the knowledge store's read view (datacenter-v1; originals in /workspace/course, /workspace/sops are never read here). Every cite anchor must occur in its file (line recorded); any miss fails the build.
 Also guards against quoting: no 9-word run of method text may appear verbatim in any transcript."""
 import json, os, re, sys, hashlib
 sys.path.insert(0, os.path.dirname(__file__))
 import method_src as M
 
-COURSE = os.environ.get("MBANG_COURSE_DIR", "/workspace/course")
-SOPS = os.environ.get("MBANG_SOPS_DIR", "/workspace/sops")
+VIEW = os.environ.get("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store") + "/views/current"
+COURSE = os.environ.get("MBANG_COURSE_DIR", VIEW + "/course")
+SOPS = os.environ.get("MBANG_SOPS_DIR", VIEW + "/sops")
 OUT = os.path.join(os.path.dirname(__file__), "..", "operator_ai", "method_data", "mbang_method.json")
 
 titles = {m["wistia_id"]: m["title"] for m in json.load(open(os.path.join(COURSE, "media_ids.json")))}

@@ -90,7 +90,7 @@ def evidence_from(results, prefix="S", start=1, query=None):
         quote = scrub_ref(focus_window(c.text, qt), lic)
         if lay == "enrichment": quote = strip_income_claims(quote)   # no borrowed income/result claims from the enrichment layer
         ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
-                   "file": c.path.replace("/workspace/", ""), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
+                   "file": __import__("operator_ai.knowledge_store", fromlist=["x"]).display_path(c.path), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
                    "quality": c.quality, "score": r["score"], "quote": quote, **({"layer": "enrichment"} if lay == "enrichment" else {}),
                    # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
                    **_method(c), **_ts(c)})

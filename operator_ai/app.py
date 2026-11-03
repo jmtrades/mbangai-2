@@ -517,7 +517,8 @@ def source(path: str, start: int = 1, end: int = 0):
     lic = allowed[path].get("licence_status", "owner")
     lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
-    return {"path": path.replace("/workspace/", ""), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
+    from . import knowledge_store as _ks
+    return {"path": _ks.display_path(path), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
 
 # ---- agents ----
 @app.post("/api/coach")

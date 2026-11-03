@@ -34,7 +34,7 @@ def log(msg):
     line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {msg}"; print(line, flush=True)
     with open(Path(config.DATA_DIR) / "logs" / "kb_ingest.log", "a") as f: f.write(line + "\n")
 
-def done_ids(cid): return {m["id"] for m in kb_sources.read_manifest(cid)}
+def done_ids(cid): return {m["id"] for m in kb_sources.read_manifest(cid, source=True)}
 
 def append(cid, rec):
     p = kb_sources.manifest_path(cid); p.parent.mkdir(parents=True, exist_ok=True)

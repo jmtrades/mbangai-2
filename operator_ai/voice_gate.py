@@ -10,7 +10,6 @@ from . import config, llm, voice_style as vs
 # Calibrated 29 Oct 03:21: the judge scores his OWN held-out transcript passages 4-6/10 (mean 5.0), so the bar is the bottom of
 # his own range: an output at 4+ is indistinguishable, to this judge, from a passage he actually said.
 BAR = float(os.environ.get("OPERATOR_VOICE_BAR", "4"))
-KB = os.path.join(config.ROOT if hasattr(config, "ROOT") else ".", "data/kb/owner_public")
 PROFILE_SOURCES = {"TPbkBOoBsTE", "d4A_MHDVk7w", "6nyuJhw5zCU", "-VyAGkrza2s", "HDV7B9VYjAs", "JMVM8nO5h5k", "LPuruXsXesE", "IAt8iBnQNx4"}
 RUBRIC = """You are a blind style judge. REFERENCE passages are spoken transcripts of one business coach (filler words and missing punctuation are
 from speech; ignore that). Score how much the CANDIDATE written answer sounds like the SAME coach talking: directness, energy, rhythm,
@@ -26,7 +25,10 @@ no em dashes, no "Great question", no fake scarcity or deadlines, no income prom
 _P, _lock = None, threading.Lock()
 
 def _root():
-    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); return os.path.join(here, "data/kb/owner_public")
+    """His public transcripts, read from the knowledge store view (datacenter-v1); a sandbox KB_DIR (tests) is used when it has them."""
+    from . import kb_sources
+    p = kb_sources.read_root() / "owner_public"
+    return str(p if p.is_dir() else config.STORE_VIEW / "kb" / "owner_public")
 
 def passages(n_words=130):
     global _P

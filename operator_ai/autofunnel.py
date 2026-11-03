@@ -53,7 +53,8 @@ def ground(kind, owner=True, k=4):
         ix = index.get_index()
     except Exception as e:
         return [], f"knowledge base not available: {e}"
-    roots = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(config.KB_DIR / "kajabi"), "/workspace/operator-ai/data/kb/kajabi")
+    from . import kb_sources as _kb
+    roots = (str(config.TRANSCRIPTS_DIR), str(config.SOPS_DIR), str(config.COURSE_DIR) + "/", str(_kb.read_root() / "kajabi") + "/")
     roots = tuple(dict.fromkeys(roots))   # course transcripts (incl. the Kajabi course corpus) + SOPs only, never third-party reference material
     for q in QUERIES.get(kind, QUERIES["vsl"]):
         try: hits = ix.search(q, k=40)

@@ -64,6 +64,16 @@ def _knowledge():
         import json; d = json.loads(p.read_text()); d["age_h"] = round((time.time() - p.stat().st_mtime) / 3600, 1); return d
     except Exception: return None
 
+def _knowledge_store():
+    """datacenter-v1: the knowledge store's integrity.json (daily verify) and restore_drill.json (weekly drill from the mirror alone)."""
+    import json
+    root = Path(config.KNOWLEDGE_STORE); out = {}
+    for k, f in (("integrity", "integrity.json"), ("drill", "restore_drill.json")):
+        p = root / f
+        try: d = json.loads(p.read_text()); d["age_h"] = round((time.time() - p.stat().st_mtime) / 3600, 1); out[k] = d
+        except Exception: out[k] = None
+    return out if (root / "ledger").exists() else None
+
 def _restore_drill():
     """build1: newest restore_drill_*.json (weekly cron). None if no drill has ever run."""
     import json, glob
@@ -108,6 +118,16 @@ def system(sysm):
         if not kd.get("ok"): al("red", "knowledge", "Knowledge dataset integrity check FAILED: " + ("; ".join(p for l in kd.get("locations", []) for p in l.get("problems", []))[:200] or "see data/knowledge_dataset/integrity.json"))
         elif kd.get("age_h", 0) > 50: al("amber", "knowledge", f"Knowledge dataset not checked for {kd['age_h']} hours (daily cron).")
     tiles["knowledge_version"] = (kd or {}).get("current")
+    ks = _knowledge_store()
+    if ks is not None:   # datacenter-v1: the permanent knowledge store (the app's only knowledge source)
+        i, d = ks["integrity"], ks["drill"]
+        if i is None: al("amber", "knowledge_store", "Knowledge store has not been verified yet (daily cron: python -m operator_ai.knowledge_store daily).")
+        elif not i.get("ok"): al("red", "knowledge_store", "Knowledge store integrity check FAILED: " + ("; ".join(i.get("problems", []))[:220] or "see data/knowledge_store/integrity.json"))
+        elif i.get("age_h", 0) > 50: al("amber", "knowledge_store", f"Knowledge store not verified for {i['age_h']} hours (daily cron).")
+        if d is None: al("amber", "knowledge_store_drill", "No knowledge store restore drill yet (weekly cron).")
+        elif not d.get("ok"): al("red", "knowledge_store_drill", "Knowledge store restore drill FAILED: " + "; ".join(d.get("problems", []))[:200])
+        elif d.get("age_h", 0) > 8 * 24: al("amber", "knowledge_store_drill", f"Knowledge store restore drill is {round(d['age_h'] / 24, 1)} days old (weekly cron).")
+        tiles["knowledge_store_head"] = (i or {}).get("entries"); tiles["knowledge_store_ok"] = (i or {}).get("ok")
     rd = _restore_drill()
     if rd is None: al("amber", "restore_drill", "No restore drill has been run yet (weekly cron runs scripts/restore_drill.py).")
     elif not rd["ok"]: al("red", "restore_drill", f"Last restore drill FAILED ({', '.join(rd['failed'])}). Report: backups/{rd['report']}")

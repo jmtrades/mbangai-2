@@ -125,7 +125,8 @@ def _signature():
     if all(d.get("corpus") in ("course", "sops") for d in docs): return None
     h = hashlib.sha1(str(config.KB_THIRD_PARTY_PUBLIC).encode()); h.update(content_policy.version().encode())   # policy change -> rebuild
     for d in docs:
-        st = os.stat(d["path"]); h.update(f"{d['doc_id']}|{st.st_size}|{int(st.st_mtime)}".encode())
+        # the path is part of the key (datacenter-v1): moving reads into the knowledge store rebuilds once; embeddings are reused
+        st = os.stat(d["path"]); h.update(f"{d['doc_id']}|{d['path']}|{st.st_size}|{int(st.st_mtime)}".encode())
     return h.hexdigest()[:12]
 
 from . import content_policy

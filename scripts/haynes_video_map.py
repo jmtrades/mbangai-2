@@ -10,7 +10,7 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) OperatorAI-KB/1.0 (research, low rate)"
 YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:embed/|watch\?v=|shorts/)|youtu\.be/)([A-Za-z0-9_-]{11})")
 def main():
     st = json.loads(OUT.read_text()) if OUT.exists() else {"pages": {}, "videos": {}}
-    rows = [r for r in kb_sources.read_manifest("ref_ads_funnels_web") if r.get("url") and r.get("doc_type") in ("post", None)]
+    rows = [r for r in kb_sources.read_manifest("ref_ads_funnels_web", source=True) if r.get("url") and r.get("doc_type") in ("post", None)]
     todo = [r for r in rows if r["id"] not in st["pages"]]
     print(f"{len(todo)} of {len(rows)} posts to scan", flush=True)
     for i, r in enumerate(todo):

@@ -51,6 +51,12 @@ CORPORA = {
     "ref_ads_funnels_clips": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="youtube",
                                   method_internal="Haynes high-ticket ads & funnels method (clips channel)", method_label="High-ticket ads method",
                                   urls=["https://www.youtube.com/@TheHaynesFeed/videos"]),
+    # Haynes paid course library (Junior's member access), ingested ONLY through the knowledge store
+    # (python -m operator_ai.knowledge_store ingest --source haynes <dir|manifest>); live only after scripts/kb_build.py promotes it.
+    # Never spoken as Haynes: neutral labels like every third-party corpus.
+    "haynes_library": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="course_library",
+                           method_internal="Haynes paid course library (member access)", method_label="High-ticket ads method",
+                           urls=["https://jeremy-haynes.mykajabi.com/library"]),
     "ref_webinars": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="youtube",
                          method_internal="Fladlien webinar method", method_label="Webinar method",
                          urls=["https://www.youtube.com/channel/UCP6_pxA7BZ0h3vn39syGzAQ/videos"]),
@@ -126,10 +132,19 @@ def enabled(licence_status, third_party=None):
     tp = config.KB_THIRD_PARTY_PUBLIC if third_party is None else third_party
     return licence_status == OWNER or (is_third_party(licence_status) and tp)
 
-def manifest_path(cid): return Path(config.KB_DIR) / cid / "manifest.jsonl"
+def read_root():
+    """Where the app READS the KB: the knowledge store's read view (datacenter-v1). Only when KB_DIR has been pointed away from the
+    store-managed dir (a test fixture or a sandbox) is that dir read as-is; production KB_DIR == the store's sync source."""
+    kb = Path(config.KB_DIR)
+    try: managed = kb.resolve() == Path(config.KB_STORE_SOURCE).resolve()
+    except OSError: managed = False
+    return Path(config.STORE_VIEW) / "kb" if managed else kb
 
-def read_manifest(cid):
-    p = manifest_path(cid)
+def manifest_path(cid): return Path(config.KB_DIR) / cid / "manifest.jsonl"   # ingestion write side
+
+def read_manifest(cid, source=False):
+    """App reads (default) come from the store's read view; ingestion scripts that rewrite a manifest pass source=True."""
+    p = manifest_path(cid) if source else read_root() / cid / "manifest.jsonl"
     if not p.exists(): return []
     out = []
     for line in p.read_text(encoding="utf-8").splitlines():
@@ -137,11 +152,12 @@ def read_manifest(cid):
         except ValueError: pass
     return out
 
-def active_path(): return Path(config.KB_DIR) / "ACTIVE.json"
+def active_path(): return read_root() / "ACTIVE.json"
+def active_write_path(): return Path(config.KB_DIR) / "ACTIVE.json"   # scripts/kb_build.py promotes here, then syncs the store
 
 def superseded():
     """{corpus: {id: reason}}: docs replaced by a better copy of the same video (written by operator_ai/youtube_mac.py)."""
-    try: return json.loads((Path(config.KB_DIR) / "superseded.json").read_text())
+    try: return json.loads((read_root() / "superseded.json").read_text())
     except (OSError, ValueError): return {}
 
 _ACTIVE_OVERRIDE = None   # set by scripts/kb_build.py to pre-build a snapshot before it is promoted
@@ -166,7 +182,7 @@ def list_documents(third_party=None, include_owner_only=False):
             if m.get("status") != "ok" or m["id"] not in act.get(cid, {}): continue
             if m.get("visibility") == OWNER_ONLY and not include_owner_only: continue
             # pinned file: a promoted snapshot never changes under a running app, even when incremental ingest rewrites a doc
-            p = Path(config.KB_DIR) / cid / (act[cid][m["id"]] or m["file"])
+            p = read_root() / cid / (act[cid][m["id"]] or m["file"])
             if not p.exists(): continue
             n += 1
             third = is_third_party(meta["licence_status"])

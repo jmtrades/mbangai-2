@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voice_eval import heldout_files   # held-out passages for the blind eval are never mined
 HELD = set(heldout_files())
 PUBLIC = [f for f in sorted(glob.glob(KB + "/owner_public/*.txt")) if f not in HELD and not f.endswith(".times.txt")]
-own = load(sorted(glob.glob("/workspace/course/transcripts/*.txt"))) + load(PUBLIC) + load(sorted(glob.glob(KB + "/owner_guest/*.txt")))
+own = load(sorted(glob.glob(os.environ.get("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store") + "/views/current" + "/course/transcripts/*.txt"))) + load(PUBLIC) + load(sorted(glob.glob(KB + "/owner_guest/*.txt")))
 ref = load(sorted(glob.glob(KB + "/ref_ads_funnels/*.txt")), 150) + load(sorted(glob.glob(KB + "/ref_webinars/*.txt")), 600) + load(sorted(glob.glob(KB + "/ref_offers/*.txt")), 60)
 def grams(docs, n):
     c = collections.Counter()
@@ -42,7 +42,7 @@ def stats(docs):
     return {"words": W, "per_1000": {"you/your": f("you", "your", "you're"), "i/me/my": f("i", "me", "my"), "we/us/our": f("we", "us", "our"),
             "man/bro/guys": f("man", "bro", "guys"), "right/okay": f("right", "okay"), "literally": f("literally"), "basically": f("basically"),
             "money": f("money", "cash", "revenue"), "simple": f("simple", "simply"), "need": f("need", "needs"), "go": f("go", "let's")}}
-res["stats_own_public"] = stats(pub); res["stats_course"] = stats(load(sorted(glob.glob("/workspace/course/transcripts/*.txt")))); res["stats_ref"] = stats(ref)
+res["stats_own_public"] = stats(pub); res["stats_course"] = stats(load(sorted(glob.glob(os.environ.get("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store") + "/views/current" + "/course/transcripts/*.txt")))); res["stats_ref"] = stats(ref)
 os.makedirs(os.path.join(ROOT, "data/voice"), exist_ok=True)
 json.dump(res, open(os.path.join(ROOT, "data/voice/mined.json"), "w"), indent=1)
 for n in (2, 3, 4): print(n, [g for g, _, _ in res[f"distinctive_{n}"][:45]])

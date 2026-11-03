@@ -56,7 +56,7 @@ def get(url):
         return r.read().decode("utf-8", "ignore")
 
 def done(cid):
-    return {m["id"] for m in kb_sources.read_manifest(cid)}
+    return {m["id"] for m in kb_sources.read_manifest(cid, source=True)}
 
 def append(cid, rec):
     p = kb_sources.manifest_path(cid); p.parent.mkdir(parents=True, exist_ok=True)

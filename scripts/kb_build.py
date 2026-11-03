@@ -5,7 +5,15 @@
      picks the new snapshot up without a cold rebuild. --with-third-party also pre-builds the switch-ON set.
 Usage: PYTHONPATH=. .venv/bin/python scripts/kb_build.py [--with-third-party] [--dry-run]"""
 import argparse, json, time
+from pathlib import Path
 from operator_ai import config, kb_sources
+
+def store_sync(note):
+    """datacenter-v1: the app reads the KB from the knowledge store's read view. Sync the store (append-only; new versions only)
+    so the snapshot is taken from, and the promoted ACTIVE.json lands in, the store. No-op for a sandbox KB_DIR."""
+    if Path(kb_sources.read_root()) == Path(config.KB_DIR): return
+    from operator_ai import knowledge_store as ks
+    n = ks.sync(ks.Store(config.KNOWLEDGE_STORE), only=["kb", "haynes"]); print(f"knowledge store sync ({note}): {n} new versions")
 
 def snapshot():
     # superseded.json: older copies of a video replaced by a better source (operator_ai/youtube_mac.py) stay out of ACTIVE
@@ -38,7 +46,9 @@ def prebuild(third_party):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--with-third-party", action="store_true"); ap.add_argument("--dry-run", action="store_true")
-    a = ap.parse_args(); snap = snapshot()
+    a = ap.parse_args()
+    if not a.dry_run: store_sync("before snapshot")
+    snap = snapshot()
     print({k: len(v) for k, v in snap.items()})
     if a.dry_run: raise SystemExit
     # pre-build against the snapshot first; only then promote it (the running app only ever sees a ready snapshot)
@@ -46,5 +56,6 @@ if __name__ == "__main__":
     kb_sources._ACTIVE_OVERRIDE = snap
     prebuild(False)
     if a.with_third_party: prebuild(True)
-    tmp = kb_sources.active_path().with_suffix(".staging"); tmp.write_text(json.dumps(snap)); tmp.replace(kb_sources.active_path())
-    print("promoted", kb_sources.active_path())
+    tmp = kb_sources.active_write_path().with_suffix(".staging"); tmp.write_text(json.dumps(snap)); tmp.replace(kb_sources.active_write_path())
+    store_sync("promote ACTIVE.json")
+    print("promoted", kb_sources.active_write_path(), "->", kb_sources.active_path())

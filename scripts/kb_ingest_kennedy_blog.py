@@ -13,7 +13,7 @@ def get(u):
     with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=30) as r: return r.read().decode("utf-8", "ignore")
 def main(limit=260):
     d = Path(config.KB_DIR) / CID; d.mkdir(parents=True, exist_ok=True)
-    have = {m["id"] for m in kb_sources.read_manifest(CID)}
+    have = {m["id"] for m in kb_sources.read_manifest(CID, source=True)}
     urls = [u for u in dict.fromkeys(re.findall(r"<loc>([^<]+)</loc>", get("https://magneticmarketing.com/sitemap.xml")))
             if "/blog/" in u and not DIS.search(u) and u.rstrip("/").rsplit("/", 1)[-1] not in SKIP_SLUG]
     n = 0

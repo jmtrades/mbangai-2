@@ -167,7 +167,7 @@ def screen_results(results):
     kept, excl = [], []
     for r in results:
         c = r["chunk"]; t = teaches_tactic(f"{c.title}\n{c.text}")
-        if t: excl.append({"title": c.title, "file": c.path.replace("/workspace/", ""), "lines": f"{c.line_start}-{c.line_end}", "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
+        if t: excl.append({"title": c.title, "file": __import__("operator_ai.knowledge_store", fromlist=["x"]).display_path(c.path), "lines": f"{c.line_start}-{c.line_end}", "tactic": t, "note": EXCLUDED_NOTE.format(t=t)})
         else: kept.append(r)
     return kept, excl
 

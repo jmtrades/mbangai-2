@@ -13,7 +13,11 @@ Buyer / white-label tenants (tenancy.is_neutral()) never see programme names, pe
 import contextlib, contextvars, json, os, re
 from functools import lru_cache
 
-_PATH = os.path.join(os.path.dirname(__file__), "method_data", "mbang_method.json")
+def _path():
+    """The method layer is read from the knowledge store's read view (datacenter-v1), never from the package copy.
+    operator_ai/method_data/mbang_method.json is only the build output the store syncs from (scripts/build_method.py)."""
+    from . import config
+    return str(config.METHOD_FILE)
 _TOPIC = contextvars.ContextVar("mbang_method_topic", default=None)
 
 # Kind aliases from the callers' own vocab (mbang SKILLS, review kinds, agent names) to framework applies_to tags.
@@ -36,7 +40,7 @@ _BRANDED = [(re.compile(r"\bhammer[- ]?(?:them|down)\b", re.I), "warm-lead retar
 
 @lru_cache(maxsize=1)
 def load():
-    with open(_PATH, encoding="utf-8") as f: d = json.load(f)
+    with open(_path(), encoding="utf-8") as f: d = json.load(f)
     for fw in d["frameworks"]: fw["_rx"] = re.compile(fw["triggers"], re.I)
     d["_by_id"] = {fw["id"]: fw for fw in d["frameworks"]}
     return d
