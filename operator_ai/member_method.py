@@ -62,8 +62,9 @@ def notes_meta(question, k=5, maxc=520):
             lead = [dict(h, _lead=True) for h in (sops[:1] + [h for h in fh if h not in sops[:1]])[:2]]
     except Exception:
         lead = []
-    seen_ids = {h["chunk"].id for h in lead}
-    for h in lead + sorted([h for h in hits if h["chunk"].id not in seen_ids], key=lambda h: -h.get("score", 0)):
+    _cid = lambda h: getattr(h["chunk"], "id", None) or id(h["chunk"])
+    seen_ids = {_cid(h) for h in lead}
+    for h in lead + sorted([h for h in hits if _cid(h) not in seen_ids], key=lambda h: -h.get("score", 0)):
         c = h["chunk"]
         if not h.get("_lead") and h.get("score", 0) < top * 0.45: break
         if getattr(c, "quality", "ok") == "garbled": continue
