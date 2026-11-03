@@ -84,7 +84,11 @@ _HINTS = (
      "'no such table' under pytest usually means the tables are created in a lifespan/startup hook, which TestClient(app) only runs "
      "inside `with TestClient(app) as client:`. Create the tables at import time (call init_db() at module level) or use the `with` form, "
      "and give tests their own temporary database file."),
-    (re.compile(r"assert 4\d\d == 20[01]\b"),
+    (re.compile(r"assert 422 == 20[01]\b"),
+     "422 means FastAPI rejected the request before your route ran: the JSON the test sent doesn't match the route's Pydantic model "
+     "(typically a PUT/PATCH sending only some fields, e.g. {'status': ...}, to a model whose other fields are required). Print response.json() "
+     "to see the missing field, then give updates their own model with every field Optional (e.g. BookingUpdate) or send the full body."),
+    (re.compile(r"assert 4(?!22)\d\d == 20[01]\b"),
      "your route answered 4xx: if it wraps the work in `except Exception as e: raise HTTPException(400, str(e))`, the real error is hidden "
      "in response.json()['detail'] - print it in the test (or drop the blanket except) and fix that error."),
     (re.compile(r"ModuleNotFoundError: No module named '(?:app|main)'"),
@@ -108,7 +112,7 @@ def run_python(ctx, a):
         out = head + "\n" + extra + ("\n" + rest if rest else "")
     return out
 
-_DB_FAIL = re.compile(r"assert 4\d\d == 20[01]\b|OperationalError|has no column named|no such column|NOT NULL constraint failed", re.I)
+_DB_FAIL = re.compile(r"assert (?:4(?!22)\d\d|500) == 20[01]\b|OperationalError|has no column named|no such column|NOT NULL constraint failed", re.I)
 def _stale_db_hint(ctx, res):
     """polish3: a SQLite file left by an earlier version of the app keeps its OLD schema (CREATE TABLE IF NOT EXISTS never changes it),
     so every rewrite of the app still fails the same way. Name the leftover file(s) so the model deletes them instead of looping."""

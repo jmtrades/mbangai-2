@@ -198,3 +198,12 @@ def test_agent_line_drops_created_in_step_n_but_keeps_member_steps():
     assert g.scrub_internal_notes("The voice note was created in step 1 and saved as audio/voice_note_1.mp3.") == "The voice note was created and saved as audio/voice_note_1.mp3."
     assert g.scrub_internal_notes("In step 2 of your launch, email the list.") == "In step 2 of your launch, email the list."
     assert g.scrub_internal_notes("Done in step 3 of the funnel.") == "Done in step 3 of the funnel."
+
+
+def test_422_gets_its_own_hint_not_the_blanket_except_one():
+    # live4: PUT {"status": ...} against a model with required fields -> 422; the 400-style hint sent the model the wrong way for 30 steps
+    from operator_ai.agentpc import tools as T
+    o = T._report({"exit": 1, "secs": 0.6, "stdout": "x" * 3000 + "\nE       assert 422 == 200", "stderr": ""})
+    assert "422 means FastAPI rejected the request" in o[:1800] and "blanket" not in o and "except Exception" not in o
+    assert "except Exception" in T._hint("E   assert 400 == 201")
+    assert not T._DB_FAIL.search("assert 422 == 200") and T._DB_FAIL.search("assert 500 == 200")
