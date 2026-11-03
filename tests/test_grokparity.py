@@ -202,3 +202,12 @@ def test_caps_default_and_refused_call_not_counted(xon, monkeypatch, tmp_path):
     monkeypatch.setattr(urllib.request, "urlopen", bad)
     with pytest.raises(RuntimeError): M.xai_image("x", tmp_path / "z.png", member="t-a")
     assert M.xai_usage()["n"] == 0 and (M.xai_usage().get("by") or {}).get("t-a", 0) == 0
+
+def test_ai_restyle_with_attachment_routes_to_computer():
+    from operator_ai.agentpc import chat as CH
+    a = [{"ext": "png"}]
+    assert CH.wants_image_edit("Use the AI image editor on this uploaded image: restyle it as a soft watercolour illustration.", a)
+    assert CH.wants_image_edit("Redraw it in the style of a vintage poster", a)
+    assert CH.wants_image_edit("turn this into a cartoon", a)
+    assert not CH.wants_image_edit("What does this image say and what would you change to make it a better ad?", a)
+    assert not CH.wants_image_edit("restyle it as a watercolour", [{"ext": "pdf"}])

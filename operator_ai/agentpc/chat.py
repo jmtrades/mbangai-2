@@ -30,8 +30,11 @@ WEBAPP = re.compile(_BUILD + r"(?:[\w'-]+ ){0,3}?(?:fully |actually )?(?:working
 WEBAPP_NOT = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|opt-?in page|ads?|ad creative|email sequence|thank[- ]you page)\b", re.I)
 VIDEOGEN = re.compile(r"\b(?:generate|make|create|render|produce|give)\b(?:\s+me)?\s+(?:an? |the )?(?:\d+[- ]?(?:s|sec|second)s?\b[- ]?)?(?:short |quick |little )?(?:ai[- ])?"
                       r"(?:video|clip|animation|b-?roll)\b.{0,15}\b(?:of|showing|where|with|about)\b|\banimate (?:this|my|the) (?:image|photo|picture)\b", re.I | re.S)
-IMG_EDIT = re.compile(r"\b(?:edit|change|make|turn|recolou?r|crop|resize|rotate|flip|remove|add|put|blur|brighten|darken|sharpen|convert|watermark|swap|replace)\b.{0,60}"
-                      r"\b(?:image|photo|picture|background|colou?rs?|text|logo|size|square|black and white|grayscale|greyscale|png|jpe?g|it)\b", re.I | re.S)
+IMG_EDIT = re.compile(r"\b(?:edit|change|make|turn|recolou?r|crop|resize|rotate|flip|remove|add|put|blur|brighten|darken|sharpen|convert|watermark|swap|replace|"
+                      r"restyle|re-?style|styli[sz]e|redraw|repaint|retouch|transform|reimagine|re-?imagine|cartoon(?:ise|ize)?)\b.{0,60}"
+                      r"\b(?:image|photo|picture|background|colou?rs?|text|logo|size|square|black and white|grayscale|greyscale|png|jpe?g|it|"
+                      r"illustration|watercolou?r|painting|drawing|sketch|cartoon|anime|style|version)\b"
+                      r"|\b(?:ai|grok) (?:image )?edit(?:or|ing)?\b|\bin the style of\b", re.I | re.S)
 VOICEJOB = re.compile(r"\b(?:voice ?note|voice memo|audio (?:file|version|recording|clip)|\.?mp3\b|record (?:me )?(?:an? )?(?:audio|voice)|read (?:it|this|that) (?:out|aloud) (?:as|into) (?:an? )?(?:audio|mp3|file))", re.I)
 IMG_REVIEW = re.compile(r"\b(?:review|critique|score|rate|feedback|what does (?:this|it) say|better ad|improve)\b", re.I)
 IMG_EXT = ("png", "jpg", "jpeg", "webp", "gif")

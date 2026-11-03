@@ -387,6 +387,8 @@ publish_app {dir, start?, title?}  put a WORKING web app in <dir> live at a shar
   Flask test client), then publish_app; if it reports an error, fix the code and call it again. publish_app also saves <dir>.zip for download.
 publish_preview {dir}  give a static web build in <dir> (index.html + css/js) a shareable preview link. Runs sandboxed: keep state in memory (localStorage is blocked), no fetch() calls.
 ai_image {prompt, edit?, aspect?, save_as?}  a real AI picture, or an AI edit of an image in the files (edit="uploads/x.png"); max 4 per task.
+  Use ai_image edit= for restyles and creative changes (watercolour, cartoon, new scene, photoreal fixes); use Pillow only for exact pixel jobs
+  (crop, resize, recolour a flat background, add text). If the member says "AI", use ai_image.
   Only works when the owner has AI images switched on; if it says it's off, use Pillow for edits and say a generated picture isn't available.
 ai_video {prompt, seconds?, aspect?, image?, save_as?}  a real AI video clip (.mp4, 1-8 s, default 6; image="uploads/x.png" animates that still);
   max 2 per task, takes a minute or two. Only works when the owner has AI video switched on; if it says off, say so plainly (no fake video).
