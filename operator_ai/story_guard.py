@@ -127,6 +127,7 @@ def scrub_build_notes(text):
 _WL_METHOD = re.compile(r"(?:\bthe\s+)?\[(?:course|source) author\](?:'s|’s)?\s+(method|framework|system|approach|money maths|playbook|process|model)\b", re.I)
 _WL_ANY = re.compile(r"(?:\bthe\s+)?\[(?:course author|source author|source brand)\](?:'s|’s)?", re.I)
 _STEP_NOTE = re.compile(r"\s*\((?:at |from |in |see )?step \d+\)|\s+over (?:multiple|several|many|a few) (?:iterations|passes|rounds)\b", re.I)
+_STEP_DONE = re.compile(r"\b(created|saved|built|made|written|recorded|generated|finished|done)\s+(?:in|at|during) step \d+\b(?!\s+of\b)", re.I)
 def scrub_internal_notes(text):
     if not text or not re.search(r"\[(?:course|source)|\bstep \d|iterations|passes|rounds", text, re.I): return text
     out, fence = [], False
@@ -136,5 +137,6 @@ def scrub_internal_notes(text):
             line = _WL_METHOD.sub(lambda m: "the programme's " + m.group(1), line)
             line = _WL_ANY.sub("the programme", line)
             line = _STEP_NOTE.sub("", line)
+            line = _STEP_DONE.sub(r"\1", line)
         out.append(line)
     return "\n".join(out)

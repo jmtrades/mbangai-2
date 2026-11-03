@@ -101,12 +101,34 @@ def run_python(ctx, a):
     rel = f"scripts/{name}.py" if name else f".apc/step_{ctx.n}.py"
     write_file(ctx, {"path": rel, "content": code})
     if not name: ctx.untouch(rel)
-    return _report(_job(ctx, ["python3", rel]))
+    res = _job(ctx, ["python3", rel])
+    out = _report(res); extra = _stale_db_hint(ctx, res)
+    if extra:
+        head, _, rest = out.partition("\n")
+        out = head + "\n" + extra + ("\n" + rest if rest else "")
+    return out
+
+_DB_FAIL = re.compile(r"assert 4\d\d == 20[01]\b|OperationalError|has no column named|no such column|NOT NULL constraint failed", re.I)
+def _stale_db_hint(ctx, res):
+    """polish3: a SQLite file left by an earlier version of the app keeps its OLD schema (CREATE TABLE IF NOT EXISTS never changes it),
+    so every rewrite of the app still fails the same way. Name the leftover file(s) so the model deletes them instead of looping."""
+    if res.get("exit") in (0, None) or not _DB_FAIL.search(f"{res.get('stdout') or ''}\n{res.get('stderr') or ''}"): return ""
+    try: dbs = [f["path"] for f in sb.list_files(ctx.key, 2000) if re.search(r"\.(?:db|sqlite3?)$", f["path"], re.I)]
+    except Exception: return ""
+    if not dbs: return ""
+    return ("HINT: these database files are left over from earlier runs: " + ", ".join(dbs[:5]) + ". If you changed the table columns since they "
+            "were made, they still have the OLD schema (CREATE TABLE IF NOT EXISTS won't update them): delete them (rm) before re-running the tests, "
+            "and point the tests at a fresh temporary database so a stale file can't break them again.")
 
 def shell(ctx, a):
     cmd = str(a.get("cmd") or "")
     if not cmd.strip(): raise ToolError("shell needs cmd")
-    return _report(_job(ctx, ["/bin/bash", "-c", cmd]))
+    res = _job(ctx, ["/bin/bash", "-c", cmd])
+    out = _report(res); extra = _stale_db_hint(ctx, res)
+    if extra:
+        head, _, rest = out.partition("\n")
+        out = head + "\n" + extra + ("\n" + rest if rest else "")
+    return out
 
 def web_search(ctx, a):
     from .. import browser_service as bs

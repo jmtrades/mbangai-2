@@ -177,3 +177,24 @@ def test_quoted_copy_for_the_member_keeps_their_first_person():
     out = v.depersonalise('Use something like: "I built a simple 6-week course that walks you through designing your garden in 6 weeks."')
     assert '"I built a simple 6-week course' in out and "the programme built" not in out
     assert "the programme" in v.depersonalise("I built my agency to 40 clients in a year.")
+
+
+def test_stale_sqlite_file_is_named_when_tests_fail(monkeypatch):
+    # live3: booking_api/bookings.db kept an old schema (email NOT NULL, no booking_time); 31 steps of app rewrites never deleted it
+    from types import SimpleNamespace
+    from operator_ai.agentpc import tools as T
+    monkeypatch.setattr(T.sb, "list_files", lambda key, limit=500: [{"path": "booking_api/app.py", "bytes": 1, "mtime": 1}, {"path": "booking_api/bookings.db", "bytes": 9, "mtime": 1}])
+    ctx = SimpleNamespace(key="k")
+    res = {"exit": 1, "secs": 0.6, "stdout": "x" * 3000 + "\nE   assert 400 == 201", "stderr": ""}
+    monkeypatch.setattr(T, "_job", lambda ctx, argv, **kw: res)
+    o = T.shell(ctx, {"cmd": "cd booking_api && python3 -m pytest -q"})
+    assert o.startswith("exit 1") and "booking_api/bookings.db" in o[:1800] and "OLD schema" in o[:1800]
+    assert T._stale_db_hint(ctx, {"exit": 0, "stdout": "assert 400 == 201"}) == ""
+    assert T._stale_db_hint(ctx, {"exit": 1, "stdout": "AssertionError: 3 != 4"}) == ""
+
+
+def test_agent_line_drops_created_in_step_n_but_keeps_member_steps():
+    from operator_ai import story_guard as g
+    assert g.scrub_internal_notes("The voice note was created in step 1 and saved as audio/voice_note_1.mp3.") == "The voice note was created and saved as audio/voice_note_1.mp3."
+    assert g.scrub_internal_notes("In step 2 of your launch, email the list.") == "In step 2 of your launch, email the list."
+    assert g.scrub_internal_notes("Done in step 3 of the funnel.") == "Done in step 3 of the funnel."
