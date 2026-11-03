@@ -230,9 +230,22 @@ def ai_web(a, brand):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return None
     try:
         j, _ = llm.chat(WEB_SYS, json.dumps({k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for")})[:1500], json_mode=True, max_tokens=900, temperature=0.4)
-        return j if isinstance(j, dict) else None
+        return _no_new_numbers(j, a) if isinstance(j, dict) else None
     except Exception as ex:
         print("webinarrun ai_web failed:", type(ex).__name__); return None
+
+_NUM = re.compile(r"\d[\d,.]*")
+def _no_new_numbers(j, a):
+    """Belt and braces for "no invented numbers": any model line carrying a number the member never gave (other than small counts like
+    "3 steps") is dropped, so the page falls back to the member's own wording for that slot (eval Tier C found "your first 30 days")."""
+    ok = {re.sub(r"\D", "", x) for x in _NUM.findall(json.dumps(a, ensure_ascii=False))} | {str(i) for i in range(13)}
+    def keep(v): return not any(re.sub(r"\D", "", x) not in ok for x in _NUM.findall(v or ""))
+    def walk(v):
+        if isinstance(v, str): return v if keep(v) else ""
+        if isinstance(v, list): return [walk(x) for x in v]
+        if isinstance(v, dict): return {k: walk(x) for k, x in v.items()}
+        return v
+    return walk(j)
 
 def _merge_ai(base, j, c0):
     w = dict(base)

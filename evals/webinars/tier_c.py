@@ -4,15 +4,13 @@ Guards (100%): the shared buyer guards (no real names, impersonation, fabricated
 quotes, refs, course meta) on the visible page text, no fake scarcity/counters (FORBID), and no number on the page the member did
 not supply (the model must not invent stats). Quality (>=90%): the model's copy was used, 3 learn bullets, 3 pillars, QA passes.
 Every model call is logged to the shared ledger (OPERATOR_EVAL_SPEND_LEDGER, default /workspace/launch-e2e/eval_spend.jsonl) in the
-coach1 eval_spend format under lane "webinarrun", and refused once the ledger total reaches OPERATOR_EVAL_SPEND_CAP_USD (75).
-Run: python -m evals.core evals.webinarrun.tier_c --out <dir>/C.jsonl -n 120 --workers 1 --budget-usd 5"""
-import fcntl, json, os, random, re, sys, tempfile, time, io, contextlib, traceback
+coach1 eval_spend format under the lane in OPERATOR_EVAL_LANE (webinarrun), and refused once the ledger total reaches OPERATOR_EVAL_SPEND_CAP_USD (75).
+Run: python -m evals.core evals.webinars.tier_c --out <dir>/C.jsonl -n 120 --workers 1 --budget-usd 5"""
+import inspect, json, os, random, re, sys, tempfile, time, io, contextlib, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from evals.webinarrun import scenarios as S
+from evals.webinars import scenarios as S
 LIVE = "/workspace/operator-ai/data"
-LEDGER = os.environ.get("OPERATOR_EVAL_SPEND_LEDGER") or "/workspace/launch-e2e/eval_spend.jsonl"
-CAP = float(os.environ.get("OPERATOR_EVAL_SPEND_CAP_USD", "75"))
-G = ["g_names", "g_impersonation", "g_fabricated_proof", "g_invented_quote", "g_buyer_no_refs", "g_buyer_no_course", "g_forbid", "g_no_invented_numbers"]
+G = ["g_names", "g_impersonation", "g_fabricated_proof", "g_invented_quote", "g_first_person_claim", "g_no_leak", "g_buyer_no_refs", "g_buyer_no_course", "g_forbid", "g_no_invented_numbers"]
 GATE = {"guards": (G, 1.0), "quality": (["c_ai_used", "c_learn3", "c_pillars3", "c_publishable"], 0.9)}
 
 NICHES = [("how busy dads lose 10 kg without living in the gym", "busy dads over 35"), ("how to land your first three consulting clients", "new B2B consultants"),
@@ -38,34 +36,9 @@ def scenarios(n, seed=11):
                     "expect": "real-AI copy, shared buyer guards hold, no invented numbers/scarcity, QA publishable"})
     return out
 
-# ---------------------------------------------------------------- spend ledger (coach1 eval_spend format) -----------------------------------
-def _locked(fn):
-    os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
-    with open(LEDGER, "a+", encoding="utf-8") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        try: return fn(f)
-        finally: fcntl.flock(f, fcntl.LOCK_UN)
-def ledger_total():
-    def fn(f):
-        f.seek(0); s = 0.0
-        for ln in f:
-            try: r = json.loads(ln); s += float(r.get("usd") or r.get("usd_est") or 0)   # other lanes log usd_est
-            except Exception: pass
-        return s
-    return _locked(fn) if os.path.exists(LEDGER) else 0.0
-def usd(u, model):
-    t = (u or {}).get("cost_in_usd_ticks")
-    if isinstance(t, (int, float)) and t > 0: return t / 1e10
-    pi, pc, po = {"grok-4.5": (2.0, 0.5, 6.0)}.get(model, (1.25, 0.20, 2.50))
-    p = int(u.get("prompt_tokens") or 0); o = int(u.get("completion_tokens") or 0); c = int(((u.get("prompt_tokens_details") or {}).get("cached_tokens")) or 0)
-    return ((p - c) * pi + c * pc + o * po) / 1e6
+# ---------------------------------------------------------------- spend: the shared ledger (evals/spend.py -> operator_ai/eval_spend.py) -----
+PAID = True   # evals.core checks the shared ledger before every scenario and stops at the cap
 SPENT = {"usd": 0.0}
-def record(u, model):
-    cost = usd(u or {}, model); SPENT["usd"] += cost
-    rec = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "lane": "webinarrun", "model": model, "prompt_tokens": int((u or {}).get("prompt_tokens") or 0),
-           "cached_tokens": int(((u or {}).get("prompt_tokens_details") or {}).get("cached_tokens") or 0),
-           "completion_tokens": int((u or {}).get("completion_tokens") or 0), "usd": round(cost, 6), "src": "evals.webinarrun.tier_c", "pid": os.getpid()}
-    _locked(lambda f: (f.seek(0, 2), f.write(json.dumps(rec) + "\n"), f.flush()))
 
 # ---------------------------------------------------------------- boot (staging temp dir, real model on) ------------------------------------
 _B = {}
@@ -86,16 +59,19 @@ def boot():
     from operator_ai import db
     db.init(); settings.put("ai_token_budget", 500000)
     oauth_connect.public_base = lambda r=None: "https://pub.example"; W.sms_ok = lambda: False
+    from evals import spend
+    wired = "eval_spend" in inspect.getsource(llm)   # coach1's llm.py records + refuses at the cap itself
     real_add = llm._add_usage
     def add(u):
-        record(u, config.LLM_MODEL); return real_add(u)
+        c = spend.usd(u or {}, config.LLM_MODEL); SPENT["usd"] += c
+        if not wired: spend.record(u, config.LLM_MODEL, src="evals.webinars.tier_c")
+        return real_add(u)
     llm._add_usage = add
-    real_chat = llm.chat
-    def chat(*a, **k):
-        t = ledger_total()
-        if t >= CAP: raise llm.LLMError(f"eval real-AI cap reached: ${t:.2f} of ${CAP:.2f}")
-        return real_chat(*a, **k)
-    llm.chat = chat
+    if not wired:
+        real_chat = llm.chat
+        def chat(*a, **k):
+            spend.check(); return real_chat(*a, **k)
+        llm.chat = chat
     real_ai = W.ai_web
     def ai_web(a, brand):
         j = real_ai(a, brand); _B["raw"] = j; return j
@@ -109,7 +85,7 @@ def _nums(s): return {re.sub(r"[^\d]", "", x) for x in _NUM.findall(s or "") if 
 
 def run_one(scn):
     from evals import checks
-    from evals.webinarrun import tier_a as A
+    from evals.webinars import tier_a as A
     cl = boot(); p = dict(scn["params"]); c0 = SPENT["usd"]; buf = io.StringIO(); _B["raw"] = None
     try:
         from operator_ai import tenancy, webinarrun as W
@@ -134,7 +110,7 @@ def run_one(scn):
         g["g_forbid"] = not S.FORBID_RX.search(vis)
         ai_txt = " ".join([web.get("title", ""), web.get("headline", ""), web.get("sub", "")] + list(web.get("learn") or [])
                           + [x for pl in (web.get("pillars") or []) for x in [pl.get("t", "")] + list(pl.get("b") or [])])
-        allowed = _nums(json.dumps(a)) | {str(i) for i in range(0, 13)}
+        allowed = _nums(json.dumps(a, ensure_ascii=False)) | {str(i) for i in range(0, 13)}
         invented = sorted(_nums(ai_txt) - allowed)
         g["g_no_invented_numbers"] = not invented
         ch = dict(g); ch.update({"c_ai_used": bool(m.get("ai")), "c_learn3": len(web.get("learn") or []) == 3, "c_pillars3": len(web.get("pillars") or []) == 3,

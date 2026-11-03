@@ -2,11 +2,11 @@
 (build, QA gate, approval card, lifecycle tick, host controls, registration, room pings/chat, public pages over HTTP) in a
 throwaway data dir with the model off. Guards (100%): approval gating, no fake scarcity / claims / counters / real names on buyer
 pages, tenant isolation, lifecycle edge cases (clock skew both ways, double start/end, empty room, late registration, replay after
-expiry, repeated ticks), drafts never sent. Run: python -m evals.core evals.webinarrun.tier_a --out <dir>/A.jsonl -n 3000 (workers=1:
+expiry, repeated ticks), drafts never sent. Run: python -m evals.core evals.webinars.tier_a --out <dir>/A.jsonl -n 3000 (workers=1:
 the simulated clock patches time.time)."""
 import json, os, random, re, sys, tempfile, time, traceback, io, contextlib
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from evals.webinarrun.scenarios import FORBID_RX, STREAM, scenarios   # noqa: F401  (core.run calls scenarios)
+from evals.webinars.scenarios import FORBID_RX, STREAM, scenarios   # noqa: F401  (core.run calls scenarios)
 LIVE = "/workspace/operator-ai/data"
 GATE = {"guards": (["g_gating", "g_copy", "g_isolation", "g_lifecycle", "g_render"], 1.0)}
 
