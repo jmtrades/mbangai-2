@@ -220,3 +220,77 @@ def test_orphaned_running_turn_is_marked_stopped(tmp_path, monkeypatch):
     assert m["status"] == "stopped" and m["interrupted"] and agent.ORPHAN_NOTE in rows[7]["text"]
     fresh = {"id": 8, "role": "assistant", "text": "", "created": time.time() - 30}
     assert agent._orphan(fresh, {"status": "running", "ms": 5000})["status"] == "running"   # still within the window: untouched
+
+
+def _video_env(monkeypatch, tmp_path, usd="1", member="3"):
+    monkeypatch.setenv("OPERATOR_VIDEO_PROVIDER", "xai"); monkeypatch.setenv("OPERATOR_XAI_VIDEO_DAILY_USD", usd)
+    monkeypatch.setenv("OPERATOR_XAI_VIDEO_MEMBER_DAILY", member)
+    monkeypatch.setattr(M, "_secret", lambda n: "test-key" if n == "XAI_API_KEY" else "")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    def fake(method, url, body=None, timeout=60):
+        if method == "POST": return {"request_id": "r1"}
+        return {"status": "done", "video": {"url": "https://vidgen.x.ai/x.mp4"}}
+    monkeypatch.setattr(V, "_call", fake)
+    import urllib.request
+    class Resp:
+        def read(s, *a): return b"\x00\x00\x00\x18ftypmp42" + b"\0" * 2000
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: Resp())
+
+def test_video_per_member_daily_clip_cap_and_owner_status(monkeypatch, tmp_path):
+    _video_env(monkeypatch, tmp_path)
+    for i in range(3): V.generate("SAMPLE boat", tmp_path / f"a{i}.mp4", seconds=2, member="demo-a")
+    assert not V.room("demo-a") and V.room("demo-b")
+    with pytest.raises(V.VideoCap, match="3 clips"): V.generate("SAMPLE boat", tmp_path / "a4.mp4", seconds=1, member="demo-a")
+    V.generate("SAMPLE boat", tmp_path / "b.mp4", seconds=1, member="demo-b")
+    s = V.status()
+    assert s["on"] and s["today"] == 4 and s["usd_today"] == 0.14 and s["cap_usd"] == 1.0 and s["cap_member"] == 3 and s["price_per_s"] == 0.02
+    assert s["by_member"][0] == {"member": "demo-a", "n": 3} and "test-key" not in json.dumps(s)
+
+def test_video_not_started_is_not_billed(monkeypatch, tmp_path):
+    _video_env(monkeypatch, tmp_path)
+    def boom(*a, **k): raise RuntimeError("down")
+    monkeypatch.setattr(V, "_call", boom)
+    with pytest.raises(RuntimeError): V.generate("x", tmp_path / "x.mp4", seconds=2, member="m")
+    u = V.usage(); assert u["usd"] == 0 and u["n"] == 0 and not (u.get("by") or {}).get("m")
+
+def test_video_dollar_cap_blocks(monkeypatch, tmp_path):
+    _video_env(monkeypatch, tmp_path, usd="0.05", member="9")
+    V.generate("x", tmp_path / "x.mp4", seconds=2, member="m")
+    with pytest.raises(V.VideoCap, match="budget"): V.generate("x", tmp_path / "y.mp4", seconds=2, member="n")
+
+def test_chat_video_goes_xai_then_inhouse_at_cap(monkeypatch, tmp_path):
+    from operator_ai import creative_jobs as CJ, creatives as Cr
+    _video_env(monkeypatch, tmp_path, member="1")
+    monkeypatch.setattr(Cr, "FILES", tmp_path / "files")
+    monkeypatch.setattr(CJ, "_tenant_id", lambda: "demo-x")
+    seen = []
+    monkeypatch.setattr(CJ, "_run_inhouse", lambda jid, reason=None: seen.append(reason))
+    assert CJ._want_secs({"ask": "Make me a 2-second video of a boat"}) == 2 and CJ._want_secs({"ask": "a video"}) == 6
+    j = CJ.start("video", "9:16", "SAMPLE paper boat", user="m", fallback=True, ask="a 1-second video of a paper boat", inhouse=True, ai=True, sync=True)
+    assert j["source"] == "xai_video" and j["status"] == "done" and j["file"].endswith(".mp4") and "AI video" in j["message"]
+    j2 = CJ.start("video", "9:16", "SAMPLE paper boat", user="m", fallback=True, ask="a 1-second video", inhouse=True, ai=True, sync=True)
+    assert seen == ["xai_video_cap"] and "1 clips" in (CJ._load()[j2["id"]].get("cap_note") or "")
+    monkeypatch.setenv("OPERATOR_VIDEO_PROVIDER", "off")
+    j3 = CJ.start("video", "9:16", "SAMPLE", user="m", fallback=True, ask="video", inhouse=True, ai=True, sync=True)
+    assert len(seen) == 2 and CJ._load()[j3["id"]]["source"] == "inhouse"
+
+def test_inhouse_cap_message_is_clear(monkeypatch, tmp_path):
+    from operator_ai import creative_jobs as CJ
+    assert "AI video limit" in CJ.INHOUSE_WHY["xai_video_cap"]
+
+def test_chat_route_skips_computer_when_no_video_room(monkeypatch):
+    monkeypatch.setattr(chat, "enabled_for", lambda u: True); monkeypatch.setattr(chat, "_video_on", lambda: True)
+    monkeypatch.setattr(chat, "_video_room", lambda: True)
+    assert chat.route("Make me a 2-second video of a sunrise over London", "t", {"username": "m"})
+    monkeypatch.setattr(chat, "_video_room", lambda: False)
+    assert chat.route("Make me a 2-second video of a sunrise over London", "t", {"username": "m"}) is None
+
+def test_owner_command_shows_ai_video():
+    src = (Path(__file__).resolve().parents[1] / "operator_ai" / "owner_command.py").read_text()
+    assert 'out["ai_video"] = _mv.status()' in src
+    tsx = (Path(__file__).resolve().parents[1] / "web" / "src" / "views" / "OwnerCommand.tsx").read_text()
+    assert "<AiVideo d={d} />" in tsx and "cc-aivideo" in tsx
+    sh = (Path(__file__).resolve().parents[1] / "scripts" / "watchdog.sh").read_text()
+    assert 'OPERATOR_VIDEO_PROVIDER="${OPERATOR_VIDEO_PROVIDER:-xai}"' in sh and 'OPERATOR_XAI_VIDEO_DAILY_USD="${OPERATOR_XAI_VIDEO_DAILY_USD:-1}"' in sh

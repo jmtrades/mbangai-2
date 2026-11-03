@@ -15,6 +15,11 @@ export OPERATOR_KB_THIRD_PARTY_PUBLIC="${OPERATOR_KB_THIRD_PARTY_PUBLIC:-1}"
 # Real AI images for members are ON (Junior approved, 2 Nov 2026 23:47 UK, ~$0.02/image). Caps: 50/day server-wide, 20/day per member
 # (operator_ai/media_providers.py xai_caps). Export OPERATOR_IMAGE_PROVIDER=off to switch off.
 export OPERATOR_IMAGE_PROVIDER="${OPERATOR_IMAGE_PROVIDER:-xai}"
+# Real AI video for members is ON (Junior approved, 3 Nov 2026 00:54 UK): xAI 1.5-lite clips at 480p (~$0.02/s). Caps: $1/day
+# server-wide, 3 clips/day per member (operator_ai/media_video.py); past a cap, the free in-house motion ad. Export OPERATOR_VIDEO_PROVIDER=off to switch off.
+export OPERATOR_VIDEO_PROVIDER="${OPERATOR_VIDEO_PROVIDER:-xai}"
+export OPERATOR_XAI_VIDEO_DAILY_USD="${OPERATOR_XAI_VIDEO_DAILY_USD:-1}"
+export OPERATOR_XAI_VIDEO_MEMBER_DAILY="${OPERATOR_XAI_VIDEO_MEMBER_DAILY:-3}"
 PORT="${OPERATOR_PORT:-8850}"; LOG=data/logs; mkdir -p "$LOG"
 INTERVAL="${OPERATOR_WD_INTERVAL:-20}"; CHECK_TIMEOUT="${OPERATOR_WD_TIMEOUT:-15}"; FAILS_TO_RESTART="${OPERATOR_WD_FAILS:-4}"
 STARTUP_WAIT="${OPERATOR_WD_STARTUP:-180}"; GRACE="${OPERATOR_WD_GRACE:-60}"

@@ -62,6 +62,12 @@ def _video_on():
         return media_video.on()
     except Exception: return False
 
+def _video_room():
+    try:
+        from .. import media_video, tenancy
+        return media_video.room((tenancy.current() or {}).get("id") or "owner")
+    except Exception: return False
+
 def wants_image_edit(text, atts):
     """An attached image plus an edit verb: the computer edits the real pixels (PIL). Reviews of the image stay with review_work."""
     t = (text or "").strip()
@@ -72,6 +78,8 @@ def route(text, tid, user):
     if T.INNER.get() or not enabled_for(user): return None
     body = (text or "").split("\n\n[Attached ")[0]
     if not wants(body, user): return None
+    if VIDEOGEN.search(body) and not _video_room():   # gp2: today's AI video cap reached -> the main chat makes the free in-house motion ad, and says why
+        if not (FILEY.search(body) or CODEJOB.search(body) or WEBAPP.search(body)): return None
     return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": body}]}, "computer"
 
 def attachment_route(turn):

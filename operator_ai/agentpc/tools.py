@@ -340,7 +340,8 @@ def ai_video(ctx, a):
     _store_room(ctx, 40 * 1024 * 1024)
     import tempfile, pathlib
     with tempfile.TemporaryDirectory() as td:
-        try: out = V.generate(prompt, pathlib.Path(td) / "clip.mp4", seconds=secs, aspect=str(a.get("aspect") or "16:9"), image_data_url=img, wait_s=420)
+        try: out = V.generate(prompt, pathlib.Path(td) / "clip.mp4", seconds=secs, aspect=str(a.get("aspect") or "16:9"), image_data_url=img, wait_s=420, member=getattr(ctx, "tenant", None))
+        except V.VideoCap as e: raise ToolError(f"{str(e)[:160]}. Tell the member plainly, and that asking in the main chat makes the free in-house motion ad instead.")
         except Exception as e: raise ToolError(f"AI video failed: {str(e)[:160]}")
         rel = save + ".mp4"
         with sb.member_lock(ctx.key):

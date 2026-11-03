@@ -16,7 +16,7 @@ interface Log { ts: number; member: string; area: string; status: string; ms?: n
 interface Person { name: string; stage: string; source: string; ts?: number; demo?: boolean; detail?: string; workspace?: string }
 interface Cmd {
   generated: number; stale: number; ms: number; refresh_secs: number; members_total: number;
-  totals: Record<string, number>; ai_images?: AiImg | null; feed: Feed[]; log: Log[]; members: Member[];
+  totals: Record<string, number>; ai_images?: AiImg | null; ai_video?: AiVid | null; feed: Feed[]; log: Log[]; members: Member[];
   pipeline: { stages: string[]; counts: Record<string, number>; people: Person[]; total_people: number };
   followups: Record<string, number>; fulfilment: Record<string, number>;
   reporting: { days: string[]; chats: number[]; credits: number[]; signups: number[]; p50_ms: number | null; p95_ms: number | null; error_rate: number };
@@ -126,6 +126,7 @@ export default function OwnerCommand() {
       <Activity d={d} />
       <CreditsSec d={d} />
       <AiImages d={d} />
+      <AiVideo d={d} />
       <AgentLog d={d} />
       <Pipeline d={d} />
       <Onboarding d={d} />
@@ -206,6 +207,29 @@ function AiImages({ d }: { d: Cmd }) {
       right={<div className="flex gap-2"><Pill tone={a.on ? "ok" : "neutral"}>{a.on ? "On" : "Off"}</Pill><Pill tone={a.today >= a.cap_global ? "bad" : "signal"}>{fmtN(a.today)} / {fmtN(a.cap_global)} today</Pill><Pill>${a.usd_today.toFixed(2)} spent today</Pill></div>}>
       <div data-testid="cc-aiimages">
       {!a.by_member.length ? <Empty>No AI images made today.</Empty> :
+        <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+          {a.by_member.map((r) => (
+            <div key={r.member} className="grid gap-1.5">
+              <div className="flex items-center justify-between gap-3"><Who name={name(r.member)} demo={demo(r.member)} /><span className="text-[12.5px] tabular-nums">{r.n} / {a.cap_member}{r.n >= a.cap_member && <> · <span className="text-warn">at cap</span></>}</span></div>
+              <Bar v={r.n} max={Math.max(1, a.cap_member)} />
+            </div>))}
+        </div>}
+      </div>
+    </Section>
+  );
+}
+
+interface AiVid { on: boolean; model: string; resolution: string; price_per_s: number; max_s: number; day: string; today: number; usd_today: number; cap_usd: number; cap_member: number; by_member: { member: string; n: number }[] }
+/* gp2: real AI video spend (xAI), today's $ against the server cap + clips per member. Read-only. */
+function AiVideo({ d }: { d: Cmd }) {
+  const a = d.ai_video; if (!a) return null;
+  const name = (tid: string) => { const m = d.members.find((x) => x.id === tid); return m ? (m.member || m.name) : tid; };
+  const demo = (tid: string) => !!d.members.find((x) => x.id === tid)?.demo;
+  return (
+    <Section id="cc-aivideo" title="AI video" hint={`Real AI video clips (${a.model}, ${a.resolution}, $${a.price_per_s.toFixed(2)}/s: a 2 s clip is about $${(a.price_per_s * 2).toFixed(2)}, max ${a.max_s} s). Caps reset at midnight: $${a.cap_usd.toFixed(2)}/day across the server, ${a.cap_member} clips/day per member. Past a cap, members get the free in-house motion ad.`}
+      right={<div className="flex gap-2"><Pill tone={a.on ? "ok" : "neutral"}>{a.on ? "On" : "Off"}</Pill><Pill tone={a.usd_today >= a.cap_usd ? "bad" : "signal"}>${a.usd_today.toFixed(2)} / ${a.cap_usd.toFixed(2)} today</Pill><Pill>{fmtN(a.today)} clips</Pill></div>}>
+      <div data-testid="cc-aivideo">
+      {!a.by_member.length ? <Empty>No AI video clips made today.</Empty> :
         <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
           {a.by_member.map((r) => (
             <div key={r.member} className="grid gap-1.5">

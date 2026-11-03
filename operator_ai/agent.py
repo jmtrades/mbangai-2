@@ -1601,7 +1601,10 @@ def t_creative(turn, sid, c, user):
         except Exception: traceback.print_exc()
     j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member, ai=True)
     inh = (j or {}).get("source") == "inhouse"
-    if (j or {}).get("source") == "xai":
+    if (j or {}).get("source") == "xai_video":
+        spec = "xAI video · 480p · short clip"
+        turn.step(sid, label="Generating a real AI video clip (about a minute)", status="running", detail=safe(brief.get("angle") or "")[:160])
+    elif (j or {}).get("source") == "xai":
         turn.step(sid, label="Generating a real AI image", status="running", detail=safe(brief.get("angle") or "")[:160])
     elif inh:
         turn.step(sid, label=f"{creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable').capitalize()}, so I'm making the ad {kind} in-house", status="running",
@@ -1618,7 +1621,7 @@ def t_creative(turn, sid, c, user):
     t0 = time.time()
     def _lim():
         ih = j.get("source") == "inhouse"
-        return 28 if ih and kind == "image" else 80 if ih else 60 if j.get("source") == "xai" else 20
+        return 28 if ih and kind == "image" else 80 if ih else 150 if j.get("source") == "xai_video" else 60 if j.get("source") == "xai" else 20
     while time.time() - t0 < _lim():   # keep the turn short; the card keeps polling and the watcher saves the finished file
         time.sleep(3); j2 = creative_jobs.get(j["id"]) or j
         if j2.get("stage") != j.get("stage") or j2.get("status") != j.get("status"): turn.emit({**card, "job": j2}, save=False)
@@ -1626,13 +1629,13 @@ def t_creative(turn, sid, c, user):
         if j.get("status") not in LIVE_JOB: break
     turn.emit({**card, "job": j})
     st = j.get("status"); msg = j.get("message") or ""; inh = j.get("source") == "inhouse"
-    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "on Higgsfield"
+    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "as an AI video" if j.get("source") == "xai_video" else "on Higgsfield"
     nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
     if st in LIVE_JOB:
         _wctx = __import__("contextvars").copy_context()   # the watcher patches the message in THIS workspace's database, never the owner's
         threading.Thread(target=lambda: _wctx.run(_watch_creative, turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
         turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
-        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req)}
+        return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req), "message": msg[:300]}
     turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else "Generation didn't pass the quality check"),
               status="done" if st == "done" else "blocked", detail=msg[:200])
     return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": j.get("aspect") or aspect, "angle": brief.get("angle"),

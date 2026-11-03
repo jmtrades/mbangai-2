@@ -35,6 +35,7 @@ def _num(k, d):
     try: return float(M._flag(k, str(d)) or d)
     except ValueError: return d
 def daily_cap_usd(): return max(0.0, min(_num("OPERATOR_XAI_VIDEO_DAILY_USD", 1.0), 50.0))
+def member_cap(): return int(max(0, min(_num("OPERATOR_XAI_VIDEO_MEMBER_DAILY", 3), 50)))   # clips per member (workspace) per day
 def max_seconds(): return int(max(1, min(_num("OPERATOR_XAI_VIDEO_MAX_S", 8), 15)))
 def price(seconds, m=None, res=None): return round(PRICE.get((m or model(), res or resolution()), 0.25) * int(seconds), 4)
 
@@ -46,11 +47,43 @@ def usage():
     except Exception: d = {}
     day = time.strftime("%Y-%m-%d")
     return d if d.get("day") == day else {"day": day, "n": 0, "usd": 0.0, "calls": []}
+def _write(d):
+    p = _ledger(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); os.replace(tmp, p)
 def _bump(entry):
     with _lock:
         d = usage(); d["n"] += 1; d["usd"] = round(d["usd"] + entry["usd"], 4)
-        d["calls"] = (d.get("calls") or [])[-200:] + [entry]
-        p = _ledger(); tmp = p.with_suffix(".tmp"); tmp.write_text(json.dumps(d)); os.replace(tmp, p)
+        d["calls"] = (d.get("calls") or [])[-200:] + [entry]; _write(d)
+def _reserve(member, est):
+    """Check the server $ cap and the per-member clip cap, and hold the spend before the paid call, under one lock, so parallel
+    jobs can't overshoot. Released if the clip never starts."""
+    m = str(member or "unknown")[:80]
+    with _lock:
+        d = usage(); by = d.setdefault("by", {})
+        if d["usd"] + est > daily_cap_usd() + 1e-9: raise VideoCap(f"today's AI video budget (${daily_cap_usd():.2f}) is used up")
+        if by.get(m, 0) >= member_cap(): raise VideoCap(f"your daily AI video limit ({member_cap()} clips) is reached; it resets at midnight")
+        by[m] = by.get(m, 0) + 1; d["usd"] = round(d["usd"] + est, 4); d["n"] += 1; _write(d)
+    return m
+def _release(m, est):
+    with _lock:
+        d = usage(); by = d.setdefault("by", {})
+        if by.get(m): by[m] -= 1
+        d["usd"] = round(max(0.0, d["usd"] - est), 4); d["n"] = max(0, d["n"] - 1); _write(d)
+def _log_call(entry):
+    with _lock:
+        d = usage(); d["calls"] = (d.get("calls") or [])[-200:] + [entry]; _write(d)
+
+def room(member):
+    """Can this member start one more (shortest, 1 s) clip today? Used to route a video ask: no room -> the free in-house motion ad."""
+    if not on(): return False
+    u = usage(); m = str(member or "unknown")[:80]
+    return (u.get("by") or {}).get(m, 0) < member_cap() and u["usd"] + price(1) <= daily_cap_usd() + 1e-9
+
+def status():
+    """Owner view (command centre): on/off, model, price, today's spend against the $ cap, per-member clips. No key material."""
+    u = usage(); by = u.get("by") or {}
+    return {"on": on(), "model": model(), "resolution": resolution(), "price_per_s": PRICE.get((model(), resolution()), 0.25), "max_s": max_seconds(),
+            "day": u["day"], "today": u["n"], "usd_today": round(u["usd"], 4), "cap_usd": daily_cap_usd(), "cap_member": member_cap(),
+            "by_member": sorted(({"member": k, "n": v} for k, v in by.items() if v), key=lambda r: -r["n"])[:50]}
 
 def status_text():
     if not on(): return "AI video is switched off (the owner can turn it on: OPERATOR_VIDEO_PROVIDER=xai)."
@@ -67,20 +100,23 @@ def _call(method, url, body=None, timeout=60):
         except Exception: msg = ""
         raise RuntimeError(f"xAI video API returned {e.code} {str(msg)[:160]}") from None
 
-def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5):
+def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5, member=None):
     """One clip. Writes dest (.mp4) and returns {"path","model","resolution","seconds","usd","request_id"}."""
     if not on(): raise VideoOff(status_text())
     seconds = int(max(1, min(int(seconds or 6), max_seconds())))
     m, res = model(), resolution(); est = price(seconds, m, res)
-    if usage()["usd"] + est > daily_cap_usd() + 1e-9: raise VideoCap(f"today's AI video budget (${daily_cap_usd():.2f}) would be passed by this ${est:.2f} clip")
+    mem = _reserve(member, est)
     body = {"model": m, "prompt": str(prompt)[:3800], "duration": seconds, "resolution": res, "aspect_ratio": aspect if aspect in ASPECTS else "16:9"}
     if image_data_url: body["image"] = {"url": image_data_url}
-    try: from . import usage as _um; _um.record("media_render", 1, "xai video", enforce=True)
-    except ImportError: pass
-    d = _call("POST", API + "/generations", body)
-    rid = d.get("request_id")
-    if not rid: raise RuntimeError("xAI didn't return a request id")
-    _bump({"at": time.time(), "model": m, "res": res, "seconds": seconds, "usd": est, "request_id": rid})   # billed once started
+    try:
+        try: from . import usage as _um; _um.record("media_render", 1, "xai video", enforce=True)
+        except ImportError: pass
+        d = _call("POST", API + "/generations", body)
+        rid = d.get("request_id")
+        if not rid: raise RuntimeError("xAI didn't return a request id")
+    except BaseException:
+        _release(mem, est); raise   # never started: not billed
+    _log_call({"at": time.time(), "model": m, "res": res, "seconds": seconds, "usd": est, "request_id": rid, "member": mem})   # billed once started
     t = time.time() + wait_s; st = {}
     while time.time() < t:
         time.sleep(poll_s)

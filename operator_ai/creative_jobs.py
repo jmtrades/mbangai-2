@@ -82,7 +82,8 @@ def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=la
 
 INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is out of credits", "cap": "today's Higgsfield limit is reached", "needs_key": "Higgsfield isn't connected",
                "failed": "Higgsfield's render didn't pass the quality check", "timeout": "Higgsfield took too long", "inhouse": "this one is designed in-house",
-               "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through"}
+               "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through",
+               "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through"}
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
@@ -113,6 +114,9 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if ai and kind == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
             j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
+        elif ai and kind == "video" and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
+            j = {**base, "status": "queued", "source": "xai_video", "reason": "xai_video", "stage": "Queued for an AI video", "message": "Generating…", "progress": 5,
+                 "updated": time.time(), "fallback": True}
         elif inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
             j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
@@ -122,6 +126,10 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     if j["status"] == "queued" and j.get("source") == "xai":
         if sync: run_xai(jid)
         else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai, jid), daemon=True, name=f"xai-{jid}").start()
+        return get(jid)
+    if j["status"] == "queued" and j.get("source") == "xai_video":
+        if sync: run_xai_video(jid)
+        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai_video, jid), daemon=True, name=f"xaiv-{jid}").start()
         return get(jid)
     if defer and j["status"] == "queued" and j.get("source") == "inhouse": return get(jid)   # the caller renders it (run_inhouse) in its own queue
     if j["status"] == "queued" and j.get("source") == "inhouse":
@@ -208,6 +216,34 @@ def run_xai(jid):
     _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai",
          message=f"Made as a real AI image ({out['model']}, about ${out['usd']:.3f}).", spec={"model": out["model"], "usd": out["usd"]})
 
+def _video_on():
+    try: from . import media_video as V; return V.on()
+    except Exception: return False
+
+def _want_secs(j):
+    """A clip length the member asked for ("a 2-second video"), else 6 s; clamped to the owner's max per clip."""
+    m = re.search(r"\b(\d{1,2})[- ]?(?:s\b|secs?\b|seconds?\b)", f"{j.get('ask') or ''} {j.get('brief') or ''}", re.I)
+    return int(m.group(1)) if m else 6
+
+def run_xai_video(jid):
+    """gp2: one real AI video clip on xAI (owner-enabled; $ cap per day + clips per member per day). Cap or failure -> the free in-house
+    motion ad, labelled with why."""
+    from . import media_video as V
+    j = _load()[jid]
+    C.FILES.mkdir(parents=True, exist_ok=True)
+    _set(jid, status="generating", stage="Generating the AI video (about a minute)", progress=20, attempts_made=1)
+    aspect = j.get("want_aspect") or j.get("aspect") or "9:16"
+    try:
+        out = V.generate(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect if aspect in V.ASPECTS else "9:16",
+                         wait_s=420, member=j.get("tenant") or "owner")
+    except V.VideoCap as e:
+        _set(jid, cap_note=str(e)[:200]); return run_inhouse(jid, "xai_video_cap")
+    except Exception as e:
+        _set(jid, error=f"xai_video:{type(e).__name__}"[:80]); return run_inhouse(jid, "xai_video_failed")
+    _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai_video", aspect=aspect, secs=out["seconds"],
+         message=f"Made as a real AI video ({out['model']}, {out['seconds']} s at {out['resolution']}, about ${out['usd']:.2f}).",
+         spec={"model": out["model"], "usd": out["usd"], "seconds": out["seconds"], "resolution": out["resolution"]})
+
 def _copy_for(j):
     """The written copy for an in-house ad: the job's own copy, or written now from the brief + saved profile."""
     from . import inhouse_ad as I
@@ -246,4 +282,6 @@ def _run_inhouse(jid, reason=None):
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
          aspect="9:16" if j["kind"] == "video" else aspect, copy=out["copy"],
-         message=("Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))
+         message=("Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
+                  f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
+                  f"Made in-house, not on Higgsfield ({why}). Built from your copy with real type, ready to run."))
