@@ -122,8 +122,9 @@ export function Inline({ text }: { text: string }) {
     : /^\[[ESX]\d/.test(p) ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : p)}</>;
 }
 
-export interface Evidence { ref?: string; title?: string; lines?: string; quote?: string; file?: string; at?: string }
+export interface Evidence { ref?: string; title?: string; lines?: string; quote?: string; file?: string; at?: string; label?: string; group?: string; preview?: string; note?: string; kind?: string }
 export function EvidenceList({ items, max = 6, className }: { items?: Evidence[] | null; max?: number; className?: string }) {
+  if ((items ?? []).some((e) => e && e.group && e.label)) return <SourceList items={(items ?? []).slice(0, max) as Source[]} className={className} />;
   const list = (items ?? []).slice(0, max).map((e) => ({ ...e, title: e.ref ? `${e.ref} · ${e.title ?? ""}` : e.title, quote: (e.quote ?? "").slice(0, 220) + ((e.quote ?? "").length > 220 ? "…" : "") })) as Source[];
   return <SourceList items={list} className={className} />;
 }

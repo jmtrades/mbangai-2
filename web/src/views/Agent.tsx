@@ -802,7 +802,11 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "memory") return <MemoryCard c={c} />;
   if (c.kind === "lock") return <div className="flex items-start gap-3 rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px]"><Check size={16} className="mt-0.5 text-ok" /><span><span className="text-muted-foreground">Names locked from your offer, used in every piece: </span>{[c.offer, c.mechanism].filter(Boolean).map((x) => `“${String(x)}”`).join(" · ")}</span></div>;
   if (c.kind === "queue") return <a href="#/queue" className="flex items-center gap-3 rounded-[12px] border border-ok/25 bg-ok/[0.05] px-4 py-3 text-[13.5px] hover:border-ok/50"><ShieldCheck size={16} className="text-ok" /><span className="flex-1">{String(c.text)}</span><span className="text-[12.5px] font-medium text-ok">Review drafts →</span></a>;
-  if (c.kind === "sources") return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {(c.items as unknown[]).length} source{(c.items as unknown[]).length === 1 ? "" : "s"} from {String(c.covered ? "the method" : "the knowledge base")}</summary><EvidenceList items={c.items as Evidence[]} className="mt-2" /></details>;
+  if (c.kind === "sources") {
+    const its = (c.items as Evidence[]) ?? [];
+    if (its.some((e) => e && e.group && e.label)) return <EvidenceList items={its} max={12} />;   // attribution-v1: chips + "Where this comes from"
+    return <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]"><summary className="cursor-pointer text-muted-foreground">Grounded in {its.length} source{its.length === 1 ? "" : "s"} from {c.covered === true || c.covered === "yes" || c.covered === "partial" ? "the knowledge base" : "the method"}</summary><EvidenceList items={its} className="mt-2" /></details>;
+  }
   if (c.kind === "review") {
     const crit = (c.criteria as { label: string; score: number; fix: string }[]) ?? [];
     const max = crit.length && crit.every((x) => x.score <= 10) ? 10 : 100;

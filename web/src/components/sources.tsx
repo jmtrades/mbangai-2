@@ -1,8 +1,57 @@
 /* Hand-built: a plain list of the lines a draft, fix or answer rests on. Titles and quotes are scrubbed; file paths are never shown. */
-import { neutral } from "@/lib/scrub";
+import * as React from "react";
+import { neutral, sourceOnly } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
-export interface Source { title?: string | null; line?: number | null; lines?: string | null; at?: string | null; quote?: string | null; file?: string | null }
+export interface Source { ref?: string | null; title?: string | null; line?: number | null; lines?: string | null; at?: string | null; quote?: string | null; file?: string | null;
+  /** attribution-v1 member shape: one honest label, its group, a <=15-word preview in the assistant's own words, and what the group means. */
+  label?: string | null; group?: string | null; preview?: string | null; note?: string | null; kind?: string | null }
+const LIB = /^Programme library/;
+const isMember = (c: Source) => !!(c && c.group && c.label);
+
+/** One clean chip per citation: the ref, the short label, a hover/focus preview. Library material is visibly marked as library. */
+export function CiteChip({ c }: { c: Source }) {
+  const lib = LIB.test(c.group ?? "");
+  const short = sourceOnly(c.label ?? c.title).replace(/^(?:MBang programme|Programme),\s*/, "").replace(/^Programme library: /, "");
+  return (
+    <span tabIndex={0} data-cite={c.ref ?? ""} data-group={c.group ?? ""} title={`${sourceOnly(c.label)}${c.preview ? ` — ${sourceOnly(c.preview)}` : ""}`}
+      className={cn("group/cite relative inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        lib ? "border-dashed border-border bg-muted/40 text-muted-foreground" : "border-border bg-card text-foreground")}>
+      {c.ref ? <span className="font-mono text-[10px] text-muted-foreground">{c.ref}</span> : null}
+      <span className="truncate">{short}</span>
+      {c.preview ? <span role="tooltip" className="pointer-events-none invisible absolute bottom-full left-0 z-30 mb-1.5 w-64 rounded-md border border-border bg-popover p-2 text-[11.5px] leading-snug text-popover-foreground opacity-0 shadow-md transition-opacity group-hover/cite:visible group-hover/cite:opacity-100 group-focus/cite:visible group-focus/cite:opacity-100">
+        <span className="mb-0.5 block text-[10px] uppercase tracking-wide text-muted-foreground">{sourceOnly(c.group)}</span>{sourceOnly(c.preview)}</span> : null}
+    </span>
+  );
+}
+
+/** "Where this comes from": the same citations grouped by origin, each group with a one-line note on what it is. */
+export function WhereFrom({ items, open, className }: { items: Source[]; open?: boolean; className?: string }) {
+  const groups = React.useMemo(() => { const m = new Map<string, Source[]>(); for (const c of items) { const g = c.group ?? "Sources"; m.set(g, [...(m.get(g) ?? []), c]); } return [...m.entries()]; }, [items]);
+  return (
+    <details open={open} className={cn("rounded-[10px] border border-border bg-card/60 px-3 py-2 text-[12px]", className)} data-where-from>
+      <summary className="cursor-pointer select-none text-muted-foreground">Where this comes from · {items.length} source{items.length === 1 ? "" : "s"}</summary>
+      <div className="mt-2 grid gap-2.5">
+        {groups.map(([g, list]) => (
+          <section key={g}>
+            <div className={cn("text-[11px] font-medium uppercase tracking-wide", LIB.test(g) ? "text-muted-foreground" : "text-foreground")}>{sourceOnly(g)}</div>
+            {list[0]?.note ? <p className="text-[11px] text-muted-foreground">{sourceOnly(list[0].note)}</p> : null}
+            <ul className="mt-1 grid gap-1">
+              {list.map((c, k) => <li key={k} className="border-l-2 border-border pl-2.5 text-muted-foreground"><span className="text-foreground">{c.ref ? `${c.ref} · ` : ""}{sourceOnly(c.label)}</span>{c.preview ? <span className="block">{sourceOnly(c.preview)}</span> : null}</li>)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+/** Chips + the expandable "Where this comes from". Used for every member citation list. */
+export function CiteBlock({ items, className, max }: { items: Source[]; className?: string; max?: number }) {
+  const list = items.filter(isMember).slice(0, max ?? 99);
+  if (!list.length) return null;
+  return <div className={cn("grid gap-2", className)}><div className="flex flex-wrap gap-1.5">{list.map((c, k) => <CiteChip key={k} c={c} />)}</div><WhereFrom items={list} /></div>;
+}
 
 /** "Messaging Mastery (course lesson; lines 421-423: '...')" -> "Messaging Mastery (course lesson)" */
 export const shortTitle = (t?: string | null) => (t ?? "Source").replace(/\s*\(([^;)]*);[^)]*\)/, " ($1)");
@@ -13,6 +62,7 @@ export const isInternalNote = (q?: string | null) => /method\.md|§\s?\d/.test(q
 export function SourceList({ items, className, compact, max }: { items?: Source[] | null; className?: string; compact?: boolean; max?: number }) {
   const list = (items ?? []).filter((c) => c && (c.title || c.quote) && !isInternalNote(c.quote)).slice(0, max ?? 99);
   if (!list.length) return null;
+  if (list.some(isMember)) return compact ? <div className={cn("flex flex-wrap gap-1.5", className)}>{list.filter(isMember).map((c, k) => <CiteChip key={k} c={c} />)}</div> : <CiteBlock items={list} className={className} />;
   return (
     <ul className={cn("grid gap-1.5", className)}>
       {list.map((c, k) => (

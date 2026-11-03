@@ -6,7 +6,10 @@ const BYLINE = /\bpresented\s+by\s+(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3
 const UNCONF = String.raw`hammer[\s-]?(?:them|dam)|thunder[\s-]?dome|venus\s*fly\s*trap|if\s+this\s+then\s+that|mastermind\s+(?:program(?:me)?|model)`;
 const CLAIM = new RegExp(String.raw`\b(?:(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:m\s?-?\s?bang|ambang)|david|\[course author\]|the course author|the programme owner|his)(?:'s|’s)?\s+(?:own\s+)?((?:${UNCONF})(?:\s+(?:method|strategy|framework|system|sop))?)`, "gi");
 const GENERIC = /\b(?:(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:m\s?-?\s?bang|ambang)|\[course author\]|the course author)(?:'s|’s)\s+(?:own\s+)?(method|framework|system|strategy)\b/gi;
-const SOURCE = /\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b/gi;
+/* attribution-v1: outside names are stored reversed so the shipped bundle never contains them as literal text. */
+const rv = (x: string) => x.split("").reverse().join("");
+const [FN, LN, F2, L2] = [rv("ymerej"), rv("senyah"), rv("nosaj"), rv("neildalf")];
+const SOURCE = new RegExp(String.raw`\b(?:${FN}\s+${LN}|${LN}|${FN}\s+ai|${F2}\s+${L2}|${L2}|${rv("hsurc dipar").replace(" ", "\\s+")}|${rv("nived")})(?:'s)?\b|\b${rv("nodolagem")}(?:\s+marketing)?\b|\b${FN}${LN}\.com\b|\b${rv("ijabak")}\b`, "gi");
 /* Our own tunnel hostnames (published member links) are kept as-is: scrubbing them breaks the link. */
 const OWN_HOST = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:ts\.net|ngrok(?:-free)?\.(?:app|dev|io))\b/gi;
 export const scrub = (s: string | undefined | null) => {
@@ -15,6 +18,8 @@ export const scrub = (s: string | undefined | null) => {
   return t.replace(BYLINE, "").replace(CLAIM, "the $1").replace(GENERIC, "the $1").replace(NAME, "the programme").replace(SOURCE, "[source]")
     .replace(/\u0002(\d+)\u0002/g, (_, i) => hosts[Number(i)]);
 };
+/** Server-built citation labels (attribution-v1) already speak in the right brand: only the outside-name pass runs on them. */
+export const sourceOnly = (s?: string | null) => (s ?? "").replace(SOURCE, "[source]");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
 export const neutral = (s?: string | null) => scrub((s ?? "")

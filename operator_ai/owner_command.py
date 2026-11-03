@@ -371,6 +371,32 @@ def command_log_item(tid: str, msg_id: int, u=Depends(R("usage_admin"))):
             "request": u_.get("text") or "", "requested_at": u_.get("created"), "response": a["text"] or "", "answered_at": a["created"],
             "area": area, "status": status or "done", "ms": ms, "first_ms": first, "credits": p.get("credits"), "steps": list(dict.fromkeys(steps))[:30]}
 
+# attribution-v1: owner-only verification view. Members see one honest label per citation; this shows the TRUE source behind each one.
+@router.get("/api/owner/attribution/sources")
+def attribution_sources(u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import attribution
+    rows = attribution.sources_table()
+    return {"labels": attribution.GROUP_NOTE, "rows": rows,
+            "rule": "MBang's own lessons, calls and signed SOPs show as 'MBang programme'. Library and outside material is never labelled as MBang's teaching."}
+
+@router.get("/api/owner/attribution/{tid}")
+def attribution_tenant(tid: str, limit: int = 50, u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import attribution
+    t = tenancy.get(tid)
+    if not t or t.get("kind") == "owner": raise HTTPException(404, "No such member workspace")
+    out = []
+    with _ro(tenancy.db_path(t)) as c:
+        try: rows = _q(c, "SELECT id, at, scope, ref_key, member, internal FROM attribution_log ORDER BY id DESC LIMIT ?", (max(1, min(limit, 500)),))
+        except sqlite3.OperationalError: rows = []
+    for r in rows:
+        mem = json.loads(r["member"] or "[]"); real = json.loads(r["internal"] or "[]")
+        out.append({"id": r["id"], "at": r["at"], "scope": r["scope"], "key": r["ref_key"],
+                    "pairs": [{"member_sees": m, "true_source": i} for m, i in zip(mem, real)],
+                    "member_leaks": attribution.leaks(json.dumps(mem))})
+    return {"tid": tid, "workspace": t.get("name") or tid, "demo": is_demo(t), "entries": out}
+
 @router.get("/api/owner/command/export.csv")
 def command_export(u=Depends(R("usage_admin"))):
     _owner_only(); d = build(); buf = io.StringIO(); w = csv.writer(buf)

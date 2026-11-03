@@ -283,6 +283,9 @@ async def _bind_db(request: Request, call_next):
                 body = b"".join([c async for c in resp.body_iterator])
                 raw = body.decode("utf-8", "ignore")
                 _pg = tenancy.is_programme()
+                from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
+                if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
+                else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
                 txt = client_scrub_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(client_scrub_text, raw, _pg)
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")

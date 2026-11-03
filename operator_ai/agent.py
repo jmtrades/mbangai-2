@@ -25,6 +25,12 @@ def _bk(mid):
 def client(): 
     try: return tenancy.is_client()
     except Exception: return True
+def _member_facing(user=None):
+    """attribution-v1: member workspaces (client tenants) and student-role users of the owner workspace get member-safe citations."""
+    try:
+        if tenancy.is_client(): return True
+    except Exception: return True
+    return bool(user and isinstance(user, dict) and user.get("role") == "student")
 def programme():
     """t216u/t217u: owner tenant or an MBang programme member: speaks as MBang AI. False in buyer / white-label workspaces."""
     try: return tenancy.is_programme() or not tenancy.is_client()
@@ -211,6 +217,11 @@ class Turn:
 
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
+        if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
+            from . import attribution as _at   # attribution-v1: one member shape; the true sources go to the owner-only log
+            raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]
+            _at.record("chat", f"{self.tid}:{self.mid}", raw, self.text)
+            ev = {**ev, "items": _at.member_items(raw, self.text), "covered": bool(ev.get("covered") in (True, "yes", "partial"))}
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
         if ev.get("t") == "delta":

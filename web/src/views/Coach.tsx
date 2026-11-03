@@ -1,20 +1,23 @@
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
-import { scrub } from "@/lib/scrub";
+import { scrub, sourceOnly } from "@/lib/scrub";
 import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
+import { WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
-interface Cite { ref: string; title: string; kind: string; file: string; lines: string; quote: string; doc_id: string }
+interface Cite { ref: string; title: string; kind: string; file?: string; lines?: string; quote?: string; doc_id?: string; label?: string; group?: string; preview?: string; note?: string; at?: string }
 interface Answer { answer: string; mode?: "rules"; best_practice?: boolean; covered: "yes" | "partial" | "no" | string; citations: Cite[]; related?: Cite[]; excluded?: { note: string }[]; budget_note?: string; replayed?: { label: string }; language?: { detected: string; note: string; searched_as: string } }
 interface RunRow { id: number; agent: string; title: string; status: string; started: number; asked_by?: string | null; replayed_from?: number | null }
 
-const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", kajabi: "Programme lesson", note: "Programme notes" };
+const KIND: Record<string, string> = { sop: "SOP", transcript: "Course lesson", lesson: "Course lesson", note: "Programme notes", reference: "Programme library" };
 const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts of a VSL script?", "Should I run webinars weekly or monthly?"];
 
 /** Course-relative label for a citation; never shows file paths or names from outside the programme. */
 function toSource(c: Cite): CitationSource {
   const idx = Number(c.ref.replace(/\D/g, "")) || 0;
+  if (c.group && c.label) return { id: c.ref, index: idx, title: sourceOnly(c.label).replace(/^(?:MBang programme|Programme),\s*/, ""), type: c.kind?.toLowerCase() === "sop" ? "docs" : "article",
+    domain: sourceOnly(c.group), location: c.at ? `at ${c.at}` : undefined, excerpt: sourceOnly(c.preview ?? "") };   // attribution-v1 member shape
   return { id: c.ref, index: idx, title: scrub(c.title), type: c.kind === "sop" ? "docs" : "article", domain: KIND[c.kind] ?? "Programme material",
     location: c.lines ? `lines ${c.lines}` : undefined, excerpt: scrub(c.quote).replace(/^…/, "").trim() };
 }
@@ -87,10 +90,12 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
       {sources.length ? (
-        <SourceCitationRail sources={sources} layout="rail" title="Sources from your course">
+        <SourceCitationRail sources={sources} layout="rail" title={(a.citations ?? []).some((c) => c.group) ? "Sources" : "Sources from your course"}>
           {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
           <AnswerWithGap text={clean(a.answer)} known={known} />
-          <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on.</p>
+          {(a.citations ?? []).some((c) => c.group && c.label)
+            ? <WhereFrom items={(a.citations ?? []).filter((c) => c.group && c.label) as Source[]} className="mt-5" />
+            : <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on.</p>}
         </SourceCitationRail>
       ) : (
         <>

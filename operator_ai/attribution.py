@@ -1,0 +1,336 @@
+"""attribution-v1: ONE member-facing citation shape and ONE brand ("MBang AI"), with full provenance kept internal.
+
+Members (client tenants, and student-role users of the owner workspace) never see a file, path, doc id, corpus slug, licence field,
+outside author's name, or the course platform's name. Every citation they get is rebuilt here from scratch (whitelist, not
+blacklist) into:  {"ref", "label", "title" (= label), "group", "kind", "at", "preview", "quote" (= preview)}.
+
+HONESTY RULE (owner order, attribution-v1):
+  - MBang's own material (his recorded lessons/calls, his signed SOPs, methods he has confirmed as his) is labelled
+    "MBang programme, <lesson/module>, <timestamp>".
+  - Material by the ads library's author (the high-ticket ads library, his public corpora, and the SOPs/lessons he presented) is
+    labelled "Programme library: High-ticket ads playbook" and never as MBang's teaching. Other outside material (book digests,
+    other authors' corpora, SOPs with no confirmed author) is "Programme library: reference notes". Unknown origin defaults to a
+    library label, never to "MBang programme".
+  - Previews are MBang AI's own words (the answer sentence that carries the [S#] marker) and are capped at PREVIEW_WORDS words, so
+    no excerpt can carry more than 15 words of outside wording.
+The true sources (path, corpus, author, licence, basis) stay in the knowledge store and in the tenant's attribution_log table;
+the owner reads them at /api/owner/attribution (owner-only, not on the client allowlist)."""
+import json, re, time
+from functools import lru_cache
+from pathlib import Path
+
+BRAND = "MBang AI"
+PROGRAMME = "MBang programme"
+LIB_ADS = "Programme library: High-ticket ads playbook"
+LIB_REF = "Programme library: reference notes"
+OWN_DOCS = "Your documents"
+HOUSE = "MBang AI house rules"
+GROUP_NOTE = {
+    PROGRAMME: "Lessons, calls and SOPs from MBang's own programme.",
+    LIB_ADS: "Ads and funnel playbook material in the programme library. It is not MBang's own teaching; MBang AI explains it in its own words.",
+    LIB_REF: "Reference notes in the programme library (books and outside material). Not MBang's own teaching; explained in MBang AI's words.",
+    OWN_DOCS: "Documents you added to your workspace.",
+    HOUSE: "MBang AI's built-in writing and safety rules.",
+}
+PREVIEW_WORDS = 15
+ORIGINS = {"programme": PROGRAMME, "library_ads": LIB_ADS, "library_ref": LIB_REF, "own": OWN_DOCS, "house": HOUSE}
+GROUP_ORIGIN = {**{v: k for k, v in ORIGINS.items()}, "Programme": "programme"}
+
+def _branded():
+    """Programme members (and the owner) speak as MBang AI; buyer/white-label tenants never name MBang (tenancy.is_programme)."""
+    try:
+        from . import tenancy
+        return tenancy.is_programme() or not tenancy.is_client()
+    except Exception: return False
+
+def group_name(origin):
+    g = ORIGINS.get(origin, LIB_REF)
+    return g if (origin != "programme" or _branded()) else "Programme"
+
+def group_note(origin):
+    n = GROUP_NOTE.get(ORIGINS.get(origin, LIB_REF), "")
+    return n if _branded() else n.replace("MBang's own programme", "the programme").replace("MBang's own teaching", "the programme's own teaching").replace("MBang AI's", "the assistant's").replace("MBang AI", "the assistant")
+
+# ---------------- classification (internal) ----------------
+def _corpora():
+    try:
+        from . import kb_sources
+        return kb_sources.CORPORA, kb_sources.CORPORA[kb_sources.LIBRARY]["author"]
+    except Exception:
+        return {}, None
+
+def corpus_origin(cid):
+    """Corpus id -> origin key. The library author's corpora are the ads playbook; the owner's are the programme; anything else is reference."""
+    cor, lib_author = _corpora()
+    meta = cor.get(cid)
+    if not meta: return None
+    a = (meta.get("author") or "")
+    if lib_author and a == lib_author: return "library_ads"
+    if re.search(r"m\s?-?\s?bang", a, re.I) or meta.get("licence_status") == "owner": return "programme"
+    return "library_ref"
+
+_PRESENTED = re.compile(r"\bpresent(?:ed|er)\s*(?:by)?\s*:?\s*\**\s*([^\n*]{2,60})", re.I)
+_NOT_OWNER = re.compile(r"\bnot\s+m\s?-?\s?bang\b", re.I)
+_OWNER_NAME = re.compile(r"m\s?-?\s?bang|ambang", re.I)
+
+@lru_cache(maxsize=4096)
+def _head(path):
+    try:
+        with open(path, "r", errors="ignore") as f: return f.read(900)
+    except Exception: return ""
+
+def _lib_author_in(text):
+    _, a = _corpora()
+    if not a: return False
+    low = text.lower()
+    return a.lower() in low or a.split()[-1].lower() in low
+
+@lru_cache(maxsize=4096)
+def sop_origin(stem, head=""):
+    """SOP file -> origin. Byline first ('Presented by ...'), then the signed list / confirmed methods (provenance.py), else reference."""
+    from . import provenance
+    m = _PRESENTED.search(head or "")
+    if m:
+        who = m.group(1)
+        if _OWNER_NAME.search(who): return "programme"
+        return "library_ads" if _lib_author_in(who) else "library_ref"
+    if stem in provenance.SIGNED: return "programme"
+    named = provenance.methods_in(stem.replace("_", " "))
+    if any(provenance.METHODS[k][2] == provenance.UNCONFIRMED for k in named): return "library_ads"
+    if named and all(provenance.METHODS[k][2] == provenance.CONFIRMED for k in named): return "programme"
+    if re.match(r"\s*\ufeff?\s*\S.{0,80}\bmade\s+for\b", head or "", re.I | re.S): return "library_ads"   # the ads library's SOP template
+    return "library_ref"
+
+def _roots():
+    try:
+        from . import config, kb_sources
+        return str(config.SOPS_DIR), str(config.TRANSCRIPTS_DIR), str(config.COURSE_DIR), str(kb_sources.read_root())
+    except Exception:
+        return ("/nonexistent",) * 4
+
+def origin_of(path="", doc_id="", title="", method="", kind=""):
+    """Origin key for one piece of evidence: programme | library_ads | library_ref | own | house."""
+    path = str(path or ""); doc_id = str(doc_id or ""); title = str(title or ""); method = str(method or "")
+    if re.search(r"house rule|guardrail", title, re.I) and not path: return "house"
+    sops, tx, course, kb = _roots()
+    if doc_id and ":" in doc_id:
+        co = corpus_origin(doc_id.split(":", 1)[0])
+        if co == "programme" and path and _NOT_OWNER.search(_head(path)):
+            return "library_ads" if _lib_author_in(_head(path)) else "library_ref"
+        if co: return co
+    p = path
+    for root in (kb,):
+        if p.startswith(root + "/"):
+            cid = p[len(root) + 1:].split("/", 1)[0]
+            co = corpus_origin(cid)
+            if co == "programme" and _NOT_OWNER.search(_head(p)): return "library_ads" if _lib_author_in(_head(p)) else "library_ref"
+            if co: return co
+    m = re.search(r"(?:^|/)sops/([\w.-]+?)\.(?:txt|md)$", p)
+    if m or (p.startswith(sops) and p):
+        stem = (m.group(1) if m else Path(p).stem).lower()
+        full = p if p.startswith("/") else str(Path(sops) / f"{stem}.txt")
+        return sop_origin(stem, _head(full))
+    if p.startswith(tx) or "/transcripts/" in p or p.startswith(("course/", course + "/")): return "programme"
+    if re.search(r"(?:^|/)(?:refs/(?:mbang|programme)_kajabi|kajabi)/", p):
+        h = ""
+        for base in (Path(_roots()[3]).parent.parent, Path(__file__).resolve().parent.parent):
+            q = base / p
+            if q.exists(): h = _head(str(q)); break
+        if _NOT_OWNER.search(h): return "library_ads" if _lib_author_in(h) else "library_ref"
+        return "library_ads" if _unconfirmed_named(title) else "programme"
+    if re.search(r"\bkajabi\b|\bsigned\b|\bprogramme (?:lesson|rulebook)\b|\bcourse lesson\b", title, re.I) and not _unconfirmed_named(title): return "programme"
+    try:
+        from . import kb_sources
+        lib_label = kb_sources.CORPORA[kb_sources.LIBRARY].get("method_label") or ""
+    except Exception: lib_label = ""
+    if method and lib_label and method == lib_label: return "library_ads"
+    try:
+        from . import tenancy
+        if p.startswith(str(tenancy.root()) + "/"): return "own"   # the member's own uploads live under their workspace dir
+    except Exception: pass
+    return "library_ads" if _unconfirmed_named(title) else "library_ref"
+
+def _unconfirmed_named(text):
+    from . import provenance
+    return any(provenance.METHODS[k][2] == provenance.UNCONFIRMED for k in provenance.methods_in(text or ""))
+
+# ---------------- member-facing shape ----------------
+_TOPICS = [(r"thunder|creative test|ad test|testing", "creative testing"), (r"hammer|retarget|warm", "warm-lead retargeting"),
+           (r"scal", "scaling ad spend"), (r"diversif|hook", "ad hooks and creative variety"), (r"webinar", "webinars"),
+           (r"vsl|video sales", "video sales letters"), (r"challenge", "challenge funnels"), (r"book funnel|\bbook\b", "book funnels"),
+           (r"email", "email follow-up"), (r"confirmation", "confirmation pages"), (r"venus|fly ?trap|funnel", "funnels"),
+           (r"if this then that|rules", "ad management rules"), (r"emergency|revenue", "quick cash campaigns"), (r"messag", "messaging"),
+           (r"forester|social|content|organic", "content"), (r"offer|usp|unique selling", "offers and positioning"),
+           (r"copy|advertis|headline|letters|cashvert|language", "copywriting"), (r"show rate|no.?show|call", "sales calls"),
+           (r"ads?\b|meta|facebook", "paid ads")]
+
+def topic(*texts):
+    t = " ".join(str(x or "") for x in texts).lower().replace("_", " ")
+    for rx, name in _TOPICS:
+        if re.search(rx, t): return name
+    return "ads and funnels"
+
+_TS_TAIL = re.compile(r"\s*[·•|,-]\s*(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s*$")
+def clean_title(t):
+    """'Kajabi lesson: The Value Driven Follow up · at 0:00' -> 'Lesson: The Value Driven Follow up'. No platform names, refs or ids."""
+    t = str(t or "")
+    t = re.sub(r"\(\s*signed(?: SOP)?(?:,\s*[^)]*)?\)", "(SOP)", t, flags=re.I)
+    t = re.sub(r"\bkajabi\s+", "", t, flags=re.I); t = re.sub(r"\bkajabi\b", "programme", t, flags=re.I)
+    t = re.sub(r"\s*·\s*reference\s+\d+\b", "", t, flags=re.I)
+    t = _TS_TAIL.sub("", t)
+    t = re.sub(r"\.(?:txt|md)\b", "", t); t = re.sub(r"[\w-]+/[\w./-]+", "", t)
+    t = re.sub(r"\s+", " ", t).strip(" -·|:,")
+    return (t[:1].upper() + t[1:])[:90] if t else "Programme lesson"
+
+def _words(s, n=PREVIEW_WORDS):
+    w = re.sub(r"\s+", " ", str(s or "")).strip().split(" ")
+    w = [x for x in w if x]
+    return " ".join(w[:n]) + ("…" if len(w) > n else "") if w else ""
+
+_REF = re.compile(r"\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]")
+def preview_from_answer(answer, ref):
+    """The answer's own sentence that carries [ref]: MBang AI's words, capped at PREVIEW_WORDS."""
+    if not answer or not ref: return ""
+    for line in re.split(r"(?<=[.!?])\s+|\n+", str(answer)):
+        if re.search(r"\[(?:[ESX]\d+(?:\]\[|,\s*))*" + re.escape(ref) + r"(?:\]|,|\]\[)", line):
+            s = _REF.sub("", line); s = re.sub(r"\*\*|__|^\s*(?:[-*]|\d+\.)\s+", "", s); s = re.sub(r"\s+([.,;:!?])", r"\1", s).strip()
+            if len(s.split()) >= 3: return _words(s)
+    return ""
+
+def member_cite(c, answer="", origin=None):
+    """One evidence/citation dict (any internal shape) -> the member-safe whitelist shape."""
+    c = c if isinstance(c, dict) else {}
+    if c.get("group") in GROUP_ORIGIN and "label" in c and not any(k in c for k in ("file", "path", "doc_id", "chunk_id")):
+        return {k: c.get(k) for k in ("ref", "label", "title", "group", "note", "kind", "at", "preview", "quote") if k in c}   # already member-safe
+    o = origin or c.get("_origin") or origin_of(c.get("_path") or c.get("path") or c.get("file") or "", c.get("doc_id") or c.get("chunk_id") or "",
+                                               c.get("title") or "", c.get("method") or "", c.get("kind") or "")
+    group = group_name(o)
+    ref = c.get("ref")
+    at = c.get("at") if o in ("programme", "own") else None
+    raw_kind = str(c.get("kind") or "").lower()
+    _pp = str(c.get("_path") or c.get("path") or c.get("file") or "")
+    kind = "SOP" if raw_kind == "sop" or "sop" in str(c.get("title") or "").lower() or "/sops/" in "/" + _pp or "(signed)" in str(c.get("title") or "") else "rule" if o == "house" else "lesson" if o == "programme" else "doc" if o == "own" else "reference"
+    if o == "programme":
+        label = ", ".join(x for x in (group, clean_title(c.get("title")), at) if x)
+    elif o == "own":
+        label = f"{OWN_DOCS}, {clean_title(c.get('title'))}"
+    elif o == "house":
+        label = HOUSE
+    else:
+        label = f"{group} ({topic(c.get('title'), c.get('_path') or c.get('path') or c.get('file'))})"
+    pv = preview_from_answer(answer, ref)
+    if not pv and o in ("programme", "own"): pv = _words(re.sub(r"\*\*", "", str(c.get("quote") or "")))   # his own words, short
+    if not pv and o.startswith("library"): pv = f"Library notes on {topic(c.get('title'), c.get('_path') or c.get('file'))}, explained in our own words."
+    out = {"ref": ref, "label": label, "title": label, "group": group, "note": group_note(o), "kind": kind, "preview": pv, "quote": pv}
+    if at: out["at"] = at
+    if c.get("line") is not None and o == "house": out.pop("line", None)
+    return {k: v for k, v in out.items() if v is not None}
+
+def member_items(items, answer=""):
+    return [member_cite(x, answer) for x in (items or []) if isinstance(x, dict)]
+
+def internal_row(c, origin=None):
+    """Full provenance for the owner view: never sent to a member."""
+    c = c if isinstance(c, dict) else {}
+    path = c.get("_path") or c.get("path") or c.get("file") or ""
+    o = origin or c.get("_origin") or origin_of(path, c.get("doc_id") or c.get("chunk_id") or "", c.get("title") or "", c.get("method") or "", c.get("kind") or "")
+    cor, _ = _corpora(); cid = (str(c.get("doc_id") or c.get("chunk_id") or "").split(":", 1)[0]) or None
+    return {"ref": c.get("ref"), "origin": o, "member_group": ORIGINS.get(o, LIB_REF), "true_title": c.get("title"), "path": path,
+            "doc_id": c.get("doc_id") or c.get("chunk_id"), "lines": c.get("lines") or c.get("line"), "at": c.get("at"),
+            "corpus": cid, "author": (cor.get(cid) or {}).get("author") if cid else None, "licence": c.get("licence") or (cor.get(cid) or {}).get("licence_status") if cid else c.get("licence"),
+            "provenance": c.get("provenance"), "quote": (c.get("quote") or "")[:400]}
+
+# ---------------- JSON safety net (client responses) ----------------
+_CITE_KEYS = ("file", "path", "doc_id", "chunk_id", "_path", "_origin", "lines", "licence", "provenance", "method")
+_DROP_KEYS = {"_path", "_origin", "_lines", "method_internal"}   # outside citation dicts only these internal keys go (citations are rebuilt whole)
+
+def _is_cite(d):
+    return isinstance(d, dict) and ("quote" in d or "ref" in d or "_origin" in d) and ("title" in d or "quote" in d) and (any(k in d for k in _CITE_KEYS) or ("ref" in d and "kind" in d))
+
+def member_json(o, answer=""):
+    """Walk a JSON value: every citation-like dict is rebuilt into the member shape; stray internal keys are dropped; string values pass
+    through text_net. `answer` lets a sibling citation list take previews from the answer next to it."""
+    if isinstance(o, dict):
+        if _is_cite(o) and not ("label" in o and o.get("group") in GROUP_ORIGIN): return member_cite(o, answer)
+        if "source" in o and isinstance(o["source"], dict) and (o["source"].get("file") or o["source"].get("title")):
+            o = {**o, "source": member_cite(o["source"], answer)}
+        ans = o.get("answer") if isinstance(o.get("answer"), str) else (o.get("text") if isinstance(o.get("text"), str) else answer)
+        return {k: member_json(v, ans) for k, v in o.items() if k not in _DROP_KEYS}
+    if isinstance(o, list): return [member_json(v, answer) for v in o]
+    if isinstance(o, str): return text_net(o)
+    return o
+
+# Free text: platform name, slugs, paths and outside names never reach a member (names are also handled by app._NAME_NET).
+def _ban_rx():
+    _, a = _corpora()
+    parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"/workspace/[\w./-]*",
+             r"\brefs/[\w./-]+", r"\b(?:kb|course|sops)/[\w./-]+\.(?:txt|md|json)\b"]
+    if a:
+        first, last = a.split()[0], a.split()[-1]
+        parts += [re.escape(f"{first}-{last}").lower(), re.escape(f"{first}{last}").lower(), rf"\b{re.escape(first)}\s+{re.escape(last)}\b", rf"\b{re.escape(last)}\b", rf"\b{re.escape(first)}\b"]
+    return re.compile("|".join(parts), re.I)
+_BAN = None
+def ban_rx():
+    global _BAN
+    if _BAN is None: _BAN = _ban_rx()
+    return _BAN
+
+_HIGH_TICKET_LABEL = re.compile(r"High-ticket ads method(?:\s*·\s*reference\s*\d+)?", re.I)
+def text_net(s):
+    if not isinstance(s, str) or not s: return s
+    s = _HIGH_TICKET_LABEL.sub(LIB_ADS, s)
+    s = re.sub(r"\bKajabi lesson:\s*", "Lesson: ", s); s = re.sub(r"\(\s*signed SOP,\s*Kajabi Resources\s*\)", "(SOP)", s, flags=re.I)
+    s = re.sub(r"\bKajabi (weekly group call|live training|live|resources?)\b", lambda m: m.group(1), s, flags=re.I)
+    rx = ban_rx()
+    def rep(m):
+        t = m.group(0)
+        if "/" in t: return "programme material"
+        if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
+        if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
+        return "the library author"
+    return rx.sub(rep, s)
+
+def member_text(raw):
+    """A JSON response body for a member: structural pass, then the text pass. Non-JSON falls back to the text pass."""
+    try: o = json.loads(raw)
+    except Exception: return text_net(raw)
+    return json.dumps(member_json(o), default=str, ensure_ascii=False)
+
+def leaks(s):
+    """Banned member-facing strings found in s (tests + the owner verification view)."""
+    return sorted({m.group(0).lower() for m in ban_rx().finditer(s or "")} | ({"high-ticket ads method"} if re.search(r"high-ticket ads method", s or "", re.I) else set()))
+
+# ---------------- internal provenance log (tenant db) ----------------
+def record(scope, key, items, answer=""):
+    """Keep the true sources next to the member-safe ones, in this workspace's own db. Owner-only reads."""
+    try:
+        from . import db
+        db.x("CREATE TABLE IF NOT EXISTS attribution_log(id INTEGER PRIMARY KEY, at REAL, scope TEXT, ref_key TEXT, member TEXT, internal TEXT)")
+        db.x("INSERT INTO attribution_log(at, scope, ref_key, member, internal) VALUES(?,?,?,?,?)",
+             (time.time(), scope[:40], str(key)[:80], json.dumps(member_items(items, answer), default=str), json.dumps([internal_row(x) for x in items or [] if isinstance(x, dict)], default=str)))
+    except Exception:
+        pass
+
+def sources_table():
+    """Owner view: how every SOP and corpus is labelled for members, and why."""
+    from . import config, provenance
+    rows = []
+    for f in sorted(Path(config.SOPS_DIR).glob("*.txt")):
+        stem = f.stem.lower(); o = sop_origin(stem, _head(str(f)))
+        m = _PRESENTED.search(_head(str(f)))
+        rows.append({"kind": "SOP", "id": stem, "origin": o, "member_label": ORIGINS[o], "byline": (m.group(1).strip() if m else None),
+                     "basis": "byline" if m else "signed list" if stem in provenance.SIGNED else "named method" if provenance.methods_in(stem.replace('_', ' ')) else "template" if o == "library_ads" else "no confirmed author (default: library)"})
+    cor, _ = _corpora()
+    for cid, meta in sorted(cor.items()):
+        o = corpus_origin(cid)
+        rows.append({"kind": "corpus", "id": cid, "origin": o, "member_label": ORIGINS.get(o, LIB_REF), "author": meta.get("author"), "licence": meta.get("licence_status"), "basis": "corpus author"})
+    return rows
+
+_HINTS = ('"file"', '"path"', '"doc_id"', '"chunk_id"', '"_origin"', '"_path"', '"quote"', '"source"', "kajabi", "workspace/", "refs/", "ads_library",
+          "course_library", "high-ticket ads method", "method_internal", "licence")
+def needs_pass(raw):
+    """Fast path: most member responses carry no citation and none of the hints."""
+    low = (raw or "").lower()
+    if any(h in low for h in _HINTS): return True
+    _, a = _corpora()
+    return bool(a) and any(p.lower() in low for p in a.split())

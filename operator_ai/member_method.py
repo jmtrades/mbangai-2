@@ -74,7 +74,11 @@ def notes_meta(question, k=5, maxc=520):
         t = _clean(c.text)[:maxc]
         if len(t) > 80:
             title = _clean(getattr(c, "title", "") or "").strip(" -|:") or "Programme lesson"
-            out.append({"text": t, "title": title[:90], "kind": "SOP" if str(c.path).startswith(sop) else "lesson"})
+            from . import attribution as _at, tools as _tl
+            _o = _at.origin_of(str(c.path), getattr(c, "doc_id", ""), getattr(c, "title", ""), "", "")
+            out.append({"text": t, "title": title[:90], "kind": "SOP" if str(c.path).startswith(sop) else "lesson",
+                        "_origin": _o, "_path": str(c.path), "_lines": f"{getattr(c, 'line_start', '')}-{getattr(c, 'line_end', '')}",
+                        **({"at": _tl._ts(c).get("at")} if _o == "programme" and _tl._ts(c).get("at") else {})})
         if len(out) >= k: break
     return out
 
@@ -89,21 +93,36 @@ def cites_on():
     except Exception:
         return False
 
-CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's own lessons and SOPs, numbered [S#] with the lesson name): base your answer on the "
+CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, numbered [S#] with the lesson name; a note tagged LIBRARY is "
+               "reference material from the programme library, NOT MBang's own teaching: never present a LIBRARY idea as MBang's): base your answer on the "
                "principles, order and frameworks in these notes and apply them to the member's situation. After each point that comes from a note put its "
                "ref in square brackets, e.g. [S2]; only cite a note that really says it. Put every idea in your own words: never quote or copy a sentence, "
                "never name any person, never write 'the course says'. If the notes don't fit the question, answer from solid practice with no refs.\n")
 
-def fmt_cite(ns): return "".join(f"\n[S{i}] ({n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
+def fmt_cite(ns): return "".join(f"\n[S{i}] ({'LIBRARY ' if str(n.get('_origin', 'library')).startswith('library') else ''}{n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
 
 def evidence(ns):
     """Internal ev rows for tools.prune_citations / verify_citations (quote = the note text; never shown to the member)."""
     return [{"ref": f"S{i}", "quote": n["text"], "title": n["title"], "kind": n["kind"]} for i, n in enumerate(ns, 1)]
 
-def public_cites(ns, used):
-    """What the member sees: the lesson/SOP name and kind for each cited note. No passage text, path, lines or timestamps."""
+def public_cites(ns, used, answer=""):
+    """attribution-v1: what the member sees for each cited note: one honest label ("MBang programme, <lesson>, <ts>" for his own material,
+    "Programme library: High-ticket ads playbook (...)" for library material, never labelled as his), plus a <=15-word preview in MBang
+    AI's own words. No passage text, path or lines. The _origin/_path keys are INTERNAL (kept in the run for the owner's verification
+    view; the client JSON net and the chat card hook strip them before anything reaches the member)."""
+    from . import attribution
     by = {f"S{i}": n for i, n in enumerate(ns, 1)}
-    return [{"ref": r, "title": by[r]["title"], "kind": by[r]["kind"], "method": "MBang's programme", "quote": ""} for r in used if r in by]
+    out = []
+    for r in used:
+        if r not in by: continue
+        n = by[r]
+        src = {"ref": r, "title": n["title"], "kind": n["kind"], "_origin": n.get("_origin"), "_path": n.get("_path"), "at": n.get("at")}
+        out.append({**attribution.member_cite(src, answer), "_origin": n.get("_origin"), "_path": n.get("_path"), "_lines": n.get("_lines")})
+    try:
+        from . import tenancy
+        if out and tenancy.is_client(): attribution.record("coach", "method_cites", [{**o, "title": by[o["ref"]]["title"]} for o in out], answer)
+    except Exception: pass
+    return out
 
 PROMPT = ("\n\nMETHOD NOTES (private guidance from this workspace's built-in growth method; the member never sees them): base your answer on the "
           "principles, order and frameworks in these notes and apply them to the member's situation. Put every idea in your own words: never quote "

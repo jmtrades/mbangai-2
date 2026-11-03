@@ -106,7 +106,8 @@ def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
 async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u=Depends(R("mbang"))):
     await asyncio.to_thread(_t, tid, u)   # DB read off the event loop
     _prog = agent.programme()   # resolved here, while the tenant is bound: programme members keep the MBang name, buyers never see it
-    net = (lambda x: agent.client_net(x, _prog)) if agent.client() else (lambda x: x)   # buyer tenants: same name safety net the JSON middleware applies
+    from . import attribution as _at
+    net = (lambda x: _at.text_net(agent.client_net(x, _prog))) if agent.client() else (lambda x: x)   # buyer tenants: same name safety net the JSON middleware applies
     async def gen():
         # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
         # every 80ms (300 streams = ~3.7k wake-ups a second on the one loop). Deltas that land together go out in one write.
