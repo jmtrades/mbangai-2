@@ -186,7 +186,7 @@ def _mirrored(ks):
     K, st, src, tmp = ks
     K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
     (src / "sops/more.txt").write_text("more SOP text\n"); K.sync(st); assert K.mirror(st, m) == 1
-    assert [r["pack"][:7] for r in K.mirror_log(st)] == ["p000001", "p000002"] and K.mirror_check(st, m, deep=True) == []
+    assert [r["pack"][:7] for r in K.mirror_log(st) if "pack" in r] == ["p000001", "p000002"] and K.mirror_check(st, m, deep=True) == []
     return K, st, src, m
 
 def test_mirror_deleted_pack_raises_alert_and_blocks_new_packs(ks):
@@ -209,12 +209,44 @@ def test_mirror_rewritten_extra_and_regressed_head_are_problems(ks):
 def test_mirror_never_overwrites_an_existing_pack(ks):
     K, st, src, tmp = ks
     K.sync(st); m = tmp / "mirror"; (m / "packs").mkdir(parents=True)
-    n = st.head()[0]; squat = m / "packs" / f"p000001-{1:09d}-{n:09d}.tar"; squat.write_bytes(b"someone else's bytes")
-    with pytest.raises(RuntimeError, match="refusing to overwrite"): K.mirror(st, m)
-    assert squat.read_bytes() == b"someone else's bytes"
+    n = st.head()[0]; name = f"p000001-{1:09d}-{n:09d}.tar"; squat = m / "packs" / name
+    squat.write_bytes(b"someone else's bytes"); (m / "packs" / (name + ".sha256")).write_text("ab  x\n")   # a COMPLETE pack
+    with pytest.raises(OSError, match="corrupt; not adopting"): K.mirror(st, m)
+    assert squat.read_bytes() == b"someone else's bytes" and json.loads((st.root / "integrity.json").read_text())["ok"] is False
+
+def test_mirror_incomplete_leftover_is_kept_aside_not_overwritten(ks):
+    K, st, src, tmp = ks
+    K.sync(st); m = tmp / "mirror"; (m / "packs").mkdir(parents=True)
+    n = st.head()[0]; name = f"p000001-{1:09d}-{n:09d}.tar"; (m / "packs" / name).write_bytes(b"half a pack")   # no .sha256
+    assert K.mirror(st, m) == 1
+    kept = list((m / "packs").glob(name + ".partial-*")); assert len(kept) == 1 and kept[0].read_bytes() == b"half a pack"
+    assert K.mirror_check(st, m, deep=True) == []
+
+def test_mirror_interrupted_run_is_a_warning_and_next_run_finishes(ks, monkeypatch):
+    K, st, src, m = _mirrored(ks)
+    (src / "sops/z.txt").write_text("z\n"); K.sync(st)
+    real = K.json.dumps; calls = {"n": 0}
+    def boom(*a, **k):   # pack shipped + logged, then the run dies before HEAD.json
+        if isinstance(a[0], dict) and a[0].get("format"): raise OSError(22, "Invalid argument")
+        return real(*a, **k)
+    monkeypatch.setattr(K.json, "dumps", boom)
+    with pytest.raises(OSError): K.mirror(st, m)
+    monkeypatch.setattr(K.json, "dumps", real)
+    w = []; assert K.mirror_check(st, m, warnings=w) == [] and any("interrupted" in x for x in w)
+    assert K.mirror(st, m) == 0 and json.loads((m / "HEAD.json").read_text())["packs"] == 3 and K.mirror_check(st, m, deep=True) == []
+
+def test_mirror_retries_a_refused_write(ks, monkeypatch):
+    K, st, src, tmp = ks
+    K.sync(st); m = tmp / "mirror"; real = K.shutil.copyfileobj; calls = {"n": 0}
+    def flaky(a, b, n=0):
+        calls["n"] += 1
+        if calls["n"] == 1: raise OSError(22, "Invalid argument")
+        return real(a, b, n)
+    monkeypatch.setattr(K.shutil, "copyfileobj", flaky); monkeypatch.setattr(K.time, "sleep", lambda s: None)
+    assert K.mirror(st, m) == 1 and calls["n"] == 2 and K.mirror_check(st, m, deep=True) == []
 
 def test_mirror_adopts_existing_packs_once(ks):
     K, st, src, m = _mirrored(ks)
     K._mirror_log(st).unlink()                                        # a store from before the pack log
     (src / "sops/y.txt").write_text("y\n"); K.sync(st); assert K.mirror(st, m) == 1
-    log = K.mirror_log(st); assert [r.get("adopted", False) for r in log] == [True, True, False] and K.mirror_check(st, m, deep=True) == []
+    log = [r for r in K.mirror_log(st) if "pack" in r]; assert [r.get("adopted", False) for r in log] == [True, True, False] and K.mirror_check(st, m, deep=True) == []

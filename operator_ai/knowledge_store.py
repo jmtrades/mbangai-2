@@ -583,10 +583,11 @@ def _log_pack(st, rec):
 def _pack_range(name):
     a = name.split(".")[0].split("-"); return int(a[0][1:]), int(a[1]), int(a[2])
 
-def mirror_check(st, dest=None, deep=False, entries_n=None):
+def mirror_check(st, dest=None, deep=False, entries_n=None, warnings=None):
     """Append-only check of the mirror against the primary's pack log: every logged pack present with the same sha256, no extra or
-    rewritten packs, numbering and ledger ranges contiguous from seq 1, HEAD.json never behind the log. Returns a list of problems."""
-    dest = Path(dest or MIRROR); probs = []; logd = mirror_log(st)
+    rewritten packs, numbering and ledger ranges contiguous from seq 1, HEAD.json never older than the last HEAD written (logged).
+    Returns a list of problems; a HEAD merely lagging the packs (interrupted run) goes to `warnings`."""
+    dest = Path(dest or MIRROR); probs = []; logh = mirror_log(st); logd = [r for r in logh if "pack" in r]
     if not logd: return probs
     on_disk = {p.name: p for p in (dest / "packs").glob("p*.tar")}
     exp_n, exp_from = 1, 1
@@ -602,11 +603,13 @@ def mirror_check(st, dest=None, deep=False, entries_n=None):
     logged = {r["pack"] for r in logd}
     extra = sorted(n for n in on_disk if n not in logged and (dest / "packs" / (n + ".sha256")).exists())
     if extra: probs.append(f"{len(extra)} mirror pack(s) not in the primary's pack log (e.g. {extra[0]})")
-    hdf = dest / "HEAD.json"
+    hdf = dest / "HEAD.json"; heads = [r for r in logh if "head" in r]
     if hdf.exists():
-        hd = json.loads(hdf.read_text()); last_to = _pack_range(logd[-1]["pack"])[2]
-        if hd["seq"] < last_to: probs.append(f"mirror HEAD.json regressed (seq {hd['seq']} < logged {last_to})")
-        if hd["packs"] < len(logd): probs.append("mirror HEAD.json pack count regressed")
+        hd = json.loads(hdf.read_text())
+        if heads and (hd["seq"] < heads[-1]["head"] or hd["packs"] < heads[-1]["packs"]):
+            probs.append(f"mirror HEAD.json regressed (seq {hd['seq']} / {hd['packs']} packs < last written {heads[-1]['head']} / {heads[-1]['packs']})")
+        elif hd["packs"] < len(logd) and warnings is not None:   # packs shipped, HEAD not yet rewritten: an interrupted run, finished next time
+            warnings.append(f"mirror HEAD.json behind the pack log ({hd['packs']} < {len(logd)} packs): interrupted mirror run, next run completes it")
     else: probs.append("mirror HEAD.json missing")
     return probs
 
@@ -628,10 +631,13 @@ def mirror(store=None, dest=None):
         if not mirror_log(st):   # first run with the pack log: adopt the existing complete packs (deep-checked) once
             for p in packs:
                 d = sha_file(p)
-                if d != Path(str(p) + ".sha256").read_text().split()[0]: raise IOError(f"mirror pack {p.name} corrupt; not adopting")
+                if d != Path(str(p) + ".sha256").read_text().split()[0]:
+                    _alert(st, [f"mirror pack {p.name} corrupt (sha256 differs from its .sha256)"], "mirror"); raise IOError(f"mirror pack {p.name} corrupt; not adopting")
                 n_, a_, b_ = _pack_range(p.name)
                 _log_pack(st, {"pack": p.name, "sha256": d, "size": p.stat().st_size, "from": a_, "to": b_, "at": now(), "adopted": True})
-        probs = mirror_check(st, dest)
+            if (dest / "HEAD.json").exists():
+                hd0 = json.loads((dest / "HEAD.json").read_text()); _log_pack(st, {"head": hd0["seq"], "packs": hd0["packs"], "at": now(), "adopted": True})
+        probs = mirror_check(st, dest, warnings=[])
         if probs:   # never paper over a deleted/rewritten pack by writing new ones on top: alert and stop
             _alert(st, probs, "mirror"); raise RuntimeError("mirror append-only check failed: " + "; ".join(probs)[:400])
         last = int(packs[-1].name.split("-")[2].split(".")[0]) if packs else 0
@@ -655,11 +661,20 @@ def mirror(store=None, dest=None):
                 ti = tarfile.TarInfo("ledger.jsonl"); ti.size = len(led); ti.mtime = int(time.time()); tf.addfile(ti, io.BytesIO(led))
                 for h in blobs: tf.add(st.blob_path(h), arcname=f"blobs/{h[:2]}/{h}")
             digest = sha_file(local); target = dest / "packs" / name
-            if target.exists():   # write-new-pack only: a leftover from an interrupted run is finished only if byte-identical
-                if Path(str(target) + ".sha256").exists() or sha_file(target) != digest:
-                    raise RuntimeError(f"mirror pack {name} already exists; refusing to overwrite")
-            else:
-                with open(local, "rb") as src_, open(target, "xb") as out_: shutil.copyfileobj(src_, out_, 1 << 20); out_.flush(); os.fsync(out_.fileno())
+            for attempt in range(4):
+                if target.exists() and not Path(str(target) + ".sha256").exists() and target.name not in {r["pack"] for r in mirror_log(st) if "pack" in r} \
+                        and sha_file(target) != digest:   # an INCOMPLETE leftover (no .sha256, never logged): kept aside, never overwritten
+                    target.rename(target.with_name(f"{name}.partial-{int(time.time())}"))
+                if target.exists():   # write-new-pack only: a leftover is finished only if byte-identical
+                    if Path(str(target) + ".sha256").exists() or sha_file(target) != digest:
+                        raise RuntimeError(f"mirror pack {name} already exists; refusing to overwrite")
+                    break
+                try:
+                    with open(local, "rb") as src_, open(target, "xb") as out_: shutil.copyfileobj(src_, out_, 1 << 20); out_.flush(); os.fsync(out_.fileno())
+                    break
+                except OSError as ex:   # the agent-store mount can refuse a burst (EINVAL seen 3 Nov 21:23): back off and retry
+                    if isinstance(ex, FileExistsError) or attempt == 3: raise
+                    time.sleep(5 * (attempt + 1))
             if sha_file(target) != digest: raise IOError(f"mirror copy of {name} corrupt")
             for suffix, body in ((".index", "\n".join(blobs)), (".sha256", f"{digest}  {name}\n")):   # .sha256 last = pack complete
                 q = dest / "packs" / (name + suffix)
@@ -671,6 +686,7 @@ def mirror(store=None, dest=None):
         seq, h = st.head()
         (dest / "HEAD.json").write_text(json.dumps({"format": FORMAT, "seq": seq, "h": h, "packs": n, "updated": now(),
                                                     "restore": "python3 -m operator_ai.knowledge_store restore-drill --mirror <this dir>"}, indent=1))
+        _log_pack(st, {"head": seq, "packs": n, "at": now()})
         rd = dest / "README.md"
         if not rd.exists():
             rd.write_text("MBang AI knowledge data center: mirror packs. Each packs/pNNNNNN-<fromseq>-<toseq>.tar holds a ledger segment\n"
@@ -745,7 +761,7 @@ def verify(store=None, deep=True, write=True):
             if deep and sha_file(p) != mk.read_text().split()[0]: problems.append(f"mirror pack {p.name} corrupt")
         if len([p for p in packs if Path(str(p) + ".sha256").exists()]) != hd["packs"]: problems.append("mirror pack count != HEAD.json")
         if hd["seq"] < n: warn.append(f"mirror behind by {n - hd['seq']} entries")
-        mp = mirror_check(st, MIRROR, deep=deep); problems += mp; mir["append_only"] = "ok" if not mp else "VIOLATED"
+        mp = mirror_check(st, MIRROR, deep=deep, warnings=warn); problems += mp; mir["append_only"] = "ok" if not mp else "VIOLATED"
         if not mirror_log(st): warn.append("mirror pack log not started yet (next mirror run adopts the existing packs)")
     elif Path(st.root) == ROOT: problems.append("no mirror HEAD.json")
     stats_ = stats(st)
