@@ -886,6 +886,7 @@ def host_action(m, action, by="host"):
     now = time.time(); ev = m["event"]; run = m.setdefault("run", {"log": []})
     if action == "start":
         if phase(m, now) in ("replay", "closed"): raise HTTPException(400, "This webinar has already finished.")
+        if phase(m, now) == "live": return load(m["slug"])   # a second Start (double tap, two host tabs) never restarts a running webinar
         ev["starts"] = now; ev["ends"] = None; ev["replay_closed"] = None; run.pop("slide", None); _log(m, f"started now by {by}")
     elif action in ("next", "prev"):
         cur = slide_at(m, now); run["slide"] = max(0, min(len(m["slides"]) - 1, cur + (1 if action == "next" else -1)))
@@ -983,7 +984,7 @@ def qa_score(m, owner=None):
     c = m["copy"]; w = c["web"]; ev = m["event"]; txt = _all_text(m); got = {}; fails = []
     owner = V._is_owner({"role": "owner"}) if owner is None else owner
     hard = [{"rule": r_, "label": V.HARD.get(r_, r_), "match": mt[:80]} for r_, mt in V.bad_text(txt)]
-    if re.search(r"\b\d+\s+(?:people|others|attendees|viewers)\s+(?:are\s+)?(?:watching|here|online|registered)\b|\bseats?\s+(?:left|remaining)\b", txt, re.I):
+    if re.search(r"\b\d[\d,]*\+?\s+(?:people|others|attendees|viewers|members|students|coaches|founders)\s+(?:are\s+|have\s+)?(?:already\s+)?(?:watching|here|online|registered|joined|signed up|attending|in the room)\b|\bseats?\s+(?:left|remaining)\b", txt, re.I):
         hard.append({"rule": "fake_counter", "label": "Fake attendee counter or seat count", "match": ""})
     def chk(n, ok, fix):
         pts = next(p for i, _, p, _ in QA if i == n); v = pts if ok is True else (0 if ok is False else int(ok)); got[n] = v
