@@ -201,6 +201,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
         _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict)), str(_client_business() or "")])
         answer = no_invented_tiers(answer, _known)
+        answer = no_fake_discount(answer, _known)
     except Exception: pass
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      "provenance": prov, **bp_flags,
@@ -355,6 +356,13 @@ def no_invented_tiers(text, known=""):
     keep = lambda a: re.sub(r"[^\d.k]", "", a.lower()).rstrip(".") in ok
     t = _TIER_AFTER.sub(lambda m: m.group(0) if keep(m.group(2)) else m.group(1) + "[your early-bird price]", text)
     return _TIER_BEFORE.sub(lambda m: m.group(0) if keep(m.group(1)) else "[your early-bird price]" + m.group(2), t)
+
+_NO_DISC = re.compile(r"\b(?:without|no|not|never|don'?t want to|won'?t)\s+(?:any\s+|a\s+)?discount", re.I)
+_PRICE_UP = re.compile(r"(?:,\s*|\s+)(?:and\s+)?(?:the\s+)?price\s+(?:returns|goes\s+back|goes\s+up|rises|jumps)\s+(?:to\s+(?:full|normal)(?:\s+price)?|after(?:wards)?)?", re.I)
+def no_fake_discount(text, known=""):
+    """polish1: the member said no discount, so 'the price returns to full' (which implies today's price is a discount) is a false urgency line."""
+    if not text or not _NO_DISC.search(known or "") or not _PRICE_UP.search(text): return text
+    return _PRICE_UP.sub("", text)
 
 def claim_verdict(question, ans):
     """fix4 hunt: "can I say 'pain-free dentistry guaranteed'?" must open on a clear no (UK ad rules / Meta health policy), not a dodge."""

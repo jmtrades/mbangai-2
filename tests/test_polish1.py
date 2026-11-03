@@ -97,3 +97,11 @@ def test_carry_on_after_finished_build_is_a_true_reply(monkeypatch):
     assert chat.carry_on(msg, "t1") is None
     hist[-1] = {"role": "assistant", "text": "Not finished yet: tests failed. Ask me to carry on and I'll fix those first.", "meta": {"events": [dict(card, status="partial")]}}
     assert chat.already_done(msg, "t1") is None and chat.carry_on(msg, "t1")
+
+
+def test_no_fake_discount_when_member_said_no_discount():
+    from operator_ai.agents.coach import no_fake_discount
+    t = "Say: 'Doors close Friday at midnight – after that the bonuses go and the price returns to full.'"
+    out = no_fake_discount(t, "I want urgency without discounting the course.")
+    assert "price" not in out and "the bonuses go." in out
+    assert no_fake_discount(t, "Can I run an early-bird discount?") == t
