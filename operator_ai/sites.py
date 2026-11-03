@@ -342,7 +342,7 @@ def unpreview(h, ai_tail=""):
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
-    ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] != "tool")]   # built tools never hijack funnel follow-ups
+    ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] not in ("tool", "vslf"))]   # built tools / VSL funnels (vslfunnel.py) never hijack page follow-ups
     if tid:
         for s in ss:
             try:
@@ -353,6 +353,7 @@ def latest(user, tid=None, kind=None):
 def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
+    if m.get("kind") == "vslf": raise ValueError("Change this funnel from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
         v = changes.get(k)
@@ -389,6 +390,7 @@ def customise(slug, user, instruction, mode=""):
     """Customise with AI (t208u): rewrite the page copy from a free-text instruction ('more aggressive on the offer', 'aim it at dentists'),
     from scratch, or on the method. The previous copy is kept in versions. AI only: when it is unavailable nothing changes and it says so."""
     m = _own(slug, user)
+    if m.get("kind") == "vslf": raise ValueError("Change this funnel from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than customised: ask me to build it again with the change.")
     instruction = _clean(str(instruction or ""), 800)
     if not instruction and not mode: raise ValueError("Tell me what to change, e.g. 'make the headline more direct and aim it at dentists'.")
@@ -564,6 +566,7 @@ def public(m):
             **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
 
 def _kit(m):
+    if m.get("kind") == "vslf": return None   # vslfunnel.py has its own single download
     try:
         from . import build_kit
         return build_kit.summary(m)
@@ -659,11 +662,15 @@ _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
 @router.get("/s/{slug}", include_in_schema=False)
 @router.get("/s/{slug}/", include_in_schema=False)
-def site_root(slug: str):
-    m = _meta(slug); return RedirectResponse(f"/s/{slug}/{m['pages'][0]}")
+def site_root(slug: str, request: Request):
+    m = _meta(slug); qs = request.url.query if m.get("kind") == "vslf" else ""   # vslfn: ad UTMs survive the short link
+    return RedirectResponse(f"/s/{slug}/{m['pages'][0]}" + (f"?{qs}" if qs else ""))
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
     m = _meta(slug)
+    if m.get("kind") == "vslf":   # vslfn: the done-for-you VSL funnel renders and routes itself
+        from . import vslfunnel
+        return vslfunnel.page(m, page, request)
     alias = {"thanks": "confirm", "thank-you": "confirm", "thankyou": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: return RedirectResponse(f"/s/{slug}/{alias}")   # common hand-typed names
     if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
@@ -687,6 +694,9 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
     m = _meta(slug)
+    if m.get("kind") == "vslf":
+        from . import vslfunnel
+        return await vslfunnel.submit(m, request)
     if m.get("archived"): raise HTTPException(404, "not found")
     raw = await request.body()
     if len(raw) > 20000: raise HTTPException(413, "too large")
@@ -776,5 +786,8 @@ def site_restore(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
 @router.get("/api/mbang/sites/{slug}/zip")
 def site_zip(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u)
+    if m.get("kind") == "vslf":
+        from . import vslfunnel
+        return Response(vslfunnel.download_zip(m), media_type="application/zip", headers={"Content-Disposition": 'attachment; filename="my-funnel.zip"'})
     fn = re.sub(r"[^a-z0-9]+", "-", m["title"].lower()).strip("-")[:50] or "funnel"
     return Response(zip_bytes(m), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{fn}-pages.zip"'})

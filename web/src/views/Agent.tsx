@@ -21,6 +21,7 @@ import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
+import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -767,6 +768,8 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "nav") return <NavCard c={c} />;
   if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
+  if (c.kind === "vsl_intake") return <VslIntakeCard c={c} onReply={onReply} />;
+  if (c.kind === "vsl_funnel" && c.funnel) return <VslFunnelCard key={String((c.funnel as { slug?: string }).slug)} c={c} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;
   if (c.kind === "meta_connect") return <MetaConnectCard c={c} />;

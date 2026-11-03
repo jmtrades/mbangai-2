@@ -221,4 +221,7 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "") == "calendar-invite":   # booking: approval is the ONLY path to a calendar event / invite
         from . import chain
         chain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if (item.get("kind") or "") == "funnel-publish":   # vslfn: approving is the ONLY way a VSL funnel goes live
+        from . import vslfunnel
+        vslfunnel.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)

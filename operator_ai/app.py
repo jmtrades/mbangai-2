@@ -329,6 +329,8 @@ from . import legal as _legal
 app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)
 from . import growth_systems as _growth
 app.include_router(_growth.router)   # t215u: follow-up systems (sequence, CRM config, CSV export, webhook)
+from . import vslfunnel as _vslfunnel
+app.include_router(_vslfunnel.router)   # vslfn: done-for-you VSL funnel (intake, hosted pages, lead inbox, QA gate, publish)
 from . import api_office as _office_api
 app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
 R = auth.require
