@@ -25,7 +25,7 @@ def test_publish_creates_once_then_redeploys(net):
         z = zipfile.ZipFile(io.BytesIO(dep["data"])); names = z.namelist()
         assert "index.html" in names and "README.txt" not in names
         h = z.read("index.html").decode()
-        assert 'data-netlify="true"' in h and 'name="form-name" value="register"' in h and 'method="post"' in h and "Template copy (AI writing was off)" in h and "Preview, not live" not in h
+        assert 'data-netlify="true"' in h and 'name="form-name" value="register"' in h and 'method="post"' in h and "Template copy · the business can edit it anytime" in h and "drafted with AI" not in h and "Preview, not live" not in h
         _run("publish", {"slug": s["slug"]})
         assert sum(1 for c in net.calls if c["url"].endswith("/api/v1/sites")) == 1 and sum(1 for c in net.calls if "/deploys" in c["url"]) == 2
         assert "nfp_secret" not in json.dumps(d)

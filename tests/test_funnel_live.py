@@ -69,7 +69,7 @@ def test_hosted_publish_and_csp(net):
         tn = T("now publish it", 9); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)
         url = tn.cards("site")[-1]["site"]["published"]["url"]; assert url == f"https://pub.example/s/{s['slug']}/watch" and url in " ".join(tn.said)
         m = sites._meta(s["slug"]); h = sites.finish(m, sites.render("vsl", "watch", m["copy"], lambda p: p))
-        assert "Preview, not live" not in h and "Template copy (AI writing was off)" in h   # build1: AI-off build
+        assert "Preview, not live" not in h and "Template copy · the business can edit it anytime" in h and "drafted with AI" not in h   # build1: AI-off build
     assert net.calls == []
 
 def test_domain_search_checkout_and_verify(monkeypatch):
