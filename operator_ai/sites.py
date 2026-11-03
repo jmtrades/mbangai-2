@@ -331,14 +331,15 @@ def finish(m, h):
     if m.get("published"):
         h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
     if not m.get("ai") and m.get("kind") != "tool":   # build1: never say 'drafted with AI' on a template (AI-off / sample) build
-        h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
+        h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_PUB if m.get("published") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
     return h
 
-TEMPLATE_NOTE = "template copy (AI writing was off): rewrite it before you publish"
+TEMPLATE_NOTE = "template copy (AI writing was off): edit it anytime, before or after it goes live"
+TEMPLATE_PUB = "Template copy · the business can edit it anytime"   # visitor-facing (published / downloaded): no instruction to the member
 _PREVIEW_RE = re.compile(r"Preview, not live · form entries stay in your workspace, nothing is emailed · (page drafted with AI|" + re.escape(TEMPLATE_NOTE) + ")")
 def unpreview(h, ai_tail=""):
     """Drop the 'Preview, not live' part of the footer for a published page or a download; keep the AI/template note."""
-    return _PREVIEW_RE.sub(lambda mm: ("Page drafted with AI" + ai_tail) if mm.group(1).startswith("page drafted") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:], h)
+    return _PREVIEW_RE.sub(lambda mm: ("Page drafted with AI" + ai_tail) if mm.group(1).startswith("page drafted") else TEMPLATE_PUB, h)
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
@@ -554,6 +555,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when}
     (d / "site.json").write_text(json.dumps(meta))
+    from . import sample_scope; sample_scope.own("site", slug)
     return public(meta)
 
 def public(m):
@@ -605,11 +607,13 @@ def mine(u):
             _IDX[k] = hit
         if hit[1] == tid: files.append((mt, f))
     for k in [k for k in _IDX if k not in live]: _IDX.pop(k, None)
+    from . import sample_scope; _hid = sample_scope.hidden("site")
     for _, f in sorted(files, key=lambda x: -x[0])[:200]:   # this workspace's newest 200
         try: m = json.loads(f.read_text())
         except Exception: continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue
+        if m.get("slug") in _hid: continue   # another sample visitor's build, or an expired one
         if m.get("archived"): continue   # fix6 t214: a deleted tracker leaves the lists (files kept so it can be restored)
         out.append(public(m))
     return out
@@ -632,6 +636,8 @@ def archived(u, tid=None):
 def _own(slug, u):
     m = _meta(slug)
     if m.get("tenant") != _tid() or (u["role"] not in ("owner", "coach") and m.get("username") != u["username"]): raise HTTPException(404, "not found")
+    from . import sample_scope
+    if not sample_scope.visible("site", slug): raise HTTPException(404, "not found")
     return m
 
 def zip_bytes(m):

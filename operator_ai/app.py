@@ -266,7 +266,10 @@ async def _bind_db(request: Request, call_next):
             try: return await call_next(request)
             finally: db.unbind(tok)
         from . import tenancy
-        with tenancy.use(ten):
+        from . import sample_scope as _ss
+        _svt = _ss.SV.set(_ss.visitor_for(t) if ten.get("id") == _ss.SAMPLE_TID else None)   # each sample visitor sees only their own builds
+        try:
+          with tenancy.use(ten):
             resp = await call_next(request)
             if "application/json" in (resp.headers.get("content-type") or ""):   # safety net: no owner or outside-author names reach a buyer
                 body = b"".join([c async for c in resp.body_iterator])
@@ -276,6 +279,7 @@ async def _bind_db(request: Request, call_next):
                 hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
                 return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
             return resp
+        finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
     try: return await call_next(request)
     finally: db.unbind(tok)

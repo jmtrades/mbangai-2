@@ -96,3 +96,22 @@ def test_pixel_only_on_qualified_confirm(client):
         h_rec = V.render_page(m, "received", {"lead": {"route": "H", "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}})
     assert "ev=Schedule" in h_conf and "ev=CompleteRegistration" in h_conf
     assert "ev=Schedule" not in h_rec and "ev=CompleteRegistration" not in h_rec
+
+
+def test_t228u_wording_fixes():
+    """Template pages say 'edit anytime' (never 'rewrite it before you publish'); the build opener reads as plain English."""
+    from operator_ai import sites, agent
+    assert "before you publish" not in sites.TEMPLATE_NOTE + sites.TEMPLATE_PUB and "anytime" in sites.TEMPLATE_NOTE and "anytime" in sites.TEMPLATE_PUB
+    h = sites._shell({"brand": "X"}, "t", "<p>x</p>")
+    pub = sites.finish({"ai": False, "kind": "vsl", "copy": {}, "published": True}, h)
+    assert "before you publish" not in pub and "drafted with AI" not in pub
+    assert agent._say_name("Client acquisition & outreach") == "client acquisition and outreach plan"
+    assert "&" not in agent._say_name("Webinar plan & script") and agent._say_name("VSL script") == "VSL script"
+
+
+def test_implied_track_record_is_dropped():
+    from operator_ai import vslfunnel as v
+    c = {"price": "£1,800"}
+    assert v.clean_line("One simple habit that helped every dad I’ve coached.", c) == ""
+    assert v.clean_line("I have coached hundreds of men. Here is a simple habit.", c) == "Here is a simple habit."
+    assert v.clean_line("A simple habit for busy dads.", c) == "A simple habit for busy dads."

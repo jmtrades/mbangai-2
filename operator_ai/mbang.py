@@ -852,8 +852,10 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
     src = [{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")} for e in used]
-    return db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
+    did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
+               (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
+    from . import sample_scope; sample_scope.own("deliv", did)
+    return did
 
 # ---------------- orchestrator ----------------
 @_mm.applies(kind='coaching', text=0, kind_arg='skills')
@@ -1052,6 +1054,8 @@ def deliverable(did, owner=None):
     init()
     r = db.q("SELECT * FROM deliverables WHERE id=?" + (" AND owner=?" if owner else ""), (did, owner) if owner else (did,), one=True)
     if not r: raise KeyError(did)
+    from . import sample_scope
+    if not sample_scope.visible("deliv", did): raise KeyError(did)
     return _row(r)
 
 def deliverables(owner=None, skill=None, limit=60):
@@ -1060,6 +1064,8 @@ def deliverables(owner=None, skill=None, limit=60):
     if owner: sql += " AND owner=?"; a.append(owner)
     if skill: sql += " AND skill=?"; a.append(skill)
     rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
+    from . import sample_scope; _hid = sample_scope.hidden("deliv")
+    if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     out = []
     for r in rows:
         d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}

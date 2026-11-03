@@ -45,7 +45,9 @@ CREDIT = re.compile(r"\b(?:loans?|borrow\w*|credit cards?|financ(?:e|ing) (?:it|
 HYPE = re.compile(r"\b(?:secret|revolutionary|insane|explode|skyrocket\w*|overnight|effortless\w*|magic\w*|ultimate|crush\w*|10x|life[- ]changing|"
                   r"game[- ]chang\w*|mind[- ]blowing|unbelievable|instantly|massive)\b", re.I)
 FAKE_PROOF = re.compile(r"\b(?:our|my) (?:clients?|students?|customers?|members?) (?:have|got|made|saw|lost|achieved|doubled|hit|earned)\b|\b\d+\s?%|"
-                        r"\b(?:hundreds|thousands|dozens) of (?:clients|people|students|customers)\b|\btestimonials? from\b|\bas seen (?:on|in)\b|\baward[- ]winning\b", re.I)
+                        r"\b(?:hundreds|thousands|dozens) of (?:clients|people|students|customers)\b|\btestimonials? from\b|\bas seen (?:on|in)\b|\baward[- ]winning\b|"
+                        r"\b(?:every|each|all|most|many)(?: of the| the| my| our)? (?:\w+ )?(?:clients?|students?|customers?|members?|dads?|people|men|women|parents|mums?|moms?) (?:I|we)(?:'ve|\u2019ve| have)? (?:coached|helped|worked with|trained)\b|"
+                        r"\b(?:I|we)(?:'ve|\u2019ve| have) (?:coached|helped|trained) (?:hundreds|thousands|dozens|so many|countless)\b", re.I)
 ANCHOR = re.compile(r"\b(?:worth|valued at|value of|normally|usually|was)\s+[£$€]|\bwas\s+[£$€]\s?\d[\d,]*\s*(?:now|,? today)", re.I)
 REAL_PERSON = re.compile(r"\bm\.?\s?bang\b|\bhaynes\b|\bjeremy haynes\b|\bjo[eë]l (?:daniel )?mbang\b", re.I)
 MONEY = re.compile(r"[£$€]\s?\d[\d,.]*\s?(?:k|K|m)?|\b\d[\d,.]*\s?(?:k|K)\b(?!g)|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd|eur)\b", re.I)
@@ -463,6 +465,7 @@ def build(user, a, thread_id=None):
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]]}
     _save(m)
+    from . import sample_scope; sample_scope.own("site", slug)
     return m
 
 def _rep_name(user):
@@ -704,7 +707,7 @@ def _confirm_page(m, ctx):
     wt = ("Thanks for applying. We'll confirm your time shortly. " if requested else "Thanks for booking. ") + "Before we speak, here are quick answers to the questions people ask most, so you get the most from the call."
     welcome = "" if has_video(c, "confirm") else f'<div class="card" style="margin-top:14px"><p style="font-size:17px">{e(wt)}</p></div>'
     ics = f"/s/{m['slug']}/ics" + _qs({}, t=lead.get("token")) if lead.get("booked_at") else ""
-    steps = [("Add the call to your calendar" + ("" if ics else " (the invite is in your booking email)"), ics),
+    steps = [(("Look out for our message confirming your time" if requested else "Add the call to your calendar" + ("" if ics else " (the invite is in your booking email)")), ics),
              ("Reply READY to our " + ("text or " if lead.get("consent") else "") + "email, so we know it reached you", ""),
              ("Check your spam or promotions folder for our email", ""), (("Watch the short videos" if any(b.get("video") for b in (cf.get("breakouts") or [])[:4]) else "Read the answers") + " below before the call", "")]
     checks = "".join(f'<div><span></span>{(f"<a href={chr(34)}{e(u)}{chr(34)}>" + e(t) + "</a>") if u else e(t)}</div>' for t, u in steps)

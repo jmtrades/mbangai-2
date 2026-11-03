@@ -683,8 +683,8 @@ def plan(text, tid, user):
     if FAST_BUILD.search(text or "") and len(text.split()) <= 12 and (not _latest_deliverable(tid) or _fresh_ask) and not URL.search(text):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
-            names = " and ".join(re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), mbang.BY[k]["title"].lower()) for k in ks[:2])
-            return {"action": "tools", "say": f"On it. Building your {names} from your profile now.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
+            names = " and ".join(_say_name(mbang.BY[k]["title"]) for k in ks[:2])
+            return {"action": "tools", "say": f"On it. I'm writing your {names} now, using what I know about your business. It appears below when it's ready.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
     if not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(text or "")) and not (owner and LEADS_INTENT.search(text or "")):
         try:   # capmap-v1: a request that clearly names a course capability is built on that playbook
             from . import capmap
@@ -1257,6 +1257,16 @@ def t_review_work(turn, sid, c, user):
 PAGE_SYS = ("You look at a screenshot of a marketing page (landing page, opt-in, VSL page, webinar registration, ad library). In 4-6 short lines: what's above the fold "
             "(headline, sub-headline, CTA button text, video or not, social proof shown), visual hierarchy, and the single biggest thing stopping a cold visitor converting. "
             "Plain text. Never name real people in images; never judge anyone's appearance.")
+
+_SAY = {"niche & ideal client": "niche and ideal client profile", "client acquisition & outreach": "client acquisition and outreach plan",
+        "offer & unique mechanism": "offer and unique mechanism", "ads & creative": "ads and creative", "funnel map": "funnel map",
+        "kpi dashboard & tracking": "KPI dashboard", "hiring & team plan": "hiring and team plan", "retention & upsell plan": "retention and upsell plan",
+        "bottleneck & optimisation plan": "bottleneck and optimisation plan", "webinar plan & script": "webinar plan and script"}
+def _say_name(title):
+    """Plain-English name for a skill in the chat opener ('client acquisition and outreach plan', never '... & outreach from your profile')."""
+    t = (title or "").strip().lower(); t = _SAY.get(t, t.replace(" & ", " and "))
+    return re.sub(r"\b(vsl|icp|dm|dms|kpi|kpis|crm)\b", lambda m: m.group(1).upper().replace("DMS", "DMs"), t)
+
 def _open_page(turn, url, look=True):
     """Open a page with the sandboxed browser, show the screenshots in chat (a 'page' card), and (if AI is on) read the desktop screenshot."""
     pg = browse.read(url)
@@ -2348,7 +2358,8 @@ def set_archived(user, ids, on=True):
 
 def archived_threads(user):
     threads.init()
-    return db.q("SELECT id, title, project, created, updated FROM threads WHERE username=? AND source=? AND archived=1 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE))
+    from . import sample_scope; _hid = sample_scope.hidden("thread")
+    return [r for r in db.q("SELECT id, title, project, created, updated FROM threads WHERE username=? AND source=? AND archived=1 ORDER BY updated DESC LIMIT 200", (user["username"], SOURCE)) if str(r["id"]) not in _hid]
 
 def list_threads(user, q="", project=None):
     threads.init()
@@ -2358,6 +2369,8 @@ def list_threads(user, q="", project=None):
     if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
     sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
     rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
+    from . import sample_scope; _hid = sample_scope.hidden("thread")
+    if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     ten = _bk(0)[0]
     with _BL: busy = {t.tid for k, t in _BUS.items() if not t.done and k[0] == ten}
     return [{**r, "status": "running" if r["id"] in busy else "idle"} for r in rows]
@@ -2366,6 +2379,8 @@ def get_thread(tid, user):
     """Agent threads are private to the person who started them (owners included: no cross-user reads here)."""
     t = db.q("SELECT * FROM threads WHERE id=? AND source=?", (tid, SOURCE), one=True)
     if not t or t["username"] != user["username"]: raise PermissionError("not your chat")
+    from . import sample_scope
+    if not sample_scope.visible("thread", tid): raise PermissionError("not your chat")
     return t
 
 ORPHAN_S = float(os.environ.get("OPERATOR_TURN_ORPHAN_S", "900"))

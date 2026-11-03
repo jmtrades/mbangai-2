@@ -242,6 +242,10 @@ def sample_login(request: Request, resp: Response, p: dict = Body(...)):
     with tenancy.use(t):
         u = db.q("SELECT * FROM users WHERE role=? AND username LIKE 'sample-%' ORDER BY id LIMIT 1", (role,), one=True)
     if not u: raise HTTPException(404, "No sample account for that role")
+    try:   # tidy up: visitor builds older than the sample TTL are deleted (seeded examples are never touched)
+        from . import sample_scope
+        with tenancy.use(t): sample_scope.purge_expired()
+    except Exception: pass
     _set_cookie(resp, _session_in(t, u)); return {"ok": True, "tenant": {"id": SAMPLE_TID, "name": t["name"]}, "role": role}
 
 # ------------------------------------------------------------------ setup wizard

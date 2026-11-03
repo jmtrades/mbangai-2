@@ -139,7 +139,7 @@ def _blocks(m, which):
     """Doc content as simple blocks: ("h1"|"h2"|"p"|"li"|"check"|"note", text)."""
     c = m.get("copy") or {}; nm = names(m); B = []; tool = m.get("kind") == "tool"; title = m["title"]
     lab = {p: sites.page_label(m, p) for p in m["pages"]}
-    if _fallback(m): B.append(("note", "TEMPLATE FALLBACK: AI writing was off when these pages were built, so the copy comes from templates and your profile. Rewrite it in your own words before you publish."))
+    if _fallback(m): B.append(("note", "TEMPLATE FALLBACK: AI writing was off when these pages were built, so the copy comes from templates and your profile. Edit it in your own words anytime, before or after it goes live."))
     if which == "copy-doc":
         if tool:
             from . import tools_builder as TB
@@ -293,7 +293,7 @@ def files(m):
     for n, _ in DOCS:
         out += [(f"docs/{n}.docx", doc_bytes(m, n, "docx")), (f"docs/{n}.pdf", doc_bytes(m, n, "pdf"))]
     lab = {p: sites.page_label(m, p) for p in m["pages"]}
-    readme = [f"# {m['title']}", "", ("**TEMPLATE FALLBACK:** AI writing was off when this was built, so the copy comes from templates. Rewrite it before you publish.\n" if _fallback(m) else ""),
+    readme = [f"# {m['title']}", "", ("**TEMPLATE FALLBACK:** AI writing was off when this was built, so the copy comes from templates. Edit it anytime, before or after it goes live.\n" if _fallback(m) else ""),
               "Built in your workspace. Nothing here has been published, emailed or sent anywhere.", "", "## Pages", ""]
     readme += [f"- `{nm[p]}`: {lab[p]}" for p in m["pages"]]
     readme += ["", "## Use it", "", "1. Open `index.html` in a browser to click through every page (works offline).",

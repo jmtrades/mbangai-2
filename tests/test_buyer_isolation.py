@@ -144,6 +144,39 @@ def test_sample_workspace_is_labelled_and_read_only(env):
     assert c.post("/api/owner/personality", json={"assistant_name": "x"}).status_code == 403
     assert c.post("/api/auth/sample", json={"role": "admin"}).status_code == 400
 
+def test_sample_builds_are_private_per_visitor_and_expire(env, monkeypatch):
+    """vslfunnel (t228u): every sample visitor shares one example login, so what one visitor builds must not show for the next, and it expires."""
+    import time
+    from operator_ai import tenancy, threads, agent, mbang, sample_scope as ss, db
+    a = TestClient(env["app"]); a.__enter__(); assert a.post("/api/auth/sample", json={"role": "owner"}).status_code == 200
+    b = TestClient(env["app"]); b.__enter__(); assert b.post("/api/auth/sample", json={"role": "owner"}).status_code == 200
+    va, vb = ss.visitor_for(a.cookies.get("opai_session")), ss.visitor_for(b.cookies.get("opai_session")); assert va != vb
+    t = tenancy.get(ss.SAMPLE_TID)
+    with tenancy.use(t):
+        u = db.q("SELECT * FROM users WHERE role='owner' AND username LIKE 'sample-%' ORDER BY id LIMIT 1", one=True)
+        seeded = {r["id"] for r in agent.list_threads(u)}   # seeded examples: visible to every visitor
+        tok = ss.SV.set(va)
+        try:
+            tid = threads.create(u, "DEMO visitor A chat", source=agent.SOURCE)
+            did = mbang.save(u["username"], "vsl_script", "DEMO visitor A script", "x", "# x", [], {}, None, True)
+            assert tid in {r["id"] for r in agent.list_threads(u)} and did in {d["id"] for d in mbang.deliverables(u["username"])}
+        finally: ss.SV.reset(tok)
+    ra, rb = a.get("/api/mbang/agent/threads").json(), b.get("/api/mbang/agent/threads").json()
+    ids = lambda r: {x["id"] for x in r["items"]}
+    assert tid in ids(ra) and tid not in ids(rb) and seeded <= ids(rb)
+    with tenancy.use(t):
+        tok = ss.SV.set(vb)
+        try:
+            assert did not in {d["id"] for d in mbang.deliverables(u["username"])}
+            with pytest.raises(PermissionError): agent.get_thread(tid, u)
+        finally: ss.SV.reset(tok)
+    monkeypatch.setenv("OPERATOR_SAMPLE_BUILD_TTL_H", "0.0001"); time.sleep(0.5)
+    assert tid not in ids(a.get("/api/mbang/agent/threads").json())   # expired: hidden even from its maker
+    c = TestClient(env["app"]); c.__enter__(); assert c.post("/api/auth/sample", json={"role": "owner"}).status_code == 200   # next visitor triggers the purge
+    with tenancy.use(t):
+        assert not db.q("SELECT 1 FROM threads WHERE id=?", (tid,), one=True) and not db.q("SELECT 1 FROM deliverables WHERE id=?", (did,), one=True)
+        assert seeded <= {r["id"] for r in db.q("SELECT id FROM threads")}   # seeded examples are never purged
+
 def test_signup_is_rate_limited_per_connection(env, monkeypatch):
     from operator_ai import buyer; buyer._RL.clear()
     monkeypatch.setenv("OPERATOR_SIGNUP_PER_IP_HOUR", "20")   # default is 150/hour so a 100+ room on one venue wifi can all join; the limiter itself is what's tested

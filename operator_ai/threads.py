@@ -44,7 +44,9 @@ def create_project(username, name):
 # ---------- threads ----------
 def create(user, title="New chat", project="general", source="web"):
     t = time.time()
-    return db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", scrub(title)[:120], source, t, t))
+    tid = db.x("INSERT INTO threads(username,project,title,source,created,updated) VALUES(?,?,?,?,?,?)", (user["username"], project or "general", scrub(title)[:120], source, t, t))
+    from . import sample_scope; sample_scope.own("thread", tid)   # shared sample workspace: private to this visitor, expires
+    return tid
 
 def get(tid, user):
     t = db.q("SELECT * FROM threads WHERE id=?", (tid,), one=True)
