@@ -94,6 +94,7 @@ import { OAuthReturn } from "@/components/OAuthReturn";
 import { CreditsBanner, CreditsChip } from "@/components/credits";
 import { useCredits } from "@/lib/credits";
 import { VslFunnelsScreen } from "@/components/VslFunnelCard";
+import { WebinarsScreen } from "@/components/WebinarRunCard";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
@@ -130,6 +131,7 @@ export const SCREENS: Screen[] = [
   { key: "studio", label: "Studio", feature: "studio", group: "Marketing", el: Studio },
   { key: "ads", label: "Ads ops", feature: "ads", group: "Marketing", el: AdsOps },
   { key: "funnels", label: "VSL funnels", feature: ASK_FEATURE, group: "Marketing", el: VslFunnelsScreen },
+  { key: "webinars", label: "Webinars", feature: ASK_FEATURE, group: "Marketing", el: WebinarsScreen },
   { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Marketing", el: WebinarOps },
   { key: "chain", label: "Webinar chain", feature: "chain", group: "Marketing", el: ChainView },
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Marketing", el: Reviewer },

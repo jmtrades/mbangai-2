@@ -22,6 +22,7 @@ import { AdResearchCard } from "@/components/AdResearchCard";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
+import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 
@@ -770,6 +771,8 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "scaling_form") return <ScalingForm c={c} onReply={onReply} />;
   if (c.kind === "vsl_intake") return <VslIntakeCard c={c} onReply={onReply} />;
   if (c.kind === "vsl_funnel" && c.funnel) return <VslFunnelCard key={String((c.funnel as { slug?: string }).slug)} c={c} />;
+  if (c.kind === "webinar_intake") return <WebinarIntakeCard c={c} onReply={onReply} />;
+  if (c.kind === "webinar_run" && c.webinar) return <WebinarRunCard key={String((c.webinar as { slug?: string }).slug)} c={c} />;
   if (c.kind === "scaling_plan") return <ScalingPlanCard c={c} />;
   if (c.kind === "schedule") return <ScheduleCard c={c} />;
   if (c.kind === "meta_connect") return <MetaConnectCard c={c} />;
