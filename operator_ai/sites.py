@@ -20,7 +20,7 @@ R = auth.require
 _LOCK = threading.Lock()
 SLUG_RX = re.compile(r"^[a-z0-9]{12}$")
 PAGES = {"webinar": ["register", "confirm", "replay", "apply"], "vsl": ["watch", "apply", "confirm"]}
-LABEL = {"register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page", "order": "Order page", "app": "Tool", "thanks": "Thank-you"}
+LABEL = {"optin": "Opt-in page", "register": "Registration", "confirm": "Thank-you / confirmation", "replay": "Replay", "apply": "Application", "watch": "VSL page", "order": "Order page", "app": "Tool", "thanks": "Thank-you"}
 MAX_SUBS = 5000
 
 def root() -> Path:
@@ -41,11 +41,13 @@ def _clean(s, n=220):
     s = mbang._de_before_after(safe(s)) if hasattr(mbang, "_de_before_after") else safe(s)
     return re.sub(r"\s+", " ", s).strip(" -–—:")[:n]
 
+_INTERNAL_LINE = re.compile(r"\b(?:students?|programme|coach(?:es|ing)?|mentor\w*|reviewing|celebrate|prospects?|outreach|cold (?:dm|email|call)s?|dms?|sop|framework|checklist|rubric|in order|"
+                            r"source|cited?|\[\d+\]|S\d+|transcript|module|lesson|call recording|fill (?:the|this) gap|placeholder|insert)\b", re.I)
 def _rules_copy(kind, md, prof, lock, title):
     lines = [l.strip() for l in (md or "").splitlines()]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
-    bullets = [b for b in bullets if 18 <= len(b) <= 160][:12]
+    bullets = [b for b in bullets if 18 <= len(b) <= 160 and not _INTERNAL_LINE.search(b)][:12]   # build1: no coaching-internal lines on a buyer page
     offer = (lock or {}).get("offer") or prof.get("offer") or "the programme"
     mech = (lock or {}).get("mechanism") or prof.get("mechanism") or ""
     niche = prof.get("niche") or "business owners"
@@ -53,7 +55,7 @@ def _rules_copy(kind, md, prof, lock, title):
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
     learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
     return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
-            "headline": head, "highlight": "", "sub": f"{offer} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
+            "headline": head, "highlight": "", "sub": f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
             "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
             "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
             "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
@@ -61,12 +63,13 @@ def _rules_copy(kind, md, prof, lock, title):
             "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
             "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
                     {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
-            "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"]}
+            "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
+            "optin_head": f"Free for {niche}: the step-by-step plan to get {result}", "optin_sub": "Pop your details in and the free video opens straight away.", "optin_cta": "Get free access"}
 
 COPY_SYS = ("You turn a finished marketing document into the on-page copy for a built {what}. Return JSON only with keys: brand (offer/programme name), "
             "eyebrow (<=7 words), headline (<=14 words, specific, no hype), highlight (one word from the headline to emphasise), sub (<=30 words), "
             "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
-            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps). "
+            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps), optin_head (<=12 words, the free thing they get on the opt-in page), optin_sub (<=24 words), optin_cta (2-5 words). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
             "never invent offer features or terms the document doesn't state (no 'lifetime access', bonuses, refunds, Zoom/app names, extra modules); "
             "keep the audience as wide as the document's (don't narrow 'expats in Spain' to the one town the business is based in); "
@@ -218,6 +221,14 @@ def _faq(c): return "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'
 
 def render(kind, page, c, act):
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
+    if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
+        side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
+                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you the video and the next step.")
+        learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
+        body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c.get("optin_head") or c["headline"], c.get("highlight"))}</h1>'
+                f'<p class="sub">{e(c.get("optin_sub") or c["sub"])}</p><div class="trust"><span>Free</span><span>Instant access</span><span>No spam</span></div></div>{side}</div></header>'
+                f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="cols">{learn}</div></div></section>')
+        return _shell(c, LABEL[page], body, (c.get("optin_cta") or "Get free access", "#top"))
     if page in ("register", "watch"):
         if page == "register":
             side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com"),
@@ -319,7 +330,15 @@ def finish(m, h):
                       "background:var(--soft);color:var(--acc);display:grid;place-items:center;font-size:13px;font-weight:800}</style></head>", 1)
     if m.get("published"):
         h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
+    if not m.get("ai") and m.get("kind") != "tool":   # build1: never say 'drafted with AI' on a template (AI-off / sample) build
+        h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
     return h
+
+TEMPLATE_NOTE = "template copy (AI writing was off): rewrite it before you publish"
+_PREVIEW_RE = re.compile(r"Preview, not live · form entries stay in your workspace, nothing is emailed · (page drafted with AI|" + re.escape(TEMPLATE_NOTE) + ")")
+def unpreview(h, ai_tail=""):
+    """Drop the 'Preview, not live' part of the footer for a published page or a download; keep the AI/template note."""
+    return _PREVIEW_RE.sub(lambda mm: ("Page drafted with AI" + ai_tail) if mm.group(1).startswith("page drafted") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:], h)
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
@@ -492,6 +511,8 @@ _VIDEO = re.compile(r"\bvsls?\b|\bvideo\b|sales letter|\bwatch page\b", re.I)
 def _wants_video(ask, title, md=""):
     return bool(_VIDEO.search(f"{ask or ''} {title or ''}")) or bool(re.search(r"^#[^\n]*\b(?:vsl|video sales letter)\b", md or "", re.I | re.M))
 
+OPTIN_ASK = re.compile(r"\bopt-?in\b|lead magnet|squeeze|\bfunnel\b", re.I)
+NO_OPTIN = re.compile(r"\blanding page\b|\bbooking page\b|\bsales page\b|\bvsl page\b|\bone page\b|\bsingle page\b|\bwebinar\b|\bno opt-?in\b", re.I)
 BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
 
 def page_label(m, p):
@@ -510,10 +531,12 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     if when: c["when_label"] = when["label"]
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
+    pages = list(PAGES[kind])
+    if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
-            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": PAGES[kind], "copy": c, "ai": ai, "brand": c["brand"], "when": when}
+            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when}
     (d / "site.json").write_text(json.dumps(meta))
     return public(meta)
 
@@ -524,7 +547,14 @@ def public(m):
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": m.get("published"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
-            **({"login": _login_state(m)} if m.get("kind") == "tool" else {})}
+            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
+
+def _kit(m):
+    try:
+        from . import build_kit
+        return build_kit.summary(m)
+    except Exception as ex:
+        print("kit summary failed:", type(ex).__name__); return None
 
 def _login_state(m):
     from . import app_logins
@@ -536,6 +566,15 @@ def _count(slug):
     except OSError: return 0
 
 _IDX: dict = {}   # site.json path -> (mtime, tenant): one stat per site per call instead of a JSON read, and no global top-200 cut
+def for_deliverable(did):
+    """build1: the newest site in this workspace built from deliverable `did` (older builds were never stamped on the deliverable)."""
+    tid, best = _tid(), None
+    for f in root().glob("*/site.json"):
+        try: m = json.loads(f.read_text())
+        except Exception: continue
+        if m.get("tenant") == tid and str(m.get("deliverable_id") or "") == str(did) and (not best or m.get("created", 0) > best.get("created", 0)): best = m
+    return best["slug"] if best else None
+
 def mine(u):
     out, tid, live = [], _tid(), set()
     files = []
@@ -595,7 +634,7 @@ def zip_bytes(m):
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in m["pages"]:
             h = finish(m, render(m["kind"], p, m["copy"], act))
-            if p in ("register", "apply"): h = h.replace('action="#"', f'action="{names["confirm"]}"').replace('method="post"', 'method="get"')
+            if p in ("register", "apply", "optin"): h = h.replace('action="#"', f'action="{names["watch" if p == "optin" else "confirm"]}"').replace('method="post"', 'method="get"')
             z.writestr(names[p], h)
         z.writestr("README.txt", "Built in your workspace. Upload these files to any host. The forms point at the thank-you page: connect them to your\n"
                    "email tool or CRM before you go live. Nothing here has been published or sent anywhere.\n")
@@ -642,6 +681,7 @@ async def site_submit(slug: str, request: Request):
     page = form.pop("_page", "")
     page = page if page in m["pages"] else m["pages"][0]
     nxt = "thanks" if m.get("kind") == "tool" else "confirm"
+    if page == "optin" and "watch" in m["pages"]: nxt = "watch"   # build1: the opt-in opens the VSL / sales page
     if form.pop("website", ""): return RedirectResponse(f"/s/{slug}/{nxt}", status_code=303)   # bot honeypot: pretend it worked, store nothing
     who = None
     if m.get("kind") == "tool":

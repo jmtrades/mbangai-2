@@ -338,3 +338,14 @@ def test_goal_runner_phrasing_routes_to_goal_not_ad_launch():
     assert M.fast(t, None, u) is None
     assert M.fast("launch them", None, u)[0]["calls"][0]["tool"] == "meta_launch"
     assert M.fast("launch my facebook ads", None, u)[0]["calls"][0]["tool"] == "meta_launch"
+
+def test_build1_funnel_build_goal_ends_in_pages_and_a_download_pack():
+    t = tenant()
+    with tenancy.use(t):
+        r = goals.start(OWNER, "Get my sourdough course funnel built so I can start getting sign-ups")
+        assert r["kind"] == "build" and [s["tool"] for s in r["steps"]] == ["brief", "build_funnel", "review_funnel", "report"]
+        r = goals.drive(r["id"]); st = _st(r)
+        assert st["build_funnel"] == "done" and r["status"] == "done", st
+        f = goals.board(r["id"], "funnel")
+        assert f["kit"]["zip"].endswith("kit.zip") and f["kit"]["preview"].startswith("/p/k")
+    assert goals.classify("Get 10 new clients this month") == "clients" and goals.classify("Review my funnel") == "review"

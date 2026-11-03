@@ -333,7 +333,10 @@ RESULT_PLACEHOLDER = "[insert a real, verifiable result]"
 INVENTED = re.compile(r"(?:\b(?:last|this|past)\s+(?:month|week|year|quarter)\b|\brecently\b|\bin\s+\d+\s+days\b)[^.!?\n]{0,80}\b(?:we|i|our\s+(?:team|agency|clients?))\b[^.!?\n]{0,60}\b(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]*"
                       r"|\b(?:we|i|our\s+(?:team|agency))(?:\s+have)?\s+(?:generated|booked|made|got|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"
                       r"|\bi(?:'ve|’ve)\s+(?:generated|booked|made|got(?!\s+(?:a|an|some|one|time|\d+\s*-?\s*min\w*)\b)|added|helped|drove|delivered|produced|closed|scaled)\b[^.!?\n]{0,60}\d[^.!?\n]*"   # the assistant's own 'I've helped 40…' (a member's 'we've' proof is theirs to stand behind)
-                      r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*", re.I)
+                      r"|\b(?:helped|took)\s+(?:a|one|our)\s+[\w\s-]{0,30}client[^.!?\n]{0,40}\d[^.!?\n]*"
+                      # build1: a client before/after story with no number ('moved one of the programme's clients from stuck to scaling')
+                      r"|\b(?:moved|took|helped|got|brought|turned)\s+(?:one|a|two|three|four|five|several|some|many|\d+)\s+(?:of\s+(?:the|my|our|his|her|their|[\w'’-]+['’]s?)\s+)?(?:[\w'’-]+\s+){0,3}?(?:clients?|students?|members?|customers?)\b[^.!?\n]{0,40}?\bfrom\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*"
+                      r"|\b(?:(?:a|one|our|my)\s+)?(?:clients?|students?|members?|customers?)\s+(?:who\s+)?went\s+from\b[^.!?\n]{1,40}?\bto\b[^.!?\n]*", re.I)
 def strip_invented_results(text):
     """Replace any sentence-fragment that asserts a specific past result with a placeholder the student must fill truthfully."""
     return INVENTED.sub(RESULT_PLACEHOLDER, text or "")

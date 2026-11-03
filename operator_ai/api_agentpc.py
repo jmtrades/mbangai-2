@@ -80,14 +80,26 @@ def preview_slash(tok: str):
     if not re.fullmatch(r"[A-Za-z0-9]{12,24}", tok or ""): raise HTTPException(404, "Not found")
     return RedirectResponse(f"/p/{tok}/", status_code=307)
 
+def _brand_name():
+    try:
+        from . import config; return config.brand()
+    except Exception: return "the assistant"
+
 @router.api_route("/p/{tok}/", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], include_in_schema=False)
 @router.api_route("/p/{tok}/{rel:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"], include_in_schema=False)
+
 async def preview(tok: str, request: Request, rel: str = ""):
     """grokparity-v1 static builds + grokparity2-v1 running apps, public (shareable) and sandboxed.
     Static: the published copy only, read-only, no network calls. App: proxied to the member's sandboxed app over its unix socket."""
     import asyncio
     from fastapi.responses import Response, HTMLResponse
     from .agentpc import tools as T, apps as A
+    from . import build_kit
+    if build_kit.is_tok(tok): return await build_kit.serve(tok, rel, request)   # build1: a built funnel / tool's download pack, live
+    if request.method in ("GET", "HEAD") and rel == "_download.zip":   # build1: every static preview is also a downloadable zip of exactly what's served
+        z = T.preview_zip(tok)
+        if z is None: raise HTTPException(404, "Not found")
+        return Response(z, media_type="application/zip", headers={**_P_SEC, "Content-Disposition": f'attachment; filename="site-{tok[:8]}.zip"'})
     if request.method in ("GET", "HEAD"):
         p = T.preview_file(tok, rel)
         if p:
@@ -109,7 +121,7 @@ async def preview(tok: str, request: Request, rel: str = ""):
     try: r = await asyncio.to_thread(_call)
     except A.AppError as e:
         msg = {"busy": "Every app slot on this server is busy right now. Try again in a minute.", "starting": "This app is starting up. This page refreshes in a few seconds.",
-               "crashed": "This app couldn't start. Its owner can ask MBang AI to fix it."}.get(str(e), "This app isn't available right now.")
+               "crashed": "This app couldn't start. Its owner can ask " + _brand_name() + " to fix it."}.get(str(e), "This app isn't available right now.")
         refresh = '<meta http-equiv="refresh" content="4">' if str(e) in ("starting", "busy") else ""
         return HTMLResponse(f"<!doctype html><html><head><meta charset=utf-8>{refresh}<title>App</title></head><body style='font-family:system-ui;padding:40px'><p>{msg}</p></body></html>",
                             status_code=503, headers={**_P_SEC, "Retry-After": "5", "Content-Security-Policy": _P_STATIC_CSP})

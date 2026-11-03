@@ -40,7 +40,7 @@ def bundle(m):
             page = n[:-5] if n != "index.html" else m["pages"][0]
             h = re.sub(r'<form class="card" method="(?:get|post)" action="([^"]*)">',
                        lambda mm: f'<form class="card" method="post" action="{mm.group(1)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
-            h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
+            from .. import sites as _sites; h = _sites.unpreview(h)
             z.writestr(n, h)
     return out.getvalue()
 

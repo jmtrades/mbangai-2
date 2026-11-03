@@ -785,7 +785,7 @@ def t_build(turn, sid, c, user):
                 m = capmap.match(scrub(str(c.get("request") or "")) or turn.user_text)
                 if m and m[0][1] >= capmap.STRONG: pbid, pbs = m[0][0]["id"], m[0][1]
         except Exception: traceback.print_exc()
-    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
+    out, rid = _tail(turn, sid, f"Building: {title}", mbang.run_chat, req, {"username": user["username"], "role": user["role"]}, [sk], **({"playbook": pbid, "pb_score": pbs} if pbid else {}))
     dls = []
     for d in out.get("deliverables") or []: dls.append(_dl(d["id"], _ownf(user)))
     fixed = _enforce_lock(lock, dls) if (lock.get("mechanism") or lock.get("offer")) else 0
@@ -892,13 +892,24 @@ def build_inline(dls, extra=None, ai=True, ask=""):
 SITE_KIND = {"webinar": "webinar", "vsl": "vsl"}
 def _site_kind(sk, text):
     if sk in SITE_KIND: return SITE_KIND[sk]
+    if sk == "funnel" and REVIEW_ASK.search((text or "").split(" \u0001 ")[0]) and not BUILD_PAGE_ASK.search((text or "").split(" \u0001 ")[0]):
+        return None   # build1: "my funnel converts at 1%, what should I fix?" is advice, not a request for new pages
     if sk == "funnel":   # fix6 t214: the member's ask decides; their offer text ("dog training programme", "live Zoom sessions") made a landing+booking ask a webinar funnel
         ask = (text or "").split(" \u0001 ")[0]
         if re.search(r"\bwebinar|masterclass|workshop|live (?:class|training|event)|free training", ask, re.I): return "webinar"
         if re.search(r"landing|booking|book(?:ing)?[- ]page|sales page|opt-?in|lead magnet|vsl|application|apply page|squeeze", ask, re.I): return "vsl"
         return "webinar" if re.search(r"\bwebinar|masterclass", text or "", re.I) else "vsl"
     if sk == "copy" and re.search(r"landing|sales page|vsl|page", text or "", re.I): return "vsl"
+    # build1 (t227u "it didn't build anything"): an explicit "make/build me a page/funnel/site" ask always ends in real pages, whichever
+    # skill wrote the copy (e.g. "make me a page that gets leads" was routed to outreach and only produced a document)
+    ask = (text or "").split(" \u0001 ")[0]
+    if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not REVIEW_ASK.search(ask):
+        return "webinar" if re.search(r"\bwebinar|masterclass", ask, re.I) else "vsl"
     return None
+
+BUILD_PAGE_ASK = re.compile(r"\b(?:make|build|create|design|set ?up|put together|give)\b(?:\W+\w+){0,8}?\W+(?:landing|sales|opt-?in|squeeze|lead|capture|booking|registration)?\s*(?:page|funnel|website|site)s?\b", re.I)
+REVIEW_ASK = re.compile(r"\b(?:feedback|review|critique|audit|analy[sz]e|why (?:is|isn't|does)|what's wrong|convert(?:s|ing)? at|what should i (?:fix|change)|diagnos\w*)\b", re.I)
+SOCIAL_PAGE = re.compile(r"\b(?:facebook|instagram|linkedin|youtube|tiktok|business manager|ads? manager|google business)\b", re.I)
 
 def _link_webinar_event(site, user):
     """A webinar funnel built from the chat gets its event: registrant list, schedule from the page date, reminder and follow-up sequence."""
@@ -928,6 +939,9 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
         except Exception:
             traceback.print_exc(); turn.step(ssid, label="The pages didn't build this time; the document is ready", status="error"); site = None
         live_url = None
+        if site:
+            try: mbang._attach(d["id"], site)   # build1: the deliverable view shows these pages + the download pack
+            except Exception: traceback.print_exc()
         if site and kind == "webinar":
             try: _link_webinar_event(site, user)   # t215u: registrations land on a real registrant list and queue their reminders
             except Exception: traceback.print_exc()
@@ -951,6 +965,9 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
             out["site"] = {"url": site["url"], "pages": [p["label"] for p in site["pages"]],
                            "note": "These " + ("webinar funnel" if kind == "webinar" else ("VSL" if site["pages"][0]["label"] == "VSL page" else "landing-page funnel")) + " pages are BUILT and live as a preview (card above): say so plainly and tell them to open the " + site["pages"][0]["label"] + " and test the " + ("registration" if kind == "webinar" else "application") + " form. Entries land in their Leads and follow-up system; nothing is emailed and no email tool is connected, so never say the form connects to an email tool or delivers anything. Don't quote targets, show rates or conversion rates the member didn't give you."
                                    + ((f" The live training date on the page is {site['when']['label']}" + (" (what they asked for)." if site['when']['picked'] else ": a suggested default, so say it's a placeholder they can change with 'Change date' on the card.")) if site.get("when") else "")}
+    if out.get("site") and site and site.get("kit"):   # build1: say the files are there to download
+        out["site"]["download"] = site["kit"]["zip"]
+        out["site"]["note"] += " The card also has a 'Download pack' button: a zip of every page (HTML, CSS, JS) that works on any host, plus the copy doc, launch SOP and launch checklist as Word and PDF. Mention it in one line."
     if out.get("site") and not str(out["site"].get("url") or "").startswith("https://"):   # t215u: never 'grab the link from your platform': give the link
         out["site"]["note"] += (f" The shareable link is {out['site']['url']} (registration/first page). Put that exact link in your reply on its own line, then the other pages by name.")
     if sk == "ads":
@@ -2127,7 +2144,12 @@ def _wrap(turn, results, locked=None):
                 _fix = ("top up under Credits (or wait for your monthly allowance) and ask again for the full draft" if _out
                         else "switch AI on for a full draft" if llm.budget_zero() else "ask me again in a minute for the full draft")
                 fb.append(f"{_whyai}, so {', '.join(d['title'] for d in r['deliverables'])} is an outline: the programme's own lines, "
-                          f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}."); continue
+                          f"organised by section and cited. It is not a finished draft yet. Fill the gaps marked in it, or {_fix}.")
+                if r.get("site"):   # build1: the AI-off / sample path still ends in real pages + a download pack; say so plainly
+                    fb.append(f"I still built the {len(r['site'].get('pages') or [])} pages from a fixed template, no AI writing: open the live preview on the card, "
+                              "test the form, and press Download for the pack (the pages as a zip, plus the copy doc, SOP and checklist as Word and PDF). "
+                              "The page copy is template wording marked 'template copy'; rewrite it in your own words before you publish.")
+                continue
             if r.get("inline"):
                 fb.append(r["inline"] + (f"\n\n{r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else "")); continue
             fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))

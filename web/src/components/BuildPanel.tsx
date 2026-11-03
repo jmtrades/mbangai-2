@@ -1,4 +1,5 @@
 import { ASK_API } from "@/lib/brand";
+import { SiteCard } from "@/components/SiteCard";
 /* One-click full build (Webinar / Make ads / Fulfilment): starts the ask API with a fixed skill, streams the run's notes as each part
    lands, then shows the finished deliverable inline with its downloads. Never a blank screen: every state has a visible message. */
 import * as React from "react";
@@ -74,6 +75,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/print`}>Print / PDF</a>
         </div>
+        {doc.site && <div className="mb-4"><SiteCard site={doc.site} /></div>}
         <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
         <div className="max-h-[1400px] overflow-y-auto pr-1"><Md text={doc.markdown} /></div>

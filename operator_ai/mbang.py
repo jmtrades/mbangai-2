@@ -857,7 +857,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
 
 # ---------------- orchestrator ----------------
 @_mm.applies(kind='coaching', text=0, kind_arg='skills')
-def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
+def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
     init()
@@ -972,10 +972,68 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
     for sk, d, md, used, meta in results:
         ids.append(save(user.get("username", ""), sk["key"], scrub(str(d.get("title") or sk["title"])), text, md, used, meta, r.id, demo))
     r.mark(i, "done")
-    out = {"request": text, "skills": ks, "route": how, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
+    try: built = _build_real(text, user, results, ids, r) if build_real and not _NO_BUILD.get() else []   # the chat agent builds its own (agent._make_real)   # build1: a funnel / tool ask ends in real pages, a live preview and a download pack
+    except Exception:
+        import traceback; traceback.print_exc(); built = []
+    out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
                             "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or [])} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
+
+# ---------------- build1: real files from every build entry point ----------------
+TOOL_WORD = re.compile(r"calculator|quiz|check-?list|tracker|planner|assessment|scorecard|\btool\b|intake|questionnaire|lead magnet", re.I)
+
+def _attach(did, site):
+    """Stamp the built site onto its deliverable so the Deliverables view shows the pages, preview and download pack."""
+    try:
+        r0 = db.q("SELECT meta FROM deliverables WHERE id=?", (did,), one=True)
+        if not r0: return
+        m = json.loads(r0["meta"] or "{}"); m["site"] = {"slug": site["slug"], "kind": site.get("kind"), "title": site.get("title")}
+        db.x("UPDATE deliverables SET meta=? WHERE id=?", (json.dumps(m, default=str)[:20000], did))
+    except Exception:
+        import traceback; traceback.print_exc()
+
+def _build_real(text, user, results, ids, r):
+    from . import sites, tools_builder
+    target = None
+    try: tk = tools_builder.detect(text) if TOOL_WORD.search(text or "") else None
+    except Exception: tk = None
+    if tk: target = ("tool", tk, ids[0] if ids else None, None)
+    else:
+        from . import agent
+        for did, (sk, d, md, used, meta) in zip(ids, results):
+            kind = agent._site_kind(sk["key"], text)
+            if kind: target = ("site", kind, did, (d, md)); break
+    if not target: return []
+    what, kind, did, doc = target
+    r.trace["plan"].append({"step": "Build the real pages + download pack (zip, Word, PDF)", "status": "doing"}); r._save()
+    idx = len(r.trace["plan"]) - 1
+    try:
+        if what == "tool":
+            try: site = tools_builder.build(user, text, kind=kind)
+            except ValueError as e:
+                r.note(str(e)); r.mark(idx, "blocked"); return []
+            if did:
+                m = sites._meta(site["slug"]); m["deliverable_id"] = did
+                (sites.root() / site["slug"] / "site.json").write_text(json.dumps(m))
+        else:
+            d, md = doc
+            site = sites.build(kind, user, md or "", scrub(str(d.get("title") or "")), deliverable_id=did, ask=text)
+            if kind == "webinar":
+                try:
+                    from . import agent; agent._link_webinar_event(site, user)
+                except Exception:
+                    import traceback; traceback.print_exc()
+        if did: _attach(did, site)
+        site = sites.public(sites._meta(site["slug"]))
+        k = site.get("kit") or {}
+        r.note(f"Built {len(site.get('pages') or [])} real page(s) for {site['title']}" + (": live preview and a download pack (HTML, Word and PDF docs)." if k else ".")
+               + (" AI writing was off, so the page copy is the labelled template fallback." if k.get("fallback") else ""))
+        r.mark(idx, "done")
+        return [site]
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        r.note(f"The pages didn't build this time ({type(e).__name__}); the document is saved."); r.mark(idx, "error"); return []
 
 # Older saved docs carried a visible "not covered" disclaimer; provenance is metadata now, so it is relabelled on read.
 _LEGACY_BP = re.compile(r"##\s*Not from the lessons\s*[—-]\s*best practice\s*\n+(?:_[^_\n]*(?:don't|do not) cover[^_\n]*_\s*\n+)?")
@@ -1040,17 +1098,25 @@ def to_html(md, title):
             f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
             "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
 
+import contextvars as _cv
+_NO_BUILD = _cv.ContextVar("mbang_no_build", default=False)
+def run_chat(*a, **k):
+    """build1: the chat agent's call: no page build here (agent._make_real builds and attaches its own), so one ask = one site."""
+    t = _NO_BUILD.set(True)
+    try: return run(*a, **k)
+    finally: _NO_BUILD.reset(t)
+
 @_mm.applies(kind='coaching', text=0, kind_arg='skills')
-def run(text, user, skills=None, _started=None, playbook=None, pb_score=None):
+def run(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
     switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""
     if not llm.available() and db.is_demo_db():
         from . import demo_ai
         if demo_ai.on():
-            with llm.demo_proxy(90.0): return ask(text, user, skills, _started, playbook, pb_score)
+            with llm.demo_proxy(90.0): return ask(text, user, skills, _started, playbook, pb_score, build_real)
     if not llm.available():
-        with llm.offline(): return ask(text, user, skills, _started, playbook, pb_score)
-    return ask(text, user, skills, _started, playbook, pb_score)
+        with llm.offline(): return ask(text, user, skills, _started, playbook, pb_score, build_real)
+    return ask(text, user, skills, _started, playbook, pb_score, build_real)
 
 # ---------------- customise with AI (perfect-v1, t208u): every built piece can be revised by instruction, rebuilt from scratch, or rebuilt on the method ----------------
 MODES = {"edit": "Apply my changes", "rewrite": "Rewrite it fully with my instructions", "method": "Rebuild it on the method"}

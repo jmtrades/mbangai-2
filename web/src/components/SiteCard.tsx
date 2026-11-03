@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarClock, Download, ExternalLink, Globe, Inbox, Loader2, Sparkles } from "lucide-react";
+import { CalendarClock, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Package, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
@@ -9,7 +9,26 @@ export interface SiteWhen { iso: string; label: string; picked: boolean }
 export interface SiteDomain { name: string; mode: string; status: string; detail?: string; records?: { type: string; host: string; value: string }[] }
 export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
   published?: { url: string; where: string; at: number } | null; domain?: SiteDomain | null; pay_url?: string | null; ai?: boolean | null;
-  versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string }
+  versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string; kit?: SiteKit | null }
+/** build1: the download pack for a built funnel / tool: a zip of every page + docs, a public live preview, Word and PDF docs. */
+export interface SiteKit { preview: string | null; zip: string; fallback: boolean; files: number; docs: { key: string; label: string; docx: string; pdf: string }[] }
+
+export function KitPanel({ kit, kind }: { kit: SiteKit; kind?: string }) {
+  return (
+    <div data-testid="kit-panel" className="border-t border-border/70 px-5 py-3 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <a data-testid="kit-zip" href={kit.zip} download className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 font-medium text-background hover:opacity-90"><Package size={13} aria-hidden /> Download pack (.zip)</a>
+        {kit.preview && <a data-testid="kit-preview" href={kit.preview} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 font-medium hover:bg-muted"><ExternalLink size={13} aria-hidden /> Live preview</a>}
+        <span className="text-[11.5px] text-muted-foreground">{kit.files} files: {kind === "tool" ? "the working tool" : "every page"} as HTML/CSS/JS (runs on any host) + the docs below</span>
+        {kit.fallback && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template fallback: AI writing was off</span>}
+      </div>
+      {!!kit.docs.length && <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">{kit.docs.map((d) => (
+        <li key={d.key} className="inline-flex items-center gap-1.5"><FileText size={12} className="text-muted-foreground" aria-hidden />{d.label}:
+          <a href={d.docx} download className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">Word</a>
+          <a href={d.pdf} download className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">PDF</a></li>))}</ul>}
+    </div>
+  );
+}
 
 /** Customise with AI for built pages (t208u): rewrite the copy from an instruction, from scratch or on the method; earlier copy kept. */
 function SiteCustomise({ slug, versions, onSaved }: { slug: string; versions: NonNullable<Site["versions"]>; onSaved: (s: Site) => void }) {
@@ -116,7 +135,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
           <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : site.kind === "tool" ? "Mini-app" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
-        <a href={site.zip} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> HTML (.zip)</a>
+        <a href={site.kit?.zip ?? site.zip} download className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Download size={13} /> {site.kit ? "Download pack" : "HTML (.zip)"}</a>
       </div>
       {site.kind === "webinar" && when && <WhenRow slug={site.slug} when={when} onSaved={(w) => { setWhen(w); setVer((v) => v + 1); }} />}
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5">
@@ -136,6 +155,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
         <span className="text-[11.5px] text-muted-foreground">{label ?? "Preview, not live. Entries stay in your workspace; nothing is emailed."}</span>
       </div>
+      {site.kit && <KitPanel kit={site.kit} kind={site.kind} />}
       {subs !== null && (
         <div className="border-t border-border/70 px-5 py-3 text-[12.5px]">
           {subs.length === 0 ? <p className="text-muted-foreground">No entries yet. Open the page and fill the form to test it.</p> :

@@ -8,6 +8,7 @@ import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { Badge, Button, useBrand, NeutralContext } from "@/components/ui";
 import { METHOD_LABEL } from "@/lib/brand";
+import { SiteCard } from "@/components/SiteCard";
 
 const PROMPTS = ["Make me 3 ads for my offer", "Write my VSL script", "Build my funnel", "Plan my webinar", "Do the media buying, £50/day", "Find me clients"];
 
@@ -137,6 +138,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
           {onDelete && <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete deliverable"><Trash2 size={13} aria-hidden /></Button>}
         </div>
       </header>
+      {d.site && <section aria-label="Built pages and download pack" className="mt-6"><SiteCard site={d.site} /></section>}
       <div className="grid gap-3 pt-6"><FallbackNotice d={d} />{onNew && <Customise d={d} onNew={onNew} />}</div>
       <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="grid min-w-0 gap-9">

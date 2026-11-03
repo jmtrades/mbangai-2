@@ -313,6 +313,8 @@ app.include_router(_buyer.router)   # buyer sign-up, join codes, sample workspac
 from . import sites as _sites, app_logins as _app_logins
 app.include_router(_app_logins.router)   # before sites: /s/<slug>/login must not match /s/<slug>/{page}
 app.include_router(_sites.router)
+from . import build_kit as _build_kit
+app.include_router(_build_kit.router)   # build1: download pack (zip of pages + docs) and /p/k<slug>/ live preview for every built funnel / tool
 from . import domain_routes as _domain_routes   # domains-v1: domain agent + autonomous funnels (/api/mbang/domains, /d/<domain>/)
 app.include_router(_domain_routes.router)
 from . import api_usage as _usage_api

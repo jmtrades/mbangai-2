@@ -6,6 +6,7 @@ import { api, ApiError, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Empty, ErrorBox, PageHeader } from "@/components/ui";
 import { GoalCard } from "@/components/GoalCard";
+import { KitPanel, type SiteKit } from "@/components/SiteCard";
 
 type Any = Record<string, unknown>;
 interface Step { id: string; role: string; tool: string; label: string; status: string; attempts: number; error?: string | null; output?: Any | null }
@@ -81,8 +82,16 @@ function Booking({ run, reload }: { run: Run; reload: () => void }) {
   );
 }
 
+function GoalKit({ run }: { run: Run }) {   // build1: the funnel a goal built: live preview + download pack
+  const f = run.board.filter((b) => b.key === "funnel").pop()?.value as { title?: string; kit?: SiteKit | null } | undefined;
+  if (!f?.kit) return null;
+  return <div className="mt-4 overflow-hidden rounded-[14px] border border-border bg-card" data-testid="goal-kit"><p className="px-5 pt-3 text-[13px] font-medium">{f.title}</p><KitPanel kit={f.kit} /></div>;
+}
+
 function Agents({ run }: { run: Run }) {
   return (
+    <>
+    <GoalKit run={run} />
     <div className="mt-4 grid gap-3 md:grid-cols-2" data-testid="goal-agents">
       {run.team.map((m) => {
         const steps = run.steps.filter((s) => s.role === m.role);
@@ -99,6 +108,7 @@ function Agents({ run }: { run: Run }) {
           </div>);
       })}
     </div>
+    </>
   );
 }
 

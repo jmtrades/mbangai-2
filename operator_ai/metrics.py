@@ -58,6 +58,25 @@ def _backup_age_h():
             best = m if best is None or m > best else best
     return None if best is None else round((time.time() - best) / 3600, 1)
 
+def _knowledge():
+    p = Path(config.DATA_DIR) / "knowledge_dataset" / "integrity.json"
+    try:
+        import json; d = json.loads(p.read_text()); d["age_h"] = round((time.time() - p.stat().st_mtime) / 3600, 1); return d
+    except Exception: return None
+
+def _restore_drill():
+    """build1: newest restore_drill_*.json (weekly cron). None if no drill has ever run."""
+    import json, glob
+    fs = set()
+    for d in {str(getattr(config, "BACKUP_DIR", "")), str(Path(config.ROOT) / "backups")}:
+        if d: fs.update(glob.glob(os.path.join(d, "restore_drill_*.json")))
+    if not fs: return None
+    f = max(fs, key=os.path.getmtime)
+    try: d = json.loads(Path(f).read_text())
+    except Exception: d = {"ok": False, "checks": [{"check": "report unreadable", "ok": False}]}
+    return {"ok": bool(d.get("ok")), "age_d": round((time.time() - os.path.getmtime(f)) / 86400, 1), "report": os.path.basename(f),
+            "failed": [c.get("check") for c in d.get("checks", []) if not c.get("ok")][:5]}
+
 # thresholds (env-tunable). Alerts are shown in the owner command centre only.
 LIMITS = {"error_rate_pct": float(os.environ.get("OPERATOR_ALERT_ERR_PCT", "2")), "p95_ms": int(os.environ.get("OPERATOR_ALERT_P95_MS", "5000")),
           "queue_depth": int(os.environ.get("OPERATOR_ALERT_QUEUE", "200")), "disk_free_mb": int(os.environ.get("OPERATOR_ALERT_DISK_MB", "2000")),
@@ -84,5 +103,15 @@ def system(sysm):
     if sysm.get("mem_avail_mb") is not None and sysm["mem_avail_mb"] < LIMITS["mem_avail_mb"]: al("amber", "memory", f"Memory low: {sysm['mem_avail_mb']} MB available.")
     if age is None: al("amber", "backup", "No backup found yet.")
     elif age > LIMITS["backup_age_h"]: al("amber", "backup", f"Last backup is {age} hours old.")
+    kd = _knowledge()
+    if kd is not None:   # build1: the permanent knowledge dataset's daily integrity check
+        if not kd.get("ok"): al("red", "knowledge", "Knowledge dataset integrity check FAILED: " + ("; ".join(p for l in kd.get("locations", []) for p in l.get("problems", []))[:200] or "see data/knowledge_dataset/integrity.json"))
+        elif kd.get("age_h", 0) > 50: al("amber", "knowledge", f"Knowledge dataset not checked for {kd['age_h']} hours (daily cron).")
+    tiles["knowledge_version"] = (kd or {}).get("current")
+    rd = _restore_drill()
+    if rd is None: al("amber", "restore_drill", "No restore drill has been run yet (weekly cron runs scripts/restore_drill.py).")
+    elif not rd["ok"]: al("red", "restore_drill", f"Last restore drill FAILED ({', '.join(rd['failed'])}). Report: backups/{rd['report']}")
+    elif rd["age_d"] > 8: al("amber", "restore_drill", f"Last restore drill was {rd['age_d']} days ago (weekly cron).")
+    tiles["restore_drill_age_d"] = (rd or {}).get("age_d")
     status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
     return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time()}

@@ -65,11 +65,13 @@ R_RESEARCH = re.compile(r"\b(?:research|market|competitors?|landscape|look into|
 R_HIRE = re.compile(r"\b(?:hire|hiring|recruit(?:ing|er)?|applicants?|candidates?|job (?:post|ad|listing|description))\b", re.I)
 R_REVIEW = re.compile(r"\b(?:review|audit|critique|check)\b[^.?!]{0,30}\b(?:marketing|funnel|ads?|pages?|vsl|everything)\b", re.I)
 
+R_BUILD = re.compile(r"\b(?:build|built|make|made|create|set ?up|put together|design)\b[^.?!\n]{0,60}\b(?:funnel|vsl|landing page|sales page|opt-?in page|squeeze page|lead page)s?\b|\b(?:funnel|vsl|landing page|sales page)\b[^.?!\n]{0,40}\b(?:built|made|created|set up|live)\b", re.I)
 R_LAUNCH = re.compile(r"\blaunch\b[^.?!\n]{0,40}\b(?:funnel|vsl|landing page)\b[^.?!\n]{0,40}\b(?:and|with|plus)\b[^.?!\n]{0,20}\bads?\b", re.I)
 
 def classify(goal):
     g = goal or ""
     if R_LAUNCH.search(g): return "launch"
+    if R_BUILD.search(g) and not R_REVIEW.search(g): return "build"   # build1: "get my funnel built" is a build, not prospecting
     if R_HIRE.search(g): return "hiring"
     if R_CLIENTS.search(g): return "clients"
     if R_REVIEW.search(g): return "review"
@@ -103,6 +105,11 @@ def plan(goal, kind):
                 ("media_buyer", "draft_ads", "Draft the Meta launch plan from your finished ad creatives", [1]),
                 ("setter", "queue_ads", "Put the ad launch on approval (nothing launches or spends without you)", [3]),
                 ("reporter", "report", "One report: the funnel, the fixes and the ad plan", [2, 4])]
+    if kind == "build":   # build1: ends in real pages + a live preview + the download pack (zip, Word, PDF)
+        return [("strategist", "brief", "Pin down the offer, who it's for and the promise", []),
+                ("builder", "build_funnel", "Build the funnel pages + download pack (a draft; you publish it)", [0]),
+                ("reviewer", "review_funnel", "Check the funnel against the checklist", [1]),
+                ("reporter", "report", "One report: the funnel, the download pack and the fixes", [2])]
     if kind == "review":
         return [("strategist", "brief", "Work out what to review", []),
                 ("reviewer", "review_funnel", "Review the newest funnel against the checklist", [0]),
@@ -487,7 +494,7 @@ def tool_build_funnel(run, step):
     u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
     md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
     s_ = sites.build("vsl", u, md, f"VSL funnel · {topic}"[:120], thread_id=run.get("thread_id"), ask=run["goal"])
-    out = {"slug": s_["slug"], "title": s_["title"], "url": s_.get("url") or f"/s/{s_['slug']}/", "published": False,
+    out = {"slug": s_["slug"], "title": s_["title"], "url": s_.get("url") or f"/s/{s_['slug']}/", "published": False, "kit": s_.get("kit"),   # build1: preview + download pack
            "note": "Draft only. Say 'publish my funnel' when you're happy with it."}
     post(run["id"], "builder", "funnel", out)
     return out

@@ -5,6 +5,7 @@ import { api, type Me } from "@/lib/api";
 import { hashParams } from "@/lib/ask";
 import { ErrorBox } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { SiteCard, type Site } from "@/components/SiteCard";
 
 interface Step { tool: string; input?: unknown; status: string; output?: unknown; ms?: number }
 interface Trace { plan: { step: string; status: string }[]; steps: Step[]; notes: string[] }
@@ -16,7 +17,7 @@ const cleanTitle = (t?: string) => {
 };
 
 interface RunD { id: number; title: string; status: string; started: number; finished?: number; trace: Trace | null;
-  output: { request?: string; deliverables?: { id: number; title: string; stage: string; flags: string[]; queued: number }[]; error?: string } | null }
+  output: { request?: string; sites?: Site[]; deliverables?: { id: number; title: string; stage: string; flags: string[]; queued: number }[]; error?: string } | null }
 
 const NAMES: Record<string, string> = { route_request: "Reading the request and picking the skills", search_playbook: "Pulling the playbook from the SOPs and lessons" };
 const nice = (t: string) => NAMES[t] ?? t.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -87,6 +88,10 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
         </ol>
       </section>
 
+      {run?.status === "done" && !!run.output?.sites?.length && <section aria-label="Pages and files" className="mt-10">
+        <h2 className="text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Pages and files</h2>
+        {run.output.sites.map((s) => <SiteCard key={s.slug} site={s} label="Built as a live preview. Form entries stay in your workspace; nothing is emailed." />)}
+      </section>}
       {run?.status === "done" && !!run.output?.deliverables?.length && <section aria-label="Built" className="mt-10">
         <h2 className="text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Built</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">{run.output.deliverables.map((d) => (

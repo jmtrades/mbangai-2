@@ -62,7 +62,14 @@ def lib(skill: str = "", u=Depends(R("mbang"))):
     return {"items": mbang.deliverables(_owner(u), skill or None), "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
-def one(did: int, u=Depends(R("mbang"))): return _get(did, u)
+def one(did: int, u=Depends(R("mbang"))):
+    d = _get(did, u)
+    try:   # build1: the real pages + download pack built from this piece (chat or Start/Watch path)
+        from . import sites
+        slug = ((d.get("meta") or {}).get("site") or {}).get("slug") or sites.for_deliverable(did)
+        if slug: d["site"] = sites.public(sites._meta(slug))
+    except Exception: pass
+    return d
 
 @router.delete("/api/mbang/deliverables/{did}")
 def rm(did: int, u=Depends(R("mbang"))):

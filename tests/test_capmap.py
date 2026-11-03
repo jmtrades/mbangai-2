@@ -220,8 +220,10 @@ def test_how_do_i_question_is_coached_even_when_the_planner_would_build(monkeypa
         assert p["calls"][0]["tool"] == "build"
 
 
-def test_no_show_follow_up_without_a_webinar_is_a_booked_call_recovery():
+def test_no_show_follow_up_without_a_webinar_is_a_booked_call_recovery(monkeypatch):
     from operator_ai import growth_systems as gs
+    # build1: earlier asks in this file now build real webinar pages (owner sees every site), so pin the "no webinar yet" precondition
+    monkeypatch.setattr(gs, "_sites_of", lambda *a, **k: [])
     class T:
         def say(self, *a): self.said = a
         def step(self, *a, **k): pass

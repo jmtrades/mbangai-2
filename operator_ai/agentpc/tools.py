@@ -274,7 +274,8 @@ def publish_preview(ctx, a):
         q = dst / rel; q.parent.mkdir(parents=True, exist_ok=True, mode=0o700); shutil.copyfile(p, q)
     url = f"/p/{tok}/"
     ctx.links.append(url)
-    return f"Published {len(files)} files ({total:,} bytes) from {d}/ as a preview: {url} (sandboxed: no cookies, no network calls, no localStorage)."
+    ctx.links.append(url + "_download.zip")
+    return f"Published {len(files)} files ({total:,} bytes) from {d}/ as a preview: {url} (sandboxed: no cookies, no network calls, no localStorage). Download zip of the same files: {url}_download.zip"
 
 def _missing_form_routes(tok, html):
     """POST-form actions on the app's front page the server can't take. Probed with OPTIONS (Flask answers it per route, FastAPI 404s an
@@ -385,6 +386,18 @@ def preview_file(tok, rel):
     if p.is_dir(): p = p / "index.html"
     if p.is_symlink() or not p.is_file() or not str(p.resolve()).startswith(str(root) + os.sep) or not PREVIEW_EXT.search(p.name): return None
     return p
+
+def preview_zip(tok):
+    """build1: the published static preview as a zip (exactly the copied files), or None."""
+    import glob, io, zipfile
+    if not re.fullmatch(r"[A-Za-z0-9]{12,24}", tok or ""): return None
+    hits = glob.glob(os.path.join(sb.base(), "members", "*", "published", tok))
+    if len(hits) != 1: return None
+    root = Path(hits[0]).resolve(); buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(root.rglob("*")):
+            if p.is_file() and not p.is_symlink() and str(p.resolve()).startswith(str(root) + os.sep): z.write(p, "site/" + str(p.relative_to(root)))
+    return buf.getvalue()
 
 def ai_image(ctx, a):
     """grokparity-v1: a real AI image (or an AI edit of an uploaded image) through the owner-enabled image provider. Off -> says so."""

@@ -856,6 +856,7 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
                  + ("Change any number and it updates instantly." if k in ("roi", "ads", "calc", "calories") else "") + (" Entries land in your workspace (Sites, then Entries)." if k in ("quiz", "intake") else "")
                  + (" Columns: " + ", ".join(c["label"] for c in ((s.get("spec") or {}).get("columns") or [])) + "." if k == "custom" and s.get("spec") else "")
                  + (" Add a row whenever something changes; it's built to your own columns, so tell me any column to add or rule to change and I'll update it on the same link." if k == "custom" else "")
-                 + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it."))
+                 + ("" if k == "custom" else " Want a different version? Tell me what to change and I'll rebuild it.")
+                 + (" Use **Download pack** on the card for the files: the tool as HTML/JS that runs anywhere, plus a how-to-use SOP and launch checklist (Word and PDF)." if s.get("kit") else ""))
         return True
     return None
