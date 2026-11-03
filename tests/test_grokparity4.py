@@ -1,0 +1,187 @@
+"""grokparity-v4: installed-package list for the member computer, the code-task finish guard (no 'Done' on failing tests or a missing
+README/zip), no 'ready' claim for a file nothing made, and fast parallel research reads."""
+import http.server, os, re, tempfile, threading, time
+from pathlib import Path
+import pytest
+os.environ.setdefault("OPERATOR_DATA_DIR", tempfile.mkdtemp())
+from operator_ai.agentpc import runner, sandbox as sb, tools as T
+from operator_ai import agent, browser_service as bs, research, db
+
+SCAFFOLD = "Scaffold a Python FastAPI project for a booking API with models, routes, tests and a README, run the tests, and give me the code as a zip."
+
+@pytest.fixture()
+def base(tmp_path, monkeypatch):
+    (tmp_path / "members").mkdir(); monkeypatch.setenv("OPERATOR_AGENTPC_BASE", str(tmp_path)); return tmp_path
+
+class _Turn:
+    def __init__(s): s.steps = []; s.said = []
+    def step(s, *a, **k): s.steps.append(k)
+    def say(s, x): s.said.append(x)
+
+def _ctx(key, text, files=()):
+    class C:
+        pass
+    c = C(); c.key, c.text, c.files, c.cfg, c.n, c.t_end = key, text, list(files), {"agentpc_task_steps": 24}, 0, 9e18
+    c.turn = _Turn(); return c
+
+# ---- (1) installed packages
+def test_doc_lists_installed_packages_and_no_pip():
+    for p in ("sqlalchemy", "python-multipart", "jinja2", "requests", "fastapi", "pytest", "httpx"): assert p in T.PACKAGES
+    assert "ONLY these" in T.DOC and "pip install" in T.DOC and "never create a venv" in T.DOC
+
+VENV = Path("/opt/mbang-agentpc/venv/bin/python")
+@pytest.mark.skipif(not VENV.exists(), reason="no member-computer venv on this box")
+def test_every_listed_package_imports_in_the_computer_venv():
+    import subprocess
+    mods = {"PIL/Pillow": "PIL", "python-docx": "docx", "python-pptx": "pptx", "bs4": "bs4", "email-validator": "email_validator", "python-multipart": "multipart",
+            "sqlalchemy (2.x)": "sqlalchemy", "python-dotenv": "dotenv", "pyyaml": "yaml", "python-dateutil": "dateutil", "requests (no internet though)": "requests"}
+    names = [mods.get(x.strip(), x.strip()) for x in T.PACKAGES.split(",")]
+    r = subprocess.run([str(VENV), "-c", "import " + ", ".join(names)], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-400:]
+
+# ---- (2) finish guard
+def test_test_result_parsing():
+    assert runner._test_ok("exit 0 in 1.2s\nSTDOUT:\n5 passed in 0.3s")
+    assert not runner._test_ok("exit 1 in 1s\nSTDOUT:\n1 failed, 4 passed")
+    assert not runner._test_ok("exit 0 in 1s\nSTDOUT:\n2 failed, 3 passed")           # a wrapper that swallowed pytest's exit code
+    assert not runner._test_ok("exit 2 in 1s\nSTDERR:\nModuleNotFoundError: No module named 'sqlalchemy'")
+    assert not runner._test_ok("exit 0 in 1s\nSTDOUT:\nno tests ran in 0.01s")
+    assert runner.TEST_CMD.search("cd booking_api && python3 -m pytest -q") and not runner.TEST_CMD.search("ls -la")
+
+def test_ctx_run_records_last_test(base, monkeypatch):
+    from operator_ai import tenancy
+    c = runner.Ctx(_Turn(), "s1", {"username": "demo"}, {"agentpc_task_steps": 24, "agentpc_task_minutes": 5}, SCAFFOLD)
+    monkeypatch.setitem(T.TOOLS, "shell", lambda ctx, a: "exit 1 in 1s\nSTDOUT:\nFAILED tests/test_api.py::test_book - assert 500 == 201\n1 failed")
+    c.run("shell", {"cmd": "cd booking_api && python3 -m pytest -q"})
+    assert c.last_test["ok"] is False
+    monkeypatch.setitem(T.TOOLS, "shell", lambda ctx, a: "exit 0 in 1s\nSTDOUT:\n6 passed")
+    c.run("shell", {"cmd": "ls"})                      # not a test run: the last test result stands
+    assert c.last_test["ok"] is False
+    c.run("shell", {"cmd": "cd booking_api && python3 -m pytest -q"})
+    assert c.last_test["ok"] is True
+
+def _put(key, *paths):
+    for p in paths:
+        f = sb.store(key) / p; f.parent.mkdir(parents=True, exist_ok=True); f.write_text("x")
+
+def test_unmet_lists_every_gap(base):
+    k = "c" * 32; sb.store(k)
+    c = _ctx(k, SCAFFOLD, ["booking_api/main.py"])
+    assert runner.unmet(c) == ["the tests were never run", "there is no README yet", "the zip hasn't been made yet"]
+    c.last_test = {"ok": False, "cmd": "pytest", "obs": "exit 1\nFAILED x"}
+    _put(k, "booking_api/README.md"); c.files.append("booking_api/README.md")
+    assert runner.unmet(c) == ["the last test run failed", "the zip hasn't been made yet"]
+    c.last_test = {"ok": True, "cmd": "pytest", "obs": "exit 0"}; _put(k, "booking_api.zip"); c.files.append("booking_api.zip")
+    assert runner.unmet(c) == []
+
+def test_claimed_file_that_does_not_exist_is_not_counted(base):
+    k = "d" * 32; sb.store(k)
+    c = _ctx(k, "make the project and give me a zip", ["proj.zip"])      # touched but never really written
+    assert runner.unmet(c) == ["the zip hasn't been made yet"]
+
+def test_non_code_tasks_are_untouched(base):
+    k = "e" * 32; sb.store(k)
+    assert runner.unmet(_ctx(k, "Make me a Word doc explaining compound interest")) == []
+
+def test_finish_pushback_then_honest_partial(base, monkeypatch):
+    """The model says finish while tests fail: it is told what's missing (twice at most); if still not fixed, the task is partial, never 'Done'."""
+    from operator_ai import llm
+    k = "f" * 32; sb.store(k); _put(k, "booking_api/main.py")
+    c = _ctx(k, SCAFFOLD, ["booking_api/main.py"]); c.last_test = {"ok": False, "cmd": "python3 -m pytest -q", "obs": "exit 1\nE   ModuleNotFoundError: No module named 'sqlalchemy'"}
+    prompts = []
+    def chat(sysm, prompt, **kw):
+        prompts.append(prompt); return {"tool": "finish", "args": {"summary": "Done. All tests pass and the zip is ready."}}, 0
+    monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/main.py")
+    out = runner.ai_loop(c)
+    assert len(prompts) == 3 and "NOT FINISHED: the last test run failed" in prompts[1]
+    assert out.startswith("Done.")                      # the loop hands back the model's words; run() applies the guard
+    gaps = runner.unmet(c); s = runner.honest_partial(c, gaps)
+    assert s.startswith("Not finished yet: the last test run failed; there is no README yet; the zip hasn't been made yet.")
+    assert "ModuleNotFoundError" in s and "Done" not in s and "booking_api/main.py" in s
+
+def test_run_forces_partial_and_zip_net(base, monkeypatch):
+    from operator_ai import llm, tenancy
+    from operator_ai.agentpc import recipes as R
+    turn = type("T", (), {})(); turn.steps, turn.said, turn.emitted = [], [], []
+    turn.step = lambda *a, **k: turn.steps.append(k); turn.say = turn.said.append; turn.emit = turn.emitted.append
+    monkeypatch.setattr(sb, "check_quota", lambda *a: None); monkeypatch.setattr(sb, "task_open", lambda *a: 1); monkeypatch.setattr(sb, "task_close", lambda *a: None)
+    monkeypatch.setattr(R, "pick", lambda t, c: None)
+    monkeypatch.setattr(llm, "available", lambda: True); monkeypatch.setattr(llm, "_stub_on", lambda: False)
+    def loop(ctx):
+        _put(ctx.key, "booking_api/main.py", "booking_api/README.md"); ctx.touched("booking_api/main.py"); ctx.touched("booking_api/README.md")
+        ctx.last_test = {"ok": True, "cmd": "pytest", "obs": "exit 0\n4 passed"}
+        return "Done. Tests pass; the zip is below."
+    monkeypatch.setattr(runner, "ai_loop", loop); monkeypatch.setattr(runner, "_app_safety_net", lambda c: "")
+    zips = []
+    def fake_py(ctx, a):
+        zips.append(a["code"]); _put(ctx.key, "booking_api.zip"); ctx.touched("booking_api.zip"); return "exit 0 in 0.1s\nSTDOUT:\nbooking_api.zip"
+    monkeypatch.setitem(T.TOOLS, "run_python", fake_py)
+    cfg = {"agentpc_task_steps": 24, "agentpc_task_minutes": 5}
+    r = runner.run(turn, "s", {"username": "demo"}, SCAFFOLD, cfg=cfg)
+    assert r["status"] == "done" and zips and "make_archive('booking_api'" in zips[0] and "booking_api.zip" in r["files"]
+    # tests failing: partial, the model's 'Done' is replaced
+    def loop2(ctx):
+        _put(ctx.key, "api2/main.py"); ctx.touched("api2/main.py"); ctx.last_test = {"ok": False, "cmd": "pytest", "obs": "exit 1\nFAILED test_x - boom"}
+        return "Done. All tests pass."
+    monkeypatch.setattr(runner, "ai_loop", loop2); zips.clear(); turn.said.clear()
+    r = runner.run(turn, "s", {"username": "demo2"}, SCAFFOLD, cfg=cfg)
+    card = [e for e in turn.emitted if e.get("kind") == "computer"][-1]
+    assert r["status"] == "partial" and card["status"] == "partial"
+    assert turn.said[-1].startswith("Not finished yet: the last test run failed; there is no README yet.") and "All tests pass" not in turn.said[-1]
+
+# ---- (3) no 'ready' claim for a file nothing made
+def test_unbacked_ready_claim_removed_after_review():
+    res = [{"tool": "review_work", "score": 71, "summary": "Strong hook", "top_fixes": ["Cut the intro"]}]
+    t = "Your ad scores 71/100: the hook is strong. The watercolour version is ready above to download. Want me to tighten the intro?"
+    out = agent.unbacked_claims(t, res)
+    assert "watercolour version is ready" not in out and "71/100" in out and "tighten the intro" in out and "haven't made a new file" in out
+
+def test_real_files_and_plain_replies_kept(tmp_path, monkeypatch):
+    from operator_ai import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    t = "Your AI image is ready above: download it."
+    assert agent.unbacked_claims(t, [{"tool": "creative", "status": "done", "source": "xai", "job": "hf1"}]) == t
+    assert agent.unbacked_claims("Your review is in the card above. Fix the hook first.", [{"tool": "review_work"}]) == "Your review is in the card above. Fix the hook first."
+    # a named file the tools never reported and that isn't anywhere a member could open it
+    t2 = "Done: hero_watercolour.png is saved in your files."
+    assert "hero_watercolour.png" not in agent.unbacked_claims(t2, [{"tool": "computer", "files": ["hero.png"]}])
+    (tmp_path / "creatives" / "files").mkdir(parents=True); (tmp_path / "creatives" / "files" / "hero_watercolour.png").write_bytes(b"x")
+    assert agent.unbacked_claims(t2, [{"tool": "computer", "files": ["hero.png"]}]) == t2
+
+# ---- (4) research speed
+SLOW = []
+class _H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path == "/robots.txt": self.send_response(404); self.end_headers(); return
+        if self.path.startswith("/slow"): SLOW.append(1); time.sleep(4)
+        body = ("<title>Wage %s</title><nav>Home Menu Pricing Login</nav><main>" % self.path + "<p>The National Living Wage is twelve pounds an hour for workers aged twenty one and over.</p>" * 12 + "</main><footer>Cookies</footer>")
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(body.encode())
+
+@pytest.fixture()
+def site(monkeypatch):
+    db.init()
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H); port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    bs.ALLOW_TEST_HOSTS.add(f"127.0.0.1:{port}"); monkeypatch.setattr(bs, "HOST_GAP_S", 0)
+    class NoBrowser:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): raise bs.BrowseError("All browsers are busy right now.", "busy")
+        def __exit__(self, *a): pass
+    monkeypatch.setattr(bs, "Session", NoBrowser)
+    yield f"http://127.0.0.1:{port}"
+    srv.shutdown()
+
+def test_reads_run_in_parallel_within_a_deadline(site, monkeypatch):
+    monkeypatch.setattr(research, "READ_DEADLINE_S", 2.0)
+    hits = [{"title": "S", "url": site + "/slow1", "snippet": ""}] + [{"title": f"P{i}", "url": site + f"/p{i}", "snippet": ""} for i in range(4)]
+    t0 = time.time()
+    r = research.run("national living wage per hour", max_sources=3, shots=True, search=lambda q, n: hits)
+    took = time.time() - t0
+    assert took < 3.5, took                                # five reads, one of them 4 s slow: bounded by the deadline, not summed
+    assert [s["url"].rsplit("/", 1)[-1] for s in r["sources"]] == ["p0", "p1", "p2"] and [s["n"] for s in r["sources"]] == [1, 2, 3]
+    assert "Menu Pricing" not in r["sources"][0]["text"] and "Cookies" not in r["sources"][0]["text"] and "National Living Wage" in r["sources"][0]["text"]
+    assert re.search(r"\[[123]\]", r["summary"])
+
+def test_main_html_falls_back_to_whole_page():
+    assert "Menu" not in bs.main_html("<nav>Menu</nav><main><p>Body</p></main>") and "Body" in bs.main_html("<p>Body</p>")

@@ -154,12 +154,23 @@ def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/h
         except Exception as e: raise BrowseError("That page didn't answer.", "network") from e
     raise BrowseError("Too many redirects.", "redirects")
 
-def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12):
-    """Guarded, metered, robots-respecting GET without a browser. -> {final_url, status, title, text, meta, links}."""
+def main_html(htm):
+    """gp4: the page's main content for research reads (no menus, headers, footers, cookie banners): <main> / <article> / role=main, nav etc. stripped."""
+    m = (re.search(r"(?is)<main\b[^>]*>(.*)</main>", htm or "") or re.search(r"(?is)<[a-z]+\b[^>]*\brole=[\"']main[\"'][^>]*>(.*)", htm or "")
+         or re.search(r"(?is)<article\b[^>]*>(.*)</article>", htm or ""))
+    body = m.group(1) if m else (htm or "")
+    return re.sub(r"(?is)<(nav|header|footer|aside|form|dialog)\b[^>]*>.*?</\1>", " ", body)
+
+def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
+    """Guarded, metered, robots-respecting GET without a browser. -> {final_url, status, title, text, meta, links}.
+    main_only=True (research): the text is the page's main content when it has enough of it."""
     _charge(tenant, 1)
     t0 = time.time()
     r = _get(url, max_bytes=max_bytes, timeout=timeout)
     title, text, meta, links = parse_html(r["text"], r["final_url"])
+    if main_only:
+        mt = parse_html(main_html(r["text"]), r["final_url"])[1]
+        if len(mt) >= 400: text = mt
     _meter(tenant, "fetch", r["final_url"], int((time.time() - t0) * 1000))
     return {"url": url, "final_url": r["final_url"], "status": r["status"], "title": title, "text": text[:MAX_TEXT], "meta": meta, "links": links, "hops": r["hops"],
             "wall": wall_kind(title, text, r["final_url"])}

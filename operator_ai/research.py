@@ -68,6 +68,33 @@ def summarise(goal, sources):
     return _extract(goal, sources), "extractive"
 
 BROWSER_WAIT_S = 15
+# gp4 speed: the sources are read as plain pages in parallel first (a slow site no longer blocks the others), the browser only for pages
+# that need JavaScript, all inside one reading deadline. A live run took 190 s when slow pages each hit the 20 s browser timeout in turn.
+PLAIN_TIMEOUT_S = 8
+READ_DEADLINE_S = 25
+BROWSER_PAGE_S = 10
+MIN_TEXT = 400
+
+def _plain(u, tenant):
+    try: return bs.fetch(u, tenant, timeout=PLAIN_TIMEOUT_S, main_only=True)
+    except TypeError: return bs.fetch(u, tenant)   # a stand-in fetch without the keyword arguments
+    except bs.BrowseError: raise
+    except Exception as x: raise bs.BrowseError(f"Couldn't read that page ({type(x).__name__}).", "fetch")
+
+def _parallel(fn, items, deadline):
+    """fn(item) for each item in threads (tenant context carried), results in item order; anything still running at the deadline is dropped."""
+    import concurrent.futures as cf, contextvars
+    if not items: return []
+    ex = cf.ThreadPoolExecutor(max_workers=min(6, len(items)))
+    futs = [ex.submit(contextvars.copy_context().run, fn, it) for it in items]
+    cf.wait(futs, timeout=max(0.5, deadline - time.time()))
+    ex.shutdown(wait=False, cancel_futures=True)
+    out = []
+    for f in futs:
+        if not f.done(): out.append(("timeout", None)); continue
+        try: out.append(("ok", f.result()))
+        except Exception as e: out.append(("err", e))
+    return out
 
 def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None, search=None):
     """Returns {goal, queries, results, sources[{n,title,url,snippet,text,shots,wall}], summary, mode, skipped[], blocked[]}."""
@@ -81,34 +108,56 @@ def run(goal, max_sources=4, per_query=5, shots=True, tenant=None, on_step=None,
             u = h["url"].split("#")[0]
             if u in seen: continue
             seen.add(u); results.append({**h, "query": q})
-    sources, skipped, blocked = [], [], []
-    def read_all(reader):
-        for h in results:
-            if len(sources) >= max_sources: break
-            try:
-                step("read", f"Reading {h['url'][:90]}")
-                p = reader(h["url"], shots and len(sources) < 2)
-            except bs.BrowseError as e:
-                skipped.append({"url": h["url"], "why": str(e)})
-                if e.kind == "budget": break
-                continue
-            if p.get("wall") or len(p.get("text", "")) < 200:
-                skipped.append({"url": h["url"], "why": p.get("wall") or "too little readable text"}); continue
-            sources.append({"n": len(sources) + 1, "title": p.get("title") or h["title"], "url": p.get("final_url") or h["url"], "snippet": h.get("snippet", ""),
-                            "text": p["text"][:8000], "shots": p.get("shots") or {}, "wall": p.get("wall")})
+    sources, skipped, blocked, need_js = [], [], [], []
+    def add(h, p):
+        sources.append({"n": len(sources) + 1, "title": p.get("title") or h["title"], "url": p.get("final_url") or h["url"], "snippet": h.get("snippet", ""),
+                        "text": p["text"][:8000], "shots": p.get("shots") or {}, "wall": p.get("wall")})
     if results:
-        try:
-            with bs.Session(tenant, max_pages=max_sources + 3, wait_s=BROWSER_WAIT_S) as s:
-                read_all(lambda u, sh: s.read(u, shots=sh, phone=False)); blocked = list(s.blocked)
-        except bs.BrowseError as e:
-            if e.kind != "busy": raise
-            # every browser is in use (launch-day load): still answer with citations, reading the pages as plain HTML (no JS, no screenshots)
-            step("read", "All browsers are busy, so I'm reading the sources as plain pages instead")
-            def plain(u, sh):
-                try: return bs.fetch(u, tenant)
-                except bs.BrowseError: raise
-                except Exception as x: raise bs.BrowseError(f"Couldn't read that page ({type(x).__name__}).", "fetch")
-            read_all(plain)
+        deadline = time.time() + READ_DEADLINE_S
+        cands = results[:max_sources + 3]
+        step("read", f"Reading {len(cands)} sources at once: " + ", ".join((h["url"].split("/")[2] if "//" in h["url"] else h["url"])[:40] for h in cands))
+        for h, (st, v) in zip(cands, _parallel(lambda h: _plain(h["url"], tenant), cands, deadline)):
+            if len(sources) >= max_sources: break
+            if st == "ok":
+                if v.get("wall"): skipped.append({"url": h["url"], "why": v["wall"]})
+                elif int(v.get("status") or 200) >= 400: skipped.append({"url": h["url"], "why": f"the page answered {v.get('status')}"})
+                elif len(v.get("text", "")) >= MIN_TEXT: add(h, v)
+                else: need_js.append(h)
+            elif st == "err" and getattr(v, "kind", "") in ("robots", "blocked", "budget", "input") or (st == "err" and "refused" in str(v)):
+                skipped.append({"url": h["url"], "why": str(v)})
+            else: need_js.append(h)   # timed out, network hiccup or needs JavaScript: the browser gets one go within the deadline
+        left = deadline - time.time()
+        if need_js and len(sources) < max_sources and left > 4:
+            try:
+                with bs.Session(tenant, max_pages=len(need_js), wait_s=min(BROWSER_WAIT_S, left / 2), deadline_s=left, page_timeout_s=BROWSER_PAGE_S) as s:
+                    for h in need_js:
+                        if len(sources) >= max_sources or time.time() > deadline: break
+                        try:
+                            step("read", f"Reading {h['url'][:90]} in the browser")
+                            p = s.read(h["url"], shots=False, phone=False)
+                        except bs.BrowseError as e:
+                            skipped.append({"url": h["url"], "why": str(e)}); continue
+                        if p.get("wall") or len(p.get("text", "")) < 200: skipped.append({"url": h["url"], "why": p.get("wall") or "too little readable text"})
+                        else: add(h, p)
+                    blocked = list(s.blocked)
+            except bs.BrowseError as e:
+                if e.kind != "busy": raise
+                step("read", "All browsers are busy, so I'm using the plain-page reads only")
+                skipped += [{"url": h["url"], "why": "needed a browser and all were busy"} for h in need_js]
+        else: skipped += [{"url": h["url"], "why": "too slow or too little readable text"} for h in need_js if len(sources) >= max_sources or left <= 4]
+    shot_box = {}
+    if shots and sources:   # the source [1] screenshot is taken while the summary is written, not before it
+        import threading, contextvars
+        def _shot():
+            try:
+                with bs.Session(tenant, max_pages=1, wait_s=5, deadline_s=20, page_timeout_s=BROWSER_PAGE_S) as s:
+                    shot_box["p"] = s.read(sources[0]["url"], shots=True, phone=False); shot_box["blocked"] = list(s.blocked)
+            except Exception as e: shot_box["e"] = e
+        th = threading.Thread(target=contextvars.copy_context().run, args=(_shot,), daemon=True); th.start()
+    else: th = None
     summary, mode = summarise(goal, sources) if sources else ("I couldn't read any of the search results (see skipped).", "none")
+    if th is not None:
+        th.join(15)
+        if shot_box.get("p"): sources[0]["shots"] = shot_box["p"].get("shots") or {}; blocked += shot_box.get("blocked") or []
     return {"goal": goal, "queries": queries, "results": results[:15], "sources": sources, "summary": summary, "mode": mode,
             "skipped": skipped, "blocked": blocked[:20], "secs": round(time.time() - t0, 1)}

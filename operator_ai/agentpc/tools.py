@@ -373,12 +373,17 @@ TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "re
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
          "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
          "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note"}
-DOC = """run_python {code, save_as?}  run Python 3 on the computer (pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml,
-  fastapi, pydantic, flask, jinja2, httpx, pytest). Working dir = the member's files. NO internet from code (no pip install, no npm install). Never create a venv: everything listed is already installed.
+# gp4: the Python packages really installed in the computer's venv (/opt/mbang-agentpc/venv). The agent is told to use only these.
+PACKAGES = ("pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml, requests (no internet though), "
+            "fastapi, starlette, uvicorn, pydantic, email-validator, python-multipart, sqlalchemy (2.x), sqlite3, flask, werkzeug, jinja2, python-dotenv, pyyaml, "
+            "python-dateutil, httpx, pytest")
+DOC = """run_python {code, save_as?}  run Python 3 on the computer. Installed packages (use ONLY these; anything else is NOT installed): """ + PACKAGES + """.
+  Working dir = the member's files. NO internet from code: pip install / npm install always fail, so never try them and never create a venv.
+  FastAPI tests: fastapi.testclient.TestClient (httpx is installed). Databases: sqlite3 or SQLAlchemy on a local SQLite file (no Postgres/MySQL server, no alembic).
 shell {cmd}  run a bash command on the computer (no internet, no sudo). e.g. "cd booking_api && python3 -m pytest -q".
   Word file: python-docx -> .docx. Slides: python-pptx -> .pptx (real slides with titles + bullets + speaker notes). Excel: openpyxl with real formulas (=SUM...).
   Image edits: Pillow on uploads/<file> (recolour, crop, resize, text, background fill) -> save a NEW file and say exactly what changed.
-  Codebase: write every file (write_file), run its tests (shell), then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass. Pick one layout up front and keep it (no rewriting files you already wrote just to re-read them; use read_file if needed). Budget: about 1 step per file plus 2-4 to test, fix and zip.
+  Codebase: write every file (write_file), run its tests (shell), fix until they pass, write the README if asked, then zip it: run_python shutil.make_archive("<name>", "zip", "<dir>"). Finish as soon as the files exist and tests pass. Pick one layout up front and keep it (no rewriting files you already wrote just to re-read them; use read_file if needed). Budget: about 1 step per file plus 2-4 to test, fix and zip.
 publish_app {dir, start?, title?}  put a WORKING web app in <dir> live at a shareable link (it really runs: forms, API, database).
   Build it as a Python server (Flask, FastAPI + uvicorn, or http.server) that listens on 127.0.0.1 port 8000 (os.environ["PORT"]), e.g.
   start="python3 app.py" or "uvicorn main:app --host 127.0.0.1 --port 8000". It lives under /p/<token>/, so in HTML/JS use RELATIVE urls only

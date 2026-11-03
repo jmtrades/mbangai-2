@@ -48,7 +48,69 @@ class Ctx:
         except sb.ComputerError as e:
             obs = f"ERROR: {e}"; self.turn.step(sid, status="error", detail=str(e)[:200])
         self.log.append({"n": self.n, "tool": tool, "label": lab, "secs": round(time.time() - t, 2), "obs": obs[:600]})
+        if tool in ("shell", "run_python") and TEST_CMD.search(str((args or {}).get("cmd") or (args or {}).get("code") or "")):
+            self.last_test = {"ok": _test_ok(obs), "cmd": str((args or {}).get("cmd") or "run_python")[:120], "obs": obs[:400]}   # gp4: the finish guard reads this
         return obs
+
+# ---- gp4 finish guard: a code task never says "Done" while its last test run failed or a deliverable it asked for (README, zip) is missing
+TEST_CMD = re.compile(r"\bpytest\b|\bunittest\b|\bnpm (?:run )?test\b|\bpython3? -m pytest\b|\btest_\w+\.py\b")
+_TEST_BAD = re.compile(r"\b\d+ (?:failed|errors?)\b|\bERROR collecting\b|^FAILED\b|\bno tests ran\b|Traceback \(most recent call last\)|ModuleNotFoundError|ImportError", re.M)
+def _test_ok(obs):
+    return bool(re.match(r"^exit 0\b", obs or "")) and not _TEST_BAD.search(obs or "")
+WANTS_TESTS = re.compile(r"\b(?:run|pass(?:ing|es)?|green)\b[^.?!]{0,30}\btests?\b|\btests?\b[^.?!]{0,30}\b(?:pass(?:ing|es)?|run|green)\b|\bwith (?:unit )?tests\b|\bpytest\b", re.I)
+WANTS_README = re.compile(r"\bread ?me\b", re.I)
+WANTS_ZIP = re.compile(r"\bzip(?:ped|file)?\b|\.zip\b|\bas an archive\b", re.I)
+CARRY_ON = re.compile(r"\b(?:carry on|continue|keep going|finish (?:it|the rest|off))\b", re.I)
+
+def _have(ctx, rx):
+    """A file matching rx that this task made (or, for a 'carry on' task, any in the store)."""
+    names = list(ctx.files)
+    if CARRY_ON.search(ctx.text or ""):
+        try: names += [f["path"] for f in sb.list_files(ctx.key, 2000)]
+        except Exception: pass
+    ok = []
+    for n in names:
+        if rx.search(n.rsplit("/", 1)[-1]):
+            try:
+                if sb.safe_path(ctx.key, n).is_file(): ok.append(n)
+            except Exception: pass
+    return ok
+
+README_FILE = re.compile(r"^readme(?:\.\w+)?$", re.I)
+ZIP_FILE = re.compile(r"\.zip$", re.I)
+def unmet(ctx):
+    """-> list of plain-words gaps that make this task NOT done."""
+    t, out = ctx.text or "", []
+    if WANTS_TESTS.search(t):
+        lt = getattr(ctx, "last_test", None)
+        if not lt: out.append("the tests were never run")
+        elif not lt["ok"]: out.append("the last test run failed")
+    if WANTS_README.search(t) and not _have(ctx, README_FILE): out.append("there is no README yet")
+    if WANTS_ZIP.search(t) and not _have(ctx, ZIP_FILE): out.append("the zip hasn't been made yet")
+    return out
+
+def _project_dir(ctx):
+    tops = {}
+    for f in ctx.files:
+        if "/" in f and not f.startswith(("uploads/", "browser/", "scripts/", ".apc/")): tops[f.split("/", 1)[0]] = tops.get(f.split("/", 1)[0], 0) + 1
+    return max(tops, key=tops.get) if tops else ""
+
+def _zip_net(ctx):
+    """The task asked for a zip and the project folder exists: make it (one reserved step) rather than end without it."""
+    d = _project_dir(ctx)
+    if not d or not WANTS_ZIP.search(ctx.text or "") or _have(ctx, ZIP_FILE): return
+    try: ctx.run("run_python", {"code": f"import shutil\nprint(shutil.make_archive({d!r}, 'zip', '.', {d!r}))"}, label="Zipping the project", reserve=True)
+    except Exception as e: print(f"[agentpc] zip net failed: {type(e).__name__}", flush=True)
+
+def honest_partial(ctx, gaps):
+    made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/", ".apc/"))]
+    lt = getattr(ctx, "last_test", None)
+    why = ""
+    if lt and not lt["ok"]:
+        m = re.search(r"(?m)^(?:FAILED .{0,140}|E +.{0,140}|\w*Error: .{0,140}|=+ .*(?:failed|error).{0,60})$", lt["obs"])
+        why = f" The last test run ({lt['cmd'][:60]}) ended with: {m.group(0).strip()[:160]}." if m else ""
+    return (f"Not finished yet: {'; '.join(gaps)}.{why} " + (f"Saved so far: {', '.join(made[:8])}{' and more' if len(made) > 8 else ''}. " if made else "")
+            + "Ask me to carry on and I'll fix " + ("that" if len(gaps) == 1 else "those") + " first.")
 
 def _detail(tool, a):
     if tool == "run_python": return (str(a.get("save_as") or "") + " " + str(a.get("code") or "").strip().splitlines()[0][:100]).strip() if a.get("code") else ""
@@ -150,7 +212,13 @@ def ai_loop(ctx):
         if not isinstance(out, dict) or not out.get("tool"): raise llm.LLMError("no step")
         tool, args = str(out["tool"]), out.get("args") if isinstance(out.get("args"), dict) else {}
         if out.get("say") and ctx.n == 0: ctx.turn.say(str(out["say"])[:300])
-        if tool == "finish": return str(args.get("summary") or out.get("say") or "Done.")
+        if tool == "finish":
+            gaps = unmet(ctx); left = ctx.cfg["agentpc_task_steps"] - ctx.n
+            if gaps and left >= 2 and getattr(ctx, "pushbacks", 0) < 2:   # gp4: not done yet: say what's missing and let it fix that first
+                ctx.pushbacks = getattr(ctx, "pushbacks", 0) + 1
+                hist.append({"n": ctx.n, "tool": "finish", "args": args, "obs": "NOT FINISHED: " + "; ".join(gaps) + ". Fix that now (only the packages listed in the tools are installed; "
+                             "no pip), then call finish. If it truly can't be fixed, call finish and say plainly what's left."}); continue
+            return str(args.get("summary") or out.get("say") or "Done.")
         if tool not in T.TOOLS: hist.append({"n": ctx.n, "tool": tool, "args": args, "obs": f"ERROR: unknown tool {tool}"}); continue
         sig = tool + json.dumps(args, sort_keys=True)[:4000]
         if hist and hist[-1].get("sig") == sig:   # grokparity: the model repeating the exact same step is not re-run (it burned TTS / steps)
@@ -209,6 +277,12 @@ def run(turn, sid, user, text, atts=None, cfg=None):
             elif not summary and getattr(ctx, "app_pub", None):
                 summary = (f"Your app is live at {ctx.app_pub['url']}. I hit my step limit while still polishing it, so open it, try it, "
                            "and tell me anything to change.")
+        if how == "ai" and status == "done":   # gp4 finish guard
+            _zip_net(ctx)
+            gaps = unmet(ctx)
+            if gaps:
+                print(f"[agentpc] finish guard: partial ({'; '.join(gaps)})", flush=True)
+                status, summary = "partial", honest_partial(ctx, gaps)
         if not summary and how != "ai":
             name, fn = recipe or ("fallback", R.fallback)   # fix7: a no-match job is never turned into a competitor report
             summary = fn(ctx) or ""

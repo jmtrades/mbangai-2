@@ -2059,6 +2059,39 @@ def _abs_paths(t):
         return BARE_PATH.sub(lambda m: b + m.group(0), t) if b.startswith("http") else t
     except Exception: return t
 
+# gp4: a wrap-up never claims a file / image / new version is ready when no tool made one (the review_work "watercolour version is ready" slip)
+_FNOUN = r"(?:image|picture|photo|version|file|document|docx|pdf|deck|slides?|spreadsheet|video|clip|zip|mp3|mp4|png|jpe?g|render|watercolou?r)"
+_CLAIM = re.compile(r"\b(?:is|are|'s)\s+(?:now\s+|all\s+)?(?:ready|saved|attached|done|finished|uploaded)\b|\bready (?:above|below|to download|for download|for you)\b"
+                    r"|\b(?:download|open) it (?:above|below|from)\b|\bI(?:'ve| have) (?:made|saved|created|generated|attached|edited|restyled|rendered|put)\b", re.I)
+_FNAME = re.compile(r"\b[\w][\w.-]{0,80}\.(?:png|jpe?g|webp|gif|mp4|mp3|wav|pdf|docx|pptx|xlsx|csv|zip|html?)\b", re.I)
+_PRODUCES = ("deliverables", "files", "file", "inline", "url", "path", "shots", "job", "job_id", "image", "video")
+def _file_exists(name):
+    """A file the member could actually open: the creative store, or any member computer store (name only, no paths from the model)."""
+    import glob
+    from . import config
+    n = os.path.basename(name)
+    if not n or n.startswith("."): return False
+    for pat in (str(config.DATA_DIR / "creatives" / "files" / n), f"/var/lib/mbang-agentpc/members/*/files/**/{glob.escape(n)}"):
+        try:
+            if glob.glob(pat, recursive=True): return True
+        except Exception: pass
+    return False
+def unbacked_claims(text, results):
+    """-> text with sentences that claim an unmade file is ready taken out (and a plain line added), or the text unchanged."""
+    if not text: return text
+    made = any(r.get(k) for r in results for k in _PRODUCES) or any(r.get("tool") in ("creative", "build", "edit", "computer") and not r.get("error") for r in results)
+    blob = json.dumps(results, default=str).lower()
+    parts = re.split(r"(?<=[.!?])\s+|\n", text); keep, cut = [], []
+    for sent in parts:
+        claim = _CLAIM.search(sent) and re.search(r"\b" + _FNOUN + r"\b", sent, re.I)
+        names = [m.group(0) for m in _FNAME.finditer(sent)] if claim else []
+        bad = bool(claim) and (not made or any(nm.lower() not in blob and not _file_exists(nm) for nm in names))
+        (cut if bad else keep).append(sent)
+    if not cut: return text
+    out = re.sub(r"[ \t]+\n", "\n", "\n".join(x for x in keep if x is not None)).strip()
+    line = "I haven't made a new file for that yet; say the word and I'll make it now."
+    return (out + ("\n\n" if out else "") + line).strip()
+
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
@@ -2125,7 +2158,7 @@ def _wrap(turn, results, locked=None):
         return
     from . import tools as T
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
-              "say what's ready (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
+              "say what's ready (only what TOOL RESULTS show was made: never say an image, file or new version is ready, saved or attached unless a result lists it) (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
               "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
     if client(): sysmsg += ("\nThis is a member's own workspace: never mention a programme, course, lesson, module or rubric; say 'proven structure' or name the piece itself. "
@@ -2138,6 +2171,12 @@ def _wrap(turn, results, locked=None):
     _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
     if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    if got and got.strip():   # gp4: no "ready" claim for a file nothing made
+        _ub = unbacked_claims(got, results)
+        if _ub != got:
+            print(f"[agent] unbacked file claim removed from the wrap-up ({[r.get('tool') for r in results]})", flush=True)
+            turn.text = turn.text.replace(got, _ub, 1) if got in turn.text else _ub; got = _ub
+            turn.emit({"t": "final_text", "text": turn.text})
     if got and BARE_PATH.search(turn.text or ""):   # fix5: "/s/a65de25195c7/register" is not a link a member can open
         try:
             from . import oauth_connect as _oc
