@@ -105,3 +105,10 @@ def test_no_fake_discount_when_member_said_no_discount():
     out = no_fake_discount(t, "I want urgency without discounting the course.")
     assert "price" not in out and "the bonuses go." in out
     assert no_fake_discount(t, "Can I run an early-bird discount?") == t
+
+def test_story_resolution_beat_is_scrubbed():
+    from operator_ai import story_guard as sg
+    out = sg.scrub_stories("**Hook:** No idea where to start. Now my backyard finally feels right.", member="")
+    assert "my backyard" not in out and sg.PLACEHOLDER in out
+    keep = "Show them what their garden finally looks like after week 6."
+    assert sg.scrub_stories(keep, member="") == keep

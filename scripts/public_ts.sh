@@ -100,7 +100,7 @@ case "${1:-status}" in
   start|ensure) [ -f "$P/ts_stopped" ] && [ "$1" = ensure ] && exit 0; rm -f "$P/ts_stopped"
          start_daemon; [ "$(state)" = Running ] || { [ "$1" = start ] && echo "not signed in yet: run scripts/public_ts.sh login"; exit 0; }
          funnel_on || { enable_funnel; funnel_on && ev "funnel enabled -> 127.0.0.1:$PORT" || ev "funnel enable FAILED (see ts_funnel.log; tailnet policy may need Funnel allowed)"; }
-         ensure_watch; record_url; sync_primary; [ "$1" = start ] && { pub_url; public_ok && echo "public /health ok" || echo "public /health FAILING"; } ;;
+         ensure_watch; record_url; sync_primary; [ "$1" = start ] && { pub_url; public_ok && echo "public /health ok" || echo "public /health FAILING"; }; true ;;
   make-primary) touch "$P/ts_primary"; sync_primary; cat "$P/primary_url" 2>/dev/null || echo "not healthy yet: links stay on ngrok" ;;
   unprimary) rm -f "$P/ts_primary" "$P/primary_url"; echo "links back on the ngrok URL" ;;
   watch) watch_loop ;;

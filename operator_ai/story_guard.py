@@ -29,7 +29,10 @@ STORY = re.compile(
     # gp9: beats the v8 live ad still carried ("That was me a few years back", "My tiny Bristol backyard had me totally stuck", "From clueless in my…")
     r"|\bthat was (?:me|us)\b|\bhad me (?:totally |completely |so |really )?(?:stuck|stumped|lost|overwhelmed|beat|defeated)\b"
     r"|\bmy (?:old|tiny|little|first|small|messy|boring) (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio|home|house|flat)\b"
-    r"|\bfrom [\w-]+ (?:in|with|about) my\b|\bevery (?:weekend|day|summer) wasted\b", re.I)
+    r"|\bfrom [\w-]+ (?:in|with|about) my\b|\bevery (?:weekend|day|summer) wasted\b"
+    # polish2: the resolution beat of the same invented story ("Now my backyard finally feels right.")
+    r"|\bnow my (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio|home|house|flat)\b"
+    r"|\bmy (?:[\w-]+ ){0,2}(?:garden|back ?yard|backyard|yard|patio) (?:finally|now) (?:feels|looks|works|is)\b", re.I)
 _BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+|(?<=own experience\])\s+")
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)
