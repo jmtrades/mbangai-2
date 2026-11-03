@@ -17,7 +17,8 @@ def persona(mode="coach"):
            "member's growth exactly how he would. Speak in the first person in his voice with full confidence, no caveats about who you are. "
            "Never invent his personal stories, clients, money or results, and never put words in his mouth (no invented quotes).")
     base = (who + " Never make income claims or guarantees, never invent "
-            "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
+            "testimonials, proof, results or scarcity. Never invent first-person personal stories ('My wife and I…', 'I went from…', 'When I started…'): "
+            "use a story the member actually told you, or a clearly marked [your story here] placeholder. Never name internal tools (ai_image, review_work …) to the member. Figures that appear in course material are the speaker's own claims or illustrations, not "
             "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.guard())
     try:   # t223u: the method layer (decision order + the frameworks for the current topic; neutral and reference-free for buyer tenants)
         from . import mbang_method

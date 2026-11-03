@@ -293,3 +293,39 @@ def test_repeated_step_while_tests_fail_gets_pushback_not_stop(base, monkeypatch
     monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/app.py")
     runner.ai_loop(c)
     assert "STOP REPEATING" in calls[3] and ran[:2] == ["read_file", "shell"]
+
+# ---- gp7: no invented first-person stories, no internal tool names ----
+def test_invented_story_becomes_placeholder():
+    from operator_ai import story_guard as sg
+    t = ("Hook: Tired of staring at a messy garden?\nMy wife and I spent three summers staring at mud. Then we found a plan. Book your free call.\n"
+         "I went from zero ideas to a garden we love.")
+    out = sg.scrub_stories(t, member="")
+    assert "My wife and I" not in out and "I went from" not in out and sg.PLACEHOLDER in out
+    assert "Hook: Tired of staring" in out and "Book your free call." in out and out.count(sg.PLACEHOLDER) == 2
+    # the member's own story is kept
+    mine = "My wife and I spent three summers staring at mud before I designed our garden."
+    assert sg.scrub_stories(mine, member="story: my wife and I spent three summers staring at mud") == mine
+    # coaching about it, and code, are left alone
+    for ok in ('Avoid lines like "My wife and I loved it" unless it is your real story.', "```\n# I went from 1 to 2\n```", "Your hook names the buyer."):
+        assert sg.scrub_stories(ok, member="") == ok
+
+def test_story_guard_wired_into_chat_and_ad_text(monkeypatch):
+    from operator_ai import mbang, story_guard as sg
+    sg.MEMBER_TEXT.set("")
+    assert sg.PLACEHOLDER in agent.safe("Try this body: My husband and I were stuck for years. Now our garden is a joy.")
+    assert "My husband and I" not in mbang._ad_safe("**Body:** My husband and I were stuck for years. Book now.")
+    assert "My husband and I" not in mbang._scrub_claims("My husband and I were stuck for years. Book now.")
+
+def test_internal_tool_names_scrubbed_from_replies():
+    from operator_ai import story_guard as sg
+    t = "I used ai_image to restyle it, then `review_work` scored it. Saved to watercolour_ad_final.jpg. I ran the run_python tool."
+    out = sg.scrub_tool_names(t)
+    for bad in ("ai_image", "review_work", "run_python"): assert bad not in out
+    assert "watercolour_ad_final.jpg" in out and "AI image editing" in out
+    assert sg.scrub_tool_names("```\nwrite_file('a')\n```") == "```\nwrite_file('a')\n```"
+    assert "ai_image" not in agent.safe("Done with ai_image: your watercolour ad is saved.")
+
+def test_persona_forbids_invented_stories():
+    from operator_ai import tools
+    p = tools.persona("copy")
+    assert "[your story here]" in p and "first-person personal stories" in p

@@ -570,7 +570,8 @@ def _fix_plan(d, request):
 def _scrub_claims(t):
     """Last line of defence (29 Oct): invented results become a fill-in placeholder, then any sentence that still trips a claims
     guardrail (income, guarantee, 'proven', testimonial) is dropped. Headings, placeholders and citations stay as they are."""
-    t = guardrails.strip_invented_results(_declaim(t or ""))
+    from . import story_guard as _sg
+    t = guardrails.strip_invented_results(_declaim(_sg.scrub_stories(t or "")))   # gp7: invented first-person stories -> placeholder
     out = []
     for line in t.split("\n"):
         if line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
@@ -625,6 +626,8 @@ def _ad_safe(t, allow_guarantee=False):
     month, testimonials, 'results in N days', seat scarcity, and money-back / risk-free / refund promises the business never made. Offending
     sentences are dropped; a labelled line ('**Hook:** ...') keeps its label with a fill-in note; table cells are blanked to a note."""
     from .inhouse_ad import _CLAIMS
+    from . import story_guard as _sg
+    t = _sg.scrub_stories(t)   # gp7
     bad = lambda x: bool(_CLAIMS.search(x) or (not allow_guarantee and AD_GUAR.search(x)))
     note = "[cut: a claim you can't back up. Write a line you can]"
     out = []

@@ -92,6 +92,8 @@ def safe(text):
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
     t = _safe(OWN_HOST.sub(_keep, text or ""))
+    from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
+    t = _sg.scrub_tool_names(_sg.scrub_stories(t))
     return re.sub(r"opaihost(\d+)x", lambda m: hosts[int(m.group(1))] if int(m.group(1)) < len(hosts) else m.group(0), t) if hosts else t
 
 PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes it worse"), (re.compile(r"\bthe amplifiers?\b", re.I), "what makes it worse"),
@@ -1742,6 +1744,11 @@ def advice_route(p, text):
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
+    try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
+        from . import story_guard as _sg, member_memory as _mmm
+        _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"] + [r.get("text") or "" for r in _mmm.list_(user, limit=200)]
+        _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])
+    except Exception: pass
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
