@@ -119,7 +119,7 @@ def test_run_forces_partial_and_zip_net(base, monkeypatch):
     monkeypatch.setitem(T.TOOLS, "run_python", fake_py)
     cfg = {"agentpc_task_steps": 24, "agentpc_task_minutes": 5}
     r = runner.run(turn, "s", {"username": "demo"}, SCAFFOLD, cfg=cfg)
-    assert r["status"] == "done" and zips and "make_archive('booking_api'" in zips[0] and "booking_api.zip" in r["files"]
+    assert r["status"] == "done" and zips and "zipfile" in zips[0] and "'booking_api'" in zips[0] and "__pycache__" in zips[0] and "booking_api.zip" in r["files"]
     # tests failing: partial, the model's 'Done' is replaced
     def loop2(ctx):
         _put(ctx.key, "api2/main.py"); ctx.touched("api2/main.py"); ctx.last_test = {"ok": False, "cmd": "pytest", "obs": "exit 1\nFAILED test_x - boom"}

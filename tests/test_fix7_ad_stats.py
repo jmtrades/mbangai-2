@@ -23,7 +23,7 @@ def test_sales_count_is_not_revenue(tmp_path):
     class C:
         def run(self, *a, **k): return "STDOUT:\n" + out
     s = R.ad_stats(C())
-    assert "ROAS" not in s and "cost per sale 158.00" in s and "zero sales" in s
+    assert "ROAS" not in s and "cost per sale £158.00" in s and "zero sales" in s
 
 def test_meta_export_with_value_column_uses_roas(tmp_path):
     r, _ = _run(tmp_path, "Campaign name,Amount spent (GBP),Impressions,Link clicks,Results,Purchase conversion value\nA,100,10000,200,10,500\nB,50,4000,60,2,40\n")
