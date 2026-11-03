@@ -656,6 +656,7 @@ def render_room(m, ctx):
     deck = "".join(_slide_html(x, i, len(m["slides"])) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
     who = c.get("rep") or c["brand"]
     note = ("Questions in the chat are answered live." if is_live_stream(m) else
+            f"This is a slide presentation shown at a set time. Questions in the chat go to the {c['brand']} team; anything we miss is answered by email afterwards." if ev["mode"] == "slides" else
             f"This is a recorded training shown at a set time. Questions in the chat go to the {c['brand']} team; anything we miss is answered by email afterwards.")
     apply = f"/s/{s}/apply?w={(r or {}).get('token', '')}" if r else f"/s/{s}/apply"
     price = f'<span class="price">{V._offer_line(c)}</span>' if c.get("price") else ""
@@ -1041,15 +1042,16 @@ def regs(m):
         vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
         st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
         out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
-                    "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "offer_click": bool(r.get("offer_click")),
+                    "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
                     "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                    "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
                     "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
     return out
 
 def stats(m, rows=None):
     rows = regs(m) if rows is None else rows; n = len(rows); a = sum(1 for r in rows if r["status"] == "attended")
-    return {"registered": n, "attended": a, "show_rate": round(100 * a / n) if n else 0, "watched_replay": sum(1 for r in rows if r["replay_min"] or r["status"] != "attended" and r["replay_min"]),
-            "offer_clicks": sum(1 for r in rows if r["offer_click"]), "applied": sum(1 for r in rows if r["applied"]), "booked": sum(1 for r in rows if r["booked"])}
+    return {"registered": n, "attended": a, "show_rate": round(100 * a / n) if n else 0, "watched_replay": sum(1 for r in rows if r.get("watched_replay")),
+            "offer_clicks": sum(1 for r in rows if r["offer_click"]), "applied": sum(1 for r in rows if r["applied"]), "booked": sum(1 for r in rows if r["booked"]), "call_requests": sum(1 for r in rows if r.get("call_requested"))}
 
 def state(m, u=None):
     s = m["slug"]; c = m["copy"]; ev = m["event"]

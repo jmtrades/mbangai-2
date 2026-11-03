@@ -49,13 +49,13 @@ export function WebinarIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string
 }
 
 interface Qa { score: number; grade: string; can_publish: boolean; hard_fails: { label: string; match: string }[]; fixes: { label: string; fix: string; lost: number }[] }
-interface Stats { registered: number; attended: number; show_rate: number; watched_replay: number; offer_clicks: number; applied: number; booked: number }
+interface Stats { registered: number; attended: number; show_rate: number; watched_replay: number; offer_clicks: number; applied: number; booked: number; call_requests?: number }
 export interface Webinar { slug: string; title: string; brand: string; demo: boolean; preview: string; pages: { key: string; label: string; url: string }[]; published: Any | null; live_url: string;
   qa: Qa; todo: { key: string; label: string }[]; phase: string; log: { what: string; when: string }[]; host_url: string; sms: boolean; modes: Record<string, string>;
   event: { starts: number; starts_label: string; picked?: boolean; ends_label: string; replay_until: string; duration_min: number; replay_hours: number; mode: string; mode_label: string;
     stream_url?: string; recording_file?: string; why_video?: string; show_video?: string; group_url?: string };
   copy: Record<string, string | undefined>; headline: string; slides: { title: string; at: number; seg: string; tip: string; say: string }[]; stats: Stats }
-interface Reg { token: string; name: string; email: string; status: string; live_min: number; replay_min: number; offer_click: boolean; applied: boolean; application: string; booked: boolean; when: string; survey: string[] }
+interface Reg { token: string; name: string; email: string; status: string; live_min: number; replay_min: number; offer_click: boolean; applied: boolean; application: string; booked: boolean; call_requested?: boolean; watched_replay?: boolean; when: string; survey: string[] }
 interface Chat { id: number; name: string; text: string; host: boolean; hidden?: boolean }
 
 const PHASE: Record<string, string> = { scheduled: "Scheduled", open: "Room open (waiting)", live: "Running now", replay: "Replay open", closed: "Finished" };
@@ -102,7 +102,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
             className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-medium text-background disabled:opacity-40">
             {busy === "pub" ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} Approve &amp; go live</button>}
           {!live && <p className="mt-1.5 text-[11.5px] text-muted-foreground">One tap opens registration on your link. I open the room 15 minutes before, run it, show the offer at the offer segment and open the replay after. Every email or text waits in your approval queue as a draft.</p>}
-          {live && <p data-testid="webinar-stats" className="mt-2 text-[12px] text-muted-foreground">{w.stats.registered} registered · {w.stats.attended} attended ({w.stats.show_rate}% show rate) · {w.stats.offer_clicks} offer clicks · {w.stats.applied} applied · {w.stats.booked} booked</p>}
+          {live && <p data-testid="webinar-stats" className="mt-2 text-[12px] text-muted-foreground">{w.stats.registered} registered · {w.stats.attended} attended ({w.stats.show_rate}% show rate) · {w.stats.offer_clicks} offer clicks · {w.stats.applied} applied · {w.stats.booked} booked{w.stats.call_requests ? ` · ${w.stats.call_requests} call requests` : ""}{w.stats.watched_replay ? ` · ${w.stats.watched_replay} watched the replay` : ""}</p>}
           {!!w.todo.length && <div className="mt-3 rounded-[10px] border border-border/70 px-3 py-2"><p className="text-[12px] font-medium">To do</p>
             <ul className="mt-1 grid gap-0.5 text-[12px] text-muted-foreground">{w.todo.map((t) => <li key={t.key}>• {t.label}</li>)}</ul></div>}
           <div className="mt-3 flex flex-wrap gap-1.5">

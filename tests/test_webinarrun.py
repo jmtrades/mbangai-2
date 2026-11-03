@@ -100,7 +100,7 @@ def test_full_run_register_room_chat_offer_apply_replay(client):
     assert client.post(f"/s/{slug}/x/host", json={"action": "start"}).status_code == 403
     st = client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "start"}).json(); assert st["phase"] == "live" and st["counts"]["registered"] == 1
     s = client.get(f"/s/{slug}/x/state?r={tok}").json(); assert s["phase"] == "live" and not s["offer"] and "counts" not in s
-    lr = client.get(f"/s/{slug}/room?r={tok}").text; assert "badge live" not in lr and "Slide presentation" in lr and "seats" not in lr.lower()   # never called live; no counters
+    lr = client.get(f"/s/{slug}/room?r={tok}").text; assert "badge live" not in lr and "Slide presentation" in lr and "seats" not in lr.lower() and "recorded training" not in lr   # never called live; no counters
     assert client.post(f"/s/{slug}/x/ping?r={tok}", json={"view": "room"}).json()["ok"]
     assert client.post(f"/s/{slug}/x/chat?r={tok}", json={"text": "Great point, see https://spam.example"}).json()["ok"]
     assert client.post(f"/s/{slug}/x/chat?r={tok}", json={"text": "again"}).json().get("error")   # rate limit
@@ -125,7 +125,7 @@ def test_full_run_register_room_chat_offer_apply_replay(client):
         assert any("attended" in json.loads(x["meta"])["template"] for x in post)
         lead = db.q("SELECT * FROM leads WHERE source=?", (f"webinar:{slug}",), one=True); assert "attended" in lead["message"].lower()
         csv = W.regs_csv(mm); assert "demo.webinar@example.com" in csv and "attended" in csv
-        assert W.state(mm)["stats"]["show_rate"] == 100
+        sts = W.state(mm)["stats"]; assert sts["show_rate"] == 100 and "call_requests" in sts and "watched_replay" in sts
     client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "close_replay"})
     cl = client.get(f"/s/{slug}/replay?r={tok}"); assert "replay has closed" in cl.text.lower()
     with tenancy.use(t): assert W.load(slug)["run"].get("closed_at")
