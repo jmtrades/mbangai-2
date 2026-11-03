@@ -131,8 +131,8 @@ def decide(tid: str, qid: int, request: Request, p: dict = Body(...)):
         item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
         if not item: raise HTTPException(404)
         from . import spend_guard as _SG
-        if (item["kind"] == "calendar-invite" or item["kind"].endswith("-change") or _SG.ad_kind(item["kind"])) and u["role"] != "owner":
-            raise HTTPException(403, "Only the owner can approve calendar invites, ad changes and external-system changes")
+        if _SG.owner_only_kind(item["kind"]) and u["role"] != "owner":
+            raise HTTPException(403, "Only the workspace owner can approve this: it sends, spends or changes a connected account")
         try:
             with _SG.human_tap(u, "queue", f"queue:{qid}"):   # this request IS the person's tap on this one card
                 r = db.decide(qid, p["decision"], u["username"], p.get("note", ""), p.get("body"))

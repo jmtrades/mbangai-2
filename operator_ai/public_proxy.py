@@ -122,6 +122,12 @@ def _ip(scope, h):
         if h.get("x-forwarded-for"): return h["x-forwarded-for"].split(",")[-1].strip()[:64]   # rightmost = added by the tunnel edge
     return peer
 
+_REPLAY_RE = re.compile(r"^/api/mbang/agent/threads(?:/\d+/messages)?/?$")
+_CID_BODY = re.compile(rb'"client_id"\s*:\s*"[A-Za-z0-9_-]{8,64}"')
+def _replay_safe(method, path, body):
+    """hardening3: a write the app dedupes, so sending it again after a dead worker can't double it: a chat send with a client id."""
+    return method == "POST" and bool(_REPLAY_RE.match(path or "")) and bool(body) and bool(_CID_BODY.search(body if isinstance(body, bytes) else str(body).encode()))
+
 def _cookie(h, name):
     for part in h.get("cookie", "").split(";"):
         k, _, v = part.strip().partition("=")
@@ -271,16 +277,20 @@ async def app(scope, receive, send):
             _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
             wi, up = _pick(tok, avoid=(wi,))
             r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
-        except (httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError) if method in ("GET", "HEAD") else ():
+        except (httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError) if (method in ("GET", "HEAD") or _replay_safe(method, path, body)) else ():
             # hardening2: the worker died mid-request. A read (GET/HEAD) is safe to ask again on a healthy worker; a write is not
-            # (it may have half-run), so it still gets the plain "restarting, try again" answer.
+            # (it may have half-run), so it still gets the plain "restarting, try again" answer. hardening3: a chat send that carries a
+            # client message id is safe too: the app dedupes on that id, so a resend returns the first send, never a second one.
             _hc["down"].add(wi); _hc["fails"][wi] = DOWN_AFTER
             wi, up = _pick(tok, avoid=(wi,))
             r = await up.send(up.build_request(method, path + ("?" + qs if qs else ""), headers=fwd, content=body), stream=True)
     except httpx.PoolTimeout:
         return await _send(send, 503, {"detail": "Busy right now: lots of people are signing in. Try again in a few seconds."}, extra=[(b"retry-after", b"10")])
     except Exception:
-        return await _send(send, 502, {"detail": "The app is restarting. Try again in a few seconds."}, extra=[(b"retry-after", b"5")])
+        if method in ("GET", "HEAD") or _replay_safe(method, path, body):   # hardening3: the app UI resends these by itself
+            return await _send(send, 503, {"detail": "The app is restarting. Trying again in a moment.", "retry": True, "code": "restarting"}, extra=[(b"retry-after", b"2")])
+        return await _send(send, 503, {"detail": "The app restarted while saving that, so it may not have gone through. Check, then try again in a few seconds.",
+                                       "retry": False, "code": "restarting"}, extra=[(b"retry-after", b"5")])
     if login:
         ok = r.status_code == 200
         if ok:

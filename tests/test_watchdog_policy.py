@@ -12,7 +12,10 @@ import sys, time, os, http.server
 port = int(sys.argv[sys.argv.index("--port") + 1]); slow = os.path.exists(os.environ["SLOW_FLAG"])
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        if slow or os.path.exists(os.environ["SLOW_FLAG"] + ".now"): time.sleep(5)
+        if slow or os.path.exists(os.environ["SLOW_FLAG"] + ".now"):            # slow but BUSY (CPU moving): the slow policy
+            t = time.time()
+            while time.time() - t < 5: pass
+        if os.path.exists(os.environ["SLOW_FLAG"] + ".hang"): time.sleep(30)    # wedged: no answer, no CPU (hardening3 fast path)
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
     def log_message(self, *a): pass
 http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
@@ -40,7 +43,7 @@ def _wait(cond, t=40):
 def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
     d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
     env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
-           "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0"}
+           "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
     log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
     wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
     try:
@@ -60,6 +63,23 @@ def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(
         n1 = read().count("(re)starting"); time.sleep(3)
         subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
         assert _wait(lambda: read().count("(re)starting") > n1), read()           # killed -> restarted promptly
+    finally:
+        os.killpg(wd.pid, 15)
+        subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
+
+def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+    """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+    d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+    env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+           "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+    log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+    wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+    try:
+        assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+        time.sleep(6)                                                              # let the watchdog finish its /readyz start-up wait
+        n0 = read().count("(re)starting"); Path(str(flag) + ".hang").write_text("1"); t0 = time.time()
+        assert _wait(lambda: read().count("(re)starting") > n0, 30), read()
+        assert "frozen: 2 missed checks" in read() and "slow:" not in read() and time.time() - t0 < 25
     finally:
         os.killpg(wd.pid, 15)
         subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])

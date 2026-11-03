@@ -30,10 +30,24 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if not isinstance(p, dict): raise HTTPException(422, "body must be a JSON object")
     if p.get("text") is not None and not isinstance(p.get("text"), str): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
-    tid = agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
+    cid = agent.client_id(p.get("client_id"))
     text = (p or {}).get("text"); atts = (p or {}).get("attachments") if isinstance((p or {}).get("attachments"), list) else []
-    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6]) if (isinstance(text, str) and text.strip()) or atts else None
+    has = (isinstance(text, str) and text.strip()) or atts
+    tid, regen = None, False
+    if cid and has:   # hardening3: a retried send (worker restarted mid-request) returns the first one, never a second chat
+        prev = agent.cid_resume(u, cid)
+        if prev and prev[1]: return {"id": prev[0], "message_id": prev[1], "replayed": True}
+        if prev: tid, regen = prev[0], prev[2]
+    if tid is None:
+        tid = agent.new_thread(u, test=request.headers.get("x-operator-test") == "1")
+        if cid and has and not agent.cid_claim(u, cid, tid):
+            prev = agent.cid_resume(u, cid) or (tid, None, False)
+            agent.db.x("DELETE FROM threads WHERE id=? AND NOT EXISTS (SELECT 1 FROM messages WHERE thread_id=?)", (tid, tid))
+            if prev[1]: return {"id": prev[0], "message_id": prev[1], "replayed": True}
+            raise HTTPException(409, "Still sending that one. Give it a moment.")
+    try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6], regen=regen) if has else None
     except ValueError as e: raise HTTPException(400, str(e))
+    if cid and mid: agent.cid_done(u, cid, mid)
     return {"id": tid, "message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}")
@@ -64,8 +78,19 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     if not isinstance(p, dict) or (p.get("text") is not None and not isinstance(p.get("text"), str)): raise HTTPException(422, "text must be a string")
     if p.get("attachments") is not None and not isinstance(p.get("attachments"), list): raise HTTPException(422, "attachments must be a list")
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
-    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6])
+    cid = agent.client_id(p.get("client_id"))
+    regen = False
+    if cid:   # hardening3: same client message id = the same send; a retry after a worker restart never posts it twice
+        prev = agent.cid_resume(u, cid)
+        if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
+        if prev: regen = prev[2]
+        elif not agent.cid_claim(u, cid, tid):
+            prev = agent.cid_resume(u, cid)
+            if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
+            raise HTTPException(409, "Still sending that one. Give it a moment.")
+    try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6], regen=regen)
     except ValueError as e: raise HTTPException(409 if "Still working" in str(e) else 400, str(e))
+    if cid: agent.cid_done(u, cid, mid)
     return {"message_id": mid}
 
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}")

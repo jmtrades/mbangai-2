@@ -7,7 +7,7 @@ import {
   Loader2, LogOut, Megaphone, Menu, MessageSquarePlus, MonitorPlay, PackageCheck, PenLine, PhoneCall, Presentation, Printer, Search, Settings2,
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
-import { api, ApiError, type Me } from "@/lib/api";
+import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
 import { BrandMark, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
@@ -175,22 +175,26 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
-    const body = { text: t, attachments: files.map((f) => f.id) };
+    // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
+    // the first one, so a message is never posted twice and the member doesn't have to resend it.
+    const body = { text: t, attachments: files.map((f) => f.id), client_id: newClientId() };
     try {
       let id = cur, mid: number;
       if (!id) {
-        const r = await api<{ id: number; message_id: number }>(`${A}/threads`, body); id = r.id; mid = r.message_id;
+        const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, () => setNote("The app is restarting. Sending again in a moment...")); id = r.id; mid = r.message_id;
         th.setMsgs([{ id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
         setCur(id); setTid(id);
       } else {
-        const r = await api<{ message_id: number }>(`${A}/threads/${id}/messages`, body); mid = r.message_id;
+        const r = await sendOnce<{ message_id: number }>(`${A}/threads/${id}/messages`, body, () => setNote("The app is restarting. Sending again in a moment...")); mid = r.message_id;
         th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
-      mine.current.add(mid);
+      setNote(null); mine.current.add(mid);
       setDraft(""); att.clear(); refresh();
       const fid = id; setTimeout(() => th.attach(fid, mid), 0);
     } catch (e) {
-      setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message : "That didn't go through. Your message is still in the box; try again.");
+      setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message
+        : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "The app was restarting, so that didn't go through. Your message is still in the box; send it again in a few seconds."
+        : "That didn't go through. Your message is still in the box; try again.");
       if (!t) setDraft("");
     } finally { setSending(false); }
   };

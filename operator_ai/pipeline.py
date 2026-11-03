@@ -8,6 +8,7 @@ def _qualify(p):
     from .agents import sales
     l = db.q("SELECT * FROM leads WHERE id=?", (p["lead_id"],), one=True)
     if not l: return {"skipped": "no lead"}
+    if not jobs.still_mine(): return {"skipped": "reaped: another run owns this job"}   # hardening3
     if l["status"] and l["status"].startswith("routed") and l.get("score") is not None:   # idempotent: already done
         return {"skipped": "already routed", "lead_id": l["id"]}
     o = sales.run({"id": l["id"], "name": l["name"], "email": l["email"], "source": l["source"], "message": l["message"], "answers": json.loads(l["answers"] or "{}"), "demo": l["demo"]},

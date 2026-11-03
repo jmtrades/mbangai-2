@@ -194,6 +194,7 @@ class Turn:
 
 
     def emit(self, ev, save=True):
+        self.last_ev = time.time()   # hardening3: the stall monitor frees the slot of a turn that has gone silent
         with self._lock: out = self._emit(ev, save)
         if ev.get("t") != "delta": self.wake()
         else:   # word-by-word deltas: wake streams at most every 40ms (the stream also re-checks every 0.3s while a turn runs)
@@ -2260,6 +2261,52 @@ def smart_title(text, n=46):
     t = t.rstrip(" ,;:-")
     return (t[:1].upper() + t[1:]) if t else "New chat"
 
+# hardening3: a chat send carries a client message id. If the worker dies mid-send the UI (or the proxy) sends it again with the same
+# id, and this table makes the retry return the first send's thread/reply instead of posting the message twice.
+_CID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_CID_READY = set()
+def _cid_init():
+    k = db.path()
+    if k in _CID_READY: return
+    db.x("CREATE TABLE IF NOT EXISTS agent_client_msgs(username TEXT, cid TEXT, thread_id INTEGER, mid INTEGER, at REAL, PRIMARY KEY(username, cid))")
+    _CID_READY.add(k)
+def client_id(v):
+    v = str(v or "").strip()
+    return v if _CID_RE.match(v) else None
+def cid_get(user, cid):
+    _cid_init()
+    return db.q("SELECT thread_id, mid, at FROM agent_client_msgs WHERE username=? AND cid=?", (user["username"], cid), one=True)
+def cid_claim(user, cid, tid):
+    """True -> this request owns the send. False -> an earlier attempt with this id already claimed it."""
+    _cid_init()
+    try: db.x("INSERT INTO agent_client_msgs(username,cid,thread_id,mid,at) VALUES(?,?,?,NULL,?)", (user["username"], cid, tid, time.time())); return True
+    except Exception: return False
+def cid_done(user, cid, mid):
+    try: db.x("UPDATE agent_client_msgs SET mid=? WHERE username=? AND cid=?", (mid, user["username"], cid))
+    except Exception: traceback.print_exc()
+def cid_resume(user, cid):
+    """An earlier attempt claimed this id. Returns None (no earlier attempt) or (thread_id, mid, regen):
+    - mid set: the send exists and its reply is live or finished on a healthy worker -> return it as is;
+    - mid None: it died before its reply could run -> this attempt posts it (regen=True when the member's message is already saved,
+      so it is not shown twice; a reply that died with its worker before writing anything is removed and run again)."""
+    r = cid_get(user, cid)
+    if not r: return None
+    tid = r["thread_id"]
+    if r["mid"]:
+        m = db.q("SELECT id, text, meta FROM messages WHERE id=?", (r["mid"],), one=True)
+        if not m or not _dead_empty(m): return tid, r["mid"], False
+    since = (r["at"] or 0) - 1
+    a = db.q("SELECT id, text, meta FROM messages WHERE thread_id=? AND role='assistant' AND created>=? ORDER BY id LIMIT 1", (tid, since), one=True)
+    if a and not _dead_empty(a): cid_done(user, cid, a["id"]); return tid, a["id"], False
+    if a: db.x("DELETE FROM messages WHERE id=?", (a["id"],))
+    um = db.q("SELECT id FROM messages WHERE thread_id=? AND role='user' AND created>=? ORDER BY id LIMIT 1", (tid, since), one=True)
+    return tid, None, bool(um)
+def _dead_empty(m):
+    """A reply whose worker died before it wrote a word (nothing for the member to lose by running it again)."""
+    try: meta = json.loads(m["meta"] or "{}")
+    except Exception: return False
+    return meta.get("status") == "running" and not live(m["id"]) and _owner_gone(meta) and not (m["text"] or "").strip()
+
 def new_thread(user, title="New chat", test=False):
     threads.init(); tid = threads.create(user, title, "general", SOURCE)
     if test: db.x("UPDATE threads SET test=1 WHERE id=?", (tid,))
@@ -2383,27 +2430,92 @@ def _ws_id():
         t = tenancy.current(); return t["id"] if t else "owner"
     except Exception: return "owner"
 
+STALL_S = float(os.environ.get("OPERATOR_TURN_STALL_S", "300"))   # hardening3: silent this long = hung. One LLM call is capped at max(120, 3*LLM_TIMEOUT)=225s, so 300s of silence is a hung step
+STALL_NOTE = ("One step stopped responding for {mins} minutes, so I stopped this reply and gave your place back. Nothing goes out "
+              "or spends without your approval, so nothing was sent or spent from this step. Ask again and I'll start it fresh.")
+_LEASES, _LEASE_L = {}, threading.Lock()
+_MON = {"t": None}
+
+class _Lease:
+    """hardening3: one turn's hold on a run slot and on its workspace's share. Released exactly once, either by the turn finishing
+    or by the stall monitor when the turn has gone silent (a hung call can't hold a slot until TURN_MAX_S)."""
+    def __init__(self, mid, k):
+        self.mid, self.k, self._l, self.sem, self.ws, self.stalled = mid, k, threading.Lock(), False, True, False
+    def got_sem(self): self.sem = True
+    def release(self):
+        with self._l:
+            sem, ws = self.sem, self.ws; self.sem = self.ws = False
+        if sem: _RUN_SEM.release()
+        if ws:
+            with _RUN_WSL:
+                _RUN_WS[self.k] = max(0, _RUN_WS.get(self.k, 1) - 1)
+                if not _RUN_WS[self.k]: _RUN_WS.pop(self.k, None)
+                _RUN_WSL.notify_all()
+        return sem or ws
+
+def _stall(mid, lease, now=None):
+    """Stop a hung turn honestly and free its slot now. Its thread may still be stuck inside the call; when it returns, its next
+    event raises Stopped and it finishes as 'stopped' with this note already in the reply."""
+    t = live(mid)
+    lease.stalled = True
+    try:
+        if t:
+            note = STALL_NOTE.format(mins=max(1, int(round(STALL_S / 60))))
+            with t._lock:
+                if t.text and not t.text.endswith("\n\n"): t.text += "\n\n"
+                t.text += note; t.stalled = True
+                t.events.append({"t": "stopped", "ts": round(time.time() - t.t0, 2), "stalled": True, "at": len(t.text)})
+                t.halt = True; t.persist("stopped")
+            t.done = True; t.done_at = time.time(); t.wake()
+    except Exception: traceback.print_exc()
+    finally: lease.release()
+    print(f"[agent] turn {mid} silent > {int(STALL_S)}s: stopped, slot released", flush=True)
+
+def _stall_sweep(now=None):
+    now = now or time.time(); n = 0
+    with _LEASE_L: items = list(_LEASES.items())
+    for mid, lease in items:
+        t = live(mid)
+        if not t or lease.stalled or t.done: continue
+        if now < (getattr(t, "quiet_until", 0) or 0): continue   # a tool that declared a known long, silent step (still capped by TURN_MAX_S)
+        if now - (getattr(t, "last_ev", None) or t.t0) > STALL_S: _stall(mid, lease, now); n += 1
+    return n
+
+def _monitor():
+    while True:
+        time.sleep(min(15.0, max(1.0, STALL_S / 10)))
+        try: _stall_sweep()
+        except Exception: traceback.print_exc()
+
+def _ensure_monitor():
+    if _MON["t"] and _MON["t"].is_alive(): return
+    with _LEASE_L:
+        if _MON["t"] and _MON["t"].is_alive(): return
+        _MON["t"] = threading.Thread(target=_monitor, daemon=True, name="agent-stall-monitor"); _MON["t"].start()
+
 def _run_gated(tid, mid, user, text):
     """Bounded, fair agent runs: at most RUN_SLOTS turns work at once for the whole server and RUNS_PER_WORKSPACE per member
     workspace, so one busy member can't take every slot. A turn that has to wait says so straight away (immediate acknowledgement)
-    and starts the moment a slot frees up. Waiting threads are blocked on a lock and cost no CPU."""
+    and starts the moment a slot frees up. Waiting threads are blocked on a lock and cost no CPU. hardening3: the slot is a lease
+    the stall monitor can take back from a turn that has gone silent for STALL_S."""
     turn = live(mid) or Turn(tid, mid, user); k = _ws_id(); queued = False
+    _ensure_monitor()
     with _RUN_WSL:
         while _RUN_WS.get(k, 0) >= RUNS_PER_WS:
             if not queued: queued = True; turn.emit({"t": "status", "text": "In the queue: your other requests are still running. Starting in a moment."}, save=False)
             _RUN_WSL.wait(2.0)
         _RUN_WS[k] = _RUN_WS.get(k, 0) + 1
+    lease = _Lease(mid, k)
     try:
         if not _RUN_SEM.acquire(blocking=False):
             if not queued: turn.emit({"t": "status", "text": "Lots of members are working right now. You're in the queue, starting in a moment."}, save=False)
             _RUN_SEM.acquire()
-        try: return run_turn(tid, mid, user, text)
-        finally: _RUN_SEM.release()
+        lease.got_sem(); turn.last_ev = time.time()
+        with _LEASE_L: _LEASES[mid] = lease
+        return run_turn(tid, mid, user, text)
     finally:
-        with _RUN_WSL:
-            _RUN_WS[k] = max(0, _RUN_WS.get(k, 1) - 1)
-            if not _RUN_WS[k]: _RUN_WS.pop(k, None)
-            _RUN_WSL.notify_all()
+        with _LEASE_L: _LEASES.pop(mid, None)
+        lease.release()
 
 def run_capacity():
     with _RUN_WSL: return {"slots": RUN_SLOTS, "free": _RUN_SEM._value, "per_workspace": RUNS_PER_WS, "workspaces_running": len(_RUN_WS)}

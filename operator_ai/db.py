@@ -204,6 +204,8 @@ def decide(qid, decision, by="owner", note="", body=None):
         if _SG.ad_kind(item.get("kind")):
             if item.get("status") != "pending": return item   # an ad card is approved once, from pending, or never
             _SG.check_queue_tap(qid)   # hardening2: an ad card is approved only by the owner's own tap on it (PermissionError otherwise)
+        elif (item.get("kind") or "").startswith("ex-"):
+            _SG.check_queue_tap(qid)   # hardening3: executor-hub actions (email, social, CRM, payments...) also need the owner's own tap
     x("UPDATE queue SET status=?, decided=?, decided_by=?, note=? WHERE id=?", (decision, time.time(), by, note, qid))
     # v0: approval NEVER triggers delivery. Approved items are marked ready for the owner to send manually / via a future connector.
     audit(by, decision, f"queue:{qid}", note or "")

@@ -54,6 +54,26 @@ export async function api<T = unknown>(url: string, body?: unknown): Promise<T> 
   return r.json() as Promise<T>;
 }
 
+/** hardening3: a fresh id for one chat send (the server dedupes on it). */
+export function newClientId(): string {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c?.randomUUID) return c.randomUUID().replace(/-/g, "");
+  return Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join("");
+}
+/** hardening3: POST a send that carries a client_id. The server returns the first send for a repeated id, so when the app was
+ *  restarting (network drop, 502/503, or the proxy's {retry:true}) it is safe to send it again: up to 3 more tries, 1.5s/3s/6s apart. */
+export async function sendOnce<T = unknown>(url: string, body: { client_id: string } & Record<string, unknown>, onRetry?: (n: number) => void): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await api<T>(url, body); }
+    catch (e) {
+      const st = e instanceof ApiError ? e.status : 0;
+      if (i >= 3 || !(st === 0 || st === 502 || st === 503 || st === 504)) throw e;
+      onRetry?.(i + 1);
+      await new Promise((z) => setTimeout(z, 1500 * 2 ** i));
+    }
+  }
+}
+
 export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; tenant?: { id: string; name: string; sample: boolean; programme?: boolean } }
 
 export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }

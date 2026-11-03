@@ -51,6 +51,8 @@ def _brand():
 MSG = {
     "frozen": "Ad changes are switched off across {brand} right now (safety freeze), so nothing was changed and nothing was spent. "
               "Your ads keep running exactly as they were; you can still pause anything yourself in your ads manager.",
+    "frozen_member": "Ad changes are on a safety hold for your workspace right now, so nothing was changed and nothing was spent. "
+                     "Your ads keep running exactly as they were; you can still pause anything yourself in your ads manager.",
     "not_human": "Only you can approve ad spend, with your own tap on the card. I can't approve it, and neither can a routine, "
                  "an automation or anything you paste in. Nothing was changed.",
     "not_owner": "Only the workspace owner can approve changes to ads or ad spend. Nothing was changed.",
@@ -69,6 +71,10 @@ MSG = {
     "no_ticket": "Blocked: ad changes can only run from an approved card. Nothing was changed or spent.",
 }
 def _m(k, **kw): return MSG[k].format(brand=_brand(), **kw)
+def _frozen_msg():
+    """hardening3: the platform-wide kill switch and a per-workspace hold each get their own message."""
+    try: return _m("frozen") if config_all().get("frozen") else _m("frozen_member")
+    except Exception: return _m("frozen")
 
 # ------------------------------------------------------------------ global owner config (kill switch + caps), shared by every worker
 _CFG = {"mt": None, "v": None}; _CL = threading.Lock()
@@ -232,7 +238,7 @@ def register(system, ref, op, params, *, risk, amount_after=None, delta=None, pc
             "dry_run": True, "note": "Dry run: nothing has been changed or spent. This runs only after your tap, exactly as shown."}
     r = {"id": rid, "system": system, "ref": str(ref)}
     try:
-        if frozen(): raise Blocked(_m("frozen"), "frozen")
+        if frozen(): raise Blocked(_frozen_msg(), "frozen")
         check_caps(risk, amount_after, delta, pct, currency)
     except Blocked as e:
         _audit(r, "blocked", by or "system", f"at request: {e.kind}: {op} after={amount_after} delta={delta} pct={pct}"); raise
@@ -270,6 +276,12 @@ def _tap_ok(r, user):
     if t["ref"] not in refs: return False, "not_human"
     return True, ""
 
+def owner_only_kind(kind) -> bool:
+    """hardening3: queue cards only the workspace owner may approve: anything outgoing, spending or account-affecting
+    (ad writes, every executor-hub action ex-*, external-system changes, calendar invites)."""
+    k = kind or ""
+    return ad_kind(k) or k.startswith("ex-") or k.endswith("-change") or k == "calendar-invite"
+
 def ad_kind(kind) -> bool:
     """Queue item kinds that are ad writes (their approval tap is a spend approval)."""
     k = kind or ""
@@ -299,7 +311,7 @@ def approve(system, ref, user, fp_now):
             _claim("UPDATE spend_requests SET status='expired' WHERE id=? AND status='awaiting'", (r["id"],)); raise Blocked(_m("expired"), "expired")
         if fp_now != r["fp"]:
             _claim("UPDATE spend_requests SET status='void', error='changed before approval' WHERE id=? AND status='awaiting'", (r["id"],)); raise Blocked(_m("changed"), "changed")
-        if frozen(): raise Blocked(_m("frozen"), "frozen")
+        if frozen(): raise Blocked(_frozen_msg(), "frozen")
         check_caps(r["risk"], r["amount_after"], r["delta"], r["pct"], r["currency"], exclude=r["id"])
         nonce = secrets.token_hex(12)
         if _claim("UPDATE spend_requests SET status='approved', approved_by=?, approved_at=?, nonce=? WHERE id=? AND status='awaiting'",
@@ -340,7 +352,7 @@ def execute(system, ref, fp_now, actor="approved"):
             _claim("UPDATE spend_requests SET status='expired' WHERE id=? AND status='approved'", (r["id"],)); raise Blocked(_m("expired"), "approval_expired")
         if fp_now != r["fp"]:
             _claim("UPDATE spend_requests SET status='void', error='changed after approval' WHERE id=? AND status='approved'", (r["id"],)); raise Blocked(_m("changed"), "changed")
-        if frozen(): raise Blocked(_m("frozen"), "frozen")
+        if frozen(): raise Blocked(_frozen_msg(), "frozen")
         check_caps(r["risk"], r["amount_after"], r["delta"], r["pct"], r["currency"], exclude=r["id"])
         if _claim("UPDATE spend_requests SET status='executing', exec_owner=?, exec_at=? WHERE id=? AND status='approved' AND nonce=?",
                   (_me(), time.time(), r["id"], r["nonce"])) != 1:
@@ -366,7 +378,7 @@ def no_spend(system, ref, op, params, account="", mode="practice", by="agent"):
     init()
     if mode != "practice": raise Blocked(_m("no_approval"), "no_spend_live")
     if frozen():
-        _audit({"system": system, "ref": ref}, "blocked", by, "no-spend write: frozen"); raise Blocked(_m("frozen"), "frozen")
+        _audit({"system": system, "ref": ref}, "blocked", by, "no-spend write: frozen"); raise Blocked(_frozen_msg(), "frozen")
     rid = "sg_" + secrets.token_hex(6); now = time.time()
     try:
         db.x("INSERT INTO spend_requests(id,system,ref,op,risk,fp,status,created,by,approved_by,approved_at,exec_owner,exec_at,mode,account) "
@@ -394,7 +406,7 @@ def require(where, *, spends=True):
         raise Blocked(_m("no_ticket"), "no_ticket")
     if frozen():
         _audit({"system": t["system"], "ref": t["ref"]}, "blocked", "system", f"frozen mid-run: {where}")
-        raise Blocked(_m("frozen"), "frozen")
+        raise Blocked(_frozen_msg(), "frozen")
     return t
 
 def active(): return _TICKET.get()
