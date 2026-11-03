@@ -99,11 +99,34 @@ def carry_on(text, tid):
             return f"{orig[:5000]}\n\nCarry on from where you stopped (the files so far are on the computer): {t}" if orig else None
     return None
 
+def already_done(text, tid):
+    """polish1: 'carry on' right after a computer task that FINISHED (tests passed, nothing left) -> a plain, true reply built from that
+    task's own card (no model call, so nothing gets invented: no new frameworks, files or commands). -> reply text or None."""
+    t = (text or "").strip()
+    if not tid or not CARRY.search(t) or len(t.split()) > 40: return None
+    try:
+        from .. import agent
+        hist = agent._hist(tid, 14)
+    except Exception: return None
+    while hist and hist[-1]["role"] == "assistant" and not (hist[-1]["text"] or "").strip(): hist = hist[:-1]
+    if hist and hist[-1]["role"] == "user" and hist[-1]["text"].strip() == t: hist = hist[:-1]
+    if not hist or hist[-1]["role"] != "assistant" or PARTIAL_MARK.search(hist[-1]["text"] or ""): return None
+    card = next((e for e in reversed((hist[-1].get("meta") or {}).get("events") or []) if e.get("t") == "card" and e.get("kind") == "computer"), None)
+    if not card or card.get("status") != "done": return None
+    files = [f.get("path") for f in card.get("files") or [] if f.get("path")]
+    zips = [f for f in files if f.endswith(".zip")]
+    head = "That one's already finished, so there's nothing left to carry on with."
+    body = (f" The files are in your files: {', '.join(files[:8])}{' and more' if len(files) > 8 else ''}." if files else " Everything it made is in your files.")
+    tail = (f" Download {zips[0]} for the whole project." if zips else "") + " Tell me what to change or add and I'll do that next."
+    return head + body + tail
+
 def route(text, tid, user):
     if T.INNER.get() or not enabled_for(user): return None
     body = (text or "").split("\n\n[Attached ")[0]
     co = carry_on(body, tid)
     if co: return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": co}]}, "computer"
+    done = already_done(body, tid)
+    if done: return {"action": "reply", "reply": done}, "computer"
     if not wants(body, user): return None
     if VIDEOGEN.search(body) and not _video_room():   # gp2: today's AI video cap reached -> the main chat makes the free in-house motion ad, and says why
         if not (FILEY.search(body) or CODEJOB.search(body) or WEBAPP.search(body)): return None

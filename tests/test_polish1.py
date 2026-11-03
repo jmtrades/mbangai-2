@@ -82,3 +82,18 @@ def test_attach_note_refs_tags_supported_sentences_only():
     out = tools.attach_note_refs(txt, ev)
     assert "on the day. [S1]" in out and "like. [S" not in out and "prospects. [S" not in out
     assert tools.attach_note_refs("", ev) == "" and tools.attach_note_refs(txt, []) == txt
+
+
+def test_carry_on_after_finished_build_is_a_true_reply(monkeypatch):
+    from operator_ai import agent
+    from operator_ai.agentpc import chat
+    card = {"t": "card", "kind": "computer", "status": "done", "files": [{"path": "booking_api.zip"}, {"path": "booking_api/app.py"}]}
+    hist = [{"role": "user", "text": "Build a FastAPI booking API", "meta": {}},
+            {"role": "assistant", "text": "Scaffolded it; tests pass.", "meta": {"events": [card]}}]
+    monkeypatch.setattr(agent, "_hist", lambda tid, n=10: list(hist))
+    msg = "Carry on: fix what's left, run the tests until they pass, add the README and give me the zip."
+    r = chat.already_done(msg, "t1")
+    assert r and "already finished" in r and "booking_api.zip" in r and "booking_api/app.py" in r
+    assert chat.carry_on(msg, "t1") is None
+    hist[-1] = {"role": "assistant", "text": "Not finished yet: tests failed. Ask me to carry on and I'll fix those first.", "meta": {"events": [dict(card, status="partial")]}}
+    assert chat.already_done(msg, "t1") is None and chat.carry_on(msg, "t1")
