@@ -24,6 +24,21 @@ REPLICA = Path(os.environ.get("OPERATOR_KNOWLEDGE_REPLICA", "/var/lib/mbang-know
 MIRROR = Path(os.environ.get("OPERATOR_KNOWLEDGE_MIRROR",
                              "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter"))
 PACK_MAX = int(os.environ.get("OPERATOR_KNOWLEDGE_PACK_MAX", str(48 * 1024 * 1024)))
+# the agent-store mount refuses any single file over ~100MB (EINVAL), so a pack bigger than VOL_MAX is written as volumes:
+# pNNN.tar (first VOL_MAX bytes) + pNNN.tar.v002, .v003 ...; the pack's sha256/size are over the volumes concatenated in order.
+VOL_MAX = int(os.environ.get("OPERATOR_KNOWLEDGE_MIRROR_VOL_MAX", str(64 * 1024 * 1024)))
+
+def _vols(p):
+    p = Path(p); return [p] + sorted(q for q in p.parent.glob(p.name + ".v[0-9][0-9][0-9]"))
+
+def pack_size(p): return sum(q.stat().st_size for q in _vols(p))
+
+def pack_sha(p):
+    h = hashlib.sha256()
+    for q in _vols(p):
+        with open(q, "rb") as f:
+            for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
 GENESIS = "0" * 64
 FORMAT = "mbang-knowledge-store/1"
 
@@ -599,7 +614,7 @@ def mirror_check(st, dest=None, deep=False, entries_n=None, warnings=None):
         p = on_disk.get(r["pack"]); mk = dest / "packs" / (r["pack"] + ".sha256")
         if p is None: probs.append(f"mirror pack {r['pack']} DELETED (logged {r['at']})"); continue
         if not mk.exists() or mk.read_text().split()[0] != r["sha256"]: probs.append(f"mirror pack {r['pack']} checksum file missing/rewritten")
-        elif p.stat().st_size != r["size"] or (deep and sha_file(p) != r["sha256"]): probs.append(f"mirror pack {r['pack']} REWRITTEN (sha256/size differs from log)")
+        elif pack_size(p) != r["size"] or (deep and pack_sha(p) != r["sha256"]): probs.append(f"mirror pack {r['pack']} REWRITTEN (sha256/size differs from log)")
     logged = {r["pack"] for r in logd}
     extra = sorted(n for n in on_disk if n not in logged and (dest / "packs" / (n + ".sha256")).exists())
     if extra: probs.append(f"{len(extra)} mirror pack(s) not in the primary's pack log (e.g. {extra[0]})")
@@ -627,14 +642,19 @@ def mirror(store=None, dest=None):
     then <pack>.sha256 (written last = pack complete), then HEAD.json. Existing packs are never rewritten."""
     st = (store or Store()).init(); dest = Path(dest or MIRROR); (dest / "packs").mkdir(parents=True, exist_ok=True)
     with st.lock():
+        logged0 = {r["pack"] for r in mirror_log(st) if "pack" in r}
+        for p in sorted((dest / "packs").glob("p*.tar")):   # an INCOMPLETE leftover (no .sha256, never logged): kept aside, never overwritten
+            if not Path(str(p) + ".sha256").exists() and p.name not in logged0:
+                ts = int(time.time())
+                for q in _vols(p): q.rename(q.with_name(f"{q.name}.partial-{ts}"))
         packs = sorted(p for p in (dest / "packs").glob("p*.tar") if Path(str(p) + ".sha256").exists())
         if not mirror_log(st):   # first run with the pack log: adopt the existing complete packs (deep-checked) once
             for p in packs:
-                d = sha_file(p)
+                d = pack_sha(p)
                 if d != Path(str(p) + ".sha256").read_text().split()[0]:
                     _alert(st, [f"mirror pack {p.name} corrupt (sha256 differs from its .sha256)"], "mirror"); raise IOError(f"mirror pack {p.name} corrupt; not adopting")
                 n_, a_, b_ = _pack_range(p.name)
-                _log_pack(st, {"pack": p.name, "sha256": d, "size": p.stat().st_size, "from": a_, "to": b_, "at": now(), "adopted": True})
+                _log_pack(st, {"pack": p.name, "sha256": d, "size": pack_size(p), "from": a_, "to": b_, "at": now(), "adopted": True})
             if (dest / "HEAD.json").exists():
                 hd0 = json.loads((dest / "HEAD.json").read_text()); _log_pack(st, {"head": hd0["seq"], "packs": hd0["packs"], "at": now(), "adopted": True})
         probs = mirror_check(st, dest, warnings=[])
@@ -661,27 +681,33 @@ def mirror(store=None, dest=None):
                 ti = tarfile.TarInfo("ledger.jsonl"); ti.size = len(led); ti.mtime = int(time.time()); tf.addfile(ti, io.BytesIO(led))
                 for h in blobs: tf.add(st.blob_path(h), arcname=f"blobs/{h[:2]}/{h}")
             digest = sha_file(local); target = dest / "packs" / name
-            for attempt in range(4):
-                if target.exists() and not Path(str(target) + ".sha256").exists() and target.name not in {r["pack"] for r in mirror_log(st) if "pack" in r} \
-                        and sha_file(target) != digest:   # an INCOMPLETE leftover (no .sha256, never logged): kept aside, never overwritten
-                    target.rename(target.with_name(f"{name}.partial-{int(time.time())}"))
-                if target.exists():   # write-new-pack only: a leftover is finished only if byte-identical
-                    if Path(str(target) + ".sha256").exists() or sha_file(target) != digest:
-                        raise RuntimeError(f"mirror pack {name} already exists; refusing to overwrite")
-                    break
-                try:
-                    with open(local, "rb") as src_, open(target, "xb") as out_: shutil.copyfileobj(src_, out_, 1 << 20); out_.flush(); os.fsync(out_.fileno())
-                    break
-                except OSError as ex:   # the agent-store mount can refuse a burst (EINVAL seen 3 Nov 21:23): back off and retry
-                    if isinstance(ex, FileExistsError) or attempt == 3: raise
-                    time.sleep(5 * (attempt + 1))
-            if sha_file(target) != digest: raise IOError(f"mirror copy of {name} corrupt")
+            vnames = [name] + [f"{name}.v{k:03d}" for k in range(2, -(-local.stat().st_size // VOL_MAX) + 1)]
+            if any((dest / "packs" / v).exists() for v in vnames):
+                raise RuntimeError(f"mirror pack {name} already exists; refusing to overwrite")
+            with open(local, "rb") as src_:
+                for k, v in enumerate(vnames):
+                    chunk = src_.read(VOL_MAX) if len(vnames) > 1 else None
+                    for attempt in range(4):
+                        try:
+                            vt = dest / "packs" / v
+                            if vt.exists():   # a refused write can leave an empty/partial file: keep it aside, never overwrite
+                                vt.rename(vt.with_name(f"{v}.partial-{int(time.time())}"))
+                            with open(vt, "xb") as out_:
+                                if chunk is None: shutil.copyfileobj(src_, out_, 1 << 20)
+                                else: out_.write(chunk)
+                                out_.flush()
+                            break
+                        except OSError as ex:   # the agent-store mount can refuse a burst: back off and retry
+                            if isinstance(ex, FileExistsError) or attempt == 3: raise
+                            if chunk is None: src_.seek(0)
+                            time.sleep(5 * (attempt + 1))
+            if pack_sha(target) != digest: raise IOError(f"mirror copy of {name} corrupt")
             for suffix, body in ((".index", "\n".join(blobs)), (".sha256", f"{digest}  {name}\n")):   # .sha256 last = pack complete
                 q = dest / "packs" / (name + suffix)
                 if q.exists() and q.read_text() != body: raise RuntimeError(f"mirror {q.name} exists with different content; refusing to overwrite")
                 if not q.exists():
                     with open(q, "x") as fh: fh.write(body)
-            _log_pack(st, {"pack": name, "sha256": digest, "size": target.stat().st_size, "from": seg[0]["seq"], "to": seg[-1]["seq"], "at": now(), "blobs": len(blobs)})
+            _log_pack(st, {"pack": name, "sha256": digest, "size": pack_size(target), "volumes": len(vnames), "from": seg[0]["seq"], "to": seg[-1]["seq"], "at": now(), "blobs": len(blobs)})
             local.unlink(); made += 1
         seq, h = st.head()
         (dest / "HEAD.json").write_text(json.dumps({"format": FORMAT, "seq": seq, "h": h, "packs": n, "updated": now(),
@@ -758,7 +784,7 @@ def verify(store=None, deep=True, write=True):
         for p in packs:
             mk = Path(str(p) + ".sha256")
             if not mk.exists(): warn.append(f"mirror pack {p.name} incomplete (no .sha256)"); continue
-            if deep and sha_file(p) != mk.read_text().split()[0]: problems.append(f"mirror pack {p.name} corrupt")
+            if deep and pack_sha(p) != mk.read_text().split()[0]: problems.append(f"mirror pack {p.name} corrupt")
         if len([p for p in packs if Path(str(p) + ".sha256").exists()]) != hd["packs"]: problems.append("mirror pack count != HEAD.json")
         if hd["seq"] < n: warn.append(f"mirror behind by {n - hd['seq']} entries")
         mp = mirror_check(st, MIRROR, deep=deep, warnings=warn); problems += mp; mir["append_only"] = "ok" if not mp else "VIOLATED"
@@ -783,8 +809,15 @@ def restore_drill(mirror_dir=None, keep=None, store=None, write=True):
         for p in sorted((mirror_dir / "packs").glob("p*.tar")):
             mk = Path(str(p) + ".sha256")
             if not mk.exists(): continue
-            if sha_file(p) != mk.read_text().split()[0]: problems.append(f"{p.name}: pack hash mismatch"); continue
-            with tarfile.open(p) as tf:
+            if pack_sha(p) != mk.read_text().split()[0]: problems.append(f"{p.name}: pack hash mismatch"); continue
+            vols = _vols(p)
+            if len(vols) > 1:   # reassemble a multi-volume pack
+                whole = out / "tmp_pack.tar"
+                with open(whole, "wb") as w:
+                    for q in vols:
+                        with open(q, "rb") as f: shutil.copyfileobj(f, w, 1 << 20)
+            else: whole = p
+            with tarfile.open(whole) as tf:
                 for m in tf.getmembers():
                     data = tf.extractfile(m).read()
                     if m.name == "ledger.jsonl": led.write(data)

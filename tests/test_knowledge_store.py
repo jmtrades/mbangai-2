@@ -250,3 +250,15 @@ def test_mirror_adopts_existing_packs_once(ks):
     K._mirror_log(st).unlink()                                        # a store from before the pack log
     (src / "sops/y.txt").write_text("y\n"); K.sync(st); assert K.mirror(st, m) == 1
     log = [r for r in K.mirror_log(st) if "pack" in r]; assert [r.get("adopted", False) for r in log] == [True, True, False] and K.mirror_check(st, m, deep=True) == []
+
+def test_mirror_big_pack_is_written_as_volumes_and_restores(ks, monkeypatch, tmp_path):
+    K, st, src, tmp = ks
+    monkeypatch.setattr(K, "VOL_MAX", 700)                                # the real mount refuses files over ~100MB
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    p = sorted((m / "packs").glob("p000001*.tar"))[0]; vols = K._vols(p)
+    assert len(vols) > 1 and all(q.stat().st_size <= 700 for q in vols)
+    rec = [r for r in K.mirror_log(st) if "pack" in r][0]; assert rec["volumes"] == len(vols) and rec["size"] == K.pack_size(p)
+    assert K.mirror_check(st, m, deep=True) == []
+    r = K.restore_drill(m, keep=tmp_path / "rs", store=st, write=False); assert r["ok"], r
+    vols[-1].unlink()                                                     # a lost volume is caught like a rewritten pack
+    assert any("REWRITTEN" in x for x in K.mirror_check(st, m, deep=True))
