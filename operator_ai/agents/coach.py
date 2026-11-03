@@ -1,4 +1,5 @@
 """Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
+from .. import mbang_method as _mm
 import re, time
 from .. import llm, tools, guardrails, db
 from ..runtime import Run, scrub
@@ -9,6 +10,7 @@ BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answ
                "the most relevant course passages picked by rules.")
 DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing AI budget (capped per day, can be switched off). "
                 "Same retrieval, citation checks and guardrails as the live workspace.")
+@_mm.applies(kind='coaching', text=0)
 def run(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     lang, q_en, terms = translate.to_english_query(question)
@@ -65,6 +67,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     for i in range(max(len(l) for l, _ in ranked)):
         for lst, _ in ranked:
             if i < len(lst) and lst[i]["chunk"].id not in seen: seen.add(lst[i]["chunk"].id); res.append(lst[i])
+    try:   # method layer: make sure the matched framework's own source lessons/SOPs are in the pool (grounded: real retrieved passages)
+        from .. import mbang_method as _mm
+        mdocs = _mm.source_docs(question)
+        if mdocs and not any(x["chunk"].doc_id in mdocs for x in res[:8]):
+            add = [x for x in retrieval.recall(rq, [rq], pool=6, doc_filter=mdocs, dense=True)[:2] if x["chunk"].id not in seen]
+            if add:
+                res = res[:6] + add + res[6:]; seen |= {x["chunk"].id for x in add}
+                r.note(f"Method layer: added {len(add)} passage(s) from the matched framework's source lessons.")
+    except Exception: pass
     from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
     res, linfo = layers.blend(question, res, limit=12)
     if linfo["enrichment"]: r.note(f"Enrichment layer: {len(linfo['enrichment'])} reference passage(s) added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
@@ -136,7 +147,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
         answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
-        answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", clean, flags=re.I), keep_cited=True)
+        answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", voice_style.lead_cites(clean), flags=re.I), keep_cited=True)
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
             titles = {e["ref"]: e["title"] for e in ev}
@@ -392,6 +403,18 @@ METHOD_CARDS = [   # fix3: rules-only method cards (no AI). Generic operating pr
 ]
 
 def _method_card(question):
+    """t223u: the MBang method layer first (his frameworks in his decision order; neutral names for buyer tenants), then the generic cards."""
+    try:
+        fws = _mm.match(question or "", None, 1)
+        if fws:
+            fw = fws[0]; buyer = _mm.audience() == "buyer"
+            steps = [fw["first_move"]] + fw["sequence"][:5] + [fw["decision_rules"][0]]
+            if fw.get("metrics"): steps.append("Track: " + ", ".join(fw["metrics"][:3]) + ".")
+            title = fw["neutral"] if buyer else fw["name"]
+            if buyer: title, steps = _mm._neutral(title), [_mm._neutral(x) for x in steps]
+            return title, steps
+    except Exception:
+        pass
     for rx, title, steps in METHOD_CARDS:
         if re.search(rx, question or "", re.I): return title, steps
     return None

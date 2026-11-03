@@ -7,6 +7,7 @@ names every party, says each one consented, when, and how (verbal on the recordi
 consent -> nothing is processed or stored, and the refusal is audited. Withdrawing consent deletes the stored transcript.
 Beyond a plain review: the single biggest leak in the call (earliest weak stage, with the lines where it happened), per-rep
 trends across calls, and every objection the prospect raised turned into a coaching drill for that rep."""
+from . import mbang_method as _mm
 import base64, json, os, re, statistics, subprocess, tempfile, time
 from pathlib import Path
 from . import db, critique, settings
@@ -167,6 +168,7 @@ def transcribe_audio(data: bytes, name="call.mp3"):
         if p.returncode: raise ValueError("transcription failed")
         return "\n".join(f"Speaker: {l['text']}" for l in json.loads(p.stdout.strip().splitlines()[-1])["lines"])
 
+@_mm.applies(kind='call_review', text='transcript')
 def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None):
     c = require_consent(consent_id, by)            # FIRST: nothing below runs without valid consent from every party
     rep = scrub(str(rep or "")).strip()[:60] or "rep"

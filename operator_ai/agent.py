@@ -8,6 +8,7 @@ Loop per user message (background thread, events streamed over SSE and persisted
 Hard rules kept here: nothing is ever sent (outward drafts only go to the approval queue), call review needs every party's consent,
 no invented proof / income / scarcity in anything the agent says, buyer tenants never see the owner's or source authors' names,
 the AI disclosure is always on, budgets are read and never changed."""
+from . import mbang_method as _mm
 import os
 import contextvars, urllib.parse, json, re, threading, time, traceback
 from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse
@@ -1735,6 +1736,7 @@ def advice_route(p, text):
     except Exception: pass
     return p
 
+@_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
     try:

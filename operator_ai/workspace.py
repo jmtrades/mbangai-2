@@ -4,6 +4,7 @@ Nothing leaves the box from here: a drafted message is an approval-queue item, a
 and a live web read needs the tenant switch live_web_read_enabled (OFF by default) plus an SSRF-guarded fetch.
 Rules-only (AI off) is a deterministic planner; with AI budget the model may propose the plan, which is validated against
 the same tool list and limits before anything runs."""
+from . import mbang_method as _mm
 import csv, html, io, ipaddress, json, re, socket, statistics, time, urllib.parse, urllib.request
 from pathlib import Path
 from . import db, settings, guardrails
@@ -267,6 +268,7 @@ def plan_ai(goal, file_rows):
     except Exception:
         return None
 
+@_mm.applies(kind='planning', text='goal')
 def run(user, goal, file_ids=()):
     init()
     goal = (goal or "").strip()[:2000]

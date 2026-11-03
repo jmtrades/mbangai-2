@@ -1,6 +1,7 @@
 """Deep reviews in the MBang AI voice: a full scored call review (sales SOPs, objection handling, rewritten lines, next steps)
 and a 'what to change' pass for a piece of work (ad, VSL, funnel page, DM). Grounded on the knowledge base ([S#] refs, verified),
 every rewritten line screened by the guardrails (no guarantees, income claims, fake scarcity or invented proof)."""
+from . import mbang_method as _mm
 import json, re
 from . import llm, tools, guardrails
 
@@ -82,6 +83,7 @@ CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example 
              '"follow_up": {"subject": "..", "body": "a short, honest follow-up message to this prospect (a DRAFT the rep reviews; no claims)"}, '
              '"practice": ["2-3 role-play prompts to drill"]}')
 
+@_mm.applies(kind='call_review', text=0)
 def call(transcript, res, ctx_line=""):
     """res = call_review.score() output (rules-only evidence). Returns the deep review dict, or None when the AI is off."""
     if not llm.available(): return None
@@ -147,6 +149,7 @@ WORK_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example 
              '"rewrite": "the full improved version of the asset (same format and roughly the same length; keep what works)", '
              '"next_moves": ["2-4 concrete next steps (test, measure, ship)"]}')
 
+@_mm.applies(kind='review', text=0, kind_arg='type_label')
 def work(text, type_label, ev, ctx_line=""):
     """A second pass next to the rubric scoring: verdict, before/after fixes and a full rewrite. ev = the reviewer's evidence (refs E#)."""
     if not llm.available(): return None

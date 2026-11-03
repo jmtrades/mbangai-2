@@ -8,6 +8,7 @@ Every flow is the same three steps. Rules templates always run; with AI budget o
 NOTHING is sent, posted, launched or written to any ad/client account here. Ad plans are paused-only proposals in the queue.
 Prospect-facing copy: the only dollar figure allowed is the fixed $50k-$100k a month range (money rule); client assets may state their own offer price (programme SOP). No names of people from the programme.
 The pitch demo writes to the demo DB with fictional briefs; the real owner's runs write to the real DB, no demo marker anywhere."""
+from . import mbang_method as _mm
 import json, re, time
 from . import db, critique, guardrails
 from .runtime import scrub
@@ -153,6 +154,7 @@ def review(asset):
             "flags": [{"rule": f["rule"], "match": f["match"]} for f in g["flags"]][:8],
             "sources": [r["source"].get("title") for r in s["rules"] if isinstance(r.get("source"), dict) and r["source"].get("title")][:4]}
 
+@_mm.applies(kind='coaching', text='brief', kind_arg='domain')
 def run(domain, brief, by):
     if domain not in DOMAINS: raise KeyError(domain)
     demo = not _real()

@@ -1,9 +1,11 @@
 """Onboarding Agent: student intake -> 30/60/90 plan grounded in the course's launch/fulfilment material -> welcome + kickoff drafts queued."""
+from .. import mbang_method as _mm
 import json
 from .. import llm, tools, db
 from ..runtime import Run
 from .common import next_slots
 
+@_mm.applies(kind='onboarding', text=0)
 def run(intake, _started=None):
     r = Run("onboarding", f"Onboard: {intake.get('name','?')}", intake, subject=intake.get("name", ""))
     if _started: _started(r.id)

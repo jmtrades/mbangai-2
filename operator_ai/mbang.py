@@ -6,6 +6,7 @@ labels anything the material doesn't cover as "Not from the lessons — best pra
 Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach messages, client emails) only ever go to the approval
 queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
 The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
+from . import mbang_method as _mm
 import json
 from .config import brand as _brand
 import os
@@ -282,9 +283,10 @@ MUST = {
     "optimise": "BOTTLENECK: only use numbers the operator actually gave (saved info, uploads, connected data). If a stage's number is missing, say exactly "
                 "which number you need and label any other figure as an estimate. Name stages precisely: page to booked call = booking rate; booked to "
                 "attended = show rate; attended to won = close rate. Pick ONE bottleneck, give the fix, the test (what you change, for how long, what number "
-                "proves it worked) and what to ignore.",
-    "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak.",
-    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day.",
+                "proves it worked) and what to ignore. Choose it the method's way: the metric easiest to double with the biggest downstream effect "
+                "(earlier stages compound; CPM alone is never the bottleneck), leave strong stages alone, and put a weekly cost on not fixing it.",
+    "funnel": "FUNNEL: walk each stage in order with its conversion number (or [number needed]) and the single biggest leak, then the ONE fix for that leak first (fastest known fix, fixed fully before the next).",
+    "outreach": "OUTREACH: every DM under 60 words, one question per message, a personalised first line with a [placeholder], and 3 follow-ups spaced by day, each adding value (a relevant asset, idea or proof), never 'just checking in'.",
     "report": "REPORT: lead with the 3 numbers that moved and why, then the one bottleneck, then this week's move. Missing numbers are shown as [number needed], never guessed.",
 }
 
@@ -843,6 +845,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
 
 # ---------------- orchestrator ----------------
+@_mm.applies(kind='coaching', text=0, kind_arg='skills')
 def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
@@ -1026,6 +1029,7 @@ def to_html(md, title):
             f"<p class=noprint style='font:13px sans-serif;color:#666'>Use your browser's Print → Save as PDF.</p>{''.join(out)}"
             "<script>if(location.search.indexOf('print=1')>=0)setTimeout(function(){print()},300)</script></body></html>")
 
+@_mm.applies(kind='coaching', text=0, kind_arg='skills')
 def run(text, user, skills=None, _started=None, playbook=None, pb_score=None):
     """AI gating: real budget -> real AI; the pitch demo database -> the owner's existing budget via demo_proxy (daily cap, deadline,
     switch-off); otherwise rules-only, labelled. The budget setting is never changed here."""

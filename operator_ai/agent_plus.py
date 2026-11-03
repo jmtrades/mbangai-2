@@ -1,11 +1,13 @@
 """Agent extensions (31 Oct): the 90-day scaling plan, chat-made schedules and one-sentence assistants, plus their fast routing.
 Registered into agent.TOOLS at import time (bottom of agent.py). Nothing here sends anything anywhere."""
+from . import mbang_method as _mm
 import re, time, threading, traceback
 from collections import OrderedDict
 from . import agent, agent_memory, scaling_plan as SP
 
 SCALING = re.compile(r"\b(?:90|ninety)[- ]?day (?:scaling |growth )?plan\b|\bscaling plan\b|\bplan (?:to|for) scal|\bhow do i scale\b|\bscale (?:my|the) (?:business|offer|coaching)\b|^my scaling numbers\b|\bgrowth plan\b", re.I)
 
+@_mm.applies(kind='planning', text=0)
 def fast_plan(text, tid, user):
     t = text or ""
     if "[Attached " in t: return None

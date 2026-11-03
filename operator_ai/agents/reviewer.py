@@ -1,4 +1,5 @@
 """Work Reviewer: scored audit of a student asset against the course's own rules, with exact fixes and citations."""
+from .. import mbang_method as _mm
 import re
 from .. import llm, tools, guardrails
 from ..rubrics import RUBRICS, AI_WORDS, detect
@@ -60,6 +61,7 @@ def fallback_score(c, h, kind):
 
 COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
 
+@_mm.applies(kind='review', text=0, kind_arg='kind')
 def run(text, kind="auto", student=None, _started=None):
     r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)

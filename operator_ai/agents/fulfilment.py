@@ -1,5 +1,6 @@
 """Client Fulfilment Agent: runs a student's client end to end on paper: money-maths model (3 scenarios), launch plan, ad hook drafts,
 VSL outline, weekly report draft. Drafts only, all queued. Uses the course's reverse-engineered financial model method."""
+from .. import mbang_method as _mm
 import json, math
 from .. import llm, tools, db
 from ..runtime import Run
@@ -13,6 +14,7 @@ def money_model(goal, price, close, show, book, cpl):
         out[name] = {"close_rate": round(c, 3), "show_rate": round(s, 3), "book_rate": round(b, 3), "sales": sales, "shows": shows, "booked_calls": calls, "leads": leads, "ad_spend": round(leads * cpl)}
     return out
 
+@_mm.applies(kind='fulfilment', text=0)
 def run(client, _started=None):
     r = Run("fulfilment", f"Fulfilment: {client.get('name','?')}", client, subject=client.get("name", ""))
     if _started: _started(r.id)

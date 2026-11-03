@@ -1,0 +1,18 @@
+{"note": "Held-out set: written after the trigger tuning on method_eval_questions.json and NOT used to tune. Measures generalisation honestly.",
+ "questions": [
+ {"id": 101, "niche": "agency", "q": "Half my booked calls cancel the morning of. Any ideas?", "expect": ["show_rate", "pipeline_reactivation"], "concepts": ["remind|confirm|text|message", "personal|direct|minutes", "show"]},
+ {"id": 102, "niche": "coaching", "q": "How much should I spend on ads to hit £15k a month?", "expect": ["money_math"], "concepts": ["back|backwards", "close rate", "cost per"]},
+ {"id": 103, "niche": "saas", "q": "Our demo calls end with 'send me some info'. What am I doing wrong?", "expect": ["real_objection", "closing_call"], "concepts": ["really|real|underlying", "ask", "next step|book|decision"]},
+ {"id": 104, "niche": "ecom", "q": "My ads were great for two weeks then performance fell off a cliff.", "expect": ["creative_testing", "bottleneck"], "concepts": ["creative|new ad", "fatigue|frequency", "cost per|three days"]},
+ {"id": 105, "niche": "local services", "q": "How fast should we be calling new enquiries from our website?", "expect": ["speed_to_lead"], "concepts": ["minute|immediately|fast", "text", "call"]},
+ {"id": 106, "niche": "agency", "q": "A client is angry that results are slow in month one. How do I handle it?", "expect": ["retention_star", "onboarding_launch"], "concepts": ["expectation", "communicat|update|report", "result|win"]},
+ {"id": 107, "niche": "coaching", "q": "I get loads of applications but most can't afford the programme.", "expect": ["qualification"], "concepts": ["application|question", "budget|afford|fit", "filter|route|disqualif"]},
+ {"id": 108, "niche": "consulting", "q": "Should I run a challenge or a webinar to launch my new course?", "expect": ["webinar", "model_what_works"], "concepts": ["who|promise", "attend|show", "test|data|what works"]},
+ {"id": 109, "niche": "agency", "q": "How do I get introductions to business owners through people I already know?", "expect": ["warm_intros"], "concepts": ["know|network", "ask", "intro"]},
+ {"id": 110, "niche": "info product", "q": "My sales video is 40 minutes long. Is that a problem?", "expect": ["vsl"], "concepts": ["first|opening|hook", "who|situation", "watch|book"]},
+ {"id": 111, "niche": "agency", "q": "My setter books calls but the closer says they're all rubbish.", "expect": ["qualification", "sales_team"], "concepts": ["qualif|fit|criteria", "review|listen|call", "setter|closer"]},
+ {"id": 112, "niche": "fitness", "q": "I post every day on Instagram but get no clients from it.", "expect": ["content_brand"], "concepts": ["question|problem", "call to action|cta|book|dm", "post|content"]},
+ {"id": 113, "niche": "agency", "q": "Cash is tight this month. What's the quickest way to bring money in?", "expect": ["pipeline_reactivation", "rda_time"], "concepts": ["old|past|existing|leads", "offer|call|reach", "this week|now|today"]},
+ {"id": 114, "niche": "dental", "q": "How do I report results to a client so they stay happy?", "expect": ["retention_star", "dashboard"], "concepts": ["report|update", "number|result", "expectation|weekly|regular"]},
+ {"id": 115, "niche": "agency", "q": "Should I offer a guarantee to close more deals?", "expect": ["outcome_offer", "closing_call"], "concepts": ["risk|value|outcome", "honest|never.*guarantee|terms|conditions|fit", "offer"]}
+ ]}

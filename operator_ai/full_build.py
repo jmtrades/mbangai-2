@@ -9,6 +9,7 @@ trace as it lands, so Watch it work ticks through section by section.
   shot list per angle, a creative brief per ad (image prompt that the Higgsfield generator can take), hooks bank and a test plan.
 Same rules as every deliverable: [S#] only from the sources, no invented results / testimonials / income claims / fake scarcity,
 placeholders for proof, AI-disclosed, never speaks as a real person. If any part fails, the rest still ships and the gap is labelled."""
+from . import mbang_method as _mm
 import contextvars
 import json
 import re
@@ -199,6 +200,7 @@ def _key(r, t0):
     t = tenancy.current() or {}
     return re.sub(r"[^A-Za-z0-9_-]", "", f"{t.get('id') or 'main'}_run{r.id if r is not None else int(t0 * 1000)}")
 
+@_mm.applies(kind='funnel', text='request', kind_arg='skill')
 def build(skill, request, ev, ctx_line, r=None):
     """(d, ai, extra_meta). d has the same shape as mbang.write() output, so render/guardrails/save all apply unchanged."""
     t0 = time.time(); runner = _ctx_runner()

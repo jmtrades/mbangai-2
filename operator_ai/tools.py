@@ -19,6 +19,12 @@ def persona(mode="coach"):
     base = (who + " Never make income claims or guarantees, never invent "
             "testimonials, proof, results or scarcity. Figures that appear in course material are the speaker's own claims or illustrations, not "
             "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.guard())
+    try:   # t223u: the method layer (decision order + the frameworks for the current topic; neutral and reference-free for buyer tenants)
+        from . import mbang_method
+        mb = mbang_method.persona_block(mode)
+        if mb: base = base + "\n\n" + mb
+    except Exception:
+        pass
     try:
         from . import llm, console
         if llm.budget_zero() and not llm._proxied(): return base

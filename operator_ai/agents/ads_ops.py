@@ -2,6 +2,7 @@
 (If-This-Then-That, Thunder Dome, Hammer Them, Ad Scaling) plus labelled external best practice, and EXECUTES changes through the
 action gate: creates are PAUSED and run immediately on the mock; pausing losers, scaling winners and budget shifts wait for owner approval.
 Every action stores prior state for one-click rollback."""
+from .. import mbang_method as _mm
 import time
 from ..config import brand as _brand
 import json
@@ -23,6 +24,7 @@ def diagnose(ins, target_cpc):
         if f: out.append({"id": a["id"], "name": a["name"], "budget": a.get("daily_budget"), "flags": f})
     return out
 
+@_mm.applies(kind='media_buying', text='brief')
 def run(account=None, brief=None, mode="diagnose", _started=None):
     """mode: 'diagnose' = READ-ONLY (no writes, no queue items; shows what it would propose)
              'propose'  = queue pauses/scales for approval + add PAUSED test ads to the existing Thunder Dome campaign

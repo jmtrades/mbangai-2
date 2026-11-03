@@ -9,6 +9,7 @@ Deterministic first, no AI anywhere in this module:
   4. the fix: a rules-only text written from the cited SOP lines (always available, zero AI) plus passages retrieved live from the
      owner corpus (Kajabi first by source weight). An AI-written prescription is a slot that stays inactive without an AI budget.
 Benchmark sources are owner material (licence_status=owner): his signed SOPs, his SOP library, his course transcripts."""
+from . import mbang_method as _mm
 from pathlib import Path
 from . import config
 
@@ -192,11 +193,30 @@ def prescribe(bn, k=5):
     return {"rules_only_fix": fx["text"], "fix_cite": fx["cite"], "evidence": ev,
             "ai_prescription": {"status": "inactive", "reason": "no AI budget approved (zero xAI spend); the rules-only fix above is the answer"}}
 
+@_mm.applies(kind='bottleneck', text=0)
 def diagnose(inp, retrieve=True):
     a = analyse(inp)
     a["prescription"] = prescribe(a["bottleneck"]) if retrieve else None
     a["demo"] = bool(inp.get("demo"))
+    a["method_view"] = method_view(a.get("bottleneck"))
     return a
+
+_DIAG_FW = {"show_rate": "show_rate", "close_rate": "closing_call", "reply_rate": "personal_outreach", "book_rate": "personal_outreach",
+            "link_rate": "personal_outreach", "optin_rate": "icp_messaging", "webinar_show_rate": "webinar", "webinar_close_rate": "webinar", "ctr": "icp_messaging"}
+def method_view(bn):
+    """t223u: the method layer's framework for the picked bottleneck: what to do first, in order, and what to track (no AI)."""
+    try:
+        from . import mbang_method
+        fw = mbang_method.get(_DIAG_FW.get((bn or {}).get("key"), "bottleneck"))
+        buyer = mbang_method.audience() == "buyer"
+        v = {"framework": fw["neutral"] if buyer else fw["name"], "first_move": fw["first_move"], "steps": fw["sequence"][:6],
+             "rules": fw["decision_rules"][:4], "track": fw["metrics"][:3],
+             "decision_order": [x.get("short") or x["rule"] for x in mbang_method.load()["decision_order"]]}
+        if not buyer: v["cites"] = [{k: c[k] for k in ("file", "line", "title")} for c in fw["cites"] if c["kind"] == "lesson"][:3]
+        else: v = {k: ([mbang_method._neutral(x) for x in val] if isinstance(val, list) else mbang_method._neutral(val)) for k, val in v.items()}
+        return v
+    except Exception:
+        return None
 
 DEMO_INPUT = {"demo": True, "label": "DEMO numbers (fictional), not a real student or client",
               "outbound": {"channel": "cold", "sent": 400, "opened": 260, "quality_conversation": 52, "link_sent": 30, "booked": 24, "showed": 12, "closed": 3},

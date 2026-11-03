@@ -7,6 +7,7 @@ from __future__ import annotations
 import json, re, time, traceback
 from pathlib import Path
 from . import sandbox as sb, tools as T
+from .. import mbang_method as _mm
 
 URL = re.compile(r"https?://[^\s)>\]\"']+")
 
@@ -80,7 +81,7 @@ Mark any placeholder or sample data as SAMPLE. Nothing goes out: outgoing messag
 If the web is unreachable, say so plainly and do what you can offline.
 TOOLS:
 {T.DOC}
-Reply with JSON only: {{"say": "one short line about this step (optional)", "tool": "<name>", "args": {{...}}}}. End with tool "finish" and args {{"summary": "what you did, what's in which file, next move"}}.""")
+Reply with JSON only: {{"say": "one short line about this step (optional)", "tool": "<name>", "args": {{...}}}}. End with tool "finish" and args {{"summary": "what you did, what's in which file, next move"}}.""" + _mm.task_block())
 
 def _auto_finish(ctx):
     made = [f for f in ctx.files if not f.startswith(("uploads/", "browser/"))]
@@ -173,6 +174,7 @@ def ai_loop(ctx):
 # ---------------- recipes (AI off / stub / model failure): real work, deterministic
 from . import recipes as R
 
+@_mm.applies(kind="planning", text="text")
 def run(turn, sid, user, text, atts=None, cfg=None):
     from .. import llm, agent
     cfg = cfg or sb.settings()

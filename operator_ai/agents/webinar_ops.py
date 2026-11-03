@@ -2,6 +2,7 @@
 replay + close sequences, and post-webinar handoff to sales with lead heat scores (mock CRM writes + setter tasks).
 Pitch demo: attendee data is fictional DEMO. Real owner: attendees come only from an export the owner uploads (attendees_csv:
 name/email optional, minutes, chat_msgs, clicked_offer, applied); CRM hand-off needs the GHL login. Messages are drafts in the approval queue."""
+from .. import mbang_method as _mm
 import json, math, random
 from .. import llm, tools, db, actions, retrieval, external
 from ..runtime import Run, scrub
@@ -47,6 +48,7 @@ def parse_attendees(csv_text):
         out.append({"name": aid, "email": "", "minutes": mins, "chat_msgs": chats, "clicked_offer": yes(g.get("clicked_offer")), "applied": yes(g.get("applied")), "replay": yes(g.get("replay"))})
     return out
 
+@_mm.applies(kind='webinar', text=0)
 def run(w, _started=None):
     real = _real()
     r = Run("webinar_ops", f"Webinar Ops: {w.get('title') or ('Your webinar' if real else 'DEMO webinar')}", w)

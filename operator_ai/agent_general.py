@@ -3,6 +3,7 @@
 (explain a concept, plan a trip, fix some code, write a personal email, a poem, maths, translation, general advice) gets a full answer in
 the same voice as the rest of the app (tools.persona(): MBang AI on programme instances, the neutral brand on buyer tenants), with no pivot
 onto their offer, no 'Your move today' and no citations. Business asks keep the coach / build routes. Switch off with OPERATOR_GENERAL_CHAT=0."""
+from . import mbang_method as _mm
 import os, re, traceback
 from . import agent
 
@@ -56,6 +57,7 @@ def _history(tid, n=6):
     except Exception: rows = []
     return "\n".join(f"{h['role'].upper()}: {(h.get('text') or '')[:700]}" for h in rows[-n:])
 
+@_mm.applies(kind='coaching', text=0)
 def answer_text(question, history="", mem="", max_tokens=1400):
     """Non-streaming general answer (coach off-topic path, channels). None if AI is unavailable or the answer trips a guard."""
     from . import llm, tools, guardrails, voice_style

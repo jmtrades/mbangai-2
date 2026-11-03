@@ -10,6 +10,7 @@ of them is routed to it (embedding match, lexical fallback) and the build follow
   the visible text names the capability in a scrubbed short form, never a lesson, file, quote or person.
 - capabilities that need outside keys (Meta, Stripe, email/SMS sends, CRM, Zoom, Google, domains) run in PRACTICE: the build is real, the
   outside step is queued as a practice action in the approval queue (channel 'practice', never executed by the app)."""
+from . import mbang_method as _mm
 import json, os, re, sqlite3, threading, time
 from . import config
 
@@ -309,6 +310,7 @@ PROMPT = ("TASK: produce the finished deliverable '{deliv}' for the capability '
           "\nReturn JSON: {{\"title\": .., \"summary\": \"2-3 sentences\", \"sections\": [{{\"heading\": .., \"body\": \"markdown\"}}], \"best_practice\": \"markdown or empty\", "
           "\"next_steps\": [3 short steps]{ob}}}")
 
+@_mm.applies(kind='coaching', text='request', kind_arg='pid')
 def run(pid, request, user, _started=None, score=None):
     """Build a non-builder playbook as a saved deliverable (and practice/approval items where it needs outside keys)."""
     from . import llm, mbang, db, tools
