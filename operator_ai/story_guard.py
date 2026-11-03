@@ -14,9 +14,20 @@ STORY = re.compile(
     r"|\bwhen I (?:first )?(?:started|began) (?:out|my|this|in)\b|\bI was (?:once )?(?:broke|stuck|drowning|at rock bottom|struggling|exhausted|embarrassed|ashamed) (?:with|by|about|for|and|until|when)\b"
     r"|\b(?:last|one) (?:year|spring|summer|autumn|winter|christmas|weekend), (?:my|I|we)\b|\b(?:it|this) (?:changed|transformed) my (?:life|garden|business|family|marriage)\b"
     r"|\bI (?:spent|wasted) (?:years|months|\d+ (?:years|months)) (?:trying|struggling|stuck|staring)\b"
-    r"|\b(?:true story|here's my story|let me tell you (?:a|my) (?:quick )?story)\b", re.I)
+    r"|\b(?:true story|here's my story|let me tell you (?:a|my) (?:quick )?story)\b"
+    # gp7b: owner-narrative beats the live ad run invented ("I used to stare at my own tiny backyard… Then I learned… That's why I created…")
+    r"|\bI used to\b|\bI'd (?:always )?(?:spend|buy|stare|try|waste)\b|\bevery (?:weekend|day|morning|night|summer) I(?:'d| would| used| spent)\b"
+    r"|\b(?:then|so|finally|eventually|until|that's when|which is when) I (?:finally )?(?:learned|learnt|figured|discovered|found|created|built|started|realised|realized|cracked|changed|decided)\b"
+    r"|\bI (?:finally |eventually )?(?:learned|learnt|figured out|discovered|cracked|realised|realized) (?:how|the|what|that|to)\b"
+    r"|\b(?:that's|that is|which is|this is|and that's) (?:exactly |precisely |just )?why I (?:created|built|started|made|designed|launched)\b|\bso I (?:created|built|made|started|launched|designed)\b"
+    r"|\bI (?:redesigned|transformed|fixed|turned around|rebuilt) my\b|\bI changed that\b|\bI stared at my\b|\bthe (?:exact )?steps I (?:used|learned|learnt|took)\b"
+    r"|\bI (?:wasted|spent|lost) (?:time|money|weekends|years|months|ages|hours|a fortune|so much)\b|\bI had (?:zero|no) (?:confidence|idea|clue|plan|real)\b"
+    r"|\bI was (?:guessing|lost|clueless|overwhelmed|struggling|drowning|stuck)\b|\bI know (?:that|this|the) (?:overwhelm|feeling|pain|struggle|frustration)\b"
+    r"|\bstar(?:ing|ed) at my\b|\bI (?:used to )?feel (?:exactly )?the same\b|\bmy own (?:[\w-]+ ){0,3}(?:garden|back ?yard|backyard|home|house|kitchen|business|journey)\b", re.I)
+_BUYER = re.compile(r"^#{1,6} .*\b(?:their words|pains?|desires?|objections?|voice of (?:the )?customer|what they say)\b", re.I)
 _SENT = re.compile(r"(?<=[.!?])\s+")
-_ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|cut|drop|remove|replace|swap|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example|like:?\s*$)\b", re.I)
+_ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|no (?:fake|invented)|made-up|invented|fake|e\.g\.|for example)\b|\blines? like\b", re.I)
+def _hit(x): return STORY.search((x or "").replace("\u2019", "'").replace("\u2018", "'"))
 
 def _told(sent, member):
     """The member told this story themselves: a run of 4+ of the sentence's words appears in their own text."""
@@ -24,23 +35,32 @@ def _told(sent, member):
     w = re.findall(r"[a-z0-9£$']+", sent.lower()); m = " " + " ".join(re.findall(r"[a-z0-9£$']+", member.lower())) + " "
     return any(" " + " ".join(w[i:i + 4]) + " " in m for i in range(max(0, len(w) - 3))) if len(w) >= 4 else False
 
+def _seg(line, member):
+    keep, put = [], False
+    lead = line[:len(line) - len(line.lstrip())]
+    for s in _SENT.split(line.strip()):
+        m = _hit(s)
+        if m and not _told(s, member) and not _ADVICE.search(s[:m.start()]):
+            if not put:
+                pre = re.match(r"^(?:[-*>]\s+|\d+\.\s+)?(?:\*\*[^*]{1,40}:\*\*\s*|[A-Z][\w ]{0,30}:\s+)?", s).group(0)   # keep a 'Hook:' / bullet lead-in
+                keep.append(pre + PLACEHOLDER); put = True
+            continue
+        keep.append(s)
+    return lead + " ".join(keep) + (" " if line.endswith(" ") else "")
+
 def scrub_stories(text, member=None):
     """-> text with invented first-person stories replaced by one placeholder per paragraph. Code blocks and coaching about
     stories ('avoid lines like "My wife and I…"') are left alone."""
-    if not text or not STORY.search(text): return text
+    if not text or not _hit(text): return text
     member = MEMBER_TEXT.get() if member is None else member
-    out, fence = [], False
+    out, fence, buyer = [], False, False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue
-        if fence or not STORY.search(line): out.append(line); continue
-        keep, put = [], False
-        for s in _SENT.split(line):
-            m = STORY.search(s)
-            if m and not _told(s, member) and not _ADVICE.search(s[:m.start()]):
-                if not put: keep.append(PLACEHOLDER); put = True
-                continue
-            keep.append(s)
-        out.append(" ".join(keep))
+        if line.startswith("#") and not fence: buyer = bool(_BUYER.match(line))   # buyer-voice quotes (ICP pains in their words) are not the owner's story
+        if fence or buyer or not _hit(line): out.append(line); continue
+        if line.lstrip().startswith("|"):   # table row: each cell on its own so the columns survive
+            out.append("|".join(_seg(c, member) if _hit(c) else c for c in line.split("|"))); continue
+        out.append(_seg(line, member))
     return "\n".join(out)
 
 def _names():

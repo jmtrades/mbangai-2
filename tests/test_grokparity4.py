@@ -330,3 +330,30 @@ def test_persona_forbids_invented_stories():
     from operator_ai import tools
     p = tools.persona("copy")
     assert "[your story here]" in p and "first-person personal stories" in p
+
+def test_owner_narrative_from_live_ad_run_is_cut():
+    from operator_ai import story_guard as sg
+    live = ("**Hook:** I used to stare at my own tiny Bristol backyard and feel totally stuck.\n"
+            "Every weekend I'd buy a few plants hoping it would work. I wasted time and money with zero plan. "
+            "That's when I learned how to design a small garden properly. Now I teach the exact steps in DEMO Bloom.\n"
+            "| 0-5s | Messy garden | \"Staring at your tiny garden\" | I used to stare at my own tiny Bristol backyard. |\n"
+            "So I created DEMO Bloom. Tried every app, but I had zero confidence.")
+    out = sg.scrub_stories(live, member="")
+    for bad in ("I used to", "Every weekend I'd", "I wasted", "I learned", "So I created", "I had zero", "my own tiny"):
+        assert bad not in out, bad
+    assert sg.PLACEHOLDER in out and "Now I teach the exact steps in DEMO Bloom." in out and out.count("|") == 5
+    # buyer voice in an ICP 'in their words' section is kept
+    icp = "## Pains and desires in their words\n\"I used to love my garden, now it's a mess and I was overwhelmed by it.\"\n## Offer\nDEMO Bloom."
+    assert sg.scrub_stories(icp, member="") == icp
+    # and through the deliverable cleaner
+    from operator_ai import mbang
+    assert "I used to" not in mbang._clean("I used to stare at my own tiny Bristol backyard and feel stuck. Book a call.", [], allow_refs=False, ads=True)
+    # the agent's normal working lines are untouched
+    for ok in ("I learned from your last upload that the logo is green, so I kept it.", "I ran the tests: 4 passed.", "I'll fix the README next."):
+        assert sg.scrub_stories(ok, member="") == ok, ok
+
+def test_story_guard_curly_quotes_and_overlay():
+    from operator_ai import story_guard as sg
+    out = sg.scrub_stories("That\u2019s why I created DEMO Bloom.\n- **Ad 1** · First 3s: quick cut to the redesign · Overlay: \"I redesigned my tiny garden\"", member="")
+    assert "I created" not in out and "I redesigned my" not in out
+    assert sg.scrub_stories('Avoid lines like "I used to be broke" unless they are yours.', member="").startswith("Avoid lines like")
