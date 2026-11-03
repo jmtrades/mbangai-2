@@ -134,6 +134,8 @@ def record_llm(u):
         tok = int((u or {}).get("total_tokens") or ((u or {}).get("prompt_tokens") or 0) + ((u or {}).get("completion_tokens") or 0))
         record("llm_call", 1)
         if tok: record("tokens", tok)
+        if tok:
+            from . import global_cap; global_cap.add(tok)   # launch48: platform-wide daily member AI ceiling
     except Exception: pass
 
 # ---------------- views

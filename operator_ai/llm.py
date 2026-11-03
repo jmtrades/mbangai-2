@@ -114,7 +114,7 @@ def friendly(e):
 
 def _friendly(e):
     m = redact(e); low = m.lower()
-    if m.startswith("AI busy"): return BUSY
+    if m.startswith("AI busy"): return m if "today's AI capacity" in m else BUSY
     if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: xAI credits / spending limit reached. Showing retrieval-only output."
     if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
     if "429" in m: return "AI rate-limited. Showing retrieval-only output."
@@ -175,6 +175,9 @@ def _ws_key():
 class _slot:
     def __enter__(self):
         self.k = _ws_key(); deadline = time.time() + SLOT_WAIT
+        if self.k:   # launch48: platform-wide daily member AI ceiling (global_cap.py) -> the same friendly busy fallback
+            from . import global_cap
+            if global_cap.over(): raise LLMError(global_cap.MSG)
         if self.k:
             while True:
                 with _WSL:

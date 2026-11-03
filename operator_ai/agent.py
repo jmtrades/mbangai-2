@@ -1869,7 +1869,7 @@ def run_turn(tid, mid, user, text):
         if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []): turn.say(_no_jargon(safe(str(p["say"])))[:400])
         if p["action"] == "reply":
-            turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), []) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
+            turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), [], (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
             return turn.finish()
         if p["action"] == "clarify":
             turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
@@ -2107,18 +2107,32 @@ _IFFY = re.compile(r"\b(?:if|once|when|until|should|will|would|could|make sure|s
 _TESTS_GREEN = re.compile(r"\btests? (?:now |are |all )*(?:pass(?:ing|ed|es)?|green)\b|\ball (?:\d+ )?(?:tests? )?(?:green|passing|passed)\b", re.I)
 _FNAME = re.compile(r"\b[\w][\w.-]{0,80}\.(?:png|jpe?g|webp|gif|mp4|mp3|wav|pdf|docx|pptx|xlsx|csv|zip|html?)\b", re.I)
 _PRODUCES = ("deliverables", "files", "file", "inline", "url", "path", "shots", "job", "job_id", "image", "video")
-def _file_exists(name):
-    """A file the member could actually open: the creative store, or any member computer store (name only, no paths from the model)."""
-    import glob
-    from . import config
-    n = os.path.basename(name)
-    if not n or n.startswith("."): return False
-    for pat in (str(config.DATA_DIR / "creatives" / "files" / n), f"/var/lib/mbang-agentpc/members/*/files/**/{glob.escape(n)}"):
-        try:
-            if glob.glob(pat, recursive=True): return True
-        except Exception: pass
+def _file_exists(name, user=None):
+    """A file THIS member could actually open: a creative made in their own workspace, or a file in their own computer store.
+    l48: was a glob over every member's store (/var/lib/mbang-agentpc/members/*), a cross-member file-name oracle that also let a
+    "your file X is ready" claim through when only another member had a file of that name."""
+    from . import config, tenancy
+    n = os.path.basename(str(name or ""))
+    if not n or n.startswith(".") or "\x00" in n: return False
+    try:
+        cf = config.DATA_DIR / "creatives" / "files" / n
+        if cf.is_file():
+            t = tenancy.current()
+            if not t or t.get("kind") != "client": return True     # the owner's own creative store
+            from . import creative_jobs
+            if creative_jobs.owned_by_current(n): return True
+    except Exception: pass
+    try:
+        from .agentpc import sandbox as sb
+        from pathlib import Path as _P
+        root = _P(sb.base()) / "members" / sb.member_key(sb.who(), user or "owner") / "files"   # no mkdir: a read-only check
+        if root.is_dir():
+            import glob as _g
+            for f in root.rglob(_g.escape(n)):
+                if f.is_file() and not f.is_symlink(): return True
+    except Exception: pass
     return False
-def unbacked_claims(text, results):
+def unbacked_claims(text, results, user=None):
     """-> text with sentences that claim an unmade file is ready taken out (and a plain line added), or the text unchanged."""
     if not text: return text
     made = any(r.get(k) for r in results for k in _PRODUCES) or any(r.get("tool") in ("creative", "build", "edit", "computer") and not r.get("error") for r in results)
@@ -2129,13 +2143,13 @@ def unbacked_claims(text, results):
         cm = _CLAIM.search(sent)
         claim = cm and (re.search(r"\b" + _FNOUN + r"\b", sent, re.I) or _FNAME.search(sent) or re.search(r"\b(?:project|scaffold|codebase|repo)\b", cm.group(0), re.I))
         names = [m.group(0) for m in _FNAME.finditer(sent)] if claim else []
-        bad = bool(claim) and (not made or any(nm.lower() not in blob and not _file_exists(nm) for nm in names))
+        bad = bool(claim) and (not made or any(nm.lower() not in blob and not _file_exists(nm, user) for nm in names))
         bad = bad or (bool(_TESTS_GREEN.search(sent)) and not tests_ran and not _IFFY.search(sent))   # gp5: "tests all green" with no computer run behind it
         (cut if bad else keep).append(sent)
     if not cut: return text
     out = re.sub(r"[ \t]+\n", "\n", "\n".join(x for x in keep if x is not None)).strip()
     line = "I haven't made a new file for that yet; say the word and I'll make it now."
-    if not made and any(_file_exists(m.group(0)) for m in _FNAME.finditer(text)):   # gp9: a carry-on turn with no new work; the earlier files are still there
+    if not made and any(_file_exists(m.group(0), user) for m in _FNAME.finditer(text)):   # gp9: a carry-on turn with no new work; the earlier files are still there
         line = "Nothing new was made on this turn; the files from the last run are still in your files."
     return (out + ("\n\n" if out else "") + line).strip()
 
@@ -2226,7 +2240,7 @@ def _wrap(turn, results, locked=None):
     if _mem: sysmsg += "\n" + _mem
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
     if got and got.strip():   # gp4: no "ready" claim for a file nothing made
-        _ub = unbacked_claims(got, results)
+        _ub = unbacked_claims(got, results, (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None)
         if _ub != got:
             print(f"[agent] unbacked file claim removed from the wrap-up ({[r.get('tool') for r in results]})", flush=True)
             turn.text = turn.text.replace(got, _ub, 1) if got in turn.text else _ub; got = _ub

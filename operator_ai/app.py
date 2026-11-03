@@ -1058,4 +1058,5 @@ async def _threads():
 @app.get("/api/capacity")
 def capacity(u=Depends(auth.require("console"))):
     import anyio
-    return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120"))}
+    from . import global_cap
+    return {"llm": llm.inflight(), "threads": int(__import__("os").environ.get("OPERATOR_THREADS", "120")), "ai_daily_members": global_cap.status()}
