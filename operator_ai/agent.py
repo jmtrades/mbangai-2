@@ -2046,7 +2046,8 @@ def _names_said(lk):
 
 def _why(r):
     from . import creative_jobs
-    return creative_jobs.INHOUSE_WHY.get(r.get("reason"), "Higgsfield couldn't render it").capitalize()
+    w = creative_jobs.INHOUSE_WHY.get(r.get("reason"), "Higgsfield couldn't render it")
+    return w[:1].upper() + w[1:]   # not .capitalize(): that turned "AI video" into "ai video"
 
 BARE_PATH = re.compile(r"(?<![\w.:/\]])/(?:s|w)/[a-z0-9]{8,20}/[a-z]+(?:\?r=\w+)?\b")
 def _abs_paths(t):
@@ -2086,10 +2087,13 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "edit" and r.get("site") and not r.get("inline"): fb.append(r["site"])
         if r.get("tool") == "edit" and r.get("inline"): fb.append(r["inline"])
         elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
-        if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
+        if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse" and str(r.get("reason") or "").startswith("xai_video"):
+            fb.append(f"{_why(r)}, so I made this one as the free in-house motion ad instead: a {r.get('secs') or 12:g}-second 9:16 ad with captions burned in, and the script is on the card.")
+        elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
             fb.append(f"{_why(r)}, so I built this one in-house from your copy, not on Higgsfield. " +
                       (f"It's a {r.get('secs') or 12:g}-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
                        f"The lead size is above with {r.get('variants') or 0} more sizes and layouts underneath, ready to download."))
+        elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "xai_video": fb.append(f"Your AI video clip is ready above: play it or download it. {r.get('message') or ''}".strip())
         elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "xai": fb.append("Your AI image is ready above: download it, or press Generate another for a fresh take.")
         elif r.get("tool") == "creative" and r.get("status") == "done": fb.append(f"Your ad {r['kind']} is ready above: play it, download it, or press Generate another for a fresh take.")
         if r.get("tool") == "creative" and r.get("status") == "rendering" and r.get("source") == "inhouse":
@@ -2156,6 +2160,11 @@ def _wrap(turn, results, locked=None):
         if i > 0 and len(first) < 120 and first.strip() and first.strip() in turn.text[:i] and rest_.strip():
             turn.text = turn.text[:i] + rest_.lstrip(); got = rest_.lstrip()
             turn.emit({"t": "final_text", "text": turn.text})
+    _vcap = next((r for r in results if r.get("tool") == "creative" and str(r.get("reason") or "").startswith("xai_video")), None)
+    if _vcap and got and not re.search(r"\b(?:limit|budget|didn't come through)\b", got, re.I):   # gp2: the member must hear why it's the in-house ad
+        _line = f"{_why(_vcap)}, so this is the free in-house motion ad instead."
+        turn.text = turn.text.replace(got, _line + " " + got, 1) if got in turn.text else _line + " " + turn.text; got = _line + " " + got
+        turn.emit({"t": "final_text", "text": turn.text})
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
         # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
         i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1

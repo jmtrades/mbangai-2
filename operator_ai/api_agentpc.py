@@ -36,7 +36,7 @@ def download(path: str, u=Depends(R("mbang"))):
     except (ValueError, sb.ComputerError): raise HTTPException(400, "Bad path")
     if not p.is_file() or p.is_symlink(): raise HTTPException(404, "Not found")
     mt = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
-    inline = mt.startswith("image/") or mt in ("text/plain", "text/csv", "text/markdown")
+    inline = mt.startswith(("image/", "video/", "audio/")) or mt in ("text/plain", "text/csv", "text/markdown")   # gp2: clips play in the chat
     return FileResponse(p, media_type="text/plain" if mt.startswith("text/") else mt, filename=p.name,
                         content_disposition_type="inline" if inline else "attachment", headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
 

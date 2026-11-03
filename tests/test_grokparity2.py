@@ -294,3 +294,24 @@ def test_owner_command_shows_ai_video():
     assert "<AiVideo d={d} />" in tsx and "cc-aivideo" in tsx
     sh = (Path(__file__).resolve().parents[1] / "scripts" / "watchdog.sh").read_text()
     assert 'OPERATOR_VIDEO_PROVIDER="${OPERATOR_VIDEO_PROVIDER:-xai}"' in sh and 'OPERATOR_XAI_VIDEO_DAILY_USD="${OPERATOR_XAI_VIDEO_DAILY_USD:-1}"' in sh
+
+def test_wrap_says_video_limit_plainly(monkeypatch):
+    from operator_ai import agent
+    r = {"tool": "creative", "status": "done", "source": "inhouse", "kind": "video", "secs": 8, "reason": "xai_video_cap"}
+    said = []
+    class T:
+        user_text = "Make me a 2-second video"; user = {"username": "m"}; text = ""
+        def say(self, t): said.append(t)
+        def stream(self, *a, **k): self.text += "Your 8-second motion ad is ready with captions."; return "Your 8-second motion ad is ready with captions."
+        def __getattr__(self, k): return lambda *a, **kw: None
+    monkeypatch.setattr(agent.llm, "available", lambda: False); monkeypatch.setattr(agent.llm, "_proxied", lambda: False)
+    agent._wrap(T(), [r]); assert "AI video limit is reached" in said[0] and "free in-house motion ad" in said[0]
+    monkeypatch.setattr(agent.llm, "available", lambda: True)
+    t = T(); agent._wrap(t, [r])
+    assert t.text.startswith("Today's AI video limit is reached, so this is the free in-house motion ad instead.") and "8-second" in t.text
+
+def test_agentpc_download_serves_clips_inline(base, monkeypatch):
+    src = (Path(__file__).resolve().parents[1] / "operator_ai" / "api_agentpc.py").read_text()
+    assert 'mt.startswith(("image/", "video/", "audio/"))' in src
+    tsx = (Path(__file__).resolve().parents[1] / "web" / "src" / "views" / "Agent.tsx").read_text()
+    assert 'data-testid="computer-video"' in tsx

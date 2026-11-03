@@ -741,6 +741,8 @@ function ComputerCard({ c }: { c: Record<string, unknown> }) {
       <div className="mb-2 flex items-center justify-between gap-2"><span className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Your computer</span>
         <span className="text-[12px] text-muted-foreground">{String(c.steps ?? 0)} steps · {String(c.secs ?? "")}s{c.status && c.status !== "done" ? ` · ${String(c.status)}` : ""}</span></div>
       {links.length > 0 && <div className="mb-2 space-y-1">{links.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer" className="block truncate font-medium text-signal hover:underline">{u}</a>)}</div>}
+      {shown.filter((f) => /\.(?:mp4|webm|mov)$/i.test(f.path)).slice(0, 2).map((f) => (
+        <video key={"v" + f.path} src={f.url} controls playsInline preload="metadata" data-testid="computer-video" className="mb-2 max-h-[420px] w-auto max-w-full rounded-[10px] bg-black" />))}
       {shown.length > 0 && <ul className="divide-y divide-border">{shown.map((f) => (
         <li key={f.path} className="flex items-center justify-between gap-2 py-1.5"><span className="truncate">{f.path}</span>
           <a href={f.url} target="_blank" rel="noreferrer" className="shrink-0 text-[12.5px] font-medium hover:underline">{size(f.bytes)} · Download</a></li>))}</ul>}
