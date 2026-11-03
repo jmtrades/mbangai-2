@@ -225,7 +225,8 @@ def _thrash_note(ctx, hist, tool, args):
 def ai_loop(ctx):
     from .. import llm
     hist = []
-    for _ in range(ctx.cfg["agentpc_task_steps"]):
+    for _ in range(ctx.cfg["agentpc_task_steps"] + 8):   # gp6: a pushback or skipped repeat is not a step; the real budget is ctx.n
+        if ctx.n >= ctx.cfg["agentpc_task_steps"]: break
         prompt = (f"TASK: {ctx.text[:6000]}\n\nFILES ON THE COMPUTER:\n{T.list_files(ctx)[:2000]}\n\nSTEPS SO FAR:\n" +
                   ("\n".join(f"[{h['n']}] {h['tool']} {json.dumps(h['args'])[:400]}\n-> {h['obs'][:1800]}" for h in hist[-8:]) or "(none yet)") +
                   f"\n\nSteps left: {ctx.cfg['agentpc_task_steps'] - ctx.n}. Minutes left: {max(0, (ctx.t_end - time.time()) / 60):.1f}. Next step as JSON." +
@@ -243,7 +244,7 @@ def ai_loop(ctx):
         if out.get("say") and ctx.n == 0: ctx.turn.say(str(out["say"])[:300])
         if tool == "finish":
             gaps = [g for g in unmet(ctx) if "zip" not in g]; left = ctx.cfg["agentpc_task_steps"] - ctx.n   # the zip is made for it at the end
-            if gaps and left >= 3 and getattr(ctx, "pushbacks", 0) < 3:   # gp4: not done yet: say what's missing and exactly what to do next
+            if gaps and left >= 3 and getattr(ctx, "pushbacks", 0) < 5:   # gp4: not done yet: say what's missing and exactly what to do next
                 ctx.pushbacks = getattr(ctx, "pushbacks", 0) + 1
                 hist.append({"n": ctx.n, "tool": "finish", "args": args, "obs": "NOT FINISHED: " + "; ".join(gaps) + ". " + _gap_steps(ctx, gaps)}); continue
             return str(args.get("summary") or out.get("say") or "Done.")

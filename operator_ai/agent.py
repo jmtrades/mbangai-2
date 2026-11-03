@@ -2063,8 +2063,8 @@ def _abs_paths(t):
 _FNOUN = r"(?:image|picture|photo|version|file|document|docx|pdf|deck|slides?|spreadsheet|video|clip|zip|mp3|mp4|png|jpe?g|render|watercolou?r)"
 _CLAIM = re.compile(r"\b(?:is|are|'s)\s+(?:now\s+|all\s+)?(?:ready|saved|attached|done|finished|uploaded)\b|\bready (?:above|below|to download|for download|for you)\b"
                     r"|\b(?:download|open) it (?:above|below|from)\b|\bI(?:'ve| have) (?:made|saved|created|generated|attached|edited|restyled|rendered|put)\b"
-                    r"|\bhere(?:'s| is| are) (?:the|your) (?:completed|finished|updated|new|final|full) (?:[\w-]+ ){0,3}?(?:zip|file|files|project|scaffold|codebase|repo|image|video|deck|spreadsheet|document|pdf)\b|\b(?:download|grab|get) (?:it|the \w+|your \w+) (?:here|below|above)\b"
-                    r"|\[[^\]]{1,80}\.(?:zip|png|jpe?g|mp4|mp3|pdf|docx|pptx|xlsx|csv)\]\(", re.I)
+                    r"|\bhere(?:'s| is| are) (?:the|your) (?:(?!(?:for|to|about|on|of|in|with|from|that|which)\b)[\w-]+ ){0,6}?(?:zip|file|files|project|scaffold|codebase|repo|image|video|deck|spreadsheet|document|pdf)\b|\b(?:download|grab|get) (?:it|the \w+|your \w+) (?:here|below|above)\b"
+                    r"|\[[^\]]{1,80}\.(?:zip|png|jpe?g|mp4|mp3|pdf|docx|pptx|xlsx|csv)\]\(|\b(?:download|unzip)\b[^.!?\n]{0,40}\b(?:zip|project|files?|code)\b", re.I)
 _IFFY = re.compile(r"\b(?:if|once|when|until|should|will|would|could|make sure|so that|to get|after you)\b", re.I)
 _TESTS_GREEN = re.compile(r"\btests? (?:now |are |all )*(?:pass(?:ing|ed|es)?|green)\b|\ball (?:\d+ )?(?:tests? )?(?:green|passing|passed)\b", re.I)
 _FNAME = re.compile(r"\b[\w][\w.-]{0,80}\.(?:png|jpe?g|webp|gif|mp4|mp3|wav|pdf|docx|pptx|xlsx|csv|zip|html?)\b", re.I)

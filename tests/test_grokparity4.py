@@ -93,7 +93,7 @@ def test_finish_pushback_then_honest_partial(base, monkeypatch):
         prompts.append(prompt); return {"tool": "finish", "args": {"summary": "Done. All tests pass and the zip is ready."}}, 0
     monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/main.py")
     out = runner.ai_loop(c)
-    assert len(prompts) == 4 and "NOT FINISHED: the last test run failed; there is no README yet." in prompts[1]
+    assert len(prompts) == 6 and "NOT FINISHED: the last test run failed; there is no README yet." in prompts[1]
     assert "python3 -m pytest -q" in prompts[1] and "booking_api/README.md" in prompts[1] and "ModuleNotFoundError" in prompts[1] and "zipped for you" in prompts[1]
     assert out.startswith("Done.")                      # the loop hands back the model's words; run() applies the guard
     gaps = runner.unmet(c); s = runner.honest_partial(c, gaps)
@@ -230,3 +230,48 @@ def test_made_up_download_link_and_green_tests_removed():
         assert agent.unbacked_claims(ok, [{"tool": "answer"}]) == ok
     assert agent.unbacked_claims("Done: all 6 tests pass.", [{"tool": "computer", "status": "done", "files": ["a/app.py"]}]) == "Done: all 6 tests pass."
     assert "pass" not in agent.unbacked_claims("All 6 tests pass now.", [{"tool": "computer", "status": "partial", "files": []}])
+
+# ---- gp6 (live retest 03:53 GMT) ----
+def test_carry_on_skips_this_turns_empty_reply_row(monkeypatch):
+    from operator_ai.agentpc import chat
+    from operator_ai import agent as A
+    partial = "Scaffolding FastAPI booking API\n\nNot finished yet: the last test run failed. Ask me to carry on and I'll fix those first."
+    ask = "Carry on: fix what's left, run the tests until they pass, add the README and give me the zip."
+    rows = [{"role": "user", "text": SCAFFOLD}, {"role": "assistant", "text": partial}, {"role": "user", "text": ask}, {"role": "assistant", "text": ""}]
+    monkeypatch.setattr(A, "_hist", lambda tid, n=10: [dict(r, deliverables=[], meta={}) for r in rows])
+    assert chat.carry_on(ask, 4).startswith(SCAFFOLD)
+
+def test_live_made_up_scaffold_reply_is_cut():
+    t = ("Here's the fixed and complete FastAPI booking API scaffold.\nDownload and unzip to get the full project with models, routes, SQLite DB, tests and docs.")
+    out = agent.unbacked_claims(t, [])
+    assert "scaffold." not in out and "unzip" not in out and "haven't made a new file" in out
+    for ok in ("Here's the hook for your video ad: Tired of mud?", "Here's the plan to grow your video views.", "Here's your new hook: Tired of mud?"):
+        assert agent.unbacked_claims(ok, [{"tool": "answer"}]) == ok
+
+def test_pushbacks_do_not_eat_the_step_budget(base, monkeypatch):
+    """gp6: finish-pushbacks used to count against the step loop; pushbacks no longer use up loop iterations."""
+    from operator_ai import llm
+    k = "c" * 32; sb.store(k); _put(k, "booking_api/main.py")
+    c = _ctx(k, SCAFFOLD, ["booking_api/main.py"]); c.cfg = {"agentpc_task_steps": 8}
+    c.last_test = {"ok": False, "cmd": "python3 -m pytest -q", "obs": "exit 1"}
+    ran = []
+    def fake_run(tool, args):
+        c.n += 1; ran.append(tool); return f"ok {c.n}"
+    c.run = fake_run
+    calls = []
+    def chat(sysm, prompt, **kw):
+        calls.append(prompt)
+        return ({"tool": "finish", "args": {"summary": "Done."}} if len(calls) % 2 else {"tool": "read_file", "args": {"path": f"x{len(calls)}"}}), 0
+    monkeypatch.setattr(llm, "chat", chat); monkeypatch.setattr(T, "list_files", lambda ctx: "booking_api/main.py")
+    runner.ai_loop(c)
+    assert len(ran) == 5 and c.n == 5   # old loop: 4 runs (pushbacks ate iterations)
+
+def test_research_summary_knows_today(monkeypatch):
+    import datetime
+    from operator_ai import research, llm
+    from operator_ai import browser_service as bs
+    seen = {}
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(bs, "ask_llm", lambda sys, user, **kw: seen.setdefault("sys", sys) and "Rate is X [1]. Bottom line: X [1]")
+    research.summarise("current UK NLW", [{"n": 1, "title": "t", "url": "u", "text": "x"}])
+    assert datetime.date.today().strftime("%B %Y") in seen["sys"] and "in force on today's date" in seen["sys"]

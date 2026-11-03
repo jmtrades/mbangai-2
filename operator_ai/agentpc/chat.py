@@ -90,6 +90,7 @@ def carry_on(text, tid):
         from .. import agent
         hist = agent._hist(tid, 14)
     except Exception: return None
+    while hist and hist[-1]["role"] == "assistant" and not (hist[-1]["text"] or "").strip(): hist = hist[:-1]   # gp6: this turn's empty reply row is saved first
     if hist and hist[-1]["role"] == "user" and hist[-1]["text"].strip() == t: hist = hist[:-1]
     if not hist or hist[-1]["role"] != "assistant" or not PARTIAL_MARK.search(hist[-1]["text"] or ""): return None
     for h in reversed(hist[:-1]):

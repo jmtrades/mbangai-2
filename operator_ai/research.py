@@ -60,7 +60,11 @@ def summarise(goal, sources):
     if sources and llm.available():
         ctx = "\n\n".join(f"[{s['n']}] {s['title']} ({s['url']})\n{s['text'][:3500]}" for s in sources)
         try:
-            out = bs.ask_llm("You are a careful research assistant. Answer the goal ONLY from the numbered sources. Cite every claim with [n]. "
+            import datetime as _dt
+            today = _dt.date.today().strftime("%-d %B %Y")   # gp6: without today's date the model called last year's rate "current"
+            out = bs.ask_llm(f"Today is {today}. You are a careful research assistant. Answer the goal ONLY from the numbered sources. Cite every claim with [n]. "
+                           "For 'current' or 'now' questions, the figure in force on today's date is the current one: a rate that started on or before today "
+                           "replaces the older one, even if a source still calls it future or planned. "
                            "Use short bullet points then one line 'Bottom line:'. If the sources don't cover something, say so. "
                            "Never invent numbers, results, testimonials or income claims.", f"Goal: {goal}\n\nSources:\n{ctx}", max_tokens=900)
             if re.search(r"\[\d+\]", out or ""): return out.strip(), "llm"
