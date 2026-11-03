@@ -115,3 +115,6 @@ def test_implied_track_record_is_dropped():
     assert v.clean_line("One simple habit that helped every dad I’ve coached.", c) == ""
     assert v.clean_line("I have coached hundreds of men. Here is a simple habit.", c) == "Here is a simple habit."
     assert v.clean_line("A simple habit for busy dads.", c) == "A simple habit for busy dads."
+    assert v.clean_line("One simple change that helped a dad lose the first 3 kg.", c) == ""
+    assert v.clean_line("One client of mine dropped 4 kg. Try this.", c) == "Try this."
+    assert v.clean_line("This habit can help you lose the first 3 kg.", c) != ""

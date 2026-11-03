@@ -47,7 +47,9 @@ HYPE = re.compile(r"\b(?:secret|revolutionary|insane|explode|skyrocket\w*|overni
 FAKE_PROOF = re.compile(r"\b(?:our|my) (?:clients?|students?|customers?|members?) (?:have|got|made|saw|lost|achieved|doubled|hit|earned)\b|\b\d+\s?%|"
                         r"\b(?:hundreds|thousands|dozens) of (?:clients|people|students|customers)\b|\btestimonials? from\b|\bas seen (?:on|in)\b|\baward[- ]winning\b|"
                         r"\b(?:every|each|all|most|many)(?: of the| the| my| our)? (?:\w+ )?(?:clients?|students?|customers?|members?|dads?|people|men|women|parents|mums?|moms?) (?:I|we)(?:'ve|\u2019ve| have)? (?:coached|helped|worked with|trained)\b|"
-                        r"\b(?:I|we)(?:'ve|\u2019ve| have) (?:coached|helped|trained) (?:hundreds|thousands|dozens|so many|countless)\b", re.I)
+                        r"\b(?:I|we)(?:'ve|\u2019ve| have) (?:coached|helped|trained) (?:hundreds|thousands|dozens|so many|countless)\b|"
+                        r"\bhelped (?:a|one|my|another|this|that) (?:\w+ ){0,2}(?:lose|gain|drop|get|hit|make|earn|land|double|triple|build|go from)\b|"
+                        r"\b(?:a|one) (?:of my |of our )?(?:clients?|students?|customers?|members?)(?: of (?:mine|ours))? (?:lost|gained|dropped|got|hit|made|earned|landed|doubled|went from)\b", re.I)
 ANCHOR = re.compile(r"\b(?:worth|valued at|value of|normally|usually|was)\s+[£$€]|\bwas\s+[£$€]\s?\d[\d,]*\s*(?:now|,? today)", re.I)
 REAL_PERSON = re.compile(r"\bm\.?\s?bang\b|\bhaynes\b|\bjeremy haynes\b|\bjo[eë]l (?:daniel )?mbang\b", re.I)
 MONEY = re.compile(r"[£$€]\s?\d[\d,.]*\s?(?:k|K|m)?|\b\d[\d,.]*\s?(?:k|K)\b(?!g)|\b\d[\d,]*\s?(?:pounds|dollars|euros|gbp|usd|eur)\b", re.I)
