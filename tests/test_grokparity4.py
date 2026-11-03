@@ -324,6 +324,7 @@ def test_internal_tool_names_scrubbed_from_replies():
     assert "watercolour_ad_final.jpg" in out and "AI image editing" in out
     assert sg.scrub_tool_names("```\nwrite_file('a')\n```") == "```\nwrite_file('a')\n```"
     assert "ai_image" not in agent.safe("Done with ai_image: your watercolour ad is saved.")
+    assert sg.scrub_tool_names("ad_research") == "ad_research" and agent.safe("review_work") == "review_work"   # data values untouched
 
 def test_persona_forbids_invented_stories():
     from operator_ai import tools

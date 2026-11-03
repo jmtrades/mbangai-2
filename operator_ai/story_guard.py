@@ -62,7 +62,7 @@ _RX = None
 def scrub_tool_names(text):
     """Internal tool identifiers ('I used ai_image', '`review_work`') read as plain words in member-facing text. Code blocks stay as they are."""
     global _RX
-    if not text or "_" not in text: return text
+    if not text or "_" not in text or not re.search(r"\s", text.strip()): return text   # a bare identifier (card kind, field value) is data, not prose
     if _RX is None:
         _RX = re.compile(r"`?(?<![\w./-])(" + "|".join(sorted(map(re.escape, _names()), key=len, reverse=True)) + r")(?![\w-]|\.\w)`?(?:\s+(?:tool|skill))?")
     out, fence = [], False
