@@ -51,9 +51,11 @@ def test_funnel_ask_builds_pages_preview_and_pack():
 def test_webinar_and_tools():
     c = client("owner")
     rid = c.post("/api/mbang/ask", json={"text": "Build me a full webinar funnel for my business"}).json()["run_id"]
-    s = wait(c, rid, 120)["output"]["sites"][0]
-    assert s["kind"] == "webinar" and {"register", "confirm", "replay", "apply"} <= {p["key"] for p in s["pages"]}
-    _check_zip(_zip(c, s["slug"]))
+    run = wait(c, rid, 120); s = run["output"]["sites"][0]
+    # webrun: a webinar ask builds the done-for-you webinar MBang AI hosts and runs; private preview until the member approves it
+    assert s["kind"] == "webr" and {"register", "registered", "room", "replay", "apply"} <= {p["key"] for p in s["pages"]}
+    assert not s.get("published") and "Approve & go live" in " ".join(n for n in run["trace"].get("notes", []) if isinstance(n, str))
+    assert c.get(f"/api/mbang/webinarrun/{s['slug']}").json()["qa"]["score"] > 0
     for ask, tool in (("build me an ROI calculator tool", "roi"), ("make me a lead magnet quiz", "quiz")):
         rid = c.post("/api/mbang/ask", json={"text": ask}).json()["run_id"]
         out = wait(c, rid, 120)["output"]; s = out["sites"][0]
@@ -161,7 +163,7 @@ def test_t228u_start_build_runs_live_on_public_link(monkeypatch):
     from operator_ai import oauth_connect
     monkeypatch.setattr(oauth_connect, "public_base", lambda request=None: "https://funnels.example.test")
     c = client("owner")
-    rid = c.post("/api/mbang/ask", json={"text": "build me a webinar funnel"}).json()["run_id"]
+    rid = c.post("/api/mbang/ask", json={"text": "build me a sales funnel"}).json()["run_id"]   # webrun: webinar/VSL asks go to the approval-gated done-for-you builders
     run = wait(c, rid, 120); s = run["output"]["sites"][0]
     assert (s.get("published") or {}).get("url", "").startswith(f"https://funnels.example.test/s/{s['slug']}/")
     assert s["kit"]["zip"]   # the copy is still there

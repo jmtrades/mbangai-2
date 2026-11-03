@@ -39,11 +39,13 @@ def test_rules_routing_picks_the_right_tool():
 
 def test_build_turn_streams_steps_and_returns_a_deliverable(monkeypatch):
     calls = _no_ai(monkeypatch); o = client("owner")
-    tid, m = turn(o, "Build my webinar")
+    tid, m = turn(o, "Build my webinar")   # webrun: a webinar ask opens the done-for-you webinar intake, not a document
+    assert "card:webinar_intake" in kinds(m), kinds(m)
+    tid, m = turn(o, "Make me ads for my offer")
     k = kinds(m)
     assert k[0] == "status" and "step" in k and "deliverable" in k and m["meta"]["status"] == "done", k
     d = next(e for e in m["meta"]["events"] if e["t"] == "deliverable")
-    assert d["skill"] == "webinar" and o.get(f"/api/mbang/deliverables/{d['id']}").status_code == 200
+    assert d["skill"] == "ads" and o.get(f"/api/mbang/deliverables/{d['id']}").status_code == 200
     assert m["text"].strip() and not calls
     # the thread lists for its author, with its title
     assert any(t["id"] == tid for t in o.get(f"{A}/threads").json()["items"])
