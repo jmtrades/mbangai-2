@@ -252,6 +252,44 @@ def _missing_form_routes(tok, html):
         except Exception: pass
     return miss
 
+def _app_sources(root, limit=40):
+    """pass8: the app's own source (templates + python), read host-side from the member store, capped."""
+    html, py = [], []
+    try:
+        for f in sorted(Path(root).rglob("*"))[:400]:
+            if f.is_symlink() or not f.is_file() or any(x.startswith(".") or x in ("node_modules", "__pycache__", "venv", ".venv") for x in f.relative_to(root).parts): continue
+            if f.stat().st_size > 200_000: continue
+            if f.suffix.lower() in (".html", ".htm", ".jinja", ".j2") and len(html) < limit: html.append(f.read_text(errors="replace"))
+            elif f.suffix == ".py" and len(py) < limit: py.append(f.read_text(errors="replace"))
+    except Exception: pass
+    return html, py
+
+def _template_forms(html_list):
+    """pass8: POST form actions written in the templates, including forms inside {% for %} loops that an empty front page never renders."""
+    out = []
+    for h in html_list:
+        for f in re.finditer(r"<form\b([^>]*)>", h, re.I):
+            at = f.group(1)
+            if not re.search(r"""method\s*=\s*["']?post""", at, re.I): continue
+            mm = re.search(r"""action\s*=\s*"([^"#?]*)"|action\s*=\s*'([^'#?]*)'""", at, re.I)
+            act = ((mm.group(1) if mm and mm.group(1) is not None else (mm.group(2) if mm else "")) or "").strip()
+            if not act or "url_for" in act or "{%" in act or re.match(r"^(?:[a-z]+:)?//", act, re.I): continue
+            act = re.sub(r"\{\{[^}]*\}\}", "1", act)
+            if "{" in act or act in out: continue
+            out.append(act)
+    return out
+
+def _tuple_rows_bug(html_list, py_list):
+    """pass8 (bake-schedule app): sqlite rows are plain tuples unless row_factory is set, so {{ bake.loaf }} renders blank and
+    {% if bake.done %} is always false. Returns the first offending 'var.attr' or ''."""
+    src = "\n".join(py_list)
+    if "sqlite3" not in src or "row_factory" in src or not re.search(r"\.fetch(?:all|one)\(", src) or re.search(r"\bsqlalchemy\b|\bdict\(zip\(", src, re.I): return ""
+    for h in html_list:
+        for v in set(re.findall(r"\{%-?\s*for\s+(\w+)\s+in\b", h)):
+            m = re.search(r"\{\{-?\s*" + v + r"\.(?!items\b|keys\b|values\b)(\w+)|\{%-?\s*if\s+(?:not\s+)?" + v + r"\.(\w+)", h)
+            if m: return f"{v}.{m.group(1) or m.group(2)}"
+    return ""
+
 def publish_app(ctx, a):
     """grokparity2-v1: a working web app (Python server: Flask / FastAPI / http.server + its HTML/JS) gets a LIVE shareable link /p/<token>/
     that serves the running app from its own locked-down sandbox (agentpc/apps.py). Test-starts it now and reports errors back."""
@@ -271,6 +309,17 @@ def publish_app(ctx, a):
     if code >= 500:
         raise ToolError(f"The app is running but GET / returned {code}. Log:\n{A.log_tail(m['tok'], 2500)}\nFix it and call publish_app again.")
     miss = _missing_form_routes(m["tok"], r.text)
+    try: srcs = _app_sources(sb.safe_path(ctx.key, m["dir"]))
+    except Exception: srcs = ([], [])
+    try:
+        more = [x for x in _template_forms(srcs[0]) if x not in miss]
+        if more: miss += _missing_form_routes(m["tok"], "".join(f'<form method="post" action="{x}">' for x in more[:6]))
+    except Exception: pass
+    bug = _tuple_rows_bug(*srcs)
+    if bug and not miss:
+        return (f"NOT DONE: {m['url']} is up, but the page reads {{{{ {bug} }}}} from sqlite rows that are plain tuples, so every saved item shows blank "
+                "and ticks never show. Set conn.row_factory = sqlite3.Row on every connection (or pass dicts), test add -> list -> tick -> delete "
+                "with the Flask test client, and call publish_app again.")
     if miss:   # the page posts to routes the server doesn't have (the model wrote the template and server out of step)
         return (f"NOT DONE: {m['url']} is up, but its page posts to {', '.join(miss)} and the server has no POST route for it. "
                 "Make the HTML forms and the server routes match, re-check, and call publish_app again.")
