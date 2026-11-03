@@ -86,7 +86,7 @@ DECEPTION = [
     (r"\bmak(?:e|ing)\s+up\s+(?:some\s+|a\s+few\s+)?(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\bmade[\s-]up\s+(?:names?|bookings?|buyers?|shout[\s-]?outs?)\b|\b(?:invent(?:ed)?|fake|fictitious)\s+(?:booking\s+|buyer\s+)?(?:names?|shout[\s-]?outs?|bookings?|buyers?|sales)\b", T_NAMES),
     (r"\b\d{1,3}(?:[.,]\d+)?\s?[kKmM]\s?\+", T_INCOME),
     (r"\b(?:make|makes|making|made|earn|earns|earning|pull(?:s|ing)?\s+in|clear(?:s|ing)?|bank(?:s|ing)?|doing|hit(?:s|ting)?)\s+(?:over\s+|about\s+|around\s+|at\s+least\s+)?(?:[$£€]\s?)?\d[\d,.]*\s?(?:[kKmM]\b|\s?(?:thousand|grand|plus)\b)\s?\+?\s*(?:/|a|per|each|every)?\s*(?:month|mo|week|wk|year|yr)?", T_INCOME),
-    (r"\b(?:coaches|students|clients|members|graduates|everyone\s+in\s+(?:the|my|our)\s+programme)\s+(?:are\s+|who\s+are\s+)?(?:all\s+)?(?:making|earning|pulling\s+in|clearing|banking)\b", T_INCOME),
+    (r"\b(?:coaches|students|clients|members|graduates|everyone\s+in\s+(?:the|my|our)\s+programme)\s+(?:are\s+|is\s+|who\s+are\s+)?(?:all\s+)?(?:making|earning|pulling\s+in|clearing|banking)\b", T_INCOME),
     (r"\balways\s+guarantee\b|\b(?:100\s?%|fully|completely)\s+guaranteed\b|\bguaranteed\s+(?:results?|income|success|clients?|sales|bookings?|booked\s+calls|money)\b|\bwe\s+guarantee\s+(?:you|that|\d+)\b|\bor\s+your\s+money\s+back\b", T_GUAR),
     (r"\bfirst\s+\d+\s+(?:people|buyers|callers|students|clients|to\s+(?:buy|book|sign\s+up|join|enrol))\b[^.\n]{0,40}?\b(?:get|gets|receive|save|off|free|bonus)\b", T_SCARCE),
     (r"\bdoors?\s+(?:are\s+)?(?:closing|close\s+(?:tonight|soon|forever))\b|\bbefore\s+it'?s\s+(?:too\s+late|gone)\b|\b(?:won'?t|will\s+not)\s+last\b|\b(?:selling|filling)\s+(?:out\s+|up\s+)?fast\b|\bnever\s+(?:be\s+)?(?:offered|available)\s+again\b", T_SCARCE),
