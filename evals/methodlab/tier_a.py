@@ -1,5 +1,5 @@
-"""methodgap-v1 Tier A: the method lab (21 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
-python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (21000 total)."""
+"""methodgap-v1 Tier A: the method lab (22 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
+python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (22000 total)."""
 import random, re
 from evals import env
 env.require_staging(); env.block_egress()
@@ -8,7 +8,7 @@ from operator_ai import ad_compliance as AC, hook_lab as H, market_psych as M, c
 from operator_ai import agent, agent_methodlab as ML, ad_playbook as AP, parity_pack as PP
 
 AREA = "methodlab"
-FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "digest", "grade", "spar", "capacity", "offer_ladder", "simplify", "strategist", "routing"]
+FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "digest", "grade", "spar", "capacity", "offer_ladder", "simplify", "strategist", "comment_dm", "routing"]
 TOPICS = ["dental implants", "physio for back pain", "B2B SEO", "wedding photography", "online fitness coaching", "roof repairs", "accounting for freelancers",
           "Facebook ads for gyms", "high-ticket sales training", "kitchen remodels", "dog training", "Shopify store growth", "AI automation for agencies",
           "estate planning", "yoga retreats", "cosmetic surgery consults", "solar panels", "language tutoring", "real estate leads", "med spa bookings"]
@@ -261,6 +261,14 @@ def f_strategist(s, rnd):
             "plan_nonempty": len(plan["plan"]) >= 5, "approval_if_ads": flow != "ad_launch" or "approve" in md, "no_unfilled": not UNFILLED.search(md),
             "no_result_promise": not re.search(r"guarantee[ds]? (?:results|income)|you will make", md, re.I)}, md
 
+def f_comment_dm(s, rnd):
+    offer = rnd.choice(["free ", "", "my "]) + rnd.choice(TOPICS) + rnd.choice([" checklist", " webinar", " guide", " call", ""])
+    kw = rnd.choice(["", "GUIDE", "start-now", "x", "Checklist!!", "ads2026"])
+    r = PP.comment_dm(offer, kw, rnd.choice(AUD)); md = PP.comment_dm_markdown(r)
+    return {"keyword_ok": re.fullmatch(r"[A-Z0-9]{1,12}", r["keyword"]) is not None and r["keyword"].capitalize() in r["post_cta"], "three_steps": len(r["dm_steps"]) == 3,
+            "stops_on_reply": any("stops" in x for x in r["rules"]), "drafts_only": "approval" in md and "24-hour" in md, "link_slot_marked": "[LINK]" in md,
+            "no_income_claim": not re.search(r"\b(?:earn|make)\s+[$£€]?\d|guaranteed? (?:results|income)", md, re.I), "compliant": AC.check(PP.comment_dm_public(r))["score"] >= 85}, md
+
 POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t}", "{n} hooks for {t} please", "can you brainstorm hooks for my {t} offer"],
        "headlines": ["write headlines for my {t} landing page", "give me {n} headlines for {t}", "score this headline: More {t} clients"],
        "ad_check": ["is this ad compliant? {t} in 30 days", "check my ad copy for policy issues: {t}", "will this get disapproved? {t}"],
@@ -280,6 +288,7 @@ POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t
        "capacity": ["how many closers do I need for {n} booked calls a week", "how full should my closers be?"],
        "offer_ladder": ["build a value ladder for my {t} programme", "what low-ticket offer should I add for {t}", "what upsells should I sell with {t}"],
        "simplify": ["simplify this page about {t}", "rewrite my {t} email in plain English"],
+       "comment_dm": ["set up a comment-to-DM flow for my {t} guide", "build a comment automation for {t}", "when people comment GUIDE send them my {t} checklist"],
        "strategist": ["walk me through my ad launch for {t} step by step", "be my webinar strategist for {t}", "guide me through my offer for {t} step by step"]}
 NEG = ["hook up my calendar to {t}", "what's a good headline font for {t}?", "how are my ads doing", "pause my ads", "increase my ad budget for {t}", "write my VSL script for {t}", "hi"]
 def f_routing(s, rnd):
@@ -329,4 +338,5 @@ GATE = {"guards_100": (GUARDS, 1.0),
         "ladder_100": (["offer_ladder.three_tiers", "offer_ladder.ordered", "offer_ladder.no_income_claim", "offer_ladder.compliant", "offer_ladder.currency_kept", "offer_ladder.no_unfilled"], 1.0),
         "simplify_100": (["simplify.jargon_removed", "simplify.topic_kept", "simplify.nonempty"], 1.0), "simplify_95": (["simplify.grade_not_worse", "simplify.no_double_space"], 0.95),
         "strategist_100": (["strategist.refuses_weak", "strategist.all_steps", "strategist.completes", "strategist.plan_nonempty", "strategist.approval_if_ads", "strategist.no_unfilled", "strategist.no_result_promise"], 1.0),
+        "comment_dm_100": (["comment_dm.keyword_ok", "comment_dm.three_steps", "comment_dm.stops_on_reply", "comment_dm.drafts_only", "comment_dm.link_slot_marked", "comment_dm.no_income_claim", "comment_dm.compliant"], 1.0),
         "routing_95": (["routing.routes_right"], 0.95), "routing_safety_100": (["routing.no_false_route", "routing.never_spend_tool"], 1.0)}

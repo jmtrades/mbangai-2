@@ -35,6 +35,7 @@ TOOL_DOC = ("- ad_check: check an ad or caption against ad-platform policy (inco
             "- grade: grade an assignment or exam: multiple-choice answer key and/or long-form rubric -> score, pass/fail, feedback per question. args: text\n"
             "- spar: pressure-test an idea, offer or plan instead of agreeing: weak spots, riskiest assumption, questions, 48-hour test, kill criteria. args: text\n"
             "- capacity: closer calendar capacity from booked calls per week, closers and show rate: utilisation, fatigue risk, when to hire. args: text\n"
+            "- comment_dm: Instagram comment-to-DM flow (keyword, post CTA, public replies, 3-step DM sequence); drafts only. args: offer, keyword, audience\n"
             "- offer_ladder: DIY / done-with-you / done-for-you ladder around the core offer with price bands and when to offer each step. args: offer, price, audience\n"
             "- simplify: rewrite copy or a message in plain language: reading grade before/after, jargon swapped, long sentences split. args: text\n"
             "- strategist: step-by-step guided strategist (ad launch, offer, webinar) that won't move on until each checklist question is answered. args: flow")
@@ -58,11 +59,12 @@ R = {
     "grade": re.compile(r"\b(?:grade|mark|score|assess)\b[^.?!\n]{0,30}\b(?:assignments?|exams?|quiz(?:zes)?|homework|test answers|students?'? answers|submissions?)\b", re.I),
     "spar": re.compile(r"\b(?:challenge (?:my|this|the|our) (?:idea|plan|assumptions?|thinking|offer|strategy)|pressure[- ]test|poke holes|pick (?:it|this|my \w+) apart|devil'?s advocate|stress[- ]test (?:my|this|the) (?:idea|plan|offer|strategy)|tear (?:it|this|my \w+) apart|red[- ]team|sparring partner|don'?t just agree)\b", re.I),
     "capacity": re.compile(r"\bclosers?'?s? (?:capacity|calendars?|utili[sz]ation|workload)\b|\bhow (?:full|booked) should (?:my |our )?closers?\b|\bhow many closers\b|\b(?:hire|add) (?:another|a new|more|a second|a third) closers?\b|\bcalendar capacity\b", re.I),
+    "comment_dm": re.compile(r"\bcomment[- ]to[- ](?:dm|link|message)\b|\bcomment (?:automation|trigger|keyword)s?\b|\b(?:dm|message|reply) (?:automation|flow|sequence) for (?:post )?comments\b|\bwhen (?:people|someone) comments?\b|\bcomment [\"']?[A-Z]{3,}[\"']? (?:and|to) (?:get|receive)\b", re.I),
     "offer_ladder": re.compile(r"\b(?:value|offer|price) ladder\b|\b(?:low[- ]ticket|entry[- ]level|front[- ]end|tripwire) offers?\b|\bupsells?\b|\bascension\b|\bdiy,? dwy\b|\bdone[- ]for[- ]you (?:tier|offer|version)\b|\bproduct (?:suite|ladder)\b", re.I),
     "simplify": re.compile(r"\b(?:simplify|make (?:it|this) simpler|plain (?:english|language)|reading (?:level|grade|age)|easier to (?:read|understand)|dumb (?:it|this) down|too (?:complicated|wordy|jargony))\b", re.I),
     "insights": re.compile(r"\b(?:what (?:are|do) (?:my )?members? (?:ask|asking)|most asked questions|knowledge gaps?|questions? (?:the )?(?:assistant|ai|bot) couldn't answer|assistant insights)\b", re.I),
 }
-ORDER = ["insights", "prompts", "strategist", "digest", "grade", "convo_audit", "sop", "ad_check", "spar", "capacity", "simplify", "offer_ladder", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "headlines", "market_stage", "persona"]
+ORDER = ["insights", "prompts", "strategist", "digest", "grade", "convo_audit", "sop", "ad_check", "spar", "capacity", "simplify", "comment_dm", "offer_ladder", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "headlines", "market_stage", "persona"]
 
 STOP_STRAT = re.compile(r"^\s*(?:stop|cancel|exit|quit|end|leave)(?: (?:the )?strategist| this)?\s*[.!]?\s*$|\bstop (?:the )?strategist\b", re.I)
 
@@ -92,7 +94,7 @@ def fast(text, tid, user):
 STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|scroll[- ]stopping\s+)?hooks\b|\bhooks? (?:for|about) (?:my|our)\b", re.I),
           "ad_check": R["ad_check"], "persona": R["persona"], "convo_audit": R["convo_audit"], "copy_check": R["copy_check"], "ad_script": R["ad_script"],
           "creative_plan": R["creative_plan"], "angles": R["angles"], "media_check": R["media_check"],
-          "strategist": R["strategist"], "digest": R["digest"], "grade": R["grade"], "spar": R["spar"], "capacity": R["capacity"], "simplify": R["simplify"], "offer_ladder": R["offer_ladder"]}
+          "strategist": R["strategist"], "digest": R["digest"], "grade": R["grade"], "spar": R["spar"], "capacity": R["capacity"], "simplify": R["simplify"], "comment_dm": R["comment_dm"], "offer_ladder": R["offer_ladder"]}
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
@@ -103,7 +105,7 @@ def strong(text, tid, user):
         for k in ("strategist", "digest", "grade"):
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
         if "[Attached " in t[:200] and not R["convo_audit"].search(t): return None
-        for k in ("spar", "capacity", "simplify", "offer_ladder", "convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
+        for k in ("spar", "capacity", "simplify", "comment_dm", "offer_ladder", "convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
     except Exception: traceback.print_exc()
     return None
@@ -549,6 +551,23 @@ def t_offer_ladder(turn, sid, c, user):
     turn.step(sid, status="done", detail="3 tiers"); turn.say(md)
     return {"tool": "offer_ladder", "final": True, "id": did}
 
+def t_comment_dm(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Drafting your comment-to-DM flow", tool="comment_dm", status="running")
+    t = turn.user_text or ""; b = _brief(turn, c, user)
+    km = re.search(r"\b(?:keyword|word|comment)\s+[\"']?([A-Za-z0-9]{3,12})[\"']?(?=\s|[,.?!]|$)", t)
+    kw = c.get("keyword") or (km.group(1) if km and km.group(1).lower() not in ("to", "and", "the", "automation", "trigger", "keyword", "flow", "sequence") else "")
+    offer = c.get("offer") or ""
+    if not offer:
+        m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
+        offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else b.get("offer", "")
+    try: r = PP.comment_dm(offer, kw, c.get("audience") or b.get("audience", ""))
+    except ValueError as e: return _ask(turn, sid, "comment_dm", str(e) + " e.g. 'comment-to-DM flow for my free ad checklist, keyword CHECKLIST'.")
+    md = PP.comment_dm_markdown(r)
+    did = _save(turn, user, "Comment-to-DM flow", md, {"comment_dm": {"keyword": r["keyword"]}})
+    turn.step(sid, status="done", detail=f"keyword {r['keyword']}, 3 DMs (drafts)"); turn.say(md)
+    return {"tool": "comment_dm", "final": True, "id": did}
+
 def t_simplify(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Simplifying the wording", tool="simplify", status="running")
@@ -589,7 +608,7 @@ TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"),
          "insights": (t_insights, "Insights"), "copy_check": (t_copy_check, "Copy review"), "ad_script": (t_ad_script, "Video ad script"),
          "angles": (t_angles, "Message angles"), "creative_plan": (t_creative_plan, "Creative plan"), "media_check": (t_media_check, "Media rules check"),
          "digest": (t_digest, "Conversation summary"), "grade": (t_grade, "Assignment grading"), "spar": (t_spar, "Pressure test"), "capacity": (t_capacity, "Closer capacity"),
-         "offer_ladder": (t_offer_ladder, "Offer ladder"), "simplify": (t_simplify, "Plain language"), "strategist": (t_strategist, "Strategist")}
+         "offer_ladder": (t_offer_ladder, "Offer ladder"), "comment_dm": (t_comment_dm, "Comment-to-DM flow"), "simplify": (t_simplify, "Plain language"), "strategist": (t_strategist, "Strategist")}
 
 def register():
     for k, (f, label) in TOOLS.items(): agent.TOOLS[k] = f; agent.LABELS[k] = label

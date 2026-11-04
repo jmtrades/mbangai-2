@@ -210,6 +210,41 @@ def ladder_markdown(r):
     L += [f"| {t['tier']} | {t['what']} | {t['price']} | {t['purpose']} | {t['next']} |" for t in r["tiers"]]
     return "\n".join(L + ["", "**Rules**"] + [f"- {x}" for x in r["rules"]]) + "\n"
 
+# ------------------------------------------------------------------ comment-to-DM sequence (drafts only)
+KW_STOP = {"the", "my", "our", "and", "for", "with", "your", "free", "guide", "a", "an", "to", "of", "in", "on", "programme", "program", "course"}
+def comment_dm(offer, keyword="", audience="", link_label=""):
+    """Draft an Instagram comment-to-DM flow: one trigger keyword, the post CTA, public reply variants and a 3-step DM sequence
+    (deliver, qualify, invite), with rules. Drafts only: sending needs the member's Instagram connection and their approval of each step."""
+    offer = (offer or "").strip()
+    if len(offer) < 4: raise ValueError("Tell me what you're giving away or selling (e.g. a free checklist, a webinar, a call).")
+    kw = re.sub(r"[^A-Za-z0-9]", "", keyword or "").upper()[:12]
+    if not kw:
+        words = [w for w in re.findall(r"[A-Za-z]{3,}", offer) if w.lower() not in KW_STOP]
+        kw = (min(words, key=len) if words else "INFO").upper()[:12]
+    who = audience.strip() or "people who want this"
+    thing = link_label.strip() or offer
+    return {"version": VERSION, "offer": offer, "keyword": kw, "audience": who,
+            "post_cta": f"Comment \"{kw.capitalize()}\" and I'll send you {thing} in your DMs.",
+            "public_replies": [f"Sent! Check your DMs", f"Just sent it over, check your message requests if you can't see it", f"On its way to your inbox now"],
+            "dm_steps": [{"when": "Straight after the comment", "message": f"Hey! Here's {thing} you asked for: [LINK]. Quick question so I can point you to the right part: what are you working on right now?"},
+                         {"when": "1 day later, only if no reply", "message": f"Did you get a chance to look at {thing}? Anything I can clear up?"},
+                         {"when": "After they reply", "message": "Thanks for sharing. If it's useful, I can walk you through how this would apply to you on a short call. Want the link?"}],
+            "rules": ["One keyword per post; keep it short and easy to spell.", "Reply within Instagram's 24-hour messaging window; never message people who didn't comment.",
+                      "Every follow-up stops the moment they reply or say no.", "No income or results promises in any message.",
+                      "These are drafts: sending needs your Instagram connection and your approval of the sequence."],
+            "fill_in": ["[LINK]"]}
+
+def comment_dm_public(r):
+    """Only the words people will see (post CTA, public replies, DMs), for compliance checks."""
+    return "\n".join([r["post_cta"]] + r["public_replies"] + [d["message"] for d in r["dm_steps"]])
+
+def comment_dm_markdown(r):
+    L = [f"## Comment-to-DM flow: {r['offer']}", "", f"**Trigger keyword:** {r['keyword']}", f"**Post call to action:** {r['post_cta']}", "",
+         "**Public replies (rotate so they don't look automated)**"] + [f"- {x}" for x in r["public_replies"]]
+    L += ["", "| Step | When | Message |", "|---|---|---|"] + [f"| {i} | {d['when']} | {d['message']} |" for i, d in enumerate(r["dm_steps"], 1)]
+    L += ["", "**Rules**"] + [f"- {x}" for x in r["rules"]] + ["", "_Fill in before use: " + ", ".join(r["fill_in"]) + "_"]
+    return "\n".join(L) + "\n"
+
 # ------------------------------------------------------------------ plain-language simplifier
 JARGON = {"utilize": "use", "utilise": "use", "leverage": "use", "facilitate": "help", "optimize": "improve", "optimise": "improve", "synergy": "teamwork",
           "paradigm": "model", "holistic": "complete", "robust": "strong", "scalable": "repeatable", "streamline": "speed up", "methodology": "method",

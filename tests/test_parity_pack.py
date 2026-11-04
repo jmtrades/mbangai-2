@@ -115,3 +115,14 @@ def test_ask_when_missing(saved):
                        ("capacity", "how many closers do I need"), ("offer_ladder", "build a value ladder"), ("simplify", "simplify this")]:
         t = FakeTurn(text); r = ML.TOOLS[tool][0](t, "s", {}, U)
         assert r.get("needs") and t.said and not saved, tool
+
+
+def test_comment_dm_core_and_tool(saved):
+    r = PP.comment_dm("free ad checklist", "check-list!", "clinic owners")
+    assert r["keyword"] == "CHECKLIST" and len(r["dm_steps"]) == 3 and '"Checklist"' in r["post_cta"]
+    md = PP.comment_dm_markdown(r); assert "[LINK]" in md and "approval" in md and AC.check(PP.comment_dm_public(r))["score"] >= 85
+    assert PP.comment_dm("webinar on hiring")["keyword"] == "HIRING"
+    with pytest.raises(ValueError): PP.comment_dm("")
+    t = FakeTurn("set up a comment-to-DM flow for my free ad checklist, keyword CHECKLIST"); out = ML.t_comment_dm(t, "s", {}, U)
+    assert out["tool"] == "comment_dm" and "CHECKLIST" in t.said[-1]
+    assert ML.fast("build a comment automation for my webinar", 0, U)[0]["calls"][0]["tool"] == "comment_dm"
