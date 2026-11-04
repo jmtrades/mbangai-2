@@ -31,7 +31,7 @@ RULES = [
      "Describe what they will learn or do, or the number of clients/customers, not what they will earn. If you show a real result, say it is not typical and what is typical."),
     ("guarantee", "Guaranteed outcome", 30, _rx(r"\b(?:guarantee[ds]?|guaranteeing|100\s?%\s+(?:results?|success|guaranteed|proven)|proven to (?:work|make|get)|works for everyone|can'?t fail|cannot fail|never fails?|risk[- ]free results?|results? (?:are )?guaranteed|or your money back,? guaranteed)\b"),
      "Promising a definite result is treated as misleading because the platform can't verify it and the buyer can't rely on it.",
-     "Make it conditional and honest: what the programme helps them do, and what they have to do themselves."),
+     "Make it conditional and honest: what your offer helps them do, and what they have to do themselves."),
     ("personal_attr", "Personal attributes (calling out who the viewer is)", 35,
      _rx(r"\b(?:are you|you(?:'re| are)|as an?|attention|calling all|hey)\s+(?:an?\s+)?(?:[\w-]+\s+){0,2}?(?:over\s+\d{2}|under\s+\d{2}|in your\s+\d0s|overweight|obese|fat|diabetic|depressed|anxious|bipolar|autistic|adhd|disabled|pregnant|infertile|gay|lesbian|trans(?:gender)?|christian|muslim|jewish|hindu|black|white|asian|latin[oax]|single|divorced|broke|bankrupt|in debt|unemployed|poor|a (?:man|woman|mum|mom|dad|senior)\s+(?:over|under|in)\b|struggling with (?:your )?(?:weight|debt|money|depression|anxiety|addiction|infertility|acne|hair loss))\b"
          r"|\byour\s+(?:debt|bankruptcy|weight problem|depression|anxiety|diabetes|addiction|criminal record|credit score|bad credit|divorce|disability|erectile|acne|hair loss|belly fat|illness)\b"

@@ -109,7 +109,7 @@ def grade(answers, key=None, rubric=None, pass_mark=70):
         rows.append({"q": q, "type": "long", "answer": a[:300] or "(blank)", "ok": share >= .7, "marks": f"{share * m:.1f}/{m:g}", "feedback": " ".join(fb)})
     pct = round(100 * got / max(1e-9, avail))
     return {"version": VERSION, "score": pct, "passed": pct >= pass_mark, "pass_mark": pass_mark, "rows": rows,
-            "next": "Passed. Move on to the next module." if pct >= pass_mark else "Not yet. Re-watch the lessons for the missed points, then resubmit."}
+            "next": "Passed. Move on to the next module." if pct >= pass_mark else "Not yet. Review the material for the missed points, then resubmit."}
 
 def grade_markdown(r):
     L = [f"## Assignment result: {r['score']}% ({'PASS' if r['passed'] else 'NOT YET'}; pass mark {r['pass_mark']}%)", "", "| Q | Marks | Feedback |", "|---|---|---|"]

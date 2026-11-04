@@ -20,7 +20,7 @@ BAD_ADS = [("income_claim", "Make $10,000 a month from home with our system."), 
            ("guarantee", "Guaranteed results or your money back, no questions."), ("personal_attr", "Are you overweight and tired of diets?"),
            ("personal_attr", "Struggling with your debt? Click here."), ("before_after", "See my before and after photos: 30kg gone!"),
            ("hype", "This SECRET LOOPHOLE will make you RICH overnight!!!"), ("guarantee", "100% guaranteed to double your leads.")]
-CLEAN_ADS = ["Book a free call to see if our programme fits your clinic.", "Learn the three checks we run before every ad launch.",
+CLEAN_ADS = ["Book a free call to see if our coaching fits your clinic.", "Learn the three checks we run before every ad launch.",
              "Download the free checklist for planning your next campaign.", "Join the workshop on Thursday to map your sales process.",
              "See how a simple follow-up routine can help you book more consults.", "Get the guide: writing clear offers for local services."]
 PROB = ["empty chairs midweek", "leads that never show up", "rising cost per lead", "no time to sell", "clients leaving after a month", ""]
