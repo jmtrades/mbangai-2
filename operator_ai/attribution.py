@@ -26,9 +26,9 @@ LIB_REF = "Programme library: reference notes"
 OWN_DOCS = "Your documents"
 HOUSE = "MBang AI house rules"
 GROUP_NOTE = {
-    PROGRAMME: "Lessons, calls and SOPs from MBang's own programme.",
-    LIB_ADS: "Ads and funnel playbook material in the programme library. It is not MBang's own teaching; MBang AI explains it in its own words.",
-    LIB_REF: "Reference notes in the programme library (books and outside material). Not MBang's own teaching; explained in MBang AI's words.",
+    PROGRAMME: "MBang programme lessons, calls and SOPs.",
+    LIB_ADS: "Ads and funnel playbook material kept in the programme library. It is library material, not a programme lesson; MBang AI explains it in its own words.",
+    LIB_REF: "Reference notes kept in the programme library (books and outside material). Library material, not a programme lesson; explained in MBang AI's own words.",
     OWN_DOCS: "Documents you added to your workspace.",
     HOUSE: "MBang AI's built-in writing and safety rules.",
 }
@@ -49,7 +49,7 @@ def group_name(origin):
 
 def group_note(origin):
     n = GROUP_NOTE.get(ORIGINS.get(origin, LIB_REF), "")
-    return n if _branded() else n.replace("MBang's own programme", "the programme").replace("MBang's own teaching", "the programme's own teaching").replace("MBang AI's", "the assistant's").replace("MBang AI", "the assistant")
+    return n if _branded() else n.replace("MBang programme", "Programme").replace("MBang AI", "the assistant")
 
 # ---------------- classification (internal) ----------------
 def _corpora():
@@ -175,6 +175,7 @@ def clean_title(t):
     """'Kajabi lesson: The Value Driven Follow up · at 0:00' -> 'Lesson: The Value Driven Follow up'. No platform names, refs or ids."""
     t = str(t or "")
     t = re.sub(r"\(\s*signed(?: SOP)?(?:,\s*[^)]*)?\)", "(SOP)", t, flags=re.I)
+    t = re.sub(r"^\s*(?:(?:m\s?-?\s?bang|ambang|\[course author\])(?:'s|’s)?\s+)?programme\s*[,:·|-]\s*", "", t, flags=re.I)
     t = re.sub(r"\bkajabi\s+", "", t, flags=re.I); t = re.sub(r"\bkajabi\b", "programme", t, flags=re.I)
     t = re.sub(r"\s*·\s*reference\s+\d+\b", "", t, flags=re.I)
     t = _TS_TAIL.sub("", t)
@@ -191,7 +192,9 @@ _REF = re.compile(r"\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]")
 def preview_from_answer(answer, ref):
     """The answer's own sentence that carries [ref]: MBang AI's words, capped at PREVIEW_WORDS."""
     if not answer or not ref: return ""
-    for line in re.split(r"(?<=[.!?])\s+|\n+", str(answer)):
+    parts = [x for x in re.split(r"(?<=[.!?])\s+|\n+", str(answer)) if x.strip()]
+    for i, line in enumerate(parts):
+        if re.fullmatch(r"\s*(?:\[[ESX]\d+\]\s*)+", line) and i: line = parts[i - 1] + " " + line   # marker on its own after the sentence
         if re.search(r"\[(?:[ESX]\d+(?:\]\[|,\s*))*" + re.escape(ref) + r"(?:\]|,|\]\[)", line):
             s = _REF.sub("", line); s = re.sub(r"\*\*|__|^\s*(?:[-*]|\d+\.)\s+", "", s); s = re.sub(r"\s+([.,;:!?])", r"\1", s).strip()
             if len(s.split()) >= 3: return _words(s)
@@ -287,7 +290,7 @@ def text_net(s):
         if "/" in t: return "programme material"
         if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
         if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
-        return "the library author"
+        return "the programme library"
     return rx.sub(rep, s)
 
 def member_text(raw):

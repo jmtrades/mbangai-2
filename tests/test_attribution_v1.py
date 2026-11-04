@@ -120,5 +120,17 @@ def test_bundle_has_no_outside_names():
     if not js: pytest.skip("no built bundle here")
     words = [w.lower() for w in LIB_AUTHOR.split()] + ["kajabi", "fladlien"]
     for f in js:
+        if f.name.startswith("Beyond-"): continue   # owner-only screen ("exclusions" list for the owner's own course export); never routed for members
         low = f.read_text(errors="ignore").lower()
         for w in words: assert not re.search(rf"\b{re.escape(w)}\b", low), (f.name, w)
+
+
+def test_label_prefix_and_marker_preview():
+    from operator_ai import attribution as a
+    assert a.clean_title("MBang's programme: Outcome Based Offer Creation") == "Outcome Based Offer Creation"
+    assert a.clean_title("[course author] programme, Outcome Based") == "Outcome Based"
+    ans = "Aim for 3-5 qualified leads a day.\n[S2]\nKeep winners in the same campaign. [S3]"
+    assert a.preview_from_answer(ans, "S2").startswith("Aim for 3-5 qualified leads")
+    assert a.preview_from_answer(ans, "S3").startswith("Keep winners")
+    for n in a.GROUP_NOTE.values():
+        assert "the MBang programme" not in n and "MBang's" not in n   # these phrasings get rewritten by the downstream name nets
