@@ -24,6 +24,10 @@ def get(k, default=None):
     _init(); r = db.q("SELECT v FROM settings WHERE k=?", (k,), one=True)
     return json.loads(r["v"]) if r else DEFAULTS.get(k, default)
 def all_settings():
-    _init(); s = dict(DEFAULTS); s.update({r["k"]: json.loads(r["v"]) for r in db.q("SELECT * FROM settings")}); return s
+    _init(); s = dict(DEFAULTS)
+    for r in db.q("SELECT * FROM settings"):
+        try: s[r["k"]] = json.loads(r["v"])
+        except (TypeError, ValueError): pass   # launch48: one corrupt row must not 500 the whole settings screen; the default stands
+    return s
 def put(k, v, by="owner"):
     _init(); db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (k, json.dumps(v))); db.audit(by, "setting_changed", k, json.dumps(v)[:200])

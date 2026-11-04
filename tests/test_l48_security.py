@@ -75,3 +75,16 @@ def test_showwork_redirect_to_internal_refused(monkeypatch):
         seen.append(url); return R(302, "http://169.254.169.254/latest/meta-data/") if len(seen) == 1 else R(200)
     monkeypatch.setattr(httpx, "get", get); monkeypatch.setattr(showwork, "_public", lambda h: h != "169.254.169.254")
     assert showwork.fetch_page("https://example.com/") is None and seen == ["https://example.com/"]
+
+def test_huge_id_is_404_not_500():
+    import asyncio
+    from operator_ai import app as A
+    r = asyncio.run(A._overflow(None, OverflowError("Python int too large to convert to SQLite INTEGER")))
+    assert r.status_code == 404
+
+def test_corrupt_setting_row_does_not_500(monkeypatch):
+    from operator_ai import settings
+    monkeypatch.setattr(settings, "_init", lambda: None)
+    monkeypatch.setattr(settings.db, "q", lambda *a, **k: [{"k": "brand", "v": "not json {"}, {"k": "ai_token_budget", "v": "123"}])
+    s = settings.all_settings()
+    assert s["brand"] == settings.DEFAULTS.get("brand") and s["ai_token_budget"] == 123

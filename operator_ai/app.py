@@ -193,6 +193,8 @@ def _credits_body(e):
 async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
 @app.exception_handler(_UsageLimit)
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
+@app.exception_handler(OverflowError)   # launch48: an id too big for SQLite ("/api/uploads/9999…9") is simply not found, not a 500
+async def _overflow(request, exc): return JSONResponse({"detail": "Not found"}, status_code=404)
 
 # Unhandled errors: one line per crash in data/logs/errors.jsonl (path, workspace, type, short message, ref; never bodies or
 # headers), and the user gets a plain message with the ref instead of a bare "Internal Server Error". Owner reads /api/ops/errors.

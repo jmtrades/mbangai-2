@@ -57,12 +57,17 @@ def seed_tables(path, canary, base=0):
     c.commit(); c.close(); return n
 
 def digest(p):
-    c = sqlite3.connect(p); h = hashlib.sha256()
+    """Per-table content hashes (so a change can be attributed to a table); comparing two dicts is the same as comparing one hash."""
+    c = sqlite3.connect(p); out = {}
     for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('sessions','audit','usage_events','usage','credit_ledger','credits','rate','kv_cache') ORDER BY name"):
+        h = hashlib.sha256()
         try:
             for row in c.execute(f"SELECT * FROM '{t}' ORDER BY 1"): h.update(repr(row).encode())
         except Exception: pass
-    c.close(); return h.hexdigest()
+        out[t] = h.hexdigest()[:16]
+    c.close(); return out
+
+def diff_tables(a, b): return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
 def ids_of(path):
     """Real object ids per table in a workspace DB (what an attacker would try to guess)."""
