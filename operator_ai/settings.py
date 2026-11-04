@@ -30,4 +30,6 @@ def all_settings():
         except (TypeError, ValueError): pass   # launch48: one corrupt row must not 500 the whole settings screen; the default stands
     return s
 def put(k, v, by="owner"):
+    from . import live_guard as _LG
+    if _LG.protected_setting(k): _LG.check_db(f"setting {k}")   # Meta config / ad-safety settings: never from tests against live
     _init(); db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (k, json.dumps(v))); db.audit(by, "setting_changed", k, json.dumps(v)[:200])

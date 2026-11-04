@@ -1,7 +1,7 @@
 """Schedules made from chat ("every Monday send me my numbers summary"). IN-APP ONLY: each run posts into the schedule's own chat
 thread and drops a notification on the bell. Nothing is emailed, texted or posted anywhere. Stored per workspace (agent_memory.scope_dir),
 so a buyer's schedules live beside that buyer's own database. The ticker walks the owner databases and each active client workspace."""
-import json, re, threading, time, uuid, traceback, contextvars
+import json, os, re, threading, time, uuid, traceback, contextvars
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from . import agent_memory, db
@@ -21,7 +21,9 @@ def _file(user): return agent_memory.scope_dir("schedules") / (re.sub(r"[^a-zA-Z
 def items(user):
     try: return json.loads(_file(user).read_text())
     except Exception: return []
-def _save(user, xs): _file(user).write_text(json.dumps(xs, indent=1, default=str))
+def _save(user, xs):   # agentichard: atomic replace, so a crash or a concurrent reader never sees a half-written schedule file
+    f = _file(user); tmp = f.with_name(f".{f.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(xs, indent=1, default=str)); os.replace(tmp, f)
 
 # grokparity2-v1: one-off reminders/tasks ("remind me tomorrow at 3pm to call Sam", "in 2 hours remind me to stretch",
 # "on Friday at 10am give me 3 hook ideas"). Same in-app delivery as the recurring ones; the schedule switches itself off after it runs.
@@ -148,10 +150,13 @@ def create(user, parsed, thread_id):
     s = {"id": uuid.uuid4().hex[:10], **{k: v for k, v in parsed.items() if k != "outside_asked"}, "user": user["username"], "role": user.get("role"),
          "thread_id": thread_id, "active": True, "created": time.time(), "runs": [], "ctx": _ctx(), "delivery": "in-app"}
     s["next_run"] = next_run(s)
-    xs = items(user["username"]); xs.append(s); _save(user["username"], xs[-30:]); return s
+    with _user_lock(user["username"]): xs = items(user["username"]); xs.append(s); _save(user["username"], xs[-30:])
+    return s
 
 def get(user, sid): return next((x for x in items(user) if x["id"] == sid), None)
 def update(user, sid, **kw):
+    with _user_lock(user): return _update(user, sid, **kw)
+def _update(user, sid, **kw):
     xs = items(user); s = next((x for x in xs if x["id"] == sid), None)
     if not s: raise KeyError(sid)
     if "active" in kw:
@@ -159,6 +164,8 @@ def update(user, sid, **kw):
         if s["active"]: s["next_run"] = next_run(s)
     _save(user, xs); return s
 def delete(user, sid):
+    with _user_lock(user): return _delete(user, sid)
+def _delete(user, sid):
     xs = items(user); n = len(xs); _save(user, [x for x in xs if x["id"] != sid]); return n != len(items(user))
 
 def public(s):
@@ -173,7 +180,24 @@ def public(s):
     return {"id": s["id"], "title": s["title"], "kind": s["kind"], "prompt": s["prompt"], "label": label(s), "active": s["active"],
             "next_run": s.get("next_run") if s["active"] else None, "thread_id": s.get("thread_id"), "runs": runs, "delivery": "in-app"}
 
+import contextlib as _cl, fcntl as _fcntl
+_ULOCKS = {}; _ULOCK = threading.Lock()
+@_cl.contextmanager
+def _user_lock(user):
+    """agentichard: one writer per member's schedule file at a time (threads + worker processes), so overlapping ticks never lose
+    an update (e.g. a one-off reminder that fired but didn't switch off and fired again)."""
+    with _ULOCK: lk = _ULOCKS.setdefault(user, threading.RLock())
+    with lk:
+        f = _file(user); fh = open(f.with_name(f".{f.name}.lock"), "a+")
+        try: _fcntl.flock(fh, _fcntl.LOCK_EX); yield
+        finally:
+            try: _fcntl.flock(fh, _fcntl.LOCK_UN)
+            finally: fh.close()
+
 def run(user_row, sid, manual=False, now=None):
+    with _user_lock(user_row["username"]): return _run_locked(user_row, sid, manual, now)
+
+def _run_locked(user_row, sid, manual=False, now=None):
     """Post the scheduled prompt into its own thread (normal agent turn) and notify on the bell. Returns the message id."""
     from . import agent, notifications
     xs = items(user_row["username"]); s = next((x for x in xs if x["id"] == sid), None)
@@ -232,6 +256,10 @@ def tick(now=None, hub=True):
                         if s.get("active") and s.get("next_run") and s["next_run"] <= now:
                             u = db.q("SELECT * FROM users WHERE username=?", (s["user"],), one=True)
                             if not u: continue
+                            from . import action_safety as _AS   # agentichard: each due slot runs exactly once (leader failover, overlapping ticks, restarts)
+                            if not _AS.once(f"sched:{s['user']}:{s['id']}:{int(s['next_run'])}", "agent_schedules"):
+                                if now - s["next_run"] > 600: _unstick(s["user"], s["id"], s["next_run"], now)   # claimed but never finished (crash): move on
+                                continue
                             ctx = contextvars.copy_context()
                             try: ctx.run(run, dict(u), s["id"], False, now); ran += 1
                             except Exception:   # hardening2: one broken schedule can't starve the rest or retry every 30s forever
@@ -254,8 +282,20 @@ def hub_tick(now=None):
         except Exception: traceback.print_exc()
     return n
 
+def _unstick(username, sid, slot, now):
+    try:
+      with _user_lock(username):
+        xs = items(username); x = next((y for y in xs if y["id"] == sid), None)
+        if x and x.get("next_run") == slot:
+            x["next_run"] = (next_run(x, now) if x.get("freq") != "once" else None)
+            if x.get("freq") == "once": x["active"] = False
+            x["runs"] = (x.get("runs") or [])[-19:] + [{"at": time.time(), "status": "error", "manual": False, "note": "interrupted run not repeated"}]
+            _save(username, xs)
+    except Exception: traceback.print_exc()
+
 def _defer(username, sid, now, secs=300):
     try:
+      with _user_lock(username):
         xs = items(username); x = next((y for y in xs if y["id"] == sid), None)
         if x and x.get("active"):
             x["next_run"] = max(now, time.time()) + secs

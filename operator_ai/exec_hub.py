@@ -234,6 +234,18 @@ def propose(aid, op, payload, user, thread_id=None):
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
             "mode_label": mode_label(aid, m)}
+    pol = None
+    if aid in AD_AREAS:   # ad_policy: the one allow/deny list for ad writes (fail closed; audited)
+        from . import ad_policy as AP
+        pol = AP.classify(op, payload, system=f"ex:{aid}", account=str(payload.get("account") or ""), sandbox=(m == "practice"), by=_who(user), ref=f"ex:{aid}.{op}")
+        summ["ad_policy"] = pol["class"]
+        if pol["class"] == "protected":
+            xid = "ex_" + secrets.token_hex(5)
+            db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                 (xid, aid, op, "failed", m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 0,
+                  json.dumps(ExError(pol["reason"], "Nothing was changed.", "ad_policy", 403).public())))
+            db.audit("exec_hub", "ex_refused_protected", xid, f"{aid}.{op}")
+            return public(xid)
     if m == "setup":   # real workspace, area not connected: say so, never simulate
         xid = "ex_" + secrets.token_hex(5)
         db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -243,6 +255,7 @@ def propose(aid, op, payload, user, thread_id=None):
         db.audit("exec_hub", "ex_setup_needed", xid, f"{aid}.{op}")
         return public(xid)
     gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False
+    if pol and pol["needs_tap"] and not gate: gate = "rule"   # blocked class or a real-platform write with no gate of its own: wait for the tap
     if gate and not o.get("always_ask") and rule != "always_ask":   # uploads of new creatives always wait for the tap, standing permission or not
         if False and st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
     status = "awaiting" if gate and not auto else "running"

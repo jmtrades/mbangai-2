@@ -46,11 +46,16 @@ def sweep(n_days=3, now=None):
             skipped["followup_waiting"] += 1; continue
         if last > cut: skipped["recent_contact"] += 1; continue
         if not (l["email"] or l["name"]): skipped["no_contact_detail"] += 1; continue
+        from .action_safety import never_contact as _nc
+        if _nc(l["email"]): skipped["never_contact"] = skipped.get("never_contact", 0) + 1; continue   # agentichard H7
         a = json.loads(l["answers"] or "{}")
         k = sum(1 for r in mine if "follow" in (r["kind"] or "") and r["status"] in ("approved", "sent", "done"))
         try: fus = sales.followups(a, sales.target_line(sales.target(a, l["tier"] or "warm")))
         except Exception: fus = []
         body = (fus[k % len(fus)] if fus else f"Hi {(l['name'] or '').split(' ')[0] or 'there'}, just checking this landed. Worth a quick chat this week?")
+        from .action_safety import once as _once   # agentichard: two overlapping sweeps (restart, 2 workers) draft one follow-up, not two
+        if not _once(f"followup:{l['id']}:{n_days}:{int(now // 86400)}", "lead_followups"):
+            skipped["followup_waiting"] += 1; continue
         qid = db.enqueue(None, "sales", f"follow-up (no reply {n_days}d)", "email", l["email"] or l["name"], "Following up", body,
                          {"lead_id": l["id"], "day": n_days, "scheduled": True, "prior_contact": "lead application"}, bool(l["demo"]))
         out.append(qid)

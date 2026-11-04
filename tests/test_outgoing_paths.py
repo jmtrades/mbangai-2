@@ -86,7 +86,10 @@ def test_direct_senders_only_called_from_approval_hooks():
     assert _callers(r"\.create_event\(") <= {"chain.py", "adapters/ghl.py"}       # chain.execute_booking (queue approval) / local mock
     assert _callers(r"\bexecute_booking\(") <= {"chain.py"}
     app = (SRC / "app.py").read_text()
-    i = app.index("channels_ext.deliver(r)"); assert 'r["status"] == "approved"' in app[i - 400:i]
+    # agentichard-v1: delivery goes through _run_delivery (once() claim + safe_deliver); only an approved item, or the retry route
+    # (action_safety.retry_allowed: approved + a saved failure) reaches it
+    assert app.count("_run_delivery(r, ") == 2 and 'if r["status"] == "approved": _run_delivery(r, ' in app
+    k = app.index('"/api/queue/{qid}/retry-delivery"'); assert "retry_allowed(r)" in app[k:k + 1200] and app.index("retry_allowed(r)", k) < app.index("_run_delivery(r, ", k)
     ch = (SRC / "chain.py").read_text(); j = ch.index("def on_queue_decision"); assert 'if decision == "approved": return execute_booking' in ch[j:j + 600]
     assert "if False and st.get(\"on\")" in (SRC / "exec_hub.py").read_text()      # standing auto-run hard-disabled
 

@@ -26,6 +26,7 @@ import sys
 import contextlib, contextvars, hashlib, json, os, secrets, sqlite3, threading, time
 from pathlib import Path
 from . import config, db
+from . import live_guard as _LG
 
 REQUEST_TTL = 2 * 3600          # an unapproved spend card lasts 2 hours, then needs asking again
 EXEC_WINDOW = 5 * 60            # an approval must start executing within 5 minutes of the tap
@@ -43,6 +44,10 @@ class Blocked(Exception):
         super().__init__(msg); self.kind, self.fix = kind, fix
     def public(self): return {"message": str(self), "fix": self.fix, "kind": f"spend_guard:{self.kind}"}
 class Duplicate(Blocked): pass
+
+def _wx(*a, **kw):
+    """Every spend_guard DB write: refused for a test/smoke/eval process against a live database (live_guard)."""
+    _LG.check_db("spend_guard state"); return db.x(*a, **kw)
 
 def _brand():
     try: return config.brand()
@@ -93,8 +98,9 @@ def config_all() -> dict:
         v.setdefault("frozen", False); v.setdefault("caps", {}); v.setdefault("tenants", {})
         _CFG.update(mt=mt, v=v); return v
 
-def _save(v):
-    p = _cfg_path(); p.parent.mkdir(parents=True, exist_ok=True)
+def _save(v, via=None):
+    p = _cfg_path(); _LG.check(p, "ad_safety.json", via=via, need_owner_via=True)
+    p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(f".tmp{os.getpid()}"); tmp.write_text(json.dumps(v, indent=1, sort_keys=True)); os.chmod(tmp, 0o600); os.replace(tmp, p)
     with _CL: _CFG.update(mt=None, v=None)
 
@@ -120,7 +126,7 @@ def frozen(tid=None) -> bool:
     c = config_all(); tid = tid or _tid()
     return bool(c.get("frozen")) or bool(((c.get("tenants") or {}).get(tid) or {}).get("frozen"))
 
-def set_config(by, *, frozen_all=None, caps_all=None, tenant=None, tenant_frozen=None, tenant_caps=None):
+def set_config(by, *, via=None, frozen_all=None, caps_all=None, tenant=None, tenant_frozen=None, tenant_caps=None):
     """Platform owner only (called from the owner command centre route). Caps are clamped to sane limits."""
     def clean(cs):
         out = {}
@@ -130,6 +136,7 @@ def set_config(by, *, frozen_all=None, caps_all=None, tenant=None, tenant_frozen
             if not (lo <= val <= hi): raise ValueError(f"{k} must be between {lo} and {hi}")
             out[k] = val
         return out
+    _LG.check(_cfg_path(), "ad_safety.json", via=via, need_owner_via=True)   # kill switch/caps: owner screen or CLI only, never tests
     lk = _cfg_path().with_suffix(".lock"); lk.parent.mkdir(parents=True, exist_ok=True)
     import fcntl
     with open(lk, "a") as f:
@@ -141,13 +148,14 @@ def set_config(by, *, frozen_all=None, caps_all=None, tenant=None, tenant_frozen
             t = v["tenants"].setdefault(str(tenant), {})
             if tenant_frozen is not None: t["frozen"] = bool(tenant_frozen)
             if tenant_caps: t["caps"] = {**t.get("caps", {}), **clean(tenant_caps)}
-        v.pop("why", None); _save(v)
-    _global_audit(by, "config", "", json.dumps({"frozen_all": frozen_all, "caps_all": caps_all, "tenant": tenant, "tenant_frozen": tenant_frozen, "tenant_caps": tenant_caps}))
+        v.pop("why", None); _save(v, via=via)
+    _global_audit(by, "config", via, json.dumps({"frozen_all": frozen_all, "caps_all": caps_all, "tenant": tenant, "tenant_frozen": tenant_frozen, "tenant_caps": tenant_caps}))
     return config_all()
 
 def _global_audit(actor, event, ref, detail):
     try:
         p = Path(config.DATA_DIR) / "ad_safety_audit.jsonl"
+        if _LG.refuse_reason(p, "ad_safety audit"): return   # a test process never appends to the live audit log
         if p.exists() and p.stat().st_size > 5_000_000: os.replace(p, p.with_suffix(".jsonl.1"))   # bounded: keep one rotated file
         with open(p, "a") as f: f.write(json.dumps({"ts": time.time(), "actor": actor, "event": event, "ref": ref, "detail": str(detail)[:500]}) + "\n")
     except OSError: pass
@@ -157,17 +165,17 @@ _READY = {}
 def init():
     p = str(db.path()); k = db._key(p)
     if k is not None and _READY.get(p) == k[:2]: return
-    db.x("""CREATE TABLE IF NOT EXISTS spend_requests(id TEXT PRIMARY KEY, system TEXT, ref TEXT, op TEXT, risk TEXT, fp TEXT, amount_after REAL,
+    _wx("""CREATE TABLE IF NOT EXISTS spend_requests(id TEXT PRIMARY KEY, system TEXT, ref TEXT, op TEXT, risk TEXT, fp TEXT, amount_after REAL,
             delta REAL, pct REAL, currency TEXT, account TEXT, mode TEXT, preview TEXT, status TEXT, created REAL, by TEXT, qid INTEGER,
             approved_by TEXT, approved_at REAL, nonce TEXT, exec_owner TEXT, exec_at REAL, done_at REAL, error TEXT, UNIQUE(system, ref))""")
-    db.x("CREATE INDEX IF NOT EXISTS spend_requests_st ON spend_requests(status, created)")
-    db.x("CREATE TABLE IF NOT EXISTS ad_spend_audit(id INTEGER PRIMARY KEY, ts REAL, rid TEXT, system TEXT, ref TEXT, event TEXT, actor TEXT, detail TEXT)")
+    _wx("CREATE INDEX IF NOT EXISTS spend_requests_st ON spend_requests(status, created)")
+    _wx("CREATE TABLE IF NOT EXISTS ad_spend_audit(id INTEGER PRIMARY KEY, ts REAL, rid TEXT, system TEXT, ref TEXT, event TEXT, actor TEXT, detail TEXT)")
     k = db._key(p)
     if k: _READY[p] = k[:2]
 
 def _audit(r, event, actor, detail=""):
     try:
-        db.x("INSERT INTO ad_spend_audit(ts,rid,system,ref,event,actor,detail) VALUES(?,?,?,?,?,?,?)",
+        _wx("INSERT INTO ad_spend_audit(ts,rid,system,ref,event,actor,detail) VALUES(?,?,?,?,?,?,?)",
              (time.time(), (r or {}).get("id"), (r or {}).get("system"), (r or {}).get("ref"), event, str(actor)[:80], str(detail)[:1000]))
         db.audit(str(actor)[:80], f"ad_spend_{event}", f"{(r or {}).get('system')}:{(r or {}).get('ref')}", str(detail)[:400])
     except Exception: pass
@@ -242,14 +250,14 @@ def register(system, ref, op, params, *, risk, amount_after=None, delta=None, pc
         check_caps(risk, amount_after, delta, pct, currency)
     except Blocked as e:
         _audit(r, "blocked", by or "system", f"at request: {e.kind}: {op} after={amount_after} delta={delta} pct={pct}"); raise
-    db.x("INSERT OR REPLACE INTO spend_requests(id,system,ref,op,risk,fp,amount_after,delta,pct,currency,account,mode,preview,status,created,by) "
+    _wx("INSERT OR REPLACE INTO spend_requests(id,system,ref,op,risk,fp,amount_after,delta,pct,currency,account,mode,preview,status,created,by) "
          "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
          (rid, system, str(ref), op, risk, fp, amount_after, delta, pct, currency, str(account or ""), mode, json.dumps(prev, default=str), "awaiting", time.time(), by))
     _audit(r, "requested", by or "system", f"{op} {mode} risk={risk} after={amount_after} delta={delta} pct={pct}")
     return prev
 
 def link_queue(system, ref, qid):
-    try: init(); db.x("UPDATE spend_requests SET qid=? WHERE system=? AND ref=?", (qid, system, str(ref)))
+    try: init(); _wx("UPDATE spend_requests SET qid=? WHERE system=? AND ref=?", (qid, system, str(ref)))
     except Exception: pass
 
 def preview(system, ref):
@@ -381,7 +389,7 @@ def no_spend(system, ref, op, params, account="", mode="practice", by="agent"):
         _audit({"system": system, "ref": ref}, "blocked", by, "no-spend write: frozen"); raise Blocked(_frozen_msg(), "frozen")
     rid = "sg_" + secrets.token_hex(6); now = time.time()
     try:
-        db.x("INSERT INTO spend_requests(id,system,ref,op,risk,fp,status,created,by,approved_by,approved_at,exec_owner,exec_at,mode,account) "
+        _wx("INSERT INTO spend_requests(id,system,ref,op,risk,fp,status,created,by,approved_by,approved_at,exec_owner,exec_at,mode,account) "
              "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (rid, system, str(ref), op, "none", fingerprint(system, op, params, account, mode), "executing", now, by,
                                                     "n/a (no spend)", now, _me(), now, mode, str(account or "")))
     except sqlite3.IntegrityError:
@@ -391,8 +399,8 @@ def no_spend(system, ref, op, params, account="", mode="practice", by="agent"):
     tok = _TICKET.set({"rid": rid, "system": system, "ref": str(ref), "op": op, "no_spend": True})
     try: yield r
     except BaseException as e:
-        _TICKET.reset(tok); db.x("UPDATE spend_requests SET status='failed', done_at=?, error=? WHERE id=?", (time.time(), type(e).__name__, rid)); raise
-    _TICKET.reset(tok); db.x("UPDATE spend_requests SET status='executed', done_at=? WHERE id=?", (time.time(), rid)); _audit(r, "executed", by, op)
+        _TICKET.reset(tok); _wx("UPDATE spend_requests SET status='failed', done_at=?, error=? WHERE id=?", (time.time(), type(e).__name__, rid)); raise
+    _TICKET.reset(tok); _wx("UPDATE spend_requests SET status='executed', done_at=? WHERE id=?", (time.time(), rid)); _audit(r, "executed", by, op)
 
 def require(where, *, spends=True):
     """Called by every low-level ad writer right before it writes. No ticket (or frozen) -> Blocked. A no-spend ticket can't
@@ -457,9 +465,9 @@ def sweep(now=None):
 def _close_system_row(system, ref, why="interrupted"):
     err = json.dumps({"message": _m(why), "fix": "", "kind": f"spend_guard:{why}"})
     try:
-        if system == "meta": db.x("UPDATE meta_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
-        elif system == "ex": db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
-        elif system == "actions": db.x("UPDATE actions SET status='failed', error=? WHERE id=? AND status='approved'", (_m(why), int(ref)))
+        if system == "meta": _wx("UPDATE meta_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
+        elif system == "ex": _wx("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='running'", (err, ref))
+        elif system == "actions": _wx("UPDATE actions SET status='failed', error=? WHERE id=? AND status='approved'", (_m(why), int(ref)))
     except Exception: pass
 
 # ------------------------------------------------------------------ views

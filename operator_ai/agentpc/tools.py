@@ -201,8 +201,12 @@ def mbang(ctx, a):
     tok = INNER.set(True)
     ut = getattr(turn, "user_text", None); turn.user_text = req   # the tools title things from the request I hand them, not the whole chat line
     try:
+        from . import guard as _G
         for i, c in enumerate(p["calls"][:4]):
             if c.get("tool") == "computer": continue
+            _cls = _G.call_blocked_class(c)   # agentichard: a planned call that pauses/resumes/changes ad spend is refused
+            if _cls:
+                _G.refused(ctx, "mbang", _G.Refused(f"ads_{_cls}", _G._ADS_MSG[_cls])); said.append(f"{c['tool']}: refused ({_G._ADS_MSG[_cls]})"); continue
             sid = f"{ctx.sid}.{ctx.n}.{i + 1}"
             turn.step(sid, label=agent._lab(c["tool"]), tool=c["tool"], status="running")
             try: r = agent.TOOLS[c["tool"]](turn, sid, c, user) or {}
@@ -233,19 +237,27 @@ def mbang(ctx, a):
     return (f"Ran: {'; '.join(said)}\nLinks: {links or 'none'}\nSaved: {saved or 'nothing'}\nCards shown: {cards}\n"
             f"Approvals waiting: {ctx.approvals or 'none'}")
 
+def remember(ctx, a):
+    """Per-member memory: a short lasting note kept in this member's own sandbox folder."""
+    from . import guard as _G
+    return _G.remember(ctx, a.get("note"))
+
 def queue_for_approval(ctx, a):
     """Outgoing message drafts go to the approval queue. Nothing is sent from the computer, ever."""
     from .. import db
     items = a.get("items") or [a]
     n = 0
+    from .. import action_safety as _AS
+    skipped = 0
     for it in items[:25]:
         ch = str(it.get("channel") or "email")[:20]; rcp = str(it.get("recipient") or "").strip()[:200]
         if not rcp: continue
+        if _AS.never_contact(rcp): skipped += 1; continue   # agentichard: never-contact addresses are not even drafted
         db.enqueue(f"agentpc-{ctx.task_id}", "computer", str(it.get("kind") or "follow-up")[:40], ch, rcp, str(it.get("subject") or "")[:200],
-                   str(it.get("body") or "")[:8000], meta={"source": "member computer", "task": ctx.task_id, "demo": bool(it.get("demo"))}, demo=bool(it.get("demo")))
+                   str(it.get("body") or "")[:8000], meta={"source": "member computer", "task": ctx.task_id, "member": ctx.key, "demo": bool(it.get("demo")), "from_web": bool(getattr(ctx, "tainted", False))}, demo=bool(it.get("demo")))
         n += 1
     ctx.queued += n
-    return f"{n} draft(s) put in the approval queue. Nothing was sent."
+    return f"{n} draft(s) put in the approval queue. Nothing was sent." + (f" {skipped} skipped: on the never-contact list." if skipped else "")
 
 PREVIEW_EXT = re.compile(r"\.(?:html?|css|js|mjs|json|svg|png|jpe?g|gif|webp|ico|txt|md|woff2?|map)$", re.I)
 PREVIEW_MAX = 10 * 1048576
@@ -485,10 +497,10 @@ INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)
 
 TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "read_file": read_file, "list_files": list_files,
          "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval,
-         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note}
+         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note, "remember": remember}
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
          "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
-         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note"}
+         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note", "remember": "Noting that for next time"}
 # gp4: the Python packages really installed in the computer's venv (/opt/mbang-agentpc/venv). The agent is told to use only these.
 PACKAGES = ("pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml, requests (no internet though), "
             "fastapi, starlette, uvicorn, pydantic, email-validator, python-multipart, sqlalchemy (2.x), sqlite3, flask, werkzeug, jinja2, python-dotenv, pyyaml, "
@@ -519,4 +531,5 @@ web_search {query, n?}  search the public web.   fetch_url {url, save_as?}  read
 browse {url, actions?:[{do:"click",text}|{do:"scroll"}|{do:"goto",url}]}  real headless browser, read-only; saves page text, links, tables and screenshots under browser/.
 mbang {request}  use the programme tools (offer, funnel + live link, webinar, email sequence, CRM, content) with a plain request.
 queue_for_approval {items:[{channel, recipient, subject, body}]}  put outgoing drafts in the approval queue (never sends).
+remember {note}  keep a short lasting note about this member (a preference, their niche, a decision) for future tasks. Never secrets.
 finish {summary}  end the task: say what you did and which files to open."""

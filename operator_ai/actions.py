@@ -97,10 +97,19 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
     else:
         prior = (a.get(target) if target else None) or {}
     na = needs_approval(system, a, op, params, prior)
+    pol = None
+    if system == "ads":   # ad_policy (Junior 3 Nov): pause / resume / spend = exact owner tap; allowed + real account = one tap; only sandboxes run untapped
+        from . import ad_policy as AP
+        pol = AP.classify(op, params, system="actions", prior=prior, account=" ".join(x for x in (account or "", getattr(a, "account_id", "") or "") if x), sandbox=(a.name == "mock"), by="agent", ref=f"actions:{op}:{target or '-'}")
+        if pol["needs_tap"]: na = True
     params = json.loads(json.dumps(params, default=str))
     aid = db.x("INSERT INTO actions(run_id,system,adapter,account,op,target,params,reason,needs_approval,status,prior,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                (run_id, system, a.name, getattr(a, "account_id", ""), op, target, json.dumps(params), reason, int(na), "awaiting_approval" if na else "approved", json.dumps(prior, default=str), time.time()))
     db.audit("agent", f"{system}_action_proposed", f"action:{aid}", f"{op} on {target or '-'} via {a.name}: {reason[:200]}")
+    if pol and pol["class"] == "protected":
+        db.x("UPDATE actions SET status='failed', error=? WHERE id=?", (pol["reason"], aid))
+        db.audit("ad_policy", "ads_action_refused_protected", f"action:{aid}", op)
+        return get(aid)
     if na and system == "ads":   # hardening2: caps + kill switch + dry-run preview before anything is queued
         try:
             SG.register("actions", aid, op, {"target": target, "params": params}, account=getattr(a, "account_id", ""),
@@ -111,7 +120,7 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
             return get(aid)
     if na:
         qid = db.enqueue(run_id, "actions", f"{system}-change", f"{system} ({a.name} adapter)", getattr(a, "account_id", "crm"), describe(op, target, params, prior),
-                         f"{describe(op, target, params, prior)}\nReason: {reason}\nAdapter: {a.name} ({'DEMO' if a.name == 'mock' else 'LIVE Meta: creates stay PAUSED, no spend until a separate approved change'}). Prior state stored; revertible.", {"action_id": aid}, demo)
+                         f"{describe(op, target, params, prior)}\nReason: {reason}\nAdapter: {a.name} ({'DEMO' if a.name == 'mock' else 'LIVE Meta: creates stay PAUSED, no spend until a separate approved change'}). Prior state stored; revertible." + (f"\nPolicy: {pol['class']} ({'blocked: needs your exact approval' if not pol['allowed'] else 'allowed: one approval tap before it touches the platform'})." if pol else ""), {"action_id": aid, **({"ad_policy": pol["class"]} if pol else {})}, demo)
         db.x("UPDATE actions SET queue_id=? WHERE id=?", (qid, aid))
         if system == "ads": SG.link_queue("actions", aid, qid)
         return get(aid)
@@ -129,6 +138,13 @@ def execute(aid, by="owner"):
     if act["needs_approval"] and act["status"] != "approved": raise PermissionError("action needs owner approval first")
     a = _adapter(act["system"], act["account"]); p = act["params"]; op = act["op"]
     if act["system"] == "ads":   # hardening2: the one choke point (single-use claim, fingerprint, expiry, caps, kill switch)
+        if not act["needs_approval"]:   # ad_policy, second check at the writer: an untapped write must be an allowed op on a sandbox
+            from . import ad_policy as AP
+            pol = AP.classify(op, p, system="actions.execute", account=act["account"] or "", sandbox=(act["adapter"] == "mock"), by=by, ref=f"action:{aid}")
+            if not pol["may_execute_without_tap"]:
+                db.x("UPDATE actions SET status='failed', error=? WHERE id=?", (("needs approval: " + pol["reason"])[:300], aid))
+                db.audit("ad_policy", "ads_untapped_write_refused", f"action:{aid}", f"{op} {pol['class']}")
+                return get(aid)
         try:
             gate = (SG.execute("actions", aid, _fp(act), by) if act["needs_approval"] else
                     SG.no_spend("actions", aid, op, {"target": act["target"], "params": p}, act["account"], "practice" if act["adapter"] == "mock" else "live", by))
@@ -150,6 +166,7 @@ def _do(act, a, p, op, aid, by, swallow=False):
         if op == "create_campaign": res = a.create_campaign(p["name"], p.get("objective", "LEADS"), p.get("buying", "ABO"), p.get("daily_budget"))
         elif op == "create_adset": res = a.create_adset(p["campaign_id"], p["name"], p["daily_budget"], p.get("targeting"), p.get("exclusions"))
         elif op == "create_ad": res = a.create_ad(p["adset_id"], p["name"], p.get("creative_id", ""), p.get("creative"))
+        elif op == "upload_creative": res = a.upload_creative(p.get("name", ""), p.get("primary_text", ""), p.get("headline", ""), p.get("media_ref", ""))   # agentichard H6: was 'unknown op'
         elif op == "set_status": res = a.set_status(act["target"], p["status"])
         elif op == "set_budget": res = a.set_budget(act["target"], p["daily_budget"])
         elif op == "set_targeting": res = a.set_targeting(act["target"], p["targeting"])

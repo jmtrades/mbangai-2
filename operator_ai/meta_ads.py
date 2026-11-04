@@ -323,6 +323,15 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
     acct = practice_account_id() if m == "practice" else _conn().get("ad_account_id")
     who = user.get("username") or user.get("email") or "owner"
     spec = json.loads(json.dumps(spec))   # exactly what is stored is what the approval fingerprint covers
+    from . import ad_policy as AP   # one classification for every ad write (pause/resume/spend = exact owner tap; unknown = blocked)
+    pol = AP.classify(kind, spec, system="meta", account=acct or "", sandbox=(m == "practice"), by=who, ref=f"meta:{aid}")
+    summ = {**summ, "ad_policy": pol["class"]}
+    if pol["class"] == "protected" or (pol["allowed"] and pol["needs_tap"] and kind not in ("launch", "scale", "pause", "resume")):
+        err = {"kind": "ad_policy", "message": pol["reason"] if pol["class"] == "protected" else "That Meta change isn't supported here, so nothing was queued."}
+        db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+             (aid, kind, "failed", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]", json.dumps(err)))
+        db.audit("meta_ads", "meta_action_refused_policy", aid, f"{kind} {pol['class']}")
+        return public(aid)
     try:
         summ = {**summ, "safety": SG.register("meta", aid, kind, spec, account=acct, mode=m, by=who, currency=spec.get("currency") or summ.get("currency") or "", **_risk(kind, spec, summ))}
     except SG.Blocked as e:   # frozen / over a cap / unknown amount: nothing is queued, the member is told why

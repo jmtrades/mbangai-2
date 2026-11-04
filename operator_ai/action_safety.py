@@ -48,10 +48,30 @@ def _meta(row):
     return dict(m or {})
 
 # ---------------------------------------------------------------- safe delivery + retry
+# ---------------------------------------------------------------- never-contact: addresses nothing may ever be sent to
+_ADDR = re.compile(r"[^\s<>,;\"']+@[^\s<>,;\"']+")
+def _canon(e):
+    e = (e or "").strip().lower(); u, _, d = e.partition("@")
+    return f"{u.split('+')[0].replace('.', '') if d in ('gmail.com', 'googlemail.com') else u.split('+')[0]}@{'gmail.com' if d == 'googlemail.com' else d}"
+def never_contact(addr):
+    """True when any address in `addr` is on the box-wide never-contact list (owner's own addresses), the workspace's
+    never-invite list or the email suppression list. Fails closed: a broken settings read still blocks the fixed list."""
+    found = {_canon(a) for a in _ADDR.findall(str(addr or ""))}
+    if not found: return False
+    from .live.gcal import NEVER_INVITE
+    bad = {_canon(a) for a in NEVER_INVITE}
+    try:
+        from . import settings
+        bad |= {_canon(a) for a in [*(settings.get("calendar_blocked_attendees", []) or []), *(settings.get("ex_email_suppress", []) or [])] if "@" in str(a)}
+    except Exception: pass
+    return bool(found & bad)
+
 def safe_deliver(row, fn, label, by="owner"):
     """Run an approved item's delivery once. Success -> delivery text; failure -> saved state + owner alert + plain message."""
     qid = row["id"]; m = _meta(row)
     try:
+        if never_contact(row.get("recipient")):   # agentichard H7: even an approved item never reaches a never-contact address
+            raise ActionError("never_contact", "that address is on your never-contact list, so it was not sent", 409, retry=False)
         out = fn(row)
         m.pop("delivery_failed", None); m["delivery"] = {"ok": True, "at": time.time(), "text": str(out)[:300]}
         db.x("UPDATE queue SET meta=? WHERE id=?", (json.dumps(m), qid))
@@ -76,6 +96,8 @@ def retry_allowed(row):
     m = _meta(row); f = m.get("delivery_failed")
     if row.get("status") != "approved": raise ActionError("not_approved", "Only an approved item can be retried. Nothing was sent.", 409)
     if not f: raise ActionError("nothing_to_retry", "This item didn't fail, so there's nothing to retry. Nothing was sent again.", 409)
+    if f.get("retry") is False:   # agentichard H9: a permanent refusal (never-contact, guardrail, bad address) is not retried
+        raise ActionError("not_retryable", f"This can't be retried: {f.get('reason') or 'it was refused for safety'}. Nothing was sent.", 409, retry=False)
     if int(f.get("attempts", 0)) >= MAX_RETRIES:
         raise ActionError("retry_limit", f"This failed {MAX_RETRIES} times, so I've stopped retrying. The draft is saved; check the connection or send it yourself.", 409)
     return True

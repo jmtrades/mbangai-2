@@ -209,6 +209,8 @@ def status(cid=None):
 def save(cid, values, by, platform=False):
     """platform=True only from oauth_connect (the server writing its own references); typed values can never be references."""
     if cid not in CONN: raise KeyError(cid)
+    from . import live_guard as _LG
+    if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     ids = {f["id"] for f in CONN[cid]["fields"]}
     v = _load(); cur = v.setdefault(cid, {})
     if not platform:
@@ -226,6 +228,8 @@ def save(cid, values, by, platform=False):
     return status(cid)[0]
 
 def clear(cid, by):
+    from . import live_guard as _LG
+    if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     v = _load(); v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", "")
     return status(cid)[0]
 

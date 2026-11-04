@@ -19,7 +19,11 @@ def score_one(s, ch, T=None):
     T = T or settings.all_settings(); flags = []
     if not ch: return {"risk": 30, "level": "medium", "flags": ["no check-ins yet"], "codes": ["gap"], "trend": None}
     last = ch[0]
-    days = (dt.date.today() - dt.date.fromisoformat(s.get("last_checkin") or last["week"])).days
+    days = None   # agentichard H8: one malformed/missing date must not crash the whole weekly sweep for every student
+    for d in (s.get("last_checkin"), last["week"]):
+        try: days = (dt.date.today() - dt.date.fromisoformat(str(d)[:10])).days; break
+        except (TypeError, ValueError): continue
+    if days is None: flags.append(("gap", "no dated check-in on record", 35)); days = 0
     if days > T["risk_checkin_days"]: flags.append(("gap", f"no check-in for {days} days", 35))
     if (last["outreach"] or 0) < T["risk_min_outreach"]: flags.append(("outreach", f"low outreach ({last['outreach']}/wk)", 20))
     if last["calls_booked"] and (last["calls_shown"] or 0) / last["calls_booked"] < .6: flags.append(("show", f"show rate {last['calls_shown']}/{last['calls_booked']}", 15))
@@ -35,7 +39,7 @@ def score_one(s, ch, T=None):
 NUDGE_PRIORITY = ["gap", "show", "outreach", "stall", "mood"]
 def nudge_text(x):
     """Rules-only nudge, written the way a good coach texts: the one signal in plain words, one small step this week, an easy reply."""
-    n = x["name"].split()[0]; flags = dict(zip(x.get("codes", []), x.get("flags", [])))
+    n = ((x.get("name") or "").split() or ["there"])[0][:40]; flags = dict(zip(x.get("codes", []), x.get("flags", [])))
     code = next((c for c in NUDGE_PRIORITY if c in flags), None); f = flags.get(code, "")
     days = re.search(r"(\d+) days", f); wk = re.search(r"\((\d+)/wk\)", f)
     if code == "gap": return f"{n}, it's been {days.group(1) if days else 'a couple of weeks'} days since your last check-in. Reply with the one thing in the way this week and we fix that first. Simple."

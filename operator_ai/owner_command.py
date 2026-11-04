@@ -426,7 +426,7 @@ def ad_safety_set(p: dict, u=Depends(R("usage_admin"))):
     if (u or {}).get("role") != "owner": raise HTTPException(403, "Only the owner can change ad safety settings")
     from . import spend_guard as SG
     try:
-        SG.set_config(u.get("username") or "owner", frozen_all=p.get("frozen_all"), caps_all=p.get("caps_all"), tenant=p.get("tenant"),
+        SG.set_config(u.get("username") or "owner", via="owner_ui", frozen_all=p.get("frozen_all"), caps_all=p.get("caps_all"), tenant=p.get("tenant"),
                       tenant_frozen=p.get("tenant_frozen"), tenant_caps=p.get("tenant_caps"))
     except (ValueError, TypeError) as e: raise HTTPException(400, str(e))
     return ad_safety(u)
