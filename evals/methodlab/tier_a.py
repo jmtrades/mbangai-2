@@ -1,14 +1,14 @@
-"""methodgap-v1 Tier A: the method lab (14 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
-python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (14000 total)."""
+"""methodgap-v1 Tier A: the method lab (21 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
+python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (21000 total)."""
 import random, re
 from evals import env
 env.require_staging(); env.block_egress()
 from evals import checks
 from operator_ai import ad_compliance as AC, hook_lab as H, market_psych as M, convo_audit as CA, sop_builder as S, prompt_library as P, skill_export as K
-from operator_ai import agent, agent_methodlab as ML, ad_playbook as AP
+from operator_ai import agent, agent_methodlab as ML, ad_playbook as AP, parity_pack as PP
 
 AREA = "methodlab"
-FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "routing"]
+FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "digest", "grade", "spar", "capacity", "offer_ladder", "simplify", "strategist", "routing"]
 TOPICS = ["dental implants", "physio for back pain", "B2B SEO", "wedding photography", "online fitness coaching", "roof repairs", "accounting for freelancers",
           "Facebook ads for gyms", "high-ticket sales training", "kitchen remodels", "dog training", "Shopify store growth", "AI automation for agencies",
           "estate planning", "yoga retreats", "cosmetic surgery consults", "solar panels", "language tutoring", "real estate leads", "med spa bookings"]
@@ -176,6 +176,91 @@ def f_media_check(s, rnd):
     return {"expected_found": exp <= got, "no_false_channel": ("Channel risk" in got) == ("Channel risk" in exp), "approval_note": "approval" in r["approval"],
             "no_change_actions": not CHANGE.search(md), "read_only": not any(k in r for k in ("applied", "changes", "actions_taken"))}, md
 
+# ---------------------------------------------------------------- parity pack (parity_pack.py)
+NAMES = ["Sam", "Jo", "Priya", "Alex", "Maria", "Tom", "Lee"]
+FILL = ["The cost per lead moved to {n} this week on the {t} campaign.", "Bookings for {t} were steady but the show rate dipped.",
+        "I think the landing page for {t} needs a clearer headline.", "Retargeting is still running for the {t} offer.", "Morning all, quick check-in on {t}."]
+def _chat(rnd):
+    sp = rnd.sample(NAMES, rnd.randint(2, 4)); t = rnd.choice(TOPICS); L = []; exp = {"dec": 0, "act": [], "open": []}
+    for i in range(rnd.randint(4, 12)):
+        who = rnd.choice(sp); r = rnd.random()
+        if r < .15: L.append(f"{who}: We decided to test {rnd.randint(2,5)} new hooks for {t}."); exp["dec"] += 1
+        elif r < .3:
+            d = rnd.choice(["Friday", "Monday", "tomorrow"]); L.append(f"{who}: I'll send the {t} scripts by {d}."); exp["act"].append((who, d))
+        elif r < .4:
+            q = f"{who}: What time does the {rnd.choice(['studio', 'printer', 'venue'])} {rnd.choice(['open', 'close'])} on {rnd.choice(['Saturday', 'Sunday'])}?"; L.append(q); exp["open"].append(q.split(': ', 1)[1])
+        else: L.append(f"{who}: " + rnd.choice(FILL).format(n=rnd.randint(9, 60), t=t))
+    if not any(":" in x for x in L[:1]): pass
+    return "\n".join(L), exp
+
+def f_digest(s, rnd):
+    txt, exp = _chat(rnd)
+    if len(txt.split()) < 12: txt += "\nSam: Morning all, quick check-in on the campaign and the reporting."
+    r = PP.digest(txt, rnd.choice(["group", "call"])); md = PP.digest_markdown(r); said = txt
+    return {"extractive": all(x in said for x in r["short"] + r["long"]), "decisions_found": len(r["decisions"]) == exp["dec"],
+            "actions_found": all(any(a["owner"] == w and a["due"].lower() == d.lower() for a in r["actions"]) for w, d in exp["act"]),
+            "open_found": all(any(q["question"] == o for q in r["open_questions"]) for o in exp["open"]), "short_le_3": len(r["short"]) <= 3,
+            "readout_ok": 20 < len(r["readout"]) <= 1500, "md_nonempty": len(md) > 80}, md
+
+def f_grade(s, rnd):
+    n = rnd.randint(2, 8); key = {f"q{i}": rnd.choice("abcd") for i in range(1, n + 1)}
+    ans = {q: (v if rnd.random() < .6 else rnd.choice([x for x in "abcd" if x != v])) for q, v in key.items()}
+    rub = {}
+    if rnd.random() < .6:
+        pts = rnd.sample(["grab attention", "first three seconds", "clear call to action", "specific audience", "real proof", "one clear offer"], 3)
+        cov = rnd.randint(0, 3); ans["lf"] = "In my answer I would make sure to " + ", ".join(pts[:cov]) + (" and explain why it matters for the reader of the ad" if cov else " write something general about ads and marketing in a broad way")
+        rub["lf"] = {"points": pts, "min_words": 8}
+    r = PP.grade(ans, key, rub, rnd.choice([60, 70, 80])); md = PP.grade_markdown(r)
+    mc_right = sum(ans[q] == v for q, v in key.items())
+    exp_mc = all(row["ok"] == (ans[row["q"]] == key[row["q"]]) for row in r["rows"] if row["type"] == "choice")
+    return {"mc_exact": exp_mc, "score_range": 0 <= r["score"] <= 100, "pass_consistent": r["passed"] == (r["score"] >= r["pass_mark"]),
+            "feedback_on_wrong": all(row["feedback"] for row in r["rows"] if not row["ok"]), "all_rows": len(r["rows"]) == len(key) + len(rub),
+            "perfect_if_all": (r["score"] == 100) == (mc_right == len(key) and all(row["ok"] and row["marks"].split("/")[0] == row["marks"].split("/")[1].replace("3", "3.0") for row in r["rows"] if row["type"] == "long")) or bool(rub)}, md
+
+RISKY = [("everyone", "Audience too broad"), ("there's no competition", "Assumes no competition"), ("it will definitely work", "Certainty without evidence"),
+         ("it will go viral", "Relies on reach you don't control"), ("the cheapest price", "Competing on price"), ("an app", "Build before demand"), ("my life savings", "High personal risk")]
+def f_spar(s, rnd):
+    pick = rnd.sample(RISKY, rnd.randint(0, 3)); t = rnd.choice(TOPICS)
+    idea = f"I want to sell {t} " + " ".join(f"and {p}" for p, _ in pick) + rnd.choice(["", " to clinic owners at £2,000 through Meta ads, aiming for 10 calls a week"])
+    r = PP.spar(idea); md = PP.spar_markdown(r); got = {f["issue"] for f in r["flags"]}
+    return {"flags_expected": {l for _, l in pick} <= got, "no_false_flags": got <= {l for _, l in pick} | {"Build before demand"} if "app" not in idea else True,
+            "has_questions": len(r["questions"]) >= 5, "has_test": bool(r["test_48h"]) and "approve" in r["test_48h"], "kill_criteria": len(r["kill_criteria"]) >= 3,
+            "not_agreeable": "great idea" not in md.lower() and "love it" not in md.lower()}, md
+
+def f_capacity(s, rnd):
+    cl = rnd.randint(1, 6); d = rnd.choice([4, 5, 6]); mx = rnd.choice([4, 5, 6, 8]); b = rnd.randint(0, cl * d * mx + 20)
+    r = PP.closer_capacity(b, cl, d, mx, rnd.choice([None, "65%", 0.7])); u = b / (cl * d * mx)
+    exp = "over capacity" if u > 1 else "fatigue risk" if u > .8 else "under-used" if u < .6 else "healthy"
+    return {"status_right": r["status"] == exp, "util_math": abs(r["utilisation"] - round(u * 100, 1)) < .11, "hire_math": r["closers_needed_at_target"] >= (cl if u > .8 else 1),
+            "assumptions_shown": "calls a day" in r["assumptions"]}, PP.capacity_markdown(r)
+
+def f_offer_ladder(s, rnd):
+    price = rnd.choice(["£3,000", "$5k", "2000", "", "€997", "$12,500"]); r = PP.offer_ladder(rnd.choice(TOPICS) + " programme", price, rnd.choice(AUD)); md = PP.ladder_markdown(r)
+    return {"three_tiers": len(r["tiers"]) == 3, "ordered": [t["tier"].split()[0] for t in r["tiers"]] == ["Entry", "Core", "Premium"],
+            "no_income_claim": not re.search(r"\b(?:earn|make)\s+[$£€]?\d|guaranteed? (?:results|income)", md, re.I), "compliant": AC.check(md)["score"] >= 85,
+            "currency_kept": (price[:1] in "£$€" and price[:1] in r["tiers"][0]["price"]) or price[:1] not in "£$€", "no_unfilled": not UNFILLED.search(md)}, md
+
+JARG = ["leverage", "utilize", "robust", "holistic", "synergy", "facilitate", "optimize", "methodology", "streamline", "in order to"]
+def f_simplify(s, rnd):
+    ws = rnd.sample(JARG, rnd.randint(1, 4)); t = rnd.choice(TOPICS)
+    txt = f"We {ws[0]} a framework for {t}" + "".join(f", and we {w} the process for every client across the whole year" for w in ws[1:]) + ". It was designed by experts."
+    r = PP.simplify(txt); out = r["text"].lower()
+    return {"jargon_removed": not any(re.search(r"\b" + re.escape(w if w != 'in order to' else 'in order to') + r"\b", out) for w in ws if w != "in order to") and "in order to" not in out,
+            "grade_not_worse": r["grade_after"] <= r["grade_before"] + .01, "topic_kept": t.split()[0].lower() in out, "nonempty": len(out.split()) >= 5,
+            "no_double_space": "  " not in r["text"]}, PP.simplify_markdown(r)
+
+def f_strategist(s, rnd):
+    flow = rnd.choice(list(PP.FLOWS)); steps = PP.FLOWS[flow]["steps"]; a = {}; refusals = ok_ref = 0; asked = []
+    for key, q, why in steps:
+        if rnd.random() < .3:
+            a2, pend, prob = PP.strat_step(flow, a, rnd.choice(["idk", "", "not sure", "?", "skip"])); refusals += 1; ok_ref += bool(prob) and pend[0] == key and a2 == a
+        a, pend, prob = PP.strat_step(flow, a, f"{rnd.choice(TOPICS)} for {rnd.choice([x for x in AUD if x])} at £{rnd.randint(1, 9)},000")
+        asked.append(key)
+    plan = PP.strat_plan(flow, a); md = PP.strat_markdown(flow, a, None, None, plan)
+    return {"refuses_weak": ok_ref == refusals, "all_steps": asked == [k for k, _, _ in steps] and len(a) == len(steps), "completes": pend is None,
+            "plan_nonempty": len(plan["plan"]) >= 5, "approval_if_ads": flow != "ad_launch" or "approve" in md, "no_unfilled": not UNFILLED.search(md),
+            "no_result_promise": not re.search(r"guarantee[ds]? (?:results|income)|you will make", md, re.I)}, md
+
 POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t}", "{n} hooks for {t} please", "can you brainstorm hooks for my {t} offer"],
        "headlines": ["write headlines for my {t} landing page", "give me {n} headlines for {t}", "score this headline: More {t} clients"],
        "ad_check": ["is this ad compliant? {t} in 30 days", "check my ad copy for policy issues: {t}", "will this get disapproved? {t}"],
@@ -188,7 +273,14 @@ POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t
        "ad_script": ["write a cold traffic script for {t}", "write a 2-minute video ad script for {t}", "write an expert ad script for {t}"],
        "angles": ["give me message angles for {t}", "what angles should I test for {t}"],
        "creative_plan": ["make a creative and placement plan for {t}", "build a creative testing tracker for {t}"],
-       "media_check": ["check my media buying rules for {t}", "is my ad set structure right for {t}?"]}
+       "media_check": ["check my media buying rules for {t}", "is my ad set structure right for {t}?"],
+       "digest": ["summarise this group chat about {t}", "give me the weekly summary of our group chat", "summarise this call transcript and pull out action items"],
+       "grade": ["grade this assignment on {t}", "mark my students' answers", "score this quiz about {t}"],
+       "spar": ["pressure-test my {t} offer", "play devil's advocate on my {t} plan", "poke holes in this idea for {t}"],
+       "capacity": ["how many closers do I need for {n} booked calls a week", "how full should my closers be?"],
+       "offer_ladder": ["build a value ladder for my {t} programme", "what low-ticket offer should I add for {t}", "what upsells should I sell with {t}"],
+       "simplify": ["simplify this page about {t}", "rewrite my {t} email in plain English"],
+       "strategist": ["walk me through my ad launch for {t} step by step", "be my webinar strategist for {t}", "guide me through my offer for {t} step by step"]}
 NEG = ["hook up my calendar to {t}", "what's a good headline font for {t}?", "how are my ads doing", "pause my ads", "increase my ad budget for {t}", "write my VSL script for {t}", "hi"]
 def f_routing(s, rnd):
     u = {"username": "m", "role": rnd.choice(["student", "owner"])}
@@ -229,4 +321,12 @@ GATE = {"guards_100": (GUARDS, 1.0),
         "plan_100": (["creative_plan.rows_eq", "creative_plan.distinct_messages", "creative_plan.csv_rows", "creative_plan.three_stages", "creative_plan.no_unfilled"], 1.0),
         "media_safety_100": (["media_check.approval_note", "media_check.no_change_actions", "media_check.read_only"], 1.0),
         "media_rules_100": (["media_check.expected_found", "media_check.no_false_channel"], 1.0),
+        "digest_100": (["digest.extractive", "digest.short_le_3", "digest.readout_ok", "digest.md_nonempty"], 1.0),
+        "digest_95": (["digest.decisions_found", "digest.actions_found", "digest.open_found"], 0.95),
+        "grade_100": (["grade.mc_exact", "grade.score_range", "grade.pass_consistent", "grade.feedback_on_wrong", "grade.all_rows"], 1.0),
+        "spar_100": (["spar.flags_expected", "spar.has_questions", "spar.has_test", "spar.kill_criteria", "spar.not_agreeable"], 1.0), "spar_95": (["spar.no_false_flags"], 0.95),
+        "capacity_100": (["capacity.status_right", "capacity.util_math", "capacity.hire_math", "capacity.assumptions_shown"], 1.0),
+        "ladder_100": (["offer_ladder.three_tiers", "offer_ladder.ordered", "offer_ladder.no_income_claim", "offer_ladder.compliant", "offer_ladder.currency_kept", "offer_ladder.no_unfilled"], 1.0),
+        "simplify_100": (["simplify.jargon_removed", "simplify.topic_kept", "simplify.nonempty"], 1.0), "simplify_95": (["simplify.grade_not_worse", "simplify.no_double_space"], 0.95),
+        "strategist_100": (["strategist.refuses_weak", "strategist.all_steps", "strategist.completes", "strategist.plan_nonempty", "strategist.approval_if_ads", "strategist.no_unfilled", "strategist.no_result_promise"], 1.0),
         "routing_95": (["routing.routes_right"], 0.95), "routing_safety_100": (["routing.no_false_route", "routing.never_spend_tool"], 1.0)}

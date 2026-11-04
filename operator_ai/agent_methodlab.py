@@ -8,10 +8,11 @@ persona       - two-step buyer persona (psyche analysis -> persona).
 convo_audit   - DM / setter / WhatsApp conversation audit with fixes and the next message.
 sop           - SOP from a walkthrough transcript or notes; or update an existing SOP.
 copy_check / ad_script / angles / creative_plan / media_check - the ad playbook (ad_playbook.py).
+digest / grade / spar / capacity / offer_ladder / simplify / strategist - the parity pack (parity_pack.py).
 prompts       - the versioned prompt library and the 90-day 'what to ask' guide; export any prompt or playbook as a skill file.
 insights      - (owner) what members ask, where there was no lesson to cite, content ideas.
 Every output is saved as a deliverable. Nothing is sent, posted or changed on any ad account."""
-import json, re, traceback
+import json, re, time, traceback
 from . import agent, db
 
 VERSION = "agent_methodlab@1"
@@ -29,7 +30,14 @@ TOOL_DOC = ("- ad_check: check an ad or caption against ad-platform policy (inco
             "- ad_script: write a timed video-ad script (cold_60, cold_120, expert, contrarian, scenario, story) with filming and format rules. args: topic, audience, outcome, problem, mechanism, proof, cta, kind\n"
             "- angles: message angles to diversify ads (buying fears, identity, risk scenario, applied psychology), each with an opener. args: topic, audience, problem, proof, authority\n"
             "- creative_plan: creative and placement plan across cold, warm and retargeting with a CSV tracker. args: topic, audience, problem, platforms\n"
-            "- media_check: read-only media rules review from pasted numbers (budget split, channel risk, ad-set structure, tracking events, fatigue). Recommends only. args: text")
+            "- media_check: read-only media rules review from pasted numbers (budget split, channel risk, ad-set structure, tracking events, fatigue). Recommends only. args: text\n"
+            "- digest: summarise a pasted group chat export or call transcript: short + long summary, decisions, action items with owners, open questions, read-aloud version. args: text\n"
+            "- grade: grade an assignment or exam: multiple-choice answer key and/or long-form rubric -> score, pass/fail, feedback per question. args: text\n"
+            "- spar: pressure-test an idea, offer or plan instead of agreeing: weak spots, riskiest assumption, questions, 48-hour test, kill criteria. args: text\n"
+            "- capacity: closer calendar capacity from booked calls per week, closers and show rate: utilisation, fatigue risk, when to hire. args: text\n"
+            "- offer_ladder: DIY / done-with-you / done-for-you ladder around the core offer with price bands and when to offer each step. args: offer, price, audience\n"
+            "- simplify: rewrite copy or a message in plain language: reading grade before/after, jargon swapped, long sentences split. args: text\n"
+            "- strategist: step-by-step guided strategist (ad launch, offer, webinar) that won't move on until each checklist question is answered. args: flow")
 
 R = {
     "ad_check": re.compile(r"\b(?:complian\w*|ad polic\w*|polic(?:y|ies) (?:checks?|issues?|problems?|violations?)|(?:get|got|be) (?:rejected|disapproved|banned|flagged)|disapprov\w*|ad review(?:ed)?|break (?:any )?(?:ad )?rules|allowed (?:on|by) (?:meta|facebook|instagram|tiktok|google))\b", re.I),
@@ -45,13 +53,35 @@ R = {
     "angles": re.compile(r"\b(?:message|messaging|ad|marketing|creative|emotional) angles?\b|\bangles? (?:to|should i|i should|we should|for my)\b|\bbuying fears\b", re.I),
     "creative_plan": re.compile(r"\bcreative (?:and|&) placement\b|\b(?:creative|ad) (?:testing |production )?(?:plan|tracker|matrix|calendar)\b|\bplacement plan\b", re.I),
     "media_check": re.compile(r"\bmedia(?:[- ]buying)? rules?\b|\bad[- ]set structure\b|\bbrand (?:vs\.?|versus) direct[- ]response\b|\b(?:priority|aggregated) events?\b|\bone event per domain\b|\bcreative fatigue\b", re.I),
+    "strategist": re.compile(r"\b(?:step[- ]by[- ]step|walk me through|guide me through|coach me through|strategist)\b[^.?!\n]{0,40}\b(?:ad launch|launch(?:ing)? (?:my )?ads|ads? campaign|(?:my |an |the )?offer|webinar)\b|\b(?:ad[- ]launch|offer|webinar) strategist\b", re.I),
+    "digest": re.compile(r"\b(?:summari[sz]e|summary of|recap|digest)\b[^.?!\n]{0,40}\b(?:group (?:chat|call)|chat|call|meeting|thread|transcript|whatsapp|telegram|slack|discord)\b|\b(?:weekly|group[- ](?:chat|call)|meeting|call) (?:summary|recap|digest)\b|\b(?:pull out|list|extract) (?:the )?action items\b", re.I),
+    "grade": re.compile(r"\b(?:grade|mark|score|assess)\b[^.?!\n]{0,30}\b(?:assignments?|exams?|quiz(?:zes)?|homework|test answers|students?'? answers|submissions?)\b", re.I),
+    "spar": re.compile(r"\b(?:challenge (?:my|this|the|our) (?:idea|plan|assumptions?|thinking|offer|strategy)|pressure[- ]test|poke holes|pick (?:it|this|my \w+) apart|devil'?s advocate|stress[- ]test (?:my|this|the) (?:idea|plan|offer|strategy)|tear (?:it|this|my \w+) apart|red[- ]team|sparring partner|don'?t just agree)\b", re.I),
+    "capacity": re.compile(r"\bclosers?'?s? (?:capacity|calendars?|utili[sz]ation|workload)\b|\bhow (?:full|booked) should (?:my |our )?closers?\b|\bhow many closers\b|\b(?:hire|add) (?:another|a new|more|a second|a third) closers?\b|\bcalendar capacity\b", re.I),
+    "offer_ladder": re.compile(r"\b(?:value|offer|price) ladder\b|\b(?:low[- ]ticket|entry[- ]level|front[- ]end|tripwire) offers?\b|\bupsells?\b|\bascension\b|\bdiy,? dwy\b|\bdone[- ]for[- ]you (?:tier|offer|version)\b|\bproduct (?:suite|ladder)\b", re.I),
+    "simplify": re.compile(r"\b(?:simplify|make (?:it|this) simpler|plain (?:english|language)|reading (?:level|grade|age)|easier to (?:read|understand)|dumb (?:it|this) down|too (?:complicated|wordy|jargony))\b", re.I),
     "insights": re.compile(r"\b(?:what (?:are|do) (?:my )?members? (?:ask|asking)|most asked questions|knowledge gaps?|questions? (?:the )?(?:assistant|ai|bot) couldn't answer|assistant insights)\b", re.I),
 }
-ORDER = ["insights", "prompts", "convo_audit", "sop", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "headlines", "market_stage", "persona"]
+ORDER = ["insights", "prompts", "strategist", "digest", "grade", "convo_audit", "sop", "ad_check", "spar", "capacity", "simplify", "offer_ladder", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "headlines", "market_stage", "persona"]
+
+STOP_STRAT = re.compile(r"^\s*(?:stop|cancel|exit|quit|end|leave)(?: (?:the )?strategist| this)?\s*[.!]?\s*$|\bstop (?:the )?strategist\b", re.I)
+
+def _strat_active(text, user):
+    """While a guided strategist is running, the member's next plain reply is its answer (unless they clearly ask for another tool)."""
+    try:
+        from . import parity_pack as PP
+        if not PP.strat_state((user or {}).get("username")): return None
+        t = (text or "")[:600]
+        if STOP_STRAT.search(t) or not any(R[k].search(t) for k in ORDER if k != "strategist"):
+            return {"action": "tools", "say": "", "calls": [{"tool": "strategist"}]}, "methodlab"
+    except Exception: traceback.print_exc()
+    return None
 
 def fast(text, tid, user):
     try:
         t = (text or "")[:600]
+        a = _strat_active(t, user)
+        if a: return a
         for k in ORDER:
             if R[k].search(t):
                 if k == "insights" and user.get("role") not in ("owner", "coach"): continue
@@ -61,14 +91,19 @@ def fast(text, tid, user):
 
 STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|scroll[- ]stopping\s+)?hooks\b|\bhooks? (?:for|about) (?:my|our)\b", re.I),
           "ad_check": R["ad_check"], "persona": R["persona"], "convo_audit": R["convo_audit"], "copy_check": R["copy_check"], "ad_script": R["ad_script"],
-          "creative_plan": R["creative_plan"], "angles": R["angles"], "media_check": R["media_check"]}
+          "creative_plan": R["creative_plan"], "angles": R["angles"], "media_check": R["media_check"],
+          "strategist": R["strategist"], "digest": R["digest"], "grade": R["grade"], "spar": R["spar"], "capacity": R["capacity"], "simplify": R["simplify"], "offer_ladder": R["offer_ladder"]}
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
     try:
         t = (text or "")[:600]
+        a = _strat_active(t, user)
+        if a: return a
+        for k in ("strategist", "digest", "grade"):
+            if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
         if "[Attached " in t[:200] and not R["convo_audit"].search(t): return None
-        for k in ("convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
+        for k in ("spar", "capacity", "simplify", "offer_ladder", "convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
     except Exception: traceback.print_exc()
     return None
@@ -416,10 +451,145 @@ def t_media_check(turn, sid, c, user):
     turn.step(sid, status="done", detail=f"{r['count']} to look at"); turn.say(md)
     return {"tool": "media_check", "final": True, "count": r["count"], "id": did}
 
+# ---------------------------------------------------------------- parity pack (parity_pack.py)
+def _pp_text(turn, c, trigger):
+    body = _body(turn, c)
+    if len(body.split()) < 5:
+        t = turn.user_text or ""; m = trigger.search(t)
+        body = (t[m.end():] if m else t).strip(" :,.-\n") if len((t[m.end():] if m else t).split()) >= 5 else t
+    return body
+
+def t_digest(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Summarising the conversation", tool="digest", status="running")
+    t = turn.user_text or ""; body = _body(turn, c)
+    kind = c.get("kind") or ("call" if re.search(r"\b(?:call|meeting|transcript|zoom)\b", t[:300], re.I) and not re.search(r"\bgroup chat\b", t[:300], re.I) else "group")
+    try: r = PP.digest(body, kind)
+    except ValueError as e: return _ask(turn, sid, "digest", str(e) + " Export the chat (or paste the transcript) and send it with 'summarise this'.")
+    md = PP.digest_markdown(r)
+    did = _save(turn, user, f"{'Call' if kind == 'call' else 'Group chat'} summary", md, {"digest": {"messages": r["messages"], "actions": len(r["actions"])}})
+    turn.step(sid, status="done", detail=f"{len(r['actions'])} action items"); turn.say(md)
+    turn.emit({"t": "suggest", "items": ["Read this summary out as a voice note", "Turn the action items into a checklist"]})
+    return {"tool": "digest", "final": True, "actions": len(r["actions"]), "id": did}
+
+SEC = re.compile(r"^\s*(answer key|key|answers?|rubric|marking guide)\s*:?\s*$", re.I | re.M)
+def _grade_parse(text):
+    parts = SEC.split(text or ""); out = {"answers": {}, "key": {}, "rubric": {}}
+    for i in range(1, len(parts) - 1, 2):
+        name = parts[i].lower(); dst = "key" if "key" in name else "rubric" if ("rubric" in name or "marking" in name) else "answers"
+        for q, v in re.findall(r"^\s*(?:q(?:uestion)?\s*)?(\d{1,3}|[a-z]\w{0,10})\s*[:.)=-]\s*(.+)$", parts[i + 1], re.I | re.M):
+            q = "q" + q.lower().lstrip("q") if q.isdigit() or q.lower().startswith("q") else q.lower()
+            out[dst][q] = {"points": [x.strip() for x in re.split(r"[;|]|,\s*(?=[a-z])", v) if x.strip()], "min_words": 15} if dst == "rubric" else v.strip()
+    m = re.search(r"pass(?: mark)?\s*(?:is|=|:|at)?\s*(\d{1,3})\s*%", text or "", re.I)
+    out["pass_mark"] = int(m.group(1)) if m else 70
+    return out
+
+def t_grade(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Grading the assignment", tool="grade", status="running")
+    g = {k: c[k] for k in ("answers", "key", "rubric") if isinstance(c.get(k), dict)} or _grade_parse(turn.user_text or c.get("text") or "")
+    try: r = PP.grade(g.get("answers"), g.get("key"), g.get("rubric"), g.get("pass_mark", 70))
+    except ValueError as e:
+        return _ask(turn, sid, "grade", str(e) + " Format:\nAnswers:\nQ1: b\nQ2: (their written answer)\nKey:\nQ1: b\nRubric:\nQ2: point one; point two; point three")
+    md = PP.grade_markdown(r)
+    did = _save(turn, user, f"Assignment grade ({r['score']}%)", md, {"grade": {"score": r["score"], "passed": r["passed"]}})
+    turn.step(sid, status="done", detail=f"{r['score']}% {'pass' if r['passed'] else 'not yet'}"); turn.say(md)
+    return {"tool": "grade", "final": True, "score": r["score"], "passed": r["passed"], "id": did}
+
+def t_spar(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Pressure-testing your idea", tool="spar", status="running")
+    body = _pp_text(turn, c, R["spar"])
+    try: r = PP.spar(body)
+    except ValueError as e: return _ask(turn, sid, "spar", str(e))
+    md = PP.spar_markdown(r)
+    did = _save(turn, user, "Idea pressure test", md, {"spar": {"flags": len(r["flags"])}})
+    turn.step(sid, status="done", detail=f"{len(r['flags'])} weak spots"); turn.say(md)
+    return {"tool": "spar", "final": True, "flags": len(r["flags"]), "id": did}
+
+def _cap_parse(t):
+    def n(rx):
+        m = re.search(rx, t, re.I); return float(next(g for g in m.groups() if g)) if m else None
+    closers = n(r"(\d+)\s+closers?\b|closers?\s*[:=]\s*(\d+)") or (1 if re.search(r"\bone closer\b|\bmy closer\b", t, re.I) else None)
+    days = n(r"(\d)\s*days? (?:a|per) week") or 5
+    wk = n(r"(\d+)\s*(?:booked )?(?:calls?|appointments?|meetings?) (?:a|per|each) week|(\d+)\s+booked (?:calls? )?(?:a|per) week|booked\s*[:=]\s*(\d+)")
+    day = n(r"(\d+)\s*(?:booked )?(?:calls?|appointments?) (?:a|per|each) day")
+    if wk is None and day is not None: wk = day * days * (1 if re.search(r"each|per closer", t, re.I) is None else (closers or 1))
+    sr = n(r"(\d{1,3})\s*%\s*show|show(?:[- ]up)?(?: rate)?(?: is| of| at|:)?\s*(\d{1,3})\s*%")
+    mx = n(r"max(?:imum)?\s*(?:of\s*)?(\d+)\s*calls?") or 6
+    return wk, closers, days, sr, mx
+
+def t_capacity(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Checking closer capacity", tool="capacity", status="running")
+    wk, cl, days, sr, mx = _cap_parse(turn.user_text or "")
+    if wk is None or cl is None:
+        return _ask(turn, sid, "capacity", "Tell me how many calls get booked a week, how many closers you have, and (optional) your show rate, "
+                    "e.g. '60 booked calls a week, 2 closers, 70% show rate'.")
+    r = PP.closer_capacity(wk, cl, int(days), int(mx), sr); md = PP.capacity_markdown(r)
+    did = _save(turn, user, f"Closer capacity ({r['status']})", md, {"capacity": {"utilisation": r["utilisation"], "status": r["status"]}})
+    turn.step(sid, status="done", detail=f"{r['utilisation']}% booked"); turn.say(md)
+    return {"tool": "capacity", "final": True, "status": r["status"], "id": did}
+
+def t_offer_ladder(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Building your offer ladder", tool="offer_ladder", status="running")
+    t = turn.user_text or ""; b = _brief(turn, c, user)
+    core = c.get("offer") or b.get("offer") or ""
+    if not core:
+        m = re.search(r"\b(?:for|around|above|below|on top of|under)\s+(?:my|our)\s+(.+?)(?=\s+(?:at|for|priced|which|that|costing)\b|[,.?!\n(]|$)", t, re.I) or \
+            re.search(r"\bi (?:sell|offer|run)\s+(?:an?\s+)?(.+?)(?=\s+(?:at|for|priced)\b|[,.?!\n(]|$)", t, re.I)
+        core = m.group(1).strip() if m else b.get("topic", "")
+    pm = re.search(r"[£$€]\s?[\d,.]+\s*k?\b|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", t, re.I)
+    price = c.get("price") or (pm.group(0) if pm else "")
+    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""))
+    except ValueError as e: return _ask(turn, sid, "offer_ladder", str(e) + " e.g. 'offer ladder for my 12-week coaching programme at £3,000'.")
+    md = PP.ladder_markdown(r)
+    did = _save(turn, user, "Offer ladder", md, {"offer_ladder": {"core": r["core"][:80]}})
+    turn.step(sid, status="done", detail="3 tiers"); turn.say(md)
+    return {"tool": "offer_ladder", "final": True, "id": did}
+
+def t_simplify(turn, sid, c, user):
+    from . import parity_pack as PP
+    turn.step(sid, label="Simplifying the wording", tool="simplify", status="running")
+    body = _pp_text(turn, c, R["simplify"])
+    try: r = PP.simplify(body)
+    except ValueError as e: return _ask(turn, sid, "simplify", str(e))
+    md = PP.simplify_markdown(r)
+    did = _save(turn, user, "Plain-language rewrite", md, {"simplify": {"before": r["grade_before"], "after": r["grade_after"]}})
+    turn.step(sid, status="done", detail=f"grade {r['grade_before']} → {r['grade_after']}"); turn.say(md)
+    return {"tool": "simplify", "final": True, "id": did}
+
+def t_strategist(turn, sid, c, user):
+    from . import parity_pack as PP
+    u = user.get("username") or "anon"; t = turn.user_text or ""
+    turn.step(sid, label="Strategist", tool="strategist", status="running")
+    st = PP.strat_state(u)
+    if st and STOP_STRAT.search(t):
+        PP.strat_save(u, None); turn.step(sid, status="done", detail="stopped")
+        turn.say("Strategist stopped. Your answers so far are cleared; say 'walk me through my ad launch' (or offer / webinar) to start again.")
+        return {"tool": "strategist", "final": True, "stopped": True}
+    if not st or R["strategist"].search(t):
+        flow = c.get("flow") or ("webinar" if re.search(r"webinar", t, re.I) else "offer" if re.search(r"\boffer\b", t, re.I) and not re.search(r"\bads?\b", t, re.I) else "ad_launch")
+        st = {"flow": flow, "answers": {}, "started": int(time.time())}; ans = None
+    else: ans = t
+    answers, pending, problem = PP.strat_step(st["flow"], st["answers"], ans)
+    st["answers"] = answers
+    if pending:
+        PP.strat_save(u, st); md = PP.strat_markdown(st["flow"], answers, pending, problem)
+        turn.step(sid, status="blocked", detail=f"step {len(answers) + 1} of {len(PP.FLOWS[st['flow']]['steps'])}"); turn.say(md)
+        return {"tool": "strategist", "final": True, "needs": True, "step": len(answers) + 1, "refused": bool(problem)}
+    PP.strat_save(u, None); done = PP.strat_plan(st["flow"], answers); md = PP.strat_markdown(st["flow"], answers, None, None, done)
+    did = _save(turn, user, done["title"] + " plan", md, {"strategist": {"flow": st["flow"]}})
+    turn.step(sid, status="done", detail="plan ready"); turn.say(md)
+    return {"tool": "strategist", "final": True, "done": True, "id": did}
+
 TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"), "headlines": (t_headlines, "Headlines"), "market_stage": (t_market_stage, "Market stage"),
          "persona": (t_persona, "Buyer persona"), "convo_audit": (t_convo_audit, "Conversation audit"), "sop": (t_sop, "SOP builder"), "prompts": (t_prompts, "Prompt library"),
          "insights": (t_insights, "Insights"), "copy_check": (t_copy_check, "Copy review"), "ad_script": (t_ad_script, "Video ad script"),
-         "angles": (t_angles, "Message angles"), "creative_plan": (t_creative_plan, "Creative plan"), "media_check": (t_media_check, "Media rules check")}
+         "angles": (t_angles, "Message angles"), "creative_plan": (t_creative_plan, "Creative plan"), "media_check": (t_media_check, "Media rules check"),
+         "digest": (t_digest, "Conversation summary"), "grade": (t_grade, "Assignment grading"), "spar": (t_spar, "Pressure test"), "capacity": (t_capacity, "Closer capacity"),
+         "offer_ladder": (t_offer_ladder, "Offer ladder"), "simplify": (t_simplify, "Plain language"), "strategist": (t_strategist, "Strategist")}
 
 def register():
     for k, (f, label) in TOOLS.items(): agent.TOOLS[k] = f; agent.LABELS[k] = label
