@@ -93,7 +93,7 @@ async def _needs_login(request, exc): return JSONResponse({"detail": str(exc), "
 # A buyer's session token is "T.<tenant>.<random>": the request is bound to THAT tenant's own database (and nothing else) for its
 # lifetime, and only the paths below exist for it (deny by default). The owner's database, his course KB, his live data and his
 # pitch tools are not reachable from a client session at all. Owner / demo sessions are unchanged.
-CLIENT_ALLOW = ("/api/me", "/api/ad-safety", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
+CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/api/oauth", "/api/auth/logout", "/api/auth/reset", "/api/auth/login", "/api/config", "/api/door", "/api/health", "/api/accountability", "/api/actions", "/api/audit",
                 "/api/calls", "/api/checkin", "/api/clients", "/api/coach", "/api/coaching", "/api/critique", "/api/dashboard", "/api/deck",
                 "/api/diagnostic", "/api/fulfilment", "/api/guardrail", "/api/inbox", "/api/integrations", "/api/leads", "/api/onboarding",
                 "/api/outreach", "/api/profile", "/api/projects", "/api/queue", "/api/review", "/api/runs", "/api/sales", "/api/search",
@@ -369,6 +369,8 @@ from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
 from . import owner_command as _owner_cmd
 app.include_router(_owner_cmd.router)   # owner command centre: live cross-workspace view (owner only, cached per workspace)
+from . import support as _support
+app.include_router(_support.router)   # attribution-v1: member help requests + the owner's one support queue (support.py)
 import operator_ai.webinar_system as _webinar
 app.include_router(_webinar.router)   # webinar system: plan/build/run, evergreen watch room, ics, deck (webinar_system.py)
 from . import api_credits as _credits_api

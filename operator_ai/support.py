@@ -1,0 +1,283 @@
+"""attribution-v1 step 3: member support that keeps Junior's support load down (ATTRIBUTION_CSM.md part 3, recs 1-5).
+
+Member side (every workspace, every role; on the client allowlist as /api/support):
+  POST /api/support/ticket       "I'm stuck" / "Talk to a person" / "Something's broken", with the page and chat it came from.
+  GET  /api/support/mine         the member's own requests plus any reply the owner approved (in-app only).
+  GET  /api/support/status       active known issues -> the status banner.
+Owner side (platform owner only, /api/owner/support, never on the client allowlist):
+  GET  /api/owner/support/queue  ONE queue across every workspace, oldest SLA first: help requests, thumbs-downs, agent errors,
+                                 guardrail flags, missed check-ins (agents/accountability.score_all) and members gone quiet.
+  POST /api/owner/support/act    reply (in-app, only on this explicit owner action), queue a check-in nudge (into the existing
+                                 approval queue via db.enqueue, the same path agents/accountability.run uses), or resolve.
+  GET/POST /api/owner/support/issues   known issues for the banner.
+Nothing here sends anything outside the app: a reply is a row in the member's own workspace, and a nudge is a pending
+approval-queue item that still needs the owner's tap on the Approval queue screen. Suggested replies are rules-only (no AI spend).
+Cross-workspace reads use read-only sqlite connections (owner_command._ro), so the queue never takes a workspace's db lock."""
+import contextlib, json, re, sqlite3, time
+from fastapi import APIRouter, Depends, HTTPException
+from . import auth, tenancy, db
+from . import owner_command as OC
+
+router = APIRouter()
+R = auth.require
+H = 3600
+SLA_H = {"human": 4, "bug": 8, "stuck": 24, "error": 24, "flag": 24, "thumbs_down": 48, "checkin": 72, "quiet": 72}
+KIND_LABEL = {"human": "Wants a person", "bug": "Something's broken", "stuck": "I'm stuck", "error": "Agent error",
+              "flag": "Guardrail flag", "thumbs_down": "Thumbs-down", "checkin": "Missed check-in", "quiet": "Gone quiet"}
+LOOKBACK_D, QUIET_D = 14, 10
+MAX_TEXT = 2000
+_MEMO = {"at": 0.0, "out": None}
+MEMO_S = 15
+
+TICKETS_SQL = """CREATE TABLE IF NOT EXISTS support_tickets(id INTEGER PRIMARY KEY, at REAL, username TEXT, kind TEXT, text TEXT,
+  context TEXT, status TEXT DEFAULT 'open', reply TEXT, reply_at REAL, seen INTEGER DEFAULT 0)"""
+OWNER_SQL = ["""CREATE TABLE IF NOT EXISTS support_state(key TEXT PRIMARY KEY, status TEXT, note TEXT, at REAL, by TEXT)""",
+             """CREATE TABLE IF NOT EXISTS known_issues(id INTEGER PRIMARY KEY, title TEXT, body TEXT, status TEXT DEFAULT 'active',
+                created REAL, resolved REAL)"""]
+
+def _ensure_member():
+    db.x(TICKETS_SQL)
+
+def _ensure_owner():
+    for s in OWNER_SQL: db.x(s)
+
+def _clip(s, n=MAX_TEXT): return re.sub(r"\s+", " ", str(s or "")).strip()[:n]
+
+# ---------------------------------------------------------------- member side
+@router.post("/api/support/ticket")
+def ticket(p: dict, u=Depends(R("support"))):
+    kind = (p.get("kind") or "stuck").lower()
+    if kind not in ("stuck", "human", "bug"): raise HTTPException(400, "kind must be stuck, human or bug")
+    text = _clip(p.get("text"))
+    if len(text) < 3: raise HTTPException(400, "Tell us in a few words what's happening")
+    ctx = {k: _clip(p.get(k), 200) for k in ("page", "thread_id", "message_id") if p.get(k) not in (None, "")}
+    _ensure_member()
+    tid = db.x("INSERT INTO support_tickets(at,username,kind,text,context,status) VALUES(?,?,?,?,?,'open')",
+               (time.time(), u["username"], kind, text, json.dumps(ctx)))
+    db.audit(u["username"], "support_ticket", f"support:{tid}", kind)
+    _MEMO["at"] = 0.0
+    return {"id": tid, "kind": kind, "status": "open", "sla_hours": SLA_H[kind],
+            "message": "Got it. A person on the team will reply here" + (" within a few hours." if kind == "human" else " soon.")}
+
+@router.get("/api/support/mine")
+def mine(u=Depends(R("support"))):
+    _ensure_member()
+    rows = db.q("SELECT id, at, kind, text, status, reply, reply_at, seen FROM support_tickets WHERE username=? ORDER BY id DESC LIMIT 30",
+                (u["username"],))
+    unseen = sum(1 for r in rows if r["reply"] and not r["seen"])
+    return {"items": [{**r, "label": KIND_LABEL.get(r["kind"], r["kind"])} for r in rows], "unseen": unseen}
+
+@router.post("/api/support/seen")
+def seen(u=Depends(R("support"))):
+    _ensure_member()
+    db.x("UPDATE support_tickets SET seen=1 WHERE username=? AND reply IS NOT NULL", (u["username"],))
+    return {"ok": True}
+
+def _issues(active_only=True):
+    try:
+        with OC._ro(OC._owner_db()) as c:
+            return OC._q(c, "SELECT id, title, body, status, created, resolved FROM known_issues"
+                         + (" WHERE status='active'" if active_only else "") + " ORDER BY id DESC LIMIT 50")
+    except sqlite3.Error:
+        return []
+
+@router.get("/api/support/status")
+def status(u=Depends(R("support"))):
+    return {"issues": [{"id": r["id"], "title": r["title"], "body": r["body"], "since": r["created"]} for r in _issues()]}
+
+# ---------------------------------------------------------------- owner queue
+def _sla(at, kind, now):
+    due = (at or now) + SLA_H[kind] * H
+    left = due - now
+    return due, ("breached" if left < 0 else "due_soon" if left < 2 * H else "ok")
+
+def _match_issue(text, issues):
+    words = set(re.findall(r"[a-z]{4,}", (text or "").lower()))
+    for i in issues:
+        if len(words & set(re.findall(r"[a-z]{4,}", (i["title"] + " " + (i["body"] or "")).lower()))) >= 2: return i
+    return None
+
+def suggest(kind, who, text, issue=None):
+    n = ((who or "").split("@")[0].split() or ["there"])[0][:30]
+    if issue: return f"Hi {n}, thanks for flagging this. It's a known issue we're fixing now: {issue['title']}. I'll update you here as soon as it's sorted."
+    return {
+        "human": f"Hi {n}, it's Junior. I've read your message and I'm on it. What's the one thing you need sorted first?",
+        "bug": f"Hi {n}, thanks for reporting this. I can see what happened and I'm looking into it. I'll reply here once it's fixed.",
+        "stuck": f"Hi {n}, let's get you unstuck. Tell me the step you're on and what you expected to happen, and I'll walk you through it.",
+        "thumbs_down": f"Hi {n}, I saw that last answer didn't help. What were you trying to get done? I'll make sure you get a better one.",
+        "error": f"Hi {n}, your last request hit an error on our side, sorry about that. It's been logged; please try it again, and reply here if it fails twice.",
+        "flag": f"Hi {n}, one of your drafts was held by a safety check before anything went out. Open it in your approval queue to see what to change.",
+        "quiet": f"Hi {n}, I haven't seen you in a while. What's the one thing in the way this week? Reply here and we'll start there.",
+    }.get(kind, f"Hi {n}, thanks for your message. I'll get back to you here.")
+
+def _scan_tenant(t, now, issues):
+    """All open signals in one workspace (read-only)."""
+    out, tid, ws, demo = [], t["id"], t.get("name") or t["id"], OC.is_demo(t)
+    since = now - LOOKBACK_D * 86400
+    try: c = OC._ro(db.path() if t.get("kind") == "owner" else OC._path(t))   # owner: the database this owner request is bound to (demo stays demo)
+    except (sqlite3.Error, tenancy.TenantError): return out
+    with c:
+        for r in OC._q(c, "SELECT id, at, username, kind, text, context FROM support_tickets WHERE status='open' ORDER BY id LIMIT 200"):
+            out.append({"key": f"{tid}:t:{r['id']}", "kind": r["kind"], "at": r["at"], "member": r["username"], "summary": r["text"],
+                        "context": json.loads(r["context"] or "{}")})
+        for r in OC._q(c, """SELECT m.id, m.thread_id, m.text, m.meta, m.created, t.username FROM messages m LEFT JOIN threads t ON t.id=m.thread_id
+                              WHERE m.role='assistant' AND m.created>? AND (m.meta LIKE '%"rating": -1%' OR m.meta LIKE '%"status": "error"%')
+                              ORDER BY m.id DESC LIMIT 100""", (since,)):
+            try: meta = json.loads(r["meta"] or "{}")
+            except ValueError: continue
+            fb = meta.get("feedback") or {}
+            base = {"at": r["created"], "member": r["username"] or "", "context": {"thread_id": r["thread_id"], "message_id": r["id"]}}
+            if fb.get("rating") == -1:
+                out.append({**base, "key": f"{tid}:d:{r['id']}", "kind": "thumbs_down", "at": fb.get("at") or r["created"],
+                            "summary": (fb.get("note") or "").strip() or ("Answer: " + _clip(r["text"], 140))})
+            if meta.get("status") == "error":
+                out.append({**base, "key": f"{tid}:e:{r['id']}", "kind": "error", "summary": _clip(meta.get("error") or r["text"] or "The agent stopped with an error", 160)})
+        for r in OC._q(c, "SELECT id, ts, actor, target, detail FROM audit WHERE action='guardrail_blocked' AND ts>? ORDER BY id DESC LIMIT 50", (since,)):
+            out.append({"key": f"{tid}:g:{r['id']}", "kind": "flag", "at": r["ts"], "member": r["actor"] or "", "summary": _clip(r["detail"], 160),
+                        "context": {"target": r["target"]}})
+        if t.get("kind") != "owner":
+            last = OC._q(c, "SELECT MAX(created) AS m FROM messages WHERE role='user'", one=True) or {}
+            lm, created = last.get("m"), t.get("created") or 0
+            try: created = float(created)
+            except (TypeError, ValueError): created = 0
+            ref = lm or created
+            if ref and now - ref > QUIET_D * 86400:
+                out.append({"key": f"{tid}:q:{int(ref // 86400)}", "kind": "quiet", "at": ref + QUIET_D * 86400, "member": ws,
+                            "summary": f"No chat for {int((now - ref) // 86400)} days" + ("" if lm else " (never started)"), "context": {}})
+    for x in out:
+        x.update(tid=tid, workspace=ws, demo=demo, label=KIND_LABEL[x["kind"]])
+        iss = _match_issue(x["summary"], issues) if x["kind"] in ("bug", "stuck", "human", "error", "thumbs_down") else None
+        x["known_issue"] = iss["title"] if iss else None
+        x["suggested_reply"] = suggest(x["kind"], x["member"], x["summary"], iss)
+        x["actions"] = ["reply", "resolve"]
+    return out
+
+PSEUDO_OWNER = {"id": "owner", "kind": "owner", "legacy": 1, "name": "Programme", "status": "active"}
+def _ctx(t):
+    """Bind a workspace for a write. The pseudo owner (no owner row in the registry) is the database already bound to this owner request."""
+    return contextlib.nullcontext(t) if t.get("kind") == "owner" else tenancy.use(t)
+
+def _checkins(owner, now):
+    """Missed check-ins from the existing accountability scoring (agentichard owns the scoring and the nudge text: reused, not copied)."""
+    from .agents import accountability as A
+    out = []
+    try:
+        with _ctx(owner):
+            scored = A.score_all()
+            pending = {json.loads(r["meta"] or "{}").get("student_id") for r in
+                       db.q("SELECT meta FROM queue WHERE agent='accountability' AND kind='check-in nudge' AND status IN ('pending','blocked_guardrail')")}
+    except Exception:
+        return out
+    for x in scored:
+        if "gap" not in (x.get("codes") or []) or x.get("level") != "high": continue
+        f = dict(zip(x["codes"], x["flags"])).get("gap", "")
+        d = re.search(r"(\d+) days", f); days = int(d.group(1)) if d else 14
+        out.append({"key": f"{owner['id']}:c:{x['id']}", "kind": "checkin", "at": now - max(0, days - 7) * 86400, "member": x["name"],
+                    "summary": f"{f} · risk {x['risk']}", "tid": owner["id"], "workspace": owner.get("name") or "Programme",
+                    "demo": bool(x.get("demo")), "label": KIND_LABEL["checkin"], "known_issue": None,
+                    "suggested_reply": A.nudge_text(x), "context": {"student_id": x["id"]},
+                    "nudge_waiting": x["id"] in pending, "actions": ["nudge", "resolve"]})
+    return out
+
+def build(now=None, use_memo=True):
+    now = now or time.time()
+    if use_memo and _MEMO["out"] is not None and now - _MEMO["at"] < MEMO_S: return _MEMO["out"]
+    _ensure_owner()
+    issues = _issues()
+    done = {r["key"]: r for r in db.q("SELECT key, status, at FROM support_state")}
+    items, owner = [], None
+    for t in tenancy.all_tenants():
+        if t.get("status") not in (None, "active"): continue
+        if t.get("kind") == "owner":
+            if owner is not None: continue
+            owner = t
+        elif t.get("legacy"): continue
+        items += _scan_tenant(t, now, issues)
+    if owner is None:   # no owner row in the registry: the owner's own database is the one bound to this request
+        owner = PSEUDO_OWNER
+        items += _scan_tenant(PSEUDO_OWNER, now, issues)
+    items += _checkins(owner, now)
+    open_items = []
+    for x in items:
+        if x["key"] in done: continue
+        x["sla_due"], x["sla"] = _sla(x["at"], x["kind"], now)
+        x["age_h"] = round(max(0, now - (x["at"] or now)) / H, 1)
+        open_items.append(x)
+    open_items.sort(key=lambda x: (x["sla_due"], x["key"]))
+    counts = {k: sum(1 for x in open_items if x["kind"] == k) for k in KIND_LABEL}
+    out = {"items": open_items[:300], "total": len(open_items), "counts": counts,
+           "breached": sum(1 for x in open_items if x["sla"] == "breached"), "done": len(done),
+           "issues": [dict(i) for i in issues], "sla_hours": SLA_H, "labels": KIND_LABEL, "at": now}
+    _MEMO.update(at=now, out=out)
+    return out
+
+@router.get("/api/owner/support/queue")
+def queue(fresh: int = 0, u=Depends(R("usage_admin"))):
+    OC._owner_only()
+    return build(use_memo=not fresh)
+
+def _find(key):
+    for x in build(use_memo=False)["items"]:
+        if x["key"] == key: return x
+    return None
+
+@router.post("/api/owner/support/act")
+def act(p: dict, u=Depends(R("usage_admin"))):
+    """The owner's explicit decision on one queue item. reply = in-app reply in that member's workspace (nothing leaves the app);
+    nudge = a pending item in the existing approval queue (still needs the owner's tap there); resolve = close without replying."""
+    OC._owner_only()
+    key, action = str(p.get("key") or ""), p.get("action")
+    if action not in ("reply", "nudge", "resolve"): raise HTTPException(400, "action must be reply, nudge or resolve")
+    x = _find(key)
+    if not x: raise HTTPException(404, "That item is no longer open")
+    if action not in x["actions"]: raise HTTPException(400, f"{action} is not available for {x['label']}")
+    text = _clip(p.get("text") if p.get("text") is not None else x["suggested_reply"], 4000)
+    if action in ("reply", "nudge") and len(text) < 3: raise HTTPException(400, "Write the reply first")
+    result = {}
+    if action == "reply":
+        t = PSEUDO_OWNER if x["tid"] == "owner" else tenancy.get(x["tid"])   # an owner-kind row binds nothing new (see _ctx)
+        if not t: raise HTTPException(404, "Workspace is gone")
+        with _ctx(t):
+            _ensure_member()
+            if key.split(":")[1] == "t":
+                db.x("UPDATE support_tickets SET reply=?, reply_at=?, status='answered', seen=0 WHERE id=?", (text, time.time(), int(key.split(":")[2])))
+                result["ticket"] = int(key.split(":")[2])
+            else:   # thumbs-down / error / flag / gone quiet: a follow-up the member sees in their help panel
+                who = x["member"] if x["kind"] != "quiet" else (db.q("SELECT username FROM users ORDER BY id LIMIT 1", one=True) or {}).get("username", "")
+                result["ticket"] = db.x("INSERT INTO support_tickets(at,username,kind,text,context,status,reply,reply_at,seen) VALUES(?,?,?,?,?,'answered',?,?,0)",
+                                        (time.time(), who, "followup", f"Follow-up: {x['label']}", json.dumps(x.get("context") or {}), text, time.time()))
+            db.audit(u["username"], "support_reply", f"support:{result['ticket']}", x["kind"])
+    elif action == "nudge":
+        if x.get("nudge_waiting"): raise HTTPException(409, "A check-in nudge for this student is already waiting in the approval queue")
+        sid = x["context"]["student_id"]
+        s = db.q("SELECT id, name, email, demo FROM students WHERE id=?", (sid,), one=True)
+        if not s: raise HTTPException(404, "Student not found")
+        result["queue_id"] = db.enqueue(None, "accountability", "check-in nudge", "email", s["email"] or s["name"], "Quick check-in", text,
+                                        {"student_id": sid, "via": "support_queue"}, bool(s["demo"]))
+    _ensure_owner()
+    db.x("INSERT OR REPLACE INTO support_state(key,status,note,at,by) VALUES(?,?,?,?,?)",
+         (key, {"reply": "replied", "nudge": "nudge_queued", "resolve": "resolved"}[action], _clip(p.get("note"), 300), time.time(), u["username"]))
+    db.audit(u["username"], f"support_{action}", key, x["kind"])
+    _MEMO["at"] = 0.0
+    return {"ok": True, "key": key, "action": action, **result,
+            "note": "Added to the approval queue; nothing is sent until you approve it there." if action == "nudge" else
+                    "Reply posted inside the member's workspace. Nothing was emailed." if action == "reply" else "Resolved."}
+
+@router.get("/api/owner/support/issues")
+def issues(u=Depends(R("usage_admin"))):
+    OC._owner_only(); _ensure_owner()
+    return {"issues": db.q("SELECT * FROM known_issues ORDER BY status, id DESC LIMIT 100")}
+
+@router.post("/api/owner/support/issues")
+def issues_set(p: dict, u=Depends(R("usage_admin"))):
+    OC._owner_only(); _ensure_owner()
+    if p.get("id") and p.get("status") in ("active", "resolved"):
+        db.x("UPDATE known_issues SET status=?, resolved=? WHERE id=?", (p["status"], time.time() if p["status"] == "resolved" else None, int(p["id"])))
+        iid = int(p["id"])
+    else:
+        title = _clip(p.get("title"), 140)
+        if len(title) < 4: raise HTTPException(400, "Give the issue a short title")
+        iid = db.x("INSERT INTO known_issues(title,body,status,created) VALUES(?,?,'active',?)", (title, _clip(p.get("body"), 600), time.time()))
+    db.audit(u["username"], "known_issue", f"issue:{iid}", p.get("status") or "active")
+    _MEMO["at"] = 0.0
+    return {"ok": True, "id": iid}

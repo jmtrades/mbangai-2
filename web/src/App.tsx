@@ -6,6 +6,7 @@ import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BR
 import { OnboardGate } from "@/components/Welcome";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
+import { StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 // After a new build is deployed, an open tab still points at the old chunk names: reload once (instead of a blank screen) to pick up the new build.
 function lazyR<T extends React.ComponentType<any>>(f: () => Promise<{ default: T }>) {   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -17,6 +18,7 @@ function lazyR<T extends React.ComponentType<any>>(f: () => Promise<{ default: T
 }
 
 const CommandCentre = lazyR(() => import("@/views/CommandCentre"));
+const SupportQueue = lazyR(() => import("@/views/SupportQueue"));
 const Coach = lazyR(() => import("@/views/Coach"));
 const Queue = lazyR(() => import("@/views/Queue"));
 const Diagnostic = lazyR(() => import("@/views/Diagnostic"));
@@ -174,6 +176,7 @@ const OWNER_WS: Screen[] = [
   { key: "team", label: "Team", feature: "settings", group: "Workspace", el: OwnerTeam },
   { key: "billing", label: "Plan and billing", feature: "settings", group: "Workspace", el: OwnerPlan },
   { key: "help", label: "Help", feature: "settings", group: "Workspace", el: Help },
+  { key: "support", label: "Support queue", feature: "usage_admin", group: "Control", el: SupportQueue },   // attribution-v1: one queue (support.py)
   { key: "client-credits", label: "Client credits", feature: "usage_admin", group: "Control", el: OwnerCredits },
   { key: "members", label: "Members", feature: "settings", group: "Control", el: Members },
 ];
@@ -318,6 +321,7 @@ export default function App() {
     {cur?.key === "agent"
       ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
+    {showsSupport(me) && <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></>}
     </OnboardGate>
     </NeutralContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
   );
@@ -369,6 +373,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
+          {showsSupport(me) && <StatusBanner />}
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
           {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><cur.el me={me} go={go} /></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}

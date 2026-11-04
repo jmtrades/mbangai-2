@@ -115,7 +115,7 @@ def current(request: Request):
         from . import usage; usage.set_user(r.get("username"))
     return r
 
-ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES),
+ACCESS.update({"setup": {"owner"}, "knowledge": {"owner", "coach"}, "team": {"owner"}, "billing": {"owner"}, "help": set(ROLES), "support": set(ROLES),
                "usage": {"owner", "coach"}, "usage_admin": {"owner"}})
 
 # Pitch-only features (one-button demo run, demo reset, burst/load test): demo accounts only, never on the real owner's paths.
