@@ -190,6 +190,19 @@ const VALUE = [
   ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;
 
+/** Signed out inside the app bundle. On the public door (/api/door) go back to "/", where the proxy serves the separate public
+ *  bundle, so the app code is never what a signed-out visitor keeps looking at. Guarded against a redirect loop. */
+function SignedOut({ onDone }: { onDone: () => void }) {
+  const [local, setLocal] = React.useState(false);
+  React.useEffect(() => {
+    fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      const last = Number(sessionStorage.getItem("door-bounce") || 0);
+      if (j && j.public && Date.now() - last > 8000) { sessionStorage.setItem("door-bounce", String(Date.now())); location.replace("/"); }
+      else setLocal(true);
+    }, () => setLocal(true));
+  }, []);
+  return local ? <SignIn onDone={onDone} /> : <div className="h-dvh bg-background" />;
+}
 function SignIn({ onDone }: { onDone: () => void }) {
   const [err, setErr] = React.useState<unknown>(); const [pitch, setPitch] = React.useState(false);
   // Public front door (operator_ai/public_proxy.py answers /api/door): the pitch demo and the classic UI are not reachable there, so
@@ -277,7 +290,7 @@ export default function App() {
   const hash = useHash();
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
-  if (me === null) return <SignIn onDone={load} />;
+  if (me === null) return <SignedOut onDone={load} />;
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant));
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key))];
   const first = me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
@@ -289,7 +302,11 @@ export default function App() {
   const missing = !!hash && !has(hash) && !alias;
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
-  const logout = async () => { await api("/api/auth/logout", {}).catch(() => null); setMe(null); };
+  const logout = async () => {
+    await api("/api/auth/logout", {}).catch(() => null);
+    try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }
+    location.replace("/");   // the public door bundle (the proxy serves it to anyone signed out); the local door shows SignIn
+  };
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
   setOwnerVoice(!neutral);
   return (

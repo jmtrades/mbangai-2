@@ -1,0 +1,26 @@
+// ux1: after `vite build`, list every file the public door entry (door.html) needs: its JS chunk, the chunks it imports
+// (transitively, static imports only) and their CSS / fonts / images. The public proxy serves ONLY these asset files to visitors
+// without a session, so the app's own screens, feature lists and route names never reach a non-member.
+import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { join } from "node:path";
+const dist = new URL("../dist/", import.meta.url).pathname;
+const mf = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf8"));
+const entry = Object.keys(mf).find((k) => k.endsWith("door.html"));
+if (!entry) { console.error("door-assets: no door.html entry in the manifest"); process.exit(1); }
+const seen = new Set(), files = new Set();
+const walk = (k) => {
+  if (seen.has(k) || !mf[k]) return; seen.add(k); const m = mf[k];
+  if (m.file && m.file.startsWith("assets/")) files.add(m.file.slice(7));
+  for (const f of [...(m.css || []), ...(m.assets || [])]) if (f.startsWith("assets/")) files.add(f.slice(7));
+  for (const i of m.imports || []) walk(i);           // static imports only: dynamicImports would pull the app in
+};
+walk(entry);
+for (const f of [...files].filter((x) => x.endsWith(".css"))) {   // fonts/images referenced from the door CSS via url(...)
+  for (const m of readFileSync(join(dist, "assets", f), "utf8").matchAll(/url\(["']?\/preview\/assets\/([^"')?#]+)/g)) files.add(m[1]);
+}
+const appEntry = Object.keys(mf).find((k) => k.endsWith("index.html"));
+const appOnly = mf[appEntry]?.file?.slice(7);
+if (appOnly && files.has(appOnly)) { console.error("door-assets: the app entry leaked into the door closure"); process.exit(1); }
+writeFileSync(join(dist, "door-assets.json"), JSON.stringify({ entry: mf[entry].file, assets: [...files].sort() }, null, 1));
+rmSync(join(dist, ".vite"), { recursive: true, force: true });   // the full manifest lists every chunk name: don't ship it
+console.log(`door-assets: ${files.size} public files`);

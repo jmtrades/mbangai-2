@@ -469,13 +469,18 @@ def door():   # the locked public front door (public_proxy) answers this itself 
 def api_health(): return {"ok": True, "brand": settings.get("brand"), "chunks": index.get_index().N, "llm": "available" if llm.available() else "unavailable", "ai": llm.status(), "model": config.LLM_MODEL, "embeddings": STATE["embeddings"]}
 
 # ---- auth ----
-def _set_session_cookie(resp, t):
-    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
+def _set_session_cookie(resp, t, remember=True):   # ux1: "keep me signed in" off -> a browser-session cookie
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL) if remember else None)
 @app.post("/api/auth/login")
 def login(request: Request, resp: Response, p: dict = Body(...)):
     username, password = p.get("username", ""), p.get("password", "")
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password or len(username) > 200 or len(password) > 500:
-        raise HTTPException(400, "Enter a username and password")
+        raise HTTPException(400, "Enter your email (or username) and password")
+    username = username.strip()
+    if username.lower() != username:   # ux1: members' sign-in names are stored lower-case; "Jane@Shop.com " must still work
+        from . import tenancy as _tn
+        if _tn.login_tenant(username.lower()): username = username.lower()
+    remember = p.get("remember", True) is not False
     from .buyer import client_ip
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
     wait = auth.throttled(ip, username)
@@ -488,7 +493,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         t = auth.login(username, password)
     if not t:
         auth.note_failure(ip, username); raise HTTPException(401, "Wrong username or password")
-    auth.clear_failures(ip, username); _set_session_cookie(resp, t); return {"ok": True}
+    auth.clear_failures(ip, username); _set_session_cookie(resp, t, remember); return {"ok": True}
 @app.post("/api/auth/demo")
 def demo_login(resp: Response, p: dict = Body(...)):
     role = p.get("role", "owner")

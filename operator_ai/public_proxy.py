@@ -31,9 +31,35 @@ MAX_BODY = int(os.environ.get("OPERATOR_PUBLIC_MAX_BODY", str(25 * 1024 * 1024))
 ALLOW_WEBHOOKS = os.environ.get("OPERATOR_PUBLIC_ALLOW_WEBHOOKS", "0") == "1"
 SESSION_CACHE_S = 30
 STALE_OK_S = 600   # how long a verified session is trusted while the app is too busy to re-check it (the app still checks every request itself)
-BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
+BUYER_PUBLIC = ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/sample", "/api/auth/reset")   # /api/auth/sample: only with OPERATOR_PUBLIC_SAMPLE=1 (ux1)   # + email-free password reset (recovery code)   # buyer front door: invite sign-up, access request, team join, sample
 TRUST_CF = os.environ.get("OPERATOR_PUBLIC_TRUST_CF", "") == "1"   # off: no Cloudflare tunnel can reach the edge from this box
 BUYER_PER_HOUR = int(os.environ.get("OPERATOR_PUBLIC_BUYER_PER_HOUR", "200"))   # per IP; the app also caps sign-ups at 150/IP/h
+
+# ux1 access lockdown: a visitor without a valid session only ever gets the public door bundle (web/door.html: landing, sign-in,
+# sign-up, invite join, reset, waitlist, legal). "/" and /preview/ serve door.html to them, /preview/assets/* is limited to the
+# files listed in web/dist/door-assets.json (written at build time), media to the landing artwork, and /api/me says nothing beyond
+# "not signed in". The labelled sample workspace is off on the public door unless OPERATOR_PUBLIC_SAMPLE=1.
+from pathlib import Path
+WEB_DIST = Path(os.environ.get("OPERATOR_WEB_DIST") or Path(__file__).resolve().parent.parent / "web" / "dist")
+PUBLIC_SAMPLE = os.environ.get("OPERATOR_PUBLIC_SAMPLE", "0") == "1"
+PUBLIC_BRAND = os.environ.get("OPERATOR_PUBLIC_BRAND", "neutral")      # "owner" shows the owner brand on the landing page
+DOOR_PAGES = ("/", "/preview", "/preview/", "/preview/index.html", "/preview/door.html")
+DOOR_MEDIA = re.compile(r"^/preview/media/(hero-light|coach-mark)\.(avif|webp)$")
+DOOR_STATIC = re.compile(r"^/preview/(icon\.svg|icon-maskable\.svg|manifest\.webmanifest|theme-init\.js|sw\.js|favicon\.ico)$|^/favicon\.ico$")
+ANON_ME = {"user": None, "features": []}
+_door = {"mt": None, "set": frozenset()}
+def door_assets():
+    """Asset file names the public door may load (mtime-cached; empty if the build predates ux1)."""
+    f = WEB_DIST / "door-assets.json"
+    try: mt = f.stat().st_mtime
+    except OSError: return frozenset()
+    if _door["mt"] != mt:
+        try: _door["set"] = frozenset(json.loads(f.read_text()).get("assets") or ())
+        except Exception: _door["set"] = frozenset()
+        _door["mt"] = mt
+    return _door["set"]
+def _door_built(): return bool(door_assets()) and (WEB_DIST / "door.html").is_file()
+SAMPLE_TOKEN = "T.sample-studio."
 
 BLOCK = ("/docs", "/redoc", "/openapi.json", "/api/auth/demo", "/mcp", "/api/mcp", "/classic", "/api/payments", "/mini", "/api/mini/")  # "/api/mini/" not "/api/mini": the owner's own /api/minis list stays reachable
 SITE_RE = re.compile(r"^/s/[A-Za-z0-9_-]{6,64}(/[\w.-]{0,40})?/?$")   # built funnel previews: unguessable slug, shareable without sign-in (forms only store entries)
@@ -42,7 +68,7 @@ APP_METHODS = ("POST", "PUT", "PATCH", "DELETE", "OPTIONS")   # grokparity2-v1: 
 APP_WRITES_PER_MIN = int(os.environ.get("OPERATOR_PUBLIC_APP_WPM", "120"))
 WEBINAR_RE = re.compile(r"^/w/[a-z0-9]{14}/(room|event\.ics|chat|ping|offer|me)$")   # evergreen webinar room (webinar_system.py): unguessable id; POSTs only record chat/attendance
 WEBHOOK_RE = re.compile(r"^(/api/channels/[a-z]+/webhook|/t/[^/]+/webhooks/)")
-OPEN_GET = re.compile(r"^(/|/preview/?|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
+OPEN_GET = re.compile(r"^(/|/preview/?|/preview/door\.html|/preview/assets/.+|/preview/media/.+|/preview/[\w.-]+\.(js|css|svg|png|ico|avif|webp|webmanifest|txt)|/favicon\.ico|/api/me)$")
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailers", "transfer-encoding", "upgrade",
        "host", "content-length", "server", "date"}
 SEC = [(b"strict-transport-security", b"max-age=31536000"), (b"x-content-type-options", b"nosniff"),
@@ -136,6 +162,7 @@ def _cookie(h, name):
 
 async def _real_session(token):
     if not token or len(token) > 200: return False
+    if token.startswith(SAMPLE_TOKEN) and not PUBLIC_SAMPLE: return False   # ux1: no look inside the app without membership
     k, now = hashlib.sha256(token.encode()).hexdigest(), time.time()
     hit = _sess.get(k)
     if hit and hit[0] > now: return hit[1]
@@ -195,7 +222,8 @@ async def app(scope, receive, send):
         if len(_hits) > 20000: _hits.clear()
     if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
     if path == "/api/door":   # tells the sign-in page it is on the locked public door (hides the pitch-demo panel and the classic link)
-        return await _send(send, 200, {"public": True})
+        own = PUBLIC_BRAND == "owner"   # the door bundle carries no brand name of its own; it shows this one
+        return await _send(send, 200, {"public": True, "brand": "owner" if own else "neutral", "name": "MBang AI" if own else "Operator"})
     if path in ("/healthz", "/readyz"):   # ent-v1: every app worker, without exposing any detail beyond up/ready counts
         async def _one(c):
             try: return (await c.get(path, timeout=5)).status_code == 200
@@ -220,6 +248,26 @@ async def app(scope, receive, send):
             if len(body) > MAX_JSON: return await _send(send, 413, {"detail": "That's too much text for one request. Please send it in smaller parts."})
             try: json.loads(body)
             except Exception: return await _send(send, 400, {"detail": "The request was not valid JSON."})
+
+    if path == "/api/auth/sample" and not PUBLIC_SAMPLE: return await _send(send, 404, {"detail": "Not Found"})
+    if method in ("GET", "HEAD"):   # ux1 access lockdown (see DOOR_PAGES above)
+        tok0 = _cookie(h, "opai_session") or h.get("x-session")
+        if path == "/api/me":
+            sv0 = await _real_session(tok0) if tok0 else False
+            if sv0 is False: return await _send(send, 200, ANON_ME)
+        elif path in DOOR_PAGES:
+            sv0 = await _real_session(tok0) if tok0 else False
+            if not sv0 and _door_built(): path = "/preview/door.html"
+            elif path == "/preview/door.html": path = "/preview/index.html" if sv0 else path
+        elif path.startswith("/preview/") and not DOOR_STATIC.match(path):
+            name = path[len("/preview/assets/"):] if path.startswith("/preview/assets/") else None
+            if not ((name is not None and name in door_assets()) or DOOR_MEDIA.match(path)):
+                sv0 = await _real_session(tok0) if tok0 else False
+                if sv0 is None: return await _send(send, 503, {"detail": "Busy right now. Try again in a few seconds."}, extra=[(b"retry-after", b"5")])
+                if not sv0:
+                    if "text/html" in h.get("accept", "") and not path.startswith(("/preview/assets/", "/preview/media/")):
+                        return await _send(send, 302, b"", b"text/plain", extra=[(b"location", b"/")])
+                    return await _send(send, 404, {"detail": "Not Found"})
 
     login = path == "/api/auth/login" and method == "POST"
     user = ""
@@ -262,6 +310,9 @@ async def app(scope, receive, send):
                 if len(q) >= SOURCE_PER_HOUR: return await _send(send, 429, {"detail": "Too many source reads"})
                 q.append(now)
 
+    if path == "/api/auth/logout" and method == "POST":   # ux1: a signed-out token must stop opening the app shell at once
+        t0 = _cookie(h, "opai_session") or h.get("x-session")
+        if t0: _sess.pop(hashlib.sha256(t0.encode()).hexdigest(), None)
     fwd = [(k, v) for k, v in h.items() if k not in HOP and not k.startswith(("cf-", "x-forwarded", "x-real-ip"))]
     fwd.append(("x-forwarded-for", ip))        # the app's own per-connection limits (sign-up, join) key on the real client, not the tunnel
     fwd = [(k, v) for k, v in fwd if k != "x-mbang-public-host"]

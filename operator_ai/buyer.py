@@ -22,6 +22,10 @@ from . import auth, db, settings, tenancy
 
 router = APIRouter()
 USER_RX = re.compile(r"^[a-z0-9][a-z0-9._-]{2,39}$")
+EMAIL_RX = re.compile(r"^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")   # ux1: members sign in with their email
+PW_MIN = 10
+def _pw_ok(password, username):
+    return isinstance(password, str) and PW_MIN <= len(password) <= 200 and password.lower() != username and len(set(password)) >= 5
 SAMPLE_TID = "sample-studio"
 SAMPLE_ROLES = ("owner", "setter", "coach", "student")
 TEAM_ROLES = ("coach", "setter", "closer", "student")
@@ -50,8 +54,8 @@ def _limit(request, bucket, n, window=3600):
 
 def _h(code): return hashlib.sha256(("opai-invite|" + (code or "").strip()).encode()).hexdigest()
 def _s(p, k, n=200): v = p.get(k, ""); return v.strip()[:n] if isinstance(v, str) else ""
-def _set_cookie(resp, t):
-    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))
+def _set_cookie(resp, t, remember=True):
+    resp.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL) if remember else None)
 
 def _username_free(u):
     u = u.lower()
@@ -67,13 +71,20 @@ def _username_free(u):
     return True
 
 def _check_new_account(p):
+    """The sign-in name is the member's email (ux1), or a classic username when one is given."""
     username, password = _s(p, "username", 60).lower(), p.get("password", "")
+    email = _s(p, "email", 120).lower()
     display = _s(p, "display", 80)
-    if not USER_RX.match(username): raise HTTPException(400, "Username: 3-40 characters, lower-case letters, numbers, dot, dash or underscore")
-    if not isinstance(password, str) or len(password) < 12 or len(password) > 200: raise HTTPException(400, "Password: at least 12 characters")
-    if password.lower() == username or len(set(password)) < 5: raise HTTPException(400, "Choose a stronger password")
     if not display: raise HTTPException(400, "Enter your name")
-    if not _username_free(username): raise HTTPException(409, "That username is taken. Pick another.")
+    if not username and email:
+        if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
+        username = email
+    elif not username: raise HTTPException(400, "Enter your email address")
+    elif not (USER_RX.match(username) or EMAIL_RX.match(username)):
+        raise HTTPException(400, "Username: 3-40 characters, lower-case letters, numbers, dot, dash or underscore")
+    if not isinstance(password, str) or len(password) < PW_MIN or len(password) > 200: raise HTTPException(400, f"Password: use at least {PW_MIN} characters")
+    if not _pw_ok(password, username): raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
+    if not _username_free(username): raise HTTPException(409, "There's already an account with that email. Sign in instead, or reset your password.")
     return username, password, display
 
 def _slug(name):
@@ -134,9 +145,11 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
     if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
     _limit(request, "signup", int(__import__("os").environ.get("OPERATOR_SIGNUP_PER_IP_HOUR", "150")))   # a live workshop on one wifi can still all sign up
     code, business = _s(p, "invite", 80), _s(p, "business", 80)
+    if not code: raise HTTPException(400, "Enter your invite code")
     if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
+    if not business:   # ux1: the business name is asked in onboarding, not at the door
+        business = (_s(p, "display", 60).split(" ")[0] or "My") + "'s business"
     if len(business) < 2: raise HTTPException(400, "Enter your business name")
-    if not code: raise HTTPException(400, "Enter your invite or community code")
     inv = tenancy.reg_exec("SELECT * FROM invites WHERE code_hash=?", (_h(code),), one=True)
     if inv and (inv.get("used_at") or (inv.get("expires") and inv["expires"] < time.time())): inv = None
     if not inv:
@@ -204,7 +217,7 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
     """Reset a member password WITHOUT email: the personal recovery code from sign-up, or a one-time reset code the course owner
     issued (24 h). Wrong codes are rate-limited per connection and per username. Every old session is signed out."""
     _limit(request, "reset", 10)
-    username, code, password = _s(p, "username", 60).lower(), _s(p, "code", 80), p.get("password", "")
+    username, code, password = (_s(p, "username", 120) or _s(p, "email", 120)).lower(), _s(p, "code", 80), p.get("password", "")
     now = time.time()
     with _RLL:
         fails = [x for x in _RESET_FAILS.get(username, []) if now - x < 3600]; _RESET_FAILS[username] = fails
@@ -217,9 +230,9 @@ def reset_password(request: Request, resp: Response, p: dict = Body(...)):
             if r and secrets.compare_digest(r["code_hash"], _h("rc|" + code)) and (not r["expires"] or r["expires"] > now): row = r; break
     if not row or t.get("kind") != "client" or t.get("status") != "active":
         with _RLL: _RESET_FAILS.setdefault(username, []).append(now)
-        raise HTTPException(403, "That username and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
-    if not isinstance(password, str) or len(password) < 12 or len(password) > 200 or password.lower() == username or len(set(password)) < 5:
-        raise HTTPException(400, "Choose a stronger password: at least 12 characters")
+        raise HTTPException(403, "That email (or username) and recovery code don't match. Check the code you saved at sign-up, or ask the programme owner for a reset code.")
+    if not _pw_ok(password, username):
+        raise HTTPException(400, f"Choose a stronger password: at least {PW_MIN} characters, with a few different ones")
     with tenancy.use(t):
         u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (username,), one=True)
         if not u: raise HTTPException(403, "That username and recovery code don't match.")

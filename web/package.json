@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/door-assets.mjs",
     "check": "node scripts/check.mjs",
-    "verify": "tsc -b && vite build && node scripts/check.mjs"
+    "verify": "tsc -b && vite build && node scripts/door-assets.mjs && node scripts/check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

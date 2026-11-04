@@ -1,0 +1,437 @@
+/* Public front door (ux1): the ONLY thing a visitor without a session can load. Landing page + sign-in / create account /
+   team join / forgot password / waitlist + legal pages. Self-contained on purpose: no app screens, no API client, no feature
+   catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
+import * as React from "react";
+import { NEUTRAL_BRAND } from "@/lib/brand";
+import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
+
+type View = "home" | "signin" | "signup" | "join" | "reset" | "request" | "terms" | "privacy";
+const VIEWS: View[] = ["home", "signin", "signup", "join", "reset", "request", "terms", "privacy"];
+const ALIAS: Record<string, View> = { login: "signin", "sign-in": "signin", register: "signup", invite: "signup", forgot: "reset", waitlist: "request", "": "home" };
+
+function parseHash(): { view: View; params: URLSearchParams } {
+  const raw = location.hash.replace(/^#\/?/, "");
+  const [p, q = ""] = raw.split("?");
+  const params = new URLSearchParams(q || location.search.slice(1));
+  const key = (p || "").toLowerCase();
+  let view = (VIEWS as string[]).includes(key) ? (key as View) : ALIAS[key] ?? "home";
+  if (view === "home" && params.get("invite")) view = "signup";
+  if (view === "home" && params.get("join")) view = "join";
+  return { view, params };
+}
+const go = (v: View) => { location.hash = v === "home" ? "" : `/${v}`; window.scrollTo(0, 0); };
+
+/* ------------------------------------------------------------------ tiny API helper (public endpoints only) */
+class DoorError extends Error {}
+async function post<T = Record<string, unknown>>(url: string, body: unknown): Promise<T> {
+  let r: Response;
+  try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); }
+  catch { throw new DoorError("We couldn't reach the server. Check your connection and try again."); }
+  let j: any = {};
+  try { j = await r.json(); } catch { /* empty body */ }
+  if (!r.ok) {
+    if (r.status === 429) throw new DoorError(typeof j.detail === "string" ? j.detail : "Too many attempts. Please wait a few minutes and try again.");
+    if (r.status >= 500) throw new DoorError(typeof j.detail === "string" ? j.detail : "We're busy right now. Try again in a few seconds.");
+    if (Array.isArray(j.detail)) throw new DoorError("Please check the highlighted fields and try again.");
+    throw new DoorError(typeof j.detail === "string" ? j.detail : "Something went wrong. Please try again.");
+  }
+  return j as T;
+}
+const enter = () => { location.replace("/"); };
+
+/* ------------------------------------------------------------------ primitives */
+const cx = (...a: (string | false | undefined | null)[]) => a.filter(Boolean).join(" ");
+function Btn({ kind = "primary", className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "ghost" | "link" }) {
+  return <button {...p} className={cx(
+    "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60",
+    kind === "primary" && "bg-[var(--ink)] text-[var(--ink-foreground)] hover:bg-[#2b2a22]",
+    kind === "ghost" && "bg-transparent text-[var(--foreground)] ring-1 ring-[var(--rule)] hover:bg-[var(--muted)]",
+    kind === "link" && "h-auto rounded-sm px-0 text-[14px] text-[var(--foreground)] underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--foreground)]",
+    className)} />;
+}
+function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: React.ReactNode; error?: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor={id} className="text-[13.5px] font-medium">{label}</label>
+      {children}
+      {error ? <p id={`${id}-err`} className="text-[13px] text-[var(--bad)]">{error}</p> : hint ? <p className="text-[12.5px] text-[var(--muted-foreground)]">{hint}</p> : null}
+    </div>
+  );
+}
+const inputCls = "h-11 w-full rounded-[10px] bg-[var(--popover)] px-3.5 text-[15px] ring-1 ring-[var(--border)] placeholder:text-[#a5a296] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
+function TextInput(p: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...p} className={cx(inputCls, p.className)} />; }
+function Password({ id, value, onChange, autoComplete, placeholder }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; placeholder?: string }) {
+  const [show, setShow] = React.useState(false); const [caps, setCaps] = React.useState(false);
+  return (
+    <div className="grid gap-1">
+      <div className="relative">
+        <input id={id} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} placeholder={placeholder}
+          onKeyUp={(e) => setCaps(e.getModifierState?.("CapsLock") ?? false)} required className={cx(inputCls, "pr-16")} />
+        <button type="button" onClick={() => setShow((s) => !s)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"}
+          className="absolute inset-y-0 right-1.5 my-1.5 rounded-[8px] px-2.5 text-[12.5px] font-medium text-[var(--muted-foreground)] hover:bg-[var(--muted)]">{show ? "Hide" : "Show"}</button>
+      </div>
+      {caps && <p className="text-[12.5px] text-[var(--warn)]">Caps Lock is on.</p>}
+    </div>
+  );
+}
+function strength(pw: string): { ok: boolean; label: string } {
+  if (!pw) return { ok: false, label: "At least 10 characters. A short phrase works well." };
+  if (pw.length < 10) return { ok: false, label: `${10 - pw.length} more character${pw.length === 9 ? "" : "s"} needed.` };
+  if (new Set(pw).size < 5) return { ok: false, label: "Too repetitive. Mix in a few different characters." };
+  return { ok: true, label: pw.length >= 14 ? "Strong password." : "Good password." };
+}
+function Alert({ tone = "bad", children }: { tone?: "bad" | "ok" | "info"; children: React.ReactNode }) {
+  return <div role={tone === "bad" ? "alert" : "status"} className={cx("rounded-[10px] px-3.5 py-3 text-[13.5px] leading-relaxed",
+    tone === "bad" && "bg-[#fbeae6] text-[#8f2414]", tone === "ok" && "bg-[#e6f2ec] text-[#14583a]", tone === "info" && "bg-[var(--primary-soft)] text-[var(--foreground)]")}>{children}</div>;
+}
+function Mark({ brand }: { brand: string }) {
+  return (
+    <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className="inline-flex items-center gap-2.5 rounded-sm text-[15px] font-semibold tracking-[-0.01em]" aria-label={`${brand} home`}>
+      <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="4" fill="#e4521b" /><circle cx="8" cy="8" r="3.2" fill="none" stroke="#fbfaf7" strokeWidth="1.6" /></svg>
+      {brand}
+    </a>
+  );
+}
+
+/* ------------------------------------------------------------------ door */
+export function Door() {
+  const [{ view, params }, setRoute] = React.useState(parseHash);
+  const [brand, setBrand] = React.useState(NEUTRAL_BRAND);
+  React.useEffect(() => {
+    const on = () => setRoute(parseHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on);
+  }, []);
+  React.useEffect(() => {
+    fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : {})).then((d: any) => { if (d && typeof d.name === "string" && /^[\w .&'-]{2,40}$/.test(d.name)) setBrand(d.name); }).catch(() => undefined);
+  }, []);
+  React.useEffect(() => {
+    document.title = { home: brand, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
+  }, [view, brand]);
+
+  return (
+    <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)] antialiased">
+      <header className="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-8">
+        <Mark brand={brand} />
+        <nav aria-label="Account" className="flex items-center gap-2 sm:gap-3">
+          {view !== "signin" && <Btn kind="ghost" className="h-9 px-3.5 text-[14px]" onClick={() => go("signin")}>Sign in</Btn>}
+          {view !== "signup" && <Btn className="h-9 px-3.5 text-[14px]" onClick={() => go("signup")}>Get started</Btn>}
+        </nav>
+      </header>
+      <main id="main">
+        {view === "home" ? <Landing brand={brand} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
+          <AuthShell view={view} brand={brand}>
+            {view === "signin" && <SignIn />}
+            {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
+            {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
+            {view === "reset" && <Reset />}
+            {view === "request" && <Waitlist />}
+          </AuthShell>
+        )}
+      </main>
+      <Footer brand={brand} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ landing */
+function Landing({ brand }: { brand: string }) {
+  return (
+    <>
+      <section className="mx-auto grid max-w-[1120px] gap-10 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
+        <div>
+          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Early access · by invitation</p>
+          <h1 className="mt-4 font-display text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[64px]">
+            Your coaching business,<br className="hidden sm:block" /> with an <em className="text-[var(--signal)]">operator</em> behind it.
+          </h1>
+          <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-[#3d3b33]">
+            Tell {brand} about your offer once. It drafts your ads, funnels, webinar and follow-ups in your own voice,
+            and nothing leaves until you approve it.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Btn onClick={() => go("signup")} className="h-12 px-6">I have an invite code</Btn>
+            <Btn kind="ghost" onClick={() => go("signin")} className="h-12 px-6">Sign in</Btn>
+          </div>
+          <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">No invite yet? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+        </div>
+        <picture className="block overflow-hidden rounded-[14px] ring-1 ring-[var(--border)]">
+          <source srcSet="/preview/media/hero-light.avif" type="image/avif" />
+          <img src="/preview/media/hero-light.webp" alt="" width={1920} height={1072} className="aspect-[16/10] h-full w-full object-cover" loading="eager" />
+        </picture>
+      </section>
+
+      <section aria-labelledby="how" className="border-t border-[var(--rule)]">
+        <div className="mx-auto max-w-[1120px] px-5 py-16 sm:px-8">
+          <h2 id="how" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">How it works</h2>
+          <ol className="mt-8 grid gap-8 sm:grid-cols-3">
+            {[
+              ["Tell it once", "A short guided set-up: your offer, who it's for, your price, results you can prove, and how you sound. It remembers, and you can change it any time."],
+              ["It does the work", "Plans, ad copy, landing pages, webinar outlines and follow-up messages, written from your own details. Not from a shared template."],
+              ["You stay in charge", "Every email, message, post or ad change waits for your approval. Nothing is sent or spent on its own."],
+            ].map(([t, d], i) => (
+              <li key={t} className="grid content-start gap-2">
+                <span className="text-[13px] font-medium text-[var(--signal)]">0{i + 1}</span>
+                <h3 className="text-[18px] font-semibold tracking-[-0.01em]">{t}</h3>
+                <p className="text-[15px] leading-relaxed text-[#4a483f]">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section aria-labelledby="trust" className="border-t border-[var(--rule)] bg-[var(--card)]">
+        <div className="mx-auto grid max-w-[1120px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+          <h2 id="trust" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Built to be trusted</h2>
+          <dl className="grid gap-6 sm:grid-cols-2">
+            {[
+              ["Private by default", "Each member gets their own separate workspace. Your material is never shared with other members."],
+              ["Clearly an AI", "It's an AI assistant, not a person, and it says so. Check anything important before you act on it."],
+              ["Approval before anything goes out", "Drafts first, always. You read, edit and approve. You can turn any automation off."],
+              ["No promises about income", "We don't publish earnings claims or testimonials here. What you get out depends on your offer and your work."],
+            ].map(([t, d]) => (
+              <div key={t} className="border-t border-[var(--rule)] pt-4">
+                <dt className="text-[15.5px] font-semibold">{t}</dt>
+                <dd className="mt-1.5 text-[14.5px] leading-relaxed text-[#4a483f]">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="faq" className="border-t border-[var(--rule)]">
+        <div className="mx-auto max-w-[760px] px-5 py-16 sm:px-8">
+          <h2 id="faq" className="font-display text-[34px] leading-tight tracking-[-0.01em] sm:text-[40px]">Questions</h2>
+          <div className="mt-6 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
+            {[
+              ["Who is it for?", "Coaches, consultants and course creators who sell a high-ticket offer and want help with marketing, sales follow-up and delivery."],
+              ["How do I get access?", "Access is by invitation while we're in early access. If you have an invite or community code, create your account in under a minute. If not, join the waitlist."],
+              ["Will it email or message people for me?", "Only when you approve each message. Outgoing email is paused during early access, so anything it writes is saved as a draft for you to copy or approve later."],
+              ["Can I change what it knows about my business?", "Yes. Everything from set-up lives in your profile and you can edit it at any time. It won't ask you the same thing twice."],
+              ["I forgot my password.", "Use the recovery code you saved when you signed up, or ask your programme team for a one-time reset code."],
+            ].map(([q, a]) => (
+              <details key={q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-medium">
+                  {q}<span aria-hidden="true" className="text-[20px] leading-none text-[var(--muted-foreground)] transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{a}</p>
+              </details>
+            ))}
+          </div>
+          <div className="mt-10 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+            <Btn onClick={() => go("signup")} className="h-12 px-6">Create your account</Btn>
+            <Btn kind="link" onClick={() => go("request")}>or join the waitlist</Btn>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Footer({ brand }: { brand: string }) {
+  return (
+    <footer className="border-t border-[var(--rule)]">
+      <div className="mx-auto flex max-w-[1120px] flex-col gap-3 px-5 py-8 text-[13px] text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
+        <nav aria-label="Legal" className="flex gap-5">
+          <a href="#/terms" className="hover:text-[var(--foreground)]">Terms</a>
+          <a href="#/privacy" className="hover:text-[var(--foreground)]">Privacy</a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+function Legal({ page, brand }: { page: "terms" | "privacy"; brand: string }) {
+  const lines = page === "terms" ? TERMS_DRAFT : PRIVACY_DRAFT;
+  return (
+    <article className="mx-auto max-w-[680px] px-5 py-12 sm:px-8">
+      <h1 className="font-display text-[40px] leading-tight">{page === "terms" ? "Terms of use" : "Privacy notice"}</h1>
+      <p className="mt-2 text-[13px] text-[var(--muted-foreground)]">Draft for early access · {brand}</p>
+      <ul className="mt-6 grid gap-3 text-[15px] leading-relaxed">{lines.map((l) => <li key={l} className="border-l-2 border-[var(--rule)] pl-4">{l}</li>)}</ul>
+      <Btn kind="ghost" className="mt-8" onClick={() => history.length > 1 ? history.back() : go("home")}>Back</Btn>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ auth */
+const HEAD: Record<string, [string, string]> = {
+  signin: ["Welcome back", "Sign in to your workspace."],
+  signup: ["Create your account", "You'll need the invite or community code you were given."],
+  join: ["Join your team", "Use the join code your workspace owner gave you."],
+  reset: ["Reset your password", "Use the recovery code you saved at sign-up, or a reset code from your programme team."],
+  request: ["Join the waitlist", "We're letting people in a group at a time. Leave your details and you'll get an invite code."],
+};
+function AuthShell({ view, children }: { view: View; brand: string; children: React.ReactNode }) {
+  const [t, s] = HEAD[view] ?? ["", ""];
+  return (
+    <section className="mx-auto max-w-[440px] px-5 pb-16 pt-8 sm:pt-14">
+      <h1 className="font-display text-[38px] leading-tight tracking-[-0.01em]">{t}</h1>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{s}</p>
+      <div className="mt-7">{children}</div>
+    </section>
+  );
+}
+function useSubmit() {
+  const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
+  const run = async (fn: () => Promise<void>) => { setErr(""); setBusy(true); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); } };
+  return { busy, err, setErr, run };
+}
+
+function SignIn() {
+  const [u, setU] = React.useState(""); const [pw, setPw] = React.useState(""); const [remember, setRemember] = React.useState(true);
+  const s = useSubmit();
+  return (
+    <form className="grid gap-4" aria-label="Sign in" onSubmit={(e) => { e.preventDefault();
+      if (!u.trim() || !pw) return s.setErr("Enter your email or username and your password.");
+      s.run(async () => { await post("/api/auth/login", { username: u.trim(), password: pw, remember }); enter(); }); }}>
+      {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
+      <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>
+      <Field id="si-pw" label="Password"><Password id="si-pw" value={pw} onChange={setPw} autoComplete="current-password" /></Field>
+      <div className="flex items-center justify-between">
+        <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 accent-[var(--ink)]" />Keep me signed in</label>
+        <Btn type="button" kind="link" onClick={() => go("reset")}>Forgot password?</Btn>
+      </div>
+      <Btn type="submit" disabled={s.busy} className="mt-1 w-full">{s.busy ? "Signing in…" : "Sign in"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">New here? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>
+      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Email sign-in links are switched off during early access (no emails are sent), so sign in with your password.</p>
+    </form>
+  );
+}
+
+type RC = { recovery_code?: string; recovery_note?: string };
+function Recovery({ rc }: { rc: RC }) {
+  const [copied, setCopied] = React.useState(false); const [saved, setSaved] = React.useState(false);
+  const code = rc.recovery_code ?? "";
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([`Your recovery code: ${code}\n\nUse it with your username to reset your password if you forget it. Keep it private.\n`], { type: "text/plain" }));
+    a.download = "recovery-code.txt"; a.click(); setSaved(true);
+  };
+  return (
+    <div className="grid gap-4" role="dialog" aria-label="Save your recovery code">
+      <Alert tone="ok">You're in. One last thing before you start.</Alert>
+      <p className="text-[15px] leading-relaxed">Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once.</p>
+      <code data-testid="recovery-code" className="select-all break-all rounded-[10px] bg-[var(--popover)] px-4 py-3.5 text-center font-mono text-[17px] font-semibold tracking-wide ring-1 ring-[var(--border)]">{code}</code>
+      <div className="grid grid-cols-2 gap-2">
+        <Btn kind="ghost" type="button" onClick={() => { navigator.clipboard?.writeText(code).then(() => { setCopied(true); setSaved(true); }).catch(() => undefined); }}>{copied ? "Copied" : "Copy"}</Btn>
+        <Btn kind="ghost" type="button" onClick={download}>Download</Btn>
+      </div>
+      <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
+      <Btn type="button" disabled={!saved} onClick={enter} className="w-full">Continue to set-up</Btn>
+    </div>
+  );
+}
+
+function NewAccountFields({ name, setName, email, setEmail, pw, setPw, errs }: { name: string; setName: (v: string) => void; email: string; setEmail: (v: string) => void; pw: string; setPw: (v: string) => void; errs: Record<string, string> }) {
+  const st = strength(pw);
+  return (
+    <>
+      <Field id="nu-name" label="Your name" error={errs.name}><TextInput id="nu-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} /></Field>
+      <Field id="nu-email" label="Email" hint="You'll sign in with this. We won't email you during early access." error={errs.email}>
+        <TextInput id="nu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} required maxLength={120} />
+      </Field>
+      <Field id="nu-pw" label="Create a password" error={errs.pw} hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}>
+        <Password id="nu-pw" value={pw} onChange={setPw} autoComplete="new-password" />
+      </Field>
+    </>
+  );
+}
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function validateNew(name: string, email: string, pw: string) {
+  const e: Record<string, string> = {};
+  if (!name.trim()) e.name = "Enter your name.";
+  if (!EMAIL.test(email.trim())) e.email = "Enter a valid email address.";
+  if (!strength(pw).ok) e.pw = strength(pw).label;
+  return e;
+}
+
+function SignUp({ invite }: { invite: string }) {
+  const [code, setCode] = React.useState(invite); const [editCode, setEditCode] = React.useState(!invite);
+  const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [pw, setPw] = React.useState("");
+  const [terms, setTerms] = React.useState(false); const [errs, setErrs] = React.useState<Record<string, string>>({});
+  const [rc, setRc] = React.useState<RC | null>(null);
+  const s = useSubmit();
+  if (rc) return <Recovery rc={rc} />;
+  return (
+    <form className="grid gap-4" aria-label="Create your account" noValidate onSubmit={(e) => { e.preventDefault();
+      const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter your invite or community code."; if (!terms) v.terms = "Please accept the terms to continue.";
+      setErrs(v); if (Object.keys(v).length) return;
+      s.run(async () => { const r = await post<RC>("/api/signup", { invite: code.trim(), display: name.trim(), email: email.trim(), password: pw, accept_terms: true }); if (r.recovery_code) setRc(r); else enter(); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      {editCode ? (
+        <Field id="su-code" label="Invite or community code" error={errs.code}><TextInput id="su-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" spellCheck={false} autoComplete="off" required autoFocus /></Field>
+      ) : (
+        <div className="flex items-center justify-between rounded-[10px] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[14px]">
+          <span>Invite code applied</span><Btn type="button" kind="link" onClick={() => setEditCode(true)}>Change</Btn>
+        </div>
+      )}
+      <NewAccountFields {...{ name, setName, email, setEmail, pw, setPw, errs }} />
+      <div className="grid gap-1">
+        <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" />
+          <span>I agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</span></label>
+        {errs.terms && <p className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
+      </div>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Creating your account…" : "Create account"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · No code? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+    </form>
+  );
+}
+
+function Join({ code: initial }: { code: string }) {
+  const [code, setCode] = React.useState(initial);
+  const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [pw, setPw] = React.useState("");
+  const [errs, setErrs] = React.useState<Record<string, string>>({}); const [rc, setRc] = React.useState<RC | null>(null);
+  const s = useSubmit();
+  if (rc) return <Recovery rc={rc} />;
+  return (
+    <form className="grid gap-4" aria-label="Join your team" noValidate onSubmit={(e) => { e.preventDefault();
+      const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter the join code from your workspace owner.";
+      setErrs(v); if (Object.keys(v).length) return;
+      s.run(async () => { const r = await post<RC>("/api/join", { code: code.trim(), display: name.trim(), email: email.trim(), password: pw }); if (r.recovery_code) setRc(r); else enter(); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      <Field id="jn-code" label="Join code" error={errs.code}><TextInput id="jn-code" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} autoComplete="off" required autoFocus={!initial} /></Field>
+      <NewAccountFields {...{ name, setName, email, setEmail, pw, setPw, errs }} />
+      <p className="text-[12.5px] text-[var(--muted-foreground)]">By joining you agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</p>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Joining…" : "Join team"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
+    </form>
+  );
+}
+
+function Reset() {
+  const [u, setU] = React.useState(""); const [code, setCode] = React.useState(""); const [pw, setPw] = React.useState("");
+  const [rc, setRc] = React.useState<RC | null>(null); const s = useSubmit(); const st = strength(pw);
+  if (rc) return <Recovery rc={rc} />;
+  return (
+    <form className="grid gap-4" aria-label="Reset your password" onSubmit={(e) => { e.preventDefault();
+      if (!u.trim() || !code.trim()) return s.setErr("Enter your email or username and your recovery code.");
+      if (!st.ok) return s.setErr(st.label);
+      s.run(async () => { const r = await post<RC>("/api/auth/reset", { username: u.trim(), code: code.trim(), password: pw }); if (r.recovery_code) setRc(r); else enter(); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      <Field id="rs-user" label="Email or username"><TextInput id="rs-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus /></Field>
+      <Field id="rs-code" label="Recovery or reset code" hint="Starts with RC- (yours, from sign-up) or RESET- (from your programme team)."><TextInput id="rs-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required /></Field>
+      <Field id="rs-pw" label="New password" hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}><Password id="rs-pw" value={pw} onChange={setPw} autoComplete="new-password" /></Field>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Set new password"}</Btn>
+      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Reset emails are switched off during early access. Lost your code? Ask your programme team for a one-time reset code.</p>
+      <p className="text-center text-[14px]"><Btn type="button" kind="link" onClick={() => go("signin")}>Back to sign in</Btn></p>
+    </form>
+  );
+}
+
+function Waitlist() {
+  const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [business, setBusiness] = React.useState("");
+  const [done, setDone] = React.useState(""); const s = useSubmit();
+  if (done) return <div className="grid gap-4"><Alert tone="ok">{done}</Alert><Btn kind="ghost" onClick={() => go("home")}>Back to the home page</Btn></div>;
+  return (
+    <form className="grid gap-4" aria-label="Join the waitlist" onSubmit={(e) => { e.preventDefault();
+      if (!name.trim() || !EMAIL.test(email.trim())) return s.setErr("Enter your name and a valid email address.");
+      s.run(async () => { await post("/api/signup/request", { name: name.trim(), email: email.trim(), business: business.trim() });
+        setDone("You're on the list. Your details are saved for the team to review. We don't send automatic emails during early access, so your invite code will reach you directly from the programme team."); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      <Field id="wl-name" label="Your name"><TextInput id="wl-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required autoFocus /></Field>
+      <Field id="wl-email" label="Email"><TextInput id="wl-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
+      <Field id="wl-biz" label="What do you sell? (optional)"><TextInput id="wl-biz" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. 12-week fitness coaching" maxLength={120} /></Field>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Join the waitlist"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Got a code already? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>
+    </form>
+  );
+}
