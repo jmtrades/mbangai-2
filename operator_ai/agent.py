@@ -325,11 +325,16 @@ def tool_doc(owner):
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
 - run_playbook: build any other growth-op capability the programme teaches when no build skill fits (an execution plan with dated tasks, a follow-up or email/SMS
   sequence (drafts for approval), a KPI tracker sheet, a system/SOP/template, a scaling or accountability plan). args: capability (what to build, in their words)
-{_ops_doc()}"""
+{_ops_doc()}{_ops_doc_methodlab()}"""
 
 def _ops_doc():
     try:
         from . import agent_ops, agent_meta, agent_exec, agent_research_ads, agent_video, agent_general; return "\n".join(m.TOOL_DOC for m in (agent_ops, agent_meta, agent_exec, agent_research_ads, agent_video, agent_general))
+    except Exception: return ""
+
+def _ops_doc_methodlab():
+    try:
+        from . import agent_methodlab; return "\n" + agent_methodlab.TOOL_DOC   # methodgap-v1
     except Exception: return ""
 
 def _hist(tid, limit=10):
@@ -656,6 +661,11 @@ def plan(text, tid, user):
             nr = _cmn.route_named(t0)
             if nr: return nr, "capmap"
         except Exception: pass
+    try:   # methodgap-v1: method tools asked for by name (N hooks, compliance check, buyer persona/avatar) beat the general role routes
+        from . import agent_methodlab as _ml
+        sr = _ml.strong(text, tid, user)
+        if sr: return sr
+    except ImportError: pass
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles
         rr = _roles.route(text, tid, user)
@@ -663,6 +673,11 @@ def plan(text, tid, user):
     except ImportError: pass
     gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
+    try:
+        from . import agent_methodlab   # methodgap-v1: hooks, headlines, ad compliance, persona, market stage, DM audit, SOP, prompt library
+        ml = agent_methodlab.fast(text, tid, user)
+        if ml: return ml
+    except ImportError: pass
     wp = agent_web.fast(text, tid, user)
     if wp: return wp
     fp = agent_plus.fast_plan(text, tid, user)
@@ -1731,6 +1746,10 @@ def _register_plus():
     try:
         from . import agent_general   # grokparity: general chat on any topic
         if hasattr(agent_general, "register"): agent_general.register()   # else mid-import; it registers itself at its end
+    except ImportError: pass
+    try:
+        from . import agent_methodlab   # methodgap-v1: method lab tools
+        agent_methodlab.register()
     except ImportError: pass
     try:
         from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)

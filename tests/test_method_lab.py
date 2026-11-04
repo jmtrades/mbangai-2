@@ -1,0 +1,199 @@
+"""methodgap-v1: method lab cores, chat routing and tools, HTTP surface. Deterministic; no AI, no network."""
+import re, pytest
+from operator_ai import ad_compliance as AC, hook_lab as H, market_psych as M, convo_audit as CA, sop_builder as S, prompt_library as P, skill_export as K
+
+BANNED = re.compile(r"\b(?:jeremy|haynes|mbang|m bang)\b", re.I)
+
+def test_prompt_library_locked_and_clean():
+    assert P.verify_lock() == []
+    ps = P.all_prompts(); assert len(ps) >= 11
+    for p in ps:
+        for k in ("id", "version", "role", "desired_output", "constraints", "formatting", "user_template"): assert p[k], (p["id"], k)
+        assert not BANNED.search(P.system_of(p) + p["user_template"])
+    s, u, p = P.render("hooks.generate", brief="dental implants")
+    assert "dental implants" in u and p["id"] == "hooks.generate"
+    with pytest.raises(KeyError): P.get("nope.nothing")
+    g = P.guide_90(); assert len(g) == 4 and all(x["ask"] for x in g)
+
+def test_ad_compliance_flags_and_rewrites():
+    r = AC.check("Make $5k a month on TikTok. Guaranteed.")
+    assert r["score"] < 50 and r["verdict"] == "high_risk"
+    assert "$" not in r["rewrite"] and "guarantee" not in r["rewrite"].lower() and AC.check(r["rewrite"])["score"] >= 85
+    assert AC.check("Book a free call to see if our programme fits your clinic.")["score"] == 100
+    assert "60k" in AC.rewrite("Hiring: setter role, salary 60k plus commission.")
+    r = AC.check("Are you over 50 and struggling with weight?")
+    assert any(i["area"] for i in r["issues"]) and "are you over 50" not in r["rewrite"].lower()
+
+def test_hooks_fifty_ish_all_pass_qc():
+    r = H.hooks({"topic": "dental implant patients", "audience": "private dental clinics", "outcome": "a full diary", "mechanism": "a 3-step recall system"})
+    assert r["count"] >= 40 and r["angles"] == 10
+    lines = [h["hook"] for h in r["hooks"]]
+    assert len(set(x.lower() for x in lines)) == len(lines)
+    for h in lines:
+        assert 8 <= len(h.split()) <= 14 and "{" not in h and "[" not in h and not re.search(r"\b(?:the|a) (?:a|an)\b", h, re.I)
+        assert AC.check(h)["score"] >= 85
+    assert r["skipped_structures"]                    # proof/stat/authority structures need real proof
+    with pytest.raises(ValueError): H.hooks({})
+
+def test_headlines_scored():
+    r = H.headlines({"topic": "dental implants", "audience": "busy dentists", "outcome": "more booked consults"})
+    assert len(r["headlines"]) >= 5 and all(0 <= h["score"] <= 100 for h in r["headlines"])
+    s = H.score_headline("Stuff", H.brief_from({"topic": "dental implants", "audience": "busy dentists"}))
+    assert s["score"] < 60 and s["fixes"]
+
+def test_market_stage_and_persona():
+    r = M.stages({"knows_problem": "yes", "knows_solutions": "yes", "knows_you": "no", "wants_it": "no", "competitors": "40", "tired_of_claims": "yes"})
+    assert 1 <= r["awareness"]["stage"] <= 5 and r["sophistication"]["stage"] >= 3
+    assert "Awareness" in M.markdown_stages(r) or "awareness" in M.markdown_stages(r).lower()
+    mh = M.majority_hook([("No leads", 6), ("no time", 2), ("no leads", 3)])
+    assert mh["majority_pain"] == "no leads" and mh["share"] > 0.7
+    with pytest.raises(ValueError): M.majority_hook([])
+    p = M.persona({"offer": "strength coaching", "audience": "gym owners"})
+    assert p["missing"] and p["step2_persona"]["who"]
+    assert all(b.get("never") for b in M.biases())
+
+GOOD = """Me: Hey Sam, thanks for reaching out. What made you look into this now?
+Sam: Leads have dried up since summer
+Me: That's tough. What are you hoping to hit in the next 90 days?
+Sam: 20 new clients
+Me: What have you tried so far?
+Sam: Boosted posts mostly
+Me: Got it. Who else is involved in the decision?
+Sam: Just me"""
+BAD = """Me: Hey! We help gyms get 50 clients guaranteed. Buy now, only 2 spots left!!
+Sam: how much?
+Me: 3k. Want to hop on a call? Book here
+Me: ??
+Me: last chance"""
+
+def test_convo_audit():
+    g, b = CA.audit(GOOD), CA.audit(BAD)
+    assert g["score"] > b["score"] and b["early_pitch"] and b["pressure_lines"]
+    assert g["rep"].lower() == "me" and g["next_message"]
+    assert f"{g['score']}/100" in CA.markdown(g)
+
+TRANSCRIPT = ("Okay so in this video I'm going to show you how we onboard a new client. First open the CRM and create the client record. "
+              "Then send the welcome email from the template. Next book the kickoff call within 48 hours. Always confirm the ad account access before the call. "
+              "Then build the tracking sheet and check the pixel is firing. Finally post in the team channel that onboarding is done.")
+
+def test_sop_build_and_update():
+    s = S.build("Client onboarding", TRANSCRIPT)
+    assert len(s["steps"]) >= 4 and "in this video" not in s["purpose"].lower()
+    md = S.markdown(s); u = S.update(md, "Also, record a Loom walkthrough for the client after the kickoff call.")
+    assert u["changes"]["steps_added"] >= 1 and u["changes"]["kept"] == len(s["steps"])
+    with pytest.raises(ValueError): S.build("x", "too short")
+
+def test_skill_export_member_gets_worksheet_only():
+    x = K.prompt_skill("hooks.generate")
+    assert x["markdown"].startswith("---\nname: ") and "## Instructions" in x["markdown"] and not BANNED.search(x["markdown"])
+
+# ------------------------------------------------------------------ routing + tools
+from operator_ai import agent, agent_methodlab as ML
+
+ROUTES = {
+    "ad_check": ["Is this ad compliant? Make 10k a month guaranteed", "check my ad copy for policy issues before it gets rejected", "will this get disapproved by Meta?"],
+    "hooks": ["write me 50 hooks for my dental implant offer", "give me video ad hooks for my coaching programme", "50 hooks for gym owners"],
+    "headlines": ["write headlines for my landing page", "score this headline: Get More Patients", "give me 10 headlines for my webinar"],
+    "market_stage": ["what awareness stage is my market at?", "how sophisticated is my market? market sophistication check"],
+    "persona": ["build me a buyer persona for my agency", "create my ideal customer avatar"],
+    "convo_audit": ["audit my setter's DMs: Me: hi\nSam: hey", "review this whatsapp chat with a lead"],
+    "sop": ["turn this transcript into an SOP: first do x", "write an SOP from this walkthrough"],
+    "prompts": ["show me your prompt library", "what should I ask you in my first 90 days? 90-day prompt guide", "export hooks.generate as a skill"],
+}
+
+@pytest.mark.parametrize("tool,texts", list(ROUTES.items()))
+def test_fast_routes(tool, texts):
+    for t in texts:
+        r = ML.fast(t, 0, {"username": "m", "role": "student"})
+        assert r and r[0]["calls"][0]["tool"] == tool, (t, r)
+
+def test_no_false_routes():
+    for t in ["hook up my calendar", "what's a good headline font?", "tell me about my ads", "how are you", "write my VSL script", "pause my ads"]:
+        r = ML.fast(t, 0, {"username": "m", "role": "student"})
+        assert not r or r[0]["calls"][0]["tool"] not in ("ad_check", "insights"), t
+    assert ML.fast("what are members asking?", 0, {"username": "m", "role": "student"}) is None
+    assert ML.fast("what are members asking?", 0, {"username": "o", "role": "owner"})[0]["calls"][0]["tool"] == "insights"
+
+def test_registered_and_documented():
+    agent._register_plus()
+    for k in ML.TOOLS: assert agent.TOOLS[k].__module__ == ML.__name__
+    assert "hooks:" in agent._ops_doc_methodlab()
+
+class FakeTurn:
+    def __init__(self, text): self.user_text = text; self.tid = 0; self.events = []; self.said = []; self.deliverables = []; self.text = ""
+    def step(self, sid, **kw): self.events.append(("step", kw))
+    def say(self, t): self.said.append(t); self.text += t
+    def emit(self, e): self.events.append(("emit", e))
+
+@pytest.fixture
+def saved(monkeypatch):
+    out = []
+    monkeypatch.setattr(ML, "_save", lambda turn, user, title, md, meta, request=None: out.append((title, md, meta)) or 1)
+    monkeypatch.setattr(ML, "_ai_variants", lambda *a, **k: [])
+    return out
+
+U = {"username": "m", "role": "student"}
+
+@pytest.mark.parametrize("tool,text", [
+    ("ad_check", "Check this ad: Make $10k a month in 30 days. Results guaranteed!"),
+    ("hooks", "write 50 hooks for dental implant patients for private dental clinics"),
+    ("headlines", "write headlines\ntopic: dental implants\naudience: busy dentists"),
+    ("headlines", "score this headline: Busy dentists: fill your diary with implant consults"),
+    ("market_stage", "what awareness stage is my market? topic: gym coaching. there are 40 competitors and buyers are sceptical"),
+    ("persona", "build a buyer persona\noffer: strength coaching\naudience: gym owners"),
+    ("convo_audit", "audit my DMs:\n" + BAD),
+    ("sop", "turn this into an SOP: " + TRANSCRIPT),
+    ("prompts", "show me the prompt library"),
+    ("prompts", "export hooks.generate as a skill"),
+])
+def test_tools_produce_member_safe_deliverables(saved, tool, text):
+    t = FakeTurn(text)
+    r = ML.TOOLS[tool][0](t, "s1", {}, U)
+    assert r["final"] and not r.get("needs"), (tool, t.said)
+    title, md, meta = saved[-1]
+    assert md and not BANNED.search(md + title), (tool, BANNED.search(md + title))
+    assert not re.search(r"\{[a-z_]+\}", md)
+
+def test_tools_ask_when_missing(saved):
+    for tool, text in [("ad_check", "check my ad"), ("hooks", "write hooks"), ("sop", "make an sop")]:
+        t = FakeTurn(text); r = ML.TOOLS[tool][0](t, "s", {}, U)
+        assert r.get("needs") and t.said and not saved
+
+def test_insights_owner_only(saved):
+    t = FakeTurn("what are members asking?")
+    assert ML.t_insights(t, "s", {}, U).get("needs")
+
+# ------------------------------------------------------------------ HTTP
+@pytest.fixture(scope="module")
+def client():
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from operator_ai import db, buyer
+    db.DEMO_DB = Path(db.DB).with_name("demo_methodlab_api.db")
+    from operator_ai.app import app
+    TestClient(app).__enter__(); buyer._RL.clear()
+    c = TestClient(app); c.__enter__()
+    r = c.post("/api/signup", json={"invite": buyer.new_invite("test", 7, "test"), "business": "Methodlab Co", "display": "Boss", "username": "ml-boss-1", "password": "buyer-test-password-1", "accept_terms": True})
+    assert r.status_code == 200, r.text
+    return c
+
+def test_http(client):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    assert TestClient(app).post("/api/methodlab/hooks", json={"topic": "x"}).status_code == 401
+    c = client; B = "/api/methodlab"
+    assert c.post(B + "/ad-check", json={"text": "Guaranteed results in 7 days"}).json()["score"] < 100
+    assert c.post(B + "/ad-check", json={}).status_code == 400
+    assert c.post(B + "/hooks", json={"topic": "dental implants", "audience": "dentists"}).json()["count"] >= 30
+    assert c.post(B + "/hooks", json={}).status_code == 400
+    assert c.post(B + "/headlines", json={"topic": "dental implants", "audience": "dentists"}).json()["headlines"]
+    assert "score" in c.post(B + "/headlines", json={"headline": "Dentists: more implant consults", "audience": "dentists"}).json()
+    assert c.post(B + "/market-stage", json={"knows_problem": "yes"}).json()["awareness"]
+    assert c.post(B + "/convo-audit", json={"text": GOOD}).json()["score"] > 0
+    assert c.post(B + "/sop", json={"title": "Onboarding", "text": TRANSCRIPT}).json()["steps"]
+    p = c.get(B + "/prompts").json(); assert len(p["prompts"]) >= 11 and p["sha"]
+    assert c.get(B + "/prompts/hooks.generate").json()["id"] == "hooks.generate"
+    assert c.get(B + "/prompts/nope.x").status_code == 404
+    assert c.get(B + "/skill/prompt/hooks.generate").json()["filename"].endswith("SKILL.md")
+    assert c.get(B + "/insights").status_code == 200
+    for path in ("/prompts", "/skill/prompt/hooks.generate"): assert not BANNED.search(c.get(B + path).text)

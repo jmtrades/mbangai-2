@@ -316,6 +316,8 @@ from . import api_exec as _exec
 app.include_router(_exec.router)   # executor hub: Google/TikTok ads, email, social, GHL, booking, Stripe, Sheets, notify, publish
 from . import api_ads as _ads
 app.include_router(_ads.router)   # ads analysis (ads_analysis.py): run, read, one-tap gated fixes, demo thumbnails
+from . import api_methodlab as _methodlab
+app.include_router(_methodlab.router)   # methodgap-v1: hooks, headlines, ad compliance, persona, market stage, DM audit, SOP, prompt library
 from . import api_clients as _clients
 app.include_router(_clients.router)   # per-user client memory (client_memory.py): add/remove/profile/notes/research
 from . import api_oauth as _oauth
