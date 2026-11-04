@@ -272,7 +272,7 @@ function Digest() {
 }
 
 function Provenance() {
-  const d = useAsync(() => api<{ corpora: { corpus: string; label: string; licence: string; third_party: boolean; docs_ok: number; live: number; words: number; skipped: number; superseded: number }[]; snapshot: { promoted: string | null; docs: number }; labels: Record<string, string>; exclusions: Record<string, string | number>; note: string }>("/api/beyond/provenance"), []);
+  const d = useAsync(() => api<{ exclusion_lines?: string[]; corpora: { corpus: string; label: string; licence: string; third_party: boolean; docs_ok: number; live: number; words: number; skipped: number; superseded: number }[]; snapshot: { promoted: string | null; docs: number }; labels: Record<string, string>; exclusions: Record<string, string | number>; note: string }>("/api/beyond/provenance"), []);
   if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-64" />;
   return (
     <>
@@ -281,7 +281,7 @@ function Provenance() {
         <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-[13px]"><thead><tr className="text-left text-[11.5px] text-muted-foreground"><th className="py-2 font-medium">Corpus</th><th className="py-2 font-medium">Label</th>{["Docs", "Live", "Words", "Skipped", "Superseded"].map((h) => <th key={h} className="py-2 text-right font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-border">{d.data.corpora.map((c) => <tr key={c.corpus}><td className="py-2">{c.label}</td><td><Badge tone={c.third_party ? "warn" : "neutral"}>{c.licence}</Badge></td>
             {[c.docs_ok, c.live, c.words, c.skipped, c.superseded].map((v, i) => <td key={i} className="text-right tabular-nums">{n(v)}</td>)}</tr>)}</tbody></table></div>
-        <ul className="mt-3 grid gap-1 text-[12px] text-muted-foreground">{Object.entries(d.data.labels).map(([k, v]) => <li key={k}><span className="text-foreground">{k}</span>: {v}</li>)}<li><span className="text-foreground">Exclusions</span>: Kajabi exclusions {String(d.data.exclusions.kajabi_exclusions)}; Base44 {String(d.data.exclusions.base44)}.</li></ul>
+        <ul className="mt-3 grid gap-1 text-[12px] text-muted-foreground">{Object.entries(d.data.labels).map(([k, v]) => <li key={k}><span className="text-foreground">{k}</span>: {v}</li>)}{(d.data.exclusion_lines || []).map((x: string) => <li key={x}>{x}</li>)}</ul>
       </Card>
     </>
   );

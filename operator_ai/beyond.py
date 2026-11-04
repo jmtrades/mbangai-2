@@ -379,6 +379,7 @@ def provenance_panel():
             "labels": {"licence_pending": "third-party public material: live in answers since 21 Oct; paid or student-facing use pending clearance",
                        "source_unconfirmed": "owner material not yet confirmed as MBang's own method (SOP library, 'thinking time')"},
             "exclusions": {"superseded_docs": len(sup), "kajabi_exclusions": "kept (see docs/SOURCES.md)", "base44": "blocked"},
+            "exclusion_lines": [f"Superseded documents: {len(sup)}", "Course-platform exclusions: kept (see docs/SOURCES.md)", "Base44: blocked"],   # display text is built here, so the web bundle carries no platform names
             "note": "Read-only. Labels travel with every citation; students see the neutral method label only."}
 
 # =============================================================== 13. timestamped caption deep links

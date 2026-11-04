@@ -292,8 +292,37 @@ async def _bind_db(request: Request, call_next):
             return resp
         finally: _ss.SV.reset(_svt)
     tok = db.bind(_db_for(request))
-    try: return await call_next(request)
+    try:
+        resp = await call_next(request)
+        if t and path.startswith("/api/") and "application/json" in (resp.headers.get("content-type") or "") and await asyncio.to_thread(_student_session, t):
+            return await _student_json(resp)   # attribution-v1: students on the owner workspace get the same JSON safety net as member workspaces
+        return resp
     finally: db.unbind(tok)
+
+_ROLE_CACHE = {}   # token -> (role, expires); 30 s, so a sign-out or role change lands quickly
+def _student_session(t):
+    """True when this owner-workspace session belongs to a student-role user (cheap, cached)."""
+    if not isinstance(t, str) or not t or len(t) > 200: return False
+    now = time.time(); hit = _ROLE_CACHE.get(t)
+    if hit and hit[1] > now: return hit[0] == "student"
+    try:
+        from . import auth as _au
+        r = db.q("SELECT u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (t, now - _au.SESSION_TTL), one=True)
+    except Exception: return False
+    role = (r or {}).get("role") or ""
+    if len(_ROLE_CACHE) > 5000: _ROLE_CACHE.clear()
+    _ROLE_CACHE[t] = (role, now + 30)
+    return role == "student"
+
+async def _student_json(resp):
+    from . import attribution as _at
+    body = b"".join([c async for c in resp.body_iterator]); raw = body.decode("utf-8", "ignore")
+    def _clean(x):
+        x = _at.member_text(x) if _at.needs_pass(x) else x
+        return client_scrub_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name go
+    txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
+    hdrs = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length", "content-type")}
+    return Response(txt.encode(), status_code=resp.status_code, headers=hdrs, media_type="application/json")
 
 from . import api_v3 as _v3
 app.include_router(_v3.router)

@@ -120,7 +120,6 @@ def test_bundle_has_no_outside_names():
     if not js: pytest.skip("no built bundle here")
     words = [w.lower() for w in LIB_AUTHOR.split()] + ["kajabi", "fladlien"]
     for f in js:
-        if f.name.startswith("Beyond-"): continue   # owner-only screen ("exclusions" list for the owner's own course export); never routed for members
         low = f.read_text(errors="ignore").lower()
         for w in words: assert not re.search(rf"\b{re.escape(w)}\b", low), (f.name, w)
 
@@ -142,3 +141,34 @@ def test_prescrubbed_chat_card_is_programme():
     assert c["group"] == a.PROGRAMME and c["at"] == "0:18:02"
     assert c["label"] == "MBang programme, Fulfillment Structure and Client Launch Roadmap, 0:18:02"
     assert "[course author]" not in str(c)
+
+
+def test_web_source_has_no_outside_names():
+    """Source-level twin of the bundle check (no build needed): every screen, owner-only chunks included."""
+    src = Path(config.ROOT) / "web" / "src"
+    words = [w.lower() for w in LIB_AUTHOR.split()] + ["kajabi", "fladlien"]
+    for f in list(src.rglob("*.ts")) + list(src.rglob("*.tsx")):
+        low = f.read_text(errors="ignore").lower()
+        for w in words: assert not re.search(rf"\b{re.escape(w)}\b", low), (f.name, w)
+
+
+def test_owner_workspace_student_json_net(monkeypatch):
+    """Students on the owner workspace get the member JSON net (path/slug/outside names out); owner/coach sessions are untouched."""
+    import asyncio, json as _j
+    from starlette.responses import StreamingResponse
+    from operator_ai import app as A
+    roles = {"tok-student": "student", "tok-owner": "owner"}
+    monkeypatch.setattr(A.db, "q", lambda sql, args, one=False: {"role": roles.get(args[0], "")})
+    A._ROLE_CACHE.clear()
+    assert A._student_session("tok-student") is True and A._student_session("tok-owner") is False and A._student_session("") is False
+    payload = {"citations": [{"ref": "S1", "title": "Thunderdome testing", "file": "sops/thunderdome_campaign.md", "quote": "x " * 50}],
+               "note": f"from {LIB_AUTHOR}'s High-ticket ads method"}
+    async def run():
+        r = StreamingResponse(iter([_j.dumps(payload).encode()]), media_type="application/json")
+        out = await A._student_json(r)
+        return out.body.decode()
+    txt = asyncio.run(run())
+    low = txt.lower()
+    for w in [w.lower() for w in LIB_AUTHOR.split()] + ["sops/", "thunderdome_campaign", "high-ticket ads method"]: assert w not in low, w
+    c = _j.loads(txt)["citations"][0]
+    assert c["group"].startswith("Programme library") and "file" not in c
