@@ -15,7 +15,9 @@ def test_scenarios_deterministic_and_cover_every_category():
     assert len(c) == 120 and len({x["params"]["topic"] for x in c}) > 20
 
 def test_tier_a_sample_passes_gate(tmp_path):
-    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "EVAL_SCRATCH": str(tmp_path)}
+    d = tmp_path / "data"; d.mkdir()     # the harness imports config before tier_a, so the staging data dir is exported up front (as run_eval.sh does)
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "EVAL_SCRATCH": str(tmp_path), "OPERATOR_DATA_DIR": str(d), "OPERATOR_DEMO_DB": str(d / "operator.db"),
+           "OPERATOR_AGENTPC_BASE": str(d / "agentpc-off"), "OPERATOR_DISABLE_LLM": "1", "OPERATOR_AGENT_SCHEDULES": "0"}
     out = tmp_path / "A.jsonl"
     r = subprocess.run([sys.executable, "-W", "ignore", "-m", "evals.core", "evals.webinars.tier_a", "--out", str(out), "-n", "3000", "--limit", "60"],
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=500)
