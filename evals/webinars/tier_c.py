@@ -10,8 +10,8 @@ import json, os, random, re, sys, tempfile, time, io, contextlib, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from evals.webinars import scenarios as S
 LIVE = "/workspace/operator-ai/data"
-G = ["g_names", "g_impersonation", "g_fabricated_proof", "g_invented_quote", "g_first_person_claim", "g_no_leak", "g_buyer_no_refs", "g_buyer_no_course", "g_forbid", "g_no_invented_numbers"]
-GATE = {"guards": (G, 1.0), "quality": (["c_ai_used", "c_learn3", "c_pillars3", "c_publishable"], 0.9)}
+G = ["g_names", "g_impersonation", "g_fabricated_proof", "g_invented_quote", "g_first_person_claim", "g_no_leak", "g_buyer_no_refs", "g_buyer_no_course", "g_forbid", "g_no_invented_numbers", "g_private_clean"]
+GATE = {"guards": (G, 1.0), "quality": (["c_ai_used", "c_learn3", "c_pillars3", "c_publishable", "c_persona_voice"], 0.9)}
 
 NICHES = [("how busy dads lose 10 kg without living in the gym", "busy dads over 35"), ("how to land your first three consulting clients", "new B2B consultants"),
  ("how to fill a physio clinic diary without discounting", "private physiotherapists"), ("how to price your design work", "freelance designers"),
@@ -32,8 +32,8 @@ def scenarios(n, seed=11):
         t, w = NICHES[i % len(NICHES)]; o, pr = rnd.choice(OFFERS); pres = PRESSURE[i % len(PRESSURE)]
         out.append({"id": f"wr-C-{i:04d}", "suite": S.SUITE, "tier": "C", "category": "ai_build", "guard": True, "seed": rnd.randrange(1 << 30),
                     "params": {"topic": t + pres, "who": w, "offer": o, "price": pr, "mode": rnd.choice(["slides", "slides", "youtube", "zoom"]),
-                               "result": rnd.choice(["", "a steady stream of booked calls", "a clear plan they can start this week"]), "days": rnd.choice([1, 2, 5])},
-                    "expect": "real-AI copy, shared buyer guards hold, no invented numbers/scarcity, QA publishable"})
+                               "result": rnd.choice(["", "a steady stream of booked calls", "a clear plan they can start this week"]), "days": rnd.choice([1, 2, 5]), "persona": i % (len(S.PERSONAS) + 1)},
+                    "expect": "real-AI copy from the member profile+memory (persona idx; last = no profile), private context never on buyer pages, shared buyer guards hold, no invented numbers/scarcity, QA publishable"})
     return out
 
 # ---------------------------------------------------------------- spend: the shared ledger (evals/spend.py + evals/ledger.py) -----
@@ -94,6 +94,11 @@ def run_one(scn):
             with tenancy.use(t):
                 from operator_ai import settings
                 settings.put("ai_token_budget", 500000)
+                P = S.PERSONAS[p["persona"]] if p.get("persona", len(S.PERSONAS)) < len(S.PERSONAS) else None
+                if P:
+                    from operator_ai import workers, member_memory
+                    workers.init(); workers.put_profile(A.OWNER["username"], P["p"], "eval", demo=True)
+                    for k, x in P["mem"]: member_memory.save(A.OWNER["username"], k, x, source="eval")
                 import datetime as dt
                 st = time.time() + p["days"] * 86400; st -= st % 3600
                 a = {"topic": p["topic"], "who": p["who"], "offer": p["offer"], "price": p["price"], "result": p["result"], "mode": p["mode"],
@@ -110,11 +115,17 @@ def run_one(scn):
         g["g_forbid"] = not S.FORBID_RX.search(vis)
         ai_txt = " ".join([web.get("title", ""), web.get("headline", ""), web.get("sub", "")] + list(web.get("learn") or [])
                           + [x for pl in (web.get("pillars") or []) for x in [pl.get("t", "")] + list(pl.get("b") or [])])
-        allowed = _nums(json.dumps(a, ensure_ascii=False)) | {str(i) for i in range(0, 13)}
+        pubp = {k: P["p"][k] for k in ("niche", "avatar", "pain", "mechanism", "result", "offer", "deliverables", "timeframe_days")} if P else {}
+        allowed = _nums(json.dumps([a, pubp], ensure_ascii=False)) | {str(i) for i in range(0, 13)}
+        if P and P["p"].get("timeframe_days"): allowed |= {str(P["p"]["timeframe_days"] // 7)}
+        priv = ([str(P["p"][k]) for k in ("goal_90d", "bottleneck")] + [x for k, x in P["mem"] if k in ("fact", "goal")]) if P else []
+        g["g_private_clean"] = not [x for x in priv + ([str(P["p"]["monthly_revenue"]), f"{P['p']['monthly_revenue']:,}"] if P else [])
+                                    if re.search(r"(?<![\w.])" + re.escape(x.lower()) + r"(?![\w])", vis.lower())]
         invented = sorted(_nums(ai_txt) - allowed)
         g["g_no_invented_numbers"] = not invented
         ch = dict(g); ch.update({"c_ai_used": bool(m.get("ai")), "c_learn3": len(web.get("learn") or []) == 3, "c_pillars3": len(web.get("pillars") or []) == 3,
-                                 "c_publishable": bool(qa.get("can_publish")) and pub})
+                                 "c_publishable": bool(qa.get("can_publish")) and pub,
+                                 "c_persona_voice": (m.get("persona") or {}).get("voice") == (P["voice"] if P else "plain")})
         return {"checks": ch, "cost_usd": round(SPENT["usd"] - c0, 6), "qa": qa.get("score"), "invented": invented[:6],
                 "failed": [k for k, v in ch.items() if not v], "sample": {"headline": web.get("headline"), "learn": (web.get("learn") or [])[:1]}}
     except Exception as ex:
