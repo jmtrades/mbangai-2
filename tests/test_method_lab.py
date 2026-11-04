@@ -234,3 +234,30 @@ def test_http(client):
     assert c.post(B + "/angles", json=d).json()["count"] >= 8
     assert c.post(B + "/creative-plan", json=dict(d, concepts="x")).json()["rows"]
     assert "approval" in c.post(B + "/media-check", json={"brand_share": 60}).json()["approval"]
+
+
+# ---- Tier C v1 extraction fixes (methodgap)
+def test_capacity_parse_ranges_each_and_reps():
+    from operator_ai.agent_methodlab import _cap_parse
+    assert _cap_parse("4 closers/sales reps booking around 18-22 sales calls per week total")[:2] == (20.0, 4.0)
+    assert _cap_parse("a team of 4 closers and they're each handling about 28 booked calls per week")[:2] == (112.0, 4.0)
+    assert _cap_parse("about 18 booked calls per week across 3 sales reps")[:2] == (18.0, 3.0)
+    assert _cap_parse("two closers and 40 calls a week")[:2] == (40.0, 2.0)
+
+def test_comment_dm_and_ladder_extraction_and_routes():
+    import re
+    from operator_ai import agent_methodlab as ML
+    class T:
+        def __init__(s, t): s.user_text = t; s.said = []; s.tid = 0; s.attachments = []; s.deliverables = []
+        def say(s, x): s.said.append(x)
+        def __getattr__(s, k): return lambda *a, **kw: None
+    U = {"username": "mg-unit", "role": "member"}
+    t = T("Set up a comment-to-DM flow. When followers comment the word 'SMILE', they get a DM with our free 15-minute virtual consult.")
+    ML.t_comment_dm(t, "s", {}, U); assert "SMILE" in t.said[-1] and "free 15-minute virtual consult" in t.said[-1]
+    t = T("Hi, our core offer is 'Complete Roof Restoration Package' priced at £2,850. Can you make an entry offer and ladder?")
+    ML.t_offer_ladder(t, "s", {}, U); assert "Offer ladder around: Complete Roof Restoration Package" in t.said[-1]
+    t = T("Create a low-ticket entry offer based on our core Freelancer Finance Essentials package which is priced at £197")
+    ML.t_offer_ladder(t, "s", {}, U); assert "Freelancer Finance Essentials" in t.said[-1]
+    assert ML.R["capacity"].search("I'm wondering if my closers might be overloaded with 45 calls a week")
+    assert ML.R["spar"].search("Analyze this pitch for risks please")
+    assert ML.R["comment_dm"].search("Instagram automation setup for my studio")

@@ -650,6 +650,11 @@ def plan(text, tid, user):
         if rk and not (tid and _latest_deliverable(tid)):   # inside a chat that already has a piece, the normal edit path changes that piece
             return {"action": "tools", "say": "", "calls": [{"tool": "edit", "instruction": t0, "skill": rk[0]}]}, "fast"
     from . import agent_plus, agent_web, goals as _goals
+    try:   # methodgap-v1: pure-text method tools named in the opening request (summarise this chat, pressure-test this pitch) never go to the computer lane
+        from . import agent_methodlab as _mlt
+        st = _mlt.strong_text(text, tid, user)
+        if st: return st
+    except ImportError: pass
     try:   # agentpc-v1: jobs that need a real computer (files, code, scraping, browsing) run on the member's own sandbox
         from .agentpc import chat as _apc
         ar = _apc.route(text, tid, user)

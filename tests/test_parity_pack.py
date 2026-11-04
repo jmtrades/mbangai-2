@@ -126,3 +126,26 @@ def test_comment_dm_core_and_tool(saved):
     t = FakeTurn("set up a comment-to-DM flow for my free ad checklist, keyword CHECKLIST"); out = ML.t_comment_dm(t, "s", {}, U)
     assert out["tool"] == "comment_dm" and "CHECKLIST" in t.said[-1]
     assert ML.fast("build a comment automation for my webinar", 0, U)[0]["calls"][0]["tool"] == "comment_dm"
+
+
+# ---- Tier C v1 fixes (methodgap)
+def test_simplify_rewrite_guard_and_counts():
+    src = "We leverage synergistic frameworks to catalyse growth for 40 clinics, enabling owners to focus on patients."
+    r = PP.simplify(src)
+    md = PP.simplify_markdown(r)
+    assert "Counted from the text" in md and "Flesch" not in md and "That means owners can focus" in r["text"]
+    assert PP.simplify(src, rewrite="We use proven systems to help 40 clinics grow, so owners can focus on patients.")["rewritten"]
+    assert not PP.simplify(src, rewrite="We helped 400 clinics grow 3x.").get("rewritten")          # new numbers rejected
+    assert not PP.simplify(src, rewrite="Dr Patel uses proven systems to help 40 clinics grow so owners focus.").get("rewritten")  # new name rejected
+
+def test_ladder_service_variant():
+    r = PP.offer_ladder("Complete Roof Restoration Package", "£2,850", "", "roofing company")
+    assert r["kind"] == "service" and "assessment" in r["tiers"][0]["what"] and "live calls" not in PP.ladder_markdown(r)
+    assert PP.offer_ladder("12-week growth programme", "£3,000")["kind"] == "education"
+    assert "Suggested tiers" in PP.ladder_markdown(r)
+
+def test_digest_ack_and_dup():
+    chat = "Lisa: Should we run a giveaway in May? I vote yes\nTom: Yes from me too, let's do it.\nLisa: Sara, can you draft the post by Friday?\nSara: Sure, on it."
+    r = PP.digest(chat)
+    assert not any("let's do it" in i["text"].lower() for i in r.get("ideas", [])) if r.get("ideas") and isinstance(r["ideas"][0], dict) else not any("let's do it" in str(i).lower() for i in r.get("ideas", []))
+    assert sum(1 for a in r["actions"] if a["owner"] == "Sara") == 1

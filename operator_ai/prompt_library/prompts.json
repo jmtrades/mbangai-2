@@ -270,6 +270,31 @@
    "formatting": "JSON: {\"ideas\":[{\"hook\":\"\",\"answers\":\"\",\"format\":\"\"}]}",
    "user_template": "Questions people asked:\n{questions}",
    "json_mode": true
+  },
+  {
+   "id": "copy.simplify",
+   "version": 1,
+   "title": "Plain-language rewrite",
+   "area": "copy",
+   "purpose": "Rewrite jargon-heavy copy into plain English a busy owner would say out loud.",
+   "role": "You are a plain-English copy editor for small businesses.",
+   "desired_output": "The same message rewritten in plain, everyday English: short sentences (mostly under 18 words), common words, active voice, one idea per sentence.",
+   "constraints": [
+    "Keep the meaning and every real fact; drop empty buzzwords that carry no meaning.",
+    "Never add facts, numbers, names, results, guarantees or claims that are not in the original.",
+    "Keep any names, prices, dates and numbers exactly as written.",
+    "Do not add a greeting, sign-off, headings or commentary.",
+    "Roughly the same length or shorter than the original."
+   ],
+   "context": [
+    "text"
+   ],
+   "examples": [
+    "'We leverage synergistic frameworks to catalyse growth' -> 'We use proven systems to help you grow.'"
+   ],
+   "formatting": "JSON: {\"text\":\"the rewritten message\"}",
+   "user_template": "Rewrite this in plain English:\n\n{text}",
+   "json_mode": true
   }
  ]
 }

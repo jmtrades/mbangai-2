@@ -32,53 +32,106 @@ def _lines(text):
 def _kw(text):
     return [w for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()) if w not in STOP]
 
-DECIDE = re.compile(r"\b(?:decided|agreed|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved)\b", re.I)
+DECIDE = re.compile(r"\b(?:decided|(?:we|all|everyone) agreed|agreed to|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved)\b", re.I)
 ACTION = re.compile(r"\b(?:i(?:'ll| will)|we(?:'ll| will)|you(?:'ll| will)|can you|please|need to|needs to|to ?do|action|next step|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow|end of (?:day|week))|deadline)\b", re.I)
-DUE = re.compile(r"\b(?:by|before|on)\s+((?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|end of (?:the )?(?:day|week|month)|\d{1,2}(?:st|nd|rd|th)?(?: of)? \w+)\b", re.I)
+DAY = r"(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?"
+DUE = re.compile(r"\b(?:by|before|on|due|due by|due on|for|aim for|until)\s+((?:(?:next|this)\s+)?" + DAY + r"|tomorrow|tonight|today|end of (?:the )?(?:day|week|month)|(?:this|next) week|\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b", re.I)
+
+LABEL = re.compile(r"^\s*(?:(?:oh,? |and |also |anyway,? |so )*)(?:action(?: items?)?(?: for (?:me|you|the team))?|todo|to-do|decision(?: time)?|question(?: for (?:the )?(?:group|team|everyone))?|q|update|fyi|btw|random q|quick q|chit[- ]?chat|one thing|reminder)\s*[:\-–]\s*", re.I)
+SOCIAL = re.compile(r"\b(?:weekend|netflix|tv|show|episode|series|movie|film|game|match|holiday|vacation|lunch|coffee|birthday|weather|lol|haha|😂|🎉)\b", re.I)
+ACK = re.compile(r"^\s*(?:yes|yeah|yep|yup|no|nope|nah|not yet|sure|ok|okay|perfect|great|good (?:idea|point|call)|love (?:that|it)|totally|agreed?|agree|on it|will do|done|sounds good|pretty good|definitely|absolutely|haha|lol|omg yes|i vote|count me in)\b", re.I)
+COMMIT = re.compile(r"\b(?:i(?:'ll| will| can (?:take|own|handle|do|lead|cover|sort)| am going to|'m going to|'m on it)|on it|i've got (?:it|this))\b|^(?:not yet,? )?will (?:\w+)", re.I)
+
+def _clean(x):
+    c = LABEL.sub("", x.strip()).strip(); return c[:1].upper() + c[1:] if c else c
 
 def digest(text, kind="group"):
-    """Summarise a group chat export or a call transcript. Extractive (only sentences that were actually said), so nothing is invented."""
+    """Summarise a group chat export or a call transcript. Extractive and sentence-level (only sentences that were actually said,
+    attributed to the person who said them), so nothing is invented. Decisions, action items and questions are separate lists."""
     if not (text or "").strip() or len((text or "").split()) < 12: raise ValueError("Paste the chat export or call transcript (a few lines at least).")
-    L = _lines(text); speakers = Counter(s for s, _ in L if s)
-    body = " ".join(m for _, m in L); S = _sents(body) or [m for _, m in L]
-    freq = Counter(_kw(body)); top = [w for w, _ in freq.most_common(40)]
-    def score(s):
-        k = _kw(s); return sum(freq[w] for w in set(k)) / (1 + math.log(1 + len(k))) if k else 0
-    ranked = sorted(range(len(S)), key=lambda i: -score(S[i]))
-    short = [S[i] for i in sorted(ranked[:3])]; long_ = [S[i] for i in sorted(ranked[:10])]
-    decisions, actions, questions = [], [], []
+    L = _lines(text); speakers = Counter(s for s, _ in L if s); names = {s.split()[0].lower(): s for s in speakers}
+    U = []   # (msg index, speaker, sentence)
     for i, (sp, m) in enumerate(L):
-        if DECIDE.search(m): decisions.append({"who": sp, "what": m[:240]})
-        req = re.search(r"\b(?:can|could|would) you\b", m, re.I)
-        if (ACTION.search(m) and (not m.rstrip().endswith("?") or req)) or re.match(r"^(?:todo|action)\b", m, re.I):
-            d = DUE.search(m); owner = sp
-            if req:   # a request: the owner is whoever is asked (@name, else the next different speaker)
-                at = re.search(r"@(\w+)", m); nxt = next((s2 for s2, _ in L[i + 1:i + 3] if s2 and s2 != sp), "")
-                owner = at.group(1) if at else (nxt or "unassigned")
-            elif not re.search(r"\b(?:i(?:'ll| will)|we(?:'ll| will))\b", m, re.I):
-                mm = re.search(r"@(\w+)|\b([A-Z][a-z]+)(?:,)? (?:will|to)\b", m)
-                if mm and (mm.group(1) or mm.group(2)).lower() not in STOP: owner = mm.group(1) or mm.group(2)
-            actions.append({"owner": owner or "unassigned", "task": m[:240], "due": d.group(1) if d else ""})
-        if m.rstrip().endswith("?") and len(m.split()) >= 4:
-            qk = {w for w in _kw(m) if len(w) > 3}
-            later = [x for s2, x in L[i + 1:i + 5] if s2 != sp and not x.rstrip().endswith("?")]
-            answered = any(qk & set(_kw(x)) for x in later) if qk else bool(later)
-            questions.append({"who": sp, "question": m[:240], "answered": answered})
-    themes = [w for w in top if len(w) > 3][:8]
+        parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", m) if p.strip()] or [m]
+        U += [(i, sp, p) for p in parts]
+    freq = Counter(w for _, _, u in U for w in _kw(_clean(u)) if "'" not in w and w not in ("action", "item", "items", "decision", "question"))
+    def score(u):
+        k = [w for w in _kw(u) if w in freq]; return sum(freq[w] for w in set(k)) / (1 + math.log(1 + len(k))) if len(k) >= 3 else 0
+    decisions, actions, questions, ideas, used = [], [], [], [], set()
+    for j, (i, sp, u) in enumerate(U):
+        c = _clean(u); low = c.lower()
+        if not c: continue
+        if re.match(r"^(?:due|aim for|by|deadline)\b", low) and len(c.split()) <= 6 and actions and actions[-1]["owner"] in (sp, *[a for a in names.values()]) and not actions[-1]["due"]:
+            d = DUE.search(c) or re.search(r"(" + DAY + r"|tomorrow|tonight|today)", c, re.I)
+            if d and any(i2 == i for i2, _, _ in U[max(0, j - 2):j]): actions[-1]["due"] = d.group(1); continue
+        if COMMIT.search(c) and c.rstrip().endswith("?") and not re.match(r"^(?:who|what|when|where|why|how|which|can you|could you)\b", low):
+            c = c.rstrip("?").rstrip() + "."
+        if c.rstrip().endswith("?"):
+            if re.search(r"\bdue\b", low) and actions and actions[-1]["owner"] == sp and not actions[-1]["due"]:
+                d = DUE.search(c)
+                if d: actions[-1]["due"] = d.group(1); continue
+            req = re.search(r"\b(?:can|could|would) you\b", c, re.I)
+            voc = re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,?\s+(?:can|could|would) you\b", c) or \
+                re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,?\s+you (?:follow|send|call|draft|check|book|handle|take|do|update)\b", c)
+            if voc and voc.group(1).lower() in names and not req: req = voc
+            if req and len(c.split()) >= 4 and not re.match(r"^(?:who|what|when|where|why|how|which)\b", low):
+                ow = names.get(voc.group(1).lower()) if voc else None
+                nxt = next((s2 for _, s2, _ in U[j + 1:j + 4] if s2 and s2 != sp), "")
+                d = DUE.search(c); actions.append({"owner": ow or nxt or "unassigned", "task": c[:240], "due": d.group(1) if d else ""}); used.add(j); continue
+            agree = [s2 for (i2, s2, x) in U[j + 1:j + 4] if i2 > i and s2 != sp and ACK.match(_clean(x)) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)]
+            if re.search(r"\b(?:should we|shall we|do we|can we)\b", low) and (agree or re.search(r"\bi vote yes\b", low)) and not SOCIAL.search(c):
+                selfv = re.search(r"\bi vote yes\b", low) or any(s2 == sp and i2 == i and re.search(r"\bi vote (?:yes|for it)\b", x, re.I) for (i2, s2, x) in U[j + 1:j + 2])
+                who = sorted(set(([sp] if selfv else []) + agree))
+                decisions.append({"who": sp, "what": f"{c} → agreed by {', '.join(who)}"}); continue
+            if SOCIAL.search(c): continue
+            if len(c.split()) >= 4 or re.search(r"\bdue\b", low):
+                later = [(s2, x) for (i2, s2, x) in U[j + 1:] if i2 > i and s2 != sp and not x.rstrip().endswith("?")][:3]
+                qk = {w for w in _kw(c) if len(w) > 3}
+                answered = bool(later and ACK.match(_clean(later[0][1]))) or any(qk & set(_kw(x)) for _, x in later[:2])
+                if not (re.search(r"\bdue\b", low) and answered): questions.append({"who": sp, "question": c[:240], "answered": answered})
+            continue
+        if DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–]", u, re.I):
+            decisions.append({"who": sp, "what": c[:240]}); used.add(j); continue
+        voc = re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,\s+(.+)$", c)
+        if voc and voc.group(1).lower() in names and re.search(r"\b(?:please|follow up|send|draft|call|post|book|update|check|make|set up|handle|write|create|review|by \w+)\b", c, re.I):
+            d = DUE.search(c); actions.append({"owner": names[voc.group(1).lower()], "task": (voc.group(2)[:1].upper() + voc.group(2)[1:])[:240], "due": d.group(1) if d else ""}); used.add(j); continue
+        if COMMIT.search(c) and not re.search(r"\bif (?:someone|anyone|nobody)\b", c, re.I):
+            d = DUE.search(c) or re.search(r"\b(tonight|tomorrow|today|this week|next week)\b", c, re.I)
+            task = c
+            core_ = re.sub(r"^(?:sure|yes|yep|ok|okay|sure thing|no problem)[,!. ]+", "", low)
+            if re.match(r"^(?:i can (?:take|own|handle|do|lead|cover|sort) (?:that|it|this)|on it[.!]?$|i've got (?:it|this))", core_) and len(c.split()) <= 8:
+                back = [x for (i2, s2, x) in reversed(U[max(0, j - 4):j]) if s2 != sp]
+                prev = next((x for x in back if x.rstrip().endswith("?") or re.search(r"\b(?:need to|needs to|should|must)\b", x, re.I)), back[0] if back else "")
+                if any(a["owner"] == sp for a in actions[-2:]): continue   # "sure, on it" confirms the request already listed for them
+                if prev: task = f"{c} (re: {_clean(prev)[:120]})"
+            actions.append({"owner": sp or "unassigned", "task": task[:300], "due": d.group(1) if d else ""}); used.add(j); continue
+        if re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5:
+            d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else ""}); used.add(j)
+        elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I):
+            ideas.append({"who": sp, "idea": c[:240]})
+    themes = [w for w, _ in freq.most_common(30) if len(w) > 3][:8]; top = set(themes[:10])
+    plain = [(_clean(u), sp) for k, (i, sp, u) in enumerate(U) if not _clean(u).endswith("?") and not SOCIAL.search(u) and not ACK.match(_clean(u) + " ") or (len(_clean(u).split()) > 6 and not SOCIAL.search(u) and not _clean(u).endswith("?"))]
+    ranked = sorted(range(len(plain)), key=lambda k: -score(plain[k][0]))
+    keep = [k for k in ranked if score(plain[k][0]) > 0 and top & set(_kw(plain[k][0]))]
+    short = [d["what"] for d in decisions[:2]]
+    short += [plain[k][0] for k in sorted(keep[:4]) if plain[k][0] not in short][:3 - len(short)]
+    long_ = [plain[k][0] for k in sorted(keep[:10])]
+    nd, na, nq = len(decisions), len(actions), sum(1 for q in questions if not q["answered"])
     readout = (f"Here's the {'call' if kind == 'call' else 'group'} summary. " + " ".join(short) +
-               (f" {len(decisions)} decision{'s' if len(decisions) != 1 else ''} were made." if decisions else "") +
-               (f" There {'are' if len(actions) != 1 else 'is'} {len(actions)} action item{'s' if len(actions) != 1 else ''}." if actions else "") +
-               (f" {sum(1 for q in questions if not q['answered'])} question(s) still need an answer." if any(not q["answered"] for q in questions) else ""))
+               (f" {nd} decision{' was' if nd == 1 else 's were'} made." if nd else "") +
+               (f" There {'is' if na == 1 else 'are'} {na} action item{'' if na == 1 else 's'}." if na else "") +
+               (f" {nq} question{' still needs' if nq == 1 else 's still need'} an answer." if nq else ""))
     return {"version": VERSION, "kind": kind, "messages": len(L), "speakers": dict(speakers.most_common(12)), "themes": themes,
             "short": short, "long": long_, "decisions": decisions[:15], "actions": actions[:25],
-            "open_questions": [q for q in questions if not q["answered"]][:15], "answered_questions": sum(1 for q in questions if q["answered"]),
-            "readout": readout[:1500], "note": "Built only from what was said; nothing added. Check owners and dates before sharing."}
+            "open_questions": [q for q in questions if not q["answered"]][:15], "ideas": ideas[:10], "answered_questions": sum(1 for q in questions if q["answered"]),
+            "readout": readout[:1500], "note": "Built only from what was said; nothing added. Owners come from who said it or who was asked; check before sharing."}
 
 def digest_markdown(r):
     L = [f"## {'Call' if r['kind'] == 'call' else 'Group chat'} summary ({r['messages']} messages)", "", "**In short**"] + [f"- {s}" for s in r["short"]]
     if r["themes"]: L += ["", "**Themes:** " + ", ".join(r["themes"])]
     L += ["", "**Decisions**"] + ([f"- {d['what']}" + (f" ({d['who']})" if d["who"] else "") for d in r["decisions"]] or ["- none recorded"])
     L += ["", "**Action items**", "| Owner | Task | Due |", "|---|---|---|"] + ([f"| {a['owner']} | {a['task']} | {a['due'] or '-'} |" for a in r["actions"]] or ["| - | none recorded | - |"])
+    if r.get("ideas"): L += ["", "**Ideas raised (not yet agreed)**"] + [f"- {x['idea']}" + (f" ({x['who']})" if x["who"] else "") for x in r["ideas"]]
     L += ["", "**Questions still open**"] + ([f"- {q['question']}" + (f" ({q['who']})" if q["who"] else "") for q in r["open_questions"]] or ["- none"])
     L += ["", "**Longer summary**"] + [f"- {s}" for s in r["long"]]
     L += ["", "**Read-aloud version** (send it to voice for an audio note):", "", "> " + r["readout"], "", f"_{r['note']}_"]
@@ -182,7 +235,16 @@ def capacity_markdown(r):
     return "\n".join(L) + "\n"
 
 # ------------------------------------------------------------------ offer ladder
-def offer_ladder(core, price=None, audience=""):
+SERVICE_RX = re.compile(r"\b(?:roof\w*|restoration|install\w*|repair\w*|clean\w*|treatment|whitening|implants?|dental|dentist|clinic|practice|photograph\w*|wedding|agency|seo|landscap\w*|plumb\w*|electric\w*|builder|construction|renovation|kitchen|bathroom|salon|spa|physio\w*|legal|accounting|bookkeeping|done[- ]for[- ]you|managed|management|retainer|service|repairs?)\b", re.I)
+EDU_RX = re.compile(r"\b(?:course|coaching|programme|program|mentorship|mastermind|membership|academy|bootcamp|challenge|workshop|cohort|lessons?|tutoring|class(?:es)?)\b", re.I)
+
+def offer_kind(core, context=""):
+    """'service' for businesses that deliver the work (roofing, dental, agencies), else 'education' (courses, coaching, programmes)."""
+    if SERVICE_RX.search(core or ""): return "service"
+    if EDU_RX.search(core or ""): return "education"
+    return "service" if SERVICE_RX.search(context or "") else "education"
+
+def offer_ladder(core, price=None, audience="", context=""):
     """Build a value ladder around the core offer: a low-ticket DIY entry, the core done-with-you programme and a done-for-you tier,
     with what each includes, price bands relative to the core price, and when to offer the next step. No income or results claims."""
     core = (core or "").strip()
@@ -195,18 +257,30 @@ def offer_ladder(core, price=None, audience=""):
     cur = next((x for x in "£$€" if x in str(price or "")), "")
     def band(lo, hi): return f"{cur}{int(round(p * lo, -1)):,}-{cur}{int(round(p * hi, -1)):,}" if p else f"{int(lo*100)}-{int(hi*100)}% of your core price"
     who = audience or "your buyers"
+    kind = offer_kind(core, context)
+    if kind == "service":
+        C = core[0].upper() + core[1:]
+        tiers = [{"tier": "Entry (small first step)", "what": f"A low-cost first step tied to {core}: an assessment, inspection or written plan, credited against the full job if they go ahead.", "price": band(.03, .12),
+                  "purpose": "Gets you in the door and shows how you work, with low risk for the buyer.", "next": f"Offer {core} once the assessment shows what needs doing."},
+                 {"tier": "Core (the main job)", "what": f"{C} as you deliver it now, with a clear scope, timeline and one named point of contact.", "price": cur + f"{int(p):,}" if p else "your current price",
+                  "purpose": "Your main offer and where most revenue comes from.", "next": "Offer the premium option at quote stage for buyers who want more cover or less hassle."},
+                 {"tier": "Premium (core plus ongoing care)", "what": f"{C} plus priority scheduling, a follow-up check-in or visit, and a written aftercare plan (set the terms yourself).", "price": band(1.3, 1.8),
+                  "purpose": "For buyers who want peace of mind and will pay for it.", "next": "Offer a yearly care or maintenance plan after the job is signed off."}]
+        return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
+                "rules": ["Each step up should save the buyer time, risk or hassle, not just add extras.", "Credit the entry step against the main job so it never feels like a fee to get a quote.",
+                          "Only include aftercare or checks you can actually deliver.", "Never promise income or specific results at any tier."]}
     tiers = [{"tier": "Entry (DIY)", "what": f"A short self-serve version of {core}: templates, a recorded walkthrough and a checklist.", "price": band(.01, .05),
               "purpose": "Lets buyers try your method cheaply and self-select.", "next": "Offer the core programme once they finish the first module or get a first small result."},
              {"tier": "Core (done with you)", "what": f"{core[0].upper() + core[1:]} with live calls, feedback on their work and accountability.", "price": cur + f"{int(p):,}" if p else "your current price",
               "purpose": "Your main offer; where most results come from.", "next": "Offer done-for-you when they're short on time, or a renewal once the main outcome is reached."},
              {"tier": "Premium (done for you)", "what": f"Your team runs the {core.split()[0] if len(core.split()) < 3 else 'core'} work for them, with a weekly report.", "price": band(2, 4),
               "purpose": "For buyers with budget and no time.", "next": "Retainer or renewal after the first 90 days, based on real results."}]
-    return {"version": VERSION, "core": core, "audience": who, "tiers": tiers,
+    return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
             "rules": ["Each step up should save the buyer time or effort, not just add content.", "Offer the next step after a result, not before.",
                       "Keep the entry offer simple; one outcome, one format.", "Never promise income or specific results at any tier."]}
 
 def ladder_markdown(r):
-    L = [f"## Offer ladder around: {r['core']}", "", "| Tier | What they get | Price | Why it exists | When to offer the next step |", "|---|---|---|---|---|"]
+    L = [f"## Offer ladder around: {r['core']}", "", "_Suggested tiers and price bands; change the contents to match what you actually deliver._", "", "| Tier | What they get | Price | Why it exists | When to offer the next step |", "|---|---|---|---|---|"]
     L += [f"| {t['tier']} | {t['what']} | {t['price']} | {t['purpose']} | {t['next']} |" for t in r["tiers"]]
     return "\n".join(L + ["", "**Rules**"] + [f"- {x}" for x in r["rules"]]) + "\n"
 
@@ -250,7 +324,15 @@ JARGON = {"utilize": "use", "utilise": "use", "leverage": "use", "facilitate": "
           "paradigm": "model", "holistic": "complete", "robust": "strong", "scalable": "repeatable", "streamline": "speed up", "methodology": "method",
           "commence": "start", "endeavor": "try", "endeavour": "try", "approximately": "about", "subsequently": "then", "in order to": "to",
           "at this point in time": "now", "due to the fact that": "because", "a large number of": "many", "prior to": "before", "in the event that": "if",
-          "cutting-edge": "new", "best-in-class": "leading", "game-changing": "big", "revolutionary": "new", "empower": "help", "actionable": "practical"}
+          "cutting-edge": "new", "best-in-class": "leading", "game-changing": "big", "revolutionary": "new", "empower": "help", "actionable": "practical",
+          "synergize": "combine", "synergise": "combine", "methodologies": "methods", "mitigate": "reduce", "exponential": "big", "ever-evolving": "changing",
+          "seamless": "smooth", "seamlessly": "smoothly", "enhanced": "better", "fortified": "stronger", "in the dynamic realm of": "in", "in the realm of": "in", "strategically positioned to": "set up to",
+          "value creation": "value", "best practices": "proven steps", "value proposition": "offer",
+          "core competencies": "strengths", "going forward": "from now on", "moving forward": "from now on", "touch base": "talk", "circle back": "come back",
+          "deep dive": "close look", "end-to-end": "complete", "mission-critical": "essential", "bespoke": "custom", "numerous": "many", "additional": "more",
+          "assistance": "help", "demonstrate": "show", "require": "need", "sufficient": "enough", "terminate": "end", "transformative": "big",
+          "transformational": "big", "world-class": "strong", "state-of-the-art": "modern", "next-generation": "new", "impactful": "useful", "incentivize": "reward",
+          "incentivise": "reward", "omnichannel": "across channels", "ecosystem": "system", "utilization": "use", "utilisation": "use", "bandwidth": "time"}
 
 def _syl(w):
     w = w.lower(); g = re.findall(r"[aeiouy]+", w); n = len(g) - (1 if w.endswith("e") and len(g) > 1 else 0); return max(1, n)
@@ -260,9 +342,36 @@ def grade_level(text):
     if not W: return 0.0
     return round(0.39 * len(W) / len(S) + 11.8 * sum(_syl(w) for w in W) / len(W) - 15.59, 1)
 
-def simplify(text, max_words=18):
+JARGON.update({"harness": "use", "catalyze": "drive", "catalyse": "drive", "synergistic": "joint", "proprietary": "our own", "data-driven": "data-led",
+               "thought leadership": "expert content", "scalability": "growth", "stewardship": "management", "maximization": "growth", "maximisation": "growth",
+               "core competency": "main work", "core competencies": "main strengths", "administrative overhead": "admin", "cultivation": "building", "cultivate": "build",
+               "amplification": "boost", "amplify": "boost", "orchestration": "planning", "velocity": "speed", "granular": "detailed", "actionable": "practical",
+               "ideate": "brainstorm", "bespoke": "custom", "curated": "chosen", "hyper-competitive": "crowded", "forward-thinking": "ambitious",
+               "precision-targeted": "targeted", "evergreen": "lasting", "solutions": "services",
+               "frameworks": "systems", "framework": "system", "protocols": "steps", "regulatory exposure": "legal risk", "fiscal": "money", "best-in-class": "top",
+               "game-changing": "big", "revolutionary": "new", "unparalleled": "strong", "world-class": "top", "next-level": "better", "end-to-end": "full",
+               "paradigm shift": "big change", "deep dive": "close look", "circle back": "follow up", "touch base": "check in", "bandwidth": "time", "low-hanging fruit": "quick wins"})
+
+def rewrite_ok(src, new):
+    """An AI rewrite is used only if it adds no numbers, money, percentages or names that weren't in the source and keeps the gist length."""
+    if not isinstance(new, str) or len(new.split()) < max(5, len(src.split()) * .3) or len(new.split()) > len(src.split()) * 1.6: return False
+    num = lambda x: set(re.findall(r"\d+(?:[.,]\d+)?", x))
+    if num(new) - num(src): return False
+    caps = lambda x: {w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{2,}\b", x)}
+    return not (caps(new) - caps(src) - {"This", "That", "They", "We", "You", "Our", "It", "These", "Your", "Then", "And", "But", "So", "If"})
+
+def simplify(text, max_words=18, rewrite=None):
     t = (text or "").strip()
     if len(t.split()) < 5: raise ValueError("Paste the message or copy to simplify.")
+    if rewrite and rewrite_ok(t, rewrite):   # in-house AI rewrite (prompt copy.simplify), checked; stats are recounted on it
+        res = re.sub(r"\s+", " ", rewrite.strip()); new = _sents(res) or [res]
+        def _w(x):
+            ss = [y for y in re.split(r"(?<=[.!?])\s+", x.strip()) if re.search(r"\w", y)]; return len(ss), round(len(re.findall(r"[\w'-]+", x)) / max(1, len(ss)), 1)
+        (sb, wb), (sa, wa) = _w(t), _w(res)
+        return {"version": VERSION, "grade_before": grade_level(t), "grade_after": grade_level(res), "text": res, "sentences_before": sb, "sentences_after": sa,
+                "wps_before": wb, "wps_after": wa, "swaps": [], "sentences_split": 0, "rewritten": True,
+                "passive": re.findall(r"\b(?:is|are|was|were|been|being|be)\s+\w+ed\b(?:\s+by\b)?", res, re.I)[:8],
+                "still_long": [x for x in new if len(x.split()) > max_words + 6][:5], "tip": "Aim for short sentences, everyday words and one idea per sentence."}
     out, swaps = t, []
     for k, v in sorted(JARGON.items(), key=lambda x: -len(x[0])):
         multi = " " in k or "-" in k; stem = k[:-1] if k.endswith("e") and not multi else k
@@ -273,22 +382,36 @@ def simplify(text, max_words=18):
                 w = v if (" " in v or not suf) else (v[:-1] if v.endswith("e") and suf[:1] in ("e", "i") else v) + suf
                 return w[0].upper() + w[1:] if m.group(0)[0].isupper() else w
             swaps.append(f"{k} → {v}"); out = rx.sub(rep, out)
+    out = re.sub(r",\s+thereby\s+(\w+ing)\b", r". This helps with \1", out, flags=re.I)
+    out = re.sub(r"\s+that not only\s+(.+?)\s+but also\s+", r". They \1. They also ", out, flags=re.I)
+    out = re.sub(r",\s+(?:allowing|enabling|empowering|helping)\s+([\w' -]{1,40}?)\s+to\s+", r". That means \1 can ", out, flags=re.I)
+    out = re.sub(r",\s+(?:ensuring|allowing|enabling)\s+", ". That means ", out, flags=re.I)
+    out = re.sub(r",\s+which\s+", ". This ", out, flags=re.I)
     S, split = _sents(out) or [out], 0; new = []
     for s in S:
         if len(s.split()) > max_words:
-            parts = re.split(r",\s+(?:and|but|so|which|because)\s+|;\s+|\s+—\s+|\s+-\s+", s, maxsplit=2)
+            parts = re.split(r",\s+(?:and\s+(?=(?:we|you|they|it|this|that|our|your|their|i|he|she|the team)\b)|but|so|which|because)\s+|;\s+|\s+—\s+|\s+-\s+", s, maxsplit=2, flags=re.I)
             if len(parts) > 1:
                 split += 1; parts = [p.strip().rstrip(".") for p in parts if p.strip()]
                 new += [p[0].upper() + p[1:] + "." for p in parts]; continue
         new.append(s)
     res = " ".join(new)
+    res = re.sub(r"\b([Aa])n ([b-df-hj-np-tv-z])", r"\1 \2", res); res = re.sub(r"\b([Aa]) ([aeio])", r"\1n \2", res)
     passive = re.findall(r"\b(?:is|are|was|were|been|being|be)\s+\w+ed\b(?:\s+by\b)?", res, re.I)
     long_left = [s for s in new if len(s.split()) > max_words]
-    return {"version": VERSION, "grade_before": grade_level(t), "grade_after": grade_level(res), "text": res, "swaps": swaps, "sentences_split": split,
+    def _wps(x):
+        ss = [y for y in re.split(r"(?<=[.!?])\s+", x.strip()) if re.search(r"\w", y)]; return len(ss), round(len(re.findall(r"[\w'-]+", x)) / max(1, len(ss)), 1)
+    (sb, wb), (sa, wa) = _wps(t), _wps(res)
+    return {"version": VERSION, "grade_before": grade_level(t), "grade_after": grade_level(res), "text": res,
+            "sentences_before": sb, "sentences_after": sa, "wps_before": wb, "wps_after": wa, "swaps": swaps, "sentences_split": split,
             "passive": passive[:8], "still_long": long_left[:5], "tip": "Aim for grade 6-8: short sentences, everyday words, one idea per sentence."}
 
+def _band(g):
+    return "easy" if g <= 8 else "fairly easy" if g <= 10 else "moderate" if g <= 13 else "hard"
+
 def simplify_markdown(r):
-    L = [f"## Plain-language version (reading grade {r['grade_before']} → {r['grade_after']})", "", r["text"], ""]
+    L = [f"## Plain-language version", "", f"_Counted from the text: {r['sentences_before']} sentences averaging {r['wps_before']} words before; {r['sentences_after']} sentences averaging {r['wps_after']} words after. Reading ease: {_band(r['grade_before'])} → {_band(r['grade_after'])}._", "", r["text"], ""]
+    if r.get("rewritten"): L += ["_Rewritten in plain English with no facts added; check names and details before you send it._"]
     if r["swaps"]: L += ["**Words swapped:** " + "; ".join(r["swaps"])]
     if r["sentences_split"]: L += [f"**Long sentences split:** {r['sentences_split']}"]
     if r["passive"]: L += ["**Passive phrases to make active:** " + "; ".join(r["passive"])]

@@ -55,12 +55,12 @@ R = {
     "creative_plan": re.compile(r"\bcreative (?:and|&) placement\b|\b(?:creative|ad) (?:testing |production )?(?:plan|tracker|matrix|calendar)\b|\bplacement plan\b", re.I),
     "media_check": re.compile(r"\bmedia(?:[- ]buying)? rules?\b|\bad[- ]set structure\b|\bbrand (?:vs\.?|versus) direct[- ]response\b|\b(?:priority|aggregated) events?\b|\bone event per domain\b|\bcreative fatigue\b", re.I),
     "strategist": re.compile(r"\b(?:step[- ]by[- ]step|walk me through|guide me through|coach me through|strategist)\b[^.?!\n]{0,40}\b(?:ad launch|launch(?:ing)? (?:my )?ads|ads? campaign|(?:my |an |the )?offer|webinar)\b|\b(?:ad[- ]launch|offer|webinar) strategist\b", re.I),
-    "digest": re.compile(r"\b(?:summari[sz]e|summary of|recap|digest)\b[^.?!\n]{0,40}\b(?:group (?:chat|call)|chat|call|meeting|thread|transcript|whatsapp|telegram|slack|discord)\b|\b(?:weekly|group[- ](?:chat|call)|meeting|call) (?:summary|recap|digest)\b|\b(?:pull out|list|extract) (?:the )?action items\b", re.I),
+    "digest": re.compile(r"\b(?:summari[sz]e|summary of|recap|digest|rundown|run[- ]down|sum up|tl;?dr|catch me up|key points|main points|takeaways)\b[^.?!\n]{0,50}\b(?:group (?:chat|call)|chat|call|meeting|thread|transcript|whatsapp|telegram|slack|discord)\b|\b(?:weekly|group[- ](?:chat|call)|meeting|call) (?:summary|recap|digest)\b|\b(?:pull out|list|extract) (?:the )?action items\b|\bwhat (?:did )?we (?:discussed|decided|agreed)\b[^.?!\n]{0,30}\b(?:chat|call|meeting|thread|group)\b|\b(?:go over|go through|look over|read)\b[^.?!\n]{0,30}\b(?:chat|thread|call|meeting)\b[^.?!\n]{0,40}\b(?:main points|key points|takeaways|action items|summary|decisions)\b", re.I),
     "grade": re.compile(r"\b(?:grade|mark|score|assess)\b[^.?!\n]{0,30}\b(?:assignments?|exams?|quiz(?:zes)?|homework|test answers|students?'? answers|submissions?)\b", re.I),
-    "spar": re.compile(r"\b(?:challenge (?:my|this|the|our) (?:idea|plan|assumptions?|thinking|offer|strategy)|pressure[- ]test|poke holes|pick (?:it|this|my \w+) apart|devil'?s advocate|stress[- ]test (?:my|this|the) (?:idea|plan|offer|strategy)|tear (?:it|this|my \w+) apart|red[- ]team|sparring partner|don'?t just agree)\b", re.I),
-    "capacity": re.compile(r"\bclosers?'?s? (?:capacity|calendars?|utili[sz]ation|workload)\b|\bhow (?:full|booked) should (?:my |our )?closers?\b|\bhow many closers\b|\b(?:hire|add) (?:another|a new|more|a second|a third) closers?\b|\bcalendar capacity\b", re.I),
-    "comment_dm": re.compile(r"\bcomment[- ]to[- ](?:dm|link|message)\b|\bcomment (?:automation|trigger|keyword)s?\b|\b(?:dm|message|reply) (?:automation|flow|sequence) for (?:post )?comments\b|\bwhen (?:people|someone) comments?\b|\bcomment [\"']?[A-Z]{3,}[\"']? (?:and|to) (?:get|receive)\b", re.I),
-    "offer_ladder": re.compile(r"\b(?:value|offer|price) ladder\b|\b(?:low[- ]ticket|entry[- ]level|front[- ]end|tripwire) offers?\b|\bupsells?\b|\bascension\b|\bdiy,? dwy\b|\bdone[- ]for[- ]you (?:tier|offer|version)\b|\bproduct (?:suite|ladder)\b", re.I),
+    "spar": re.compile(r"\b(?:challenge (?:my|this|the|our) (?:idea|plan|assumptions?|thinking|offer|strategy)|pressure[- ]test|poke holes|pick (?:it|this|my \w+) apart|devil'?s advocate|stress[- ]test (?:my|this|the) (?:idea|plan|offer|strategy)|tear (?:it|this|my \w+) apart|red[- ]team|sparring partner|don'?t just agree|(?:analy[sz]e|review|check|assess) (?:this|my|the|our) (?:idea|pitch|plan|business idea)[^.?!\n]{0,30}\b(?:risks?|flaws?|weak(?:ness(?:es)?| spots?)|holes|problems)|what could go wrong|(?:risks?|flaws?|weak spots?|blind spots?) in (?:this|my|our) (?:idea|pitch|plan|business idea)|brutally honest|honest feedback on (?:this|my|our) (?:idea|pitch|plan)|pok(?:e|ing) holes|challenge (?:it|this|any|my|the|our)\b|where (?:it|this) (?:might|could|would|will) (?:fall apart|break|fail)|feedback on (?:this|my|our) (?:\w+ )?(?:pitch|business idea)|(?:review|look at|analy[sz]e|check|assess)\b[^.?!\n]{0,40}\bpitch\b)\b", re.I),
+    "capacity": re.compile(r"\bclosers?'?s? (?:capacity|calendars?|utili[sz]ation|workload)\b|\bhow (?:full|booked) should (?:my |our )?closers?\b|\bhow many closers\b|\b(?:hire|add) (?:another|a new|more|a second|a third) closers?\b|\bcalendar capacity\b|\b(?:closers?|sales ?reps?|sales team|setters?)\b[^.?!\n]{0,80}\b(?:overloaded|overloading|over[- ]?worked|too (?:many|much)|at capacity|maxed out|burn(?:ing|t)? out|stretched)\b|\b(?:overloaded|overloading|over[- ]?worked|maxed out)\b[^.?!\n]{0,40}\b(?:closers?|sales ?reps?|sales team)\b|\bcapacity\b[^.?!\n]{0,40}\b(?:closers?|sales ?reps?|sales team)\b|(?s:\b(?:closers?|sales ?reps?|sales team)\b.{0,300}?\b(?:overload\w*|over[- ]?worked|reasonable (?:work)?load|good range|too much for them|at capacity)\b)|(?s:\b(?:sales team|closer) capacity\b)", re.I),
+    "comment_dm": re.compile(r"\bcomment[- ]to[- ](?:dm|link|message)\b|\bcomment (?:automation|trigger|keyword)s?\b|\b(?:dm|message|reply) (?:automation|flow|sequence) for (?:post )?comments\b|\bwhen (?:people|someone) comments?\b|\bcomment [\"']?[A-Z]{3,}[\"']? (?:and|to) (?:get|receive)\b|\b(?:instagram|ig) (?:dm |comment )?automation\b|\bauto[- ]?dms?\b|\b(?:people|followers|someone|anyone) (?:who )?comments? (?:the )?(?:word|keyword)\b", re.I),
+    "offer_ladder": re.compile(r"\b(?:value|offer|price) ladder\b|\b(?:low[- ]ticket|entry[- ]level|front[- ]end|tripwire) offers?\b|\bupsells?\b|\bascension\b|\bdiy,? dwy\b|\bdone[- ]for[- ]you (?:tier|offer|version)\b|\bproduct (?:suite|ladder)\b|\b(?:low[- ]ticket|lower[- ]priced?|cheaper|entry[- ]level|starter|smaller|low[- ]cost)\s+(?:entry\s+)?(?:offer|point|product|package|option|version)\b|\bentry (?:offer|point|product|tier)\b", re.I),
     "simplify": re.compile(r"\b(?:simplify|make (?:it|this) simpler|plain (?:english|language)|reading (?:level|grade|age)|easier to (?:read|understand)|dumb (?:it|this) down|too (?:complicated|wordy|jargony))\b", re.I),
     "insights": re.compile(r"\b(?:what (?:are|do) (?:my )?members? (?:ask|asking)|most asked questions|knowledge gaps?|questions? (?:the )?(?:assistant|ai|bot) couldn't answer|assistant insights)\b", re.I),
 }
@@ -95,6 +95,17 @@ STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|s
           "ad_check": R["ad_check"], "persona": R["persona"], "convo_audit": R["convo_audit"], "copy_check": R["copy_check"], "ad_script": R["ad_script"],
           "creative_plan": R["creative_plan"], "angles": R["angles"], "media_check": R["media_check"],
           "strategist": R["strategist"], "digest": R["digest"], "grade": R["grade"], "spar": R["spar"], "capacity": R["capacity"], "simplify": R["simplify"], "comment_dm": R["comment_dm"], "offer_ladder": R["offer_ladder"]}
+
+TEXT_TOOLS = ("digest", "spar", "capacity", "comment_dm", "offer_ladder", "simplify")
+def strong_text(text, tid, user):
+    """Pure-text method tools (no files, no browsing) clearly asked for in the opening request: route before the computer lane sees them."""
+    try:
+        t = (text or "")[:400]
+        if "[Attached " in t or re.search(r"https?://", t): return None
+        for k in TEXT_TOOLS:
+            if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
+    except Exception: traceback.print_exc()
+    return None
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
@@ -509,14 +520,25 @@ def t_spar(turn, sid, c, user):
     turn.step(sid, status="done", detail=f"{len(r['flags'])} weak spots"); turn.say(md)
     return {"tool": "spar", "final": True, "flags": len(r["flags"]), "id": did}
 
+WORDN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a single": 1}
+NUMR = r"(\d+(?:\.\d+)?(?:\s*(?:-|–|to)\s*\d+(?:\.\d+)?)?)"
+
 def _cap_parse(t):
+    t = re.sub(r"\b(one|two|three|four|five|six|seven|eight|nine|ten|a single)\b(?=\s+(?:full[- ]time\s+)?(?:closers?|sales ?reps?|reps?|salespeople|sales people|sellers))",
+               lambda m: str(WORDN[m.group(1).lower()]), t, flags=re.I)
+    def num(x):
+        v = [float(y) for y in re.findall(r"\d+(?:\.\d+)?", x)]; return sum(v) / len(v) if v else None
     def n(rx):
-        m = re.search(rx, t, re.I); return float(next(g for g in m.groups() if g)) if m else None
-    closers = n(r"(\d+)\s+closers?\b|closers?\s*[:=]\s*(\d+)") or (1 if re.search(r"\bone closer\b|\bmy closer\b", t, re.I) else None)
+        m = re.search(rx, t, re.I); return num(next(g for g in m.groups() if g)) if m else None
+    closers = n(r"(\d+)\s+(?:full[- ]time\s+)?(?:closers?|sales ?reps?|reps?\b|salespeople|sales people|sellers)\b|closers?\s*[:=]\s*(\d+)") or \
+        (1 if re.search(r"\bone closer\b|\bmy closer\b", t, re.I) else None)
     days = n(r"(\d)\s*days? (?:a|per) week") or 5
-    wk = n(r"(\d+)\s*(?:booked )?(?:calls?|appointments?|meetings?) (?:a|per|each) week|(\d+)\s+booked (?:calls? )?(?:a|per) week|booked\s*[:=]\s*(\d+)")
-    day = n(r"(\d+)\s*(?:booked )?(?:calls?|appointments?) (?:a|per|each) day")
-    if wk is None and day is not None: wk = day * days * (1 if re.search(r"each|per closer", t, re.I) is None else (closers or 1))
+    WK = r"(?:a|per|each|every)\s+week|weekly|/\s*w(?:ee)?k"
+    wk = n(NUMR + r"\s*(?:booked\s+|sales\s+|discovery\s+|strategy\s+|qualified\s+)*(?:calls?|appointments?|meetings?|consults?|consultations?)(?:\s+(?:booked|in total|total))?\s*(?:" + WK + r")|" + NUMR + r"\s+booked\s+(?:calls?\s+)?(?:" + WK + r")|booked\s*[:=]\s*(\d+)")
+    each = re.search(r"\b(?:each|apiece|per (?:closer|rep|person|head))\b", t, re.I) and not re.search(r"\b(?:in total|total|across (?:the|all|\d+))\b", t, re.I)
+    if wk is not None and each and closers: wk = wk * closers
+    day = n(NUMR + r"\s*(?:booked )?(?:calls?|appointments?) (?:a|per|each) day")
+    if wk is None and day is not None: wk = day * days * (closers or 1 if each else 1)
     sr = n(r"(\d{1,3})\s*%\s*show|show(?:[- ]up)?(?: rate)?(?: is| of| at|:)?\s*(\d{1,3})\s*%")
     mx = n(r"max(?:imum)?\s*(?:of\s*)?(\d+)\s*calls?") or 6
     return wk, closers, days, sr, mx
@@ -539,12 +561,20 @@ def t_offer_ladder(turn, sid, c, user):
     t = turn.user_text or ""; b = _brief(turn, c, user)
     core = c.get("offer") or b.get("offer") or ""
     if not core:
+        m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
+            re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
+        if m and re.match(r"(?:I|My|Our|The|Hi|Hey|Can|Could)\s", m.group(1)): m = None
+    if not core and not m:
         m = re.search(r"\b(?:for|around|above|below|on top of|under)\s+(?:my|our)\s+(.+?)(?=\s+(?:at|for|priced|which|that|costing)\b|[,.?!\n(]|$)", t, re.I) or \
             re.search(r"\bi (?:sell|offer|run)\s+(?:an?\s+)?(.+?)(?=\s+(?:at|for|priced)\b|[,.?!\n(]|$)", t, re.I)
+        if not m:   # "my core offer is the Full Recovery Programme priced at £497" / "Full Recovery Programme (£497)" / "called X"
+            m = re.search(r"\b(?:offer|programme|program|package|service|product)\b(?:\s+for\s+[^,.?!\n]{1,40}?)?(?:,)?\s+(?:which\s+)?(?:is|called|named)\s+(?:the\s+|a\s+|an\s+|my\s+|our\s+)?[\"']?(.+?)[\"']?(?=\s+(?:at|for|priced|costing|which|that)\b|\s*[,.?!\n(]|$)", t, re.I) or \
+                re.search(r"((?:[A-Z][\w'&-]*\s+){1,5}(?:Programme|Program|Package|Plan|Course|Coaching|Bundle|Membership|Service|Session|Audit|Kit|Accelerator|Intensive|Mastermind|Retainer))\b", t)
         core = m.group(1).strip() if m else b.get("topic", "")
+    elif m and not core: core = m.group(1).strip()
     pm = re.search(r"[£$€]\s?[\d,.]+\s*k?\b|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", t, re.I)
     price = c.get("price") or (pm.group(0) if pm else "")
-    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""))
+    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""), t)
     except ValueError as e: return _ask(turn, sid, "offer_ladder", str(e) + " e.g. 'offer ladder for my 12-week coaching programme at £3,000'.")
     md = PP.ladder_markdown(r)
     did = _save(turn, user, "Offer ladder", md, {"offer_ladder": {"core": r["core"][:80]}})
@@ -555,9 +585,16 @@ def t_comment_dm(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Drafting your comment-to-DM flow", tool="comment_dm", status="running")
     t = turn.user_text or ""; b = _brief(turn, c, user)
-    km = re.search(r"\b(?:keyword|word|comment)\s+[\"']?([A-Za-z0-9]{3,12})[\"']?(?=\s|[,.?!]|$)", t)
-    kw = c.get("keyword") or (km.group(1) if km and km.group(1).lower() not in ("to", "and", "the", "automation", "trigger", "keyword", "flow", "sequence") else "")
+    km = re.search(r"\b(?:keyword|word|comments?|commenting|types?)\s+(?:the\s+)?(?:(?:key)?word\s+)?[\"'“‘]([A-Za-z0-9]{2,12})[\"'”’]", t, re.I) or \
+        re.search(r"\b(?:keyword|word|comments?|commenting)\s+(?:the\s+)?(?:(?:key)?word\s+)?([A-Z0-9]{3,12})\b", t) or \
+        re.search(r"\b(?:keyword|word)\s+([A-Za-z0-9]{3,12})(?=\s|[,.?!]|$)", t, re.I)
+    kw = c.get("keyword") or (km.group(1) if km and km.group(1).lower() not in ("to", "and", "the", "automation", "trigger", "keyword", "flow", "sequence", "word", "on", "dm") else "")
     offer = c.get("offer") or ""
+    if not offer:   # "a DM with our free Roof Inspection Checklist PDF" / "send them our free 7-Day Guide" / "receive ... free X"
+        m = re.search(r"\b(?:dm|message|link)\s+(?:with|to|containing|for)\s+(?:a link to (?:download )?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
+            re.search(r"\b(?:get|receive|send(?:s|ing)? them|deliver)\s+(?:a dm with\s+|a link to\s+(?:download\s+)?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
+            re.search(r"\b((?:free|complimentary)\s+[\"'“‘]?[\w' -]{3,60}?[\"'”’]?\s*(?:pdf|guide|checklist|voucher|consult(?:ation)?|call|session|template|audit|e-?book|webinar|class|trial|quote|inspection|sample)s?)\b", t, re.I)
+        if m: offer = re.sub(r"[\"'“”‘’]", "", m.group(1)).strip()
     if not offer:
         m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
         offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else b.get("offer", "")
@@ -572,7 +609,15 @@ def t_simplify(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Simplifying the wording", tool="simplify", status="running")
     body = _pp_text(turn, c, R["simplify"])
-    try: r = PP.simplify(body)
+    if len((body or "").split()) < 5: return _ask(turn, sid, "simplify", "Paste the message or copy to simplify.")
+    ai = None
+    try:
+        from . import llm, prompt_library
+        if llm.available() or llm._proxied():
+            x = prompt_library.run("copy.simplify", max_tokens=1500, temperature=0.2, text=body)
+            if not x["flags"].get("blocked") and isinstance(x["out"], dict): ai = x["out"].get("text")
+    except Exception: ai = None
+    try: r = PP.simplify(body, rewrite=ai)
     except ValueError as e: return _ask(turn, sid, "simplify", str(e))
     md = PP.simplify_markdown(r)
     did = _save(turn, user, "Plain-language rewrite", md, {"simplify": {"before": r["grade_before"], "after": r["grade_after"]}})
