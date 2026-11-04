@@ -42,6 +42,9 @@ SOCIAL = re.compile(r"\b(?:weekend|netflix|tv|show|episode|series|movie|film|gam
 ACK = re.compile(r"^\s*(?:yes|yeah|yep|yup|no|nope|nah|not yet|sure|ok|okay|perfect|great|good (?:idea|point|call)|love (?:that|it)|totally|agreed?|agree|on it|will do|done|sounds good|pretty good|definitely|absolutely|haha|lol|omg yes|i vote|count me in)\b", re.I)
 COMMIT = re.compile(r"\b(?:i(?:'ll| will| can (?:take|own|handle|do|lead|cover|sort)| am going to|'m going to|'m on it)|on it|i've got (?:it|this))\b|^(?:not yet,? )?will (?:\w+)", re.I)
 
+KICKOFF = re.compile(r"^(?:(?:hey|hi|hello|morning|good morning|ok|okay|alright|right)\b[^.!?]{0,25}?[,!]?\s*)?let's (?:plan|align|discuss|talk|chat|sync|kick off|go over|catch up|get started|brainstorm|figure out)\b(?![^.!?]*\b(?:by|before|due)\b)", re.I)
+TAILQ = re.compile(r"\s+(?=(?:one|quick|a|another) question\b)|\s*[\U0001F300-\U0001FAFF\u2600-\u27BF]+\s*(?=[A-Z])", re.I)
+
 def _clean(x):
     c = LABEL.sub("", x.strip()).strip(); return c[:1].upper() + c[1:] if c else c
 
@@ -95,7 +98,9 @@ def digest(text, kind="group"):
         voc = re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,\s+(.+)$", c)
         if voc and voc.group(1).lower() in names and re.search(r"\b(?:please|follow up|send|draft|call|post|book|update|check|make|set up|handle|write|create|review|by \w+)\b", c, re.I):
             d = DUE.search(c); actions.append({"owner": names[voc.group(1).lower()], "task": (voc.group(2)[:1].upper() + voc.group(2)[1:])[:240], "due": d.group(1) if d else ""}); used.add(j); continue
+        if KICKOFF.match(c): continue      # "Hey team, let's align on the Q3 campaign" frames the chat; it is not an idea or a task
         if COMMIT.search(c) and not re.search(r"\bif (?:someone|anyone|nobody)\b", c, re.I):
+            c = TAILQ.split(c)[0].strip() or c     # "On it next week 😅 One question though - should we..." -> the commitment only
             d = DUE.search(c) or re.search(r"\b(tonight|tomorrow|today|this week|next week)\b", c, re.I)
             task = c
             core_ = re.sub(r"^(?:sure|yes|yep|ok|okay|sure thing|no problem)[,!. ]+", "", low)
@@ -105,9 +110,10 @@ def digest(text, kind="group"):
                 if any(a["owner"] == sp for a in actions[-2:]): continue   # "sure, on it" confirms the request already listed for them
                 if prev: task = f"{c} (re: {_clean(prev)[:120]})"
             actions.append({"owner": sp or "unassigned", "task": task[:300], "due": d.group(1) if d else ""}); used.add(j); continue
-        if re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5:
+        if (re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5) or \
+           (re.search(r"\blet's (?!do (?:it|this))\w+", c, re.I) and DUE.search(c) and not SOCIAL.search(c)):     # "let's finalise the calendar by Wed"
             d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else ""}); used.add(j)
-        elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I):
+        elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I) and not SOCIAL.search(c):
             ideas.append({"who": sp, "idea": c[:240]})
     themes = [w for w, _ in freq.most_common(30) if len(w) > 3][:8]; top = set(themes[:10])
     plain = [(_clean(u), sp) for k, (i, sp, u) in enumerate(U) if not _clean(u).endswith("?") and not SOCIAL.search(u) and not ACK.match(_clean(u) + " ") or (len(_clean(u).split()) > 6 and not SOCIAL.search(u) and not _clean(u).endswith("?"))]

@@ -574,6 +574,8 @@ def t_offer_ladder(turn, sid, c, user):
         m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
             re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
         if m and re.match(r"(?:I|My|Our|The|Hi|Hey|Can|Could)\s", m.group(1)): m = None
+        if not m:   # "the Back to Basics physio package we offer for £49" (lower-case joiners inside a name)
+            m = re.search(r"\b(?:the|our|my)\s+([A-Z][\w'&-]*(?:\s+[\w'&-]+){0,5}?\s+(?:programme|program|package|plan|course|coaching|bundle|membership|service|session|audit|kit|accelerator|intensive|mastermind|retainer|bootcamp|challenge|workshop))\b", t)
     if not core and not m:
         m = re.search(r"\b(?:for|around|above|below|on top of|under)\s+(?:my|our)\s+(.+?)(?=\s+(?:at|for|priced|which|that|costing)\b|[,.?!\n(]|$)", t, re.I) or \
             re.search(r"\bi (?:sell|offer|run)\s+(?:an?\s+)?(.+?)(?=\s+(?:at|for|priced)\b|[,.?!\n(]|$)", t, re.I)

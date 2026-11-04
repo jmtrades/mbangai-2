@@ -286,3 +286,8 @@ def test_typed_text_beats_profile(saved, monkeypatch):
 
 def test_profile_lookup_never_raises():
     assert ML._profile({}) == {} and isinstance(ML._profile({"username": "nobody-xyz"}), dict)
+
+def test_ladder_name_with_lowercase_joiners(saved):
+    t = FakeTurn("Can you create a low-ticket entry offer based on the Back to Basics physio package we offer for £49? Something simple that gets people in the door")
+    r = ML.t_offer_ladder(t, "s", {}, U)
+    assert r["final"] and not r.get("needs") and "Back to Basics physio package" in saved[-1][1]

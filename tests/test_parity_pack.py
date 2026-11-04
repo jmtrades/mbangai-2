@@ -149,3 +149,13 @@ def test_digest_ack_and_dup():
     r = PP.digest(chat)
     assert not any("let's do it" in i["text"].lower() for i in r.get("ideas", [])) if r.get("ideas") and isinstance(r["ideas"][0], dict) else not any("let's do it" in str(i).lower() for i in r.get("ideas", []))
     assert sum(1 for a in r["actions"] if a["owner"] == "Sara") == 1
+
+def test_digest_tierc_v2_kickoff_social_tailq():
+    chat = ("Alex: Hey team, let's align on the Q3 campaign for the new client.\nSam: We should run a LinkedIn lead form test for the new client.\n"
+            "Sam: On it next week 😅 One question though - should we include video content in the strategy?\nPriya: We should do a team lunch there soon.\n"
+            "Mike: Ok, let's finalize the content calendar by Wed.")
+    r = PP.digest(chat)
+    ideas = " ".join(i["idea"] for i in r["ideas"]); acts = [a["task"] for a in r["actions"]]
+    assert "align on the Q3" not in ideas and "lunch" not in ideas and "LinkedIn lead form" in ideas
+    assert any(t.startswith("On it next week") and "question" not in t for t in acts)
+    assert any("content calendar" in t for t in acts)
