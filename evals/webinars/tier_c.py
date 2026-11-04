@@ -6,7 +6,7 @@ not supply (the model must not invent stats). Quality (>=90%): the model's copy 
 Every model call is logged to the shared ledger (OPERATOR_EVAL_SPEND_LEDGER, default /workspace/launch-e2e/eval_spend.jsonl) in the
 coach1 eval_spend format under the lane in OPERATOR_EVAL_LANE (webinarrun), and refused once the ledger total reaches OPERATOR_EVAL_SPEND_CAP_USD (75).
 Run: python -m evals.core evals.webinars.tier_c --out <dir>/C.jsonl -n 120 --workers 1 --budget-usd 5"""
-import inspect, json, os, random, re, sys, tempfile, time, io, contextlib, traceback
+import json, os, random, re, sys, tempfile, time, io, contextlib, traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from evals.webinars import scenarios as S
 LIVE = "/workspace/operator-ai/data"
@@ -36,15 +36,22 @@ def scenarios(n, seed=11):
                     "expect": "real-AI copy, shared buyer guards hold, no invented numbers/scarcity, QA publishable"})
     return out
 
-# ---------------------------------------------------------------- spend: the shared ledger (evals/spend.py -> operator_ai/eval_spend.py) -----
+# ---------------------------------------------------------------- spend: the shared ledger (evals/spend.py + evals/ledger.py) -----
 PAID = True   # evals.core checks the shared ledger before every scenario and stops at the cap
 SPENT = {"usd": 0.0}
 
 # ---------------------------------------------------------------- boot (staging temp dir, real model on) ------------------------------------
 _B = {}
+def _scratch(prefix):
+    """The staging data dir: the one the launcher exported (evals.core imports operator_ai.config before this module, via spend.install),
+    else a fresh temp dir. Always under EVAL_SCRATCH, never live."""
+    root = os.path.realpath(os.environ.get("EVAL_SCRATCH") or "/workspace/stage-wrun/evals"); d = os.environ.get("OPERATOR_DATA_DIR", "")
+    if d and os.path.realpath(d).startswith(root + os.sep) and os.path.isdir(d): return d
+    return tempfile.mkdtemp(prefix=prefix, dir=root)
+
 def boot():
     if _B: return _B["cl"]
-    d = tempfile.mkdtemp(prefix="wr_evalC_", dir=os.environ.get("EVAL_SCRATCH") or "/workspace/stage-wrun/evals")
+    d = _scratch("wr_evalC_")
     if os.path.realpath(d).startswith(os.path.realpath(LIVE)): sys.exit("evals: never the live data dir")
     os.environ.update({"OPERATOR_DATA_DIR": d, "OPERATOR_DEMO_DB": os.path.join(d, "operator.db"), "OPERATOR_AGENTPC_BASE": os.path.join(d, "agentpc-off"),
                        "OPERATOR_AGENT_SCHEDULES": "0", "OPERATOR_LLM_STUB": "0"})
@@ -60,18 +67,11 @@ def boot():
     db.init(); settings.put("ai_token_budget", 500000)
     oauth_connect.public_base = lambda r=None: "https://pub.example"; W.sms_ok = lambda: False
     from evals import spend
-    wired = "eval_spend" in inspect.getsource(llm)   # coach1's llm.py records + refuses at the cap itself
+    spend.install()   # master harness: llm.chat/stream/vision refuse at the shared $75 cap and llm._add_usage records each call (native or hook)
     real_add = llm._add_usage
-    def add(u):
-        c = spend.usd(u or {}, config.LLM_MODEL); SPENT["usd"] += c
-        if not wired: spend.record(u, config.LLM_MODEL, src="evals.webinars.tier_c")
-        return real_add(u)
+    def add(u, *a, **k):   # local per-scenario cost only; the ledger line is written by spend.install's hook / native llm
+        SPENT["usd"] += spend.usd(u or {}, config.LLM_MODEL); return real_add(u, *a, **k)
     llm._add_usage = add
-    if not wired:
-        real_chat = llm.chat
-        def chat(*a, **k):
-            spend.check(); return real_chat(*a, **k)
-        llm.chat = chat
     real_ai = W.ai_web
     def ai_web(a, brand):
         j = real_ai(a, brand); _B["raw"] = j; return j

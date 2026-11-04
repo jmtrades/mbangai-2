@@ -23,6 +23,13 @@ class Fail(AssertionError): pass
 def need(cond, why):
     if not cond: raise Fail(why)
 
+def _scratch(prefix):
+    """The staging data dir: the one the launcher exported (evals.core imports operator_ai.config before this module, via spend.install),
+    else a fresh temp dir. Always under EVAL_SCRATCH, never live."""
+    root = os.path.realpath(os.environ.get("EVAL_SCRATCH") or "/workspace/stage-wrun/evals"); d = os.environ.get("OPERATOR_DATA_DIR", "")
+    if d and os.path.realpath(d).startswith(root + os.sep) and os.path.isdir(d): return d
+    return tempfile.mkdtemp(prefix=prefix, dir=root)
+
 def boot(datadir):
     if os.path.realpath(datadir).startswith(os.path.realpath(LIVE)): sys.exit("evals: never the live data dir")
     os.environ["OPERATOR_DATA_DIR"] = datadir; os.environ["OPERATOR_DEMO_DB"] = os.path.join(datadir, "operator.db")
@@ -324,7 +331,7 @@ RUN = {"gating": s_gating, "copy": s_copy, "isolation": s_isolation, "lifecycle"
 _CL = []
 def client():
     if not _CL:
-        d = tempfile.mkdtemp(prefix="wr_evalA_", dir=os.environ.get("EVAL_SCRATCH") or "/workspace/stage-wrun/evals")
+        d = _scratch("wr_evalA_")
         _CL.append(boot(d))
     return _CL[0]
 
