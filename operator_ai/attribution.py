@@ -139,6 +139,7 @@ def origin_of(path="", doc_id="", title="", method="", kind=""):
         if _NOT_OWNER.search(h): return "library_ads" if _lib_author_in(h) else "library_ref"
         return "library_ads" if _unconfirmed_named(title) else "programme"
     if re.search(r"\bkajabi\b|\bsigned\b|\bprogramme (?:lesson|rulebook)\b|\bcourse lesson\b", title, re.I) and not _unconfirmed_named(title): return "programme"
+    if re.match(r"\s*(?:\[course author\]|(?:m\s?-?\s?bang|ambang)(?:'s|’s)?)\s+programme\b", title, re.I) and not _unconfirmed_named(title): return "programme"   # chat cards arrive pre-scrubbed: the name net only ever turns MBang into [course author]
     try:
         from . import kb_sources
         lib_label = kb_sources.CORPORA[kb_sources.LIBRARY].get("method_label") or ""
@@ -176,6 +177,7 @@ def clean_title(t):
     t = str(t or "")
     t = re.sub(r"\(\s*signed(?: SOP)?(?:,\s*[^)]*)?\)", "(SOP)", t, flags=re.I)
     t = re.sub(r"^\s*(?:(?:m\s?-?\s?bang|ambang|\[course author\])(?:'s|’s)?\s+)?programme\s*[,:·|-]\s*", "", t, flags=re.I)
+    t = re.sub(r",\s*\d{1,2}:\d{2}(?::\d{2})?\s*$", "", t)   # timestamp is shown once, from at
     t = re.sub(r"\bkajabi\s+", "", t, flags=re.I); t = re.sub(r"\bkajabi\b", "programme", t, flags=re.I)
     t = re.sub(r"\s*·\s*reference\s+\d+\b", "", t, flags=re.I)
     t = _TS_TAIL.sub("", t)
@@ -210,6 +212,9 @@ def member_cite(c, answer="", origin=None):
     group = group_name(o)
     ref = c.get("ref")
     at = c.get("at") if o in ("programme", "own") else None
+    if o == "programme" and not at:
+        _m = re.search(r",\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*$", str(c.get("title") or ""))
+        at = _m.group(1) if _m else None
     raw_kind = str(c.get("kind") or "").lower()
     _pp = str(c.get("_path") or c.get("path") or c.get("file") or "")
     kind = "SOP" if raw_kind == "sop" or "sop" in str(c.get("title") or "").lower() or "/sops/" in "/" + _pp or "(signed)" in str(c.get("title") or "") else "rule" if o == "house" else "lesson" if o == "programme" else "doc" if o == "own" else "reference"

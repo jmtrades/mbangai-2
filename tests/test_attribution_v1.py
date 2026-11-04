@@ -134,3 +134,11 @@ def test_label_prefix_and_marker_preview():
     assert a.preview_from_answer(ans, "S3").startswith("Keep winners")
     for n in a.GROUP_NOTE.values():
         assert "the MBang programme" not in n and "MBang's" not in n   # these phrasings get rewritten by the downstream name nets
+
+
+def test_prescrubbed_chat_card_is_programme():
+    from operator_ai import attribution as a
+    c = a.member_cite({"ref": "S2", "title": "[course author] programme, Fulfillment Structure and Client Launch Roadmap, 0:18:02"}, "Cut the gap to 48 hours. [S2]")
+    assert c["group"] == a.PROGRAMME and c["at"] == "0:18:02"
+    assert c["label"] == "MBang programme, Fulfillment Structure and Client Launch Roadmap, 0:18:02"
+    assert "[course author]" not in str(c)
