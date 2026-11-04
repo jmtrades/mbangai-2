@@ -134,11 +134,16 @@ def _kv(text):
     return d
 
 def _profile(user):
+    """The member's onboarding/business profile (workers.PROFILE fields: offer, price, avatar, result, pain, niche, tone, team, capacity...)."""
     try:
-        from . import profile
-        p = profile.get(user["username"]) if hasattr(profile, "get") else {}
-        return p or {}
+        from . import workers
+        u = (user or {}).get("username")
+        return dict(workers.get_profile(u)["data"] or {}) if u else {}
     except Exception: return {}
+
+# profile field -> brief key, used only when the member did not say it in this message
+P2B = (("offer", "topic"), ("niche", "topic"), ("avatar", "audience"), ("audience", "audience"), ("ideal_client", "audience"),
+       ("result", "outcome"), ("outcome", "outcome"), ("pain", "problem"), ("problem", "problem"), ("tone", "tone"), ("mechanism", "mechanism"))
 
 def _brief(turn, c, user):
     t = turn.user_text or ""
@@ -150,8 +155,8 @@ def _brief(turn, c, user):
         b.setdefault("topic", m.group(1).strip()[:80])
         if m.group(2): b.setdefault("audience", m.group(2).strip())
     p = _profile(user)
-    for src, dst in (("offer", "topic"), ("niche", "topic"), ("audience", "audience"), ("ideal_client", "audience"), ("outcome", "outcome"), ("problem", "problem")):
-        if p.get(src) and not b.get(dst): b[dst] = str(p[src])[:80]
+    for src, dst in P2B:
+        if p.get(src) not in (None, "") and not b.get(dst): b[dst] = str(p[src])[:80]
     return b
 
 def _body(turn, c):
@@ -547,6 +552,11 @@ def t_capacity(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Checking closer capacity", tool="capacity", status="running")
     wk, cl, days, sr, mx = _cap_parse(turn.user_text or "")
+    p = _profile(user)
+    if cl is None and p.get("team"): cl = _cap_parse(str(p["team"]))[1]       # "2 closers, 1 setter" from onboarding
+    if sr is None and p.get("show_rate") not in (None, ""):
+        try: sr = float(p["show_rate"])
+        except (TypeError, ValueError): pass
     if wk is None or cl is None:
         return _ask(turn, sid, "capacity", "Tell me how many calls get booked a week, how many closers you have, and (optional) your show rate, "
                     "e.g. '60 booked calls a week, 2 closers, 70% show rate'.")
@@ -558,7 +568,7 @@ def t_capacity(turn, sid, c, user):
 def t_offer_ladder(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Building your offer ladder", tool="offer_ladder", status="running")
-    t = turn.user_text or ""; b = _brief(turn, c, user)
+    t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
     core = c.get("offer") or b.get("offer") or ""
     if not core:
         m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
@@ -570,11 +580,13 @@ def t_offer_ladder(turn, sid, c, user):
         if not m:   # "my core offer is the Full Recovery Programme priced at £497" / "Full Recovery Programme (£497)" / "called X"
             m = re.search(r"\b(?:offer|programme|program|package|service|product)\b(?:\s+for\s+[^,.?!\n]{1,40}?)?(?:,)?\s+(?:which\s+)?(?:is|called|named)\s+(?:the\s+|a\s+|an\s+|my\s+|our\s+)?[\"']?(.+?)[\"']?(?=\s+(?:at|for|priced|costing|which|that)\b|\s*[,.?!\n(]|$)", t, re.I) or \
                 re.search(r"((?:[A-Z][\w'&-]*\s+){1,5}(?:Programme|Program|Package|Plan|Course|Coaching|Bundle|Membership|Service|Session|Audit|Kit|Accelerator|Intensive|Mastermind|Retainer))\b", t)
-        core = m.group(1).strip() if m else b.get("topic", "")
+        core = m.group(1).strip() if m else (str(pf.get("offer") or "") or b.get("topic", ""))
     elif m and not core: core = m.group(1).strip()
     pm = re.search(r"[£$€]\s?[\d,.]+\s*k?\b|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", t, re.I)
     price = c.get("price") or (pm.group(0) if pm else "")
-    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""), t)
+    if not price and pf.get("price") not in (None, "") and core and core == str(pf.get("offer") or ""): price = pf["price"]
+    ctx = t + (" " + " ".join(str(pf.get(k) or "") for k in ("niche", "deliverables")) if pf else "")
+    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""), ctx)
     except ValueError as e: return _ask(turn, sid, "offer_ladder", str(e) + " e.g. 'offer ladder for my 12-week coaching programme at £3,000'.")
     md = PP.ladder_markdown(r)
     did = _save(turn, user, "Offer ladder", md, {"offer_ladder": {"core": r["core"][:80]}})
@@ -597,7 +609,7 @@ def t_comment_dm(turn, sid, c, user):
         if m: offer = re.sub(r"[\"'“”‘’]", "", m.group(1)).strip()
     if not offer:
         m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
-        offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else b.get("offer", "")
+        offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else (b.get("offer") or "")
     try: r = PP.comment_dm(offer, kw, c.get("audience") or b.get("audience", ""))
     except ValueError as e: return _ask(turn, sid, "comment_dm", str(e) + " e.g. 'comment-to-DM flow for my free ad checklist, keyword CHECKLIST'.")
     md = PP.comment_dm_markdown(r)

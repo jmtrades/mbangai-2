@@ -261,3 +261,28 @@ def test_comment_dm_and_ladder_extraction_and_routes():
     assert ML.R["capacity"].search("I'm wondering if my closers might be overloaded with 45 calls a week")
     assert ML.R["spar"].search("Analyze this pitch for risks please")
     assert ML.R["comment_dm"].search("Instagram automation setup for my studio")
+
+# --- personalised from the onboarding profile (workers.PROFILE), never generic; typed text always wins ---
+PROF = {"offer": "Roof Repair Package", "price": 2400, "avatar": "homeowners in Leeds", "niche": "roofing", "team": "2 closers, 1 setter", "show_rate": 70}
+
+def test_profile_personalises_tools(saved, monkeypatch):
+    monkeypatch.setattr(ML, "_profile", lambda user: dict(PROF))
+    t = FakeTurn("build me an offer ladder"); r = ML.t_offer_ladder(t, "s", {}, U)
+    assert r["final"] and not r.get("needs"); md = saved[-1][1]
+    assert "Roof Repair Package" in md and "2,400" in md.replace("2400", "2,400")
+    t = FakeTurn("set up a comment to dm flow, keyword ROOF"); r = ML.t_comment_dm(t, "s", {}, U)
+    assert r["final"] and "ROOF" in saved[-1][1]
+    t = FakeTurn("check closer capacity: 60 booked calls a week"); r = ML.t_capacity(t, "s", {}, U)
+    assert r["final"] and not r.get("needs")
+    b = ML._brief(FakeTurn("write hooks"), {}, U)
+    assert b["topic"] == "Roof Repair Package" and b["audience"] == "homeowners in Leeds"
+
+def test_typed_text_beats_profile(saved, monkeypatch):
+    monkeypatch.setattr(ML, "_profile", lambda user: dict(PROF))
+    t = FakeTurn("offer ladder for my 12-week Strength Coaching Programme at £3,000"); ML.t_offer_ladder(t, "s", {}, U)
+    md = saved[-1][1]; assert "Strength Coaching" in md and "Roof Repair" not in md
+    b = ML._brief(FakeTurn("write hooks for gym coaching for busy mums"), {}, U)
+    assert b["audience"] == "busy mums"
+
+def test_profile_lookup_never_raises():
+    assert ML._profile({}) == {} and isinstance(ML._profile({"username": "nobody-xyz"}), dict)
