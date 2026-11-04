@@ -70,6 +70,9 @@ def run(intake, _started=None):
         db.x("CREATE TABLE IF NOT EXISTS coach_tasks(id INTEGER PRIMARY KEY, coach TEXT, student_id INTEGER, title TEXT, status TEXT DEFAULT 'open', ts REAL)")
         if db.q("SELECT 1 FROM coach_tasks WHERE student_id=? AND title='Day 30 review' AND status='open'", (sid,), one=True):
             return {"coach": coach, "tasks": 0, "note": "milestones already set"}   # agentichard: re-onboarding doesn't duplicate tasks
+        from .. import action_safety as _ASm
+        if not _ASm.once(f"onboarding_milestones:{sid}"):                       # agentichard: concurrent onboarding of one student creates them once
+            return {"coach": coach, "tasks": 0, "note": "milestones already set"}
         for label in ("Day 7 check: " + str((plan.get("days_30") or ["first milestone"])[0])[:120], "Day 30 review", "Day 60 review", "Day 90 review"):
             db.x("INSERT INTO coach_tasks(coach,student_id,title,ts) VALUES(?,?,?,?)", (coach, sid, label, time.time()))
         return {"coach": coach, "tasks": 4}

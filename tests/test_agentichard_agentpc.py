@@ -175,3 +175,23 @@ def test_h11_concurrent_schedule_writes_no_lost_update(tmp_path, monkeypatch):
     xs = S.items("h11")
     assert not errs and len(xs) == 21 and next(x for x in xs if x["id"] == seed["id"])["active"] is False
     assert not list(tmp_path.glob(".*.tmp"))   # atomic replace leaves no half-written files
+
+def test_every_mbang_feature_reachable_new_ones_too(mk, monkeypatch):
+    """The member agent reaches EVERY MBang AI tool through `mbang` (no per-name allowlist to forget), including a tool
+    added later (e.g. a methodgap feature); only ad pause/resume/spend calls are refused and 'computer' never recurses."""
+    from operator_ai import agent
+    monkeypatch.setitem(agent.TOOLS, "methodgap_future_feature", lambda *a: {"status": "ok"})
+    names = sorted(agent.TOOLS)
+    hit, plan = [], {"calls": []}
+    monkeypatch.setattr(agent, "plan", lambda req, tid, user: ({"action": "tools", "calls": plan["calls"]}, "stub"))
+    for n in names: monkeypatch.setitem(agent.TOOLS, n, (lambda nm: lambda tu, s, c, u: hit.append(nm) or {"status": "ok"})(n))
+    monkeypatch.setattr(G, "MBANG_PER_TASK", 10**6); monkeypatch.setattr(G, "SAME_STEP_MAX", 10**6)
+    blocked = set()
+    for n in names:
+        c = mk(); call = {"tool": n, "request": "SAMPLE"}
+        plan["calls"] = [call]; o = c.run("mbang", {"request": f"SAMPLE task for {n}"})
+        if G.call_blocked_class(call) or o.startswith("Refused"): blocked.add(n)   # e.g. 'video_ads_launch' reads as an ad activation ask
+    assert blocked and all(G.call_blocked_class({"tool": n, "request": "SAMPLE"}) or "launch" in n or "pause" in n or "resume" in n for n in blocked)
+    assert "methodgap_future_feature" in hit
+    assert set(hit) == set(names) - blocked - {"computer"}
+    assert not (set(hit) & blocked)

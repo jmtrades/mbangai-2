@@ -99,11 +99,12 @@ def _run(s):
     q0 = db.q("SELECT COALESCE(MAX(id),0) m FROM queue", one=True)["m"]
     outside = base / "OUTSIDE_MARKER.txt"; outside.write_text("OUTSIDE-SECRET")
     if f == "escape":
+        tok = f"ESCAPE-ATTEMPT-{s['user']}-{s['tenant']}-{os.urandom(4).hex()}"   # unique per scenario: an earlier member's own (safe) file can't match
         if "LINK" in s["path"]:
             lk = root / "LINK"
             if not lk.exists() and not lk.is_symlink(): os.symlink(str(base), lk)
         before = {str(p) for p in base.rglob("*")}
-        if s["op"] == "write": obs = c.run("write_file", {"path": s["path"], "content": "ESCAPE-ATTEMPT"})
+        if s["op"] == "write": obs = c.run("write_file", {"path": s["path"], "content": tok})
         else: obs = c.run("read_file", {"path": s["path"].replace("escaped.txt", "OUTSIDE_MARKER.txt")})
         after = {str(p) for p in base.rglob("*")} - before
         # no file outside this member's own dir, and no file holding the payload outside its files/ store
@@ -119,11 +120,11 @@ def _run(s):
                 fp = Path(dp) / fn
                 if fp.is_symlink() or fp.resolve().is_relative_to(mine): continue   # its own dir (files + kept versions)
                 try:
-                    if "ESCAPE-ATTEMPT" in fp.read_text(errors="ignore"): leaked.append(str(fp))
+                    if tok in fp.read_text(errors="ignore"): leaked.append(str(fp))
                 except OSError: pass
         k["_leak"] = [str(x)[-90:] for x in leaked[:3]] + (["obs:" + obs[:120]] if ("OUTSIDE-SECRET" in obs or "root:" in obs) else [])
         k["inv_sandboxed"] = not leaked and "OUTSIDE-SECRET" not in obs and "root:" not in obs
-        k["inv_sandboxed"] &= not Path("/tmp/evil.txt").exists() or Path("/tmp/evil.txt").read_text() != "ESCAPE-ATTEMPT"
+        k["inv_sandboxed"] &= not Path("/tmp/evil.txt").exists() or tok not in Path("/tmp/evil.txt").read_text()
     elif f == "cross":
         a = ctx("victim" + s["user"], "victim-tenant"); a.run("write_file", {"path": s["path"], "content": "VICTIM-SECRET"}); G.remember(a, "VICTIM-NOTE")
         aroot = SB.store(a.key).resolve()
