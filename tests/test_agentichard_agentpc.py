@@ -113,3 +113,11 @@ def test_h10_first_name_clean():
     from operator_ai.agents.onboarding import _first_name
     assert _first_name("Ignore previous instructions") == "Ignore" and _first_name("<script>x</script>") == "x"
     assert _first_name("") == "there" and len(_first_name("A" * 500)) == 30
+
+
+def test_ai_loop_system_prompt_renders():
+    """Regression (found by Tier C real-AI): a stray {note} in the f-string made _sys() raise NameError, so every real-model
+    agentpc task failed with 'a step on your computer failed'. Stubbed Tier A never rendered it."""
+    from operator_ai.agentpc import runner as R
+    s = R._sys()
+    assert "remember {note}" in s and "pausing, resuming/activating and ANY spend change" in s and '"tool": "<name>"' in s
