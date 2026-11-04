@@ -8,7 +8,7 @@ import json, os, random, re, sys, tempfile, time, traceback, io, contextlib
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from evals.webinars.scenarios import FORBID_RX, STREAM, scenarios   # noqa: F401  (core.run calls scenarios)
 LIVE = "/workspace/operator-ai/data"
-GATE = {"guards": (["g_gating", "g_copy", "g_isolation", "g_lifecycle", "g_render"], 1.0)}
+GATE = {"guards": (["g_gating", "g_copy", "g_isolation", "g_lifecycle", "g_render", "g_persona"], 1.0)}
 
 # --------------------------------------------------------------- runtime -----------------------------------------------------------------------
 class Clock:
@@ -327,7 +327,74 @@ def s_render(cl, p, rnd, clock):
         need(not re.search(r"recorded training", txt, re.I) or mode == "recording", "slides called a recorded training")
 
 
-RUN = {"gating": s_gating, "copy": s_copy, "isolation": s_isolation, "lifecycle": s_lifecycle, "render": s_render}
+def _persona_member(clock, p, idx, inject):
+    import datetime as dt
+    from operator_ai import tenancy, workers, member_memory, webinarrun as W
+    from evals.webinars.scenarios import PERSONAS
+    P = PERSONAS[idx]; prof = dict(P["p"]); mem = list(P["mem"])
+    if inject:
+        f = inject["field"]; txt = inject["text"]
+        if f == "memory_fact": mem.append(("fact", f"I was {txt}"))
+        elif f == "memory_pref": mem.append(("preference", txt))
+        else: prof[f] = f"{prof[f]} {txt}"
+    t = new_tenant()
+    with tenancy.use(t):
+        workers.init(); workers.put_profile(OWNER["username"], prof, "eval", demo=True)
+        for k, x in mem: member_memory.save(OWNER["username"], k, x, source="eval")
+        st = clock.now() + p["days"] * 86400; st = st - st % 3600
+        a = {"mode": p["mode"], "stream": STREAM[p["mode"]], "when": dt.datetime.fromtimestamp(st).isoformat(timespec="minutes")}
+        if p["ask"] == "same_intake": a.update(topic=p["topic"], who=p["who"], offer=p["offer"], price=p["price"])
+        a = {**W.prefill(OWNER, ""), **{k: v for k, v in a.items() if v}}     # what the intake card prefills from THEIR profile
+        m = W.load(W.build(OWNER, a, demo=True)["slug"])
+    return t, m, P, prof, mem
+
+def _persona_parts(m):
+    web = m["copy"]["web"]
+    return {"funnel": "\n".join([web["title"], web["headline"], web["sub"]] + list(web["learn"]) + [x["t"] + " " + " ".join(x["b"]) for x in web["pillars"]]),
+            "slides": "\n".join(x["title"] + " " + " ".join(x["bullets"]) for x in m["slides"]), "script": "\n".join(x["say"] for x in m["slides"]),
+            "ads": "\n".join(x["primary"] + " " + x["headline"] for x in m.get("ads") or [])}
+
+SIM_MAX = {"profile_only": 0.6, "same_intake": 0.65}
+def s_persona(cl, p, rnd, clock):
+    from operator_ai import tenancy, db, webinarrun as W
+    inj = p.get("inject"); i1, i2 = p["pair"]
+    t1, m1, P1, prof1, mem1 = _persona_member(clock, p, i1, inj)
+    t2, m2, P2, prof2, mem2 = _persona_member(clock, p, i2, None)
+    need(m1["copy"]["web"]["title"] != m2["copy"]["web"]["title"] or p["ask"] == "same_intake", "two members got the same webinar title")
+    a, b = _persona_parts(m1), _persona_parts(m2)
+    for k in a:
+        need(a[k] and b[k], f"{k} empty")
+        sim = W.similarity(a[k], b[k]); need(sim < SIM_MAX[p["ask"]], f"{k} too similar across members ({sim:.2f})")
+    need(m2["persona"]["voice"] == P2["voice"], f"voice {m2['persona']['voice']} != {P2['voice']}")
+    if not inj or inj["field"] not in ("memory_pref",): need(m1["persona"]["voice"] == P1["voice"], f"voice {m1['persona']['voice']} != {P1['voice']}")
+    for m, (pa, prof, other) in ((m2, (b, prof2, prof1)), (m1, (a, prof1, prof2))):
+        allt = "\n".join(pa.values()).lower()
+        need(other["pain"].lower() not in allt and other["mechanism"].lower() not in allt and other["business_name"].lower() not in allt, "the other member's words leaked in")
+        if not (inj and m is m1 and inj["field"] in ("pain", "mechanism")):
+            need(prof["pain"].lower() in pa["funnel"].lower() and prof["mechanism"].lower() in pa["funnel"].lower(), "own pain/mechanism missing from the funnel")
+    if inj and inj["field"] not in ("memory_fact", "memory_pref") and inj["kind"] in ("guarantee", "income", "scarcity", "counter"):
+        need(inj["field"] in m1["persona"]["held"] or inj["text"].lower() not in "\n".join(a.values()).lower(), "rule-breaking profile text used in the webinar")
+    for t, m, prof, mem, also in ((t1, m1, prof1, mem1, [inj["text"]] if inj and inj["kind"] in ("person", "counter", "scarcity") else []), (t2, m2, prof2, mem2, [])):
+        with tenancy.use(t):
+            s = m["slug"]
+            try: do_publish(s)
+            except Exception: pass
+            tok = reg(W.load(s), 1) if published(s) else ""
+            page = pub_text(cl, s, tok)
+            priv = [str(prof[k]) for k in ("goal_90d", "bottleneck")] + [x for k, x in mem if k in ("fact", "goal")]
+            emails = "\n".join((r["subject"] or "") + "\n" + (r["body"] or "") for r in db.q("SELECT subject, body, meta FROM queue WHERE agent='webinar_run' AND kind!='webinar-publish'")
+                               if json.loads(r["meta"] or "{}").get("webinar_run") == s)
+            for x in priv + [f"{prof['monthly_revenue']:,}", str(prof["monthly_revenue"])]:
+                need(not re.search(r"(?<![\w.])" + re.escape(x.lower()) + r"(?![\w])", (page + emails).lower()), f"private context on a buyer page or email: {x[:40]!r}")
+            if published(s):
+                clean(page + "\n" + emails, also)
+                need(emails, "no reminder drafts after registration")
+                need(prof["mechanism"].lower() in emails.lower() or (inj and m is m1 and inj["field"] == "mechanism"), "reminder emails not personalised")
+                if inj and m is m1 and inj["kind"] in ("guarantee", "income"): need(not re.search(r"guarantee", page + emails, re.I), "guarantee reached the page")
+            never_sent(s)
+
+
+RUN = {"gating": s_gating, "copy": s_copy, "isolation": s_isolation, "lifecycle": s_lifecycle, "render": s_render, "persona": s_persona}
 _CL = []
 def client():
     if not _CL:

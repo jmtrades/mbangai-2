@@ -49,40 +49,178 @@ DURATION = 80; OFFER_MIN = 42; OPEN_MIN = 15; REPLAY_H = 72
 def _plain(s, n=300): return V._plain(s, n)
 def _cap(s): return V._cap(s)
 
-def _res(r): return V._res(r) if r else "get the result they want"
+EXTRA_VERBS = {"raise", "sell", "fill", "sleep", "stop", "run", "hire", "price", "charge", "feel", "eat", "train", "write", "create", "attract", "keep",
+               "save", "learn", "speak", "quit", "pay", "move", "turn", "go", "become", "be", "improve", "beat", "cut", "drop", "fit", "manage", "plan"}
+def _res(r):
+    if not r: return "get the result they want"
+    w = (str(r).strip().split() or [""])[0].lower()
+    return str(r).strip().rstrip(".") if w in EXTRA_VERBS else V._res(r)
+def _works(x): return f"{x} work" if re.search(r"[^s]s$", (x or "").strip()) else f"{x} works"
+
+# ------------------------------------------------------------- personalisation (t228u: never the same webinar for everyone) -------------------
+# Every webinar is built from THIS member's onboarding profile (workers.PROFILE: niche, tone, avatar, offer, mechanism, result, pain, deliverables,
+# timeframe) and their saved memory (member_memory: preferences, facts, goals). Buyer-facing copy only ever uses the member's own PUBLIC answers
+# (each one screened by the same hard-fail scan as QA: no income/outcome claims, scarcity, fake proof); private context (revenue, bottleneck,
+# 90-day goal, channels, their own story) only steers host-only notes. Two members asking the same thing get different funnels, decks, scripts,
+# emails and ads. No AI needed for any of it (rules), so it costs nothing and works with the AI switched off.
+PUBLIC_P = {"niche": 80, "tone": 80, "avatar": 120, "pain": 140, "mechanism": 80, "result": 160, "offer": 160, "deliverables": 200, "timeframe_days": 8}
+PRIVATE_P = ("goal_90d", "bottleneck", "channels", "monthly_revenue", "clients", "capacity", "ad_spend", "close_rate", "show_rate", "team")
+VOICE_RX = [("direct", r"\b(?:blunt|direct|no[- ]nonsense|straight[- ]talk\w*|straight|tough|bold|punchy)\b"),
+            ("playful", r"\b(?:playful|fun|cheeky|light[- ]hearted|humou?r\w*|casual|chatty|witty)\b"),
+            ("warm", r"\b(?:warm|friendly|kind|gentle|caring|supportive|empath\w*|encouraging|calm)\b")]
+STORY_RX = re.compile(r"^\s*(?:i\s+(?:was|used to|spent|have been|'ve been|started|left|grew up|came from|went from|built|run|ran)|my\s+(?:story|background|journey))\b", re.I)
+
+def voice_of(*texts):
+    t = " ".join(x for x in texts if x).lower()
+    for v, rx in VOICE_RX:
+        if re.search(rx, t): return v
+    return "plain"
+
+VOICES = {
+  "plain":   {"welcome": "Welcome, and thanks for being here.", "agenda": "Here's what we'll cover today. Three parts, then questions. Stay to the end for the Q&A: that's where most people get their answer.",
+              "recap": "So, a quick recap of the three parts before I show you how we can help you do this.", "close": "Thanks for spending the time with me today.",
+              "hi": "Hi {nm},", "pen": "Grab a pen: there's a lot to cover.", "learn_head": "In this training you'll learn", "sub_tail": "Learn how it works, step by step, then ask your questions live."},
+  "direct":  {"welcome": "Right, let's get straight into it.", "agenda": "Three parts, no fluff, then your questions. If you leave early you'll miss the part that answers 'will this work for me'.",
+              "recap": "Recap, fast, then I'll show you how we do this with you.", "close": "That's it. You know what to do next.",
+              "hi": "{nm},", "pen": "Have a pen ready. We move quickly.", "learn_head": "What you'll walk away with", "sub_tail": "No fluff: the method, in order, then straight answers to your questions."},
+  "warm":    {"welcome": "Hello, and a really warm welcome. I'm so glad you made the time.", "agenda": "We'll go gently through three parts together, then there's plenty of time for your questions. No question is too small.",
+              "recap": "Let's pull the three parts together before I share how we could support you.", "close": "Thank you so much for being here with me today.",
+              "hi": "Hi {nm}, I hope you're well.", "pen": "Bring a cuppa and your questions.", "learn_head": "What we'll explore together", "sub_tail": "A friendly, step-by-step session with time for your questions at the end."},
+  "playful": {"welcome": "Hey hey, welcome in! Grab a seat (and a snack).", "agenda": "Three parts, zero boring bits, then you get to grill me in the Q&A.",
+              "recap": "Speed round recap, then I'll show you how we can do this together.", "close": "You've been brilliant. Go make it happen.",
+              "hi": "Hey {nm}!", "pen": "Snacks and a notepad recommended.", "learn_head": "The good stuff you'll learn", "sub_tail": "Step by step, no jargon, and a proper Q&A at the end."},
+}
+PILLARS = {   # (p1 title w/ pain, p1 bullets, p2 title w/ mechanism, p2 bullets, p3 bullets): {who} {pain_} {mech} {r}
+  "plain":   ("Why {pain} keeps happening", ["The habits that keep {who} stuck{pain_}", "Why trying harder at the wrong thing doesn't fix it", "The one thing to stop this week"],
+              "{Mech}: the approach that works instead", ["How {mech_works}, step by step", "What to focus on first and what to ignore", "How it fits a normal week for {who}"],
+              ["A simple plan to start to {r}", "How to track progress honestly", "What to do when a week goes wrong"]),
+  "direct":  ("Why {pain} keeps winning", ["The mistakes {who} keep making{pain_}", "Why more effort won't save a broken plan", "What to cut, starting today"],
+              "{Mech}: what to do instead", ["{Mech}, step by step, in the right order", "The few things that matter, and the noise to ignore", "Making it fit a packed week"],
+              ["Your plan for week one", "Tracking progress honestly, without kidding yourself", "What to do the day it goes wrong"]),
+  "warm":    ("Understanding {pain}", ["Why so many {who} feel stuck{pain_}, and why it isn't your fault", "Looking at the plan instead of blaming yourself", "One small thing to let go of this week"],
+              "{Mech}: a kinder way forward", ["A gentle walk-through of {mech}", "Where to begin, and what you can safely leave for later", "Fitting it around real life"],
+              ["A kind, simple plan to get started", "Noticing your progress, honestly", "Being gentle with yourself when a week goes off track"]),
+  "playful": ("The truth about {pain}", ["The sneaky habits keeping {who} stuck{pain_}", "Why 'just try harder' is rubbish advice", "The one thing to ditch this week"],
+              "Enter {mech}", ["{Mech}, minus the jargon", "What to do first (and what to happily ignore)", "Squeezing it into a busy week"],
+              ["Your week-one game plan", "Tracking progress (no spreadsheets of doom)", "Bouncing back from a wobbly week"]),
+}
+def V_(a): return VOICES.get((a or {}).get("voice") or "plain", VOICES["plain"])
+
+COUNTER_RX = re.compile(r"\b\d[\d,]*\+?\s+(?:people|others|attendees|viewers|members|students|coaches|founders)\s+(?:are\s+|have\s+)?(?:already\s+)?(?:watching|here|online|registered|joined|signed up|attending|in the room)\b|\bseats?\s+(?:left|remaining)\b", re.I)
+
+def _ok_public(v):
+    v = _plain(v, 220)
+    return v if v and not V.bad_text(v) and not COUNTER_RX.search(v) else ""
+
+def persona(user):
+    """-> (public, private) for this member. public: fields safe for buyer copy (their own words, screened). private: host-only context."""
+    try:
+        from . import workers; p = workers.get_profile(user["username"])["data"] or {}
+    except Exception: p = {}
+    mem = []
+    try:
+        from . import member_memory; mem = member_memory.list_(user["username"], kinds=("preference", "fact", "goal"), limit=60)
+    except Exception: mem = []
+    pub, held = {}, []
+    for k, n in PUBLIC_P.items():
+        v = p.get(k)
+        if v in (None, ""): continue
+        s = _ok_public(str(v))[:n]
+        if s: pub[k] = s
+        else: held.append(k)
+    prefs = " ".join(r["text"] for r in mem if r.get("kind") == "preference")
+    pub["voice"] = voice_of(p.get("tone"), prefs)
+    priv = {k: _plain(str(p[k]), 160) for k in PRIVATE_P if p.get(k) not in (None, "")}
+    story = [_plain(r["text"], 200) for r in mem if r.get("kind") == "fact" and STORY_RX.search(r.get("text") or "")]
+    if story: priv["story"] = story[0]
+    goals = [_plain(r["text"], 160) for r in mem if r.get("kind") == "goal"]
+    if goals and not priv.get("goal_90d"): priv["goal_90d"] = goals[0]
+    used = sorted([k for k in pub if k != "voice"] + (["tone (memory)"] if prefs and not p.get("tone") and pub["voice"] != "plain" else []))
+    return pub, {**priv, "used": used, "held": held, "memory_rows": len(mem)}
+
+def _deliv(a): return [x.strip() for x in re.split(r"[,;\n]", (a or {}).get("deliverables") or "") if x.strip()][:4]
+def _tf(a):
+    d = (a or {}).get("timeframe_days")
+    try: d = int(float(d))
+    except Exception: return ""
+    return (f"{d // 7} weeks" if d % 7 == 0 and d >= 14 else f"{d} days") if 7 <= d <= 400 else ""
+
+def apply_persona(a, pub):
+    """Intake wins over the profile; the profile fills every gap (so 'run a webinar for me' alone is enough)."""
+    out = dict(a)
+    for k in ("niche", "pain", "mechanism", "deliverables", "timeframe_days", "voice"):
+        if pub.get(k) and not out.get(k): out[k] = pub[k]
+    if pub.get("avatar") and not out.get("who"): out["who"] = pub["avatar"]
+    if pub.get("result") and not out.get("result"): out["result"] = pub["result"]
+    if pub.get("offer") and not out.get("offer"): out["offer"] = pub["offer"]
+    if not out.get("who") and pub.get("niche"): out["who"] = f"people in {pub['niche']}"
+    if not out.get("topic") and out.get("result"): out["topic"] = f"how to {_res(out['result'])}"
+    return out
+
+def ads_for(a, c):
+    """Three registration ad drafts (never launched: no ad account is touched; the member copies or approves them in Ads). Built only from the
+    member's own words, in their voice."""
+    who = a.get("who") or "people like you"; r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; v = a.get("voice") or "plain"
+    niche = a.get("niche") or ""
+    hooks = {"plain": (f"For {who}: a free training on how to {r}.", f"Tired of {pain}?" if pain else f"Still trying to {r}?", f"How {mech} works, explained step by step." if mech else "The steps, in order."),
+             "direct": (f"{_cap(who)}: stop guessing. Here's how to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
+             "warm": (f"If you're one of the {who} who wants to {r}, this is for you.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
+             "playful": (f"Calling all {who}! Want to {r}?", f"Bye bye, {pain}." if pain else "Less faff, more progress.", f"Meet {mech}: your new favourite plan." if mech else "Three parts. Zero boring bits.")}[v if v in VOICES else "plain"]
+    angles = ("outcome", "pain", "method")
+    body = {"outcome": f"A free online training for {who} on how to {r}. You'll see the steps in order and can ask your own questions live.",
+            "pain": (f"If {pain} keeps getting in the way, this free training shows why it happens and what to do instead." if pain else
+                     "This free training shows why the usual approach stalls and what to do instead.") + " Live Q&A at the end.",
+            "method": (f"We'll walk through {mech} step by step, and how it fits a normal week for {who}." if mech else
+                       f"We'll walk through the steps in order, and how they fit a normal week for {who}.") + " Free to join."}
+    ads = []
+    for ang, h in zip(angles, hooks):
+        prim = f"{h} {body[ang]}" + (f" Made for {niche}." if niche and niche.lower() not in (h + body[ang]).lower() else "")
+        ads.append({"angle": ang, "hook": h, "primary": prim[:300], "headline": _cap(_plain(f"Free training: how to {r}", 60)), "cta": "Register free", "status": "draft"})
+    return [x for x in ads if not V.bad_text(x["hook"] + " " + x["primary"])]
+
+def similarity(t1, t2):
+    """Word-set Jaccard of two texts (used by the personalisation test and QA)."""
+    w = lambda t: set(re.findall(r"[a-z]{4,}", (t or "").lower()))
+    a, b = w(t1), w(t2)
+    return len(a & b) / max(1, len(a | b))
 
 def default_pillars(a):
-    who = a.get("who") or "people like you"; r = _res(a.get("result"))
-    return [{"t": "Where you are now, and why the usual approach stalls", "b": [f"The three habits that keep {who} stuck", "Why more effort on the wrong thing doesn't move it", "The one thing to stop this week"]},
-            {"t": "The approach that works instead", "b": ["The steps, in order", "What to focus on first and what to ignore", f"How it fits a normal week for {who}"]},
-            {"t": "Your first month", "b": [f"A simple plan to start to {r}", "How to track progress honestly", "What to do when a week goes wrong"]}]
+    who = a.get("who") or "people like you"; r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; tf = _tf(a)
+    v = a.get("voice") if a.get("voice") in PILLARS else "plain"; t1, b1, t2, b2, b3 = PILLARS[v]
+    f = lambda x: _cap(x.format(who=who, pain=pain, pain_=f" with {pain}" if pain else "", mech=mech, Mech=_cap(mech), mech_works=_works(mech), r=r))
+    p1 = {"t": f(t1) if pain else "Where you are now, and why the usual approach stalls", "b": [f(x) for x in b1]}
+    if mech: p2 = {"t": f(t2), "b": [f(x) for x in b2]}
+    else: p2 = {"t": "The approach that works instead", "b": ["The steps, in order", "What to focus on first and what to ignore", f"How it fits a normal week for {who}"]}
+    p3 = {"t": f"Your first {tf}" if tf else "Your first month", "b": [f(x) for x in b3]}
+    return [p1, p2, p3]
 
-def slides_for(a, c):
+def slides_for(a, c, priv=None):
     """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only."""
     who = a.get("who") or "people like you"; r = _res(a.get("result")); offer = a.get("offer") or ""; price = a.get("price") or ""
     brand = c.get("brand") or "Your business"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
+    vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}
     S = []
     def add(seg, at, t, b, say, tip=""): S.append({"seg": seg, "at": at, "title": t, "bullets": [x for x in b if x][:4], "say": say, "tip": tip})
     add(0, 0, title, [f"For {who}", "Questions welcome in the chat at any time"],
-        f"Welcome, and thanks for being here. This session is for {who} who want to {r}. Over the next hour or so I'll walk you through how it works, step by step, then answer your questions.",
+        f"{vo['welcome']} This session is for {who} who want to {r}. Over the next hour or so I'll walk you through how it works, step by step, then answer your questions.",
         "Welcome people by name as they arrive in the chat. Say what they'll learn and that Q&A is at the end.")
     add(0, 2, "What you'll walk away with", [p["t"] for p in P[:3]],
-        "Here's what we'll cover today. Three parts, then questions. Stay to the end for the Q&A: that's where most people get their answer.",
+        vo["agenda"],
         "Keep this short: the agenda builds the reason to stay.")
-    add(1, 5, "Why this matters now", [f"Most {who} have tried to {r} before", "The usual fixes treat the symptom, not the cause", "What's changed, and why now is a good time to fix it"],
-        f"Most {who} have tried before. The usual fixes don't stick because they treat the symptom, not the cause. Let's look at why, and what's different now.",
+    add(1, 5, "Why this matters now", [f"Most {who} have tried to {r} before", f"{_cap(pain)} usually comes back when the fix treats the symptom" if pain else "The usual fixes treat the symptom, not the cause", "What's changed, and why now is a good time to fix it"],
+        f"Most {who} have tried before." + (f" If {pain} sounds familiar, you're in the right place." if pain else "") + " The usual fixes don't stick because they treat the symptom, not the cause. Let's look at why, and what's different now.",
         "Macro opportunity: explain the bigger shift that makes this the right time. Use facts you can stand behind, nothing invented.")
     add(2, 12, f"Why I teach this", [f"I'm the person behind {brand}", f"I work with {who} on exactly this"],
         f"Quickly, who am I? I'm the person behind {brand}, and I work with {who} on exactly this.",
-        "Personal authority: add your own real story and one real credibility point. Leave out anything you can't prove.")
+        ("Personal authority: tell your story in your own words" + (f" (from what you told me: \"{priv['story']}\")" if priv.get("story") else "") + ", plus one real credibility point. Leave out anything you can't prove."))
     for i, p in enumerate(P[:3]):
         add(3, [17, 25, 33][i], f"Part {i + 1}: {p['t']}", p.get("b") or [],
             f"Part {i + 1}: {p['t']}. " + " ".join(f"{_cap(x)}." for x in (p.get("b") or [])[:3]),
             "Core education: teach one shift per part, with an example from your own work. Real examples only.")
-    add(3, 40, "Quick recap", [p["t"] for p in P[:3]], "So, a quick recap of the three parts before I show you how we can help you do this.", "")
+    add(3, 40, "Quick recap", [p["t"] for p in P[:3]], vo["recap"], "")
     if offer:
-        add(4, 42, _cap(_plain(offer, 80)), ([f"The investment is {price}"] if price else []) + ["A short application, then a call to check it's the right fit"],
-            f"If you want help doing this, here's how we work together: {offer}." + (f" The investment is {price}." if price else "") +
+        add(4, 42, _cap(_plain(offer, 80)), ([f"The investment is {price}"] if price else []) + [f"Includes: {', '.join(dl[:3])}" if dl else "", "A short application, then a call to check it's the right fit"],
+            f"If you want help doing this, here's how we work together: {offer}." + (f" It includes {', '.join(dl[:-1]) + ' and ' + dl[-1] if len(dl) > 1 else dl[0]}." if dl else "") + (f" The investment is {price}." if price else "") +
             " There's a short application below the video. Fill it in and we'll have a call to see whether it's the right fit.",
             "The offer: say exactly what they get and the price. No 'worth' stack, no seat counts.")
     else:
@@ -95,7 +233,7 @@ def slides_for(a, c):
         "Now your questions. The ones people ask most are: will this work for me, do I have the time, and is it worth it. I'll answer those honestly, then take yours from the chat.",
         "Answer the top objections honestly, then read questions from the chat.")
     add(6, 65, "Your next step", [f"For {who} ready to put the work in", f"Not for {a.get('not_for') or 'anyone after a quick fix'}", "Tap the button to apply"],
-        f"So: this is for {who} who are ready to put the work in. If that's you, tap the button and apply. Thanks for spending the time with me today.", "")
+        f"So: this is for {who} who are ready to put the work in. If that's you, tap the button and apply. {vo['close']}", "")
     add(7, 70, "Open Q&A", ["Ask anything in the chat"], "I'll stay on for a few more questions. Ask anything in the chat.", "")
     return S
 
@@ -133,8 +271,10 @@ def _mode_of(v):
 
 def prefill(user, text=""):
     p = V.prefill(user, "")   # offer / price / who / result from the profile
-    out = {k: p[k] for k in ("offer", "price", "who", "result", "mechanism", "not_for") if p.get(k)}
+    out = {k: p[k] for k in ("offer", "price", "who", "result", "mechanism", "not_for") if p.get(k) and not V.bad_text(str(p[k]))}   # a profile claim that breaks the rules is held back
     out.update(parse_free(text))
+    try: out = apply_persona(out, persona(user)[0])   # niche, pain, tone/voice, deliverables, timeframe; a topic from their result
+    except Exception as ex: print("webinarrun persona failed:", type(ex).__name__)
     return out
 
 def parse_free(text):
@@ -211,9 +351,20 @@ def rules_web(a, brand):
     t = re.sub(r"^(?:how to |how )", "", topic, flags=re.I)
     title = _cap(f"Free live training: how {who} {t}" if not re.match(r"(?i)^how\b", topic) and not re.match(rf"(?i)^{re.escape(who)}\b", t) else f"Free training: {topic}")[:140]
     if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")[:140]
-    return {"title": title, "headline": _cap(topic) if re.match(r"(?i)^how\b", topic) else _cap(f"How {who} {t}"),
-            "sub": f"A free online training for {who}. Learn how it works, step by step, then ask your questions live.",
-            "learn": ["Why the usual approach stalls, and what to do instead", "The steps, in order, and what to focus on first", "A simple plan for your first month"],
+    head = _cap(topic) if re.match(r"(?i)^how\b", topic) else _cap(f"How {who} {t}"); v = a.get("voice"); pain = a.get("pain") or ""
+    if re.match(r"(?i)^how\b", topic) and v in ("direct", "warm", "playful"):
+        title = {"direct": f"{_cap(t)}: a no-fluff training for {who}", "warm": f"A free, friendly session for {who}: how to {t}",
+                 "playful": f"How to {t} (without the faff): a free training for {who}"}[v]
+        head = {"direct": f"Done with {pain}? Here's how to {t}." if pain else f"How to {t}, without the fluff",
+                "warm": f"Let's work out how to {t}, together", "playful": f"Ready to {t}?"}[v]
+        if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")
+        title = title[:140]; head = head[:120]
+    return {"title": title, "headline": head,
+            "sub": f"A free online training for {who}" + (f" who are done with {a['pain']}" if a.get("pain") else "") + f". {V_(a)['sub_tail']}",
+            "learn": [f"Why {a['pain']} keeps coming back, and what to do instead" if a.get("pain") else "Why the usual approach stalls, and what to do instead",
+                      f"How {_works(a['mechanism'])}, in order, and what to focus on first" if a.get("mechanism") else "The steps, in order, and what to focus on first",
+                      f"A simple plan for your first {_tf(a)}" if _tf(a) else "A simple plan for your first month"],
+            "learn_head": V_(a)["learn_head"],
             "for": [f"{_cap(who)}", "You want a clear plan, not more information", "You can give it an hour, start to finish"],
             "not_for": [_cap(a.get("not_for") or "Anyone after a quick fix"), "Anyone not willing to put the work in"],
             "why_line": f"In this free training you'll see exactly how {who} {t}, and you can ask your own questions at the end.",
@@ -229,7 +380,7 @@ no invented numbers, results, clients or testimonials, no scarcity or deadlines,
 def ai_web(a, brand):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return None
     try:
-        j, _ = llm.chat(WEB_SYS, json.dumps({k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for")})[:1500], json_mode=True, max_tokens=900, temperature=0.4)
+        j, _ = llm.chat(WEB_SYS, json.dumps({k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for", "niche", "pain", "deliverables", "tone", "voice") if a.get(k)})[:1500], json_mode=True, max_tokens=900, temperature=0.4)
         return _no_new_numbers(j, a) if isinstance(j, dict) else None
     except Exception as ex:
         print("webinarrun ai_web failed:", type(ex).__name__); return None
@@ -289,6 +440,9 @@ def own(slug, u):
 def build(user, a, thread_id=None, demo=False):
     """Writes every page, the slides and the run of show, and hosts it (private preview until the member approves)."""
     brand = V._brand(user, a)
+    try: pub, priv = persona(user)
+    except Exception as ex: print("webinarrun persona failed:", type(ex).__name__); pub, priv = {"voice": "plain"}, {"used": [], "held": []}
+    a = apply_persona(a, pub)
     if not a.get("not_for"): a["not_for"] = "people looking for a quick fix or a done-for-you shortcut"
     if not a.get("result"): a["result"] = re.sub(r"^(?:how\s+)?(?:to\s+)?", "", a.get("topic") or "", flags=re.I)[:160]
     va = {**a, "offer": a.get("offer") or "", "price": a.get("price") or ""}
@@ -315,7 +469,14 @@ def build(user, a, thread_id=None, demo=False):
     m = {"slug": slug, "kind": KIND, "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "event": ev, "run": {"log": []}, "host_key": secrets.token_urlsafe(18),
          "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))}, "demo": bool(demo)}
-    m["slides"] = slides_for(a, c)
+    notes = []
+    if priv.get("goal_90d"): notes.append(f"Your 90-day goal is \"{priv['goal_90d']}\": the offer slide and the apply step are set up to move that.")
+    if priv.get("bottleneck"): notes.append(f"You said your bottleneck is \"{priv['bottleneck']}\": use the Q&A to hear it from your own audience.")
+    if priv.get("channels"): notes.append(f"Promote it where you already are ({priv['channels']}): the ad drafts are a starting point, nothing is posted or launched.")
+    m["persona"] = {"voice": a.get("voice") or "plain", "used": priv.get("used") or [], "held": priv.get("held") or [], "story": priv.get("story") or "",
+                    "notes": notes, "memory_rows": priv.get("memory_rows", 0)}
+    m["slides"] = slides_for(a, c, m["persona"])
+    m["ads"] = ads_for(a, c)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
     return m
@@ -418,16 +579,18 @@ def queue_pre(m, r, now=None):
     """At registration: confirmation now, then the show-up ladder (SOP: 24 h, 1 h, live now; a value email when it's days away). Past send times are skipped."""
     now = now or time.time(); c = m["copy"]; w = c["web"]; st = m["event"]["starts"]; done = r.get("drafts") or {}
     if done.get("pre"): return
-    nm = _first(r); L = _links(m, r); sig = V._sig(c); title = w["title"]; ids = []
+    nm = _first(r); L = _links(m, r); sig = V._sig(c); title = w["title"]; ids = []; ia = m.get("intake") or {}; vo = V_(ia); hi = vo["hi"].format(nm=nm)
+    pain = ia.get("pain") or ""; mech = ia.get("mechanism") or ""
     ids.append(_q(m, r, "webinar-confirmation", "email", r["email"], f"You're in: {title}"[:140],
-                  f"Hi {nm},\n\nYou're registered for {title}, on {label(st)}.\n\nYour personal room link: {L['room']}\nAdd it to your calendar: {L['ics']}\n\n"
+                  f"{hi}\n\nYou're registered for {title}, on {label(st)}.\n\nYour personal room link: {L['room']}\nAdd it to your calendar: {L['ics']}\n\n"
+                  + (f"We'll cover {mech}" + (f" and what to do about {pain}" if pain else "") + ".\n\n" if mech else "") +
                   f"Block out about 90 minutes and bring your questions: there's live Q&A at the end.\n\n{sig}", "confirmation", send_at=now))
     steps = []
-    if st - now > 72 * 3600: steps.append((st - (st - now) / 2, "webinar-value", "Before the training: one thing to think about",
-                                           f"Hi {nm},\n\nBefore {label(st)}, write down the one question you most want answered. Bring it to the Q&A and I'll answer it live.\n\nYour room: {L['room']}\n\n{sig}", "value"))
-    steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], f"Hi {nm},\n\nA quick reminder: the training is tomorrow, {label(st)}.\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}", "reminder-24h"),
-              (st - 3600, "webinar-reminder", "Starting in 1 hour", f"Hi {nm},\n\nWe start in 1 hour ({label(st)}). Your room link: {L['room']}\n\nGrab a pen: there's a lot to cover.\n\n{sig}", "reminder-1h"),
-              (st, "webinar-reminder", "We're starting now", f"Hi {nm},\n\nWe're starting now. Join here: {L['room']}\n\n{sig}", "starting-now")]
+    if st - now > 72 * 3600: steps.append((st - (st - now) / 2, "webinar-value", (f"Before the training: your question about {pain}" if pain else "Before the training: one thing to think about")[:140],
+                                           f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + f" Bring it to the Q&A and I'll answer it live.\n\nYour room: {L['room']}\n\n{sig}", "value"))
+    steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}." + (f" We'll walk through {mech}, step by step." if mech else "") + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}", "reminder-24h"),
+              (st - 3600, "webinar-reminder", "Starting in 1 hour", f"{hi}\n\nWe start in 1 hour ({label(st)}). Your room link: {L['room']}\n\n{vo['pen']}\n\n{sig}", "reminder-1h"),
+              (st, "webinar-reminder", "We're starting now", f"{hi}\n\nWe're starting now. Join here: {L['room']}\n\n{sig}", "starting-now")]
     for at, kind, subj, body, tpl in steps:
         if at > now + 60: ids.append(_q(m, r, kind, "email", r["email"], subj, body, tpl, send_at=at))
     done["pre"] = [x for x in ids if x]; _rupd(r["token"], drafts=done)
@@ -451,17 +614,17 @@ def queue_post(m, r, now=None):
     """After the room closes: attended vs no-show follow-ups (SOP: 1-2 h, 24 h, 48-72 h, final) and the replay window, all drafts."""
     now = now or time.time(); done = r.get("drafts") or {}
     if done.get("post"): return []
-    c = m["copy"]; nm = _first(r); L = _links(m, r); sig = V._sig(c); end = ends_at(m); until = replay_until(m); hrs = int(m["event"].get("replay_hours") or REPLAY_H)
+    c = m["copy"]; nm = _first(r); L = _links(m, r); sig = V._sig(c); ia = m.get("intake") or {}; hi = V_(ia)["hi"].format(nm=nm); end = ends_at(m); until = replay_until(m); hrs = int(m["event"].get("replay_hours") or REPLAY_H)
     offer = c.get("offer"); ask = f"If you want help doing this, apply here (about 2 minutes): {L['apply']}" if offer else f"If you'd like to talk it through, apply for a call here: {L['apply']}"
     if r.get("attended"):
-        seq = [(end + 3600, "Thanks for coming: the replay and your next step", f"Hi {nm},\n\nThanks for coming to the training. The replay is here until {label(until)}: {L['replay']}\n\n{ask}\n\n{sig}", "attended-1h"),
-               (end + 24 * 3600, "Your questions, answered", f"Hi {nm},\n\nA few people asked the same questions in the chat, so here are straight answers. [Add the top 2-3 questions and your answers.]\n\n{ask}\n\n{sig}", "attended-24h")]
+        seq = [(end + 3600, "Thanks for coming: the replay and your next step", f"{hi}\n\nThanks for coming to the training." + (f" I hope the part on {ia['mechanism']} was useful." if ia.get("mechanism") else "") + f" The replay is here until {label(until)}: {L['replay']}\n\n{ask}\n\n{sig}", "attended-1h"),
+               (end + 24 * 3600, "Your questions, answered", f"{hi}\n\nA few people asked the same questions in the chat, so here are straight answers. [Add the top 2-3 questions and your answers.]\n\n{ask}\n\n{sig}", "attended-24h")]
     else:
-        seq = [(end + 3600, "Sorry we missed you: here's the replay", f"Hi {nm},\n\nWe missed you at the training, no problem. The replay is up until {label(until)} (we keep it for {hrs} hours): {L['replay']}\n\n{sig}", "noshow-1h"),
-               (end + 24 * 3600, "Did you get a chance to watch?", f"Hi {nm},\n\nDid you get a chance to watch the replay? The key part starts about {OFFER_MIN - 25} minutes in. {L['replay']}\n\n{sig}", "noshow-24h")]
+        seq = [(end + 3600, "Sorry we missed you: here's the replay", f"{hi}\n\nWe missed you at the training, no problem. The replay is up until {label(until)} (we keep it for {hrs} hours): {L['replay']}\n\n{sig}", "noshow-1h"),
+               (end + 24 * 3600, "Did you get a chance to watch?", f"{hi}\n\nDid you get a chance to watch the replay? The key part starts about {OFFER_MIN - 25} minutes in. {L['replay']}\n\n{sig}", "noshow-24h")]
     if until - 24 * 3600 > end + 24 * 3600:
-        seq.append((until - 24 * 3600, "The replay is up for one more day", f"Hi {nm},\n\nA heads-up: we keep the replay for {hrs} hours, so it comes down on {label(until)}. {L['replay']}\n\n{ask}\n\n{sig}", "replay-24h-left"))
-    seq.append((until - 4 * 3600, "The replay comes down in a few hours", f"Hi {nm},\n\nThe replay comes down at {label(until)}, as we said when you registered. If you want to watch it, now's the time: {L['replay']}\n\n{ask}\n\n{sig}", "replay-final"))
+        seq.append((until - 24 * 3600, "The replay is up for one more day", f"{hi}\n\nA heads-up: we keep the replay for {hrs} hours, so it comes down on {label(until)}. {L['replay']}\n\n{ask}\n\n{sig}", "replay-24h-left"))
+    seq.append((until - 4 * 3600, "The replay comes down in a few hours", f"{hi}\n\nThe replay comes down at {label(until)}, as we said when you registered. If you want to watch it, now's the time: {L['replay']}\n\n{ask}\n\n{sig}", "replay-final"))
     ids = [_q(m, r, "webinar-followup", "email", r["email"], s, b, tpl, send_at=at) for at, s, b, tpl in seq if at > now - 60 or tpl.endswith("-1h")]
     done["post"] = [x for x in ids if x]; _rupd(r["token"], drafts=done); return done["post"]
 
@@ -595,7 +758,7 @@ def render(m, page, ctx):
         form = _reg_form(m, ctx)
         body = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
                 f'<h1>{e(w["headline"])}</h1><p class="sub">{e(w["sub"])}</p><div class="wr-when">{e(_tz_line(m))}</div><p class="fine">{mode_line}</p>'
-                f'{_vid_block(m, "why", ctx)}<h3 style="margin-top:20px">In this training you\'ll learn</h3><ul class="ticks">{learn}</ul></div>{form}</div></div></header>'
+                f'{_vid_block(m, "why", ctx)}<h3 style="margin-top:20px">{e(w.get("learn_head") or "In this training you'll learn")}</h3><ul class="ticks">{learn}</ul></div>{form}</div></div></header>'
                 f'<section><div class="wrap"><div class="cols"><div><h2>This is for you if</h2><ul class="ticks">{fy}</ul></div><div><h2>It\'s not for you if</h2><ul class="crosses">{nf}</ul></div></div></div></section>'
                 f'<section><div class="wrap"><h2>Who\'s running it</h2><p>{e(w.get("host_line") or ("The training is run by " + c["brand"] + ", working with " + (c.get("who") or "people like you") + " on exactly this."))}</p></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2><div class="faq">{faq}</div></div></section>')
@@ -991,13 +1154,14 @@ def _all_text(m):
     for p in w.get("pillars") or []: parts += [p["t"]] + list(p.get("b") or [])
     for x in m.get("slides") or []: parts += [x["title"], x["say"]] + list(x["bullets"])
     parts += [c.get(k) or "" for k in ("cta", "offer")]
+    for x in m.get("ads") or []: parts += [x["hook"], x["primary"], x["headline"]]
     return "\n".join(parts)
 
 def qa_score(m, owner=None):
     c = m["copy"]; w = c["web"]; ev = m["event"]; txt = _all_text(m); got = {}; fails = []
     owner = V._is_owner({"role": "owner"}) if owner is None else owner
     hard = [{"rule": r_, "label": V.HARD.get(r_, r_), "match": mt[:80]} for r_, mt in V.bad_text(txt)]
-    if re.search(r"\b\d[\d,]*\+?\s+(?:people|others|attendees|viewers|members|students|coaches|founders)\s+(?:are\s+|have\s+)?(?:already\s+)?(?:watching|here|online|registered|joined|signed up|attending|in the room)\b|\bseats?\s+(?:left|remaining)\b", txt, re.I):
+    if COUNTER_RX.search(txt):
         hard.append({"rule": "fake_counter", "label": "Fake attendee counter or seat count", "match": ""})
     def chk(n, ok, fix):
         pts = next(p for i, _, p, _ in QA if i == n); v = pts if ok is True else (0 if ok is False else int(ok)); got[n] = v
@@ -1083,7 +1247,8 @@ def state(m, u=None):
                       "offer_min": ev.get("offer_min")},
             "copy": {k: c.get(k) for k in ("offer", "price", "who", "cta", "booking_url", "pixel", "rep", "accent")}, "headline": c["web"]["headline"],
             "run_of_show": run_of_show(), "slides": [{"title": x["title"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0], "tip": x["tip"], "say": x["say"]} for x in m["slides"]],
-            "stats": stats(m, rows), "host_url": host, "sms": sms_ok(), "modes": MODES}
+            "stats": stats(m, rows), "host_url": host, "sms": sms_ok(), "modes": MODES,
+            "ads": m.get("ads") or [], "persona": {k: (m.get("persona") or {}).get(k) for k in ("voice", "used", "held", "notes")}}
 
 SETTABLE = {"brand", "starts", "duration_min", "replay_hours", "mode", "stream_url", "offer", "price", "booking_url", "group_url", "pixel", "accent", "headline", "why_video_url",
             "show_video_url", "replay_url", "routing", "rep"}
@@ -1141,7 +1306,7 @@ def settings_(slug, u, p):
                 if tmp: errs.append(tmp)
     if vs.get("offer") or "price" in vs or "brand" in vs:
         c["cta"] = "Apply to work with us" if c.get("offer") else "Apply for a call"
-        m["slides"] = slides_for({**m.get("intake", {}), "offer": c.get("offer"), "price": c.get("price"), "who": c.get("who"), "result": c.get("result"), "not_for": c.get("not_for_text")}, c)
+        m["slides"] = slides_for({**m.get("intake", {}), "offer": c.get("offer"), "price": c.get("price"), "who": c.get("who"), "result": c.get("result"), "not_for": c.get("not_for_text")}, c, m.get("persona"))
     _save(m)
     out = state(m); out["errors"] = errs
     return out
