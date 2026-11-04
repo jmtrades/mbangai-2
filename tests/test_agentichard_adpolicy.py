@@ -41,6 +41,7 @@ def test_ramsey_read_only():
     assert C("perf", {"account": "act_2947906705578457"})["allowed"]
 
 def test_classification_never_raises_and_audits():
+    db.init()
     class Boom(dict):
         def items(self): raise RuntimeError("x")
     assert C("update", Boom())["class"] == "unknown"
