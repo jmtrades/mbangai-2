@@ -609,7 +609,7 @@ def t_comment_dm(turn, sid, c, user):
         if m: offer = re.sub(r"[\"'“”‘’]", "", m.group(1)).strip()
     if not offer:
         m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
-        offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else (b.get("offer") or "")
+        offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else (b.get("offer") or str(_profile(user).get("offer") or ""))
     try: r = PP.comment_dm(offer, kw, c.get("audience") or b.get("audience", ""))
     except ValueError as e: return _ask(turn, sid, "comment_dm", str(e) + " e.g. 'comment-to-DM flow for my free ad checklist, keyword CHECKLIST'.")
     md = PP.comment_dm_markdown(r)

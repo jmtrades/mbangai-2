@@ -133,7 +133,7 @@ def test_simplify_rewrite_guard_and_counts():
     src = "We leverage synergistic frameworks to catalyse growth for 40 clinics, enabling owners to focus on patients."
     r = PP.simplify(src)
     md = PP.simplify_markdown(r)
-    assert "Counted from the text" in md and "Flesch" not in md and "That means owners can focus" in r["text"]
+    assert "Counted from the text" not in md and r["sentences_before"] and "Flesch" not in md and "That means owners can focus" in r["text"]
     assert PP.simplify(src, rewrite="We use proven systems to help 40 clinics grow, so owners can focus on patients.")["rewritten"]
     assert not PP.simplify(src, rewrite="We helped 400 clinics grow 3x.").get("rewritten")          # new numbers rejected
     assert not PP.simplify(src, rewrite="Dr Patel uses proven systems to help 40 clinics grow so owners focus.").get("rewritten")  # new name rejected

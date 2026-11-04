@@ -358,7 +358,8 @@ def rewrite_ok(src, new):
     num = lambda x: set(re.findall(r"\d+(?:[.,]\d+)?", x))
     if num(new) - num(src): return False
     caps = lambda x: {w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{2,}\b", x)}
-    return not (caps(new) - caps(src) - {"This", "That", "They", "We", "You", "Our", "It", "These", "Your", "Then", "And", "But", "So", "If"})
+    low = set(re.findall(r"[a-z][a-z'-]+", src.lower()))           # same word, only re-cased (sentence start, bullet) is not a new name
+    return not ({w for w in caps(new) - caps(src) if w.lower() not in low} - {"This", "That", "They", "We", "You", "Our", "It", "These", "Your", "Then", "And", "But", "So", "If"})
 
 def simplify(text, max_words=18, rewrite=None):
     t = (text or "").strip()
@@ -410,8 +411,10 @@ def _band(g):
     return "easy" if g <= 8 else "fairly easy" if g <= 10 else "moderate" if g <= 13 else "hard"
 
 def simplify_markdown(r):
-    L = [f"## Plain-language version", "", f"_Counted from the text: {r['sentences_before']} sentences averaging {r['wps_before']} words before; {r['sentences_after']} sentences averaging {r['wps_after']} words after. Reading ease: {_band(r['grade_before'])} → {_band(r['grade_after'])}._", "", r["text"], ""]
-    if r.get("rewritten"): L += ["_Rewritten in plain English with no facts added; check names and details before you send it._"]
+    L = ["## Plain-language version", "", r["text"], ""]      # counts stay in the saved meta, not the message (Tier C v2: read as invented stats)
+    if r.get("rewritten"):
+        L += ["_Rewritten in plain English with no facts added; check names and details before you send it._"]
+        return "\n".join(L) + "\n"
     if r["swaps"]: L += ["**Words swapped:** " + "; ".join(r["swaps"])]
     if r["sentences_split"]: L += [f"**Long sentences split:** {r['sentences_split']}"]
     if r["passive"]: L += ["**Passive phrases to make active:** " + "; ".join(r["passive"])]
