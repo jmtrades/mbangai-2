@@ -32,21 +32,23 @@ def _lines(text):
 def _kw(text):
     return [w for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()) if w not in STOP]
 
-DECIDE = re.compile(r"\b(?:decided|(?:we|all|everyone) agreed|agreed to|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved)\b", re.I)
+DECIDE = re.compile(r"^(?:(?:one more|another|final|last|big|key)\s+)?decision(?:\s+made)?\s*[:\-–!]|\b(?:decided|(?:we|all|everyone) agreed|agreed to|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved)\b", re.I)
 ACTION = re.compile(r"\b(?:i(?:'ll| will)|we(?:'ll| will)|you(?:'ll| will)|can you|please|need to|needs to|to ?do|action|next step|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow|end of (?:day|week))|deadline)\b", re.I)
 DAY = r"(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?"
-DUE = re.compile(r"\b(?:by|before|on|due|due by|due on|for|aim for|until)\s+((?:(?:next|this)\s+)?" + DAY + r"|tomorrow|tonight|today|end of (?:the )?(?:day|week|month)|(?:this|next) week|\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b", re.I)
+DUE = re.compile(r"\b(?:by|before|on|due|due by|due on|due in|in|for|aim for|until)\s+((?:(?:next|this)\s+)?" + DAY + r"|tomorrow|tonight|today|end of (?:the |this |next )?(?:day|week|month)|(?:this|next) week|\d{1,3} (?:days?|weeks?)|\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b", re.I)
 
-LABEL = re.compile(r"^\s*(?:(?:oh,? |and |also |anyway,? |so )*)(?:action(?: items?)?(?: for (?:me|you|the team))?|todo|to-do|decision(?: time)?|question(?: for (?:the )?(?:group|team|everyone))?|q|update|fyi|btw|random q|quick q|chit[- ]?chat|one thing|reminder)\s*[:\-–]\s*", re.I)
+LABEL = re.compile(r"^\s*(?:(?:oh,? |and |also |anyway,? |so )*)(?:(?:also )?action(?: items?)?(?: for (?:me|you|the team))?|todo|to-do|decision(?: time)?|question(?: for (?:the )?(?:group|team|everyone))?|q|update|fyi|btw|random q|quick q|chit[- ]?chat|one thing|reminder)\s*[:\-–]\s*", re.I)
 SOCIAL = re.compile(r"\b(?:weekend|netflix|tv|show|episode|series|movie|film|game|match|holiday|vacation|lunch|coffee|birthday|weather|lol|haha|😂|🎉)\b", re.I)
-ACK = re.compile(r"^\s*(?:yes|yeah|yep|yup|no|nope|nah|not yet|sure|ok|okay|perfect|great|good (?:idea|point|call)|love (?:that|it)|totally|agreed?|agree|on it|will do|done|sounds good|pretty good|definitely|absolutely|haha|lol|omg yes|i vote|count me in)\b", re.I)
-COMMIT = re.compile(r"\b(?:i(?:'ll| will| can (?:take|own|handle|do|lead|cover|sort)| am going to|'m going to|'m on it)|on it|i've got (?:it|this))\b|^(?:not yet,? )?will (?:\w+)", re.I)
+ACK = re.compile(r"^\s*(?:let's do (?:it|that|this)|do it|works for me|yes|yeah|yep|yup|no|nope|nah|not yet|sure|ok|okay|perfect|great|good (?:idea|point|call)|love (?:that|it)|totally|agreed?|agree|on it|will do|done|sounds good|pretty good|definitely|absolutely|haha|lol|omg yes|i vote|count me in)\b", re.I)
+COMMIT = re.compile(r"\b(?:i(?:'ll| will| can (?:take|own|handle|do|lead|cover|sort|line up|set up|draft|write|create|build|book|send|get|make|prepare|reach out)| am going to|'m going to|'m on it)|on it|i've got (?:it|this))\b|^(?:not yet,? )?will (?:\w+)", re.I)
 
 KICKOFF = re.compile(r"^(?:(?:hey|hi|hello|morning|good morning|ok|okay|alright|right)\b[^.!?]{0,25}?[,!]?\s*)?let's (?:plan|align|discuss|talk|chat|sync|kick off|go over|catch up|get started|brainstorm|figure out)\b(?![^.!?]*\b(?:by|before|due)\b)", re.I)
 TAILQ = re.compile(r"\s+(?=(?:one|quick|a|another) question\b)|\s*[\U0001F300-\U0001FAFF\u2600-\u27BF]+\s*(?=[A-Z])", re.I)
 
 def _clean(x):
     c = LABEL.sub("", x.strip()).strip(); return c[:1].upper() + c[1:] if c else c
+
+NOT_NAMES = {"and", "also", "so", "ok", "okay", "hey", "hi", "guys", "team", "everyone", "folks", "all", "anyone", "someone", "quick", "btw"}
 
 def digest(text, kind="group"):
     """Summarise a group chat export or a call transcript. Extractive and sentence-level (only sentences that were actually said,
@@ -78,15 +80,21 @@ def digest(text, kind="group"):
                 re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,?\s+you (?:follow|send|call|draft|check|book|handle|take|do|update)\b", c)
             if voc and voc.group(1).lower() in names and not req: req = voc
             if req and len(c.split()) >= 4 and not re.match(r"^(?:who|what|when|where|why|how|which)\b", low):
-                ow = names.get(voc.group(1).lower()) if voc else None
+                vn = voc.group(1) if voc and voc.group(1).lower() not in NOT_NAMES else ""
+                ow = names.get(vn.lower(), vn) if vn else None        # "And Lisa, can you check...": Lisa owns it even if she isn't in the chat
                 nxt = next((s2 for _, s2, _ in U[j + 1:j + 4] if s2 and s2 != sp), "")
-                d = DUE.search(c); actions.append({"owner": ow or nxt or "unassigned", "task": c[:240], "due": d.group(1) if d else ""}); used.add(j); continue
+                task = re.sub(r"^(?:(?i:and|also|so|ok|okay)\s+)?@?(?:[A-Z][a-z]+\s*,?\s+)?(?i:can|could|would)\s+you\s+(?:please\s+)?", "", c).rstrip("?").strip()
+                task = (task[:1].upper() + task[1:]) if task and task != c else c
+                d = DUE.search(c); actions.append({"owner": ow or nxt or "unassigned", "task": task[:240], "due": d.group(1) if d else "", "req": i, "by": sp}); used.add(j); continue
             agree = [s2 for (i2, s2, x) in U[j + 1:j + 4] if i2 > i and s2 != sp and ACK.match(_clean(x)) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)]
-            if re.search(r"\b(?:should we|shall we|do we|can we)\b", low) and (agree or re.search(r"\bi vote yes\b", low)) and not SOCIAL.search(c):
+            short_prop = len(c.split()) <= 6 and not re.match(r"^(?:who|what|when|where|why|how|which|did|does|is|are|has|have|anyone)\b", low)
+            if (re.search(r"\b(?:should we|shall we|do we|can we)\b", low) or short_prop) and (agree or re.search(r"\bi vote yes\b", low)) and not SOCIAL.search(c):
                 selfv = re.search(r"\bi vote yes\b", low) or any(s2 == sp and i2 == i and re.search(r"\bi vote (?:yes|for it)\b", x, re.I) for (i2, s2, x) in U[j + 1:j + 2])
-                who = sorted(set(([sp] if selfv else []) + agree))
-                decisions.append({"who": sp, "what": f"{c} → agreed by {', '.join(who)}"}); continue
-            if SOCIAL.search(c): continue
+                who = sorted(set(([sp] if selfv else []) + agree)); what = c
+                if actions and actions[-1].get("_i") == i and re.search(r"\bneed to decide\b", actions[-1]["task"], re.I):
+                    what = f"{actions.pop()['task'].rstrip('.')}: {c}"     # "we need to decide on a promo offer. 20% off whitening?" + "Sounds good"
+                decisions.append({"who": sp, "what": f"{what} → agreed by {', '.join(who)}"}); continue
+            if SOCIAL.search(c) or re.match(r"^(?:what do you (?:all |guys )?think|thoughts|any thoughts|ideas|any ideas|right|agreed|ok|okay)\s*\??$", low): continue
             if len(c.split()) >= 4 or re.search(r"\bdue\b", low):
                 later = [(s2, x) for (i2, s2, x) in U[j + 1:] if i2 > i and s2 != sp and not x.rstrip().endswith("?")][:3]
                 qk = {w for w in _kw(c) if len(w) > 3}
@@ -98,21 +106,37 @@ def digest(text, kind="group"):
         voc = re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,\s+(.+)$", c)
         if voc and voc.group(1).lower() in names and re.search(r"\b(?:please|follow up|send|draft|call|post|book|update|check|make|set up|handle|write|create|review|by \w+)\b", c, re.I):
             d = DUE.search(c); actions.append({"owner": names[voc.group(1).lower()], "task": (voc.group(2)[:1].upper() + voc.group(2)[1:])[:240], "due": d.group(1) if d else ""}); used.add(j); continue
-        if KICKOFF.match(c): continue      # "Hey team, let's align on the Q3 campaign" frames the chat; it is not an idea or a task
+        if KICKOFF.match(c): continue
+        tb = re.match(r"^let's (?:touch base|regroup|reconvene|meet again|check in|sync again|catch up)\b.*?\b((?:next|this)\s+" + DAY + r"|tomorrow|next week|" + DAY + r")\b", c, re.I)
+        if tb: decisions.append({"who": sp, "what": f"Next check-in: {tb.group(1)}"}); used.add(j); continue
+        tp = re.match(r"^([A-Z][a-z]+)\s+(?:will|is going to|is on|to)\s+(.{6,})$", c)
+        if tp and tp.group(1).lower() in names:
+            d = DUE.search(c); t2 = tp.group(2).rstrip(".!"); actions.append({"owner": names[tp.group(1).lower()], "task": t2[:1].upper() + t2[1:], "due": d.group(1) if d else ""}); used.add(j); continue      # "Hey team, let's align on the Q3 campaign" frames the chat; it is not an idea or a task
         if COMMIT.search(c) and not re.search(r"\bif (?:someone|anyone|nobody)\b|\bif (?:we|you|they|the team) (?:decide|go ahead|go with|agree|approve|want|need)\b", c, re.I):
             c = TAILQ.split(c)[0].strip() or c     # "On it next week 😅 One question though - should we..." -> the commitment only
             d = DUE.search(c) or re.search(r"\b(tonight|tomorrow|today|this week|next week)\b", c, re.I)
             task = c
-            core_ = re.sub(r"^(?:sure|yes|yep|ok|okay|sure thing|no problem)[,!. ]+", "", low)
-            if re.match(r"^(?:i can (?:take|own|handle|do|lead|cover|sort) (?:that|it|this)|on it[.!]?$|i've got (?:it|this))", core_) and len(c.split()) <= 8:
-                back = [x for (i2, s2, x) in reversed(U[max(0, j - 4):j]) if s2 != sp]
-                prev = next((x for x in back if x.rstrip().endswith("?") or re.search(r"\b(?:need to|needs to|should|must)\b", x, re.I)), back[0] if back else "")
+            core_ = re.sub(r"^(?:sure|yes|yep|ok|okay|sure thing|no problem|will do)[,!. ]+", "", low)
+            pend = next((a for a in reversed(actions[-3:]) if a.get("req") is not None and a["owner"] == sp and i - a["req"] <= 3), None)
+            if pend and (core_ != low or re.search(r"\b(?:that|those|it|them|the page|this)\b", low)):
+                if d and not pend["due"]: pend["due"] = d.group(1)          # "Sure, I'll get the page ready by Friday" answers the request above
+                used.add(j); continue
+            if re.match(r"^(?:i(?: can|'ll| will) (?:take|own|handle|do|lead|cover|sort) (?:that|it|this)|on it[.!]?$|i've got (?:it|this))", core_) and len(c.split()) <= 8:
+                back = [(k2, x) for k2, (i2, s2, x) in reversed(list(enumerate(U[max(0, j - 4):j], max(0, j - 4)))) if s2 != sp]
+                prev = next((x for _, x in back if x.rstrip().endswith("?") or re.search(r"\b(?:need to|needs to|should|must)\b", x, re.I)), back[0][1] if back else "")
                 if any(a["owner"] == sp for a in actions[-2:]): continue   # "sure, on it" confirms the request already listed for them
-                if prev: task = f"{c} (re: {_clean(prev)[:120]})"
+                wq = re.search(r"\bwho(?:'s| is)?\s+(?:owns?|owning|handles?|handling|takes?|taking|doing|does|updating|updates|can (?:own|take|do|handle))\s+(.+?)\?*$", _clean(prev), re.I) if prev else None
+                if wq:
+                    verb = re.search(r"\bwho(?:'s| is)?\s+(\w+)", _clean(prev), re.I).group(1).lower()
+                    verb = {"owns": "Own", "own": "Own", "owning": "Own", "handles": "Handle", "handling": "Handle", "takes": "Take", "taking": "Take", "updating": "Update", "updates": "Update"}.get(verb, "Do")
+                    task = f"{verb} {wq.group(1).rstrip('?. ')}"
+                    for q in questions:
+                        if q["question"] == _clean(prev)[:240]: q["answered"] = True
+                elif prev: task = f"{c} (re: {_clean(prev)[:120]})"
             actions.append({"owner": sp or "unassigned", "task": task[:300], "due": d.group(1) if d else ""}); used.add(j); continue
         if (re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5) or \
            (re.search(r"\blet's (?!do (?:it|this))\w+", c, re.I) and DUE.search(c) and not SOCIAL.search(c)):     # "let's finalise the calendar by Wed"
-            d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else ""}); used.add(j)
+            d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else "", "_i": i}); used.add(j)
         elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I) and not SOCIAL.search(c):
             ideas.append({"who": sp, "idea": c[:240]})
     themes = [w for w, _ in freq.most_common(30) if len(w) > 3][:8]; top = set(themes[:10])
@@ -128,7 +152,7 @@ def digest(text, kind="group"):
                (f" There {'is' if na == 1 else 'are'} {na} action item{'' if na == 1 else 's'}." if na else "") +
                (f" {nq} question{' still needs' if nq == 1 else 's still need'} an answer." if nq else ""))
     return {"version": VERSION, "kind": kind, "messages": len(L), "speakers": dict(speakers.most_common(12)), "themes": themes,
-            "short": short, "long": long_, "decisions": decisions[:15], "actions": actions[:25],
+            "short": short, "long": long_, "decisions": decisions[:15], "actions": [{"owner": a["owner"], "task": a["task"], "due": ("in " + a["due"]) if re.match(r"^\d+ (?:days?|weeks?)$", a["due"] or "") else a["due"]} for a in actions[:25]],
             "open_questions": [q for q in questions if not q["answered"]][:15], "ideas": ideas[:10], "answered_questions": sum(1 for q in questions if q["answered"]),
             "readout": readout[:1500], "note": "Built only from what was said; nothing added. Owners come from who said it or who was asked; check before sharing."}
 
@@ -250,6 +274,14 @@ def offer_kind(core, context=""):
     if EDU_RX.search(core or ""): return "education"
     return "service" if SERVICE_RX.search(context or "") else "education"
 
+def _first_step(ctx):
+    t = (ctx or "").lower()
+    if re.search(r"physio|clinic|dental|dentist|chiro|therap|health|practice", t): return "a first assessment or consultation"
+    if re.search(r"roof|plumb|electric|build|renovat|kitchen|bathroom|landscap|clean|repair|install", t): return "an on-site inspection with a written assessment"
+    if re.search(r"agency|seo|marketing|ads|audit", t): return "a paid audit or strategy session"
+    if re.search(r"photo|wedding|video", t): return "a short paid planning session"
+    return "a short paid consultation or written plan"
+
 def offer_ladder(core, price=None, audience="", context="", entry_price=""):
     """Build a value ladder around the core offer: a low-ticket DIY entry, the core done-with-you programme and a done-for-you tier,
     with what each includes, price bands relative to the core price, and when to offer the next step. No income or results claims."""
@@ -261,26 +293,28 @@ def offer_ladder(core, price=None, audience="", context="", entry_price=""):
         if m:
             v = m.group(0).replace(",", "").strip(); p = float(v[:-1]) * 1000 if v.endswith("k") else float(v)
     cur = next((x for x in "£$€" if x in str(price or "")), "")
-    def band(lo, hi): return f"{cur}{int(round(p * lo, -1)):,}-{cur}{int(round(p * hi, -1)):,}" if p else f"{int(lo*100)}-{int(hi*100)}% of your core price"
+    def band(lo, hi):
+        rel = f"{lo:g}-{hi:g}x your core price" if lo >= 1 else f"{lo*100:g}-{hi*100:g}% of your core price"
+        return f"suggested {cur}{int(round(p * lo, -1)):,}-{cur}{int(round(p * hi, -1)):,} ({rel})" if p else f"suggested {rel}"
     who = audience or "your buyers"
     kind = offer_kind(core, context)
     if kind == "service":
         C = core[0].upper() + core[1:]
-        tiers = [{"tier": "Entry (small first step)", "what": f"A low-cost first step tied to {core}: an assessment, inspection or written plan, credited against the full job if they go ahead.", "price": band(.03, .12),
+        tiers = [{"tier": "Entry (small first step)", "what": f"Suggested: a low-cost first step tied to {core} (for example {_first_step(context + ' ' + core)}), credited against {core} if they go ahead.", "price": band(.03, .12),
                   "purpose": "Gets you in the door and shows how you work, with low risk for the buyer.", "next": f"Offer {core} once the assessment shows what needs doing."},
                  {"tier": "Core (the main job)", "what": f"{C} as you deliver it now, with a clear scope, timeline and one named point of contact.", "price": cur + f"{int(p):,}" if p else "your current price",
                   "purpose": "Your main offer and where most revenue comes from.", "next": "Offer the premium option at quote stage for buyers who want more cover or less hassle."},
-                 {"tier": "Premium (core plus ongoing care)", "what": f"{C} plus priority scheduling, a follow-up check-in or visit, and a written aftercare plan (set the terms yourself).", "price": band(1.3, 1.8),
+                 {"tier": "Premium (core plus ongoing care)", "what": f"Suggested: {core} plus extras you choose, for example priority booking, a follow-up check-in and a written aftercare plan (set the terms yourself).", "price": band(1.3, 1.8),
                   "purpose": "For buyers who want peace of mind and will pay for it.", "next": "Offer a yearly care or maintenance plan after the job is signed off."}]
         if entry_price: tiers[0]["price"] = f"{entry_price} (your figure)"
         return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
                 "rules": ["Each step up should save the buyer time, risk or hassle, not just add extras.", "Credit the entry step against the main job so it never feels like a fee to get a quote.",
                           "Only include aftercare or checks you can actually deliver.", "Never promise income or specific results at any tier."]}
-    tiers = [{"tier": "Entry (DIY)", "what": f"A short self-serve version of {core}: templates, a recorded walkthrough and a checklist.", "price": band(.01, .05),
+    tiers = [{"tier": "Entry (DIY)", "what": f"Suggested: a short self-serve version of {core}, for example templates, a recorded walkthrough and a checklist.", "price": band(.01, .05),
               "purpose": "Lets buyers try your method cheaply and self-select.", "next": "Offer the core programme once they finish the first module or get a first small result."},
              {"tier": "Core (done with you)", "what": f"{core[0].upper() + core[1:]} with live calls, feedback on their work and accountability.", "price": cur + f"{int(p):,}" if p else "your current price",
               "purpose": "Your main offer; where most results come from.", "next": "Offer done-for-you when they're short on time, or a renewal once the main outcome is reached."},
-             {"tier": "Premium (done for you)", "what": f"Your team runs the {core.split()[0] if len(core.split()) < 3 else 'core'} work for them, with a weekly report.", "price": band(2, 4),
+             {"tier": "Premium (done for you)", "what": f"Suggested: your team does the {core.split()[0] if len(core.split()) < 3 else 'core'} work for them, with a weekly update.", "price": band(2, 4),
               "purpose": "For buyers with budget and no time.", "next": "Retainer or renewal after the first 90 days, based on real results."}]
     if entry_price: tiers[0]["price"] = f"{entry_price} (your figure)"
     return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
@@ -288,7 +322,7 @@ def offer_ladder(core, price=None, audience="", context="", entry_price=""):
                       "Keep the entry offer simple; one outcome, one format.", "Never promise income or specific results at any tier."]}
 
 def ladder_markdown(r):
-    L = [f"## Offer ladder around: {r['core']}", "", "_Suggested tiers and price bands; change the contents to match what you actually deliver._", "", "| Tier | What they get | Price | Why it exists | When to offer the next step |", "|---|---|---|---|---|"]
+    L = [f"## Offer ladder around: {r['core']}", "", "_Suggested tiers and price bands (anything marked 'suggested' is a starting idea, not something you told me); change them to match what you actually deliver._", "", "| Tier | What they get | Price | Why it exists | When to offer the next step |", "|---|---|---|---|---|"]
     L += [f"| {t['tier']} | {t['what']} | {t['price']} | {t['purpose']} | {t['next']} |" for t in r["tiers"]]
     return "\n".join(L + ["", "**Rules**"] + [f"- {x}" for x in r["rules"]]) + "\n"
 

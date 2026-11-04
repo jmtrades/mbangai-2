@@ -74,7 +74,7 @@ def test_capacity_core():
 
 def test_ladder_and_simplify_core():
     r = PP.offer_ladder("12-week growth programme", "£3,000", "clinics")
-    assert [t["tier"] for t in r["tiers"]] == ["Entry (DIY)", "Core (done with you)", "Premium (done for you)"] and r["tiers"][0]["price"] == "£30-£150"
+    assert [t["tier"] for t in r["tiers"]] == ["Entry (DIY)", "Core (done with you)", "Premium (done for you)"] and r["tiers"][0]["price"] == "suggested £30-£150 (1-5% of your core price)"
     md = PP.ladder_markdown(r); assert AC.check(md)["score"] >= 85 and not re.search(r"\bguarantee[sd]?\b(?! )|\bmake \$", md)
     s = PP.simplify("In order to leverage our robust methodology, we utilize a holistic framework that facilitates growth, and it was designed by experts with a lot of care over years.")
     assert s["grade_after"] < s["grade_before"] and "utilize" not in s["text"] and "leverage" not in s["text"] and "helps" in s["text"]
@@ -163,3 +163,29 @@ def test_digest_tierc_v2_kickoff_social_tailq():
 def test_digest_conditional_commit_not_action():
     r = PP.digest("Jordan: I can handle the landing page if we decide to run the webinar.\nAmy: We should test a webinar for the spring launch.\nAmy: Let's talk about budget next.")
     assert not any("landing page" in a["task"] for a in r["actions"])
+
+def test_digest_tierc_regressions_seo_chat():
+    r = PP.digest("Sam: Decision: we'll allocate 60% budget to link building.\nJordan: Also, should we run a webinar? I can handle the landing page if we decide.\nAlex: Let's do it.\n"
+                  "Sam: And Lisa, can you check the competitor backlinks?\nJordan: Who owns the email sequence for the webinar promo?\nAlex: I'll take that, due next Monday.")
+    acts = {a["owner"]: a for a in r["actions"]}
+    assert acts["Lisa"]["task"] == "Check the competitor backlinks"
+    assert acts["Alex"]["task"].startswith("Own the email sequence") and acts["Alex"]["due"] == "next Monday"
+    assert any("agreed by Alex" in d["what"] for d in r["decisions"]) and not r["open_questions"]
+    assert not any("landing page" in a["task"] for a in r["actions"])
+
+def test_digest_tierc_regressions_merge_third_person_and_decisions():
+    r = PP.digest("Liam: Action item - I'll draft the ad copy by Wednesday. Emma can you handle the webinar landing page?\nEmma: Sure, I'll get the page ready by Friday.\n"
+                  "Sarah: I can line up a guest speaker by next Monday.\nLiam: Also action - Sarah will research email tools by end of this week.\n"
+                  "Sarah: One more decision - budget cap at $1200 for the ads.\nEmma: Yes! Decision made - we'll allocate 40% of budget to IG ads.\nMike: I'll own the calendar, due in 10 days.\nSarah: Let's touch base next Monday.")
+    em = [a for a in r["actions"] if a["owner"] == "Emma"]
+    assert len(em) == 1 and em[0]["task"] == "Handle the webinar landing page" and em[0]["due"] == "Friday"
+    sa = [a for a in r["actions"] if a["owner"] == "Sarah"]
+    assert any("guest speaker" in a["task"] for a in sa) and any(a["task"].startswith("Research email tools") and a["due"] == "end of this week" for a in sa)
+    dec = " | ".join(d["what"] for d in r["decisions"])
+    assert "budget cap at $1200" in dec and "Decision made" in dec and "Next check-in: next Monday" in dec
+    assert any(a["due"] == "in 10 days" for a in r["actions"])
+
+def test_digest_tierc_regressions_proposal_and_trivial_question():
+    r = PP.digest("Emma: We could also do a local radio ad. What do you think?\nSarah: Radio might be too expensive.\nSarah: Also, we need to decide on a promo offer. 20% off whitening?\nEmma: Sounds good.")
+    assert not r["open_questions"] and any("20% off whitening" in d["what"] and "agreed by Emma" in d["what"] for d in r["decisions"])
+    assert not any("decide on a promo" in a["task"] for a in r["actions"])

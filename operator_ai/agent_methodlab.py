@@ -585,10 +585,25 @@ def t_offer_ladder(turn, sid, c, user):
         core = m.group(1).strip() if m else (str(pf.get("offer") or "") or b.get("topic", ""))
     elif m and not core: core = m.group(1).strip()
     MON = r"[£$€]\s?[\d,.]+\s*k?\b"
-    em = re.search(r"\b(?:entry|low[- ]ticket|starter|front[- ]end|tripwire|first[- ]step|intro(?:ductory)?)\b[^.?!\n]{0,80}?(" + MON + r"(?:\s*(?:-|–|to)\s*" + MON + r")?)", t, re.I)
-    entry = re.sub(r"\s+", "", em.group(1)).replace("to", "-") if em else ""
-    tc = t[:em.start(1)] + t[em.end(1):] if em else t        # core price comes from the other money mention
-    pm = re.search(MON + r"|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", tc, re.I)
+    RNG = MON + r"(?:\s*(?:-|–|to)\s*" + MON + r")?"
+    def _v(x):
+        x = re.sub(r"[^\d.k]", "", x.lower().split("-")[0].split("–")[0].split("to")[0])
+        try: return float(x[:-1]) * 1000 if x.endswith("k") else float(x or 0)
+        except ValueError: return 0.0
+    ENTRY_W = r"\b(?:entry|low[- ]ticket|starter|front[- ]end|tripwire|first[- ]step|intro(?:ductory)?|starting point|affordable|cheaper|budget option|taster|trial)\b"
+    mons = [(mm.start(), mm.end(), mm.group(0)) for mm in re.finditer(RNG, t)]
+    entry, pm_txt = "", ""
+    if len(mons) >= 2 and re.search(ENTRY_W, t, re.I):
+        # "core X priced at £197 ... a starting point around £47-£67": the smaller figure is the entry, the larger the core price
+        lo = min(mons, key=lambda x: _v(x[2])); hi = max(mons, key=lambda x: _v(x[2]))
+        if lo is not hi: entry, pm_txt = re.sub(r"\s+", "", lo[2]).replace("to", "-"), hi[2]
+    elif len(mons) == 1:
+        a, z, v = mons[0]
+        if re.search(ENTRY_W + r"[^.?!\n]{0,25}$", t[:a], re.I) and not re.search(r"\b(?:priced at|costs?|charge|sell (?:it|this) (?:at|for)|core)\b[^.?!\n]{0,25}$", t[:a], re.I):
+            entry = re.sub(r"\s+", "", v).replace("to", "-")
+        else: pm_txt = v
+    pm = None if (entry or pm_txt) else re.search(r"\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", t, re.I)
+    if pm_txt: pm = re.search(re.escape(pm_txt), t)
     price = c.get("price") or (pm.group(0) if pm else "")
     if not price and pf.get("price") not in (None, "") and core and core == str(pf.get("offer") or ""): price = pf["price"]
     ctx = t + (" " + " ".join(str(pf.get(k) or "") for k in ("niche", "deliverables")) if pf else "")

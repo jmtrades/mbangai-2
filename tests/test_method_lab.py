@@ -296,3 +296,9 @@ def test_ladder_honours_member_entry_price(saved):
     t = FakeTurn("Build an offer ladder for my 12-week Strength Coaching Programme at £1,500 with a low-ticket entry offer around £47-£67")
     r = ML.t_offer_ladder(t, "s", {}, U); md = saved[-1][1]
     assert r["final"] and "£47-£67 (your figure)" in md and "£1,500" in md
+
+def test_ladder_affordable_starting_point_is_entry_and_bands_labelled(saved):
+    t = FakeTurn("Can you create a low-ticket entry offer based on our new core physio package called 'Movement Reset' which is priced at £197? I'd like a more affordable starting point around £47-£67")
+    r = ML.t_offer_ladder(t, "s", {}, U); md = saved[-1][1]
+    assert r["final"] and "£47-£67 (your figure)" in md and "| £197 |" in md
+    assert "suggested £260" in md and "first assessment or consultation" in md and "inspection or written plan" not in md
