@@ -1,7 +1,9 @@
 """agentichard: onboarding action safety (milestones once under concurrent onboarding)."""
 
-def test_onboarding_milestones_once_under_race():
+def test_onboarding_milestones_once_under_race(monkeypatch):
     import threading
+    from operator_ai import retrieval
+    monkeypatch.setattr(retrieval, "recall", lambda *a, **k: [])   # the race is in assign(); skip index build
     from operator_ai import db
     from operator_ai.agents import onboarding as ON
     db.init()
