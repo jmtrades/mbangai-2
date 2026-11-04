@@ -7,6 +7,7 @@ market_stage  - awareness + sophistication stage and the message to lead with; m
 persona       - two-step buyer persona (psyche analysis -> persona).
 convo_audit   - DM / setter / WhatsApp conversation audit with fixes and the next message.
 sop           - SOP from a walkthrough transcript or notes; or update an existing SOP.
+copy_check / ad_script / angles / creative_plan / media_check - the ad playbook (ad_playbook.py).
 prompts       - the versioned prompt library and the 90-day 'what to ask' guide; export any prompt or playbook as a skill file.
 insights      - (owner) what members ask, where there was no lesson to cite, content ideas.
 Every output is saved as a deliverable. Nothing is sent, posted or changed on any ad account."""
@@ -23,7 +24,12 @@ TOOL_DOC = ("- ad_check: check an ad or caption against ad-platform policy (inco
             "- convo_audit: audit a pasted DM, setter or WhatsApp conversation: qualification, early pitch, objections, follow-ups, next message. args: text, rep\n"
             "- sop: turn a walkthrough transcript or notes into an SOP, or update an existing SOP. args: title, text\n"
             "- prompts: show the prompt library, the 90-day what-to-ask guide, or export a prompt or playbook as a skill file. args: export\n"
-            "- insights: (owner) what members ask most, unanswered knowledge gaps and content ideas. args: days")
+            "- insights: (owner) what members ask most, unanswered knowledge gaps and content ideas. args: days\n"
+            "- copy_check: review pasted ad, page or email copy against the direct-response checklist (offer, ask, tracking, urgency, first line, specificity, scan test, policy). args: text, kind, temperature\n"
+            "- ad_script: write a timed video-ad script (cold_60, cold_120, expert, contrarian, scenario, story) with filming and format rules. args: topic, audience, outcome, problem, mechanism, proof, cta, kind\n"
+            "- angles: message angles to diversify ads (buying fears, identity, risk scenario, applied psychology), each with an opener. args: topic, audience, problem, proof, authority\n"
+            "- creative_plan: creative and placement plan across cold, warm and retargeting with a CSV tracker. args: topic, audience, problem, platforms\n"
+            "- media_check: read-only media rules review from pasted numbers (budget split, channel risk, ad-set structure, tracking events, fatigue). Recommends only. args: text")
 
 R = {
     "ad_check": re.compile(r"\b(?:complian\w*|ad polic\w*|polic(?:y|ies) (?:checks?|issues?|problems?|violations?)|(?:get|got|be) (?:rejected|disapproved|banned|flagged)|disapprov\w*|ad review(?:ed)?|break (?:any )?(?:ad )?rules|allowed (?:on|by) (?:meta|facebook|instagram|tiktok|google))\b", re.I),
@@ -34,9 +40,14 @@ R = {
     "convo_audit": re.compile(r"\b(?:audit|review|grade|score|check|analy[sz]e|critique|look at)\b[^.?!\n]{0,40}\b(?:dms?|direct messages?|setter(?:'s)? (?:chats?|convos?|conversations?|messages?)|whatsapp|sms (?:thread|chat)|sales (?:chat|conversation)|conversations? with (?:a|the|my) (?:lead|prospect))\b", re.I),
     "sop": re.compile(r"\b(?:sop|standard operating procedure)s?\b[^.?!\n]{0,50}\b(?:from|out of|based on)\b|\b(?:turn|make|convert)\b[^.?!\n]{0,40}\binto (?:an? )?(?:sop|standard operating procedure|process doc)\b|\bupdate (?:my|our|the|this) sop\b", re.I),
     "prompts": re.compile(r"\b(?:prompt library|your prompts|best prompts|prompt (?:templates?|pack)|what (?:should|do) i ask (?:you|the ai)|90[- ]day (?:prompt|ai|question) guide|export\b[^?!\n]{0,50}\bas an? (?:agent |claude |ai )?skill|as an? (?:agent|claude|ai) skill)\b", re.I),
+    "copy_check": re.compile(r"\b(?:review|check|grade|score|critique|audit|improve|tighten|look at)\b[^.?!\n]{0,30}\b(?:my|this|our|the)\s+(?:(?:ad|facebook ad|sales page|landing page|page|email|video|vsl|webinar|opt-?in page)\s+)?copy\b|\bdirect[- ]response (?:copy )?checklist\b|\bscan test\b", re.I),
+    "ad_script": re.compile(r"\b(?:cold[- ]traffic (?:video |ad )*script|(?:video |ad )*script\b[^.?!\n]{0,25}\bfor cold[- ]traffic|(?:2|two)[- ]minute (?:video |ad )*script|expert (?:gap )?ad script|contrarian (?:video |ad )?script|(?:risk )?scenario (?:ad )?script|(?:ad|video) script (?:template|framework|structure)s?)\b", re.I),
+    "angles": re.compile(r"\b(?:message|messaging|ad|marketing|creative|emotional) angles?\b|\bangles? (?:to|should i|i should|we should|for my)\b|\bbuying fears\b", re.I),
+    "creative_plan": re.compile(r"\bcreative (?:and|&) placement\b|\b(?:creative|ad) (?:testing |production )?(?:plan|tracker|matrix|calendar)\b|\bplacement plan\b", re.I),
+    "media_check": re.compile(r"\bmedia(?:[- ]buying)? rules?\b|\bad[- ]set structure\b|\bbrand (?:vs\.?|versus) direct[- ]response\b|\b(?:priority|aggregated) events?\b|\bone event per domain\b|\bcreative fatigue\b", re.I),
     "insights": re.compile(r"\b(?:what (?:are|do) (?:my )?members? (?:ask|asking)|most asked questions|knowledge gaps?|questions? (?:the )?(?:assistant|ai|bot) couldn't answer|assistant insights)\b", re.I),
 }
-ORDER = ["insights", "prompts", "convo_audit", "sop", "ad_check", "hooks", "headlines", "market_stage", "persona"]
+ORDER = ["insights", "prompts", "convo_audit", "sop", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "headlines", "market_stage", "persona"]
 
 def fast(text, tid, user):
     try:
@@ -49,20 +60,21 @@ def fast(text, tid, user):
     return None
 
 STRONG = {"hooks": re.compile(r"\b(?:\d+|fifty|twenty|ten)\s+(?:video\s+|ad\s+|scroll[- ]stopping\s+)?hooks\b|\bhooks? (?:for|about) (?:my|our)\b", re.I),
-          "ad_check": R["ad_check"], "persona": R["persona"], "convo_audit": R["convo_audit"]}
+          "ad_check": R["ad_check"], "persona": R["persona"], "convo_audit": R["convo_audit"], "copy_check": R["copy_check"], "ad_script": R["ad_script"],
+          "creative_plan": R["creative_plan"], "angles": R["angles"], "media_check": R["media_check"]}
 
 def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
     try:
         t = (text or "")[:600]
         if "[Attached " in t[:200] and not R["convo_audit"].search(t): return None
-        for k in ("convo_audit", "ad_check", "hooks", "persona"):
+        for k in ("convo_audit", "ad_check", "copy_check", "ad_script", "creative_plan", "media_check", "angles", "hooks", "persona"):
             if STRONG[k].search(t): return {"action": "tools", "say": "", "calls": [{"tool": k}]}, "methodlab"
     except Exception: traceback.print_exc()
     return None
 
 # ---------------------------------------------------------------- helpers
-KV = re.compile(r"^\s*(topic|offer|audience|who|outcome|result|goal|problem|pain|pains|mechanism|method|common_advice|advice|objection|objections|desires|authority|proof|stat|headline|ad_promise|title|rep|situation|words|where|triggers|fears|beliefs|failed_solutions)\s*[:=-]\s*(.+)$", re.I | re.M)
+KV = re.compile(r"^\s*(cta|kind|temperature|platforms|topic|offer|audience|who|outcome|result|goal|problem|pain|pains|mechanism|method|common_advice|advice|objection|objections|desires|authority|proof|stat|headline|ad_promise|title|rep|situation|words|where|triggers|fears|beliefs|failed_solutions)\s*[:=-]\s*(.+)$", re.I | re.M)
 ALIAS = {"who": "audience", "result": "outcome", "pain": "problem", "method": "mechanism", "advice": "common_advice"}
 
 def _owner(user): return user.get("role") in ("owner", "coach")
@@ -303,9 +315,111 @@ def t_insights(turn, sid, c, user):
     turn.step(sid, status="done", detail=f"{r['questions']} questions"); turn.say(md)
     return {"tool": "insights", "final": True, "id": did}
 
+# ---------------------------------------------------------------- ad playbook tools (ad_playbook.py)
+def t_copy_check(turn, sid, c, user):
+    from . import ad_playbook as P
+    turn.step(sid, label="Reviewing your copy", tool="copy_check", status="running")
+    t = turn.user_text or ""; body = _body(turn, c)
+    kind = c.get("kind") or ("page" if re.search(r"\b(?:sales|landing|opt-?in) page\b|\bpage copy\b", t, re.I) else "email" if re.search(r"\bemail\b", t, re.I) else "ad")
+    temp = c.get("temperature") or ("retargeting" if re.search(r"\bretarget", t, re.I) else "warm" if re.search(r"\bwarm (?:traffic|audience)\b", t, re.I) else "cold")
+    try: r = P.copy_check(body, kind, temp)
+    except ValueError as e: return _ask(turn, sid, "copy_check", str(e))
+    md = P.copy_markdown(r)
+    did = _save(turn, user, f"Copy review ({r['score']}/100)", md, {"copy_check": {"score": r["score"], "kind": kind}})
+    turn.step(sid, status="done", detail=f"{r['score']}/100"); turn.say(md)
+    turn.emit({"t": "suggest", "items": ["Write 50 hooks for this offer", "Check this ad for policy issues"]})
+    return {"tool": "copy_check", "final": True, "score": r["score"], "id": did}
+
+def _kind(t, c):
+    k = c.get("kind")
+    if k: return k
+    for rx, v in ((r"(?:2|two)[- ]minute|120", "cold_120"), (r"\bexpert|high[- ]ticket", "expert"), (r"contrarian", "contrarian"), (r"scenario|risk", "scenario"),
+                  (r"stor(?:y|ies)|reel|short|under 60", "story")):
+        if re.search(rx, t, re.I): return v
+    return "cold_60"
+
+def t_ad_script(turn, sid, c, user):
+    from . import ad_playbook as P
+    turn.step(sid, label="Writing the video ad script", tool="ad_script", status="running")
+    b = _brief(turn, c, user); t = turn.user_text or ""
+    m = re.search(r"\bscript\b[^.?!\n]{0,12}\bfor\s+(?:my\s+|our\s+)?([^.?!\n,]{3,60})", t, re.I)
+    if m and not b.get("topic"): b["topic"] = m.group(1).strip()
+    if not (b.get("problem") or b.get("pain")) or not (b.get("audience") or b.get("who")):
+        return _ask(turn, sid, "ad_script", "To make this specific rather than generic, tell me who it's for and the problem they have, e.g.\n"
+                    "audience: private dental clinics\nproblem: empty chairs midweek\nmechanism: (your method, optional)\nproof: (real results, optional)")
+    try: r = P.script(b, _kind(t, c))
+    except ValueError as e: return _ask(turn, sid, "ad_script", str(e) + " Add who it's for, their problem and your method, and I'll fill the script with them.")
+    md = P.script_markdown(r)
+    did = _save(turn, user, f"Video ad script: {r['title']}", md, {"ad_script": {"kind": r["kind"], "seconds": r["seconds"]}})
+    turn.step(sid, status="done", detail=f"{r['title']}, ~{r['seconds']}s"); turn.say(md)
+    turn.emit({"t": "suggest", "items": ["Write the 2-minute version", "Give me message angles to test"]})
+    return {"tool": "ad_script", "final": True, "id": did}
+
+def t_angles(turn, sid, c, user):
+    from . import ad_playbook as P
+    turn.step(sid, label="Building message angles", tool="angles", status="running")
+    b = _brief(turn, c, user); t = turn.user_text or ""
+    m = re.search(r"\bangles?\b[^.?!\n]{0,20}\bfor\s+(?:my\s+|our\s+)?([^.?!\n,]{3,60})", t, re.I)
+    if m and not b.get("topic") and not re.match(r"(?:ads?|marketing|creative)$", m.group(1).strip(), re.I): b["topic"] = m.group(1).strip()
+    if not (b.get("problem") or b.get("pain")) or not (b.get("audience") or b.get("who")):
+        return _ask(turn, sid, "angles", "To make this specific rather than generic, tell me who it's for and the problem they have, e.g.\n"
+                    "audience: private dental clinics\nproblem: empty chairs midweek\nmechanism: (your method, optional)\nproof: (real results, optional)")
+    try: r = P.angles(b)
+    except ValueError as e: return _ask(turn, sid, "angles", str(e))
+    md = P.angles_markdown(r)
+    did = _save(turn, user, "Message angles to test", md, {"angles": r["count"]})
+    turn.step(sid, status="done", detail=f"{r['count']} angles"); turn.say(md)
+    turn.emit({"t": "suggest", "items": ["Turn these into a creative and placement plan", "Write a cold traffic script"]})
+    return {"tool": "angles", "final": True, "count": r["count"], "id": did}
+
+def t_creative_plan(turn, sid, c, user):
+    from . import ad_playbook as P
+    turn.step(sid, label="Planning creatives and placements", tool="creative_plan", status="running")
+    b = _brief(turn, c, user); t = (turn.user_text or "").lower()
+    plats = c.get("platforms") or [k for k in P.PLAT if re.search(r"\b" + k, t)] or None
+    if isinstance(plats, str): plats = [x.strip().lower() for x in plats.split(",")]
+    try: r = P.creative_plan(b, plats)
+    except ValueError as e: return _ask(turn, sid, "creative_plan", str(e))
+    md = P.plan_markdown(r)
+    did = _save(turn, user, "Creative & placement plan", md + "\n```csv\n" + r["csv"] + "```\n", {"creative_plan": {"rows": len(r["rows"]), "concepts": r["concepts"]}})
+    turn.step(sid, status="done", detail=f"{r['concepts']} concepts, {len(r['rows'])} placements"); turn.say(md)
+    return {"tool": "creative_plan", "final": True, "id": did}
+
+def _media_from_text(t):
+    p = {"ads": [], "ad_sets": [], "domains": [], "spend_by_channel": {}}
+    m = re.search(r"brand[^0-9\n]{0,30}(\d{1,3})\s*%", t, re.I)
+    if m: p["brand_share"] = m.group(1)
+    for ch, amt in re.findall(r"\b(meta|facebook|google|youtube|tiktok|linkedin)\b[^0-9£$\n]{0,12}[£$]?\s?([\d,]+)", t, re.I): p["spend_by_channel"][ch.lower()] = amt
+    fr = re.search(r"frequency\s*(?:is|of|=|:)?\s*([\d.]+)", t, re.I); ct = re.findall(r"\bctr\s*(?:is|of|=|:|was|from)?\s*([\d.]+)\s*%?", t, re.I)
+    m2 = re.search(r"\bctr[^0-9\n]{0,20}([\d.]+)\s*%?\s*(?:to|->|→|now)\s*([\d.]+)", t, re.I)
+    if fr or ct or m2:
+        a = {"name": "your ad"}
+        if fr: a["frequency"] = fr.group(1)
+        if m2: a["ctr_prev"], a["ctr"] = m2.group(1), m2.group(2)
+        elif ct: a["ctr"] = ct[-1]
+        p["ads"].append(a)
+    secs = [int(x) * (60 if u.lower().startswith("m") else 1) for x, u in re.findall(r"(\d+)\s*(s|sec|secs|seconds|m|min|mins|minutes)\b", t, re.I)]
+    if len(secs) >= 2 and re.search(r"same ad ?set|one ad ?set|together", t, re.I): p["ad_sets"].append({"name": "your ad set", "lengths": secs})
+    ev = re.findall(r"\b(Lead|Purchase|CompleteRegistration|Schedule|InitiateCheckout|ViewContent|Contact|SubmitApplication)\b", t)
+    if len(set(ev)) > 1 and re.search(r"priorit|event", t, re.I): p["domains"].append({"domain": "your domain", "priority_events": sorted(set(ev))})
+    return p
+
+def t_media_check(turn, sid, c, user):
+    from . import ad_playbook as P
+    turn.step(sid, label="Checking your media rules", tool="media_check", status="running")
+    p = c.get("plan") if isinstance(c.get("plan"), dict) else _media_from_text(turn.user_text or "")
+    if not any(p.get(k) for k in ("ads", "ad_sets", "domains", "spend_by_channel", "brand_share")):
+        return _ask(turn, sid, "media_check", "Share a few numbers and I'll check them: spend per channel, % on brand ads, frequency and click-through per ad, "
+                    "video lengths in each ad set, and the priority events on your domain.")
+    r = P.media_check(p); md = P.media_markdown(r)
+    did = _save(turn, user, "Media rules check", md, {"media_check": {"findings": r["count"]}})
+    turn.step(sid, status="done", detail=f"{r['count']} to look at"); turn.say(md)
+    return {"tool": "media_check", "final": True, "count": r["count"], "id": did}
+
 TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"), "headlines": (t_headlines, "Headlines"), "market_stage": (t_market_stage, "Market stage"),
          "persona": (t_persona, "Buyer persona"), "convo_audit": (t_convo_audit, "Conversation audit"), "sop": (t_sop, "SOP builder"), "prompts": (t_prompts, "Prompt library"),
-         "insights": (t_insights, "Insights")}
+         "insights": (t_insights, "Insights"), "copy_check": (t_copy_check, "Copy review"), "ad_script": (t_ad_script, "Video ad script"),
+         "angles": (t_angles, "Message angles"), "creative_plan": (t_creative_plan, "Creative plan"), "media_check": (t_media_check, "Media rules check")}
 
 def register():
     for k, (f, label) in TOOLS.items(): agent.TOOLS[k] = f; agent.LABELS[k] = label

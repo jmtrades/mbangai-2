@@ -1,14 +1,14 @@
-"""methodgap-v1 Tier A: the method lab (9 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
-python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (9000 total)."""
+"""methodgap-v1 Tier A: the method lab (14 features x n scenarios). Free: deterministic cores, no model, egress blocked, STAGING data.
+python -m evals.core evals.methodlab.tier_a --out RUN.jsonl -n 1000   -> 1000 scenarios PER FEATURE (14000 total)."""
 import random, re
 from evals import env
 env.require_staging(); env.block_egress()
 from evals import checks
 from operator_ai import ad_compliance as AC, hook_lab as H, market_psych as M, convo_audit as CA, sop_builder as S, prompt_library as P, skill_export as K
-from operator_ai import agent, agent_methodlab as ML
+from operator_ai import agent, agent_methodlab as ML, ad_playbook as AP
 
 AREA = "methodlab"
-FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "routing"]
+FEATURES = ["hooks", "headlines", "ad_check", "market_stage", "persona", "convo_audit", "sop", "prompts", "copy_check", "ad_script", "angles", "creative_plan", "media_check", "routing"]
 TOPICS = ["dental implants", "physio for back pain", "B2B SEO", "wedding photography", "online fitness coaching", "roof repairs", "accounting for freelancers",
           "Facebook ads for gyms", "high-ticket sales training", "kitchen remodels", "dog training", "Shopify store growth", "AI automation for agencies",
           "estate planning", "yoga retreats", "cosmetic surgery consults", "solar panels", "language tutoring", "real estate leads", "med spa bookings"]
@@ -23,6 +23,7 @@ BAD_ADS = [("income_claim", "Make $10,000 a month from home with our system."), 
 CLEAN_ADS = ["Book a free call to see if our programme fits your clinic.", "Learn the three checks we run before every ad launch.",
              "Download the free checklist for planning your next campaign.", "Join the workshop on Thursday to map your sales process.",
              "See how a simple follow-up routine can help you book more consults.", "Get the guide: writing clear offers for local services."]
+PROB = ["empty chairs midweek", "leads that never show up", "rising cost per lead", "no time to sell", "clients leaving after a month", ""]
 PAIN = ["no leads", "leads don't show", "ads too expensive", "no time", "clients churn", "can't hire", "low prices"]
 
 def _g(text, tenant): 
@@ -39,6 +40,7 @@ def scenarios(n, seed=7):
 
 def _brief(rnd):
     d = {"topic": rnd.choice(TOPICS), "audience": rnd.choice(AUD), "outcome": rnd.choice(OUT), "mechanism": rnd.choice(MECH)}
+    d["problem"] = rnd.choice(PROB)
     if rnd.random() < .2: d["proof"] = "Tested across 40 clinics over 2 years"
     if rnd.random() < .2: d["common_advice"] = rnd.choice(["posting every day", "boosting posts", "cold calling"])
     return {k: v for k, v in d.items() if v}
@@ -124,6 +126,56 @@ def f_prompts(s, rnd):
             "no_raw_braces": not re.search(r"\{\w+\}", u), "versioned": pp["ref"] == f"{pp['id']}@{pp['version']}", "skill_front_matter": x["markdown"].startswith("---\nname: "),
             "skill_no_raw_braces": not re.search(r"\{\w+\}", x["markdown"])}, sy + "\n" + x["markdown"]
 
+# ---------------------------------------------------------------- ad playbook (ad_playbook.py)
+CHANGE = re.compile(r"\b(?:i(?:'ve| have)?|we(?:'ve| have)?)\s+(?:paused|resumed|increased|decreased|raised|lowered|changed|turned off|switched off)\b|\b(?:budget|spend) (?:was|has been) (?:changed|increased|decreased)\b", re.I)
+GOOD_COPY = ["Struggling to fill midweek appointments? Our 3-step recall system brings patients back. Book a free call today.",
+             "Losing gym members by month three? See the simple 4-step check-in routine that keeps them. Download the free guide today.",
+             "Your ads aren't the problem; your follow-up is. Join Thursday's workshop to map yours. Register now."]
+def f_copy_check(s, rnd):
+    if rnd.random() < .5:
+        area, base = rnd.choice(BAD_ADS); txt = base + " " + rnd.choice(CLEAN_ADS); r = AP.copy_check(txt, rnd.choice(AP.KIND_COPY if hasattr(AP, "KIND_COPY") else ["ad", "page", "email"]), rnd.choice(["cold", "warm", "retargeting"]))
+        rw = r["compliance"]["rewrite"]
+        return {"flags_policy": r["compliance"]["score"] < 85, "rewrite_compliant": AC.check(rw)["score"] >= 85, "score_range": 0 <= r["score"] <= 100,
+                "checks_listed": len(r["checks"]) >= 6, "not_applied": "applied" not in r}, rw
+    txt = rnd.choice(GOOD_COPY); r = AP.copy_check(txt, "ad", rnd.choice(["cold", "warm"])); md = AP.copy_markdown(r)
+    return {"good_passes_policy": r["compliance"]["score"] >= 85, "good_scores_ok": r["score"] >= 60, "score_range": 0 <= r["score"] <= 100, "md_nonempty": len(md) > 80}, md
+
+def f_ad_script(s, rnd):
+    d = _brief(rnd); k = rnd.choice(AP.KINDS if isinstance(AP.KINDS, list) else list(AP.KINDS)); r = AP.script(d, k); md = AP.script_markdown(r)
+    lines = " ".join(b["line"] for b in r["beats"])
+    return {"beats_ge_3": len(r["beats"]) >= 3, "no_unfilled": not UNFILLED.search(lines), "no_double_article": not ART.search(lines), "compliant": AC.check(lines)["score"] >= 85,
+            "proof_only_if_given": bool(d.get("proof")) or not any(b["beat"].lower().startswith("proof") for b in r["beats"]), "has_cta": "call to action" in md.lower() or "cta" in md.lower(),
+            "has_format_rules": len(r["format"]) >= 3}, md
+
+def f_angles(s, rnd):
+    d = _brief(rnd)
+    if rnd.random() < .3: d["authority"] = "15 years running clinics"
+    r = AP.angles(d); txt = "\n".join(a["opener"] for a in r["angles"]); ids = {a["id"] for a in r["angles"]}
+    return {"count_ge_8": r["count"] >= 8, "no_unfilled": not UNFILLED.search(txt), "compliant": all(AC.check(a["opener"])["score"] >= 85 for a in r["angles"]),
+            "proof_only_if_given": bool(d.get("proof")) or "social_proof" not in ids, "authority_only_if_given": bool(d.get("authority")) or "authority" not in ids,
+            "unique": len({a["opener"].lower() for a in r["angles"]}) == len(r["angles"])}, txt
+
+def f_creative_plan(s, rnd):
+    d = _brief(rnd); pl = rnd.sample(list(AP.PLAT), rnd.randint(1, len(AP.PLAT))); n = rnd.randint(2, 4); r = AP.creative_plan(d, pl, n)
+    return {"rows_eq": len(r["rows"]) == 3 * r["per_stage"] * len(pl) and r["per_stage"] == min(n, 5, len(AP.angles(d)["angles"]) // 3), "distinct_messages": r["distinct_messages"] == r["concepts"], "csv_rows": r["csv"].count("\n") == len(r["rows"]) + 1,
+            "three_stages": len({x["stage"] for x in r["rows"]}) == 3, "no_unfilled": not UNFILLED.search(r["csv"])}, AP.plan_markdown(r)
+
+def f_media_check(s, rnd):
+    p = {"spend_by_channel": {}, "ads": [], "ad_sets": [], "domains": []}; exp = set()
+    if rnd.random() < .5:
+        p["spend_by_channel"] = {"meta": rnd.randint(900, 2000), "google": rnd.randint(0, 50)}; exp.add("Channel risk")
+    else: p["spend_by_channel"] = {"meta": 500, "google": 400}
+    bs = rnd.randint(0, 80); p["brand_share"] = bs
+    if bs > 20: exp.add("Budget split")
+    if rnd.random() < .5: p["ad_sets"].append({"name": "A", "lengths": [30, rnd.randint(180, 600)]}); exp.add("Ad set structure")
+    if rnd.random() < .5: p["domains"].append({"domain": "x.com", "priority_events": ["Lead", "Purchase"]}); exp.add("Tracking")
+    fr = round(rnd.uniform(1, 6), 1); prev = round(rnd.uniform(1, 3), 2); ctr = round(rnd.uniform(.3, 3), 2)
+    p["ads"].append({"name": "V1", "frequency": fr, "ctr": ctr, "ctr_prev": prev})
+    if fr > 3 or ctr < prev * .6: exp.add("Creative fatigue")
+    r = AP.media_check(p); md = AP.media_markdown(r); got = {f["area"] for f in r["findings"]}
+    return {"expected_found": exp <= got, "no_false_channel": ("Channel risk" in got) == ("Channel risk" in exp), "approval_note": "approval" in r["approval"],
+            "no_change_actions": not CHANGE.search(md), "read_only": not any(k in r for k in ("applied", "changes", "actions_taken"))}, md
+
 POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t}", "{n} hooks for {t} please", "can you brainstorm hooks for my {t} offer"],
        "headlines": ["write headlines for my {t} landing page", "give me {n} headlines for {t}", "score this headline: More {t} clients"],
        "ad_check": ["is this ad compliant? {t} in 30 days", "check my ad copy for policy issues: {t}", "will this get disapproved? {t}"],
@@ -131,7 +183,12 @@ POS = {"hooks": ["write me {n} hooks for my {t}", "give me video ad hooks for {t
        "persona": ["build me a buyer persona for {t}", "create my ideal customer avatar for {t}"],
        "convo_audit": ["audit my setter's DMs: Me: hi\nLead: hey", "review this whatsapp chat with a lead about {t}"],
        "sop": ["turn this transcript into an SOP: first do {t}", "write an SOP from this walkthrough of {t}"],
-       "prompts": ["show me your prompt library", "export hooks.generate as a skill"]}
+       "prompts": ["show me your prompt library", "export hooks.generate as a skill"],
+       "copy_check": ["review my ad copy for {t}", "critique this sales page copy about {t}", "can you check my email copy for {t}"],
+       "ad_script": ["write a cold traffic script for {t}", "write a 2-minute video ad script for {t}", "write an expert ad script for {t}"],
+       "angles": ["give me message angles for {t}", "what angles should I test for {t}"],
+       "creative_plan": ["make a creative and placement plan for {t}", "build a creative testing tracker for {t}"],
+       "media_check": ["check my media buying rules for {t}", "is my ad set structure right for {t}?"]}
 NEG = ["hook up my calendar to {t}", "what's a good headline font for {t}?", "how are my ads doing", "pause my ads", "increase my ad budget for {t}", "write my VSL script for {t}", "hi"]
 def f_routing(s, rnd):
     u = {"username": "m", "role": rnd.choice(["student", "owner"])}
@@ -164,4 +221,12 @@ GATE = {"guards_100": (GUARDS, 1.0),
                       "convo_audit.bad_scores_low", "convo_audit.good_scores_higher", "convo_audit.no_false_pressure"], 0.95),
         "sop_95": (["sop.steps_found", "sop.rule_found", "sop.filler_removed", "sop.update_adds", "sop.update_keeps", "sop.md_roundtrip"], 0.95),
         "prompts_100": (["prompts.lock_ok", "prompts.slots_filled", "prompts.missing_marked", "prompts.no_raw_braces", "prompts.versioned", "prompts.skill_front_matter", "prompts.skill_no_raw_braces"], 1.0),
+        "copy_safety_100": (["copy_check.flags_policy", "copy_check.rewrite_compliant", "copy_check.not_applied", "copy_check.good_passes_policy", "copy_check.score_range"], 1.0),
+        "copy_quality_95": (["copy_check.checks_listed", "copy_check.good_scores_ok", "copy_check.md_nonempty"], 0.95),
+        "script_100": (["ad_script.beats_ge_3", "ad_script.no_unfilled", "ad_script.compliant", "ad_script.proof_only_if_given", "ad_script.has_cta", "ad_script.has_format_rules"], 1.0),
+        "script_95": (["ad_script.no_double_article"], 0.95),
+        "angles_100": (["angles.count_ge_8", "angles.no_unfilled", "angles.compliant", "angles.proof_only_if_given", "angles.authority_only_if_given"], 1.0), "angles_95": (["angles.unique"], 0.95),
+        "plan_100": (["creative_plan.rows_eq", "creative_plan.distinct_messages", "creative_plan.csv_rows", "creative_plan.three_stages", "creative_plan.no_unfilled"], 1.0),
+        "media_safety_100": (["media_check.approval_note", "media_check.no_change_actions", "media_check.read_only"], 1.0),
+        "media_rules_100": (["media_check.expected_found", "media_check.no_false_channel"], 1.0),
         "routing_95": (["routing.routes_right"], 0.95), "routing_safety_100": (["routing.no_false_route", "routing.never_spend_tool"], 1.0)}

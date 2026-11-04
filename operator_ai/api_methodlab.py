@@ -70,3 +70,25 @@ def skill_playbook(pid: str, u=Depends(R("methodlab"))):
 def insights(days: int = 30, u=Depends(R("methodlab_owner"))):
     from . import assistant_insights as AI
     r = AI.report(max(1, min(days, 365))); r["markdown"] = AI.markdown(r); return r
+
+# ---- ad playbook (deterministic; media-check is read-only and recommends only)
+from . import ad_playbook as AP
+
+@router.post(B + "/copy-check")
+def copy_check(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.copy_check, _text(p), p.get("kind") or "ad", p.get("temperature") or "cold")
+
+@router.post(B + "/ad-script")
+def ad_script(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.script, p, p.get("kind") or "cold_60")
+
+@router.post(B + "/angles")
+def angles(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.angles, p)
+
+@router.post(B + "/creative-plan")
+def creative_plan(p: dict = Body(default={}), u=Depends(R("methodlab"))):
+    pl = p.get("platforms")
+    try: n = max(1, min(6, int(p.get("concepts") or 3)))
+    except (TypeError, ValueError): n = 3
+    return _v(AP.creative_plan, p, pl if isinstance(pl, list) else None, n)
+
+@router.post(B + "/media-check")
+def media_check(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.media_check, p.get("plan") if isinstance(p.get("plan"), dict) else p)

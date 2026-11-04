@@ -98,6 +98,11 @@ ROUTES = {
     "persona": ["build me a buyer persona for my agency", "create my ideal customer avatar"],
     "convo_audit": ["audit my setter's DMs: Me: hi\nSam: hey", "review this whatsapp chat with a lead"],
     "sop": ["turn this transcript into an SOP: first do x", "write an SOP from this walkthrough"],
+    "copy_check": ["review my ad copy: Struggling to fill your diary? Book a free call.", "critique this sales page copy"],
+    "ad_script": ["write a cold traffic script for my dental clinic", "write a 2-minute video ad script for cold traffic", "write an expert ad script for my clinic"],
+    "angles": ["give me message angles for my ads", "what angles should I test in my ads"],
+    "creative_plan": ["make a creative and placement plan for my ads", "build me a creative testing tracker"],
+    "media_check": ["check my media buying rules: frequency 3.4 ctr 0.8", "is my ad set structure right?"],
     "prompts": ["show me your prompt library", "what should I ask you in my first 90 days? 90-day prompt guide", "export hooks.generate as a skill"],
 }
 
@@ -145,6 +150,11 @@ U = {"username": "m", "role": "student"}
     ("sop", "turn this into an SOP: " + TRANSCRIPT),
     ("prompts", "show me the prompt library"),
     ("prompts", "export hooks.generate as a skill"),
+    ("copy_check", "review my ad copy:\nStruggling to fill your diary? Our 3-step recall system fills midweek chairs. Book a free call today."),
+    ("ad_script", "write a cold traffic script\ntopic: dental implant patients\naudience: private dental clinics\nproblem: empty chairs midweek\nmechanism: recall system"),
+    ("angles", "give me message angles\ntopic: dental implants\naudience: clinic owners\nproblem: empty chairs midweek"),
+    ("creative_plan", "make a creative and placement plan for meta and youtube\ntopic: dental implants\naudience: clinic owners\nproblem: empty chairs"),
+    ("media_check", "check my media rules: meta £900, google £50. brand ads 40% of budget. frequency 3.6, ctr from 1.8 to 0.9"),
 ])
 def test_tools_produce_member_safe_deliverables(saved, tool, text):
     t = FakeTurn(text)
@@ -155,9 +165,29 @@ def test_tools_produce_member_safe_deliverables(saved, tool, text):
     assert not re.search(r"\{[a-z_]+\}", md)
 
 def test_tools_ask_when_missing(saved):
-    for tool, text in [("ad_check", "check my ad"), ("hooks", "write hooks"), ("sop", "make an sop")]:
+    for tool, text in [("ad_check", "check my ad"), ("hooks", "write hooks"), ("sop", "make an sop"), ("copy_check", "review my copy"), ("media_check", "check my media rules")]:
         t = FakeTurn(text); r = ML.TOOLS[tool][0](t, "s", {}, U)
         assert r.get("needs") and t.said and not saved
+
+def test_ad_playbook_cores():
+    from operator_ai import ad_playbook as AP
+    d = {"topic": "dental implant patients", "audience": "private dental clinics", "problem": "empty chairs midweek", "mechanism": "a recall system"}
+    r = AP.copy_check("Make $10k a month guaranteed. Only 3 spots left!", "ad")
+    assert r["score"] < 80 and r["compliance"]["score"] < 85 and r["compliance"]["rewrite"]
+    with pytest.raises(ValueError): AP.copy_check("", "ad")
+    for k in AP.KINDS:
+        s = AP.script(d, k)
+        txt = " ".join(b["line"] for b in s["beats"])
+        assert s["beats"] and "{" not in txt and AC.check(txt)["score"] >= 85, k
+        assert not any(b["beat"].lower().startswith("proof") for b in s["beats"])   # no proof given -> no proof beat
+    a = AP.angles(d); assert a["count"] >= 8 and not any(x["id"] == "social_proof" for x in a["angles"])
+    assert any(x["id"] == "social_proof" for x in AP.angles(dict(d, proof="42 clinics onboarded"))["angles"])
+    pl = AP.creative_plan(d, ["meta", "youtube"]); assert pl["distinct_messages"] == pl["concepts"] and pl["csv"].count("\n") == len(pl["rows"]) + 1
+    m = AP.media_check({"spend_by_channel": {"meta": 950, "google": 50}, "brand_share": 40, "ad_sets": [{"name": "A", "lengths": [30, 400]}],
+                        "domains": [{"domain": "x.com", "priority_events": ["Lead", "Purchase"]}], "ads": [{"name": "V1", "frequency": 4, "ctr": 0.5, "ctr_prev": 1.5}]})
+    areas = {f["area"] for f in m["findings"]}
+    assert {"Channel risk", "Budget split", "Ad set structure", "Tracking", "Creative fatigue"} <= areas and "approval" in m["approval"]
+    assert not re.search(r"\b(?:i (?:have|'ve) )?(?:paused|resumed|increased|decreased)\b", AP.media_markdown(m), re.I)
 
 def test_insights_owner_only(saved):
     t = FakeTurn("what are members asking?")
@@ -197,3 +227,10 @@ def test_http(client):
     assert c.get(B + "/skill/prompt/hooks.generate").json()["filename"].endswith("SKILL.md")
     assert c.get(B + "/insights").status_code == 200
     for path in ("/prompts", "/skill/prompt/hooks.generate"): assert not BANNED.search(c.get(B + path).text)
+    d = {"topic": "dental implants", "audience": "clinic owners", "problem": "empty chairs"}
+    assert c.post(B + "/copy-check", json={"text": "Book a free call today."}).json()["score"] >= 0
+    assert c.post(B + "/copy-check", json={}).status_code == 400
+    assert c.post(B + "/ad-script", json=dict(d, kind="expert")).json()["beats"]
+    assert c.post(B + "/angles", json=d).json()["count"] >= 8
+    assert c.post(B + "/creative-plan", json=dict(d, concepts="x")).json()["rows"]
+    assert "approval" in c.post(B + "/media-check", json={"brand_share": 60}).json()["approval"]
