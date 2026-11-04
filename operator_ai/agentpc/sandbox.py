@@ -99,6 +99,8 @@ def wipe(key):
     for c in root.iterdir():
         if c.is_dir() and not c.is_symlink(): shutil.rmtree(c)
         else: c.unlink()
+    ver = root.parent / "versions"   # agentichard E6: a wipe removes kept old versions too
+    if ver.is_dir() and not ver.is_symlink(): shutil.rmtree(ver)
     pub = root.parent / "published"   # grokparity-v1: wiping the computer takes its preview links down too
     if pub.is_dir() and not pub.is_symlink(): shutil.rmtree(pub)
     try:   # grokparity2-v1: ...and stops and deletes its running apps

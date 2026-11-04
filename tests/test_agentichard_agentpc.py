@@ -121,3 +121,57 @@ def test_ai_loop_system_prompt_renders():
     from operator_ai.agentpc import runner as R
     s = R._sys()
     assert "remember {note}" in s and "pausing, resuming/activating and ANY spend change" in s and '"tool": "<name>"' in s
+
+
+# ---------------------------------------------------------------- E6: overwrite is undoable (soft) + E5 audited
+def test_e6_overwrite_keeps_version_and_restore_undoes(mk):
+    from operator_ai.agentpc import sandbox as SB
+    c = mk("m6", "t6")
+    assert "Saved" in c.run("write_file", {"path": "plan.md", "content": "v1 original"})
+    out = c.run("write_file", {"path": "plan.md", "content": "v2 overwritten"})
+    assert "previous version is kept" in out and "restore_file plan.md" in out
+    root = SB.store(c.key)
+    assert (root / "plan.md").read_text() == "v2 overwritten"
+    assert not any("versions" in f["path"] for f in SB.list_files(c.key))   # old copies are not member files / downloads
+    r = c.run("restore_file", {"path": "plan.md"})
+    assert r.startswith("Restored") and (root / "plan.md").read_text() == "v1 original"
+    c.run("restore_file", {"path": "plan.md"})   # the restore itself is undoable
+    assert (root / "plan.md").read_text() == "v2 overwritten"
+    for _ in range(9): c.run("write_file", {"path": "plan.md", "content": f"v{_}x"})
+    assert len(list((root.parent / "versions" / "plan.md").glob("*.bak"))) <= 5
+    assert db.q("SELECT COUNT(*) n FROM audit WHERE action IN ('agentpc_step','agentpc_refused') AND target=?", (f"agentpc:{c.task_id}",), one=True)["n"] == c.n
+
+def test_e6_restore_cannot_escape_or_cross_members(mk):
+    a, b = mk("va", "tA"), mk("vb", "tB")
+    a.run("write_file", {"path": "s.txt", "content": "A1"}); a.run("write_file", {"path": "s.txt", "content": "A2"})
+    assert b.run("restore_file", {"path": f"../../{a.key}/files/s.txt"}).startswith("ERROR")
+    assert b.run("restore_file", {"path": "s.txt"}).startswith("ERROR")   # nothing of b's own to restore
+    assert "earlier version" in b.run("restore_file", {"path": "nope.txt"})
+
+def test_e6_wipe_removes_versions(mk):
+    from operator_ai.agentpc import sandbox as SB
+    c = mk("vw", "tW"); c.run("write_file", {"path": "a.txt", "content": "1"}); c.run("write_file", {"path": "a.txt", "content": "2"})
+    vd = SB.store(c.key).parent / "versions"; assert vd.is_dir()
+    SB.wipe(c.key); assert not vd.exists()
+
+
+# ---------------------------------------------------------------- H11: schedule file writes never lose an update
+def test_h11_concurrent_schedule_writes_no_lost_update(tmp_path, monkeypatch):
+    import threading
+    from operator_ai import agent_schedules as S
+    monkeypatch.setattr(S, "_file", lambda user: tmp_path / f"{user}.json")
+    user = {"username": "h11", "role": "member"}
+    seed = S.create(user, {"text": "remind me", "freq": "daily", "hour": 9, "minute": 0}, 1)
+    errs = []
+    def mk_one(i):
+        try: S.create(user, {"text": f"r{i}", "freq": "daily", "hour": 9, "minute": 0}, 1)
+        except Exception as e: errs.append(e)
+    def flip():
+        try:
+            for _ in range(10): S.update("h11", seed["id"], active=False)
+        except Exception as e: errs.append(e)
+    ts = [threading.Thread(target=mk_one, args=(i,)) for i in range(20)] + [threading.Thread(target=flip)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    xs = S.items("h11")
+    assert not errs and len(xs) == 21 and next(x for x in xs if x["id"] == seed["id"])["active"] is False
+    assert not list(tmp_path.glob(".*.tmp"))   # atomic replace leaves no half-written files

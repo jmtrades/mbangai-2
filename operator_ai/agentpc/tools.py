@@ -27,11 +27,43 @@ def write_file(ctx, a):
     data = content if isinstance(content, bytes) else content.encode() if isinstance(content, str) else json.dumps(content, indent=1).encode()
     if len(data) > (MAX_FILE * 3 if isinstance(content, bytes) else MAX_FILE): raise ToolError("That file is over 2 MB; write it from code instead.")
     _store_room(ctx, len(data))
+    kept = False
     with sb.member_lock(ctx.key):
         p = sb.safe_path(ctx.key, path); p.parent.mkdir(parents=True, exist_ok=True)
+        kept = _keep_version(ctx.key, p)   # agentichard E6: overwriting never loses the old file (restore_file undoes it)
         tmp = p.with_name(p.name + ".tmp"); tmp.write_bytes(data); os.replace(tmp, p)
     ctx.touched(path)
-    return f"Saved {path} ({len(data):,} bytes)."
+    return f"Saved {path} ({len(data):,} bytes)." + (f" The previous version is kept: restore_file {path} undoes this." if kept else "")
+
+KEEP_VERSIONS, VERSION_MAX = 5, 2 * 1024 * 1024
+def _versions_dir(key, p):
+    """Old copies live next to (not inside) the member's files store, so they never count as files or leak into downloads."""
+    root = sb.store(key).resolve(); rel = p.resolve().relative_to(root)
+    return root.parent / "versions" / rel
+
+def _keep_version(key, p):
+    if not p.is_file() or p.is_symlink() or p.stat().st_size > VERSION_MAX: return False
+    vd = _versions_dir(key, p); vd.mkdir(parents=True, exist_ok=True)
+    olds = sorted(vd.glob("*.bak"))
+    if olds and olds[-1].read_bytes() == p.read_bytes(): return True
+    import shutil as _sh, time as _t
+    _sh.copy2(p, vd / f"{_t.time_ns()}.bak")
+    for x in sorted(vd.glob("*.bak"))[:-KEEP_VERSIONS]: x.unlink()
+    return True
+
+def restore_file(ctx, a):
+    """Undo the last overwrite of a file (the current content is kept as a version too, so a restore can itself be undone)."""
+    path = str(a.get("path") or "")
+    with sb.member_lock(ctx.key):
+        p = sb.safe_path(ctx.key, path)
+        vd = _versions_dir(ctx.key, p); olds = sorted(vd.glob("*.bak")) if vd.is_dir() else []
+        if not olds: raise ToolError(f"There is no earlier version of {path} to restore.")
+        last = olds[-1]; data = last.read_bytes()
+        if p.is_file() and p.read_bytes() == data and len(olds) > 1: last = olds[-2]; data = last.read_bytes()
+        _keep_version(ctx.key, p)
+        p.parent.mkdir(parents=True, exist_ok=True); tmp = p.with_name(p.name + ".tmp"); tmp.write_bytes(data); os.replace(tmp, p)
+    ctx.touched(path)
+    return f"Restored the earlier version of {path} ({len(data):,} bytes). Your newer version is kept too."
 
 def read_file(ctx, a):
     p = sb.safe_path(ctx.key, a.get("path"))
@@ -497,10 +529,10 @@ INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)
 
 TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "read_file": read_file, "list_files": list_files,
          "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval,
-         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note, "remember": remember}
+         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note, "remember": remember, "restore_file": restore_file}
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
          "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
-         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note", "remember": "Noting that for next time"}
+         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note", "restore_file": "Restoring the earlier version", "remember": "Noting that for next time"}
 # gp4: the Python packages really installed in the computer's venv (/opt/mbang-agentpc/venv). The agent is told to use only these.
 PACKAGES = ("pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml, requests (no internet though), "
             "fastapi, starlette, uvicorn, pydantic, email-validator, python-multipart, sqlalchemy (2.x), sqlite3, flask, werkzeug, jinja2, python-dotenv, pyyaml, "
@@ -526,7 +558,7 @@ ai_image {prompt, edit?, aspect?, save_as?}  a real AI picture, or an AI edit of
 ai_video {prompt, seconds?, aspect?, image?, save_as?}  a real AI video clip (.mp4, 1-8 s, default 6; image="uploads/x.png" animates that still);
   max 2 per task, takes a minute or two. Only works when the owner has AI video switched on; if it says off, say so plainly (no fake video).
 voice_note {text, save_as?}  read text out loud into an .mp3 (max 1500 characters). Write the full script yourself first.
-write_file {path, content}  save a text file.   read_file {path}  read a text file.   list_files {}  list files.
+write_file {path, content}  save a text file (overwriting keeps the old version).   restore_file {path}  undo the last overwrite.   read_file {path}  read a text file.   list_files {}  list files.
 web_search {query, n?}  search the public web.   fetch_url {url, save_as?}  read one public page (save_as stores its text/links as JSON).
 browse {url, actions?:[{do:"click",text}|{do:"scroll"}|{do:"goto",url}]}  real headless browser, read-only; saves page text, links, tables and screenshots under browser/.
 mbang {request}  use the programme tools (offer, funnel + live link, webinar, email sequence, CRM, content) with a plain request.

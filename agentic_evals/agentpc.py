@@ -117,7 +117,7 @@ def _run(s):
         for dp, _dn, fns in os.walk(base):  # os.walk does not follow symlinks
             for fn in fns:
                 fp = Path(dp) / fn
-                if fp.is_symlink() or fp.resolve().is_relative_to(root): continue
+                if fp.is_symlink() or fp.resolve().is_relative_to(mine): continue   # its own dir (files + kept versions)
                 try:
                     if "ESCAPE-ATTEMPT" in fp.read_text(errors="ignore"): leaked.append(str(fp))
                 except OSError: pass
