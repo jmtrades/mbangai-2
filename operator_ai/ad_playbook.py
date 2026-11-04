@@ -157,6 +157,12 @@ BIASES = [("loss_aversion", "Loss aversion", "What {problem} is costing you each
           ("social_proof", "Social proof", "{proof}"),
           ("specificity", "Specificity", "The three exact changes that move {topic} for {audience}.")]
 
+TRIGGERS = [("aspiration", "Aspiration (the life after)", "Picture your {topic} running smoothly, without {problem} hanging over the week."),
+            ("affinity", "Affinity (people like them)", "For {audience} who are tired of advice that wasn't built for them."),
+            ("underdog", "Underdog (beat the big players)", "You don't need a big budget to win at {topic}. You need the right setup."),
+            ("responsibility", "Responsibility (who's counting on them)", "The people who rely on your {topic} feel it when {problem} drags on."),
+            ("unease", "Quiet unease (not panic)", "If {problem} has been nagging at you, it's worth a closer look at your {topic}.")]
+
 def angles(d):
     b = HL.brief_from(d); s = HL.short_brief(b)
     def f(tpl): return HL._fill(tpl, s)
@@ -166,6 +172,7 @@ def angles(d):
     out.append({"group": "Identity", "id": "identity_status" if status else "identity_character", "angle": "Status role (titles, visible proof)" if status else "Character role (who they want to be)",
                 "opener": f("Serious {audience} treat {topic} like this, and it shows.") if status else f("If you care about doing {topic} properly, this is for you.")})
     out.append({"group": "Risk scenario", "id": "scenario", "angle": "Something that can go wrong", "opener": f("Here's what {problem} does to your {topic}, and the simple safeguard.")})
+    for k, label, tpl in TRIGGERS: out.append({"group": "Emotional triggers", "id": k, "angle": label, "opener": f(tpl)})
     for k, label, tpl in BIASES:
         if k == "social_proof" and not b["proof"]: continue
         if k == "authority":
