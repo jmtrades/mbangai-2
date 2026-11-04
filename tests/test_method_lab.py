@@ -291,3 +291,8 @@ def test_ladder_name_with_lowercase_joiners(saved):
     t = FakeTurn("Can you create a low-ticket entry offer based on the Back to Basics physio package we offer for £49? Something simple that gets people in the door")
     r = ML.t_offer_ladder(t, "s", {}, U)
     assert r["final"] and not r.get("needs") and "Back to Basics physio package" in saved[-1][1]
+
+def test_ladder_honours_member_entry_price(saved):
+    t = FakeTurn("Build an offer ladder for my 12-week Strength Coaching Programme at £1,500 with a low-ticket entry offer around £47-£67")
+    r = ML.t_offer_ladder(t, "s", {}, U); md = saved[-1][1]
+    assert r["final"] and "£47-£67 (your figure)" in md and "£1,500" in md

@@ -99,7 +99,7 @@ def digest(text, kind="group"):
         if voc and voc.group(1).lower() in names and re.search(r"\b(?:please|follow up|send|draft|call|post|book|update|check|make|set up|handle|write|create|review|by \w+)\b", c, re.I):
             d = DUE.search(c); actions.append({"owner": names[voc.group(1).lower()], "task": (voc.group(2)[:1].upper() + voc.group(2)[1:])[:240], "due": d.group(1) if d else ""}); used.add(j); continue
         if KICKOFF.match(c): continue      # "Hey team, let's align on the Q3 campaign" frames the chat; it is not an idea or a task
-        if COMMIT.search(c) and not re.search(r"\bif (?:someone|anyone|nobody)\b", c, re.I):
+        if COMMIT.search(c) and not re.search(r"\bif (?:someone|anyone|nobody)\b|\bif (?:we|you|they|the team) (?:decide|go ahead|go with|agree|approve|want|need)\b", c, re.I):
             c = TAILQ.split(c)[0].strip() or c     # "On it next week 😅 One question though - should we..." -> the commitment only
             d = DUE.search(c) or re.search(r"\b(tonight|tomorrow|today|this week|next week)\b", c, re.I)
             task = c
@@ -250,7 +250,7 @@ def offer_kind(core, context=""):
     if EDU_RX.search(core or ""): return "education"
     return "service" if SERVICE_RX.search(context or "") else "education"
 
-def offer_ladder(core, price=None, audience="", context=""):
+def offer_ladder(core, price=None, audience="", context="", entry_price=""):
     """Build a value ladder around the core offer: a low-ticket DIY entry, the core done-with-you programme and a done-for-you tier,
     with what each includes, price bands relative to the core price, and when to offer the next step. No income or results claims."""
     core = (core or "").strip()
@@ -272,6 +272,7 @@ def offer_ladder(core, price=None, audience="", context=""):
                   "purpose": "Your main offer and where most revenue comes from.", "next": "Offer the premium option at quote stage for buyers who want more cover or less hassle."},
                  {"tier": "Premium (core plus ongoing care)", "what": f"{C} plus priority scheduling, a follow-up check-in or visit, and a written aftercare plan (set the terms yourself).", "price": band(1.3, 1.8),
                   "purpose": "For buyers who want peace of mind and will pay for it.", "next": "Offer a yearly care or maintenance plan after the job is signed off."}]
+        if entry_price: tiers[0]["price"] = f"{entry_price} (your figure)"
         return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
                 "rules": ["Each step up should save the buyer time, risk or hassle, not just add extras.", "Credit the entry step against the main job so it never feels like a fee to get a quote.",
                           "Only include aftercare or checks you can actually deliver.", "Never promise income or specific results at any tier."]}
@@ -281,6 +282,7 @@ def offer_ladder(core, price=None, audience="", context=""):
               "purpose": "Your main offer; where most results come from.", "next": "Offer done-for-you when they're short on time, or a renewal once the main outcome is reached."},
              {"tier": "Premium (done for you)", "what": f"Your team runs the {core.split()[0] if len(core.split()) < 3 else 'core'} work for them, with a weekly report.", "price": band(2, 4),
               "purpose": "For buyers with budget and no time.", "next": "Retainer or renewal after the first 90 days, based on real results."}]
+    if entry_price: tiers[0]["price"] = f"{entry_price} (your figure)"
     return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
             "rules": ["Each step up should save the buyer time or effort, not just add content.", "Offer the next step after a result, not before.",
                       "Keep the entry offer simple; one outcome, one format.", "Never promise income or specific results at any tier."]}

@@ -159,3 +159,7 @@ def test_digest_tierc_v2_kickoff_social_tailq():
     assert "align on the Q3" not in ideas and "lunch" not in ideas and "LinkedIn lead form" in ideas
     assert any(t.startswith("On it next week") and "question" not in t for t in acts)
     assert any("content calendar" in t for t in acts)
+
+def test_digest_conditional_commit_not_action():
+    r = PP.digest("Jordan: I can handle the landing page if we decide to run the webinar.\nAmy: We should test a webinar for the spring launch.\nAmy: Let's talk about budget next.")
+    assert not any("landing page" in a["task"] for a in r["actions"])

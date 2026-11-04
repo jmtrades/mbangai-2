@@ -584,11 +584,15 @@ def t_offer_ladder(turn, sid, c, user):
                 re.search(r"((?:[A-Z][\w'&-]*\s+){1,5}(?:Programme|Program|Package|Plan|Course|Coaching|Bundle|Membership|Service|Session|Audit|Kit|Accelerator|Intensive|Mastermind|Retainer))\b", t)
         core = m.group(1).strip() if m else (str(pf.get("offer") or "") or b.get("topic", ""))
     elif m and not core: core = m.group(1).strip()
-    pm = re.search(r"[£$€]\s?[\d,.]+\s*k?\b|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", t, re.I)
+    MON = r"[£$€]\s?[\d,.]+\s*k?\b"
+    em = re.search(r"\b(?:entry|low[- ]ticket|starter|front[- ]end|tripwire|first[- ]step|intro(?:ductory)?)\b[^.?!\n]{0,80}?(" + MON + r"(?:\s*(?:-|–|to)\s*" + MON + r")?)", t, re.I)
+    entry = re.sub(r"\s+", "", em.group(1)).replace("to", "-") if em else ""
+    tc = t[:em.start(1)] + t[em.end(1):] if em else t        # core price comes from the other money mention
+    pm = re.search(MON + r"|\b[\d,.]+\s*k?\s*(?:pounds|dollars|gbp|usd)\b", tc, re.I)
     price = c.get("price") or (pm.group(0) if pm else "")
     if not price and pf.get("price") not in (None, "") and core and core == str(pf.get("offer") or ""): price = pf["price"]
     ctx = t + (" " + " ".join(str(pf.get(k) or "") for k in ("niche", "deliverables")) if pf else "")
-    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""), ctx)
+    try: r = PP.offer_ladder(core, price, c.get("audience") or b.get("audience", ""), ctx, entry_price=entry)
     except ValueError as e: return _ask(turn, sid, "offer_ladder", str(e) + " e.g. 'offer ladder for my 12-week coaching programme at £3,000'.")
     md = PP.ladder_markdown(r)
     did = _save(turn, user, "Offer ladder", md, {"offer_ladder": {"core": r["core"][:80]}})
