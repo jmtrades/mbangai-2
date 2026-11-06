@@ -246,3 +246,21 @@ def test_digest_tierc_v6_decision_made_then_and_no_false_agree():
     )
     assert not any("I say" in d["what"] for d in r["decisions"])
     assert any("20%" in d["what"] or "April" in d["what"] for d in r["decisions"])
+
+def test_digest_tierc_v7_decision_time_and_decision_made_prune():
+    r = PP.digest(
+        "Alex: Decision time - should we go with the new pricing packages in the ads? I vote yes\n"
+        "Sam: Yes from me too, let's lock that in\n"
+        "Jordan: Cool, decided. I'll update the website with new packages by Friday"
+    )
+    assert any("pricing" in d["what"].lower() or "packages" in d["what"].lower() for d in r["decisions"])
+    assert not any(d["what"].lower().startswith("cool, decided") for d in r["decisions"])
+
+    r = PP.digest(
+        "Sarah: Decision: we'll focus on Insta and run a teeth whitening promo.\n"
+        "Sarah: Nice! Let's also decide on the offer discount... 20% off?\n"
+        "Mike: Sounds good to me.\n"
+        "Sarah: Ok decision made, 20% off whitening."
+    )
+    assert any("decision made" in d["what"].lower() and "20%" in d["what"] for d in r["decisions"])
+    assert not any("let's also decide" in d["what"].lower() for d in r["decisions"])

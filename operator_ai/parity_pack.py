@@ -32,7 +32,7 @@ def _lines(text):
 def _kw(text):
     return [w for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()) if w not in STOP]
 
-DECIDE = re.compile(r"(?:^|\b)(?:(?:also|and|so|ok|okay|one more|another|final|last|big|key)[,!]?\s+)?decision(?:\s+made)?(?:\s+\w+){0,4}\s*[:\-–!]|\b(?:decided|(?:let's|we)\s+decide\b|decide on|(?:we|all|everyone) agreed|agreed (?:to|on)|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved|lock(?:ed)? in)\b", re.I)
+DECIDE = re.compile(r"(?:^|\b)(?:(?:also|and|so|ok|okay|one more|another|final|last|big|key)[,!]?\s+)?decision(?:\s+made)?(?:\s+\w+){0,4}\s*[:\-–!,]|\b(?:decided|(?:let's|we)\s+decide\b|decide on|(?:we|all|everyone) agreed|agreed (?:to|on)|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved|lock(?:ed)?(?:\s+(?:that|it|this))?\s+in)\b", re.I)
 # "let's decide on X — I say 20%" is a proposal, not a locked decision.
 DECIDE_HEDGE = re.compile(r"\b(?:i say|i think|i(?:'m| am) thinking|maybe|perhaps|what (?:about|if)|could we|should we)\b", re.I)
 ACTION = re.compile(r"\b(?:i(?:'ll| will)|we(?:'ll| will)|you(?:'ll| will)|can you|please|need to|needs to|to ?do|action|next step|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow|end of (?:day|week))|deadline)\b", re.I)
@@ -58,19 +58,21 @@ NOT_NAMES = {"and", "also", "so", "ok", "okay", "hey", "hi", "guys", "team", "ev
 
 
 def _agree_names(U, j, i, sp, window=4):
-    """Speakers who ACK the utterance at j. Stops if a new decision, new question, or substantive non-ACK appears first."""
+    """Speakers who ACK the utterance at j. Stops if a new decision, new question, or substantive non-ACK appears first.
+    A lock-in that is also an ACK ("yes, let's lock that in") counts as agreement, not an interrupt."""
     out = []
     for (i2, s2, x) in U[j + 1:j + 1 + window]:
         if i2 <= i or s2 == sp: continue
         c2 = _clean(x)
         if not c2: continue
-        if DECIDE.search(c2) or re.match(r"^\s*decision\b", c2, re.I):
+        is_ack = ACK.match(c2) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", c2, re.I) and not SOCIAL.search(c2)
+        if (DECIDE.search(c2) or re.match(r"^\s*decision\b", c2, re.I)) and not is_ack:
             break
         if c2.rstrip().endswith("?") and len(c2.split()) >= 4:
             break
-        if ACK.match(c2) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", c2, re.I) and not SOCIAL.search(c2):
+        if is_ack:
             out.append(s2); continue
-        if len(c2.split()) > 5 and not ACK.match(c2):
+        if len(c2.split()) > 5:
             break
     return out
 
@@ -81,7 +83,9 @@ def digest(text, kind="group"):
     L = _lines(text); speakers = Counter(s for s, _ in L if s); names = {s.split()[0].lower(): s for s in speakers}
     U = []   # (msg index, speaker, sentence)
     for i, (sp, m) in enumerate(L):
-        parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", m) if p.strip()] or [m]
+        # Keep "discount... 20% off?" together: don't split on ellipsis.
+        m_ = re.sub(r"\.{3,}", "…", m)
+        parts = [p.strip().replace("…", "...") for p in re.split(r"(?<=[.!?])\s+", m_) if p.strip()] or [m]
         U += [(i, sp, p) for p in parts]
     freq = Counter(w for _, _, u in U for w in _kw(_clean(u)) if "'" not in w and w not in ("action", "item", "items", "decision", "question"))
     def score(u):
@@ -96,7 +100,8 @@ def digest(text, kind="group"):
         if COMMIT.search(c) and c.rstrip().endswith("?") and not re.match(r"^(?:who|what|when|where|why|how|which|can you|could you)\b", low):
             c = c.rstrip("?").rstrip() + "."
         # Labelled decisions that happen to end with "?" ("let's decide on the promo - 20% off?")
-        if (DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–]", u, re.I)) and c.rstrip().endswith("?"):
+        # LABEL may strip "Decision time -" from c; still honour the raw label on u.
+        if (DECIDE.search(c) or re.match(r"^\s*decision(?:\s+time)?\s*[:\-–!,]", u, re.I) or re.match(r"^\s*decision(?:\s+made)?\b", u, re.I)) and c.rstrip().endswith("?"):
             agree = _agree_names(U, j, i, sp)
             what = c.rstrip("?").rstrip() + ("." if not c.rstrip("?").endswith((".", "!")) else "")
             if agree:
@@ -153,16 +158,33 @@ def digest(text, kind="group"):
                 answered = bool(later and ACK.match(_clean(later[0][1]))) or any(qk & set(_kw(x)) for _, x in later[:2])
                 if not (re.search(r"\bdue\b", low) and answered): questions.append({"who": sp, "question": c[:240], "answered": answered})
             continue
-        if DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–]", u, re.I):
+        if DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–!,]", u, re.I):
             # Hedge ("let's decide — I say 20%") is a proposal, not a lock-in.
-            if DECIDE_HEDGE.search(c) and not re.match(r"^\s*decision(?:\s+made)?\b", c, re.I) and not re.search(r"\bagreed (?:to|on)\b|\block(?:ed)? in\b", c, re.I):
+            if DECIDE_HEDGE.search(c) and not re.match(r"^\s*decision(?:\s+made)?\b", c, re.I) and not re.search(r"\bagreed (?:to|on)\b|\block(?:ed)?(?:\s+(?:that|it|this))?\s+in\b", c, re.I):
                 ideas.append({"who": sp, "idea": c[:240]}); continue
             what = c
-            if decisions and "→ agreed" in decisions[-1]["what"] and re.search(r"\bshould we\b|\bshall we\b|\blet's decide\b", decisions[-1]["what"], re.I):
-                decisions[-1] = {"who": sp, "what": what[:240]}
+            bare = bool(re.match(r"^(?:(?:ok|okay|cool|great|perfect|yes|yeah)[,!. ]*)*(?:decided|decision made)\.?$", c, re.I))
+            if bare and decisions:
+                if sp not in decisions[-1]["what"]:
+                    decisions[-1]["what"] = decisions[-1]["what"].rstrip(".") + f" → confirmed by {sp}"
+                used.add(j); continue
+            if decisions and re.search(r"\bshould we\b|\blet's decide\b|\bshall we\b|decision time\b", decisions[-1]["what"], re.I):
+                prior = decisions[-1]["what"]
+                prior_kw = set(_kw(prior)) - {"should", "decide", "decision", "time", "ads", "yes", "vote"}
+                new_kw = set(_kw(what))
+                # Prefer the richer topic statement; short lock-ins only confirm.
+                if bare or (len(what.split()) <= 10 and len(prior_kw - new_kw) >= 2):
+                    if sp not in prior:
+                        decisions[-1]["what"] = prior.rstrip(".") + f" → locked by {sp}"
+                else:
+                    decisions[-1] = {"who": sp, "what": what[:240]}
             else:
                 decisions.append({"who": sp, "what": what[:240]})
-            used.add(j); continue
+            used.add(j)
+            if re.search(r"\bdecision made\b", c, re.I):
+                # Concrete "decision made" supersedes earlier "let's decide…" soft proposals (even if they already had a %)
+                decisions[:] = [d for d in decisions[:-1] if not re.search(r"\blet's (?:also )?decide\b|\bshould we\b", d["what"], re.I)] + decisions[-1:]
+            continue
         voc = re.match(r"^(?:(?i:and|also|so|ok|okay) )?@?([A-Z][a-z]+)\s*,\s+(.+)$", c)
         if voc and voc.group(1).lower() in names and re.search(r"\b(?:please|follow up|send|draft|call|post|book|update|check|make|set up|handle|write|create|review|by \w+)\b", c, re.I):
             d = DUE.search(c); actions.append({"owner": names[voc.group(1).lower()], "task": (voc.group(2)[:1].upper() + voc.group(2)[1:])[:240], "due": d.group(1) if d else ""}); used.add(j); continue
