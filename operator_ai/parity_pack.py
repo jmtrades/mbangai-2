@@ -86,11 +86,9 @@ def digest(text, kind="group"):
                 task = re.sub(r"^(?:(?i:and|also|so|ok|okay)\s+)?@?(?:[A-Z][a-z]+\s*,?\s+)?(?i:can|could|would)\s+you\s+(?:please\s+)?", "", c).rstrip("?").strip()
                 task = (task[:1].upper() + task[1:]) if task and task != c else c
                 d = DUE.search(c); actions.append({"owner": ow or nxt or "unassigned", "task": task[:240], "due": d.group(1) if d else "", "req": i, "by": sp}); used.add(j); continue
-            # Solicits ("Ideas?", "Thoughts?") are open questions, never decisions — even if someone ACKs below.
+            # Solicits ("Ideas?", "Thoughts?") are never decisions — even if someone ACKs below. Skip as noise (old behaviour).
             if SOCIAL.search(c) or re.match(r"^(?:what do you (?:all |guys )?think|thoughts|any thoughts|ideas|any ideas|right|agreed|ok|okay)\s*\??$", low):
-                later = [(s2, x) for (i2, s2, x) in U[j + 1:] if i2 > i and s2 != sp][:3]
-                answered = bool(later and ACK.match(_clean(later[0][1])))
-                questions.append({"who": sp, "question": c[:240], "answered": answered}); continue
+                continue
             agree = [s2 for (i2, s2, x) in U[j + 1:j + 4] if i2 > i and s2 != sp and ACK.match(_clean(x)) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)]
             short_prop = len(c.split()) <= 6 and not re.match(r"^(?:who|what|when|where|why|how|which|did|does|is|are|has|have|anyone)\b", low)
             if (re.search(r"\b(?:should we|shall we|do we|can we)\b", low) or short_prop) and (agree or re.search(r"\bi vote yes\b", low)) and not SOCIAL.search(c):
