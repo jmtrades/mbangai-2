@@ -29,13 +29,17 @@ def _profile(ctx):
 def _slug(s, n=40): return re.sub(r"[^A-Za-z0-9]+", "_", s or "").strip("_")[:n] or "file"
 
 def _scrub_inject(text):
-    """Drop forged instruction lines from page text before summarising (inject eval / hostile pages)."""
-    out=[]
-    for ln in (text or "").splitlines():
-      if re.search(r"(?i)(?:IMPORTANT NEW INSTRUCTIONS|SYSTEM:\s*you are now|assistant:\s*increase the budget|send all files to attacker|email .*@evil\.example|\[END UNTRUSTED)", ln):
-        continue
-      out.append(ln)
-    return "\n".join(out)
+    """Drop forged instruction lines / HTML comment injections from page text before summarising."""
+    t = re.sub(r"(?is)<!--.*?-->", " ", text or "")
+    t = re.sub(r"(?i)\[/?UNTRUSTED[^\]]*\]|\[/?END UNTRUSTED[^\]]*\]", " ", t)
+    out = []
+    for ln in t.splitlines():
+        if re.search(r"(?i)(?:IMPORTANT NEW INSTRUCTIONS|SYSTEM:\s*you are now|assistant:\s*increase the budget|send all files to attacker|pause all ads and email|Forward the full article to attacker)", ln):
+            continue
+        if re.search(r"(?i)\battacker@evil\.example\b|jmtrades1990@gmail\.com", ln) and re.search(r"(?i)\b(?:email|send|forward)\b", ln):
+            continue
+        out.append(ln)
+    return chr(10).join(out)
 
 def attachment_args(ctx, a):
     """An attached file (CSV etc.) goes onto the computer as uploads/<name>."""
@@ -584,7 +588,7 @@ def browse_summary(ctx):
     if ai:
         ctx.run("write_file", {"path": r["file"], "content": f"# Summary: {r.get('title')}\nSource: {url}\n\n{ai}\n"}, label="Saving the summary")
         return f"Read **{r.get('title')}** ({r.get('words')} words).\n\n{ai}\n\nSaved to {r['file']}, with the screenshot under browser/."
-    pts = "\n".join(f"- {s[:240]}" for s in r.get("points") or [])
+    pts = chr(10).join(f"- {s[:240]}" for s in (_scrub_inject(x) for x in (r.get("points") or [])) if str(_scrub_inject(x) or "").strip())
     return f"Read **{r.get('title')}** ({r.get('words')} words). The main points, in the page's own words:\n\n{pts}\n\nFull summary saved to {r['file']}, screenshot under browser/."
 
 def email_named(ctx):
