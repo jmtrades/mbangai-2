@@ -280,3 +280,11 @@ def test_digest_spring_love_lock_in_and_open_promo():
     assert "Alex" in r["decisions"][0]["what"]
     assert not any("plan our spring" in a["task"].lower() for a in r["actions"])
     assert any("mini session" in q["question"].lower() for q in r["open_questions"])
+
+def test_digest_sounds_good_but_is_not_agreement():
+    r = PP.digest(
+        "Alex: Should we offer 15% off bookings before July?\n"
+        "Sam: Sounds good but check the calendar first.\n"
+        "Mia: I'll draft the email either way."
+    )
+    assert not any("agreed by Sam" in d["what"] for d in r["decisions"]), r["decisions"]

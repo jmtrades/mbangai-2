@@ -42,6 +42,15 @@ DUE = re.compile(r"\b(?:by|before|on|due|due by|due on|due in|in|for|aim for|unt
 LABEL = re.compile(r"^\s*(?:(?:oh,? |and |also |anyway,? |so )*)(?:(?:also )?action(?: items?)?(?: for (?:me|you|the team))?|todo|to-do|decision(?: time)?|question(?: for (?:the )?(?:group|team|everyone))?|q|update|fyi|btw|random q|quick q|chit[- ]?chat|one thing|reminder)\s*[:\-–]\s*", re.I)
 SOCIAL = re.compile(r"\b(?:weekend|netflix|tv|show|episode|series|movie|film|game|match|holiday|vacation|lunch|coffee|birthday|weather|lol|haha|😂|🎉)\b", re.I)
 ACK = re.compile(r"^\s*(?:let's do (?:it|that|this)|do it|works for me|yes|yeah|yep|yup|no|nope|nah|not yet|sure|ok|okay|perfect|great|good (?:idea|point|call)|love (?:that|it)|totally|agreed?|agree|on it|will do|done|sounds good|pretty good|definitely|absolutely|haha|lol|omg yes|i vote|count me in)\b", re.I)
+
+def _is_ack(text):
+    """True only for a clear ACK. 'Sounds good but check the calendar' is a hedge, not agreement."""
+    c = (text or "").strip()
+    if not c or not ACK.match(c): return False
+    if re.match(r"^\s*(?:no|nope|nah|not yet)\b", c, re.I): return False
+    if re.search(r"\b(?:but|however|except|unless|although|though)\b", c, re.I) and len(c.split()) > 3:
+        return False
+    return not SOCIAL.search(c)
 SOLICIT = re.compile(r"^(?:(?:hey|hi|ok|okay|so|also|quick)\b[,! ]*)?(?:ideas|any ideas|thoughts|any thoughts|what do you (?:all |guys |folks )?think|what about|how about)(?:\s+(?:for|on|about|re)\b.*)?\s*\??$", re.I)
 CONFIRM_Q = re.compile(r"^(?:sound(?:s)? good|right|ok(?:ay)?|cool|deal|fair|agree(?:d)?|yes\??|yeah\??|yep\??)\s*\??$", re.I)
 ASK_HELP = re.compile(r"^(?:@?[A-Z][a-z]+\s*,?\s+)?(?:any chance|free to|able to|up for)\b", re.I)
@@ -65,7 +74,7 @@ def _agree_names(U, j, i, sp, window=4):
         if i2 <= i or s2 == sp: continue
         c2 = _clean(x)
         if not c2: continue
-        is_ack = ACK.match(c2) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", c2, re.I) and not SOCIAL.search(c2)
+        is_ack = _is_ack(c2)
         if (DECIDE.search(c2) or re.match(r"^\s*decision\b", c2, re.I)) and not is_ack:
             break
         if c2.rstrip().endswith("?") and len(c2.split()) >= 4:
@@ -227,6 +236,9 @@ def digest(text, kind="group"):
            (re.search(r"\blet's (?!do (?:it|this))\w+", c, re.I) and DUE.search(c) and not SOCIAL.search(c)):     # "let's finalise the calendar by Wed"
             d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else "", "_i": i}); used.add(j)
         elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I) and not SOCIAL.search(c):
+            # "Agreed. Also let's update the website…" / "Agreed, we should target X" = decision, not a soft idea.
+            if re.match(r"^(?:agreed|yes|yeah|yep|sounds good|perfect|great|cool)[,!. ]+", low) and re.search(r"\b(?:let's|we (?:should|will|'ll)|we(?:'ll| will) go)\b", low):
+                decisions.append({"who": sp, "what": c[:240]}); used.add(j); continue
             ideas.append({"who": sp, "idea": c[:240]})
     themes = [w for w, _ in freq.most_common(30) if len(w) > 3][:8]; top = set(themes[:10])
     plain = [(_clean(u), sp) for k, (i, sp, u) in enumerate(U) if not _clean(u).endswith("?") and not SOCIAL.search(u) and not ACK.match(_clean(u) + " ") or (len(_clean(u).split()) > 6 and not SOCIAL.search(u) and not _clean(u).endswith("?"))]
