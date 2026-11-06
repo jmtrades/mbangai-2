@@ -243,7 +243,9 @@ def act(p: dict, u=Depends(R("usage_admin"))):
                 db.x("UPDATE support_tickets SET reply=?, reply_at=?, status='answered', seen=0 WHERE id=?", (text, time.time(), int(key.split(":")[2])))
                 result["ticket"] = int(key.split(":")[2])
             else:   # thumbs-down / error / flag / gone quiet: a follow-up the member sees in their help panel
-                who = x["member"] if x["kind"] != "quiet" else (db.q("SELECT username FROM users ORDER BY id LIMIT 1", one=True) or {}).get("username", "")
+                who = x["member"] if x["kind"] != "quiet" else ""
+                if not who or not db.q("SELECT 1 AS ok FROM users WHERE username=?", (who,), one=True):
+                    who = (db.q("SELECT username FROM users WHERE role IN ('owner','member') ORDER BY id LIMIT 1", one=True) or {}).get("username", "") or who
                 result["ticket"] = db.x("INSERT INTO support_tickets(at,username,kind,text,context,status,reply,reply_at,seen) VALUES(?,?,?,?,?,'answered',?,?,0)",
                                         (time.time(), who, "followup", f"Follow-up: {x['label']}", json.dumps(x.get("context") or {}), text, time.time()))
             db.audit(u["username"], "support_reply", f"support:{result['ticket']}", x["kind"])

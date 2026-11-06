@@ -94,7 +94,7 @@ def test_member_thread_clean_and_owner_sees_truth(app, boss):
     c, tid = owner(app)
     me = c.get("/api/me").json(); uname = (me.get("user") or me).get("username")
     with tenancy.use(tid):
-        th = db.x("INSERT INTO threads(username,title,created,updated) VALUES(?,?,?,?)", (uname, "QA", time.time(), time.time()))
+        th = db.x("INSERT INTO threads(username,title,created,updated,source) VALUES(?,?,?,?,?)", (uname, "QA", time.time(), time.time(), "agent"))
         db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)", (th, "user", "how do I test creatives?", "{}", time.time() - 2))
         meta = {"status": "done", "events": [{"t": "card", "kind": "sources", "items": [RAW_LIB, RAW_OWN], "covered": "yes"}]}   # a pre-v1 stored card
         db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)", (th, "assistant", ANSWER, json.dumps(meta), time.time()))
