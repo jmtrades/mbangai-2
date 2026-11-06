@@ -125,10 +125,15 @@ export function ScalingPlanCard({ c }: { c: Any }) {
   return (
     <div className={shell}>
       <p className={eyebrow}>90-day scaling plan</p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[["Sales now / mo", String(p.sales_now)], ["Sales needed / mo", String(p.sales_needed)], ["Gap / mo", p.gap > 0 ? money(p.gap) : "None"], ["Calls needed / mo", String(p.calls_needed)]].map(([k, v]) => (
-          <div key={k} className="rounded-[12px] bg-background px-3 py-2.5"><p className="text-[11px] text-muted-foreground">{k}</p><p className="font-display text-[22px] leading-tight tabular-nums">{v}</p></div>))}
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {([["Sales now / mo", String(p.sales_now), "from your numbers"], ["Sales needed / mo", String(p.sales_needed), "to hit the goal"], ["Gap / mo", p.gap > 0 ? money(p.gap) : "None", p.gap > 0 ? "to close" : "on track"], ["Calls needed / mo", String(p.calls_needed), "at today's rates"]] as const).map(([k, v, hint]) => (
+          <div key={k} className="rounded-[14px] border border-border/70 bg-gradient-to-b from-background to-muted/30 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+            <p className="text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{k}</p>
+            <p className="mt-1 font-display text-[24px] leading-none tabular-nums tracking-[-0.02em]">{v}</p>
+            <p className="mt-1.5 text-[11px] text-muted-foreground">{hint}</p>
+          </div>))}
       </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">Built from <em>your</em> revenue, price and funnel — not a shared template.</p>
       <div className="mt-4 rounded-[12px] border border-signal/30 bg-signal/[0.05] px-4 py-3">
         <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">The one constraint</p>
         <p className="mt-0.5 text-[15px] font-medium">{p.constraint.label}: {fmt(p.constraint.from, p.constraint.unit)} → {fmt(p.constraint.to, p.constraint.unit)}</p>

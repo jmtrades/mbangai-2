@@ -49,6 +49,10 @@ def _to_mp3(data, ext):
         if r.returncode != 0 or not dst.exists(): raise VoiceError("Couldn't read that recording. Try again, or type it.")
         return dst.read_bytes()
 
+# Domain hint so marketing terms (VSL, CPA, webinar, Meta ads) aren't misheard as everyday words.
+STT_PROMPT = ("MBang AI voice note from a UK business owner. Likely words: webinar, VSL, funnel, Meta ads, Facebook, Instagram, "
+              "CPA, ROAS, CPM, CTR, booking call, show rate, high ticket, application, opt-in, CRM, ClickFunnels, GoHighLevel.")
+
 def stt(data: bytes, content_type: str = "audio/webm"):
     import httpx
     if not data or len(data) < 200: raise VoiceError("I didn't catch anything. Try again a little closer to the mic.")
@@ -57,18 +61,27 @@ def stt(data: bytes, content_type: str = "audio/webm"):
     if _usage().get("stt_s", 0) >= STT_DAILY_S: raise VoiceError("Today's voice-typing allowance is used up. Typing still works.")
     ct = (content_type or "").split(";")[0].strip().lower()
     ext = EXT.get(ct, "webm")
-    if ext not in ("mp3", "wav", "ogg", "webm"): data, ext, ct = _to_mp3(data, ext), "mp3", "audio/mpeg"
+    # Always normalise to 16 kHz mono mp3 — browser containers (esp. Safari mp4/aac and Chrome webm) otherwise mis-transcribe.
+    try:
+        data, ext, ct = _to_mp3(data, ext), "mp3", "audio/mpeg"
+    except VoiceError:
+        if ext not in ("mp3", "wav", "ogg", "webm"): raise
     def call(blob, e, c):
         return httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                          data={"model": "grok-voice-transcribe-2.0", "language": "en"}, files={"file": (f"voice.{e}", blob, c)})
+                          data={"model": "grok-voice-transcribe-2.0", "language": "en", "prompt": STT_PROMPT},
+                          files={"file": (f"voice.{e}", blob, c)})
     try:
         r = call(data, ext, ct)
-        if r.status_code >= 400 and ext != "mp3":   # odd container from some browser: normalise and retry once
-            r = call(_to_mp3(data, ext), "mp3", "audio/mpeg")
+        if r.status_code >= 400 and "prompt" in (r.text or "").lower():   # older API without prompt: retry plain
+            r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
+                           data={"model": "grok-voice-transcribe-2.0", "language": "en"}, files={"file": (f"voice.{ext}", data, ct)})
     except VoiceError: raise
     except Exception as e: raise VoiceError("Voice typing hit a snag. Try again, or type it.") from e
     if r.status_code >= 400: raise VoiceError("Voice typing hit a snag. Try again, or type it.")
     j = r.json(); text = (j.get("text") or "").strip()
+    # Drop pure noise / filler-only transcripts so the chat doesn't send garbage
+    if text and re.fullmatch(r"(?:\.+|uh+|um+|erm+|hmm+|ah+|oh+)[.!?\s]*", text, re.I):
+        text = ""
     _bump(stt_s=float(j.get("duration") or 0), stt_n=1)
     return {"text": text, "duration": j.get("duration")}
 

@@ -90,6 +90,26 @@ export function CoachMark({ size = 28, className }: { size?: number; className?:
   return <span className={cn("inline-block shrink-0 overflow-hidden rounded-full ring-1 ring-border", className)} style={{ width: size, height: size }}><Still name="coach-mark" eager width={size} height={size} /></span>;
 }
 
+/** Labelled AI coach strip: abstract mark only (never a person likeness). Book-a-real-call is a separate CTA. */
+export function AiCoachCall({
+  onAsk, onBook, className,
+}: { onAsk?: () => void; onBook?: () => void; className?: string }) {
+  return (
+    <aside aria-label="AI coach" className={cn("flex flex-wrap items-center gap-3 rounded-[16px] border border-border bg-card px-4 py-3", className)}>
+      <CoachMark size={40} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] font-medium tracking-[-0.01em]">AI coach <span className="ml-1 rounded-md bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Demo · AI</span></p>
+        <p className="text-[12px] leading-[1.4] text-muted-foreground">Stock avatar and voice. Not a real person. Answers from your material, labelled as AI.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {onAsk && <button type="button" onClick={onAsk} className="rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background">Ask the AI coach</button>}
+        {onBook && <button type="button" onClick={onBook} className="rounded-full border border-border bg-background px-3.5 py-1.5 text-[12.5px] font-medium">Book a real call</button>}
+      </div>
+    </aside>
+  );
+}
+
+
 const ADS = [
   { img: "ad-fitness", niche: "Fitness coach", headline: "Strong in 12 weeks, training at home", sub: "Three short sessions a week. A plan built around your schedule.", cta: "Book a free call" },
   { img: "ad-workshop", niche: "Business workshop", headline: "Plan your first 90 days in one afternoon", sub: "A live, hands-on workshop. Leave with a written plan.", cta: "Save a seat" },

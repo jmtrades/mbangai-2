@@ -78,7 +78,7 @@ export function useMic(onText: (t: string, auto: boolean) => void) {
     rec.onstop = async () => {
       const blob = new Blob(x.chunks, { type: rec.mimeType || mime || "audio/webm" }); const cancelled = x.cancelled; const wasAuto = !!x.auto;
       cleanup();
-      if (cancelled || blob.size < 1500) { setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Hold the mic a bit longer."); return; }
+      if (cancelled || blob.size < 800) { setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Tap the mic, speak clearly for a second, then tap again."); return; }
       setState("transcribing");
       try {
         const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
@@ -98,8 +98,8 @@ export function useMic(onText: (t: string, auto: boolean) => void) {
         an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) * (v - 128);
         const rms = Math.sqrt(s / buf.length) / 128; setLevel(Math.min(1, rms * 6));
         const now = Date.now();
-        if (rms > 0.035) { x.spoke = true; x.quietSince = undefined; } else if (x.spoke) x.quietSince = x.quietSince ?? now;
-        if (x.auto && x.spoke && x.quietSince && now - x.quietSince > 1300) { rec.stop(); return; }
+        if (rms > 0.028) { x.spoke = true; x.quietSince = undefined; } else if (x.spoke) x.quietSince = x.quietSince ?? now;
+        if (x.auto && x.spoke && x.quietSince && now - x.quietSince > 2000) { rec.stop(); return; }
         if (x.auto && !x.spoke && now - (x.t0 ?? now) > 12000) { x.cancelled = true; rec.stop(); return; }   // nobody spoke: stop listening quietly
         if (now - (x.t0 ?? now) > 120000) { rec.stop(); return; }   // 2-minute cap per voice message
         x.raf = requestAnimationFrame(tick);

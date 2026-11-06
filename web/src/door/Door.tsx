@@ -2,6 +2,7 @@
    team join / forgot password / waitlist + legal pages. Self-contained on purpose: no app screens, no API client, no feature
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
+import { AiCoachCall } from "@/components/media";
 const NEUTRAL_BRAND = "Operator";   // kept local: importing lib/brand would pull the owner name into the public bundle
 import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
@@ -151,6 +152,12 @@ function Landing({ brand }: { brand: string }) {
             <Btn kind="ghost" onClick={() => go("signin")} className="h-12 px-6">Sign in</Btn>
           </div>
           <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">No invite yet? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+          <div className="mt-8">
+            <AiCoachCall
+              onAsk={() => go("signin")}
+              onBook={() => go("request")}
+            />
+          </div>
         </div>
         <picture className="block overflow-hidden rounded-[14px] ring-1 ring-[var(--border)]">
           <source srcSet="/preview/media/hero-light.avif" type="image/avif" />
