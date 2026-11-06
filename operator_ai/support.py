@@ -183,7 +183,7 @@ def build(now=None, use_memo=True):
     now = now or time.time()
     if use_memo and _MEMO["out"] is not None and now - _MEMO["at"] < MEMO_S: return _MEMO["out"]
     _ensure_owner()
-    issues = _issues()
+    issues = db.q("SELECT id, title, body, status, created, resolved FROM known_issues WHERE status='active' ORDER BY id DESC LIMIT 50")   # this owner's db (a demo owner's banners stay in the demo db)
     done = {r["key"]: r for r in db.q("SELECT key, status, at FROM support_state")}
     items, owner = [], None
     for t in tenancy.all_tenants():

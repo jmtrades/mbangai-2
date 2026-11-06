@@ -22,7 +22,8 @@ def test_member_asks_for_help_and_gets_an_approved_in_app_reply(app, boss):
     assert it["kind"] == "human" and it["label"] == "Wants a person" and it["sla"] in ("ok", "due_soon") and it["suggested_reply"]
     assert c.get("/api/support/mine").json()["items"][0]["reply"] is None          # nothing reaches the member before the owner acts
     r = boss.post("/api/owner/support/act", json={"key": it["key"], "action": "reply", "text": "Fixed it, try publishing again now."})
-    assert r.status_code == 200, r.text and "Nothing was emailed" in r.json()["note"]
+    assert r.status_code == 200, r.text
+    assert "Nothing was emailed" in r.json()["note"]
     m = c.get("/api/support/mine").json(); assert m["unseen"] == 1
     assert m["items"][0]["reply"] == "Fixed it, try publishing again now." and m["items"][0]["status"] == "answered"
     assert c.post("/api/support/seen").status_code == 200 and c.get("/api/support/mine").json()["unseen"] == 0
