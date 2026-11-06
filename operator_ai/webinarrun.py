@@ -581,16 +581,35 @@ def queue_pre(m, r, now=None):
     if done.get("pre"): return
     nm = _first(r); L = _links(m, r); sig = V._sig(c); title = w["title"]; ids = []; ia = m.get("intake") or {}; vo = V_(ia); hi = vo["hi"].format(nm=nm)
     pain = ia.get("pain") or ""; mech = ia.get("mechanism") or ""
+    who = ia.get("who") or ""; offer = ia.get("offer") or ""; result = _res(ia.get("result")) if ia.get("result") else ""
+    niche = ia.get("niche") or ""
+    beat = {
+        "direct": (f"Straight to it" + (f" for {who}" if who else "") + ": " + (f"we're fixing {pain}" if pain else f"we're covering how to {result}" if result else "this training") + "."),
+        "warm": (f"So glad you're joining" + (f", especially if {pain} has been on your mind" if pain else "") + (f". This session is shaped for {who}" if who else "") + "."),
+        "playful": (f"You're on the list" + (f" — bye bye {pain}" if pain else "") + (f". Built for {who}" if who else "") + "."),
+        "plain": (f"You're confirmed" + (f" for the {niche} training" if niche else "") + (f" aimed at {who}" if who else "") + "."),
+    }.get(ia.get("voice") or "plain", "You're confirmed.")
+
+    # Per-member public fields (who/offer/result/pain/mech + voice) so two members never get the same email body
+    about = ""
+    if who or offer or result:
+        bits = []
+        if who: bits.append(f"for {who}")
+        if result: bits.append(f"on how to {result}")
+        if offer: bits.append(f"(built around {offer})")
+        about = " ".join(bits) + ". "
+    cover = (f"We'll cover {mech}" + (f" and what to do about {pain}" if pain else "") + ". ") if mech else (f"We'll dig into {pain}. " if pain else "")
     ids.append(_q(m, r, "webinar-confirmation", "email", r["email"], f"You're in: {title}"[:140],
-                  f"{hi}\n\nYou're registered for {title}, on {label(st)}.\n\nYour personal room link: {L['room']}\nAdd it to your calendar: {L['ics']}\n\n"
-                  + (f"We'll cover {mech}" + (f" and what to do about {pain}" if pain else "") + ".\n\n" if mech else "") +
+                  f"{hi}\n\n{beat}\n\nYou're registered for {title}, on {label(st)}. {about}\n\nYour personal room link: {L['room']}\nAdd it to your calendar: {L['ics']}\n\n"
+                  + cover +
                   f"Block out about 90 minutes and bring your questions: there's live Q&A at the end.\n\n{sig}", "confirmation", send_at=now))
     steps = []
     if st - now > 72 * 3600: steps.append((st - (st - now) / 2, "webinar-value", (f"Before the training: your question about {pain}" if pain else "Before the training: one thing to think about")[:140],
-                                           f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + f" Bring it to the Q&A and I'll answer it live.\n\nYour room: {L['room']}\n\n{sig}", "value"))
-    steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}." + (f" We'll walk through {mech}, step by step." if mech else "") + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}", "reminder-24h"),
-              (st - 3600, "webinar-reminder", "Starting in 1 hour", f"{hi}\n\nWe start in 1 hour ({label(st)}). Your room link: {L['room']}\n\n{vo['pen']}\n\n{sig}", "reminder-1h"),
-              (st, "webinar-reminder", "We're starting now", f"{hi}\n\nWe're starting now. Join here: {L['room']}\n\n{sig}", "starting-now")]
+                                           f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + (f" This session is {about.strip()}" if about else "") + f" Bring it to the Q&A and I'll answer it live.\n\nYour room: {L['room']}\n\n{sig}", "value"))
+    rem24 = f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}. " + (f"We'll walk through {mech}, step by step" + (f", for {who}" if who else "") + ". " if mech else "") + about + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}"
+    steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], rem24, "reminder-24h"),
+              (st - 3600, "webinar-reminder", "Starting in 1 hour", f"{hi}\n\nWe start in 1 hour ({label(st)}). " + (f"This one's for {who}. " if who else "") + f"Your room link: {L['room']}\n\n{vo['pen']}\n\n{sig}", "reminder-1h"),
+              (st, "webinar-reminder", "We're starting now", f"{hi}\n\nWe're starting now" + (f" — {title}" if title else "") + f". Join here: {L['room']}\n\n{sig}", "starting-now")]
     for at, kind, subj, body, tpl in steps:
         if at > now + 60: ids.append(_q(m, r, kind, "email", r["email"], subj, body, tpl, send_at=at))
     done["pre"] = [x for x in ids if x]; _rupd(r["token"], drafts=done)

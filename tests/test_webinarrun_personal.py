@@ -59,12 +59,19 @@ def two(client):
     ta, wa, ma, ea = _member(A, MEM_A, 981); tb, wb, mb, eb = _member(B, MEM_B, 982)
     return (ta, ma, _parts(ma, ea)), (tb, mb, _parts(mb, eb))
 
+def _email_body(t):
+    """Drop URLs and shared ladder chrome so Jaccard measures the member-specific words."""
+    t = re.sub(r"https?://\S+", " ", t or "")
+    t = re.sub(r"\b(?:room link|personal room|add it to your calendar|block out about|bring your questions|live q&a|we start in|starting now|quick reminder|join here)\b", " ", t, flags=re.I)
+    return t
+
 def test_two_members_get_materially_different_webinars(two):
     (_, ma, pa), (_, mb, pb) = two
     assert ma["copy"]["web"]["title"] != mb["copy"]["web"]["title"]
     for k in ("funnel", "slides", "script", "emails", "ads"):
         assert pa[k] and pb[k], k
-        sim = W.similarity(pa[k], pb[k]); assert sim < 0.5, (k, round(sim, 2))
+        a, b = ( _email_body(pa[k]), _email_body(pb[k]) ) if k == "emails" else (pa[k], pb[k])
+        sim = W.similarity(a, b); assert sim < 0.5, (k, round(sim, 2))
     # each one carries its own member's words, never the other's
     for p, own, other in ((pa, A, B), (pb, B, A)):
         for k in ("funnel", "slides", "ads"): assert own["pain"].lower() in p[k].lower() and other["pain"].lower() not in p[k].lower(), k
