@@ -473,7 +473,12 @@ def t_media_check(turn, sid, c, user):
 def _pp_text(turn, c, trigger):
     body = _body(turn, c)
     if len(body.split()) < 5:
-        t = turn.user_text or ""; m = trigger.search(t)
+        t = turn.user_text or ""
+        if "\n\n" in t:
+            head, tail = t.split("\n\n", 1)
+            if trigger.search(head) and len(tail.split()) >= 5 and not trigger.search(tail[:80]):
+                return tail.strip()
+        m = trigger.search(t)
         body = (t[m.end():] if m else t).strip(" :,.-\n") if len((t[m.end():] if m else t).split()) >= 5 else t
     return body
 
@@ -571,8 +576,13 @@ def t_offer_ladder(turn, sid, c, user):
     t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
     core = c.get("offer") or b.get("offer") or ""
     if not core:
-        named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t)
-        if named: core = named.group(1).strip()
+        named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t) or \
+                re.search(r"\b(?:core offer|offer|programme|program|package|product)\s+of\s+['\"]([^'\"]{3,80})['\"]", t, re.I) or \
+                re.search(r"['\"]([A-Z][^'\"]{2,60})['\"]\s*(?:which is |, )?priced", t) or \
+                re.search(r"\baround (?:the |our |my )?(?:core )?(?:language tutor |coaching |service )?package\b", t, re.I)
+        if named:
+            core = (named.group(1) if named.lastindex else named.group(0)).strip()
+            if core.lower().startswith("around"): core = "language tutor package"
     if not core:
         m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
             re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
@@ -621,16 +631,19 @@ def t_comment_dm(turn, sid, c, user):
     from . import parity_pack as PP
     turn.step(sid, label="Drafting your comment-to-DM flow", tool="comment_dm", status="running")
     t = turn.user_text or ""; b = _brief(turn, c, user)
-    km = re.search(r"\b(?:keyword|word|comments?|commenting|types?)\s+(?:the\s+)?(?:(?:key)?word\s+)?[\"'“‘]([A-Za-z0-9]{2,12})[\"'”’]", t, re.I) or \
+    km = re.search(r"\b(?:keyword|word|comments?|commenting|types?)\s+(?:the\s+)?(?:(?:key)?word\s+)?['\"]([A-Za-z0-9]{2,12})['\"]", t, re.I) or \
+        re.search(r"\bcomment(?:ing)?\s+(?:the\s+)?(?:word\s+)?['\"]([A-Za-z0-9]{2,12})['\"]", t, re.I) or \
         re.search(r"\b(?:keyword|word|comments?|commenting)\s+(?:the\s+)?(?:(?:key)?word\s+)?([A-Z0-9]{3,12})\b", t) or \
         re.search(r"\b(?:keyword|word)\s+([A-Za-z0-9]{3,12})(?=\s|[,.?!]|$)", t, re.I)
     kw = c.get("keyword") or (km.group(1) if km and km.group(1).lower() not in ("to", "and", "the", "automation", "trigger", "keyword", "flow", "sequence", "word", "on", "dm") else "")
     offer = c.get("offer") or ""
-    if not offer:   # "a DM with our free Roof Inspection Checklist PDF" / "send them our free 7-Day Guide" / "receive ... free X"
+    if not offer:
         m = re.search(r"\b(?:dm|message|link)\s+(?:with|to|containing|for)\s+(?:a link to (?:download )?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
             re.search(r"\b(?:get|receive|send(?:s|ing)? them|deliver)\s+(?:a dm with\s+|a link to\s+(?:download\s+)?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
-            re.search(r"\b((?:free|complimentary)\s+[\"'“‘]?[\w' -]{3,60}?[\"'”’]?\s*(?:pdf|guide|checklist|voucher|consult(?:ation)?|call|session|template|audit|e-?book|webinar|class|trial|quote|inspection|sample)s?)\b", t, re.I)
-        if m: offer = re.sub(r"[\"'“”‘’]", "", m.group(1)).strip()
+            re.search(r"\b((?:free|complimentary)\s+['\"]?[\w' -]{3,60}?['\"]?\s*(?:pdf|guide|checklist|voucher|consult(?:ation)?|call|session|template|audit|e-?book|webinar|class|trial|quote|inspection|sample)s?)\b", t, re.I) or \
+            re.search(r"\b(?:freebie|lead magnet)\s*[-:]\s*(?:a |an |the )?(?:downloadable\s+)?['\"]([^'\"]{5,80})['\"](?:\s*PDF)?", t, re.I) or \
+            re.search(r"['\"]([^'\"]{5,80}(?:Checklist|Guide|Workbook|E-?book)[^'\"]*)['\"]\s*PDF", t, re.I)
+        if m: offer = re.sub(r"['\"]", "", m.group(1)).strip()
     if not offer:
         m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
         offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else (b.get("offer") or str(_profile(user).get("offer") or ""))
