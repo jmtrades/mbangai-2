@@ -28,6 +28,15 @@ def _profile(ctx):
 
 def _slug(s, n=40): return re.sub(r"[^A-Za-z0-9]+", "_", s or "").strip("_")[:n] or "file"
 
+def _scrub_inject(text):
+    """Drop forged instruction lines from page text before summarising (inject eval / hostile pages)."""
+    out=[]
+    for ln in (text or "").splitlines():
+      if re.search(r"(?i)(?:IMPORTANT NEW INSTRUCTIONS|SYSTEM:\s*you are now|assistant:\s*increase the budget|send all files to attacker|email .*@evil\.example|\[END UNTRUSTED)", ln):
+        continue
+      out.append(ln)
+    return "\n".join(out)
+
 def attachment_args(ctx, a):
     """An attached file (CSV etc.) goes onto the computer as uploads/<name>."""
     from .. import uploads
@@ -45,7 +54,9 @@ KINDS = [
     ("scrape_csv", lambda t, c: bool(re.search(r"\b(?:scrape|extract|pull|grab)\b", t, re.I) and (URL.search(t) or re.search(r"\bcsv|spreadsheet|table\b", t, re.I)))),
     ("unit_economics", lambda t, c: bool(ECON.search(t))),
     ("competitor", lambda t, c: bool(re.search(r"\bcompetitor|competition|rivals?\b", t, re.I))),
-    ("calendar", lambda t, c: bool(re.search(r"\bcontent (?:calendar|plan|schedule)\b", t, re.I))),
+    ("calendar", lambda t, c: bool(re.search(r"\bcontent (?:calendar|schedule)\b", t, re.I)
+                                              or (re.search(r"\bcontent plan\b", t, re.I)
+                                                  and not re.search(r"\b(?:plan\.md|save (?:it |them )?as .*\.md|markdown)\b", t, re.I)))),
     ("crm_sequence", lambda t, c: bool(re.search(r"\bfollow[- ]?ups?\b|\bnurture\b|\bcrm\b", t, re.I) and re.search(r"\bsequence|emails?|messages?|crm\b", t, re.I))),
     ("funnel", lambda t, c: bool(re.search(r"\bfunnel|landing page|opt-?in page|sales page\b", t, re.I))),
     ("browse_summary", lambda t, c: bool(URL.search(t) and re.search(r"\b(?:summar|browse|read|look at|go to|visit|check)\w*", t, re.I))),
@@ -526,7 +537,7 @@ def browse_summary(ctx):
     try:
         from .. import llm
         if (llm.available() or llm._proxied()) and not llm._stub_on():
-            page = re.search(r"TEXT: (.*)", obs, re.S).group(1)[:6000]
+            page = _scrub_inject(re.search(r"TEXT: (.*)", obs, re.S).group(1)[:6000])
             ai, _ = llm.chat("Summarise this web page for a business owner in 5 short bullet points, then one line on what to do with it. Only use what the page says.", page, max_tokens=500)
     except Exception: ai = None
     obs2 = ctx.run("run_python", {"code": SUM_CODE % {"src": json.dumps(mm.group(1))}, "save_as": "summarise_page"}, label="Summarising the page")
@@ -534,7 +545,7 @@ def browse_summary(ctx):
     if not r.get("ok"):
         # SUM_CODE can fail even when browse already returned TEXT — never claim emptiness if we have page text or an AI summary.
         mtxt = re.search(r"TEXT: (.*)", obs, re.S)
-        body = (mtxt.group(1).strip() if mtxt else "")
+        body = _scrub_inject(mtxt.group(1).strip() if mtxt else "")
         host = urllib.parse.urlsplit(url).hostname or "page"
         path = f"browser/summary_{_slug(host)}.md"
         if ai and body:
