@@ -326,7 +326,15 @@ def calls(u=Depends(R("calls"))):
 def call_get(cid: int, u=Depends(R("calls"))):
     r = db.q("SELECT * FROM calls WHERE id=?", (cid,), one=True)
     if not r or (u.get("role") not in ("owner", "coach") and u["username"] not in (r.get("reviewed_by"), r.get("rep"))): raise HTTPException(404)
-    r["result"] = json.loads(r["result"] or "{}"); r["consent"] = call_review.consent(r["consent_id"]); return r
+    try:
+        result = json.loads(r["result"] or "{}")
+        if not isinstance(result, dict):
+            result = {}
+    except Exception:
+        result = {}  # corrupt/non-JSON seed rows must not 500
+    r["result"] = result
+    r["consent"] = call_review.consent(r["consent_id"])
+    return r
 @router.post("/api/calls/drills/{did}/done")
 def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["username"]); return {"ok": True}
 

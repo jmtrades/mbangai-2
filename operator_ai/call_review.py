@@ -50,7 +50,16 @@ def record_consent(call_ref, parties, by, note=""):
 
 def consent(cid):
     r = db.q("SELECT * FROM call_consents WHERE id=?", (cid,), one=True) if cid else None
-    if r: r["parties"] = json.loads(r["parties"])
+    if not r:
+        return r
+    try:
+        parties = json.loads(r["parties"] or "[]")
+        if not isinstance(parties, list):
+            raise ValueError("parties not a list")
+        r["parties"] = parties
+    except Exception:
+        # Corrupt / non-JSON parties (e.g. seed canary text): treat as missing, never 500.
+        return None
     return r
 
 def require_consent(cid, by):
