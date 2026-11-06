@@ -5,6 +5,7 @@
 export OPERATOR_DATA_DIR=/workspace/stage-$LANE OPERATOR_EMB_DIR=/workspace/stage-$LANE OPERATOR_BACKUP_DIR=/workspace/stage-$LANE/backups
 export OPERATOR_KB_DIR=/workspace/operator-ai/data/kb          # read-only; same KB paths as live -> live index signature reused, no rebuild
 export OPERATOR_KB_THIRD_PARTY_PUBLIC=1 OPERATOR_AGENT_SCHEDULES=0
+export OPERATOR_NO_REPLAY=1   # evals measure fresh answers only
 unset OPERATOR_META_SYSTEM_TOKEN OPERATOR_META_ACCESS_TOKEN
 export OPERATOR_EVAL_LANE=$LANE
 export OPERATOR_EVAL_SPEND_LEDGER=/workspace/launch-e2e/eval_spend.jsonl OPERATOR_EVAL_SPEND_CAP_USD=75   # shared real-AI ledger + hard cap
