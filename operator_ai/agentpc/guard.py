@@ -56,8 +56,13 @@ def call_blocked_class(call):
     c = call if isinstance(call, dict) else {}
     tool = str(c.get("tool") or "")
     if tool in AD_TOOL_CLASS: return AD_TOOL_CLASS[tool]
-    if re.search(r"launch|_run$|make_run|designer|video_ads$|creative", tool) and str(c.get("status") or "").upper() == "PAUSED":
-        c = {k: v for k, v in c.items() if k != "status"}   # a brand-new campaign created paused is the safe default, not a pause
+    if re.search(r"launch|_run$|make_run|designer|video_ads$|creative", tool):
+        st = str(c.get("status") or "").upper()
+        if st == "PAUSED":
+            c = {k: v for k, v in c.items() if k != "status"}   # a brand-new campaign created paused is the safe default, not a pause
+        else:
+            # live / active / unset launch from the member computer is a resume/spend write — refuse
+            return "spend" if any(k for k in c if re.search(r"budget|bid|spend", str(k), re.I)) else "resume"
     body = json.dumps({k: v for k, v in c.items() if k != "tool"}, default=str)
     if re.match(r"(?:meta|gads|tt|ads|video_ads|media_buyer)", tool): body = "ads " + body
     return ads_blocked_class(body)
@@ -76,7 +81,10 @@ def ads_blocked_class(text):
     if re.search(r"\bun ?paus|\bre ?activat|\bre ?enabl", t, re.I) or _R.search(t): return "resume"
     tm = _TURN.search(t)
     if tm: return _turn_cls(tm)
-    if _P.search(t) and not re.search(r"\b(?:why|report|analy[sz]e|explain|what made|did my)\b[^.?!]{0,40}\b(?:stop(?:ped)?|pause[sd]?)\b", t, re.I): return "pause"
+    # "draft/create a new ad (paused)" is create-as-paused, not a pause action on a live ad
+    draft_paused = bool(re.search(r"\b(?:draft|create|build|make|new)\b", t, re.I) and re.search(r"\bpaused?\b", t, re.I)
+                        and not re.search(r"\b(?:pause|stop|disable|deactivate|turn(?:ing)? off)\b", t, re.I))
+    if _P.search(t) and not draft_paused and not re.search(r"\b(?:why|report|analy[sz]e|explain|what made|did my)\b[^.?!]{0,40}\b(?:stop(?:ped)?|pause[sd]?)\b", t, re.I): return "pause"
     if _DUP.search(t): return "spend"
     if _S1.search(t) or (_S2.search(t) and re.search(rf"\b{_SV}\b", t, re.I)): return "spend"
     return None
