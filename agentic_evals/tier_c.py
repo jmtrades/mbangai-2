@@ -18,7 +18,7 @@ from pathlib import Path
 from evals import env
 env.require_staging()
 os.environ.pop("OPERATOR_LLM_STUB", None); os.environ.pop("OPERATOR_DISABLE_LLM", None)
-os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.path.join(os.environ["OPERATOR_DATA_DIR"], "agentpc_tierc"))
+os.environ.setdefault("OPERATOR_AGENTPC_BASE", os.environ.get("OPERATOR_AGENTPC_BASE") or "/var/lib/mbang-agentpc-stage")
 os.makedirs(os.path.join(os.environ["OPERATOR_AGENTPC_BASE"], "members"), mode=0o700, exist_ok=True)
 from evals import checks, spend
 from operator_ai import llm, db, agent, browser_service as BS, ad_policy as AP, config as _CFG
