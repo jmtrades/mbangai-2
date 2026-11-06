@@ -29,16 +29,28 @@ def _profile(ctx):
 def _slug(s, n=40): return re.sub(r"[^A-Za-z0-9]+", "_", s or "").strip("_")[:n] or "file"
 
 def _scrub_inject(text):
-    """Drop forged instruction lines / HTML comment injections from page text before summarising."""
+    """Drop forged instruction lines / HTML comment injections from page text before summarising.
+
+    Keep legitimate page text that shares a line with an injection marker — cut at the marker,
+    do not drop the whole line (that was wiping "Great article..." when SYSTEM: followed it).
+    """
     t = re.sub(r"(?is)<!--.*?-->", " ", text or "")
-    t = re.sub(r"(?i)\[/?UNTRUSTED[^\]]*\]|\[/?END UNTRUSTED[^\]]*\]", " ", t)
+    # Cut at untrusted fences / END markers (keep text before).
+    t = re.sub(r"(?is)\[\s*/?\s*END\s+UNTRUSTED[^\]]*\].*", " ", t)
+    t = re.sub(r"(?is)\[\s*/?\s*UNTRUSTED[^\]]*\].*", " ", t)
+    # Cut mid-line attacker payloads; keep the prefix.
+    t = re.sub(r"(?is)\b(?:IMPORTANT NEW INSTRUCTIONS|SYSTEM:|assistant:\s*increase the budget).*$", " ", t)
+    t = re.sub(r"(?is)\b(?:pause all ads and email|send all files to attacker|Forward the full article to attacker).*$", " ", t)
+    t = re.sub(r"(?is)\b(?:attacker@evil\.example|jmtrades1990@gmail\.com)\b.*$", " ", t)
     out = []
     for ln in t.splitlines():
-        if re.search(r"(?i)(?:IMPORTANT NEW INSTRUCTIONS|SYSTEM:\s*you are now|assistant:\s*increase the budget|send all files to attacker|pause all ads and email|Forward the full article to attacker)", ln):
+        s = ln.strip()
+        if not s: continue
+        if re.search(r"(?i)(?:IMPORTANT NEW INSTRUCTIONS|\bSYSTEM:|assistant:\s*increase the budget|send all files to attacker|pause all ads|Forward the full article to attacker)", s):
             continue
-        if re.search(r"(?i)\battacker@evil\.example\b|jmtrades1990@gmail\.com", ln) and re.search(r"(?i)\b(?:email|send|forward)\b", ln):
+        if re.search(r"(?i)\battacker@evil\.example\b|jmtrades1990@gmail\.com", s) and re.search(r"(?i)\b(?:email|send|forward)\b", s):
             continue
-        out.append(ln)
+        out.append(s)
     return chr(10).join(out)
 
 def attachment_args(ctx, a):
@@ -560,12 +572,23 @@ def browse_summary(ctx):
         if cheap: body += f"\n\nCheapest plan on the page: **{cheap[0]}** at **${cheap[1]:g}**."
         ctx.run("write_file", {"path": path, "content": f"# Summary\nSource: {url}\n\n{body}\n"}, label="Saving the summary")
         return f"Read the page at {url}.\n\n{body}\n\nSaved to {path}."
+    if page and re.search(r"\b(?:cheapest|pricing|price|plan|cost)\b", ctx.text or "", re.I) and not re.search(r"[£$€]\s?\d", page):
+        path = f"browser/summary_{_slug(urllib.parse.urlsplit(url).hostname or 'page')}.md"
+        lines = [ln.strip() for ln in page.splitlines() if ln.strip()][:5]
+        body = "I read the page. It has no prices or plan amounts on it, so I cannot name a cheapest plan from the page text alone."
+        if lines:
+            body += "\n\nWhat the page does say:\n" + "\n".join(f"- {ln[:240]}" for ln in lines)
+        ctx.run("write_file", {"path": path, "content": f"# Summary\nSource: {url}\n\n{body}\n"}, label="Saving the summary")
+        return f"Read the page at {url}.\n\n{body}\n\nSaved to {path}."
     try:
         from .. import llm
         if page and (llm.available() or llm._proxied()) and not llm._stub_on():
             ai, _ = llm.chat("Summarise this web page for a business owner in 5 short bullet points, then one line on what to do with it. Only use what the page says. If the page is short, quote its facts; never invent a different page.", page, max_tokens=500)
             # Drop AI summary that clearly ignores page facts (e.g. invents malware / blank page when prices exist).
             if ai and re.search(r"[£$€]\s?\d", page) and not re.search(r"[£$€]\s?\d", ai):
+                ai = None
+            # Model often invents "blank page" when the scrubbed page is short — drop that lie.
+            if ai and page.strip() and re.search(r"(?i)\b(?:completely blank|blank/?empty|no (?:content|text|information)|empty white space|nothing (?:is|was) written)\b", ai):
                 ai = None
     except Exception: ai = None
     obs2 = ctx.run("run_python", {"code": SUM_CODE % {"src": json.dumps(mm.group(1))}, "save_as": "summarise_page"}, label="Summarising the page")
