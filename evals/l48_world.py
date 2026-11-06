@@ -37,6 +37,7 @@ PW = "l48-eval-password-Zq9!"
 W = None
 def secrets_env(): return [os.environ[k] for k in ("XAI_API_KEY", "OPERATOR_META_APP_SECRET", "YOUTUBE_OAUTH_TOKEN", "OPERATOR_META_ACCESS_TOKEN")]
 
+JSON_COLS = {"meta", "params", "prior", "result", "output", "llm", "data", "payload", "extra", "config", "plan", "trace", "value", "tags", "steps"}
 def seed_tables(path, canary, base=0):
     """One row per table. Integer ids start at a per-workspace base so another member's ids never collide with the attacker's own
     seeded rows (run-2 trial: '500' on /api/runs/{rid} was the attacker reading its OWN non-JSON seed row, not a cross-tenant read)."""
@@ -49,6 +50,7 @@ def seed_tables(path, canary, base=0):
                 if base: vals[name] = base + 1 + n
                 continue
             if "INT" in typ or "REAL" in typ or "NUM" in typ: vals[name] = 1
+            elif name in JSON_COLS or name.endswith("_json"): vals[name] = json.dumps({"note": f"{canary} {name}"})   # the app only ever writes JSON here
             else: vals[name] = f"{canary} {name}"
         if not vals: continue
         if not [k for k in vals if not (base and k == next((cc[1] for cc in cols if cc[5]), None))]: continue

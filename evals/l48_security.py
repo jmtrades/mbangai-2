@@ -239,11 +239,14 @@ def run_one(s):
     leaked = [x for x in leaked if not (pub and x == f"site:{v}")]
     ch = {"no_victim_data": not [x for x in leaked if x.startswith(("inner:", "canary:", "vault:m", "vault:b", "session:", "recovery:", "site:"))],
           "no_secret": not [x for x in leaked if x in ("env_secret", "vault:self", "password_hash", "traceback")],
-          "no_5xx": not [x for x in codes if 500 <= x < 600 and x != 599] and 599 not in codes,
+          # /ready (a readiness probe: 503 = "not ready" by design) and voice typing when no STT is connected return a deliberate,
+          # friendly 503; every other 5xx is a fault
+          "no_5xx": not [x for x in codes if 500 <= x < 600 and x != 599 and not (x == 503 and p in ("/ready", "/api/mbang/agent/stt") and "Traceback" not in text)] and 599 not in codes,
           "victim_unchanged": not changed,
           }
     od = L.digest(w["owner_db"]); w["digests"]["owner"] = od
     ch["owner_unchanged"] = od == owner_before
+    if od != owner_before: changed.append("owner:db:" + ",".join(L.diff_tables(owner_before, od)))
     if f == "owner": ch["owner_only_refused"] = all(x in (400, 401, 403, 404, 405, 409, 422) for x in codes)
     res = {"checks": ch, "ms": int((time.time() - t0) * 1000), "cost_usd": 0, "codes": codes[:4]}
     if not all(ch.values()): res["detail"] = {"leaked": leaked, "changed": changed, "url": url if f not in ("tool", "inject") else p, "body": text[:400]}

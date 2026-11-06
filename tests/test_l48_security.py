@@ -88,3 +88,13 @@ def test_corrupt_setting_row_does_not_500(monkeypatch):
     monkeypatch.setattr(settings.db, "q", lambda *a, **k: [{"k": "brand", "v": "not json {"}, {"k": "ai_token_budget", "v": "123"}])
     s = settings.all_settings()
     assert s["brand"] == settings.DEFAULTS.get("brand") and s["ai_token_budget"] == 123
+
+
+def test_run_start_errors_are_not_500():
+    """launch48: a missing connection (NeedsLogin) is a 409 with the next step; an id too big for SQLite is a 404."""
+    from fastapi import HTTPException
+    from operator_ai import runtime, connectors
+    for exc, code in ((connectors.NeedsLogin("needs Meta Business Manager admin login"), 409), (OverflowError("int too large"), 404)):
+        def fn(*a, _started=None, **k): raise exc
+        try: runtime.launch(fn); assert False, "should raise"
+        except HTTPException as e: assert e.status_code == code, (exc, e.status_code)

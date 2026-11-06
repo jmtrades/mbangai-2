@@ -141,7 +141,8 @@ def outreach_practice(lid: int, p: dict = Body(...), u=Depends(R("outreach"))):
 @router.post("/api/outreach/practice/run")
 def outreach_practice_run(p: dict = Body(default={}), u=Depends(R("outreach"))):
     """One-shot practice path. approve=true auto-approves the opener via the queue (still MOCK delivery only)."""
-    return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=V.s(p, "prospect_id", maxlen=120) or None)
+    try: return outreach_loop.run_practice_end_to_end(by=u["username"], approve=bool(p.get("approve")), prospect_id=V.s(p, "prospect_id", maxlen=120) or None)
+    except (ValueError, PermissionError) as e: raise HTTPException(400, str(e))   # launch48: "name the real brand" is guidance, not a 500
 @router.post("/api/outreach/draft/opener")
 def outreach_draft_opener(p: dict = Body(...), u=Depends(R("outreach"))):
     return outreach_loop.draft_opener(V.s(p, "brand", maxlen=200), V.s(p, "observation", maxlen=2000), channel=V.s(p, "channel", maxlen=60) or "webinars", lever=V.s(p, "lever", maxlen=60) or None, qualified=bool(p.get("qualified", True)))
