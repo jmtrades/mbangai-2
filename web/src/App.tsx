@@ -3,6 +3,7 @@ import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { BrandMark, Button, Demo, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
+import { OnboardGate } from "@/components/Welcome";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
@@ -313,9 +314,11 @@ export default function App() {
     <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
     {alias && <Forward to={alias} />}
+    <OnboardGate me={me}>
     {cur?.key === "agent"
       ? <React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} /></React.Suspense>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
+    </OnboardGate>
     </NeutralContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
   );
 }

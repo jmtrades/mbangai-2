@@ -41,6 +41,8 @@ PROFILE = [
  ("delivery", "Delivery and capacity", [("capacity", "Clients you can take on per month"), ("deliverables", "What clients get (comma-separated)")]),
  ("goals", "Goals", [("goal_90d", "90-day goal"), ("bottleneck", "What you think is stuck")]),
  ("tools", "Tools", [("crm", "CRM"), ("calendar", "Booking tool")]),
+ ("brand", "Brand, voice and links", [("proof", "Real client results (only real ones, with permission)"), ("voice_samples", "How you write or talk (paste a post, email or caption)"),
+   ("brand_style", "Brand look (colours, fonts, words you never use)"), ("links", "Links (socials, booking page, lead magnet)"), ("assets", "What you already have (videos, case studies, lead magnet)")]),
 ]
 FIELDS = {k for _, _, fs in PROFILE for k, _ in fs}
 NUMERIC = {"price", "timeframe_days", "monthly_revenue", "clients", "ad_spend", "close_rate", "show_rate", "capacity"}

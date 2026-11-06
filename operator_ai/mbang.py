@@ -244,8 +244,10 @@ def _context(subject):
         from . import workers
         d = workers.get_profile(subject)["data"]
     except Exception: d = {}
-    keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck")
-    bits = [f"{k.replace('_', ' ')}: {d[k]}" for k in keys if d.get(k) not in (None, "")]
+    keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
+    bits = [f"{k.replace('_', ' ')}: {str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]
+    if str(d.get("voice_samples") or "").strip():   # ux1: their own words, so copy sounds like them (style only)
+        bits.append(f"how they write (match this style, don't copy it): {str(d['voice_samples'])[:600]}")
     try:   # fix4: members fill 'Get started > Your business' (settings), not the Profile page; builds used to get NO business at all
         from . import settings as _st
         b = _st.get("business", {}) or {}
@@ -268,7 +270,7 @@ def _context(subject):
         role = agent_assistants.brief(agent_assistants.ACTIVE.get())
     except Exception: role = ""
     rule = ("write for exactly this business: use its real offer, client and place names, no invented statistics, counts ('thousands of adults in Leeds') or patient/customer stories (write [PROOF: a real, consented story] instead); never placeholders like [Your Offer], [ICP] or [specific outcome] (only [First Name], [Booking Link] and [PROOF: ...] may stay)") if bits else ""
-    return ("; ".join(bits)[:1500] + (f"; {rule}" if rule else "") + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
+    return ("; ".join(bits)[:2400] + (f"; {rule}" if rule else "") + (f"; also remember (told to the assistant): {mem}" if mem else "") + (f"; right now you are {role}" if role else "")).strip("; ")
 
 # ---------------- writing ----------------
 VOICE = ("VOICE: coach a growth operator the way the programme does: direct, plain-spoken, numbers first, short punchy lines, tell them exactly "

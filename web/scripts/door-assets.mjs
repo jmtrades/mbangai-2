@@ -21,6 +21,10 @@ for (const f of [...files].filter((x) => x.endsWith(".css"))) {   // fonts/image
 const appEntry = Object.keys(mf).find((k) => k.endsWith("index.html"));
 const appOnly = mf[appEntry]?.file?.slice(7);
 if (appOnly && files.has(appOnly)) { console.error("door-assets: the app entry leaked into the door closure"); process.exit(1); }
+// the public door is neutral until the proxy says otherwise (/api/door): no owner name may be baked into a public file
+const owner = /MBang|Haynes/;
+const leak = [...files].filter((f) => /\.(js|css|html)$/.test(f) && owner.test(readFileSync(join(dist, "assets", f), "utf8")));
+if (leak.length) { console.error(`door-assets: owner name inside public door files: ${leak.join(", ")}`); process.exit(1); }
 writeFileSync(join(dist, "door-assets.json"), JSON.stringify({ entry: mf[entry].file, assets: [...files].sort() }, null, 1));
 rmSync(join(dist, ".vite"), { recursive: true, force: true });   // the full manifest lists every chunk name: don't ship it
 console.log(`door-assets: ${files.size} public files`);

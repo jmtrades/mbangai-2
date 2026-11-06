@@ -2,7 +2,7 @@
    team join / forgot password / waitlist + legal pages. Self-contained on purpose: no app screens, no API client, no feature
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
-import { NEUTRAL_BRAND } from "@/lib/brand";
+const NEUTRAL_BRAND = "Operator";   // kept local: importing lib/brand would pull the owner name into the public bundle
 import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
 type View = "home" | "signin" | "signup" | "join" | "reset" | "request" | "terms" | "privacy";

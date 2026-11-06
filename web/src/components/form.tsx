@@ -39,9 +39,10 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 );
 Input.displayName = "Input";
 
-export function TextArea({ className, ...p }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(ctl, "resize-y py-2.5 text-[14px] leading-[1.5]", className)} {...p} />;
-}
+export const TextArea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  ({ className, ...p }, ref) => <textarea ref={ref} className={cn(ctl, "resize-y py-2.5 text-[14px] leading-[1.5]", className)} {...p} />,
+);
+TextArea.displayName = "TextArea";
 
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
