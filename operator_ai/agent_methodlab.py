@@ -571,6 +571,9 @@ def t_offer_ladder(turn, sid, c, user):
     t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
     core = c.get("offer") or b.get("offer") or ""
     if not core:
+        named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t)
+        if named: core = named.group(1).strip()
+    if not core:
         m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
             re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
         if m and re.match(r"(?:I|My|Our|The|Hi|Hey|Can|Could)\s", m.group(1)): m = None

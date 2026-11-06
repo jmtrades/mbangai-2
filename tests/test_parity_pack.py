@@ -264,3 +264,19 @@ def test_digest_tierc_v7_decision_time_and_decision_made_prune():
     )
     assert any("decision made" in d["what"].lower() and "20%" in d["what"] for d in r["decisions"])
     assert not any("let's also decide" in d["what"].lower() for d in r["decisions"])
+
+def test_digest_spring_love_lock_in_and_open_promo():
+    r = PP.digest(
+        "Priya: Guys, we need to plan our spring marketing push. Thoughts?\n"
+        "Alex: I think we should run more Instagram Reels showing behind-the-scenes.\n"
+        "Priya: Decision time - we're going with a 'Spring Love' themed campaign this quarter. Cool with everyone?\n"
+        "Alex: Yes, let's lock that in.\n"
+        "Jordan: I'll handle the new portfolio update. Due by next Friday.\n"
+        "Priya: Still waiting. Also, should we offer a mini session promo?\n"
+        "Jordan: I can design the promo graphics by Wednesday.\n"
+        "[no reply to the mini session promo question]"
+    )
+    assert len(r["decisions"]) == 1 and "Spring Love" in r["decisions"][0]["what"]
+    assert "Alex" in r["decisions"][0]["what"]
+    assert not any("plan our spring" in a["task"].lower() for a in r["actions"])
+    assert any("mini session" in q["question"].lower() for q in r["open_questions"])

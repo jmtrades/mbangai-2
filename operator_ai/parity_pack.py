@@ -155,7 +155,12 @@ def digest(text, kind="group"):
             if len(c.split()) >= 4 or re.search(r"\bdue\b", low):
                 later = [(s2, x) for (i2, s2, x) in U[j + 1:] if i2 > i and s2 != sp and not x.rstrip().endswith("?")][:3]
                 qk = {w for w in _kw(c) if len(w) > 3}
-                answered = bool(later and ACK.match(_clean(later[0][1]))) or any(qk & set(_kw(x)) for _, x in later[:2])
+                overlap = [len(qk & set(_kw(x))) for _, x in later[:2]]
+                ack_hit = bool(later and ACK.match(_clean(later[0][1])) and not COMMIT.search(_clean(later[0][1])))
+                # A later "I'll design the promo" shares one word with "mini session promo?" — that is NOT an answer.
+                answered = ack_hit or any(n >= 2 for n in overlap)
+                if re.search(r"\bshould we\b|\bshall we\b", low) and not ack_hit:
+                    answered = False   # open proposals stay open unless someone clearly ACKs
                 if not (re.search(r"\bdue\b", low) and answered): questions.append({"who": sp, "question": c[:240], "answered": answered})
             continue
         if DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–!,]", u, re.I):
@@ -164,7 +169,8 @@ def digest(text, kind="group"):
                 ideas.append({"who": sp, "idea": c[:240]}); continue
             what = c
             bare = bool(re.match(r"^(?:(?:ok|okay|cool|great|perfect|yes|yeah)[,!. ]*)*(?:decided|decision made)\.?$", c, re.I))
-            if bare and decisions:
+            lock_only = bool(re.match(r"^(?:(?:yes|yeah|yep|ok|okay|sure|great|perfect)[,!. ]*)*(?:let's |we )?(?:lock(?:ed)?(?:\s+(?:that|it|this))?\s+in|go with that)\.?$", c, re.I))
+            if (bare or lock_only) and decisions:
                 if sp not in decisions[-1]["what"]:
                     decisions[-1]["what"] = decisions[-1]["what"].rstrip(".") + f" → confirmed by {sp}"
                 used.add(j); continue
@@ -173,7 +179,7 @@ def digest(text, kind="group"):
                 prior_kw = set(_kw(prior)) - {"should", "decide", "decision", "time", "ads", "yes", "vote"}
                 new_kw = set(_kw(what))
                 # Prefer the richer topic statement; short lock-ins only confirm.
-                if bare or (len(what.split()) <= 10 and len(prior_kw - new_kw) >= 2):
+                if bare or lock_only or (len(what.split()) <= 10 and len(prior_kw - new_kw) >= 2):
                     if sp not in prior:
                         decisions[-1]["what"] = prior.rstrip(".") + f" → locked by {sp}"
                 else:
@@ -216,7 +222,8 @@ def digest(text, kind="group"):
                         if q["question"] == _clean(prev)[:240]: q["answered"] = True
                 elif prev: task = f"{c} (re: {_clean(prev)[:120]})"
             actions.append({"owner": sp or "unassigned", "task": task[:300], "due": d.group(1) if d else ""}); used.add(j); continue
-        if (re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5) or \
+        if (re.search(r"\b(?:we|you) (?:need to|needs to|must|have to)\b", c, re.I) and len(c.split()) >= 5
+            and not re.search(r"\b(?:need to|needs to) (?:plan|discuss|align|talk|figure|decide|think)\b", c, re.I)) or \
            (re.search(r"\blet's (?!do (?:it|this))\w+", c, re.I) and DUE.search(c) and not SOCIAL.search(c)):     # "let's finalise the calendar by Wed"
             d = DUE.search(c); actions.append({"owner": "unassigned (raised by " + (sp or "someone") + ")", "task": c[:240], "due": d.group(1) if d else "", "_i": i}); used.add(j)
         elif re.search(r"\b(?:we|you) should\b|\blet's\b|\bmaybe\b|\bwhat if\b", c, re.I) and len(c.split()) >= 5 and not re.search(r"\blet's do (?:it|this)\b", c, re.I) and not SOCIAL.search(c):
@@ -389,6 +396,10 @@ def offer_ladder(core, price=None, audience="", context="", entry_price=""):
                  {"tier": "Premium (core plus ongoing care)", "what": f"Suggested: {core} plus extras you choose, for example priority booking, a follow-up check-in and a written aftercare plan (set the terms yourself).", "price": band(1.3, 1.8),
                   "purpose": "For buyers who want peace of mind and will pay for it.", "next": "Offer a yearly care or maintenance plan after the job is signed off."}]
         if entry_price: tiers[0]["price"] = f"{entry_price} (your figure)"
+        if re.search(r"\b(?:two|2)\s+upsells?\b|\bupsells?\b.{0,20}\b(?:two|2)\b", context or "", re.I):
+            tiers.insert(2, {"tier": "Upsell 1 (add-on at quote)", "what": f"Suggested: a one-off add-on sold with {core} (for example a premium material upgrade or same-week start), priced as a clear extra.", "price": band(.15, .35),
+                             "purpose": "Raises average order value without changing the core job.", "next": f"Offer the premium ongoing-care tier after {core} is booked."})
+            tiers[3]["tier"] = "Upsell 2 (premium / ongoing)"
         return {"version": VERSION, "core": core, "audience": who, "kind": kind, "tiers": tiers,
                 "rules": ["Each step up should save the buyer time, risk or hassle, not just add extras.", "Credit the entry step against the main job so it never feels like a fee to get a quote.",
                           "Only include aftercare or checks you can actually deliver.", "Never promise income or specific results at any tier."]}
