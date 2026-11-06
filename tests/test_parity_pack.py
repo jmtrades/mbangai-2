@@ -210,3 +210,39 @@ def test_digest_tierc_v5_faithful_patterns():
     # Quick question without a clean non-social ACK stays a question
     r = PP.digest("Sarah: Quick question - should we partner with any influencer in this space?\nAlex: The new coffee shop near office is pretty good btw.\nMike: Haha yeah, their lattes are strong.")
     assert not any("influencer" in d["what"] for d in r["decisions"])
+
+def test_digest_tierc_v6_decision_made_then_and_no_false_agree():
+    """Regressions from Tier C v6: Decision made then; unanswered should-we; let's-decide I-say hedge."""
+    r = PP.digest(
+        "Alex: Guys, we need to finalize the promo for the new website package\n"
+        "Sara: Yeah, let's offer 15% off for bookings in the next 30 days?\n"
+        "Mike: Sounds good. I like the 15% idea\n"
+        "Alex: Decision made then - 15% off website package until end of June\n"
+        "Sara: I'll update the landing page copy today\n"
+        "Mike: Action for me - I'll create 3 new IG reels by Thursday\n"
+        "Mike: Random - did anyone catch that new romcom on Netflix?\n"
+        "Sara: Yeah it was sweet"
+    )
+    assert any("15%" in d["what"] and "Decision made" in d["what"] for d in r["decisions"])
+    md = PP.digest_markdown(r)
+    assert "none recorded" not in md.split("**Decisions**")[1].split("**")[0]
+
+    r = PP.digest(
+        "Jordan: Decision: we'll build 4 pillar pages + 12 supporting blogs\n"
+        "Alex: Sounds good.\n"
+        "Jordan: Question for the team - should we include video content in this strategy?\n"
+        "Alex: Also, decision made: we'll use Ahrefs for tracking instead of SEMrush this time\n"
+        "Sarah: Works for me."
+    )
+    assert any("Ahrefs" in d["what"] for d in r["decisions"])
+    assert not any("video" in d["what"].lower() and "agreed" in d["what"].lower() for d in r["decisions"])
+    assert any("video" in q["question"].lower() for q in r["open_questions"])
+
+    r = PP.digest(
+        "Emma: Yes, let's decide on the discount - I say 20% to make it attractive.\n"
+        "Liam: Agreed on 20%. I'll handle the graphic design for the promo post. Due by Wed.\n"
+        "Emma: Anyway, let's lock in the campaign for April.\n"
+        "Liam: I'll book the ad budget by Monday."
+    )
+    assert not any("I say" in d["what"] for d in r["decisions"])
+    assert any("20%" in d["what"] or "April" in d["what"] for d in r["decisions"])

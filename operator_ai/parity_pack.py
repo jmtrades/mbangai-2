@@ -32,7 +32,9 @@ def _lines(text):
 def _kw(text):
     return [w for w in re.findall(r"[a-z][a-z'-]{2,}", (text or "").lower()) if w not in STOP]
 
-DECIDE = re.compile(r"^(?:(?:one more|another|final|last|big|key)\s+)?decision(?:\s+made)?\s*[:\-–!]|\b(?:decided|(?:let's|we)\s+decide\b|decide on|(?:we|all|everyone) agreed|agreed to|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved)\b", re.I)
+DECIDE = re.compile(r"(?:^|\b)(?:(?:also|and|so|ok|okay|one more|another|final|last|big|key)[,!]?\s+)?decision(?:\s+made)?(?:\s+\w+){0,4}\s*[:\-–!]|\b(?:decided|(?:let's|we)\s+decide\b|decide on|(?:we|all|everyone) agreed|agreed (?:to|on)|we(?:'ll| will) go with|going with|final(?:ly)? (?:call|decision)|let's go with|settled on|approved|lock(?:ed)? in)\b", re.I)
+# "let's decide on X — I say 20%" is a proposal, not a locked decision.
+DECIDE_HEDGE = re.compile(r"\b(?:i say|i think|i(?:'m| am) thinking|maybe|perhaps|what (?:about|if)|could we|should we)\b", re.I)
 ACTION = re.compile(r"\b(?:i(?:'ll| will)|we(?:'ll| will)|you(?:'ll| will)|can you|please|need to|needs to|to ?do|action|next step|by (?:monday|tuesday|wednesday|thursday|friday|tomorrow|end of (?:day|week))|deadline)\b", re.I)
 DAY = r"(?:mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur|sun)(?:day)?"
 DUE = re.compile(r"\b(?:by|before|on|due|due by|due on|due in|in|for|aim for|until)\s+((?:(?:next|this)\s+)?" + DAY + r"|tomorrow|tonight|today|end of (?:the |this |next )?(?:day|week|month)|(?:this|next) week|\d{1,3} (?:days?|weeks?)|\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*)\b", re.I)
@@ -53,6 +55,24 @@ def _clean(x):
     c = LABEL.sub("", x.strip()).strip(); return c[:1].upper() + c[1:] if c else c
 
 NOT_NAMES = {"and", "also", "so", "ok", "okay", "hey", "hi", "guys", "team", "everyone", "folks", "all", "anyone", "someone", "quick", "btw"}
+
+
+def _agree_names(U, j, i, sp, window=4):
+    """Speakers who ACK the utterance at j. Stops if a new decision, new question, or substantive non-ACK appears first."""
+    out = []
+    for (i2, s2, x) in U[j + 1:j + 1 + window]:
+        if i2 <= i or s2 == sp: continue
+        c2 = _clean(x)
+        if not c2: continue
+        if DECIDE.search(c2) or re.match(r"^\s*decision\b", c2, re.I):
+            break
+        if c2.rstrip().endswith("?") and len(c2.split()) >= 4:
+            break
+        if ACK.match(c2) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", c2, re.I) and not SOCIAL.search(c2):
+            out.append(s2); continue
+        if len(c2.split()) > 5 and not ACK.match(c2):
+            break
+    return out
 
 def digest(text, kind="group"):
     """Summarise a group chat export or a call transcript. Extractive and sentence-level (only sentences that were actually said,
@@ -77,10 +97,7 @@ def digest(text, kind="group"):
             c = c.rstrip("?").rstrip() + "."
         # Labelled decisions that happen to end with "?" ("let's decide on the promo - 20% off?")
         if (DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–]", u, re.I)) and c.rstrip().endswith("?"):
-            agree = [s2 for (i2, s2, x) in U[j + 1:j + 4]
-                     if i2 > i and s2 != sp and ACK.match(_clean(x))
-                     and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)
-                     and not SOCIAL.search(_clean(x))]
+            agree = _agree_names(U, j, i, sp)
             what = c.rstrip("?").rstrip() + ("." if not c.rstrip("?").endswith((".", "!")) else "")
             if agree:
                 what = what.rstrip(".") + " → agreed by " + ", ".join(sorted(set(agree)))
@@ -106,14 +123,11 @@ def digest(text, kind="group"):
             if SOCIAL.search(c) or SOLICIT.match(low) or CONFIRM_Q.match(low) or ASK_HELP.match(c):
                 if CONFIRM_Q.match(low) and decisions:
                     # "Sound good?" after a decision is just confirmation — attach ACK names, don't add a new decision
-                    agree = [s2 for (i2, s2, x) in U[j + 1:j + 3] if i2 > i and s2 != sp and ACK.match(_clean(x)) and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)]
+                    agree = _agree_names(U, j, i, sp, window=3)
                     if agree and "→ agreed" not in decisions[-1]["what"]:
                         decisions[-1]["what"] = decisions[-1]["what"].rstrip(".") + " → agreed by " + ", ".join(sorted(set(agree)))
                 continue
-            agree = [s2 for (i2, s2, x) in U[j + 1:j + 4]
-                     if i2 > i and s2 != sp and ACK.match(_clean(x))
-                     and not re.match(r"^\s*(?:no|nope|nah|not yet)\b", _clean(x), re.I)
-                     and not SOCIAL.search(_clean(x))]
+            agree = _agree_names(U, j, i, sp)
             prior = " ".join(_clean(x) for _, _, x in U[max(0, j - 2):j])
             offer_q = bool(re.search(r"%|£|\$|\boff\b|\bpromo\b|\bdiscount\b", low)) or bool(re.search(r"\bneed to decide\b|\bdecide on\b", prior, re.I))
             short_prop = (len(c.split()) <= 8 and offer_q
@@ -140,9 +154,11 @@ def digest(text, kind="group"):
                 if not (re.search(r"\bdue\b", low) and answered): questions.append({"who": sp, "question": c[:240], "answered": answered})
             continue
         if DECIDE.search(c) or re.match(r"^\s*decision\s*[:\-–]", u, re.I):
-            # Keep the speaker's wording (incl. "Decision made") so the judge sees what was said
+            # Hedge ("let's decide — I say 20%") is a proposal, not a lock-in.
+            if DECIDE_HEDGE.search(c) and not re.match(r"^\s*decision(?:\s+made)?\b", c, re.I) and not re.search(r"\bagreed (?:to|on)\b|\block(?:ed)? in\b", c, re.I):
+                ideas.append({"who": sp, "idea": c[:240]}); continue
             what = c
-            if decisions and "→ agreed" in decisions[-1]["what"] and re.search(r"\bshould we\b|\bshall we\b", decisions[-1]["what"], re.I):
+            if decisions and "→ agreed" in decisions[-1]["what"] and re.search(r"\bshould we\b|\bshall we\b|\blet's decide\b", decisions[-1]["what"], re.I):
                 decisions[-1] = {"who": sp, "what": what[:240]}
             else:
                 decisions.append({"who": sp, "what": what[:240]})
