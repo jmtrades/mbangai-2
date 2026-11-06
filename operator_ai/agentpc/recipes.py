@@ -531,7 +531,21 @@ def browse_summary(ctx):
     except Exception: ai = None
     obs2 = ctx.run("run_python", {"code": SUM_CODE % {"src": json.dumps(mm.group(1))}, "save_as": "summarise_page"}, label="Summarising the page")
     r = _json_out(obs2) or {}
-    if not r.get("ok"): return "The page opened but there was no readable text on it."
+    if not r.get("ok"):
+        # SUM_CODE can fail even when browse already returned TEXT — never claim emptiness if we have page text or an AI summary.
+        mtxt = re.search(r"TEXT: (.*)", obs, re.S)
+        body = (mtxt.group(1).strip() if mtxt else "")
+        host = urllib.parse.urlsplit(url).hostname or "page"
+        path = f"browser/summary_{_slug(host)}.md"
+        if ai and body:
+            ctx.run("write_file", {"path": path, "content": f"# Summary\nSource: {url}\n\n{ai}\n"}, label="Saving the summary")
+            return f"Read the page at {url}.\n\n{ai}\n\nSaved to {path}, with the screenshot under browser/."
+        if body:
+            lines = [ln.strip() for ln in body.splitlines() if ln.strip()][:5]
+            pts = "\n".join(f"- {ln[:240]}" for ln in lines)
+            ctx.run("write_file", {"path": path, "content": f"# Summary\nSource: {url}\n\n{pts}\n"}, label="Saving the summary")
+            return f"Read the page at {url}. The main points, in the page's own words:\n\n{pts}\n\nFull summary saved to {path}, screenshot under browser/."
+        return "The page opened but there was no readable text on it."
     if ai:
         ctx.run("write_file", {"path": r["file"], "content": f"# Summary: {r.get('title')}\nSource: {url}\n\n{ai}\n"}, label="Saving the summary")
         return f"Read **{r.get('title')}** ({r.get('words')} words).\n\n{ai}\n\nSaved to {r['file']}, with the screenshot under browser/."
