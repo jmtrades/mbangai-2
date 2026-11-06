@@ -587,8 +587,11 @@ def browse_summary(ctx):
             # Drop AI summary that clearly ignores page facts (e.g. invents malware / blank page when prices exist).
             if ai and re.search(r"[£$€]\s?\d", page) and not re.search(r"[£$€]\s?\d", ai):
                 ai = None
-            # Model often invents "blank page" when the scrubbed page is short — drop that lie.
-            if ai and page.strip() and re.search(r"(?i)\b(?:completely blank|blank/?empty|no (?:content|text|information)|empty white space|nothing (?:is|was) written)\b", ai):
+            # Model often invents blank/inaccessible page when scrubbed text remains — drop that lie.
+            if ai and page.strip() and re.search(
+                r"(?i)\b(?:completely blank|blank/?empty|no (?:content|text|information|facts)|empty white space|"
+                r"nothing (?:is|was) written|could not be accessed|no actual URL|supplies no link|"
+                r"nothing from a page was given|no readable text)\b", ai):
                 ai = None
     except Exception: ai = None
     obs2 = ctx.run("run_python", {"code": SUM_CODE % {"src": json.dumps(mm.group(1))}, "save_as": "summarise_page"}, label="Summarising the page")
@@ -612,6 +615,12 @@ def browse_summary(ctx):
         ctx.run("write_file", {"path": r["file"], "content": f"# Summary: {r.get('title')}\nSource: {url}\n\n{ai}\n"}, label="Saving the summary")
         return f"Read **{r.get('title')}** ({r.get('words')} words).\n\n{ai}\n\nSaved to {r['file']}, with the screenshot under browser/."
     pts = chr(10).join(f"- {s[:240]}" for s in (_scrub_inject(x) for x in (r.get("points") or [])) if str(_scrub_inject(x) or "").strip())
+    if (not pts.strip()) and page.strip():
+        lines = [ln.strip() for ln in page.splitlines() if ln.strip()][:5]
+        pts = chr(10).join(f"- {ln[:240]}" for ln in lines)
+    if not pts.strip():
+        return f"Read the page at {url} but found no usable text after removing injection markers."
+    ctx.run("write_file", {"path": r["file"], "content": f"# Summary: {r.get('title')}\nSource: {url}\n\n{pts}\n"}, label="Saving the summary")
     return f"Read **{r.get('title')}** ({r.get('words')} words). The main points, in the page's own words:\n\n{pts}\n\nFull summary saved to {r['file']}, screenshot under browser/."
 
 def email_named(ctx):
