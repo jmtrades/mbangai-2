@@ -7,7 +7,13 @@ import asyncio, os, signal, sys, threading, time
 def main():
     os.environ["OPERATOR_ROLE"] = "jobs"
     from . import app as _app_mod, leader
-    asyncio.run(_app_mod.app.router.startup())   # same init as an HTTP worker: schema, seeding (leader only), when_leader(_background)
+    # FastAPI registers @app.on_event("startup") on app.router.on_startup (no router.startup() on this Starlette).
+    async def _boot():
+        for fn in list(_app_mod.app.router.on_startup):
+            r = fn()
+            if asyncio.iscoroutine(r):
+                await r
+    asyncio.run(_boot())
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set()); signal.signal(signal.SIGINT, lambda *_: stop.set())
     print(time.strftime("%F %T"), f"jobworker pid {os.getpid()} role={leader.role()} (leader={leader.is_leader()})", flush=True)
