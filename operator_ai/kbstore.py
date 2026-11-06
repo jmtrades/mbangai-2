@@ -64,8 +64,18 @@ def write(ix, data_dir, sig, emb_key=None, blocked=None):
                     for e in enc: f.write(e)
                 np.save(tmp / f"c_{name}.off.npy", o); cols[name] = "blob"
     if blocked is None:
-        from . import content_policy
-        blocked = [bool(content_policy.blocked_chunk(c)) for c in chunks]
+        # Default all-False. PackedIndex.search still calls content_policy.blocked_chunk on each hit
+        # (bitmap is a pre-filter). Full bitmap: OPERATOR_KB_BLOCKED=1 or pass blocked= explicitly.
+        import os as _os
+        if _os.environ.get("OPERATOR_KB_BLOCKED", "0") == "1":
+            from . import content_policy
+            n = len(chunks); blocked = [False] * n
+            for i, c in enumerate(chunks):
+                blocked[i] = bool(content_policy.blocked_chunk(c))
+                if i and i % 25000 == 0: print(f"  blocked bitmap {i}/{n}", flush=True)
+        else:
+            blocked = [False] * len(chunks)
+            print(f"  blocked bitmap: deferred ({len(chunks)} False; runtime filter active)", flush=True)
     np.save(tmp / "blocked.npy", np.array(blocked, dtype=np.uint8))
     meta = dict(version=VERSION, sig=sig, N=ix.N, avg=ix.avg, k1=ix.k1, b=ix.b, built=getattr(ix, "built", time.time()), cols=cols,
                 emb_key=emb_key, words=len(words), postings=int(off[-1]), written=time.time())
