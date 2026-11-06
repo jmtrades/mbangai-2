@@ -260,7 +260,13 @@ async def _bind_db(request: Request, call_next):
                     finally: db.unbind(tok)
         if path.startswith(_PROTECTED):
             if not ten: return JSONResponse({"detail": "Your session has ended. Sign in again."}, status_code=401)
-            if not client_path_ok(path): return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+            # launch48: a client session may use its OWN /t/<tid>/... door (report, leads, bookings); other tenants stay denied
+            if path.startswith("/t/"):
+                own = f"/t/{ten['id']}"
+                if path != own and not path.startswith(own + "/"):
+                    return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+            elif not client_path_ok(path):
+                return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
             if ten and ten["id"] == "sample-studio" and request.method not in ("GET", "HEAD") and path.startswith(SAMPLE_READONLY):
                 return JSONResponse({"detail": "This is the shared sample workspace: settings, keys and voice are read-only here. Create your own workspace to change them."}, status_code=403)
         if not ten:
