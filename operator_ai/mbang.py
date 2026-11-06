@@ -212,8 +212,10 @@ def _lesson_ids(frags):
     from . import layers
     ix = index.get_index(); ids = set()
     lf = [f.lower() for f in frags]
-    for c in ix.chunks:
-        if c.kind == "transcript" and c.doc_id not in ids and layers.layer_of(c) != "enrichment" and any(f in (c.title or "").lower() for f in lf): ids.add(c.doc_id)
+    from types import SimpleNamespace as _NS
+    cols = zip(index.column(ix, "kind"), index.column(ix, "doc_id"), index.column(ix, "corpus"), index.column(ix, "licence_status"), index.column(ix, "title"))
+    for kd, did, corp, lic, title in cols:   # scale1: column scan, no Chunk objects
+        if kd == "transcript" and did not in ids and any(f in (title or "").lower() for f in lf) and layers.layer_of(_NS(corpus=corp, licence_status=lic)) != "enrichment": ids.add(did)
     _LESSON_IDS[key] = ids; return ids
 
 def ground(skill, request, ctx_line, k=8):

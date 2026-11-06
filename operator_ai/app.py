@@ -914,7 +914,7 @@ def evals(u=Depends(R("evals"))):
 def handover(u=Depends(R("handover"))):
     """Owner-facing 'day one' view: what each agent does for the programme, with live counts from the DEMO workspace. Counts only, no outcomes claimed."""
     ix = index.get_index(); docs = {}
-    for c in ix.chunks: docs.setdefault(c.kind, set()).add(c.doc_id)
+    for kd, did in zip(index.column(ix, "kind"), index.column(ix, "doc_id")): docs.setdefault(kd, set()).add(did)
     one = lambda sql, a=(): (db.q(sql, a, one=True) or {}).get("n") or 0
     qn = lambda agent, st=None: one("SELECT COUNT(*) n FROM queue WHERE agent=?" + (" AND status=?" if st else " AND status!='archived_demo'"), (agent, st) if st else (agent,))
     leads = {r["s"]: r["n"] for r in db.q("SELECT CASE WHEN status LIKE 'routed:closer%' THEN 'closer' WHEN status LIKE 'routed:setter%' THEN 'setter' WHEN status LIKE 'routed:nurture%' THEN 'nurture' ELSE 'new' END s, COUNT(*) n FROM leads WHERE COALESCE(status,'')!='archived_demo' GROUP BY s")}

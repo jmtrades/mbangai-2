@@ -86,7 +86,7 @@ def recall(sub, queries, pool=24, doc_filter=None, dense=True):
     if dom and BROAD.search(sub):
         cap[dom] = 7
         ix_ = index.get_index(); have = set(best)
-        head = [c for c in ix_.chunks if c.doc_id == dom][1:5]          # skip the title/credits chunk
+        head = index.chunks_of(ix_, dom)[1:5]          # skip the title/credits chunk
         floor = ranks[ordered[2]]
         for i, c in enumerate(head):   # slot the core sections straight after the top 3 hits, in document order
             if c.id not in have: best[c.id] = {"score": 0.0, "coverage": 0.0, "chunk": c}

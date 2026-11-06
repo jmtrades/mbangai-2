@@ -62,7 +62,9 @@ def blocked_chunk(c):
     v = (is_excluded(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "url", "")) or bool(drug_promo(t)) or bool(flags(t))
          or segment_drop(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "line_start", 0), getattr(c, "line_end", 0), t)
          or personal_section(getattr(c, "doc_id", ""), getattr(c, "path", ""), getattr(c, "line_start", 0), getattr(c, "line_end", 0)))
-    if k is not None: _CACHE[k] = v
+    if k is not None:
+        if len(_CACHE) > 200000: _CACHE.clear()   # scale1: bounded (was unbounded; 150k owner chunks + every member KB)
+        _CACHE[k] = v
     return v
 
 # ---- Lesson breakdowns end with "## How we apply this": the operator's own private planning notes (names, volumes, team).

@@ -68,7 +68,9 @@ def route(question):
 _DOCS = {}
 def _doc_ids(corpus):
     ix = index.get_index(); key = (id(ix), corpus)
-    if key not in _DOCS: _DOCS[key] = {c.doc_id for c in ix.chunks if getattr(c, "corpus", "") == corpus}
+    if key not in _DOCS:
+        if len(_DOCS) > 64: _DOCS.clear()   # scale1: keyed by id(ix); bounded so old indexes do not pile up
+        _DOCS[key] = {d for d, cp in zip(index.column(ix, "doc_id"), index.column(ix, "corpus")) if (cp or "") == corpus}
     return _DOCS[key]
 
 def blend(question, res, limit=12, recall=None):

@@ -24,33 +24,57 @@ def _key(chunks):
     h = hashlib.sha1(); [h.update(c.id.encode()) or h.update(str(len(c.text)).encode()) for c in chunks]
     return h.hexdigest()[:12]
 
-REUSE = {}    # {(chunk_id, len(text)): vector}, filled by scripts/kb_build.py from the previous snapshot
+REUSE = {}    # {(chunk_id, len(text)): vector}, filled by scripts/kb_build.py / kb_pack.py from the previous snapshot
 _for = None   # the Index object the cached matrix belongs to (the KB snapshot can be promoted while the app runs)
+_vlk = threading.Lock()
+INLINE_MAX = lambda: int(os.environ.get("OPERATOR_KB_INLINE_MAX", "20000"))
+
+class _Ids:
+    """Chunk ids by row, read from the index on demand (scale1: no 150k-string list per worker)."""
+    def __init__(self, ix): self._ix = ix
+    def __len__(self): return len(self._ix.chunks)
+    def __getitem__(self, i): return self._ix.chunks[i].id
+    def __iter__(self): return (self._ix.chunks[i].id for i in range(len(self)))
+
+def save_atomic(p, m):
+    """np.save to a temp name, then rename: a worker can never mmap a half-written matrix."""
+    tmp = p.with_name(f"{p.stem}.{os.getpid()}.tmp.npy"); np.save(tmp, m); os.replace(tmp, p)
+
 def vectors(build=True):
+    """The shared embedding matrix for the owner index: a read-only mmap of data/emb_<key>.npy (one copy in the page cache for every
+    worker). scale1: an app worker never embeds a big corpus itself; if the file is missing it asks scripts/kb_pack.py (one separate
+    process) to build it and answers BM25-only meanwhile. Only corpora <= OPERATOR_KB_INLINE_MAX chunks (tests, sandboxes) embed inline."""
     global _mat, _ids, _for
     from . import tenancy
     if tenancy.is_client(): return None, None   # client tenants: lexical search over their own material only (no shared matrix)
     ix = index.get_index()
     if _mat is not None and _for is ix: return _mat, _ids
-    _mat = _ids = None; _for = ix
-    chunks = ix.chunks
-    p = EMB_DIR / f"emb_{_key(chunks)}.npy"
-    if p.exists():
-        _mat = np.load(p, mmap_mode="r"); _ids = [c.id for c in chunks]; return _mat, _ids   # fix5p: read-only mmap, page cache shared by all workers
-    if not build: _for = None; return None, None
-    # reuse already-computed vectors for unchanged chunks (same id, same text length); embed only the new ones
-    m = np.zeros((len(chunks), 384), dtype=np.float32); todo = []
-    for i, c in enumerate(chunks):
-        v = REUSE.get((c.id, len(c.text)))
-        if v is not None: m[i] = v
-        else: todo.append(i)
-    if todo:
-        texts = [f"{chunks[i].title}. {chunks[i].text}"[:1500] for i in todo]
-        new = np.array(list(model().embed(texts, batch_size=int(os.environ.get("OPERATOR_EMB_BATCH", "16")))), dtype=np.float32)
-        new /= np.linalg.norm(new, axis=1, keepdims=True) + 1e-9
-        m[todo] = new
-    np.save(p, m); _mat = m; _ids = [c.id for c in chunks]
-    return _mat, _ids
+    with _vlk:
+        if _mat is not None and _for is ix: return _mat, _ids
+        chunks = ix.chunks
+        key = getattr(ix, "emb_key", None) or _key(chunks)
+        p = EMB_DIR / f"emb_{key}.npy"
+        if p.exists():
+            m = np.load(p, mmap_mode="r")   # fix5p: read-only mmap, page cache shared by all workers
+            if m.shape[0] == len(chunks): _mat, _ids, _for = m, _Ids(ix), ix; return _mat, _ids
+        _mat = _ids = None; _for = None
+        if not build: return None, None
+        if len(chunks) > INLINE_MAX():
+            from . import kbstore, config as _cfg
+            kbstore.request_build(_cfg.DATA_DIR, "embeddings missing"); return None, None
+        # small corpus: reuse already-computed vectors for unchanged chunks (same id, same text length); embed only the new ones
+        m = np.zeros((len(chunks), 384), dtype=np.float32); todo = []
+        for i, c in enumerate(chunks):
+            v = REUSE.get((c.id, len(c.text)))
+            if v is not None: m[i] = v
+            else: todo.append(i)
+        if todo:
+            texts = [f"{chunks[i].title}. {chunks[i].text}"[:1500] for i in todo]
+            new = np.array(list(model().embed(texts, batch_size=int(os.environ.get("OPERATOR_EMB_BATCH", "16")))), dtype=np.float32)
+            new /= np.linalg.norm(new, axis=1, keepdims=True) + 1e-9
+            m[todo] = new
+        save_atomic(p, m); _mat = m; _ids = _Ids(ix); _for = ix
+        return _mat, _ids
 
 def ready(): return vectors(build=False)[0] is not None
 

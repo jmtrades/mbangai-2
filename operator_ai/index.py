@@ -131,14 +131,17 @@ def _signature():
 
 from . import content_policy
 _TENANT_IX = {}
+TENANT_IX_MAX = int(__import__('os').environ.get('OPERATOR_TENANT_IX_MAX', '256'))   # member KBs are small; 256 = a few MB
 def _tenant_index(tid):
     import os
     docs = corpus.tenant_documents(tid)
     sig = tuple((d["path"], os.stat(d["path"]).st_mtime, os.stat(d["path"]).st_size) for d in docs)
     hit = _TENANT_IX.get(tid)
-    if hit and hit[0] == sig: return hit[1]
+    if hit and hit[0] == sig: _TENANT_IX[tid] = _TENANT_IX.pop(tid, hit); return hit[1]
     chunks = [c for d in docs for c in corpus.chunk_document(d)]
-    ix = Index(chunks); ix.sig = ("tenant", tid, hash(sig)); _TENANT_IX[tid] = (sig, ix); return ix
+    ix = Index(chunks); ix.sig = ("tenant", tid, hash(sig)); _TENANT_IX[tid] = (sig, ix)
+    while len(_TENANT_IX) > TENANT_IX_MAX: _TENANT_IX.pop(next(iter(_TENANT_IX)))   # scale1: bounded (oldest first), was unbounded
+    return ix
 
 def get_index(rebuild=False):
     """The bound tenant's index. Owner (and the pitch demo): the course + KB index. A CLIENT tenant: only its own material
@@ -157,11 +160,50 @@ def course_index():
     try: return _owner_index(False)
     finally: db.unbind(dtok); tenancy._CUR.reset(tok)
 
+import os as _os, threading as _threading
+_OWNER_LK = _threading.Lock()
+PACK_ON = lambda: _os.environ.get("OPERATOR_KB_PACK", "1") != "0"
+INLINE_MAX = lambda: int(_os.environ.get("OPERATOR_KB_INLINE_MAX", "20000"))   # corpora this small are packed/embedded in-process (tests, sandboxes)
+
 def _owner_index(rebuild=False):
+    """scale1: the owner index is ONE memory-mapped pack shared by every worker (operator_ai/kbstore.py). A worker that sees a new
+    KB signature keeps serving the index it has and asks ONE separate process (scripts/kb_pack.py) to build the new pack; it never
+    rebuilds a 150k-chunk index or re-embeds the corpus inside its own heap. The lock stops N request threads building at once."""
     global _INDEX
     sig = signature()
-    p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
     if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
+    with _OWNER_LK:
+        sig = signature()
+        if _INDEX is not None and not rebuild and getattr(_INDEX, "sig", None) == sig: return _INDEX
+        if PACK_ON() and not rebuild:
+            from . import kbstore
+            pk = kbstore.open_pack(config.DATA_DIR, sig)
+            if pk is not None:
+                old = _INDEX; _INDEX = pk; pk.sig = sig
+                if old is not None and not isinstance(old, kbstore.PackedIndex): del old; kbstore.trim()
+                return _INDEX
+            if _INDEX is not None:   # new signature, no pack yet: keep answering from the current index, build out of process
+                kbstore.request_build(config.DATA_DIR); return _INDEX
+        ix = _owner_index_heap(sig, rebuild)
+        if PACK_ON():
+            from . import kbstore
+            if len(ix.chunks) <= INLINE_MAX():
+                try:
+                    kbstore.write(ix, config.DATA_DIR, sig, emb_key=_emb_key(ix))
+                    pk = kbstore.open_pack(config.DATA_DIR, sig)
+                    if pk is not None: pk.sig = sig; ix = pk
+                except Exception as e: print("kbpack inline write failed:", type(e).__name__, e)
+            else: kbstore.request_build(config.DATA_DIR)
+        _INDEX = ix; return _INDEX
+
+def _emb_key(ix):
+    from . import embeddings
+    return embeddings._key(ix.chunks)
+
+def _owner_index_heap(sig, rebuild=False):
+    """The pre-scale1 path: unpickle (or build) the index into this process. Used once on a cold box and by scripts/kb_pack.py."""
+    global _INDEX
+    p = config.DATA_DIR / ("index.pkl" if sig is None else f"index_{sig}.pkl")
     # fix5p: the compact form lives beside the legacy pickle (".c1.pkl"), so a rollback to older code still finds its own file
     pc = p.with_name(p.stem + ".c1.pkl")
     if not rebuild:
@@ -170,12 +212,12 @@ def _owner_index(rebuild=False):
             try:
                 ix = pickle.load(open(f, "rb"))
                 if getattr(ix, "tf", None) is not None: ix._compact(); _dump(ix, pc)   # legacy pickle -> compact once (atomic write)
-                _INDEX = ix; _INDEX.sig = sig; return _INDEX
+                ix.sig = sig; return ix
             except Exception:
                 continue
-    _INDEX = Index(corpus.build_chunks()); _INDEX.sig = sig
-    _dump(_INDEX, pc)
-    return _INDEX
+    ix = Index(corpus.build_chunks()); ix.sig = sig
+    _dump(ix, pc)
+    return ix
 
 def _dump(ix, p):
     import os
@@ -186,3 +228,13 @@ def _dump(ix, p):
     except Exception:
         try: os.unlink(tmp)
         except Exception: pass
+
+def column(ix, name):
+    """Per-chunk values of one field without building Chunk objects on a packed index (scale1)."""
+    if hasattr(ix, "column"): return ix.column(name)
+    return [getattr(c, name, None) for c in ix.chunks]
+
+def chunks_of(ix, doc_id):
+    """The chunks of one document, in document order."""
+    if hasattr(ix, "rows_where"): return [ix.chunks[int(i)] for i in ix.rows_where("doc_id", doc_id)]
+    return [c for c in ix.chunks if c.doc_id == doc_id]
