@@ -317,7 +317,15 @@ _PLAYER = re.compile(r'<div class="player"><div><div class="play"></div><b>(?:Yo
 def finish(m, h):
     """Per-site extras applied on every render (hosted page, Netlify bundle, zip): colour, embedded video, published footer."""
     c = m.get("copy") or {}
-    if c.get("accent"): h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
+    design = m.get("design")
+    if design:
+        try:
+            from . import funnel_design as FD
+            h = FD.apply(h, design)   # design layer wins over sites.CSS; fonts from /fx/fonts
+        except Exception:
+            if c.get("accent"): h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
+    elif c.get("accent"):
+        h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
     if c.get("video"):
         h = _PLAYER.sub(f'<div class="player"><iframe src="{e(c["video"])}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen '
                         f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>', h, count=1)
@@ -545,6 +553,12 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         prof = workers.get_profile(user["username"])["data"]
     except Exception: prof = {}
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
+    try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
+        from . import funnel_design as FD
+        design = FD.design_for(prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
+        c["accent"] = c.get("accent") or design["accent"]
+    except Exception:
+        design = None
     when = parse_when(ask) if kind == "webinar" else None
     if when: c["when_label"] = when["label"]
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
@@ -554,7 +568,8 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
-            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when}
+            "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
+            **({"design": design} if design else {})}
     (d / "site.json").write_text(json.dumps(meta))
     from . import sample_scope; sample_scope.own("site", slug)
     return public(meta)
@@ -667,6 +682,16 @@ def zip_bytes(m):
 # ---------------- routes ----------------
 _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"}
+# funnelpro: self-hosted OFL fonts for the design engine (no third-party requests on member pages)
+@router.get("/fx/fonts/{name}.woff2", include_in_schema=False)
+def fx_font(name: str):
+    from fastapi.responses import FileResponse
+    from pathlib import Path
+    if not re.fullmatch(r"[a-z0-9]+", name or ""): raise HTTPException(404, "not found")
+    f = Path(__file__).parent / "static" / "fonts" / f"{name}.woff2"
+    if not f.is_file(): raise HTTPException(404, "not found")
+    return FileResponse(f, media_type="font/woff2", headers={"Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*"})
+
 @router.get("/s/{slug}", include_in_schema=False)
 @router.get("/s/{slug}/", include_in_schema=False)
 def site_root(slug: str, request: Request):

@@ -458,6 +458,15 @@ def build(user, a, thread_id=None):
          "length": "short" if pn >= 3000 or pn == 0 else "long", "video": "", "video_file": "", "confirm_video": "", "confirm_video_file": "",
          "video_plan": a.get("video") or "text", "booking_url": a.get("booking") if is_cal(a.get("booking") or "") else "", "gap_hours": 48, "routing": "lenient",
          "pixel": "", "proof": _proof_from(a), "proof_confirmed": bool(_proof_from(a)), "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": ""}
+    # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
+    try:
+        from . import funnel_design as FD, workers
+        prof = workers.get_profile(user["username"])["data"]
+        design = FD.design_for({**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
+                                "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
+        c["accent"] = design["accent"]
+    except Exception:
+        design = None
     if a.get("video_url"):
         emb = sites.video_embed(a["video_url"])
         if emb: c["video"] = emb
@@ -465,7 +474,8 @@ def build(user, a, thread_id=None):
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
-         "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]]}
+         "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
+         **({"design": design} if design else {})}
     _save(m)
     from . import sample_scope; sample_scope.own("site", slug)
     return m
@@ -553,12 +563,20 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     disc = ("Results vary from person to person and depend on your effort and circumstances; nothing on this page is a promise of any result" +
             (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") else "") +
             f"Your details are only used by {e(c['brand'])} to contact you about your application.")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    html_doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'{"" if m.get("published") else "<meta name=robots content=noindex>"}<title>{e(title)} · {e(c["brand"])}</title>'
             f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}'
             f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{nav}</div></nav>{body}{sticky}'
             f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc}</span></div></footer>'
             f'{_pixel(c, events)}</body></html>')
+    design = m.get("design")
+    if design:
+        try:
+            from . import funnel_design as FD
+            html_doc = FD.apply(html_doc, design, base=ctx.get("base") or "")
+        except Exception:
+            pass
+    return html_doc
 
 def _player(m, which, ctx):
     c = m["copy"]; url = c.get("video" if which == "watch" else "confirm_video"); f = c.get("video_file" if which == "watch" else "confirm_video_file")
