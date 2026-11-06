@@ -189,3 +189,24 @@ def test_digest_tierc_regressions_proposal_and_trivial_question():
     r = PP.digest("Emma: We could also do a local radio ad. What do you think?\nSarah: Radio might be too expensive.\nSarah: Also, we need to decide on a promo offer. 20% off whitening?\nEmma: Sounds good.")
     assert not r["open_questions"] and any("20% off whitening" in d["what"] and "agreed by Emma" in d["what"] for d in r["decisions"])
     assert not any("decide on a promo" in a["task"] for a in r["actions"])
+
+def test_digest_tierc_v5_faithful_patterns():
+    """Regressions from Tier C v5 digest.j_faithful misses (judge_pass 85% → 90%)."""
+    # No "Ideas?" / "Sound good?" / "any chance?" as decisions; keep labelled Decision made
+    r = PP.digest("Sarah: Ideas for social media?\nPriya: Agreed.\nSarah: Decision - we'll focus on Insta Reels this month.\nPriya: Tom, any chance?\nTom: Sure, I'll edit. Due by next Friday?\nSarah: Perfect.")
+    assert not any("Ideas" in d["what"] for d in r["decisions"])
+    assert not any("any chance" in d["what"].lower() for d in r["decisions"])
+    assert any("Insta Reels" in d["what"] for d in r["decisions"])
+    # Offer after need-to-decide
+    r = PP.digest("Sarah: Also, we need to decide on a promo offer. 20% off whitening?\nEmma: Sounds good.")
+    assert any("20% off whitening" in d["what"] and "agreed by Emma" in d["what"] for d in r["decisions"])
+    # let's decide on promo with ACK
+    r = PP.digest("Sarah: Yeah, let's decide on the promo - 20% off whitening for new patients?\nMike: Agreed. I'll handle designing the flyer.")
+    assert any("20% off" in d["what"] for d in r["decisions"])
+    # assistant ask is not a team action
+    r = PP.digest("Tom: Hey assistant, can you pull together the key points from this chat for me?\nAlex: Decision time - we're going with a 60/40 split.")
+    assert not any("assistant" in a["task"].lower() or a["owner"].lower() == "assistant" for a in r["actions"])
+    assert any("60/40" in d["what"] for d in r["decisions"])
+    # Quick question without a clean non-social ACK stays a question
+    r = PP.digest("Sarah: Quick question - should we partner with any influencer in this space?\nAlex: The new coffee shop near office is pretty good btw.\nMike: Haha yeah, their lattes are strong.")
+    assert not any("influencer" in d["what"] for d in r["decisions"])
