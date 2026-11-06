@@ -638,12 +638,14 @@ def t_comment_dm(turn, sid, c, user):
     kw = c.get("keyword") or (km.group(1) if km and km.group(1).lower() not in ("to", "and", "the", "automation", "trigger", "keyword", "flow", "sequence", "word", "on", "dm") else "")
     offer = c.get("offer") or ""
     if not offer:
-        m = re.search(r"\b(?:dm|message|link)\s+(?:with|to|containing|for)\s+(?:a link to (?:download )?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
+        # Prefer the full quoted title after called/named (colons allowed inside quotes).
+        m = re.search(r"\b(?:called|named)\s+['\"]([^'\"]{5,120})['\"]", t, re.I) or \
+            re.search(r"\b(?:dm|message|link)\s+(?:with|to|containing|for)\s+(?:a link to (?:download )?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
             re.search(r"\b(?:get|receive|send(?:s|ing)? them|deliver)\s+(?:a dm with\s+|a link to\s+(?:download\s+)?)?(?:my |our |a |an |the )?((?:free|complimentary)\s+.+?)(?=\s+(?:as|when|so|to|on)\b|[,.?!\n(]|$)", t, re.I) or \
             re.search(r"\b((?:free|complimentary)\s+['\"]?[\w' -]{3,60}?['\"]?\s*(?:pdf|guide|checklist|voucher|consult(?:ation)?|call|session|template|audit|e-?book|webinar|class|trial|quote|inspection|sample)s?)\b", t, re.I) or \
-            re.search(r"\b(?:freebie|lead magnet)\s*[-:]\s*(?:a |an |the )?(?:downloadable\s+)?['\"]([^'\"]{5,80})['\"](?:\s*PDF)?", t, re.I) or \
-            re.search(r"['\"]([^'\"]{5,80}(?:Checklist|Guide|Workbook|E-?book)[^'\"]*)['\"]\s*PDF", t, re.I)
-        if m: offer = re.sub(r"['\"]", "", m.group(1)).strip()
+            re.search(r"\b(?:freebie|lead magnet)\s*[-:]\s*(?:a |an |the )?(?:downloadable\s+)?['\"]([^'\"]{5,120})['\"](?:\s*PDF)?", t, re.I) or \
+            re.search(r"['\"]([^'\"]{5,120}(?:Checklist|Guide|Workbook|Timeline|E-?book)[^'\"]*)['\"]", t, re.I)
+        if m: offer = re.sub(r"['\"]", "", m.group(1)).strip().rstrip('"').rstrip("'")
     if not offer:
         m = re.search(r"\b(?:for|to (?:get|send|give away|promote)|giving away|promoting|send(?:ing)? them)\s+(?:my |our |a |an |the )?(.+?)(?=\s+(?:to|for|when|with)\b|[,.?!\n(]|$)", t, re.I)
         offer = m.group(1).strip() if m and not re.match(r"(?:comments?|instagram|ig|posts?|people)\b", m.group(1), re.I) else (b.get("offer") or str(_profile(user).get("offer") or ""))
