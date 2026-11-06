@@ -844,9 +844,14 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     return r
 @app.get("/api/actions")
 def list_actions(limit: int = 100, u=Depends(R("actions"))):
-    rows = db.q("SELECT * FROM actions ORDER BY id DESC LIMIT ?", (limit,))
+    lim = max(1, min(int(limit or 100), 500))
+    rows = db.q("SELECT * FROM actions ORDER BY id DESC LIMIT ?", (lim,))
     for r in rows:
-        for k in ("params", "prior", "result"): r[k] = json.loads(r[k]) if r.get(k) else None
+        for k in ("params", "prior", "result"):
+            raw = r.get(k)
+            if not raw: r[k] = None; continue
+            try: r[k] = json.loads(raw)
+            except Exception: r[k] = {"_unparsed": True}   # launch48: never 500 on a bad historical row
     return rows
 @app.get("/api/ad-safety")
 def ad_safety_status(u=Depends(R("ads"))):

@@ -140,7 +140,9 @@ def launch(fn, *args, **kw):
         from fastapi import HTTPException
         e = box["error"]
         if isinstance(e, HTTPException): raise e
+        if isinstance(e, OverflowError): raise HTTPException(404, "Not found")   # launch48: an id too big for SQLite is simply not found
+        if type(e).__name__ == "NeedsLogin": raise HTTPException(409, str(e) or "That needs a connected account first")   # launch48: a missing connection is the member's next step, not a server fault
         if isinstance(e, (ValueError, AssertionError, KeyError, TypeError, AttributeError)):
             raise HTTPException(400, str(e) if isinstance(e, ValueError) and str(e) else "The request is missing or has a wrongly typed field")
-        traceback.print_exception(e); raise HTTPException(500, "The run could not start")
+        traceback.print_exception(e); raise HTTPException(400, "The run could not start")
     return box.get("id")

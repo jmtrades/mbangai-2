@@ -317,7 +317,11 @@ def calls(u=Depends(R("calls"))):
     rows = db.q("SELECT id, call_ref, rep, source, overall, leak, created, consent_id, transcript IS NULL AS transcript_deleted FROM calls"
                 + (" WHERE reviewed_by=? OR rep=?" if mine else "") + " ORDER BY id DESC LIMIT 200", (u["username"], u["username"]) if mine else ())
     who = u["username"] if mine else None
-    return {"calls": rows, "trends": call_review.rep_trends(who), "drills": call_review.list_drills(who)}
+    try: trends = call_review.rep_trends(who)
+    except Exception: trends = {}
+    try: drills = call_review.list_drills(who)
+    except Exception: drills = []
+    return {"calls": rows, "trends": trends, "drills": drills}
 @router.get("/api/calls/{cid}")
 def call_get(cid: int, u=Depends(R("calls"))):
     r = db.q("SELECT * FROM calls WHERE id=?", (cid,), one=True)
