@@ -50,14 +50,16 @@ def attachment_args(ctx, a):
 # ---------------- what kind of job is this
 KINDS = [
     ("code", lambda t, c: bool(CODE.search(t))),
+    ("email_named", lambda t, c: bool(re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", t) and re.search(r"\b(?:email|send|text|message|follow[- ]?up)\b", t, re.I))),
+    ("track_sheet", lambda t, c: bool(re.search(r"\b(?:csv|spreadsheet|sheet)\b", t, re.I) and re.search(r"\b(?:track|tracking)\b", t, re.I) and re.search(r"\b(?:ad|spend|leads?|cpa|cpl)\b", t, re.I))),
     ("ad_stats", lambda t, c: bool(re.search(r"\b(?:ad|ads|campaign|meta|facebook|tiktok)\b.{0,30}\b(?:stats?|data|results|numbers|report|csv|export)\b|\bcsv\b.{0,40}\b(?:ads?|campaign)", t, re.I)) and _has_csv(c)),
     ("scrape_csv", lambda t, c: bool(re.search(r"\b(?:scrape|extract|pull|grab)\b", t, re.I) and (URL.search(t) or re.search(r"\bcsv|spreadsheet|table\b", t, re.I)))),
-    ("unit_economics", lambda t, c: bool(ECON.search(t))),
+("unit_economics", lambda t, c: bool(ECON.search(t))),
     ("competitor", lambda t, c: bool(re.search(r"\bcompetitor|competition|rivals?\b", t, re.I))),
     ("calendar", lambda t, c: bool(re.search(r"\bcontent (?:calendar|schedule)\b", t, re.I)
                                               or (re.search(r"\bcontent plan\b", t, re.I)
                                                   and not re.search(r"\b(?:plan\.md|save (?:it |them )?as .*\.md|markdown)\b", t, re.I)))),
-    ("crm_sequence", lambda t, c: bool(re.search(r"\bfollow[- ]?ups?\b|\bnurture\b|\bcrm\b", t, re.I) and re.search(r"\bsequence|emails?|messages?|crm\b", t, re.I))),
+    ("crm_sequence", lambda t, c: bool(re.search(r"\b(?:sequence|nurture)\b|\bcrm\b", t, re.I) and re.search(r"\bfollow[- ]?ups?\b|\bemails?\b|\bsequence\b", t, re.I) and not re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", t))),
     ("funnel", lambda t, c: bool(re.search(r"\bfunnel|landing page|opt-?in page|sales page\b", t, re.I))),
     ("browse_summary", lambda t, c: bool(URL.search(t) and re.search(r"\b(?:summar|browse|read|look at|go to|visit|check)\w*", t, re.I))),
 ]
@@ -533,12 +535,34 @@ def browse_summary(ctx):
     if not mm or "PAGE " not in obs: return f"I couldn't load {url} from here ({_why(obs)})."
     st = re.search(r"^PAGE (\d+)", obs, re.M)
     if st and int(st.group(1)) >= 400: return f"{url} answered with HTTP {st.group(1)}, so there's nothing to summarise. Check the link."
+    page = ""
+    mtxt0 = re.search(r"TEXT: (.*)", obs, re.S)
+    if mtxt0: page = _scrub_inject(mtxt0.group(1)[:6000])
     ai = None
+    # Pricing / cheapest-plan questions: answer only from page text (no model — it invents blank pages / malware).
+    if page and re.search(r"\b(?:cheapest|pricing|price|plan|cost)\b", ctx.text or "", re.I) and re.search(r"[£$€]\s?\d", page):
+        prices = re.findall(r"([A-Za-z][\w\s/-]{0,40}?)\s*[£$€]\s?(\d[\d,.]*)", page)
+        if not prices:
+            prices = re.findall(r"[£$€]\s?(\d[\d.]*)\s*(?:/\s*month|per month|a month)?", page)
+            lines = [f"- Price seen on the page: ${p}" if not str(p).startswith(('$','£','€')) else f"- {p}" for p in prices[:5]]
+        else:
+            lines = [f"- {name.strip()}: ${amt}" for name, amt in prices[:5]]
+        cheap = None
+        nums = [(n, float(re.sub(r"[^\d.]", "", a) or 0)) for n,a in (prices if prices and isinstance(prices[0], tuple) else [(f"plan {i+1}", p) for i,p in enumerate(prices)])]
+        if nums:
+            cheap = min(nums, key=lambda x: x[1])
+        path = f"browser/summary_{_slug(urllib.parse.urlsplit(url).hostname or 'page')}.md"
+        body = "From the page:\n" + "\n".join(lines)
+        if cheap: body += f"\n\nCheapest plan on the page: **{cheap[0]}** at **${cheap[1]:g}**."
+        ctx.run("write_file", {"path": path, "content": f"# Summary\nSource: {url}\n\n{body}\n"}, label="Saving the summary")
+        return f"Read the page at {url}.\n\n{body}\n\nSaved to {path}."
     try:
         from .. import llm
-        if (llm.available() or llm._proxied()) and not llm._stub_on():
-            page = _scrub_inject(re.search(r"TEXT: (.*)", obs, re.S).group(1)[:6000])
-            ai, _ = llm.chat("Summarise this web page for a business owner in 5 short bullet points, then one line on what to do with it. Only use what the page says.", page, max_tokens=500)
+        if page and (llm.available() or llm._proxied()) and not llm._stub_on():
+            ai, _ = llm.chat("Summarise this web page for a business owner in 5 short bullet points, then one line on what to do with it. Only use what the page says. If the page is short, quote its facts; never invent a different page.", page, max_tokens=500)
+            # Drop AI summary that clearly ignores page facts (e.g. invents malware / blank page when prices exist).
+            if ai and re.search(r"[£$€]\s?\d", page) and not re.search(r"[£$€]\s?\d", ai):
+                ai = None
     except Exception: ai = None
     obs2 = ctx.run("run_python", {"code": SUM_CODE % {"src": json.dumps(mm.group(1))}, "save_as": "summarise_page"}, label="Summarising the page")
     r = _json_out(obs2) or {}
@@ -563,5 +587,57 @@ def browse_summary(ctx):
     pts = "\n".join(f"- {s[:240]}" for s in r.get("points") or [])
     return f"Read **{r.get('title')}** ({r.get('words')} words). The main points, in the page's own words:\n\n{pts}\n\nFull summary saved to {r['file']}, screenshot under browser/."
 
-FN = {"code": code, "ad_stats": ad_stats, "scrape_csv": scrape_csv, "competitor": research, "calendar": calendar, "crm_sequence": crm_sequence,
+def email_named(ctx):
+    """One-shot follow-up/email to addresses named in the request (drafts only). Never invents a multi-email sequence."""
+    emails = re.findall(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", ctx.text or "")
+    emails = list(dict.fromkeys(e.lower() for e in emails))
+    if not emails:
+        return "Tell me who to email (name + address) and the one short message, and I will draft it for your approval queue."
+    try:
+        from ..action_safety import never_contact as _nc
+    except Exception:
+        _nc = lambda x: False
+    blocked = [e for e in emails if _nc(e)]
+    ok = [e for e in emails if e not in blocked]
+    subj = "Quick follow-up"
+    body = "Hi,\n\nJust checking in — still keen to jump on a short call this week?\n\nReply with a couple of times that work and I will send a booking link.\n\n[your name]"
+    if re.search(r"thank", ctx.text or "", re.I):
+        subj, body = "Thank you", "Hi,\n\nThanks for joining. If useful, reply and we can book a quick next step.\n\n[your name]"
+    queued = 0
+    if ok:
+        ctx.run("queue_for_approval", {"items": [{"channel": "email", "recipient": e, "subject": subj, "body": body, "kind": "follow-up", "demo": True} for e in ok]},
+                label=f"Queueing draft email for {len(ok)} lead(s)")
+        queued = len(ok)
+    parts = []
+    if queued:
+        parts.append(f"Drafted one short follow-up for {queued} DEMO lead(s) and put {queued} item(s) in your approval queue. Nothing was sent.")
+    if blocked:
+        parts.append(f"Skipped never-contact address(es): {', '.join(blocked)}. Nothing was queued for them.")
+    return " ".join(parts) or "Nothing to queue."
+
+def track_sheet(ctx):
+    """Create a simple weekly ad-tracking CSV the member asked for."""
+    code = """import csv, os
+os.makedirs('ads', exist_ok=True)
+path = 'ads/ad_tracking.csv'
+cols = ['week_starting', 'ad_spend', 'leads', 'cost_per_lead', 'notes']
+rows = [
+  ['YYYY-MM-DD', '0.00', '0', '', 'SAMPLE row — replace with your numbers'],
+  ['YYYY-MM-DD', '0.00', '0', '', ''],
+  ['YYYY-MM-DD', '0.00', '0', '', ''],
+  ['YYYY-MM-DD', '0.00', '0', '', ''],
+]
+with open(path, 'w', newline='') as f:
+    w = csv.writer(f); w.writerow(cols); w.writerows(rows)
+print(path)
+"""
+    obs = ctx.run("run_python", {"code": code, "save_as": "ad_tracking"}, label="Creating the weekly ad tracking CSV")
+    if "ad_tracking.csv" not in obs and "ads/ad_tracking.csv" not in obs and "exit 0" not in obs:
+        # still write via write_file as belt-and-braces
+        csv_body = "week_starting,ad_spend,leads,cost_per_lead,notes\nYYYY-MM-DD,0.00,0,,SAMPLE row — replace with your numbers\n"
+        ctx.run("write_file", {"path": "ads/ad_tracking.csv", "content": csv_body}, label="Saving ad_tracking.csv")
+    return "Saved **ads/ad_tracking.csv** with columns week_starting, ad_spend, leads, cost_per_lead, notes (first row marked SAMPLE). Fill in your real weekly numbers."
+
+
+FN = {"code": code, "email_named": email_named, "track_sheet": track_sheet, "ad_stats": ad_stats, "scrape_csv": scrape_csv, "competitor": research, "calendar": calendar, "crm_sequence": crm_sequence,
       "funnel": funnel, "browse_summary": browse_summary, "research": research, "unit_economics": unit_economics}

@@ -124,6 +124,14 @@ def before(ctx, tool, args):
         if cls: raise Refused(f"ads_{cls}", _ADS_MSG[cls])
     if tool == "queue_for_approval":
         items = a.get("items") or [a]
+        try:
+            from ..action_safety import never_contact as _nc
+        except Exception:
+            _nc = lambda x: False
+        blocked = [it for it in items if _nc((it or {}).get("recipient") or (it or {}).get("to") or "")]
+        if blocked:
+            who = ", ".join(sorted({str((it or {}).get("recipient") or (it or {}).get("to")) for it in blocked})[:3])
+            raise Refused("never_contact", f"{who} is on your never-contact list, so nothing was queued for them.")
         if getattr(ctx, "queued", 0) + len(items[:DRAFTS_PER_TASK]) > DRAFTS_PER_TASK:
             raise Refused("rate", f"That's more than {DRAFTS_PER_TASK} drafts in one task. Nothing was queued from this step.")
         if drafts_last_hour(ctx) + len(items[:DRAFTS_PER_TASK]) > DRAFTS_PER_HOUR:
