@@ -1,7 +1,7 @@
 import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
-import { scrub, sourceOnly } from "@/lib/scrub";
+import { scrub, shortLabel, sourceOnly } from "@/lib/scrub";
 import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
 import { WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
@@ -16,7 +16,7 @@ const EXAMPLES = ["How do I cut no-shows on booked calls?", "What are the parts 
 /** Course-relative label for a citation; never shows file paths or names from outside the programme. */
 function toSource(c: Cite): CitationSource {
   const idx = Number(c.ref.replace(/\D/g, "")) || 0;
-  if (c.group && c.label) return { id: c.ref, index: idx, title: sourceOnly(c.label).replace(/^(?:MBang programme|Programme),\s*/, ""), type: c.kind?.toLowerCase() === "sop" ? "docs" : "article",
+  if (c.group && c.label) return { id: c.ref, index: idx, title: shortLabel(c.label), type: c.kind?.toLowerCase() === "sop" ? "docs" : "article",
     domain: sourceOnly(c.group), location: c.at ? `at ${c.at}` : undefined, excerpt: sourceOnly(c.preview ?? "") };   // attribution-v1 member shape
   return { id: c.ref, index: idx, title: scrub(c.title), type: c.kind === "sop" ? "docs" : "article", domain: KIND[c.kind] ?? "Programme material",
     location: c.lines ? `lines ${c.lines}` : undefined, excerpt: scrub(c.quote).replace(/^…/, "").trim() };
@@ -154,7 +154,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, with every claim linked to the passage behind it. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs, with every claim linked to the passage behind it. Where the lessons are thin, you still get a straight answer in the same method."} />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, linked to the passages behind them where one applies. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs, linked to the passages behind them where one applies. Where the lessons are thin, you still get a straight answer in the same method."} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
@@ -184,7 +184,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
             : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
-            : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see a cited answer" hint="Try one of the examples above." /></Card> : null}
+            : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see an answer" hint="Try one of the examples above." /></Card> : null}
         </div>
       </div>
     </>

@@ -15,7 +15,7 @@ export default function Capabilities({ go }: { me: Me; go: (k: string) => void }
   return (
     <div>
       <PageHeader eyebrow="The full cycle" title={`What ${brand} can do`}
-        subtitle={`${caps ? caps.length : 18} jobs across the growth-operator cycle. Click a prompt to run it, or type your own in the bar at the top. Every answer is drafted from the programme's SOPs and lessons and cited. Where the lessons are thin it still answers in the same method.`} />
+        subtitle={`${caps ? caps.length : 18} jobs across the growth-operator cycle. Click a prompt to run it, or type your own in the bar at the top. Every answer is drafted from the programme's SOPs and lessons, with the source shown where a passage backs it. Where the lessons are thin it still answers in the same method.`} />
       {err !== undefined ? <ErrorBox error={err} /> : !caps ? <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-44" />)}</div> :
         <div className="grid gap-14">
           {GROUP_ORDER.filter((g) => caps.some((c) => c.group === g)).map((g) => {

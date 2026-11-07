@@ -143,7 +143,7 @@ function Host({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: 
           <li key={m.id} className={cn("flex items-start gap-2", m.hidden && "opacity-40")}><span className="font-semibold">{m.host ? "You" : m.name}:</span><span className="min-w-0 flex-1">{m.text}</span>
             {!m.host && !m.hidden && <button type="button" className="text-[11px] underline" onClick={() => act("hide", { id: m.id })}>Hide</button>}</li>)) : <li className="text-muted-foreground">No messages yet.</li>}</ul>
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (reply.trim()) { act("reply", { text: reply }); setReply(""); } }}>
-          <input className={input} value={reply} placeholder="Reply to the room" onChange={(e) => setReply(e.target.value)} /><button className={pill} type="submit" disabled={!reply.trim()}>Send to room</button></form>
+          <input className={input} value={reply} aria-label="Reply to the room" placeholder="Reply to the room" onChange={(e) => setReply(e.target.value)} /><button className={pill} type="submit" disabled={!reply.trim()}>Send to room</button></form>
       </div>
       {!!w.log.length && <details><summary className="cursor-pointer text-muted-foreground">What I've done</summary><ul className="mt-1 grid gap-0.5">{w.log.map((l, i) => <li key={i}>{l.when}: {l.what}</li>)}</ul></details>}
     </div>

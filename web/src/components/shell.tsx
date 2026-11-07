@@ -7,6 +7,7 @@ import { MessageSquareText,
   Sun, Sunrise, House, Sparkles, LayoutGrid, Library, Target, Trophy, UserPlus, Users, Workflow, Zap, Rocket, BookOpen, UsersRound, CreditCard, LifeBuoy, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useDialog } from "@/lib/a11y";
 import { Demo } from "@/components/ui";
 import { AskBarTop } from "@/components/askbar";
 
@@ -256,6 +257,7 @@ export function Finder({
   const [q, setQ] = React.useState("");
   const [i, setI] = React.useState(0);
   const ref = React.useRef<HTMLInputElement>(null);
+  const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (open) {
       setQ("");
@@ -263,6 +265,7 @@ export function Finder({
       setTimeout(() => ref.current?.focus(), 0);
     }
   }, [open]);
+  useDialog(box, onClose, open, { autoFocus: false });   // Escape closes; Tab stays inside; focus returns to the opener
   const hits = React.useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? items.filter((s) => (s.label + " " + s.group + " " + s.key).toLowerCase().includes(t)) : items;
@@ -278,9 +281,11 @@ export function Finder({
       onMouseDown={onClose}
     >
       <div
+        ref={box}
         role="dialog"
         aria-modal
         aria-label="Find a screen"
+        tabIndex={-1}
         className="page-enter mx-auto w-full max-w-[560px] overflow-hidden rounded-[14px] bg-popover shadow-[var(--shadow-pop)]"
         onMouseDown={(e) => e.stopPropagation()}
       >

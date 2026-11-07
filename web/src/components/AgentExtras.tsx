@@ -176,7 +176,7 @@ export function AttachButton({ att, disabled }: { att: ReturnType<typeof useAtta
   const ref = React.useRef<HTMLInputElement>(null);
   return (
     <>
-      <input ref={ref} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { if (e.target.files) att.add(e.target.files); e.target.value = ""; }} />
+      <input ref={ref} type="file" multiple accept={ACCEPT} className="hidden" aria-label="Attach files" tabIndex={-1} onChange={(e) => { if (e.target.files) att.add(e.target.files); e.target.value = ""; }} />
       <button type="button" disabled={disabled} onClick={() => ref.current?.click()} aria-label="Attach a file" title="Attach a screenshot, PDF, transcript or call recording"
         className="grid size-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Paperclip size={17} /></button>
     </>

@@ -54,6 +54,10 @@ export function ExConnectCard({ c }: { c: Any }) {
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
       </dl>
       {a.live_note && <p className="mt-2 text-[12px] text-muted-foreground">{a.live_note}</p>}
+      {!a.connected && /mail|email/i.test(`${a.id} ${a.label}`) && (
+        <p className="mt-2 rounded-[10px] border border-warn/40 bg-warn/[0.06] px-3 py-2 text-[12.5px]" role="note" data-testid="ex-mail-off">
+          Email isn't configured yet, so no message can leave: anything written is kept as a draft for you to copy or send yourself.{a.practice_on ? " Practice mode only simulates a send." : ""}
+        </p>)}
       {canEdit ? (
         <div className="mt-4 grid gap-3">
           {o && o.provider !== "meta" && (o.ready ? (
@@ -101,7 +105,7 @@ export function ExConnectCard({ c }: { c: Any }) {
               <span className="block text-[12px] text-muted-foreground">{a.spend ? "Lets me spend without asking each time, up to a daily cap. Anything over the cap still asks." : "Lets me send without asking each time. Off by default."}</span></span>
               <input type="checkbox" checked={!!a.standing?.on} disabled={!!busy || (a.spend && !a.standing?.on && !(Number(cap) > 0))}
                 onChange={(e) => run("standing", async () => setA(await api<Area>(`${E}/areas/${a.id}/standing`, { on: e.target.checked, daily_cap: a.spend ? Number(cap) || null : null })))} /></label>
-            {a.spend && !a.standing?.on && <input className={input} inputMode="decimal" placeholder="Daily cap (e.g. 50)" value={cap} onChange={(e) => setCap(e.target.value)} />}
+            {a.spend && !a.standing?.on && <input className={input} inputMode="decimal" aria-label="Daily spend cap for standing permission" placeholder="Daily cap (e.g. 50)" value={cap} onChange={(e) => setCap(e.target.value)} />}
           </div>
         </div>
       ) : <p className="mt-3 text-[12.5px] text-muted-foreground">Only the workspace owner can connect this.</p>}
@@ -137,10 +141,18 @@ export function ExActionCard({ c }: { c: Any }) {
   }, [x?.status, x?.id]);
   if (!x) return null;
   const decide = (d: "approved" | "rejected") => { setBusy(d); setErr(""); api<Action>(`${E}/actions/${x.id}/decide`, { decision: d }).then(setX).catch((e) => setErr(errText(e))).finally(() => setBusy("")); };
-  const title = x.status === "awaiting" ? "Ready for your approval" : x.status === "done" ? "Done" : x.status === "running" ? "Working…" : x.status === "failed" ? "Stopped" : x.status === "rejected" ? "Not approved" : x.status === "unknown" ? "Outcome unknown: check the account before retrying" : x.status === "expired" ? "Expired, not run" : x.status;
   const res = (x.result && typeof x.result === "object" && !Array.isArray(x.result) ? Object.entries(x.result).filter(([k]) => k !== "rows").slice(0, 8) : []) as [string, unknown][];
+  // P47 truthful states: "requested" (we asked) is never shown as "confirmed" (the provider answered). Practice results are simulated.
+  const confirmed = x.status === "done" && x.mode === "live" && res.length > 0;
+  const title = x.status === "awaiting" ? "Ready for your approval"
+    : x.status === "running" ? "Requested, waiting for the provider's answer…"
+    : x.status === "done" ? (x.mode === "live" ? (confirmed ? "Confirmed by the provider" : "Requested, no receipt back yet") : x.mode === "practice" ? "Done in practice (simulated)" : "Done")
+    : x.status === "failed" ? "Stopped, nothing sent"
+    : x.status === "rejected" ? "Not approved, nothing sent"
+    : x.status === "unknown" ? "Requested, outcome unknown"
+    : x.status === "expired" ? "Expired, not run" : x.status;
   return (
-    <div className={shell} data-testid="ex-action">
+    <div className={shell} data-testid="ex-action" data-status={x.status} data-mode={x.mode}>
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{x.summary.area_label} · {title}</p><ModeTag mode={x.mode} /></div>
       <p className="mt-2 text-[14px] leading-snug">{x.summary.text}</p>
       {x.summary.gate && <p className="mt-1 text-[12px] text-muted-foreground">{x.summary.gate === "spend" ? "This spends money" : x.summary.gate === "send" ? "This sends a message" : x.summary.gate === "change" ? "This changes a live ad account" : x.summary.gate === "write" ? "This writes to your connected account" : x.summary.gate === "publish" ? "This publishes a page" : "This posts publicly"}{x.auto ? ", done under your standing permission." : ", so it needs your tap."}</p>}
@@ -149,8 +161,14 @@ export function ExActionCard({ c }: { c: Any }) {
           <button type="button" className={primary} disabled={!!busy} onClick={() => decide("approved")}>{busy === "approved" ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve</button>
           <button type="button" className={btn} disabled={!!busy} onClick={() => decide("rejected")}><X size={13} /> Don't do it</button>
         </div>) : <p className="mt-3 text-[12.5px] text-muted-foreground">Waiting for the workspace owner's approval (also in the approval queue).</p>)}
-      {x.status === "running" && <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground"><Loader2 size={13} className="animate-spin" /> Working…</p>}
-      {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]"><p className="font-medium">{x.error.message}</p>{x.error.fix && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
+      {x.status === "running" && <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status"><Loader2 size={13} className="animate-spin" /> Requested. It counts as done only when the provider confirms.</p>}
+      {x.status === "failed" && x.error && <div className="mt-3 rounded-[12px] border border-bad/30 bg-bad/[0.05] px-3 py-2 text-[13px]" role="alert"><p className="font-medium">{x.error.message}</p>{x.error.fix && <p className="text-muted-foreground">{x.error.fix}</p>}</div>}
+      {x.status === "unknown" && <div className="mt-3 rounded-[12px] border border-warn/40 bg-warn/[0.06] px-3 py-2 text-[13px]" role="alert" data-testid="ex-unknown">
+        <p className="font-medium">{x.error?.message || "The request went out, but the provider's answer never came back, so it is unknown whether it went through."}</p>
+        <p className="text-muted-foreground">{x.error?.fix || `Nothing was retried. Check ${x.summary.area_label} before asking again, so nothing is sent or charged twice.`}</p></div>}
+      {x.status === "expired" && <p className="mt-3 text-[13px] text-muted-foreground" data-testid="ex-expired">Nobody approved this in time, so it never ran and nothing was sent, posted or charged. Ask again if you still want it.</p>}
+      {x.status === "done" && x.mode === "live" && !confirmed && <p className="mt-3 text-[13px] text-muted-foreground" data-testid="ex-requested">The request was accepted but no confirmation came back yet. Check {x.summary.area_label} before treating it as sent.</p>}
+      {x.status === "done" && x.mode === "practice" && <p className="mt-3 text-[12.5px] text-muted-foreground">Practice run: these results are simulated. Nothing was sent, posted or charged.</p>}
       {x.status === "done" && res.length > 0 && (
         <dl className="mt-3 grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12.5px]">{res.map(([k, v]) => <React.Fragment key={k}><dt className="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd className="break-all">{cell(k, v)}</dd></React.Fragment>)}</dl>)}
       {x.calls?.length > 0 && <details className="mt-2 text-[12px] text-muted-foreground"><summary className="cursor-pointer">{x.calls.length} API call{x.calls.length === 1 ? "" : "s"}{x.mode === "live" ? "" : x.mode === "setup" ? " (not run)" : " (simulated)"}</summary>

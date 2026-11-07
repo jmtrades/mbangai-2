@@ -4,6 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, ErrorBox } from "@/components/ui";
 import { TextArea } from "@/components/form";
+import { useDialog } from "@/lib/a11y";
 import { LifeBuoy, X } from "lucide-react";
 
 type Mine = { items: { id: number; at: number; kind: string; label: string; text: string; status: string; reply: string | null }[]; unseen: number };
@@ -31,6 +32,8 @@ export function SupportDock({ page }: { page?: string }) {
   const load = React.useCallback(() => api<Mine>("/api/support/mine").then(setMine, () => undefined), []);
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => { if (open && mine?.unseen) api("/api/support/seen", {}).catch(() => null); }, [open, mine?.unseen]);
+  const panel = React.useRef<HTMLDivElement>(null);
+  useDialog(panel, () => setOpen(false), open);   // Escape closes, Tab stays in the panel, focus returns to the "I'm stuck" button
   const send = async () => {
     setBusy(true); setErr(undefined);
     const thread = /[?&]t=(\d+)/.exec(location.hash)?.[1];
@@ -44,7 +47,7 @@ export function SupportDock({ page }: { page?: string }) {
         <LifeBuoy size={16} aria-hidden /> I'm stuck{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (
-        <div role="dialog" aria-label="Get help" className="fixed bottom-16 right-4 z-40 grid max-h-[70vh] w-[min(380px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-4 z-40 grid max-h-[70vh] w-[min(380px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
           <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Get help from the team</p>
             <button type="button" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
           <div className="flex flex-wrap gap-1.5">{KINDS.map(([k, l]) => <Button key={k} size="sm" variant={kind === k ? "primary" : "ghost"} onClick={() => setKind(k)}>{l}</Button>)}</div>

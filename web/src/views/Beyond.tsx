@@ -225,7 +225,7 @@ function Drills() {
     <Card><CardHeader title={`${n(d.data.due.length)} due · ${n(d.data.mastered)} of ${n(d.data.total)} mastered`} subtitle={d.data.scoring} />
       {!c ? <Empty title="Nothing due" hint="Come back tomorrow. Cards from your own reviewed calls join the deck automatically." /> : (
         <div className="grid gap-3"><p className="text-[12px] text-muted-foreground">{c.source} · {c.objection}</p><p className="text-[15px] font-medium">{c.prompt}</p>
-          <TextArea rows={3} value={ans} onChange={(e) => setAns(e.target.value)} placeholder="Say it out loud, then type your line (optional)" />
+          <TextArea rows={3} value={ans} onChange={(e) => setAns(e.target.value)} aria-label="Your line (optional)" placeholder="Say it out loud, then type your line (optional)" />
           <ul className="grid gap-0.5 text-[12.5px] text-muted-foreground">{c.answer_rules.map((r) => <li key={r}>{r}</li>)}</ul>
           <div className="flex gap-2">{[["again", "Again"], ["good", "Good"], ["easy", "Easy"]].map(([k, l]) => <Button key={k} size="sm" variant={k === "good" ? "primary" : "default"} onClick={() => grade(k)}>{l}</Button>)}</div>
         </div>)}

@@ -72,7 +72,7 @@ function Booking({ run, reload }: { run: Run; reload: () => void }) {
         <div key={name} className="mt-3 border-t border-border pt-2 text-[13px]">
           <p className="font-medium">{name}{o.blocked ? <span className="text-warn"> · booking message blocked by a guardrail</span> : <span className="font-normal text-muted-foreground"> · booking message waiting in the approval queue</span>}</p>
           {(o.slots ?? []).length > 0 && <div className="mt-1 flex flex-wrap items-center gap-2">
-            <input className="rounded-full border border-border bg-background px-3 py-1 text-[12.5px]" placeholder="their email for the invite" value={email[name] ?? ""} onChange={(e) => setEmail({ ...email, [name]: e.target.value })} />
+            <input className="rounded-full border border-border bg-background px-3 py-1 text-[12.5px]" aria-label={`Email for ${name} invite`} placeholder="their email for the invite" value={email[name] ?? ""} onChange={(e) => setEmail({ ...email, [name]: e.target.value })} />
             {(o.slots ?? []).filter((s) => s.start).map((s) => <button key={s.label} type="button" className={btn} disabled={busy || !(email[name] ?? "").includes("@")}
               onClick={() => call("book", { name, email: email[name], start: s.start }, `Invite for ${name} at ${s.label} is waiting for your approval.`)}><CalendarClock size={12} /> Book {s.label}</button>)}
           </div>}
@@ -131,7 +131,7 @@ export default function Goals({ me }: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Goals and swarms" title="Your AI team at work"
         subtitle="Give a goal in plain words. A small team of agents plans it, works in parallel and reports back. Anything that would go out, be booked or spend money waits for your approval." />
       <div className="mb-6 flex flex-wrap gap-2">
-        <input className="min-w-0 basis-[18rem] flex-1 rounded-full border border-border bg-card px-4 py-2 text-[14px]" placeholder="e.g. find me 10 prospects and draft openers" value={goal} onChange={(e) => setGoal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && goal.trim()) start(); }} data-testid="goal-input" />
+        <input aria-label="Goal in plain words" className="min-w-0 basis-[18rem] flex-1 rounded-full border border-border bg-card px-4 py-2 text-[14px]" placeholder="e.g. find me 10 prospects and draft openers" value={goal} onChange={(e) => setGoal(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && goal.trim()) start(); }} data-testid="goal-input" />
         <button type="button" className={btn} disabled={busy || !goal.trim()} onClick={start}>{busy ? <Loader2 size={12} className="animate-spin" /> : null} Start goal</button>
       </div>
       {msg && <p className="-mt-4 mb-4 text-[12.5px] text-bad">{msg}</p>}

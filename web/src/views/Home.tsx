@@ -28,7 +28,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   const first = (neutral(me.user.display) || "").replace(/\s*\(DEMO\)/, "").split(" ")[0];
   const last = mine.data?.checkins[0]; const f = focus(last);
   const actions = [
-    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight, cited answer from your programme's material." : "A straight, cited answer in the method, linked to the lesson behind it." },
+    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight answer from your programme's material." : "A straight answer in the method, linked to the lesson behind it where one applies." },
     { k: "reviewer", I: FileCheck2, t: "Get work reviewed", b: "Paste an ad, page or script; get the fixes that matter most." },
     { k: "checkin", I: CalendarCheck, t: "Weekly check-in", b: "Four numbers and one blocker. Two minutes." },
   ];

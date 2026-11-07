@@ -20,6 +20,10 @@ export const scrub = (s: string | undefined | null) => {
 };
 /** Server-built citation labels (attribution-v1) already speak in the right brand: only the outside-name pass runs on them. */
 export const sourceOnly = (s?: string | null) => (s ?? "").replace(SOURCE, "[source]");
+/** Citation chips drop the programme prefix the server puts on member labels ("<owner> programme, " / "Programme, " /
+    "Programme library: "). Lives here, not in the screens, so no UI file spells the owner's name (scripts/check.mjs). */
+const PROGRAMME_PREFIX = /^(?:MBang programme|Programme),\s*|^Programme library: /;
+export const shortLabel = (s?: string | null) => sourceOnly(s).replace(PROGRAMME_PREFIX, "").replace(PROGRAMME_PREFIX, "");
 export const hasBanned = (s: string) => { NAME.lastIndex = 0; SOURCE.lastIndex = 0; return NAME.test(s) || SOURCE.test(s); };
 /** The diagnostic engine's wording is written for internal docs; screens speak about "your material" and name no one. */
 export const neutral = (s?: string | null) => scrub((s ?? "")

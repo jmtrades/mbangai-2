@@ -127,7 +127,7 @@ export function ScalingPlanCard({ c }: { c: Any }) {
       <p className={eyebrow}>90-day scaling plan</p>
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {([["Sales now / mo", String(p.sales_now), "from your numbers"], ["Sales needed / mo", String(p.sales_needed), "to hit the goal"], ["Gap / mo", p.gap > 0 ? money(p.gap) : "None", p.gap > 0 ? "to close" : "on track"], ["Calls needed / mo", String(p.calls_needed), "at today's rates"]] as const).map(([k, v, hint]) => (
-          <div key={k} className="rounded-[14px] border border-border/70 bg-gradient-to-b from-background to-muted/30 px-3.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+          <div key={k} className="rounded-[14px] border border-border/70 bg-card px-3.5 py-3">
             <p className="text-[10.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{k}</p>
             <p className="mt-1 font-display text-[24px] leading-none tabular-nums tracking-[-0.02em]">{v}</p>
             <p className="mt-1.5 text-[11px] text-muted-foreground">{hint}</p>

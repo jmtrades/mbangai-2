@@ -57,7 +57,7 @@ export default function Students({ me, go }: { me: Me; go: (k: string) => void }
                     <tbody>{rows.map((s) => {
                       const c = s.checkins[0]; const d = days(s.last_checkin);
                       return (
-                        <tr key={s.id} onClick={() => pick(s.id)} className={cn("cursor-pointer border-t border-border align-top hover:bg-muted/60", current?.id === s.id && "bg-muted")}>
+                        <tr key={s.id} aria-selected={current?.id === s.id} className={cn("border-t border-border align-top hover:bg-muted/60", current?.id === s.id && "bg-muted")}>
                           <td className="px-4 py-2.5"><button className="text-left font-medium outline-none focus-visible:underline" onClick={() => pick(s.id)}>{plain(s.name)}</button><span className="block text-[12px] text-muted-foreground">{s.niche}</span></td>
                           <td className="px-2 py-2.5 text-muted-foreground">{coachName(s.coach)}</td>
                           <td className={cn("px-2 py-2.5", d !== null && d > 10 ? "text-bad" : "text-muted-foreground")}>{d === null ? "None yet" : d === 0 ? "Today" : `${d} d ago`}</td>

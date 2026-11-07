@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { ErrorBox, Skeleton } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { useDialog } from "@/lib/a11y";
 
 type Credits = { plan?: string; allowance?: number; allowance_left: number; topup_left: number; balance: number; used: number; topups: number } | null;
 type Onb = { steps: { label: string; done: boolean }[]; done: number; total: number } | null;
@@ -301,10 +302,12 @@ function AgentLog({ d }: { d: Cmd }) {
 function Drill({ tid, id, close }: { tid: string; id: number; close: () => void }) {
   const [it, setIt] = React.useState<LogItem>(); const [err, setErr] = React.useState<unknown>();
   React.useEffect(() => { api<LogItem>(`/api/owner/command/log/${encodeURIComponent(tid)}/${id}`).then(setIt).catch(setErr); }, [tid, id]);
-  React.useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [close]);
+  const box = React.useRef<HTMLDivElement>(null);
+  useDialog(box, close);   // Escape closes, Tab stays inside, focus returns to the row that opened it
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Agent request detail" className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={close}>
-      <div className="h-full w-full max-w-[680px] overflow-y-auto bg-background px-6 py-7 shadow-2xl sm:rounded-l-3xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]">
+      <button type="button" aria-label="Close request detail" className="absolute inset-0 h-full w-full cursor-default" onClick={close} />
+      <div ref={box} role="dialog" aria-modal="true" aria-label="Agent request detail" tabIndex={-1} className="relative h-full w-full max-w-[680px] overflow-y-auto bg-background px-6 py-7 shadow-2xl sm:rounded-l-3xl">
         <div className="mb-5 flex items-start justify-between gap-4"><h3 className="font-display text-[26px] leading-tight">Request detail</h3><button onClick={close} className="h-8 rounded-full border border-rule px-3 text-[12.5px]">Close</button></div>
         {err !== undefined ? <ErrorBox error={err} /> : !it ? <Skeleton className="h-64" /> : <>
           <div className="mb-5 flex flex-wrap items-center gap-2"><Who name={it.member} sub={`${it.workspace} · ${it.thread || "chat"}`} demo={it.demo} /><Pill tone="signal">{it.area}</Pill><Pill tone={STATUS_TONE[it.status] || "neutral"}>{it.status}</Pill><Pill>{secs(it.ms)} total · first words {secs(it.first_ms)}</Pill><Pill>{it.credits != null ? `${fmtN(it.credits, 2)} credits` : "credits n/a"}</Pill></div>

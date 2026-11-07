@@ -157,18 +157,18 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
       {row("brand", "Business name", "e.g. Dad Strong Coaching", "Shown at the top of every page.")}
       {row("booking_url", "Booking link", "https://calendly.com/you/call", "Calendly, Cal.com, Google or GoHighLevel. Blank: people pick 3 times and you confirm.")}
       <div className="grid gap-1"><span className="font-medium">Your video (main page)</span>
-        <span className="flex gap-2"><input className={input} value={v.video} placeholder="YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
+        <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video: v.video })}>Save</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "Upload or record on your phone"}
           <input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
         <span className="text-[11px] text-muted-foreground">Until you add one, the page runs as a text page. The script is under “Video script”.</span></div>
       <div className="grid gap-1"><span className="font-medium">Welcome video (confirmation page)</span>
-        <span className="flex gap-2"><input className={input} value={v.confirm_video} placeholder="Link (optional)" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
+        <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Link (optional)" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ confirm_video: v.confirm_video })}>Save</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> Upload or record<input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("confirm", e.target.files?.[0])} /></label></div>
       {row("pixel", "Meta pixel ID (optional)", "15-16 digits", "Fires a booking event only when a qualified lead books, so ads find more people like them.")}
       <div className="grid gap-1"><span className="font-medium">Real client results (optional)</span>
-        <textarea className={cn(input, "h-20 py-2")} value={proof} placeholder={"Sam R., lost 9 kg in 14 weeks\nOne per line, with their permission"} onChange={(e) => setProof(e.target.value)} />
+        <textarea className={cn(input, "h-20 py-2")} value={proof} aria-label="Real client results, one per line" placeholder={"Sam R., lost 9 kg in 14 weeks\nOne per line, with their permission"} onChange={(e) => setProof(e.target.value)} />
         <label className="flex items-center gap-2"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> These are real results, shared with permission</label>
         <button type="button" className={cn(pill, "w-fit")} disabled={!proof.trim() || !real || !!busy} onClick={() => save({ proof: proof, proof_confirmed: true })}>Add results</button></div>
       {!!errs.length && <ul className="text-red-700 sm:col-span-2">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
@@ -192,7 +192,7 @@ function Leads({ slug }: { slug: string }) {
               <span className={cn("rounded-full px-2 py-0.5 text-[11px]", l.route === "Q" ? "bg-ok/10 text-ok" : "bg-muted")}>{l.route_label}</span>
               <span className="text-muted-foreground">{l.when}</span>
               {l.status === "New" && l.route === "Q" && <span className="text-[11px] text-amber-800">Waiting {l.wait_mins} min: call them fast</span>}
-              <select className="ml-auto rounded-[8px] border border-border bg-background px-2 py-1" value={l.status} onChange={(e) => set(l.token, { status: e.target.value })}>{d.statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
+              <select aria-label="Lead status" className="ml-auto rounded-[8px] border border-border bg-background px-2 py-1" value={l.status} onChange={(e) => set(l.token, { status: e.target.value })}>{d.statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
             <p className="mt-1 text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(" · ")}{l.booked_at ? ` · booked ${l.booked_at}` : l.windows?.length ? ` · asked for: ${l.windows.join("; ")}` : ""}</p>
             {l.answers && <p className="mt-1">{Object.values(l.answers).filter(Boolean).join(" · ")}</p>}
           </li>))}</ul>}

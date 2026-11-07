@@ -4,6 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Button, ErrorBox } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
+import { useDialog } from "@/lib/a11y";
 
 interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long"; required: boolean; hint: string; max: number }
 interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[] }
@@ -35,8 +36,11 @@ export default function Welcome({ initial, onClose }: { initial: OnboardState; o
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
   const skip = async () => { setBusy(true); try { await post({ step: "skip" }); } catch { /* closing anyway */ } setBusy(false); onClose(); };
+  const box = React.useRef<HTMLDivElement>(null);
+  // Escape = "skip for now" (answers so far are already saved); Tab stays inside the dialog. The step's first field takes focus itself.
+  useDialog(box, () => { if (!busy) skip(); }, true, { autoFocus: false });
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="onb-title" className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background/95 p-4 sm:items-center">
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background/95 p-4 sm:items-center">
       <form className="w-full max-w-[560px] rounded-2xl border border-border bg-card p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (!busy) next(); }}>
         <div className="mb-5 flex items-center justify-between gap-3">
           <span className="text-[12px] font-medium text-muted-foreground">Step {i + 1} of {st.steps.length}</span>

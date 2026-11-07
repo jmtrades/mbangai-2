@@ -6,9 +6,20 @@ import { AiCoachCall } from "@/components/media";
 const NEUTRAL_BRAND = "Operator";   // kept local: importing lib/brand would pull the owner name into the public bundle
 import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
-type View = "home" | "signin" | "signup" | "join" | "reset" | "request" | "terms" | "privacy";
-const VIEWS: View[] = ["home", "signin", "signup", "join", "reset", "request", "terms", "privacy"];
-const ALIAS: Record<string, View> = { login: "signin", "sign-in": "signin", register: "signup", invite: "signup", forgot: "reset", waitlist: "request", "": "home" };
+type View = "home" | "signin" | "signup" | "join" | "reset" | "verify" | "request" | "terms" | "privacy";
+const VIEWS: View[] = ["home", "signin", "signup", "join", "reset", "verify", "request", "terms", "privacy"];
+const ALIAS: Record<string, View> = { login: "signin", "sign-in": "signin", register: "signup", invite: "signup", forgot: "reset", waitlist: "request", "": "home",
+  // P47: the emailed link is "/?token=SU-…#/verify" (sign-up) or "/?token=PR-…#/verify" (reset); the older spellings land on the same screen
+  "signup/verify": "verify", "reset/verify": "verify", "auth/reset/verify": "verify" };
+/* P18/P47: the single-use link token, SU-… (finish sign-up) or PR-… (choose a new password). It arrives in the query string
+   ("/?token=…#/verify") or after the hash ("#/verify?token=…"). Anything else is ignored. */
+const TOKEN_RX = /^(SU|PR)-[A-Za-z0-9_-]{20,80}$/;
+export function linkToken(params?: URLSearchParams): string {
+  const fromQuery = new URLSearchParams(location.search).get("token") ?? "";
+  const fromHash = new URLSearchParams(location.hash.split("?")[1] ?? "").get("token") ?? "";
+  const t = (params?.get("token") || fromHash || fromQuery).trim();
+  return TOKEN_RX.test(t) ? t : "";
+}
 
 function parseHash(): { view: View; params: URLSearchParams } {
   const raw = location.hash.replace(/^#\/?/, "");
@@ -18,6 +29,7 @@ function parseHash(): { view: View; params: URLSearchParams } {
   let view = (VIEWS as string[]).includes(key) ? (key as View) : ALIAS[key] ?? "home";
   if (view === "home" && params.get("invite")) view = "signup";
   if (view === "home" && params.get("join")) view = "join";
+  if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && linkToken(params)) view = "verify";   // a link token always opens the verify step
   return { view, params };
 }
 const go = (v: View) => { location.hash = v === "home" ? "" : `/${v}`; window.scrollTo(0, 0); };
@@ -55,11 +67,11 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-[13.5px] font-medium">{label}</label>
       {children}
-      {error ? <p id={`${id}-err`} className="text-[13px] text-[var(--bad)]">{error}</p> : hint ? <p className="text-[12.5px] text-[var(--muted-foreground)]">{hint}</p> : null}
+      {error ? <p id={`${id}-err`} role="alert" className="text-[13px] text-[var(--bad)]">{error}</p> : hint ? <p id={`${id}-hint`} className="text-[12.5px] text-[var(--muted-foreground)]">{hint}</p> : null}
     </div>
   );
 }
-const inputCls = "h-11 w-full rounded-[10px] bg-[var(--popover)] px-3.5 text-[15px] ring-1 ring-[var(--border)] placeholder:text-[#a5a296] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
+const inputCls = "h-11 w-full min-w-0 rounded-[10px] bg-[var(--popover)] px-3.5 text-[15px] ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
 function TextInput(p: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...p} className={cx(inputCls, p.className)} />; }
 function Password({ id, value, onChange, autoComplete, placeholder }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; placeholder?: string }) {
   const [show, setShow] = React.useState(false); const [caps, setCaps] = React.useState(false);
@@ -105,7 +117,7 @@ export function Door() {
     fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : {})).then((d: any) => { if (d && typeof d.name === "string" && /^[\w .&'-]{2,40}$/.test(d.name)) setBrand(d.name); }).catch(() => undefined);
   }, []);
   React.useEffect(() => {
-    document.title = { home: brand, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
+    document.title = { home: brand, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
   }, [view, brand]);
 
   return (
@@ -124,6 +136,7 @@ export function Door() {
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
             {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
             {view === "reset" && <Reset />}
+            {view === "verify" && <Verify token={linkToken(params)} />}
             {view === "request" && <Waitlist />}
           </AuthShell>
         )}
@@ -139,7 +152,7 @@ function Landing({ brand }: { brand: string }) {
     <>
       <section className="mx-auto grid max-w-[1120px] gap-10 px-5 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
         <div>
-          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Early access · by invitation</p>
+          <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Early access</p>
           <h1 className="mt-4 font-display text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[64px]">
             Your coaching business,<br className="hidden sm:block" /> with an <em className="text-[var(--signal)]">operator</em> behind it.
           </h1>
@@ -148,10 +161,10 @@ function Landing({ brand }: { brand: string }) {
             and nothing leaves until you approve it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Btn onClick={() => go("signup")} className="h-12 px-6">I have an invite code</Btn>
+            <Btn onClick={() => go("signup")} className="h-12 px-6">Create your account</Btn>
             <Btn kind="ghost" onClick={() => go("signin")} className="h-12 px-6">Sign in</Btn>
           </div>
-          <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">No invite yet? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+          <p className="mt-4 text-[14px] text-[var(--muted-foreground)]">Sign up with your email, or with an invite code if you were given one. Prefer to wait? <Btn kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
           <div className="mt-8">
             <AiCoachCall
               onAsk={() => go("signin")}
@@ -209,10 +222,10 @@ function Landing({ brand }: { brand: string }) {
           <div className="mt-6 divide-y divide-[var(--rule)] border-y border-[var(--rule)]">
             {[
               ["Who is it for?", "Coaches, consultants and course creators who sell a high-ticket offer and want help with marketing, sales follow-up and delivery."],
-              ["How do I get access?", "Access is by invitation while we're in early access. If you have an invite or community code, create your account in under a minute. If not, join the waitlist."],
-              ["Will it email or message people for me?", "Only when you approve each message. Outgoing email is paused during early access, so anything it writes is saved as a draft for you to copy or approve later."],
+              ["How do I get access?", "Enter your email and we send you a single-use link to finish creating your account; it works once and for about an hour. If you were given an invite or community code, that works too. Not ready? Join the waitlist."],
+              ["Will it email or message people for me?", "Only when you approve each message. Until an email account is connected in your workspace, anything it writes is saved as a draft for you to copy or approve later."],
               ["Can I change what it knows about my business?", "Yes. Everything from set-up lives in your profile and you can edit it at any time. It won't ask you the same thing twice."],
-              ["I forgot my password.", "Use the recovery code you saved when you signed up, or ask your programme team for a one-time reset code."],
+              ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up. Your programme team can also give you a one-time reset code."],
             ].map(([q, a]) => (
               <details key={q} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-medium">
@@ -261,10 +274,11 @@ function Legal({ page, brand }: { page: "terms" | "privacy"; brand: string }) {
 /* ------------------------------------------------------------------ auth */
 const HEAD: Record<string, [string, string]> = {
   signin: ["Welcome back", "Sign in to your workspace."],
-  signup: ["Create your account", "You'll need the invite or community code you were given."],
+  signup: ["Create your account", "Enter your email and we'll send you a link to finish. You get your own private workspace; no card needed, nothing is charged."],
   join: ["Join your team", "Use the join code your workspace owner gave you."],
-  reset: ["Reset your password", "Use the recovery code you saved at sign-up, or a reset code from your programme team."],
-  request: ["Join the waitlist", "We're letting people in a group at a time. Leave your details and you'll get an invite code."],
+  reset: ["Reset your password", "Enter the email you sign in with and we'll send a link to choose a new password."],
+  verify: ["Finish with your link", "One step left: choose a password."],
+  request: ["Join the waitlist", "We're letting people in a group at a time. Leave your details and the team will be in touch."],
 };
 function AuthShell({ view, children }: { view: View; brand: string; children: React.ReactNode }) {
   const [t, s] = HEAD[view] ?? ["", ""];
@@ -298,7 +312,66 @@ function SignIn() {
       </div>
       <Btn type="submit" disabled={s.busy} className="mt-1 w-full">{s.busy ? "Signing in…" : "Sign in"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">New here? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>
-      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Email sign-in links are switched off during early access (no emails are sent), so sign in with your password.</p>
+      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Sign in with your password. Forgotten it? Reset it with an email link or your recovery code.</p>
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------------ email-first flow (P18 backend, P47 door): start -> "check your email" -> link -> verify */
+type Started = { message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string };
+/** The same honest copy whether or not the address could be used (the server answers neutrally). The dev link renders only
+    when the server says it is on the DEV transport. */
+function CheckMail({ started, kind, onAgain }: { started: Started; kind: "signup" | "reset"; onAgain: () => void }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { box.current?.focus(); }, []);
+  return (
+    <div ref={box} tabIndex={-1} role="status" aria-label="Check your email" className="grid gap-4 outline-none" data-testid="check-mail">
+      <Alert tone="ok">Check your email</Alert>
+      <p className="text-[15px] leading-relaxed">{started.message}</p>
+      <p className="text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
+        Each link works once{started.expires_minutes ? ` and for about ${started.expires_minutes} minutes` : ""}. Nothing to find after a few minutes? Check spam, make sure the address is right, then ask for a new link.
+        {kind === "signup" ? " If this programme hasn't set up email yet, the link can't arrive; the team is told automatically and can give you an invite code instead." : " If email isn't set up for this programme, use your recovery code or ask the team for a one-time reset code."}
+      </p>
+      {started.dev_only && started.dev_link && (
+        <p className="rounded-[10px] bg-[var(--muted)] px-3.5 py-2.5 text-[13px]" data-testid="dev-link"><strong className="mr-1 rounded-sm bg-[var(--warn)] px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-white">dev only</strong>
+          <span className="text-[var(--muted-foreground)]">{started.dev_note}</span> <a className="underline underline-offset-4" href={started.dev_link}>Open the link</a></p>)}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Btn kind="ghost" type="button" onClick={onAgain}>Use a different address</Btn>
+        {kind === "reset" && <Btn kind="ghost" type="button" onClick={() => go("signin")}>Back to sign in</Btn>}
+      </div>
+    </div>
+  );
+}
+
+/** The emailed link lands here: one password field, the token never shows. SU- finishes sign-up; PR- sets a new password. */
+function Verify({ token }: { token: string }) {
+  const isReset = token.startsWith("PR-");
+  const [pw, setPw] = React.useState(""); const [rc, setRc] = React.useState<RC | null>(null);
+  const [touched, setTouched] = React.useState(false);
+  const s = useSubmit(); const st = strength(pw);
+  const dead = /expired|already used|isn't complete|different step/i.test(s.err);
+  const clearToken = () => history.replaceState(null, "", location.pathname);   // the single-use token leaves the address bar
+  if (rc) return <Recovery rc={rc} />;
+  if (!token) return (
+    <div className="grid gap-4" data-testid="verify-missing">
+      <Alert>That link isn't complete. Open the link from the email again, or ask for a new one.</Alert>
+      <div className="flex flex-col gap-2 sm:flex-row"><Btn type="button" onClick={() => go("signup")}>Create your account</Btn><Btn kind="ghost" type="button" onClick={() => go("reset")}>Reset your password</Btn></div>
+    </div>);
+  return (
+    <form className="grid gap-4" aria-label={isReset ? "Choose a new password" : "Finish creating your account"} aria-busy={s.busy} noValidate data-testid="verify-form" onSubmit={(e) => { e.preventDefault(); setTouched(true);
+      if (!st.ok) return s.setErr(st.label);
+      s.run(async () => {
+        const r = await post<RC>(isReset ? "/api/auth/reset/verify" : "/api/signup/verify", { token, password: pw });
+        clearToken();
+        if (r.recovery_code) setRc(r); else enter();
+      }); }}>
+      {s.err && <Alert>{s.err}{dead && <> <Btn type="button" kind="link" onClick={() => { clearToken(); go(isReset ? "reset" : "signup"); }}>Ask for a new link</Btn></>}</Alert>}
+      <p className="text-[15px] leading-relaxed">{isReset ? "Choose a new password. Every other device is signed out once it's changed." : "Your email is verified. Choose a password to finish your account and open your own private workspace. Nothing is charged."}</p>
+      <Field id="vf-pw" label={isReset ? "New password" : "Create a password"} error={touched && !st.ok ? st.label : undefined} hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}>
+        <Password id="vf-pw" value={pw} onChange={setPw} autoComplete="new-password" />
+      </Field>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : isReset ? "Change password and sign in" : "Create my workspace"}</Btn>
+      <p className="text-center text-[14px]"><Btn type="button" kind="link" onClick={() => { clearToken(); go("signin"); }}>Cancel and go to sign in</Btn></p>
     </form>
   );
 }
@@ -312,10 +385,12 @@ function Recovery({ rc }: { rc: RC }) {
     a.href = URL.createObjectURL(new Blob([`Your recovery code: ${code}\n\nUse it with your username to reset your password if you forget it. Keep it private.\n`], { type: "text/plain" }));
     a.download = "recovery-code.txt"; a.click(); setSaved(true);
   };
+  const box = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { box.current?.focus(); }, []);
   return (
-    <div className="grid gap-4" role="dialog" aria-label="Save your recovery code">
-      <Alert tone="ok">You're in. One last thing before you start.</Alert>
-      <p className="text-[15px] leading-relaxed">Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once.</p>
+    <section ref={box} tabIndex={-1} aria-labelledby="rc-title" className="grid gap-4 outline-none" data-testid="recovery">
+      <Alert tone="ok"><span id="rc-title">You're in. One last thing before you start.</span></Alert>
+      <p className="text-[15px] leading-relaxed">{rc.recovery_note || <>Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once.</>}</p>
       <code data-testid="recovery-code" className="select-all break-all rounded-[10px] bg-[var(--popover)] px-4 py-3.5 text-center font-mono text-[17px] font-semibold tracking-wide ring-1 ring-[var(--border)]">{code}</code>
       <div className="grid grid-cols-2 gap-2">
         <Btn kind="ghost" type="button" onClick={() => { navigator.clipboard?.writeText(code).then(() => { setCopied(true); setSaved(true); }).catch(() => undefined); }}>{copied ? "Copied" : "Copy"}</Btn>
@@ -323,7 +398,7 @@ function Recovery({ rc }: { rc: RC }) {
       </div>
       <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
       <Btn type="button" disabled={!saved} onClick={enter} className="w-full">Continue to set-up</Btn>
-    </div>
+    </section>
   );
 }
 
@@ -332,7 +407,7 @@ function NewAccountFields({ name, setName, email, setEmail, pw, setPw, errs }: {
   return (
     <>
       <Field id="nu-name" label="Your name" error={errs.name}><TextInput id="nu-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} /></Field>
-      <Field id="nu-email" label="Email" hint="You'll sign in with this. We won't email you during early access." error={errs.email}>
+      <Field id="nu-email" label="Email" hint="You'll sign in with this." error={errs.email}>
         <TextInput id="nu-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} required maxLength={120} />
       </Field>
       <Field id="nu-pw" label="Create a password" error={errs.pw} hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}>
@@ -352,13 +427,37 @@ function validateNew(name: string, email: string, pw: string) {
 
 function SignUp({ invite }: { invite: string }) {
   const [code, setCode] = React.useState(invite); const [editCode, setEditCode] = React.useState(!invite);
-  const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [pw, setPw] = React.useState("");
+  const [useInvite, setUseInvite] = React.useState(!!invite);   // "Have an invite code?" path; email-first is the default
+  const [name, setName] = React.useState(""); const [email, setEmail] = React.useState(""); const [pw, setPw] = React.useState(""); const [business, setBusiness] = React.useState("");
   const [terms, setTerms] = React.useState(false); const [errs, setErrs] = React.useState<Record<string, string>>({});
-  const [rc, setRc] = React.useState<RC | null>(null);
+  const [rc, setRc] = React.useState<RC | null>(null); const [started, setStarted] = React.useState<Started | null>(null);
   const s = useSubmit();
   if (rc) return <Recovery rc={rc} />;
+  if (started) return <CheckMail started={started} kind="signup" onAgain={() => { setStarted(null); s.setErr(""); }} />;
+  if (!useInvite) return (
+    <form className="grid gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
+      const v: Record<string, string> = {}; if (!name.trim()) v.name = "Enter your name."; if (!EMAIL.test(email.trim())) v.email = "Enter a valid email address."; if (!terms) v.terms = "Please accept the terms to continue.";
+      setErrs(v); if (Object.keys(v).length) return;
+      s.run(async () => { setStarted(await post<Started>("/api/signup/start", { email: email.trim(), display: name.trim(), business: business.trim() || undefined, accept_terms: true })); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      <Field id="su-name" label="Your name" error={errs.name}><TextInput id="su-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={80} autoFocus aria-invalid={!!errs.name} aria-describedby={errs.name ? "su-name-err" : undefined} /></Field>
+      <Field id="su-email" label="Email" hint="This is how you'll sign in. We send one link to finish; nothing else." error={errs.email}>
+        <TextInput id="su-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email" required maxLength={120} aria-invalid={!!errs.email} aria-describedby={errs.email ? "su-email-err" : "su-email-hint"} />
+      </Field>
+      <Field id="su-biz" label="Business name (optional)"><TextInput id="su-biz" value={business} onChange={(e) => setBusiness(e.target.value)} autoComplete="organization" maxLength={80} /></Field>
+      <div className="grid gap-1">
+        <label className="inline-flex items-start gap-2.5 text-[14px] leading-snug"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--ink)]" aria-invalid={!!errs.terms} aria-describedby={errs.terms ? "su-terms-err" : undefined} />
+          <span>I agree to the <a className="underline underline-offset-4" href="#/terms">terms</a> and <a className="underline underline-offset-4" href="#/privacy">privacy notice</a>.</span></label>
+        {errs.terms && <p id="su-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
+      </div>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Sending…" : "Email me a link"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseInvite(true)}>Have an invite code?</Btn></p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · Not ready? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+    </form>
+  );
   return (
-    <form className="grid gap-4" aria-label="Create your account" noValidate onSubmit={(e) => { e.preventDefault();
+    <form className="grid gap-4" aria-label="Create your account with an invite code" aria-busy={s.busy} noValidate data-testid="signup-invite" onSubmit={(e) => { e.preventDefault();
       const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter your invite or community code."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
       s.run(async () => { const r = await post<RC>("/api/signup", { invite: code.trim(), display: name.trim(), email: email.trim(), password: pw, accept_terms: true }); if (r.recovery_code) setRc(r); else enter(); }); }}>
@@ -377,8 +476,9 @@ function SignUp({ invite }: { invite: string }) {
         {errs.terms && <p className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Creating your account…" : "Create account"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseInvite(false)}>No code? Sign up with your email</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
-      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · No code? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · Not ready? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
     </form>
   );
 }
@@ -405,11 +505,25 @@ function Join({ code: initial }: { code: string }) {
 }
 
 function Reset() {
-  const [u, setU] = React.useState(""); const [code, setCode] = React.useState(""); const [pw, setPw] = React.useState("");
-  const [rc, setRc] = React.useState<RC | null>(null); const s = useSubmit(); const st = strength(pw);
+  const [u, setU] = React.useState(""); const [code, setCode] = React.useState(""); const [pw, setPw] = React.useState(""); const [email, setEmail] = React.useState("");
+  const [useCode, setUseCode] = React.useState(false);   // reset with a recovery / team code instead of an emailed link
+  const [rc, setRc] = React.useState<RC | null>(null); const [started, setStarted] = React.useState<Started | null>(null);
+  const s = useSubmit(); const st = strength(pw);
   if (rc) return <Recovery rc={rc} />;
+  if (started) return <CheckMail started={started} kind="reset" onAgain={() => { setStarted(null); s.setErr(""); }} />;
+  if (!useCode) return (
+    <form className="grid gap-4" aria-label="Reset your password by email" aria-busy={s.busy} noValidate data-testid="reset-email" onSubmit={(e) => { e.preventDefault();
+      if (!EMAIL.test(email.trim())) return s.setErr("Enter the email address you sign in with.");
+      s.run(async () => { setStarted(await post<Started>("/api/auth/reset/start", { email: email.trim() })); }); }}>
+      {s.err && <Alert>{s.err}</Alert>}
+      <Field id="rs-email" label="Email" hint="The address you sign in with. The link works once and for about an hour."><TextInput id="rs-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus aria-describedby="rs-email-hint" /></Field>
+      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Sending…" : "Email me a reset link"}</Btn>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseCode(true)}>Use a recovery or reset code instead</Btn></p>
+      <p className="text-center text-[14px]"><Btn type="button" kind="link" onClick={() => go("signin")}>Back to sign in</Btn></p>
+    </form>
+  );
   return (
-    <form className="grid gap-4" aria-label="Reset your password" onSubmit={(e) => { e.preventDefault();
+    <form className="grid gap-4" aria-label="Reset your password with a code" aria-busy={s.busy} data-testid="reset-code" onSubmit={(e) => { e.preventDefault();
       if (!u.trim() || !code.trim()) return s.setErr("Enter your email or username and your recovery code.");
       if (!st.ok) return s.setErr(st.label);
       s.run(async () => { const r = await post<RC>("/api/auth/reset", { username: u.trim(), code: code.trim(), password: pw }); if (r.recovery_code) setRc(r); else enter(); }); }}>
@@ -418,7 +532,8 @@ function Reset() {
       <Field id="rs-code" label="Recovery or reset code" hint="Starts with RC- (yours, from sign-up) or RESET- (from your programme team)."><TextInput id="rs-code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" spellCheck={false} required /></Field>
       <Field id="rs-pw" label="New password" hint={<span className={st.ok ? "text-[var(--ok)]" : undefined}>{st.label}</span>}><Password id="rs-pw" value={pw} onChange={setPw} autoComplete="new-password" /></Field>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Set new password"}</Btn>
-      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Reset emails are switched off during early access. Lost your code? Ask your programme team for a one-time reset code.</p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseCode(false)}>Email me a link instead</Btn></p>
+      <p className="text-center text-[12.5px] text-[var(--muted-foreground)]">Lost your code? Ask your programme team for a one-time reset code.</p>
       <p className="text-center text-[14px]"><Btn type="button" kind="link" onClick={() => go("signin")}>Back to sign in</Btn></p>
     </form>
   );
@@ -432,13 +547,13 @@ function Waitlist() {
     <form className="grid gap-4" aria-label="Join the waitlist" onSubmit={(e) => { e.preventDefault();
       if (!name.trim() || !EMAIL.test(email.trim())) return s.setErr("Enter your name and a valid email address.");
       s.run(async () => { await post("/api/signup/request", { name: name.trim(), email: email.trim(), business: business.trim() });
-        setDone("You're on the list. Your details are saved for the team to review. We don't send automatic emails during early access, so your invite code will reach you directly from the programme team."); }); }}>
+        setDone("You're on the list. Your details are saved for the team to review; this form sends no automatic email, so the team will contact you directly."); }); }}>
       {s.err && <Alert>{s.err}</Alert>}
       <Field id="wl-name" label="Your name"><TextInput id="wl-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required autoFocus /></Field>
       <Field id="wl-email" label="Email"><TextInput id="wl-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
       <Field id="wl-biz" label="What do you sell? (optional)"><TextInput id="wl-biz" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. 12-week fitness coaching" maxLength={120} /></Field>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Join the waitlist"}</Btn>
-      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Got a code already? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>
+      <p className="text-center text-[14px] text-[var(--muted-foreground)]">Ready now? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>
     </form>
   );
 }

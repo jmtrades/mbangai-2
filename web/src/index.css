@@ -8,7 +8,9 @@
 
 /* MBang AI design tokens, v4 — editorial (29 Oct redesign).
  * Warm paper, ink type, one signal colour used sparingly. Serif display (Instrument Serif) over a tight grotesk (Geist).
- * Hairlines instead of boxes; space and type carry the hierarchy. No gradients, no glow, no glassmorphism. */
+ * Hairlines instead of boxes; space and type carry the hierarchy. No gradients, no glow, no glassmorphism.
+ * Text tokens (foreground, muted-foreground, ok, warn, bad) keep >= 4.5:1 on every light surface (background, card, popover,
+ * muted, primary-soft); signal keeps >= 4.5:1 on background/card/popover. tests/test_web_a11y_static.py recomputes this. */
 :root {
   --background: #f6f5f1;
   --foreground: #17160f;
@@ -17,7 +19,7 @@
   --popover: #fffefb;
   --popover-foreground: #17160f;
   --muted: #ebe9e2;
-  --muted-foreground: #6c6a61;
+  --muted-foreground: #66645b;
   --accent: #ebe9e2;
   --border: #e2dfd5;
   --rule: #d8d4c8;
@@ -25,23 +27,23 @@
   --primary: #17160f;
   --primary-foreground: #fbfaf7;
   --primary-soft: #f1ece2;
-  --signal: #e4521b;
+  --signal: #c4410e;
   --signal-soft: #fbe7dd;
   --ink: #17160f;
   --ink-foreground: #fbfaf7;
-  --ok: #1d7a4f;
-  --warn: #a15800;
+  --ok: #1a7049;
+  --warn: #985300;
   --bad: #c42f1c;
   --sidebar: #12110d;
   --sidebar-foreground: #f1efe8;
   --sidebar-muted: #8f8c81;
   --sidebar-hover: #1f1d17;
   --sidebar-border: #26241d;
-  --chart-1: #e4521b;
+  --chart-1: #c4410e;
   --chart-2: #17160f;
   --chart-3: #a8a496;
   --chart-4: #c98a2b;
-  --chart-5: #1d7a4f;
+  --chart-5: #1a7049;
   --color-fg: var(--foreground);
   --color-muted: var(--muted-foreground);
   --color-border: var(--border);

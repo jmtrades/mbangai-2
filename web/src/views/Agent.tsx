@@ -21,6 +21,7 @@ import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
+import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
@@ -115,6 +116,8 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const [threads, setThreads] = React.useState<ThreadRow[] | null>(null);
   const [cur, setCur] = React.useState<number | null>(tid);
   const [drawer, setDrawer] = React.useState(false);
+  const drawerRef = React.useRef<HTMLDivElement>(null);
+  useDialog(drawerRef, () => setDrawer(false), drawer);   // mobile chat drawer: Escape closes, Tab stays inside
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
@@ -269,7 +272,9 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   return (
     <div className="h-dvh overflow-hidden bg-background lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
       <aside className="dark-surface hidden bg-sidebar text-sidebar-foreground lg:block">{rail}</aside>
-      {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal><div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} /><aside className="dark-surface relative h-full w-[86%] max-w-[320px] bg-sidebar text-sidebar-foreground shadow-2xl">{rail}</aside></div>}
+      {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal aria-label="Chats" ref={drawerRef} tabIndex={-1}>
+        <button type="button" aria-label="Close chats" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
+        <aside className="dark-surface relative h-full w-[86%] max-w-[320px] bg-sidebar text-sidebar-foreground shadow-2xl">{rail}</aside></div>}
 
       <section className="flex h-dvh min-w-0 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">

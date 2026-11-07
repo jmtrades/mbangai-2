@@ -1,6 +1,6 @@
 /* Hand-built: a plain list of the lines a draft, fix or answer rests on. Titles and quotes are scrubbed; file paths are never shown. */
 import * as React from "react";
-import { neutral, sourceOnly } from "@/lib/scrub";
+import { neutral, shortLabel, sourceOnly } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 
 export interface Source { ref?: string | null; title?: string | null; line?: number | null; lines?: string | null; at?: string | null; quote?: string | null; file?: string | null;
@@ -12,7 +12,7 @@ const isMember = (c: Source) => !!(c && c.group && c.label);
 /** One clean chip per citation: the ref, the short label, a hover/focus preview. Library material is visibly marked as library. */
 export function CiteChip({ c }: { c: Source }) {
   const lib = LIB.test(c.group ?? "");
-  const short = sourceOnly(c.label ?? c.title).replace(/^(?:MBang programme|Programme),\s*/, "").replace(/^Programme library: /, "");
+  const short = shortLabel(c.label ?? c.title);
   return (
     <span tabIndex={0} data-cite={c.ref ?? ""} data-group={c.group ?? ""} title={`${sourceOnly(c.label)}${c.preview ? ` — ${sourceOnly(c.preview)}` : ""}`}
       className={cn("group/cite relative inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] leading-5 outline-none focus-visible:ring-2 focus-visible:ring-ring",

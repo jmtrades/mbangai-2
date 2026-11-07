@@ -58,9 +58,9 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
       </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Lane who="Student Coach + Work Reviewer" title="Students get unstuck without waiting for a call" go={go} open={can("coach") ? "coach" : undefined}
-          what="Answers from your lessons and SOPs with the exact line cited, fills thin spots in the same method, and scores student work against your rules."
+          what="Answers from your lessons and SOPs, showing the line behind them where one applies, fills thin spots in the same method, and scores student work against your rules."
           stats={[[n(d.coach.answered), `questions asked${dt}`], [pc(d.coach.hit5), "right lesson in top 5 (tested)"], [pc(d.coach.nc), "off-course questions flagged, not guessed"]]}
-          control="every answer shows its source; coaches can check it in one click." />
+          control="answers show their source where a passage backs them; coaches can check it in one click." />
         <Lane who="Sales Agent" title="Every enquiry answered, scored and routed" go={go} open={can("sales") ? "sales" : undefined}
           what="Scores each lead on your criteria, drafts a short reply in your voice, and routes it: hot to closers, warm to setters, the rest to nurture."
           stats={[[n(d.sales.leads), `${dm}leads scored`], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}

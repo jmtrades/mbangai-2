@@ -64,7 +64,7 @@ export default function Leads({ me, go }: { me: Me; go: (k: string) => void }) {
                     <tbody>{rows.map((l) => {
                       const a = parse(l.answers); const t = TIER[l.tier ?? ""];
                       return (
-                        <tr key={l.id} onClick={() => pick(l.id)} className={cn("cursor-pointer border-t border-border align-top hover:bg-muted/60", current?.id === l.id && "bg-muted")}>
+                        <tr key={l.id} aria-selected={current?.id === l.id} className={cn("border-t border-border align-top hover:bg-muted/60", current?.id === l.id && "bg-muted")}>
                           <td className="px-4 py-2.5"><button className="text-left font-medium outline-none focus-visible:underline" onClick={() => pick(l.id)}>{plain(l.name)}</button>
                             <span className="block text-[12px] text-muted-foreground">{a.brand || a.business || "–"}</span></td>
                           <td className="px-2 py-2.5 text-muted-foreground">{l.source}</td>

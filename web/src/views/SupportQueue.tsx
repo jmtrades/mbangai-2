@@ -3,7 +3,7 @@
    press the button; check-in nudges go to the Approval queue and still need your tap there. Nothing here emails anyone. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 
 type Item = { key: string; kind: string; label: string; tid: string; workspace: string; member: string; summary: string; demo: boolean;
@@ -29,7 +29,7 @@ export default function SupportQueue(_: { me: Me; go: (k: string) => void }) {
     <div className="grid gap-6">
       <PageHeader eyebrow="Control" title="Support queue"
         subtitle="Everything that needs a person, in one list, the most overdue first. Replies appear inside the member's workspace when you press Send; nothing is emailed."
-        actions={<><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge><Button size="sm" onClick={q.reload}>Refresh</Button></>} />
+        actions={<><Demo title="Sample-workspace rows are fictional and carry a Demo badge" /><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge><Button size="sm" onClick={q.reload}>Refresh</Button></>} />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by type">
         <Button size="sm" variant={kind ? "ghost" : "primary"} onClick={() => setKind("")}>All {d.total}</Button>
         {Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => (

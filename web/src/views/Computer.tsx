@@ -61,7 +61,7 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
       {err && <ErrorBox error={err} />}
       {st && !st.enabled && <div className="rounded-xl border border-border bg-card p-3 text-[13px]">Member computers are switched off right now.</div>}
       <section className="rounded-xl border border-border bg-card p-4">
-        <textarea className="h-24 w-full resize-none rounded-lg border border-border bg-background p-3 text-[14px]" placeholder="What do you want done? e.g. Research my top 4 competitors and give me a report file"
+        <textarea aria-label="What do you want done?" className="h-24 w-full resize-none rounded-lg border border-border bg-background p-3 text-[14px]" placeholder="What do you want done? e.g. Research my top 4 competitors and give me a report file"
           value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) start(text); }} />
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <button type="button" className={btn} disabled={busy || !st?.enabled} onClick={() => start(text)}>{busy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Run it on my computer</button>

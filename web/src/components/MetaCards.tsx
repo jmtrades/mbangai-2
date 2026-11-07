@@ -80,8 +80,8 @@ export function MetaConnectCard({ c }: { c: Any }) {
           {showTok && (
             <form className="grid gap-2 rounded-[12px] border border-border px-4 py-3" onSubmit={(e) => { e.preventDefault(); run("tok", async () => { const r = await api<{ status: Status }>(`${M}/token`, { token: tok, app_secret: sec }); setS(r.status); setTok(""); setSec(""); setShowTok(false); }); }}>
               <p className="text-[12.5px] text-muted-foreground">Business Settings → Users → System users → Generate token (with ads_management, ads_read, business_management, pages_show_list, pages_manage_ads). It's checked with Meta, then stored encrypted for this workspace only and never shown again.</p>
-              <input className={input} type="password" autoComplete="off" placeholder="System-user access token" value={tok} onChange={(e) => setTok(e.target.value)} />
-              <input className={input} type="password" autoComplete="off" placeholder="App secret of that Meta app" value={sec} onChange={(e) => setSec(e.target.value)} />
+              <input className={input} type="password" autoComplete="off" aria-label="System-user access token" placeholder="System-user access token" value={tok} onChange={(e) => setTok(e.target.value)} />
+              <input className={input} type="password" autoComplete="off" aria-label="App secret of that Meta app" placeholder="App secret of that Meta app" value={sec} onChange={(e) => setSec(e.target.value)} />
               <button type="submit" className={primary} disabled={!!busy || tok.length < 20}>{busy === "tok" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Check and save</button>
             </form>
           )}
@@ -116,7 +116,7 @@ export function MetaConnectCard({ c }: { c: Any }) {
           <div className="grid gap-2 rounded-[12px] border border-border px-4 py-3 text-[13px]">
             <p className="font-medium">Standing permission to auto-optimise (optional)</p>
             <p className="text-[12px] text-muted-foreground">Below this total daily budget I may pause losers and raise winners by up to 20% a day without asking. Leave empty to keep it off (pausing is always allowed; raising spend always asks).</p>
-            <div className="flex gap-2"><input className={input} inputMode="decimal" placeholder={`e.g. 100 (${s.currency}/day)`} value={cap} onChange={(e) => setCap(e.target.value.replace(/[^0-9.]/g, ""))} />
+            <div className="flex gap-2"><input className={input} inputMode="decimal" aria-label="Daily budget cap for standing permission" placeholder={`e.g. 100 (${s.currency}/day)`} value={cap} onChange={(e) => setCap(e.target.value.replace(/[^0-9.]/g, ""))} />
               <button type="button" className={btn} disabled={!!busy} onClick={() => run("cap", async () => setS(await api<Status>(`${M}/cap`, { amount: Number(cap) || 0 })))}>Save</button>
               {s.auto_cap > 0 && <button type="button" className={btn} disabled={!!busy} onClick={() => run("cap", async () => { setCap(""); setS(await api<Status>(`${M}/cap`, { amount: 0 })); })}>Turn off</button>}</div>
           </div>
