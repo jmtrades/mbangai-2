@@ -43,7 +43,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 30 | Client fulfilment and task execution | D | Partial | | | |
 | 31 | Reporting, KPIs, financial exports and EOD cadence | E | Partial | | | |
 | 32 | Retention star, renewals, upsells and win-back | E | BUILT | NEW `retention.py` (taught 5-pillar star from recorded evidence, unknown never pass/fail, client-fit exception, touchpoints as owner proposals, drafts queue only), `beyond.py` (`community_health` separated; `retention_star` alias deprecated) | `test_retention_star.py` (9) | No HTTP routes yet (api_v3 owner); real client data not exercised |
-| 33 | Hiring, scorecards, capacity and team management | E | Partial | | | |
+| 33 | Hiring, scorecards, capacity and team management | E | BUILT | `hiring.py` (traceable scorecards with ranked outcomes, negation-aware quoted scoring, wider protected-trait validator, earnings claims flagged, consent-gated video references, batch shortlist), NEW `team_ops.py` (hiring need from capacity model, drafts-only job posts/outreach/decisions, ramp-aware review workflow) | `test_hiring_lifecycle.py` (12), `test_hiring.py` | No UI/route wiring; nothing posted or hired |
 | 34 | Sales-call review and coaching loop | E | Partial | | | |
 | 35 | Objection drills and spaced repetition | E | CONTROLLED | `beyond.py` (member-bound drill cards with migration, due-respected recalls, mastery after 3 spaced correct recalls, truthful model/voice labels, gated role-play) | `test_objection_drills.py` (6), `test_beyond.py` | /api/beyond/drills routes still use the shared owner deck (route owner to pass member) |
 | 36 | Content calendar, repurposing and social publishing | E | Partial | | | |
