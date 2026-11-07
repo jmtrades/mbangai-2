@@ -195,6 +195,15 @@ def test_client_report_dollars_must_be_demo_labelled():
     st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM queue WHERE id IN (?,?)", (q1, q2))}
     assert st[q1] == "blocked_guardrail" and st[q2] == "pending"
 
+def test_fulfilment_pack_is_labelled_plan_draft_not_execution():
+    """Package 30: the on-paper fulfilment run is a plan/draft; its queued client report says so and still passes the DEMO money rule."""
+    from operator_ai import db, fulfilment_state as FS
+    from operator_ai.agents import fulfilment
+    f = fulfilment.run({"name": "Draft Co (DEMO)", "demo": 1, "model": {"monthly_goal": 30000, "offer_value": 3000, "close_rate": .2, "show_rate": .6, "book_rate": .1, "cost_per_lead": 10}})
+    assert f["status"] == "plan_draft" and f["executed"] is False and f["label"] == FS.DRAFT_LABEL and f["pack"]["executed"] is False
+    q = db.q("SELECT body, status FROM queue WHERE kind='client report' AND recipient='Draft Co (DEMO)' ORDER BY id DESC LIMIT 1", one=True)
+    assert q["body"].lower().startswith("plan/draft") and q["status"] == "pending"
+
 def test_burst_survives_reused_lead_ids():
     """Regression: re-seeding reuses lead ids; a new burst must still enqueue (idempotency is per batch + lead)."""
     c = client("owner")

@@ -306,7 +306,7 @@ def build_plan(text, user):
         {"key": "ads", "label": "Write the ads", "tool": "build", "skill": "ads", "request": f"Ads to fill the funnel for {offer}, aimed at {niche}."},
         {"key": "outreach", "label": "Draft the outreach", "tool": "build", "skill": "outreach", "request": f"Cold DM and email outreach to book calls for {offer}, aimed at {niche}."},
         {"key": "onboarding", "label": "Build client onboarding", "tool": "build", "skill": "onboarding", "request": f"Client onboarding checklist and welcome pack for {offer}."},
-        {"key": "kpis", "label": "Set the KPI scorecard", "tool": "build", "skill": "kpis", "request": f"Weekly KPI scorecard for {offer}: leads, calls, show rate, close rate, cash, delivery."},
+        {"key": "kpis", "label": "Set the KPI scorecard", "tool": "build", "skill": "kpis", "request": f"Weekly KPI scorecard for {offer}: leads, calls, show rate, close rate, cash, delivery. Label every rate's denominator (per lead, per booked call, per held call, per client), keep collected cash separate from contracted value, and show a missing number as 'no record', never 0."},
         {"key": "image", "label": "Make the ad image", "tool": "creative", "kind": "image", "prompt": f"Ad image for {offer}, aimed at {niche}"},
         {"key": "sched", "label": "Set the weekly rhythm", "tool": "schedules",
          "items": [("weekly", 0, 9, 0, "numbers", "Numbers summary", "My numbers summary"),
