@@ -353,6 +353,9 @@ def _extra_base(skill, request):
                 "job, weight, goal number or any personal detail. Never state a booked meeting, day, date or time, and never name who runs a call: write "
                 "'Book the kickoff for [day and time you agree]'. No promised results or speed ('results fast', 'drop 2 stone'). ")
     if skill["key"] == "outreach": return "Outreach: openers must be short, personal, no pitch-slap, no fake familiarity, no income claims; follow-ups 2-3 lines. "
+    if skill["key"] in ("icp", "offer"):   # Packages 04/05: CPO structure, unknown-not-invented, approved vs proposed price, VSL/USP constraints
+        from . import positioning
+        return positioning.guidance(skill["key"])
     return ""
 
 INCOME = re.compile(r"\b(?:make|making|made|earn|earning)\s+(?:you\s+)?[$£€]\s?\d|\b(?:\d+|six|seven)[\s-]?figures?\b|\bfrom\s+[$£€]\s?\d[\d,.]*k?\s+to\s+[$£€]\s?\d|\b(?:went|grew|scaled|took|got)\b[^.\n]{0,40}\bto\s+[$£€]\s?\d[\d,.]*k?\s*(?:/|per|a|an)\s*(?:mo|month|year|week)\b", re.I)   # guardrails "income claim" (incl. before/after revenue jumps)
@@ -948,6 +951,13 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         if k in ("onboarding", "fulfilment", "client_plan", "sales_call"): md = _uninvent(md, f"{text} {ctx_line or ''} {user.get('name') or ''}")
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
+        if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
+            try:
+                from . import positioning
+                md, meta["positioning"] = r.tool("positioning.finish", {"skill": k}, lambda: positioning.finish(k, md, user.get("username", ""), text), plan_idx=None,
+                                                 summarize=lambda o: {"archetype": o[1].get("archetype"), "unknowns": len(o[1].get("unknowns") or []), "refused": len(o[1].get("refused") or [])})
+            except Exception as e:
+                r.note(f"Positioning check skipped ({type(e).__name__}).")
         if k == "media_buying" and meta.get("practice_build"):
             b = meta["practice_build"]
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
