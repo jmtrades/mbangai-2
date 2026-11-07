@@ -49,7 +49,9 @@ def test_single_bottleneck_is_deterministic_maths():
 def test_ad_costs_have_no_invented_benchmark():
     a = D.analyse({"ads": {"spend": 1000, "leads": 50, "target_cpl": 15, "booked_calls": 10, "cash_collected": 20000}})["ads"]
     assert a["cpl"]["value"] == 20.0 and a["cpl"]["benchmark"] == D.NO_BENCH and a["cpl"]["vs_target"] == "above target"
-    assert a["cash_per_call_ratio"]["value"] == 20.0 and a["cash_per_call_ratio"]["reading"] == "scale"
+    r = a["cash_per_call_ratio"]; assert r["value"] == 20.0 and r["sop_band"] == "scale"      # the SOP trigger band still reads from the ratio
+    # Package 54: a ratio alone is not a scale recommendation; without cash/settlement/capacity/margin the prerequisites are unknown
+    assert r["recommendation"] == "prerequisites_unknown" and "not a scale recommendation" in r["reading"] and r["basis"] == "rules"
 
 def test_prescription_works_with_ai_off_and_cites_owner_material_only():
     calls = []

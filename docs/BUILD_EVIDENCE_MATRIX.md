@@ -17,7 +17,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 04 | ICP, avatar and client-fit research | C | Partial | | | |
 | 05 | Offer, USP, mechanism and pricing reasoning | C | Partial | | | |
 | 06 | Reverse-engineered financial model | C | Partial (built component) | | | |
-| 07 | Bottleneck diagnosis and profitable-ad exception | C | Partial (built component) | | | |
+| 07 | Bottleneck diagnosis and profitable-ad exception | C | CONTROLLED | `diagnostic.py` (unknowns, confidence, basis=rules, profitable note constant, ratio row via cohort_economics) | `test_diagnostic_fidelity.py` (7), `test_diagnostic_critique.py` (12; one old ratio-alone=scale assertion replaced) | No live AI prescription; economics inputs not yet in UI forms |
 | 08 | Prospect discovery and qualification shortlist | C | Partial | | | |
 | 09 | Warm-introduction/Cuban Link/referral workflow | C | Partial | | | |
 | 10 | Personalized cold video/Loom pitch | C | Partial | | | |
@@ -48,7 +48,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 35 | Objection drills and spaced repetition | E | Partial (built component) | | | |
 | 36 | Content calendar, repurposing and social publishing | E | Partial | | | |
 | 37 | Owner command centre and operational visibility | E | Partial | | | |
-| 38 | Durable multi-agent planning and action orchestration | B | Partial | | | |
+| 38 | Durable multi-agent planning and action orchestration | B | CONTROLLED | `goals.py` (TOOL_META, atomic claims, unknown-outcome holds, owner resolve_unknown, cancel expires approvals, actor/tenant/plan-hash binding, atomic queued->running), `api_goals.py` (resolve_unknown route) | `test_goals_durability.py` (15), `test_goals.py` (18) | Single-process threads simulate workers; distributed exactly-once and real provider POST are Builder-owned; queue_ads crash-before-record cannot be reconciled (meta_actions has no step id) -> honest unknown |
 | 39 | Per-member native computer/browser | E | Partial | | | |
 | 40 | Voice conversations and native voice tools | E | Partial | | | |
 | 41 | All outgoing approvals, receipts and no-replay safety | B | Partial | | | |
@@ -64,7 +64,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 51 | Thinking-time facilitation, priority and time-blocked execution | C | Partial | | | |
 | 52 | Lead magnets, audience-triggered value and verified fulfilment | D | Partial | | | |
 | 53 | Sales-team operating cadence, enablement and delegation QA | E | Partial | | | |
-| 54 | Cohort economics, minimum ROAS and cash-flow scale readiness | C | Partial | | | |
+| 54 | Cohort economics, minimum ROAS and cash-flow scale readiness | C | CONTROLLED | NEW `cohort_economics.py` (CohortModel, minimum_roas, flag_source_inconsistency, scale_readiness, portfolio_allocation, compare_cohorts) | `test_cohort_economics.py` (8) | Source arithmetic (133,333 / 2.67x) flagged, corpus untouched; UI inputs pending |
 | 55 | Ethical local SEO and service-area page workflow | E | Partial | | | |
 | 56 | Customer service, billing/refund triage and recovery | E | Partial | | | |
 | 57 | Controlled experiments and causal measurement | D | Partial | | | |

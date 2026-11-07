@@ -13,6 +13,10 @@ from . import mbang_method as _mm
 from pathlib import Path
 from . import config
 
+PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead). "
+                   "Never turn off something profitable.")
+BASIS = "rules"   # every field this module produces is rule arithmetic from cited lines; no model runs here
+UNKNOWN = "unknown"
 MIN_SAMPLE = 20   # house rule (not MBang's): a rate on fewer than 20 events is "too few to judge" and can't be the bottleneck
 NO_BENCH = "no MBang benchmark"
 
@@ -86,11 +90,13 @@ def analyse(inp):
     """inp: {outbound:{sent,opened,quality_conversation,link_sent,booked,showed,closed, channel: cold|warm},
              webinar:{page_visitors,registrations,attendees,sales}, ads:{impressions,clicks,spend,leads,purchases,booked_calls,cash_collected,
              target_cpl,target_cpa}}. Any part may be missing. Returns the full deterministic analysis."""
-    stages, eligible = [], []
+    stages, eligible, skipped = [], [], []
     for key, label, num, den, funnel, spec, info in STAGES:
         f = inp.get(funnel) or {}
         n, d = _num(f, num), _num(f, den)
-        if n is None or d is None: continue
+        if n is None or d is None:
+            if f: skipped.append({"key": key, "funnel": funnel, "missing": [k for k, v in ((num, n), (den, d)) if v is None], "rate": UNKNOWN})
+            continue
         channel = (f.get("channel") or "cold").lower()
         rate = (n / d) if d > 0 else None
         b = _bench(spec, channel)
@@ -104,7 +110,7 @@ def analyse(inp):
             if rate is None: row["status"] = "no_data"
             elif d < MIN_SAMPLE: row["status"] = "too_few_to_judge"
             elif rate < b["min"] and key == "ctr" and _profitable(f):
-                row.update(status="below_but_profitable", note="CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead)",
+                row.update(status="below_but_profitable", note=PROFITABLE_NOTE,
                            see=[cite("sops/if_this_then_that.txt", 49, "if you’re ads are profitable and still below sub 2% CTR, there is no need to change the creatives", "If This Then That SOP", "library")])
             elif rate < b["min"]:
                 row["status"] = "below"; row["uplift_factor"] = round(b["min"] / rate, 2) if rate > 0 else float("inf")
@@ -112,7 +118,7 @@ def analyse(inp):
             elif b.get("good") and rate >= b["good"]: row["status"] = "good"
             else: row["status"] = "ok"
         stages.append(row)
-    ads = _ads(inp.get("ads") or {})
+    ads, ads_unknown = _ads(inp.get("ads") or {}, inp.get("economics"))
     order = {r["key"]: i for i, r in enumerate(stages)}
     # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
     bn = max(eligible, key=lambda r: (r["uplift_factor"], order[r["key"]])) if eligible else None
@@ -122,21 +128,51 @@ def analyse(inp):
         if closed is not None and closed > 0 and bn["uplift_factor"] != float("inf"):
             bn["if_fixed"] = {"extra_closes_at_benchmark_min": round(closed * (bn["uplift_factor"] - 1), 1),
                               "assumes": "every other stage keeps its current rate (straight-line maths, not a forecast)"}
-    return {"stages": stages, "ads": ads, "bottleneck": bn, "others_below": [r["key"] for r in eligible if r is not bn],
+    unknowns = {"stages": skipped, "ads": ads_unknown}
+    return {"basis": BASIS, "stages": stages, "ads": ads, "bottleneck": bn, "others_below": [r["key"] for r in eligible if r is not bn],
+            "unknowns": unknowns, "confidence": _confidence(inp, stages, unknowns, ads),
             "method": {"rule": "one bottleneck at a time: the benchmarked stage furthest below its minimum, with at least "
-                       f"{MIN_SAMPLE} events (house minimum)", "cite": [C["choke"]]}}
+                       f"{MIN_SAMPLE} events (house minimum)", "cite": [C["choke"]], "basis": BASIS,
+                       "label": "rules from cited lines, not live AI judgment"}}
+
+def _confidence(inp, stages, unknowns, ads):
+    """How far the data supports the diagnosis. Starts at 1.0 and falls with every missing or unjudgeable input; deterministic.
+    Levels: high >= 0.8, medium >= 0.5, low below. 'none' when nothing could be computed at all."""
+    score, reasons = 1.0, []
+    if not stages and not ads:
+        return {"level": "none", "score": 0.0, "reasons": ["no funnel or ad numbers could be computed from the input"], "basis": BASIS}
+    for row in stages:
+        if row["status"] == "no_data": score -= 0.15; reasons.append(f"{row['key']}: denominator is zero, rate unknown")
+        elif row["status"] == "too_few_to_judge": score -= 0.10; reasons.append(f"{row['key']}: fewer than {MIN_SAMPLE} events, too few to judge")
+    for sk in unknowns["stages"]:
+        score -= 0.05; reasons.append(f"{sk['funnel']}.{sk['key']}: {', '.join(sk['missing'])} not given")
+    for k, why in unknowns["ads"].items():
+        score -= 0.05; reasons.append(f"ads.{k}: {why}")
+    r = ads.get("cash_per_call_ratio")
+    if r and r.get("recommendation") == "prerequisites_unknown":
+        score -= 0.10; reasons.append("scale prerequisites (cash, settlement, capacity, margin) unknown")
+    score = round(max(0.0, min(1.0, score)), 2)
+    level = "high" if score >= 0.8 else "medium" if score >= 0.5 else "low"
+    return {"level": level, "score": score, "reasons": reasons, "basis": BASIS}
 
 def _profitable(a):
     cash, spend = _num(a, "cash_collected"), _num(a, "spend")
     return bool(cash and spend and cash > spend)
 
-def _ads(a):
-    out = {}
+def _ads(a, econ=None):
+    """Ad cost rows (numeric values only; the UI renders them) plus a dict of metrics that could NOT be computed and why.
+    A missing metric is reported as unknown; no default CPL/CPA benchmark is ever filled in."""
+    out, unknown = {}, {}
+    if not a: return out, unknown
     spend = _num(a, "spend")
     for key, num, tgt, label in (("cpl", "leads", "target_cpl", "Cost per lead"), ("cpa", "purchases", "target_cpa", "Cost per acquisition"),
                                  ("cost_per_call", "booked_calls", None, "Cost per booked call")):
         n = _num(a, num)
-        if spend is None or not n: continue
+        if spend is None or not n:
+            if spend is None: unknown[key] = f"{UNKNOWN}: spend not given"
+            elif n is None: unknown[key] = f"{UNKNOWN}: {num} not given"
+            else: unknown[key] = f"{UNKNOWN}: {num} is zero (no denominator)"
+            continue
         v = round(spend / n, 2); row = {"label": label, "value": v, "benchmark": NO_BENCH,
               "note": "His material sets no fixed number; judge against your own historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
         t = _num(a, tgt) if tgt else None
@@ -145,10 +181,32 @@ def _ads(a):
     cash, calls = _num(a, "cash_collected"), _num(a, "booked_calls")
     if cash and calls and spend:
         ratio = round((cash / calls) / (spend / calls), 2)
-        out["cash_per_call_ratio"] = {"label": "Collected $ per booked call ÷ cost per booked call", "value": ratio,
-                                      "reading": "scale" if ratio >= 3 else "optimise while scaling (if still profitable)",
-                                      "cite": [C["cash_per_call"]] if ratio >= 3 else [C["under3x"]]}
-    return out
+        out["cash_per_call_ratio"] = _ratio_row(a, econ, ratio)
+    else:
+        missing = [k for k, v in (("cash_collected", cash), ("booked_calls", calls), ("spend", spend)) if not v]
+        unknown["cash_per_call_ratio"] = f"{UNKNOWN}: {', '.join(missing)} missing or zero"
+    return out, unknown
+
+def _ratio_row(a, econ, ratio):
+    """The SOP's collected-per-call / cost-per-call trigger. The band is the SOP's; the recommendation needs the Package 54
+    prerequisites (cash, settlement, capacity, margin). Without them the row says so and never recommends 'scale'."""
+    from . import cohort_economics as CE
+    band = "scale" if ratio >= 3 else "optimise while scaling (if still profitable)"
+    row = {"label": "Collected $ per booked call ÷ cost per booked call", "value": ratio, "sop_band": band,
+           "cite": [C["cash_per_call"]] if ratio >= 3 else [C["under3x"]], "basis": BASIS}
+    model = CE.from_ads_input(a, econ)
+    if model is None:
+        row.update(recommendation="prerequisites_unknown",
+                   reading=f"SOP band: {band}. Cash, settlement, team capacity and net margin are unknown, so this is not a scale "
+                           "recommendation; give cash on hand, cash cycle, fixed opex, COGS/fees/refunds and team capacity first",
+                   scale_readiness={"decision": "prerequisites_unknown", "unknown": ["cash", "settlement", "capacity", "margin"], "mode": UNKNOWN, "basis": BASIS})
+        return row
+    sr = CE.scale_readiness(model, ratio=ratio)
+    row.update(recommendation=sr["decision"], scale_readiness=sr,
+               reading=f"SOP band: {band}. Prerequisites: {sr['decision'].replace('_', ' ')}"
+                       + (f" (unknown: {', '.join(sr['unknown'])})" if sr["unknown"] else "")
+                       + (f" (unmet: {', '.join(sr['unmet'])})" if sr["unmet"] else "") + f"; mode: {sr['mode']}")
+    return row
 
 # Rules-only fixes (zero AI): short paraphrases of the cited SOP lines. Queries feed live retrieval from the owner corpus.
 FIXES = {
@@ -190,7 +248,7 @@ def prescribe(bn, k=5):
         ev = tools.evidence_from(res, prefix="E", query=fx["q"])
     except Exception as e:   # index not ready: the rules-only text still stands
         ev = []; fx = {**fx, "retrieval_error": type(e).__name__}
-    return {"rules_only_fix": fx["text"], "fix_cite": fx["cite"], "evidence": ev,
+    return {"basis": BASIS, "rules_only_fix": fx["text"], "fix_cite": fx["cite"], "evidence": ev,
             "ai_prescription": {"status": "inactive", "reason": "no AI budget approved (zero xAI spend); the rules-only fix above is the answer"}}
 
 @_mm.applies(kind='bottleneck', text=0)
@@ -199,6 +257,7 @@ def diagnose(inp, retrieve=True):
     a["prescription"] = prescribe(a["bottleneck"]) if retrieve else None
     a["demo"] = bool(inp.get("demo"))
     a["method_view"] = method_view(a.get("bottleneck"))
+    a["basis"] = BASIS   # no model ran anywhere in this call: rules, not live AI judgment
     return a
 
 _DIAG_FW = {"show_rate": "show_rate", "close_rate": "closing_call", "reply_rate": "personal_outreach", "book_rate": "personal_outreach",
