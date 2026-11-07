@@ -66,6 +66,13 @@ RUBRICS = {
     cite("sops/cold_video_pitch.txt", 173, "objections that they might have", CVP), "Answer the 2-3 questions they'd ask before a call."),
    ("cta_call", "Ends with a clear call to a short call", 10, _has(r"\bcall\b|\bzoom\b|\bchat\b"),
     cite("sops/cold_video_pitch.txt", 205, "hop on a zoom call together this week", CVP), "Close with one clear ask for a short call."),
+   # Package 10 (S09): cold_pitch.py builds the artifact against these plus the line rules cvp_many / cvp_cpr / cvp_cta.
+   ("single_strategy", "Exactly one strategy (no 'another/second strategy')", 10, lambda t: not re.search(r"\b(?:another|second|also a|a few|two|several) strateg(?:y|ies)\b", t, re.I),
+    cite("sops/cold_video_pitch.txt", 134, "I like to pitch people on a strategy", CVP), "Keep one strategy; save the rest for the call."),
+   ("permissioned_cta", "Next step is asked for, not pushed: no booking link, questions welcome first", 10,
+    lambda t: not LINK.search(t) and bool(re.search(r"\?|\blet (?:me|us) know\b|\bwould you\b|\bopen to\b|\bok(?:ay)? if\b|\bhappy to\b", t, re.I)),
+    cite("sops/cold_video_pitch.txt", 0, "Let us know a good time we can connect tomorrow or the following day for a short follow up conversation, or shoot any questions over via email or DM.", CVP),
+    "Ask for the call (let them pick a time, offer email/DM questions first); no link in the video."),
  ] + COMMON},
  "vsl_script": {"label": "VSL script (for a client funnel)", "prospect": False, "client_asset": True, "rules": [
    ("hook", "1 Hook: what you can help them with, up front", 10, lambda t: bool(re.search(r"\b(help|you)\b", t[:400], re.I)),

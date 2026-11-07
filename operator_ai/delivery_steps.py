@@ -86,8 +86,11 @@ Before each message: write one line on how this differs from the spam they alrea
 5. Made you a 1-minute video on the plate method for a 9-to-5. Want the link?
 6. Found a simple 40-minute training split that fits your schedule. Happy to share it.
 Micro-yes before any link: only after they say yes, send the resource, then ask if a short chat about their plan would help.
+## Personal video pitch (after a yes to "want the breakdown?")
+Build it as a cold pitch artifact (cold_pitch.build): open on their own page, one strategy, the process to leads and revenue, your own verified proof only, then ask for a short call. Say what you actually reviewed; anything you could not open is named as not reviewed, never described as watched. Record it yourself (no synthetic presenter). 5-15 minutes.
 """
     cites = [c("course/rulebook.md", "Open DMs with a human, creative, contextual line that refers to something specific from their content.", RB),
+             c("sops/cold_video_pitch.txt", "I like to pitch people on a strategy", CVP),
              c("course/rulebook.md", "Exhaust warm contacts and connections before starting straight cold outreach.", RB),
              c("course/rulebook.md", "Before each cold message, define how it differs from the spam they already get.", RB),
              c("sops/show_rate_sales_guide.txt", "Always go by the golden rule of earning the call with value first", SR)]
