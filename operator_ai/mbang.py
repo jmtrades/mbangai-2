@@ -681,6 +681,18 @@ def _md_text(v):
     return str(v or "")
 
 def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
+    """Deliverable text clean-up (_clean_core), then the Package 03 meaning guard: _scrub_claims / _deproof / _deoutcome drop sentences,
+    so any negation, opt-out, condition, number, budget, duration or retention clause they removed is put back with only its source
+    pointers gone (a banned fragment inside it becomes a [rewrite: ...] placeholder instead of vanishing)."""
+    t = _clean_core(text, ev, allow_refs, ads, allow_guarantee)
+    if ads: return t   # ad copy: _ad_safe's compliance deletions (guarantees, results-in-N-days, scarcity) stand; Package 27 owns ad/site money-sentence policy
+    try:
+        from . import meaning_guard
+        return meaning_guard.preserve_final(text or "", t, rescrub=lambda x: _clean_core(x, ev, allow_refs, ads, allow_guarantee))
+    except Exception:
+        return t
+
+def _clean_core(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     from . import voice_style
     t = text or ""
     t, _used, _bad = tools.verify_citations(t, ev) if allow_refs else (tools.REF.sub("", t), [], [])
@@ -941,7 +953,12 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
             md = md.replace("\n## Sources", "\n## Practice build (mock account)\n\n" + f"Campaign **{b['campaign']['name']}** · ABO · PAUSED\n\n" + "\n".join(
                 f"- Ad set **{a['name']}** · {a['daily_budget']:g}/day · PAUSED · 1 ad" for a in b["adsets"]) + f"\n\n_{b['note']}_\n\n## Sources", 1) if "\n## Sources" in md else md
         if work:
-            ws = _deoutcome(_deproof(_scrub_claims(showwork.section(k, work))))
+            ws0 = showwork.section(k, work)
+            ws = _deoutcome(_deproof(_scrub_claims(ws0)))
+            try:   # Package 03: the three scrubs drop sentences; meaning (conditions, numbers, opt-outs) comes back, pointers don't
+                from . import meaning_guard as _mg
+                ws = _mg.preserve_final(ws0, ws, rescrub=lambda x: _deoutcome(_deproof(_scrub_claims(x))))
+            except Exception: pass
             if k in ADS_KEYS: ws = _de_before_after(ws)
             ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)

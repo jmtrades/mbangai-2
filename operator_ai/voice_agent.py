@@ -1,7 +1,7 @@
 """AI voice agent (28 Oct parity build): talk to it in the browser, or (behind a switch) over a phone line.
 
   speech in  -> local speech-to-text (faster-whisper 'base', multilingual, kept warm in one worker process; zero AI spend, no network)
-  brain      -> 'coach' (cited answer from the programme knowledge base, short enough to say out loud) or
+  brain      -> 'coach' (answer from the programme knowledge base, verified against its sources, short enough to say out loud) or
                 'setter' (qualifies an inbound lead: goal, situation, obstacle, timeline, decision; offers two real free slots;
                  a booking is a DRAFT in the approval queue, never sent)
   speech out -> the browser's own stock voice (speechSynthesis, neutral, no provider), or a provider's STOCK voice when the
@@ -10,7 +10,10 @@
 
 Every turn records stt_ms / brain_ms / total_ms so latency is measured, not guessed (GET /api/voice/metrics).
 Language: auto-detected (whisper's language id for audio, translate.detect for text); the answer comes back in that language when
-the AI layer is on, citations [S#] untouched. Outgoing anything (recap, booking) goes to the approval queue."""
+the AI layer is on. Outgoing anything (recap, booking) goes to the approval queue.
+Package 03: citations are verified internally and returned in `citations` (owner/provenance view); the spoken/typed text carries no
+[S#] refs or 'the lesson says' pointers unless the caller asks where something comes from (agents.coach.visible_refs), and the
+meaning guard runs on the final text so a dropped ref never takes a condition, opt-out or number with it."""
 import json, os, re, subprocess, tempfile, threading, time
 from pathlib import Path
 from . import db, settings, guardrails, translate
@@ -24,7 +27,7 @@ CREATE TABLE IF NOT EXISTS voice_agent(sid INTEGER PRIMARY KEY, mode TEXT, lang 
 CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mode TEXT, source TEXT, lang TEXT, audio_s REAL,
   stt_ms INTEGER, brain_ms INTEGER, total_ms INTEGER, words INTEGER, created REAL);
 """
-MODES = {"coach": "Student coach (cited answers from the programme)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
+MODES = {"coach": "Student coach (answers from the programme; sources on request)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
 MAX_AUDIO = 6 * 1024 * 1024   # ~2-3 min of compressed speech per turn
 
 def init():
@@ -195,7 +198,10 @@ def coach_brain(text, lang="en", form="voice"):
             persona = tools.persona()
             shape = ("ON A VOICE CALL. Answer ONLY from the numbered SOURCES in 2-3 short spoken sentences (under 60 words), no lists, no markdown." if form == "voice" else
                      "in a chat message. Answer ONLY from the numbered SOURCES in 3-6 short sentences or up to 4 short bullets (under 140 words), plain text.")
-            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant " + shape + " Put the source ref in square brackets after each claim, e.g. [S2]. "
+            out, _ = _ai_call(lambda: llm.chat(persona + "\nYou are the coaching assistant " + shape + " Explain it as the programme's practical method in plain words: never name the "
+                              "author of the material or any person, never say 'the lesson says'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs are "
+                              "checked internally and removed before the caller hears the answer, so every sentence must read cleanly without them and keep its own conditions, "
+                              "exceptions, opt-outs and numbers in the words. "
                               "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
                               f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260 if form == "voice" else 520, temperature=0.1), demo_ai)
@@ -212,6 +218,10 @@ def coach_brain(text, lang="en", form="voice"):
         if gap: return gap
         return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
     clean, used, _bad = tools.verify_citations(voice_style.depersonalise(answer), ev)
+    from . import meaning_guard as _mg
+    from .agents.coach import visible_refs as _visible_refs
+    clean = _mg.preserve_final(answer, clean, rescrub=voice_style.depersonalise)   # Package 03: a stripped ref never takes its clause with it (guarded before any translation)
+    if not _visible_refs(text): clean = _mg.strip_pointers(clean)   # source-free by default; `citations` below carry the provenance
     if lang != "en":
         try: tr, ok = _ai_call(lambda: translate.translate_answer(lang, clean), demo_ai) if ai else (clean, False)
         except Exception: tr, ok = clean, False

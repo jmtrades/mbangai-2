@@ -1,14 +1,16 @@
 """fix7: a programme member (joined with MBang's community code) asking "which part of the training is that from?" got
-"general guidance ... no lesson to cite". Programme members are his students, so answers built on his lessons/SOPs now carry
-[S#] refs that a note really supports, plus a sources card naming the lesson/SOP only (no passage text, path or timestamp).
-Buyer / white-label workspaces keep the private, uncited method layer."""
+"general guidance ... no lesson to cite". Programme members are his students, so answers built on his lessons/SOPs are verified
+against the notes ([S#] refs a note really supports) and carry a sources card naming the lesson/SOP only (no passage text, path or
+timestamp). Package 03 policy: the refs are provenance in the PAYLOAD (r.method_cites); the member-facing TEXT is source-free unless
+the member asks where it comes from or OPERATOR_MEMBER_CITES=1 forces visible refs. Buyer / white-label workspaces keep the private,
+uncited method layer."""
 from types import SimpleNamespace as NS
 import pytest
 from operator_ai import llm, tenancy, member_method, tools
 from operator_ai.agents import coach
 
-NOTES = [{"text": "price on the value of the outcome, not on your hours; anchor the price against the cost of the problem staying unsolved and raise it as proof grows", "title": "How To Raise The Value Of The Price", "kind": "lesson"},
-         {"text": "on the sales call restate the cost of the problem before you name the price, then stop talking and let them answer", "title": "Sales Call SOP", "kind": "SOP"}]
+NOTES = [{"text": "price on the value of the outcome, not on your hours; anchor the price against the cost of the problem staying unsolved and raise it as proof grows", "title": "How To Raise The Value Of The Price", "kind": "lesson", "_origin": "programme"},
+         {"text": "on the sales call restate the cost of the problem before you name the price, then stop talking and let them answer", "title": "Sales Call SOP", "kind": "SOP", "_origin": "programme"}]
 
 def _member(monkeypatch, answer, programme=True, seen=None):
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
@@ -26,16 +28,29 @@ def _member(monkeypatch, answer, programme=True, seen=None):
 ANS = ("Price your piano programme on the outcome, not on your hours: anchor it against the cost of the problem staying unsolved [S1]. "
        "On the call, restate that cost before you name the price, then stop talking [S2]. Your move today: rewrite your price line [S7].")
 
-def test_programme_member_gets_verified_lesson_citations(monkeypatch):
+def test_programme_member_answer_is_source_free_with_verified_citations_in_the_payload(monkeypatch):
+    """Package 03 (replaces the old 'refs appear in the text' gate): the answer's substance is kept, the verified refs live in
+    r.method_cites for the owner/provenance view, and the member text carries no [S#] pointer unless asked."""
     calls = _member(monkeypatch, ANS)
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # an unknown ref is stripped
+    assert out and "[S" not in out
+    assert "anchor it against the cost of the problem staying unsolved" in out and "restate that cost before you name the price, then stop talking" in out
+    assert "rewrite your price line" in out   # the sentence whose only ref (S7) was unknown keeps its content
     assert "PROGRAMME NOTES" in calls[0] and "[S1] (lesson: How To Raise The Value Of The Price)" in calls[0]
-    assert [c["ref"] for c in r.method_cites] == ["S1", "S2"]
-    for c in r.method_cites:
-        assert set(c) == {"ref", "title", "kind", "method", "quote"} and c["quote"] == ""   # lesson name only, never the passage
+    assert [c["ref"] for c in r.method_cites] == ["S1", "S2"]   # S7 (unknown) verified away; S1/S2 kept as provenance
+    for c, n in zip(r.method_cites, NOTES):
+        assert c["title"] and c["kind"] and not c.get("_path") and n["text"][:30] not in str(c.get("quote") or "") and n["text"][:30] not in str(c.get("preview") or "")   # lesson name only, never the passage
     assert r.method_cites[1]["kind"] == "SOP"
+
+def test_programme_member_sees_refs_when_asking_for_the_source_or_when_forced(monkeypatch):
+    _member(monkeypatch, ANS)
+    r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
+    out = coach._best_practice("Which part of the training does that come from?", r, [{"role": "student", "text": "How should I price my offer?"}])
+    assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # asked for the source: verified refs shown, unknown ref stripped
+    monkeypatch.setenv("OPERATOR_MEMBER_CITES", "1")
+    out = coach._best_practice("How should I price my offer?", r)
+    assert out and "[S1]" in out and "[S2]" in out
 
 def test_buyer_workspace_stays_uncited(monkeypatch):
     calls = _member(monkeypatch, ANS.replace(" [S1]", "").replace(" [S2]", "").replace(" [S7]", ""), programme=False)
@@ -68,7 +83,9 @@ def test_named_person_still_refused_with_refs(monkeypatch):
 
 def test_public_cites_never_leak_text():
     pc = member_method.public_cites(NOTES, ["S2", "S9"])
-    assert pc == [{"ref": "S2", "title": "Sales Call SOP", "kind": "SOP", "method": "MBang's programme", "quote": ""}]
+    assert len(pc) == 1 and pc[0]["ref"] == "S2" and pc[0]["kind"] == "SOP" and "Sales Call SOP" in pc[0]["label"]   # S9 is not a note
+    leak = NOTES[1]["text"][:40]
+    assert leak not in str(pc[0].get("quote") or "") and leak not in str(pc[0].get("preview") or "") and not pc[0].get("_path")   # name only, never the passage or a path
 
 def test_cite_mode_system_prompt_asks_for_refs(monkeypatch):
     """Real-AI run: the neutral member prompt said 'no [S#] refs', so the model never cited. Cite mode must flip that rule."""
@@ -77,8 +94,8 @@ def test_cite_mode_system_prompt_asks_for_refs(monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS}, 0.01)))
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     coach._best_practice("How should I price my offer?", r)
-    assert "no [S#] refs" not in sys_seen[0] and "CITING IS REQUIRED" in sys_seen[0]
+    assert "no [S#] refs" not in sys_seen[0] and "CITE INTERNALLY (required)" in sys_seen[0]   # Package 03: refs are internal provenance, stripped from the member text
     sys_seen.clear(); _member(monkeypatch, ANS, programme=False)
     monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS.replace(" [S1]", "").replace(" [S2]", "").replace(" [S7]", "")}, 0.01)))
     coach._best_practice("How should I price my offer?", r)
-    assert "no [S#] refs" in sys_seen[0] and "CITING IS REQUIRED" not in sys_seen[0]
+    assert "no [S#] refs" in sys_seen[0] and "CITE INTERNALLY" not in sys_seen[0]

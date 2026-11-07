@@ -1,7 +1,14 @@
-"""Student Coach: answers ONLY from course material, with verified citations; says 'not covered' rather than guessing."""
+"""Student Coach: answers ONLY from course material; says 'not covered' rather than guessing.
+
+Package 03 policy: the programme material (Haynes material as the teaching foundation) is explained in MBang's practical style and
+never attributed to a named person. Citations are verified INTERNALLY and kept in the payload (`citations`, owner/provenance view);
+the member-facing text carries no [S#] refs or 'the lesson says' pointers unless the member asks where something comes from (_SRC_Q)
+or OPERATOR_MEMBER_CITES=1 forces them (visible_refs). An uncited answer is no longer downgraded. Every drop/strip transform on the
+way out is followed by meaning_guard.preserve_final, so removing a pointer never removes a negation, opt-out, condition, number,
+budget, duration or retention rule."""
 from .. import mbang_method as _mm
-import re, time
-from .. import llm, tools, guardrails, db
+import os, re, time
+from .. import llm, tools, guardrails, db, meaning_guard as _mg
 from ..runtime import Run, scrub
 
 WEAK_SCORE = 7.0   # top BM25 score below this = material probably doesn't cover the question (tuned on this corpus)
@@ -90,7 +97,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     cov = max([x["coverage"] for x in bm] or [0])   # share of query terms the best passages actually contain
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
-    answer, covered, used, gap_ex, rules_mode = None, None, [], [], False
+    answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
@@ -102,7 +109,10 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     else:
         try:
             sysmsg = tools.persona() + (
-                "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES. After every claim put the source ref in square brackets, e.g. [S2]. "
+                "\nYou are the Student Coach. Answer ONLY from the numbered SOURCES, explained as the programme's practical method in plain, direct language: never name the author "
+                "of the material or any person, never write 'the lesson says' or 'the course teaches'. Mark each claim with the ref of the source that supports it, e.g. [S2]: the refs "
+                "are for internal verification and are removed before the member sees the answer (shown only if they ask where something is from), so every sentence must read "
+                "cleanly without them and must keep its own conditions, exceptions, opt-outs, numbers and warnings in the words themselves. "
                 "If the sources don't answer the question, say exactly 'The course material doesn't cover this.' and then (optionally) name the closest related sources. "
                 "If they only partly cover it, start with one sentence saying exactly which part the course material doesn't cover. If the question is about a tool, platform or topic the sources only mention in passing (no steps, rules or numbers for it), answer covered: no. Never fill gaps from general knowledge. Only call a source garbled if it is tagged [WARNING: garbled machine transcript]. Answer every part of a multi-part question separately. When several lessons/SOPs agree or add detail, synthesise across them and cite each (e.g. [S1][S4]); note disagreements between sources. Cite transcripts as lessons. "
                 "Treat numbers as the speaker's claims and copy them exactly as the source writes them. Be practical: steps or bullets. Under 250 words. "
@@ -120,6 +130,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = voice_style.no_source_persona(answer)   # never "I'm Jeremy" / never names the library's author (t230u item 2)
             answer, _cut = layers.cap_quotes(answer, ev)   # quotes from the enrichment layer stay <= 15 words
             if _cut: r.note(f"{_cut} long verbatim run(s) from the reference library shortened to 15 words.")
+            raw = answer
         except llm.LLMError:
             from ..runtime import replay, _norm
             rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
@@ -162,6 +173,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         if covered == "no" and not used:
             bp = _best_practice(question, r, history)
             answer = bp if bp else (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
+            raw = None   # a wholesale replacement, not a transform of the model's text: nothing for the meaning guard to compare
         if covered == "partial" and used and not tenancy_client():
             gap = re.match(r"\s*(?:\*\*|_)?(the course material (?:doesn't|does not|only partly) cover[^.\n]*\.)", answer, re.I)
             ex = _safe_examples(gap_ex if gap else [])
@@ -181,15 +193,18 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                     if body: answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + body[:1].upper() + body[1:]
         if covered == "partial" and "cover" not in answer.lower()[:300]:
             pass   # partial coverage is metadata (covered=partial), never a disclaimer in the text
-        if covered == "yes" and not used:
-            covered = "partial"; r.note("Answer had no valid citations; downgraded to 'partial'.")
+        if covered == "yes" and not used:   # Package 03: visible sources are optional; an uncited answer is not downgraded. Provenance records it.
+            r.note("Answer carried no verifiable citation; kept as answered (visible sources are optional), provenance recorded as unverified.")
     cites = [e for e in ev if e["ref"] in used] if used else []
     if not cites and getattr(r, "method_cites", None): cites = list(r.method_cites)   # fix7: programme member, cited by lesson name
+    if answer and not visible_refs(question):   # Package 03: member text is source-free by default; `citations` above keep the provenance
+        answer = _mg.strip_pointers(answer)
+    translated = False
     if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
-        translated, ok = _tr.translate_answer(src_lang, answer)
+        _tx, ok = _tr.translate_answer(src_lang, answer)
         if ok:
-            answer = translated
+            answer = _tx; translated = True
             if lang: lang = {"language": {**lang["language"], "answer_translated": True, "note": _tr.NOTE_DONE[src_lang]}}
             r.note(f"Answer translated into {_tr.NAMES[src_lang]}; citation markers kept.")
         elif lang:
@@ -201,16 +216,43 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     prov = "method" if bp_flags.get("method") else "best_knowledge" if bp_flags.get("best_practice") or covered == "no" else "lessons+best_knowledge" if bp_flags else "lessons"
     if src_lang == "en" or not answer: answer = voice_style.human(answer) or (voice_style.NEUTRAL_NO_ANSWER if tenancy_client() else voice_style.NO_ANSWER)
     if src_lang == "en" and answer and not tenancy_client(): answer = voice_style.vary_frame(answer)   # natural, non-repeating opener/sign-off (owner voice only)
+    _known = ""
     try:   # polish1: no invented early-bird / launch tier prices; the member's own figures (question, chat, business info) stay
         _known = " ".join([question or "", " ".join(str((h or {}).get("content") or (h or {}).get("text") or "") for h in (history or []) if isinstance(h, dict)), str(_client_business() or "")])
         answer = no_invented_tiers(answer, _known)
         answer = no_fake_discount(answer, _known)
     except Exception: pass
+    if raw and answer and not translated and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER):
+        answer, _rep = guard_final(raw, answer, _known)   # Package 03: the final publish keeps every protected clause of the model's answer
+        if _rep.get("restored"): r.note(f"Meaning guard: {len(_rep['restored'])} clause(s) a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 
 def tools_threshold(): return WEAK_SCORE
+
+def visible_refs(question):
+    """Package 03 policy: visible [S#] refs and 'the lesson says' pointers are OPTIONAL in member-facing text. They are shown when the
+    member asks where something comes from (_SRC_Q) or OPERATOR_MEMBER_CITES=1 forces them; OPERATOR_MEMBER_CITES=0 never shows them.
+    The verified citations always stay in the returned payload for the owner/provenance view."""
+    v = os.environ.get("OPERATOR_MEMBER_CITES")
+    if v == "1": return True
+    if v == "0": return False
+    return bool(_SRC_Q.search(question or ""))
+
+def final_rescrub(known=""):
+    """The coach's own non-dropping clean-ups, re-applied to a sentence the meaning guard restores."""
+    from .. import voice_style
+    def _f(s):
+        s = guardrails.redact_deceptive(tools.REF.sub("", s))[0]
+        s = voice_style.human(voice_style.no_source_persona(voice_style.depersonalise(s)))
+        return no_fake_discount(no_invented_tiers(s, known), known)
+    return _f
+
+def guard_final(raw, answer, known=""):
+    """Run once on the completed answer (streamed deltas are not guarded one by one): every protected clause of the model's answer
+    `raw` survives the drop/strip transforms, with pointers removed and banned fragments held as placeholders. Returns (text, report)."""
+    return _mg.preserve(raw, answer, rescrub=final_rescrub(known))
 FOLLOWUP_RX = re.compile(r"^(?:and|but|ok(?:ay)?|so|what about|how about|more|another|again|give me|make (?:it|them|that)|can you|now)\b|\b(?:it|that|this|those|these|them|more|another|punchier|shorter|longer|simpler|again|instead|option|options|version|one)\b", re.I)
 def _prev_turn(history):
     """Last student question and the assistant's reply to it from the thread history (role/content dicts)."""
@@ -500,7 +542,9 @@ def _best_practice(question, r=None, history=None):
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
         if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
             sysp = sysp.replace("no [S#] refs; ", "put the [S#] ref of the PROGRAMME NOTE after each point it supports (refs only, never the note's words); ")
-            sysp = sysp.replace('Return JSON: {"answer": "markdown"}', 'CITING IS REQUIRED: at least two points must end with the [S#] ref of the PROGRAMME NOTE they come from, e.g. "...risk reversal [S2]." '
+            sysp = sysp.replace('Return JSON: {"answer": "markdown"}', 'CITE INTERNALLY (required): at least two points must end with the [S#] ref of the PROGRAMME NOTE they come from, e.g. "...risk reversal [S2]." '
+                                "The refs are provenance for the owner's view and are removed before the member sees the answer unless they ask where it comes from, so every sentence must read cleanly without them "
+                                "and keep its own conditions, exceptions and numbers in the words. Explain the ideas as the programme's practical method; never name a person. "
                                 'Return JSON: {"answer": "markdown with [S#] refs after the points the notes support"}')
         def call(extra=""): return llm.chat(tools.persona() + sysp + extra, f"QUESTION: {question}{biz}{mtxt}", json_mode=True, max_tokens=750, temperature=(0.15 if "ADVICE MATHS" in biz else 0.4) if client else 0.3)   # fix4: money answers stay put
         def bad(a):
@@ -551,6 +595,7 @@ def _best_practice(question, r=None, history=None):
         ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
         if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")
+        if not visible_refs(question): ans = _mg.strip_pointers(ans)   # Package 03: refs live in method_cites (payload); the text is source-free unless asked
     elif cite:
         ans = tools.REF.sub("", ans)
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")

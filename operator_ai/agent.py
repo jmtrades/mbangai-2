@@ -92,8 +92,21 @@ def _renumber(lines):
     return out
 
 def safe(text):
-    """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub.
-    Our own tunnel hostnames (the published member links) pass through untouched: scrubbing them breaks the link."""
+    """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub (_safe_all).
+    Package 03 (meaning_guard): the scrubs may DROP lines and sentences; afterwards the result is compared with the input and any
+    negation, opt-out, condition, warning, number, budget, duration or retention clause a dropped line carried is put back with only
+    its source pointers removed and any banned fragment in it softened away (chat never shows a fill-in). Sentences the scrubs rewrote
+    in place (fake urgency, plain terms, fake targets) are compared on their protected clauses, not their words, so they stay rewritten."""
+    t = _safe_all(text)
+    try:
+        from . import meaning_guard
+        return meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
+    except Exception:
+        return t
+
+def _safe_all(text):
+    """The scrubs themselves (no meaning guard). Our own tunnel hostnames (the published member links) pass through untouched:
+    scrubbing them breaks the link."""
     from .runtime import OWN_HOST
     hosts = []
     def _keep(m): hosts.append(m.group(0)); return f"opaihost{len(hosts) - 1}x"
