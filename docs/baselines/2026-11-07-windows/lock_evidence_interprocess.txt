@@ -1,0 +1,61 @@
+{
+ "nonblocking_contention": {
+  "holder": {
+   "pid": 10412,
+   "got": true,
+   "wait_s": 0.0
+  },
+  "second_process_nb": {
+   "pid": 43528,
+   "got": false,
+   "wait_s": 0.0
+  },
+  "expected": "got=False, wait<0.5s"
+ },
+ "blocking_waits_for_release_on_exit": {
+  "waiter": {
+   "pid": 26436,
+   "got": true,
+   "wait_s": 1.87
+  },
+  "expected": "got=True after ~1.5-2s wait"
+ },
+ "unlock_hands_over_while_holder_alive": {
+  "holder": {
+   "pid": 42628,
+   "got": true,
+   "wait_s": 0.0
+  },
+  "holder_unlock": {
+   "pid": 42628,
+   "unlocked": true,
+   "at": 1.5
+  },
+  "waiter": {
+   "pid": 36540,
+   "got": true,
+   "wait_s": 1.46
+  },
+  "expected": "waiter got=True, wait ~1.5s, before holder exits"
+ },
+ "process_death_releases_then_restart_acquires": {
+  "holder": {
+   "pid": 39016,
+   "got": true,
+   "wait_s": 0.0
+  },
+  "nb_while_held": {
+   "pid": 43336,
+   "got": false,
+   "wait_s": 0.0
+  },
+  "after_kill_restart_nb": {
+   "pid": 43744,
+   "got": true,
+   "wait_s": 0.0
+  },
+  "expected": "nb_while_held got=False; after kill got=True"
+ },
+ "same_process_relock_noop_and_unlock": "ok"
+}
+LOCK EVIDENCE: PASS

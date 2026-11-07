@@ -1,0 +1,1200 @@
+FILES: tests\test_fix6.py tests\test_grokparity2.py tests\test_knowledge_store.py tests\test_credits.py tests\test_build1.py tests\test_client_memory.py tests\test_attribution_v1.py tests\test_core.py tests\test_webinar_system.py tests\test_meta_live.py tests\test_deception.py tests\test_outgoing_paths.py tests\test_fix3_funnel.py tests\test_persona_t217.py tests\test_ux1_lockdown.py tests\test_robustness.py tests\test_ux1_onboard.py tests\test_scale1_kbstore.py tests\test_exec_booking.py tests\test_office_chat.py tests\test_drive_sync.py tests\test_ux1_auth.py tests\test_fix3_roles_ai.py tests\test_exec_polish.py tests\test_voice_style.py tests\test_domains_polish.py tests\test_ui_headless.py tests\test_db_conn_cache.py tests\test_fix5q_ads.py tests\test_fix5q_domain_gbp.py tests\test_full_build.py tests\test_fix5q_hooks.py tests\test_uploads_scan.py tests\test_agentichard_publish.py
+................................................F......................F [ 21%]
+sFFFFFFF.FFFFFFFFF............F......................................... [ 43%]
+...................FFF....FF.....................................F...... [ 65%]
+F..............................FFF..........................F.FFF....... [ 87%]
+.....................sssF..F............F..                              [100%]
+================================== FAILURES ===================================
+___________________________ test_publish_validation ___________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_publish_validation0')
+
+    def test_publish_validation(base):
+        k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+        (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n"); (d / ".env").write_text("X=1")
+        (d / "venv").mkdir(); (d / "venv" / "big").write_text("x")
+        with pytest.raises(A.AppError): A.publish(k, "todo", start="pip install flask && python3 app.py")
+        with pytest.raises(A.AppError): A.publish(k, "nope")
+        r = A.publish(k, "todo", start="python3 app.py")
+        assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
+        src = A.app_dir(k, r["tok"]) / "src"
+        assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+>       os.symlink("/etc/passwd", d / "pw.txt")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_publish_validation0\\members\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\files\\todo\\pw.txt'
+
+tests\test_grokparity2.py:49: OSError
+________________ test_production_defaults_read_from_store_view ________________
+
+    def test_production_defaults_read_from_store_view():
+        p = _probe(); v = p["view"]
+>       assert v.endswith("knowledge_store/views/current")
+E       AssertionError: assert False
+E        +  where False = <built-in method endswith of str object at 0x000001CE22019E60>('knowledge_store/views/current')
+E        +    where <built-in method endswith of str object at 0x000001CE22019E60> = '\\workspace\\operator-ai\\data\\knowledge_store\\views\\current'.endswith
+
+tests\test_knowledge_store.py:64: AssertionError
+___________________ test_sync_tags_sources_and_builds_view ____________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>..._bui0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_sync_tags_sources_and_bui0'))
+
+    def test_sync_tags_sources_and_builds_view(ks):
+        K, st, src, _ = ks
+>       assert K.sync(st) == 15
+               ^^^^^^^^^^
+
+tests\test_knowledge_store.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE2422EF90>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_sync_tags_sources_and_bui0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:53+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:53+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:53+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:53+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:53+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+___________ test_corrections_are_new_versions_and_old_versions_stay ___________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...ersi0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_corrections_are_new_versi0'))
+
+    def test_corrections_are_new_versions_and_old_versions_stay(ks):
+        K, st, src, _ = ks
+>       K.sync(st); f = src / "sops/sales.txt"; f.write_text("SOP: call the lead within one minute\n"); os.utime(f, (1e9, 1e9))
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE3F4BBD90>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_corrections_are_new_versi0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:54+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:54+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:54+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:54+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:54+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_______________ test_removed_original_is_withdrawn_not_deleted ________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...ithd0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_removed_original_is_withd0'))
+
+    def test_removed_original_is_withdrawn_not_deleted(ks):
+        K, st, src, _ = ks
+>       K.sync(st); (src / "course/transcripts/t9.txt").unlink(); K.sync(st)
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE3F4BB250>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_removed_original_is_withd0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:55+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:55+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:55+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:55+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:55+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+____________ test_no_delete_or_update_api_and_index_is_append_only ____________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...pi_a0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_no_delete_or_update_api_a0'))
+
+    def test_no_delete_or_update_api_and_index_is_append_only(ks):
+        K, st, *_ = ks
+>       K.sync(st)
+
+tests\test_knowledge_store.py:124: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE40501E00>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_no_delete_or_update_api_a0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:56+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:56+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:56+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:56+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:56+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_______ test_verify_detects_tampered_ledger_and_corrupt_or_missing_blob _______
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...ed_l0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_verify_detects_tampered_l0'))
+
+    def test_verify_detects_tampered_ledger_and_corrupt_or_missing_blob(ks):
+        K, st, *_ = ks
+>       K.sync(st); assert K.verify(st)["ok"]
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:133: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE405022C0>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_verify_detects_tampered_l0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:57+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:57+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:57+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:57+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:57+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+________ test_restore_drill_rebuilds_everything_from_the_mirror_alone _________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...s_ev0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_restore_drill_rebuilds_ev0'))
+
+    def test_restore_drill_rebuilds_everything_from_the_mirror_alone(ks):
+        K, st, src, tmp = ks
+>       K.sync(st); (src / "sops/new.txt").write_text("another SOP\n"); K.sync(st)
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:142: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE22257E30>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_restore_drill_rebuilds_ev0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:10:58+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:10:58+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:10:58+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:10:58+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:10:58+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_________________ test_haynes_ingest_cli_from_manifest_jsonl __________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...m_ma0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_haynes_ingest_cli_from_ma0'))
+
+    def test_haynes_ingest_cli_from_manifest_jsonl(ks):
+        K, st, _, tmp = ks
+        h = tmp / "haynes_drop"; h.mkdir()
+        (h / "l1.txt").write_text("Lesson text about scaling ads with a testing budget and creatives\n")
+        rows = [dict(id="p1", kind="lesson", product="Ads Mastery", module="Module 2", lesson="Testing budgets", url="https://example.invalid/l1", text_file="l1.txt"),
+                dict(id="w1", kind="video", product="Ads Mastery", module="Module 2", lesson="Testing budgets (video)", url="https://example.invalid/l1",
+                     text="[00:00:05] the first thing is the testing budget you set aside")]
+        (h / "manifest.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("OPERATOR_KNOWLEDGE")}
+        env.update(OPERATOR_KNOWLEDGE_STORE=str(st.root), OPERATOR_KS_NO_FLAGS="1")
+        r = subprocess.run([sys.executable, "-m", "operator_ai.knowledge_store", "ingest", "--source", "haynes", str(h / "manifest.jsonl")],
+                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+>       assert r.returncode == 0, r.stderr[-1500:]
+E       AssertionError: Traceback (most recent call last):
+E           File "<frozen runpy>", line 203, in _run_module_as_main
+E           File "<frozen runpy>", line 88, in _run_code
+E           File "C:\Users\ramse\mbangai\operator-ai\operator_ai\knowledge_store.py", line 936, in <module>
+E             sys.exit(main())
+E                      ~~~~^^
+E           File "C:\Users\ramse\mbangai\operator-ai\operator_ai\knowledge_store.py", line 909, in main
+E             n = ingest_haynes(a.path, st); print(json.dumps({"new_versions": n, **{k: v for k, v in stats(st).items() if k.startswith("haynes")}}))
+E           File "C:\Users\ramse\mbangai\operator-ai\operator_ai\knowledge_store.py", line 523, in ingest_haynes
+E             if not locked: st.build_view()
+E                            ~~~~~~~~~~~~~^^
+E           File "C:\Users\ramse\mbangai\operator-ai\operator_ai\knowledge_store.py", line 358, in build_view
+E             os.replace(tmp, dst); self._point_current(cid)
+E                                   ~~~~~~~~~~~~~~~~~~~^^^^^
+E           File "C:\Users\ramse\mbangai\operator-ai\operator_ai\knowledge_store.py", line 364, in _point_current
+E             os.symlink(cid, tmp); os.replace(tmp, link)
+E             ~~~~~~~~~~^^^^^^^^^^
+E         OSError: [WinError 1314] A required privilege is not held by the client: 'c0000004' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_haynes_ingest_cli_from_ma0\\store\\views\\.current.tmp'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\ramse\\mbangai\\operator-ai\\.venv\\Scripts\\python.exe', '-m', 'operator_ai.knowle...Local\\\\Temp\\\\pytest-of-ramse\\\\pytest-3\\\\test_haynes_ingest_cli_from_ma0\\\\store\\\\views\\\\.current.tmp\'\n').returncode
+
+tests\test_knowledge_store.py:162: AssertionError
+_____________________ test_library_view_paths_are_neutral _____________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...e_ne0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_library_view_paths_are_ne0'))
+
+    def test_library_view_paths_are_neutral(ks):
+        K, st, _, tmp = ks
+        h = tmp / "hd"; h.mkdir(); (h / "l.txt").write_text("Show rate: confirm every booked call by text and email the same day\n")
+        (h / "manifest.jsonl").write_text(json.dumps(dict(id="p9", kind="lesson", product="Jeremy's Masterclass Show Rate Mastery", lesson="Confirmations",
+                                                          text_file="l.txt")) + "\n")
+>       assert K.ingest_haynes(h / "manifest.jsonl", st) == 2
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_knowledge_store.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:523: in ingest_haynes
+    if not locked: st.build_view()
+                   ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE21FE2250>
+cid = 'c0000003'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000003' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_library_view_paths_are_ne0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:01+00:00 commit c0000003 +2 versions; 2 live records {'haynes': 2} (ingest haynes C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-3\test_library_view_paths_are_ne0\hd\manifest.jsonl)
+_________ test_mirror_deleted_pack_raises_alert_and_blocks_new_packs __________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...aise0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_deleted_pack_raise0'))
+
+    def test_mirror_deleted_pack_raises_alert_and_blocks_new_packs(ks):
+>       K, st, src, m = _mirrored(ks)
+                        ^^^^^^^^^^^^^
+
+tests\test_knowledge_store.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_knowledge_store.py:187: in _mirrored
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    ^^^^^^^^^^
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE3F2BF150>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_deleted_pack_raise0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:02+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:02+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:02+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:02+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:03+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_________ test_mirror_rewritten_extra_and_regressed_head_are_problems _________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...a_an0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_rewritten_extra_an0'))
+
+    def test_mirror_rewritten_extra_and_regressed_head_are_problems(ks):
+>       K, st, src, m = _mirrored(ks)
+                        ^^^^^^^^^^^^^
+
+tests\test_knowledge_store.py:201: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_knowledge_store.py:187: in _mirrored
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    ^^^^^^^^^^
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE3F2BEF50>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_rewritten_extra_an0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:03+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:03+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:03+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:04+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:04+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+________________ test_mirror_never_overwrites_an_existing_pack ________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...es_a0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_never_overwrites_a0'))
+
+    def test_mirror_never_overwrites_an_existing_pack(ks):
+        K, st, src, tmp = ks
+>       K.sync(st); m = tmp / "mirror"; (m / "packs").mkdir(parents=True)
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:211: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE21FC26C0>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_never_overwrites_a0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:05+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:05+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:05+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:05+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:05+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+________ test_mirror_incomplete_leftover_is_kept_aside_not_overwritten ________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...tove0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_incomplete_leftove0'))
+
+    def test_mirror_incomplete_leftover_is_kept_aside_not_overwritten(ks):
+        K, st, src, tmp = ks
+>       K.sync(st); m = tmp / "mirror"; (m / "packs").mkdir(parents=True)
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:219: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE21FC18B0>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_incomplete_leftove0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:06+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:06+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:06+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:06+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:06+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_______ test_mirror_interrupted_run_is_a_warning_and_next_run_finishes ________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...n_is0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_interrupted_run_is0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE405B11D0>
+
+    def test_mirror_interrupted_run_is_a_warning_and_next_run_finishes(ks, monkeypatch):
+>       K, st, src, m = _mirrored(ks)
+                        ^^^^^^^^^^^^^
+
+tests\test_knowledge_store.py:226: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_knowledge_store.py:187: in _mirrored
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    ^^^^^^^^^^
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE242A8C90>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_interrupted_run_is0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:07+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:07+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:07+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:07+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:07+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_____________________ test_mirror_retries_a_refused_write _____________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...sed_0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_retries_a_refused_0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE405B1550>
+
+    def test_mirror_retries_a_refused_write(ks, monkeypatch):
+        K, st, src, tmp = ks
+>       K.sync(st); m = tmp / "mirror"; real = K.shutil.copyfileobj; calls = {"n": 0}
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:240: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE21FE4750>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_retries_a_refused_0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:08+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:08+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:08+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:08+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:09+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+___________________ test_mirror_adopts_existing_packs_once ____________________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...g_pa0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_adopts_existing_pa0'))
+
+    def test_mirror_adopts_existing_packs_once(ks):
+>       K, st, src, m = _mirrored(ks)
+                        ^^^^^^^^^^^^^
+
+tests\test_knowledge_store.py:249: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_knowledge_store.py:187: in _mirrored
+    K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+    ^^^^^^^^^^
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE24384AE0>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_adopts_existing_pa0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:09+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:09+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:09+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:09+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:10+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+___________ test_mirror_big_pack_is_written_as_volumes_and_restores ___________
+
+ks = (<module 'operator_ai.knowledge_store' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\knowledge_store.py'>...itte0/src'), WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_big_pack_is_writte0'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE405B0670>
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_mirror_big_pack_is_writte0')
+
+    def test_mirror_big_pack_is_written_as_volumes_and_restores(ks, monkeypatch, tmp_path):
+        K, st, src, tmp = ks
+        monkeypatch.setattr(K, "VOL_MAX", 700)                                # the real mount refuses files over ~100MB
+>       K.sync(st); m = tmp / "mirror"; assert K.mirror(st, m) == 1
+        ^^^^^^^^^^
+
+tests\test_knowledge_store.py:257: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\knowledge_store.py:435: in sync
+    st.build_view(); st.prune_views()
+    ^^^^^^^^^^^^^^^
+operator_ai\knowledge_store.py:358: in build_view
+    os.replace(tmp, dst); self._point_current(cid)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <operator_ai.knowledge_store.Store object at 0x000001CE40A01A90>
+cid = 'c0000020'
+
+    def _point_current(self, cid):
+        link = self.views / "current"; tmp = self.views / ".current.tmp"
+        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
+>       os.symlink(cid, tmp); os.replace(tmp, link)
+        ^^^^^^^^^^^^^^^^^^^^
+E       OSError: [WinError 1314] A required privilege is not held by the client: 'c0000020' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_mirror_big_pack_is_writte0\\store\\views\\.current.tmp'
+
+operator_ai\knowledge_store.py:364: OSError
+---------------------------- Captured stdout call -----------------------------
+2026-11-07T22:11:10+00:00 commit c0000011 +10 versions; 10 live records {'mbang': 10} (sync course)
+2026-11-07T22:11:11+00:00 commit c0000014 +2 versions; 12 live records {'mbang': 10, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync sops)
+2026-11-07T22:11:11+00:00 commit c0000016 +1 versions; 13 live records {'mbang': 11, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync method)
+2026-11-07T22:11:11+00:00 commit c0000018 +1 versions; 14 live records {'mbang': 12, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync kb)
+2026-11-07T22:11:11+00:00 commit c0000020 +1 versions; 15 live records {'mbang': 13, 'library-sop-authored-by-haynes': 1, 'library-sop': 1} (sync refs)
+_________ test_knowledge_dataset_build_verify_tamper_and_haynes_rules _________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_knowledge_dataset_build_v0')
+
+    def test_knowledge_dataset_build_verify_tamper_and_haynes_rules(tmp_path):
+        import subprocess, sys, os, stat
+        src = tmp_path / "src"; (src / "t").mkdir(parents=True); (src / "s").mkdir()
+        (src / "t" / "lesson1.txt").write_text("offer stack lesson"); (src / "s" / "sop1.md").write_text("# SOP\nstep"); (src / "m.json").write_text('{"m": 1}')
+        env = {**os.environ, "KD_ROOT": str(tmp_path / "kd"), "KD_MIRRORS": str(tmp_path / "mirror"), "KD_TRANSCRIPTS": str(src / "t"), "KD_SOPS": str(src / "s"), "KD_METHOD": str(src / "m.json")}
+        run = lambda *a: subprocess.run([sys.executable, "scripts/knowledge_dataset.py", *a], env=env, capture_output=True, text=True)
+        assert run("build").returncode == 0
+>       r = run("daily"); assert r.returncode == 0, r.stdout + r.stderr
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: {"at": "2026-11-07T22:12:11Z", "ok": false, "current": "v001-20261107-02a6359104", "mirrors_in_sync": true, "sources_changed": false, "haynes_rows": 0}
+E           C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-3\test_knowledge_dataset_build_v0\kd: ok=False versions=1 files=7 bytes=18,419 v001-20261107-02a6359104: 5 unlisted file(s)
+E           C: ok=True versions=1 files=7 bytes=40,960 
+E           \Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-3\test_knowledge_dataset_build_v0\mirror: ok=True versions=1 files=7 bytes=40,960 
+E         
+E       assert 2 == 0
+E        +  where 2 = CompletedProcess(args=['C:\\Users\\ramse\\mbangai\\operator-ai\\.venv\\Scripts\\python.exe', 'scripts/knowledge_datase...st-of-ramse\\pytest-3\\test_knowledge_dataset_build_v0\\mirror: ok=True versions=1 files=7 bytes=40,960 \n', stderr='').returncode
+
+tests\test_build1.py:106: AssertionError
+__________________________ test_schedule_tz_and_ics ___________________________
+
+    def test_schedule_tz_and_ics():
+        st, picked = W.parse_start("thursday at 7pm", "Europe/London", now=1793000000)
+        assert picked and time.strftime("%H", time.gmtime(st)) in ("19", "18")
+>       ev = W.create(REQ, {"role": "owner", "username": "boss"}, demo=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinar_system.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+_______________________________ test_deck_files _______________________________
+
+    def test_deck_files():
+>       ev = W.create(REQ, {"role": "owner", "username": "boss"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinar_system.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+____________________________ test_end_to_end_gated ____________________________
+
+net = <tests.exec_fakes.FakeNet object at 0x000001CE55A34190>
+
+    def test_end_to_end_gated(net):
+        t = tenant()
+        with tenancy.use(t):
+>           ev = W.create(REQ, OWNER, demo=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinar_system.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+___________ test_confirm_page_gives_registrant_their_room_link_only ___________
+
+net = <tests.exec_fakes.FakeNet object at 0x000001CE55A34410>
+
+    def test_confirm_page_gives_registrant_their_room_link_only(net):
+        t = tenant()
+        with tenancy.use(t):
+>           ev = W.create(REQ, OWNER)
+                 ^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinar_system.py:95: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+_____________________ test_deck_is_styled_16x9_with_notes _____________________
+
+    def test_deck_is_styled_16x9_with_notes():
+>       ev = W.create(REQ, {"role": "owner", "username": "boss"})
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinar_system.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+________________ test_live_26_source_lines_cited_in_docs_exist ________________
+
+    def test_live_26_source_lines_cited_in_docs_exist():
+        f = glob.glob("/workspace/refs/mbang_kajabi/videos/live_26*/breakdown.md")
+>       assert f, "Live #26 breakdown missing"
+E       AssertionError: Live #26 breakdown missing
+E       assert []
+
+tests\test_deception.py:90: AssertionError
+_____________ test_direct_senders_only_called_from_approval_hooks _____________
+
+    def test_direct_senders_only_called_from_approval_hooks():
+        assert _callers(r"channels_ext\.deliver\(") <= {"app.py"}                     # /api/queue/{id}/decide, status approved only
+        assert _callers(r"twilio\.send_sms\(") <= {"channels_ext.py"}                 # inside deliver()
+>       assert _callers(r"\.create_event\(") <= {"chain.py", "adapters/ghl.py"}       # chain.execute_booking (queue approval) / local mock
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert {'adapters\\g...', 'chain.py'} <= {'adapters/gh...', 'chain.py'}
+E         
+E         Extra items in the left set:
+E         'adapters\\ghl.py'
+
+tests\test_outgoing_paths.py:86: AssertionError
+________________ test_every_route_closed_to_anonymous_visitors ________________
+
+built = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_every_route_closed_to_ano0')
+
+    def test_every_route_closed_to_anonymous_visitors(built):
+        from fastapi.testclient import TestClient
+        from operator_ai.app import app
+        boot = TestClient(app); boot.__enter__()
+>       routes = _routes(); assert len(routes) > 300
+                            ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 71 > 300
+E        +  where 71 = len({'/openapi.json': {'GET', 'HEAD'}, '/docs': {'GET', 'HEAD'}, '/docs/oauth2-redirect': {'GET', 'HEAD'}, '/redoc': {'GET', 'HEAD'}, ...})
+
+tests\test_ux1_lockdown.py:95: AssertionError
+_____________________ test_no_5xx_on_any_get_for_any_role _____________________
+
+    def test_no_5xx_on_any_get_for_any_role():
+        gets, _ = _routes(); bad = []
+        for role in (None, "owner", "coach", "setter", "closer", "student"):
+            c = _client(role)
+            for p in gets:
+                r = c.get(_fill(p))
+                if r.status_code >= 500: bad.append((role, p, r.status_code, r.text[:120]))
+>       assert not bad, "\n".join(map(str, bad))
+E       AssertionError: (None, '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":122,')
+E         ('owner', '/api/methodlab/prompts', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref d89693f8); please try again.","ref":"d89693f8"}')
+E         ('owner', '/api/office/board-pack', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 0db3bbb0); please try again.","ref":"0db3bbb0"}')
+E         ('owner', '/api/office/pulse', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref d79610b3); please try again.","ref":"d79610b3"}')
+E         ('owner', '/api/office/today', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 67644d68); please try again.","ref":"67644d68"}')
+E         ('owner', '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":127,')
+E         ('coach', '/api/methodlab/prompts', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 1bad02b5); please try again.","ref":"1bad02b5"}')
+E         ('coach', '/api/office/board-pack', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4fe97a4a); please try again.","ref":"4fe97a4a"}')
+E         ('coach', '/api/office/pulse', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 8bc1caf9); please try again.","ref":"8bc1caf9"}')
+E         ('coach', '/api/office/today', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 76237ab3); please try again.","ref":"76237ab3"}')
+E         ('coach', '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":131,')
+E         ('setter', '/api/methodlab/prompts', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref fae5e878); please try again.","ref":"fae5e878"}')
+E         ('setter', '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":135,')
+E         ('closer', '/api/methodlab/prompts', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 167e29a8); please try again.","ref":"167e29a8"}')
+E         ('closer', '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":139,')
+E         ('student', '/api/methodlab/prompts', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 3989a902); please try again.","ref":"3989a902"}')
+E         ('student', '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":143,')
+E       assert not [(None, '/readyz', 503, '{"ready":false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"ro...false,"checks":{"db":true,"disk":true,"memory":false,"workers":true},"pid":31648,"role":"leader","threads":127,'), ...]
+
+tests\test_robustness.py:34: AssertionError
+_____________________ test_no_5xx_on_wrong_shaped_bodies ______________________
+
+    def test_no_5xx_on_wrong_shaped_bodies():
+        _, writes = _routes(); bad = []
+        for role in (None, "owner", "student", "setter"):
+            c = _client(role)
+            for p, m in writes:
+                for body in JUNK:
+                    r = c.request(m.upper(), _fill(p), content=body, headers={"content-type": "application/json"})
+                    if r.status_code >= 500: bad.append((role, m, p, body[:30], r.status_code, r.text[:120]))
+>       assert not bad, "\n".join(map(str, bad))
+E       AssertionError: ('owner', 'post', '/api/methodlab/ad-script', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 7e4d2d99); please try again.","ref":"7e4d2d99"}')
+E         ('owner', 'post', '/api/methodlab/headlines', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref fd0a31ae); please try again.","ref":"fd0a31ae"}')
+E         ('owner', 'post', '/api/methodlab/headlines', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 6bd913ea); please try again.","ref":"6bd913ea"}')
+E         ('owner', 'post', '/api/methodlab/market-stage', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 8ecd3b40); please try again.","ref":"8ecd3b40"}')
+E         ('owner', 'post', '/api/methodlab/market-stage', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 2b547210); please try again.","ref":"2b547210"}')
+E         ('owner', 'post', '/api/methodlab/market-stage', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 946a84e1); please try again.","ref":"946a84e1"}')
+E         ('owner', 'post', '/api/methodlab/market-stage', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 051e75b2); please try again.","ref":"051e75b2"}')
+E         ('owner', 'post', '/api/methodlab/persona', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref af5ddc3f); please try again.","ref":"af5ddc3f"}')
+E         ('owner', 'post', '/api/methodlab/persona', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref bd236219); please try again.","ref":"bd236219"}')
+E         ('owner', 'post', '/api/methodlab/persona', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4189f24a); please try again.","ref":"4189f24a"}')
+E         ('owner', 'post', '/api/methodlab/persona', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 3d0c945b); please try again.","ref":"3d0c945b"}')
+E         ('owner', 'post', '/api/support/ticket', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 8b1a5699); please try again.","ref":"8b1a5699"}')
+E         ('owner', 'post', '/api/support/ticket', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref f694a58f); please try again.","ref":"f694a58f"}')
+E         ('owner', 'post', '/api/support/ticket', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 2f0ded4a); please try again.","ref":"2f0ded4a"}')
+E         ('owner', 'post', '/api/support/ticket', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 9df4a6f4); please try again.","ref":"9df4a6f4"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": {}, "activate": {}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4a6ebc27); please try again.","ref":"4a6ebc27"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 8f5ee90f); please try again.","ref":"8f5ee90f"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref d3ba5a72); please try again.","ref":"d3ba5a72"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref ef290b88); please try again.","ref":"ef290b88"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": "", "activate": ""', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref af1d7d69); please try again.","ref":"af1d7d69"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4ae021ec); please try again.","ref":"4ae021ec"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": null, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 46b51484); please try again.","ref":"46b51484"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 36546538); please try again.","ref":"36546538"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"__junk": 1}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref aa9c1c7e); please try again.","ref":"aa9c1c7e"}')
+E         ('owner', 'post', '/api/webinar/create', b'{"text": 5, "question": [], "r', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref fc098c4a); please try again.","ref":"fc098c4a"}')
+E         ('student', 'post', '/api/methodlab/ad-script', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref bae1b03e); please try again.","ref":"bae1b03e"}')
+E         ('student', 'post', '/api/methodlab/headlines', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 3b3320b8); please try again.","ref":"3b3320b8"}')
+E         ('student', 'post', '/api/methodlab/headlines', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref afc93902); please try again.","ref":"afc93902"}')
+E         ('student', 'post', '/api/methodlab/market-stage', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 3a43f6e1); please try again.","ref":"3a43f6e1"}')
+E         ('student', 'post', '/api/methodlab/market-stage', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref e745280d); please try again.","ref":"e745280d"}')
+E         ('student', 'post', '/api/methodlab/market-stage', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 5ec47cdf); please try again.","ref":"5ec47cdf"}')
+E         ('student', 'post', '/api/methodlab/market-stage', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 143b91f6); please try again.","ref":"143b91f6"}')
+E         ('student', 'post', '/api/methodlab/persona', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 41a7b9f6); please try again.","ref":"41a7b9f6"}')
+E         ('student', 'post', '/api/methodlab/persona', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 99549788); please try again.","ref":"99549788"}')
+E         ('student', 'post', '/api/methodlab/persona', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 2aa95d81); please try again.","ref":"2aa95d81"}')
+E         ('student', 'post', '/api/methodlab/persona', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 379ba0e7); please try again.","ref":"379ba0e7"}')
+E         ('student', 'post', '/api/support/ticket', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 1282b0a7); please try again.","ref":"1282b0a7"}')
+E         ('student', 'post', '/api/support/ticket', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref b36b4c18); please try again.","ref":"b36b4c18"}')
+E         ('student', 'post', '/api/support/ticket', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 367c1162); please try again.","ref":"367c1162"}')
+E         ('student', 'post', '/api/support/ticket', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 8003872c); please try again.","ref":"8003872c"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": {}, "activate": {}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 2eeb33f5); please try again.","ref":"2eeb33f5"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 62bc7607); please try again.","ref":"62bc7607"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4fb9ce16); please try again.","ref":"4fb9ce16"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref c7952e7e); please try again.","ref":"c7952e7e"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": "", "activate": ""', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 03dfbd24); please try again.","ref":"03dfbd24"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 63211e79); please try again.","ref":"63211e79"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": null, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 63998f06); please try again.","ref":"63998f06"}')
+E         ('student', 'post', '/api/webinar/create', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 2cf8e983); please try again.","ref":"2cf8e983"}')
+E         ('student', 'post', '/api/webinar/create', b'{"__junk": 1}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref c02586ea); please try again.","ref":"c02586ea"}')
+E         ('student', 'post', '/api/webinar/create', b'{"text": 5, "question": [], "r', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 5bf07821); please try again.","ref":"5bf07821"}')
+E         ('setter', 'post', '/api/methodlab/ad-script', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref fd2c68de); please try again.","ref":"fd2c68de"}')
+E         ('setter', 'post', '/api/methodlab/headlines', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref a7871a39); please try again.","ref":"a7871a39"}')
+E         ('setter', 'post', '/api/methodlab/headlines', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref e9730cac); please try again.","ref":"e9730cac"}')
+E         ('setter', 'post', '/api/methodlab/market-stage', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 022ce344); please try again.","ref":"022ce344"}')
+E         ('setter', 'post', '/api/methodlab/market-stage', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref c57788e1); please try again.","ref":"c57788e1"}')
+E         ('setter', 'post', '/api/methodlab/market-stage', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref e7627815); please try again.","ref":"e7627815"}')
+E         ('setter', 'post', '/api/methodlab/market-stage', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 66a4ea4c); please try again.","ref":"66a4ea4c"}')
+E         ('setter', 'post', '/api/methodlab/persona', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 63c4a8ab); please try again.","ref":"63c4a8ab"}')
+E         ('setter', 'post', '/api/methodlab/persona', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref a221dc83); please try again.","ref":"a221dc83"}')
+E         ('setter', 'post', '/api/methodlab/persona', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 4d583a35); please try again.","ref":"4d583a35"}')
+E         ('setter', 'post', '/api/methodlab/persona', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref d98a7496); please try again.","ref":"d98a7496"}')
+E         ('setter', 'post', '/api/support/ticket', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref c62dc64f); please try again.","ref":"c62dc64f"}')
+E         ('setter', 'post', '/api/support/ticket', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 9e921a71); please try again.","ref":"9e921a71"}')
+E         ('setter', 'post', '/api/support/ticket', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 00d5990b); please try again.","ref":"00d5990b"}')
+E         ('setter', 'post', '/api/support/ticket', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 20f734e3); please try again.","ref":"20f734e3"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": {}, "activate": {}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref adf061cd); please try again.","ref":"adf061cd"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 666856a1); please try again.","ref":"666856a1"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": 5, "activate": 5, ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 080e1403); please try again.","ref":"080e1403"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": -1, "activate": -1', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref ede470f1); please try again.","ref":"ede470f1"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": "", "activate": ""', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref ecaf0f91); please try again.","ref":"ecaf0f91"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": "xxxxxxxxxxxxxxxxx', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref b2632153); please try again.","ref":"b2632153"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": null, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 591d29cd); please try again.","ref":"591d29cd"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"account": true, "activate": ', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref eee3e953); please try again.","ref":"eee3e953"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"__junk": 1}', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref d485a200); please try again.","ref":"d485a200"}')
+E         ('setter', 'post', '/api/webinar/create', b'{"text": 5, "question": [], "r', 500, '{"detail":"Something went wrong on our side. It\'s logged (ref 18028c7e); please try again.","ref":"18028c7e"}')
+E       assert not [('owner', 'post', '/api/methodlab/ad-script', b'{"account": [1], "activate": [', 500, '{"detail":"Something went wron...'{"detail":"Something went wrong on our side. It\'s logged (ref 946a84e1); please try again.","ref":"946a84e1"}'), ...]
+
+tests\test_robustness.py:44: AssertionError
+---------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\runtime.py", line 128, in target
+    fn(*args, _started=lambda rid: (box.__setitem__("id", rid), ev.set()), **kw)
+    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\mbang_method.py", line 286, in w
+    try: return fn(*a, **k)
+                ~~^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\agents\onboarding.py", line 32, in run
+    sid = r.tool("save_student", {"name": intake.get("name")}, save, plan_idx=0)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\runtime.py", line 102, in tool
+    out = fn()
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\agents\onboarding.py", line 25, in save
+    em = (intake.get("email") or "").strip()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'strip'
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\runtime.py", line 128, in target
+    fn(*args, _started=lambda rid: (box.__setitem__("id", rid), ev.set()), **kw)
+    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\mbang_method.py", line 286, in w
+    try: return fn(*a, **k)
+                ~~^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\agents\onboarding.py", line 32, in run
+    sid = r.tool("save_student", {"name": intake.get("name")}, save, plan_idx=0)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\runtime.py", line 102, in tool
+    out = fn()
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\agents\onboarding.py", line 25, in save
+    em = (intake.get("email") or "").strip()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'strip'
+_____________________________ test_routing_matrix _____________________________
+
+    def test_routing_matrix():
+        yes = {"How many credits do I have left and what have I spent them on?": "credits", "What's waiting for my approval?": "waiting",
+               "Give me a summary of my pipeline and revenue numbers.": "pipe", "Write my monthly investor update / board pack.": "board",
+               "Who's on my team and who's off this week?": "team"}
+        for q in yes:
+>           r, t = run(q); assert r is True and t.text.strip(), q
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: Write my monthly investor update / board pack.
+E           assert (None is True)
+
+tests\test_office_chat.py:27: AssertionError
+------------------------------ Captured log call ------------------------------
+ERROR    operator_ai.office:office.py:730 office_chat route failed
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 727, in chat_turn
+    r = office_chat.route(turn, t, user, tid)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 48, in route
+    if R_BOARD.search(t): return board_turn(turn, t, user)
+                                 ~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 221, in board_turn
+    b = _cached_board(user); turn.step("bp", status="done")
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 215, in _cached_board
+    b = board_pack(user); _BOARD[k] = (time.time(), b); return b
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 171, in board_pack
+    f = board_facts(user); md, subj = "", ""
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 159, in board_facts
+    p = office.pulse(user)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 162, in pulse
+    return {"date": datetime.now(TZ).strftime("%A %-d %B %Y"), "clock": "Europe/London", "demo": bool(db.is_demo_db()), "tiles": tiles, "moved": moved, "why": why,
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+ValueError: Invalid format string
+_________________________ test_board_pack_facts_only __________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE58B35400>
+
+    def test_board_pack_facts_only(monkeypatch):
+        monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"markdown": "### Headline\nSteady month.\n### Key numbers\n- New leads: 0\n### Asks\n- [add: intros]", "subject": "May update"}, {}))
+        r, t = run("Write my monthly investor update")
+>       assert t.cards("files") and "[add" in t.text and "don't send" in t.text
+E       AssertionError: assert ([])
+E        +  where [] = cards('files')
+E        +    where cards = <test_office_chat.T object at 0x000001CE4184A7B0>.cards
+
+tests\test_office_chat.py:39: AssertionError
+------------------------------ Captured log call ------------------------------
+ERROR    operator_ai.office:office.py:730 office_chat route failed
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 727, in chat_turn
+    r = office_chat.route(turn, t, user, tid)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 48, in route
+    if R_BOARD.search(t): return board_turn(turn, t, user)
+                                 ~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 221, in board_turn
+    b = _cached_board(user); turn.step("bp", status="done")
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 215, in _cached_board
+    b = board_pack(user); _BOARD[k] = (time.time(), b); return b
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 171, in board_pack
+    f = board_facts(user); md, subj = "", ""
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office_chat.py", line 159, in board_facts
+    p = office.pulse(user)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 162, in pulse
+    return {"date": datetime.now(TZ).strftime("%A %-d %B %Y"), "clock": "Europe/London", "demo": bool(db.is_demo_db()), "tiles": tiles, "moved": moved, "why": why,
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+ValueError: Invalid format string
+______________________ test_team_directory_chat_and_off _______________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE58B35A20>
+
+    def test_team_directory_chat_and_off(monkeypatch):
+        monkeypatch.setattr(llm, "chat", lambda s, u, **k: ({"name": "Sam Patel", "title": "Setter", "owns": "Instagram DMs"}, {}) if "add" in u.lower() else ({"name": "Sam Patel", "off_from": "2099-01-05", "off_to": "2099-01-07"}, {}))
+        r, t = run("add Sam Patel to my team directory as setter, handles Instagram DMs"); assert "Added **Sam Patel**" in t.text
+>       r, t = run("Sam Patel is off 5 to 7 Jan"); assert "is off" in t.text
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert 'is off' in 'Invalid format string\n'
+E        +  where 'Invalid format string\n' = <test_office_chat.T object at 0x000001CE58B76BE0>.text
+
+tests\test_office_chat.py:46: AssertionError
+___________________ test_business_profile_from_one_message ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE58B358D0>
+
+    def test_business_profile_from_one_message(monkeypatch):
+        from operator_ai import workers, tenancy
+        biz = {"name": "Dad Fit", "offer": "6-week fat loss coaching for busy dads", "icp": "dads 35-50 with desk jobs", "price": "£497", "goal": ""}
+        monkeypatch.setattr(llm, "chat", lambda s, *a, **k: (biz, {}) if k.get("json_mode") else ("**Your first win, ready to post today**\n1) Hook one", {}))
+        r, t = run("My business: I coach busy dads 35-50 with desk jobs to lose fat in 6 weeks, £497. Save that as my business profile.")
+        p = workers.get_profile("owner")["data"]
+        assert r is True and p["business_name"] == "Dad Fit" and p["price"] == 497 and "Saved" in t.text and "first win" in t.text
+>       assert not settings.get("business")   # not a buyer workspace: a member/owner chat never rewrites the workspace profile
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert not {'name': 'DEMO Fluent Abroad', 'offer': 'DEMO Fluent Abroad: a 10-week online Spanish course for British expats in Spa...e Duolingo and still freeze in real conversations', 'price': '£297 for the course plus £49 a month for group coaching'}
+E        +  where {'name': 'DEMO Fluent Abroad', 'offer': 'DEMO Fluent Abroad: a 10-week online Spanish course for British expats in Spa...e Duolingo and still freeze in real conversations', 'price': '£297 for the course plus £49 a month for group coaching'} = <function get at 0x000001CE229EB1A0>('business')
+E        +    where <function get at 0x000001CE229EB1A0> = settings.get
+
+tests\test_office_chat.py:58: AssertionError
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-3\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+____________________ test_scanned_pdf_is_read_with_vision _____________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-3/test_scanned_pdf_is_read_with_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001CE3F0EFAF0>
+
+    def test_scanned_pdf_is_read_with_vision(tmp_path, monkeypatch):
+        from operator_ai import uploads, llm
+        b = _scan_pdf(tmp_path / "s.pdf")
+>       assert len(uploads._pdf(b).split()) == 0 and len(uploads._pdf_pages(b)) == 1
+E       AssertionError: assert (0 == 0 and 0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <built-in method split of str object at 0x00007FFF771116C0>()
+E        +      where <built-in method split of str object at 0x00007FFF771116C0> = ''.split
+E        +        where '' = <function _pdf at 0x000001CE241F28E0>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +          where <function _pdf at 0x000001CE241F28E0> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\uploads.py'>._pdf
+E        +  and   0 = len([])
+E        +    where [] = <function _pdf_pages at 0x000001CE241F2980>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +      where <function _pdf_pages at 0x000001CE241F2980> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\uploads.py'>._pdf_pages
+
+tests\test_uploads_scan.py:13: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_credits.py::test_allowance_rates_and_owner_not_charged
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_credits.py::test_allowance_rates_and_owner_not_charged
+tests/test_credits.py::test_allowance_rates_and_owner_not_charged
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_credits.py::test_allowance_rates_and_owner_not_charged
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1186: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_webinar_system.py: 9 warnings
+tests/test_fix3_funnel.py: 2 warnings
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:98: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+299.27s call     tests/test_core.py::test_no_secrets_in_repo
+96.17s call     tests/test_robustness.py::test_no_5xx_on_wrong_shaped_bodies
+29.02s setup    tests/test_credits.py::test_allowance_rates_and_owner_not_charged
+27.53s call     tests/test_knowledge_store.py::test_no_code_path_reads_transcripts_or_sops_directly
+21.87s setup    tests/test_core.py::test_corpus_counts_and_readonly_paths
+20.37s call     tests/test_grokparity2.py::test_video_per_member_daily_clip_cap_and_owner_status
+13.31s call     tests/test_robustness.py::test_no_5xx_on_any_get_for_any_role
+7.00s call     tests/test_attribution_v1.py::test_web_source_has_no_outside_names
+5.37s call     tests/test_grokparity2.py::test_chat_video_goes_xai_then_inhouse_at_cap
+5.13s call     tests/test_grokparity2.py::test_video_dollar_cap_blocks
+5.06s call     tests/test_grokparity2.py::test_video_on_generates_with_cap
+3.86s call     tests/test_build1.py::test_funnel_ask_builds_pages_preview_and_pack
+3.83s call     tests/test_build1.py::test_webinar_and_tools
+3.37s call     tests/test_credits.py::test_credit_pack_refund_claws_back
+3.15s call     tests/test_credits.py::test_cycle_follows_subscription_renewal_and_tier
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity2.py::test_publish_validation - OSError: [WinErro...
+FAILED tests/test_knowledge_store.py::test_production_defaults_read_from_store_view
+FAILED tests/test_knowledge_store.py::test_sync_tags_sources_and_builds_view
+FAILED tests/test_knowledge_store.py::test_corrections_are_new_versions_and_old_versions_stay
+FAILED tests/test_knowledge_store.py::test_removed_original_is_withdrawn_not_deleted
+FAILED tests/test_knowledge_store.py::test_no_delete_or_update_api_and_index_is_append_only
+FAILED tests/test_knowledge_store.py::test_verify_detects_tampered_ledger_and_corrupt_or_missing_blob
+FAILED tests/test_knowledge_store.py::test_restore_drill_rebuilds_everything_from_the_mirror_alone
+FAILED tests/test_knowledge_store.py::test_haynes_ingest_cli_from_manifest_jsonl
+FAILED tests/test_knowledge_store.py::test_library_view_paths_are_neutral - O...
+FAILED tests/test_knowledge_store.py::test_mirror_deleted_pack_raises_alert_and_blocks_new_packs
+FAILED tests/test_knowledge_store.py::test_mirror_rewritten_extra_and_regressed_head_are_problems
+FAILED tests/test_knowledge_store.py::test_mirror_never_overwrites_an_existing_pack
+FAILED tests/test_knowledge_store.py::test_mirror_incomplete_leftover_is_kept_aside_not_overwritten
+FAILED tests/test_knowledge_store.py::test_mirror_interrupted_run_is_a_warning_and_next_run_finishes
+FAILED tests/test_knowledge_store.py::test_mirror_retries_a_refused_write - O...
+FAILED tests/test_knowledge_store.py::test_mirror_adopts_existing_packs_once
+FAILED tests/test_knowledge_store.py::test_mirror_big_pack_is_written_as_volumes_and_restores
+FAILED tests/test_build1.py::test_knowledge_dataset_build_verify_tamper_and_haynes_rules
+FAILED tests/test_webinar_system.py::test_schedule_tz_and_ics - ValueError: I...
+FAILED tests/test_webinar_system.py::test_deck_files - ValueError: Invalid fo...
+FAILED tests/test_webinar_system.py::test_end_to_end_gated - ValueError: Inva...
+FAILED tests/test_webinar_system.py::test_confirm_page_gives_registrant_their_room_link_only
+FAILED tests/test_webinar_system.py::test_deck_is_styled_16x9_with_notes - Va...
+FAILED tests/test_deception.py::test_live_26_source_lines_cited_in_docs_exist
+FAILED tests/test_outgoing_paths.py::test_direct_senders_only_called_from_approval_hooks
+FAILED tests/test_ux1_lockdown.py::test_every_route_closed_to_anonymous_visitors
+FAILED tests/test_robustness.py::test_no_5xx_on_any_get_for_any_role - Assert...
+FAILED tests/test_robustness.py::test_no_5xx_on_wrong_shaped_bodies - Asserti...
+FAILED tests/test_office_chat.py::test_routing_matrix - AssertionError: Write...
+FAILED tests/test_office_chat.py::test_board_pack_facts_only - AssertionError...
+FAILED tests/test_office_chat.py::test_team_directory_chat_and_off - Assertio...
+FAILED tests/test_office_chat.py::test_business_profile_from_one_message - As...
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+FAILED tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision - Ass...
+SKIPPED [1] tests\test_knowledge_store.py:68: live store not built on this box
+SKIPPED [2] tests\test_ui_headless.py:31: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_ui_headless.py:38: no Chrome/Chromium on this machine
+36 failed, 291 passed, 4 skipped, 16 warnings in 653.45s (0:10:53)
+
+EXIT 1 after 656s

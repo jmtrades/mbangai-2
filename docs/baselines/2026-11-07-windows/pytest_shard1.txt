@@ -1,0 +1,570 @@
+FILES: tests\test_meta_run_ads.py tests\test_parity_pack.py tests\test_ad_research.py tests\test_agentic_fixes.py tests\test_ads_analysis.py tests\test_webinarrun.py tests\test_agent_meta.py tests\test_hardening2_crash.py tests\test_funnelpro.py tests\test_edge_cases.py tests\test_ent_multiprocess.py tests\test_webinarrun_personal.py tests\test_studio.py tests\test_access_and_budget.py tests\test_live.py tests\test_ad_design.py tests\test_domains_agent.py tests\test_connect_security.py tests\test_hiring.py tests\test_member_memory.py tests\test_agent_exec.py tests\test_exec_calendly.py tests\test_exec_notify.py tests\test_creative_cut.py tests\test_automation.py tests\test_sites.py tests\test_launch_polish.py tests\test_backup_restore.py tests\test_fix7_unit_economics.py tests\test_fix7_competitor.py tests\test_fix7_agreed.py tests\test_fix2.py tests\test_fix3_brand.py tests\test_coach_accuracy.py tests\test_audit_input_types.py
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+.....F...........................FF..............F.......F.............. [ 61%]
+F.......EEF................F.FF..F..........s........................... [ 81%]
+.....................F..............F...s.s.....................         [100%]
+=================================== ERRORS ====================================
+____ ERROR at setup of test_two_members_get_materially_different_webinars _____
+
+client = <starlette.testclient.TestClient object at 0x000001A31C44A8B0>
+
+    @pytest.fixture(scope="module")
+    def two(client):
+>       ta, wa, ma, ea = _member(A, MEM_A, 981); tb, wb, mb, eb = _member(B, MEM_B, 982)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinarrun_personal.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_webinarrun_personal.py:46: in _member
+    W.request_publish(w["slug"], OWNER)
+operator_ai\webinarrun.py:1403: in request_publish
+    return state(load(slug))
+           ^^^^^^^^^^^^^^^^^
+operator_ai\webinarrun.py:1256: in state
+    rows = regs(m); qa = qa_score(m)
+           ^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = {'slug': '18d21ee2f986', 'kind': 'webr', 'title': 'Demo Strong Dads Co: webinar', 'tenant': 'x1e8da8e0', ...}
+
+    def regs(m):
+        _ensure(); out = []
+        for x in db.q("SELECT token FROM web_regs WHERE slug=? ORDER BY created DESC LIMIT 2000", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
+            st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
+            out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
+                        "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
+                        "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                        "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
+>                       "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\webinarrun.py:1245: ValueError
+_________ ERROR at setup of test_private_context_never_on_buyer_pages _________
+
+client = <starlette.testclient.TestClient object at 0x000001A31C44A8B0>
+
+    @pytest.fixture(scope="module")
+    def two(client):
+>       ta, wa, ma, ea = _member(A, MEM_A, 981); tb, wb, mb, eb = _member(B, MEM_B, 982)
+                         ^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinarrun_personal.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_webinarrun_personal.py:46: in _member
+    W.request_publish(w["slug"], OWNER)
+operator_ai\webinarrun.py:1403: in request_publish
+    return state(load(slug))
+           ^^^^^^^^^^^^^^^^^
+operator_ai\webinarrun.py:1256: in state
+    rows = regs(m); qa = qa_score(m)
+           ^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = {'slug': '18d21ee2f986', 'kind': 'webr', 'title': 'Demo Strong Dads Co: webinar', 'tenant': 'x1e8da8e0', ...}
+
+    def regs(m):
+        _ensure(); out = []
+        for x in db.q("SELECT token FROM web_regs WHERE slug=? ORDER BY created DESC LIMIT 2000", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
+            st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
+            out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
+                        "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
+                        "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                        "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
+>                       "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\webinarrun.py:1245: ValueError
+================================== FAILURES ===================================
+______________ test_background_threads_keep_the_member_workspace ______________
+
+    def test_background_threads_keep_the_member_workspace():
+        import contextvars
+        from operator_ai import ad_research, db
+        seen = {}
+        with db.use("/tmp/opai-ctx-test.db"):
+            ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
+>       assert seen["p"] == "/tmp/opai-ctx-test.db"
+E       AssertionError: assert '\\tmp\\opai-ctx-test.db' == '/tmp/opai-ctx-test.db'
+E         
+E         - /tmp/opai-ctx-test.db
+E         ? ^   ^
+E         + \tmp\opai-ctx-test.db
+E         ? ^   ^
+
+tests\test_agentic_fixes.py:238: AssertionError
+_____________ test_full_run_register_room_chat_offer_apply_replay _____________
+
+client = <starlette.testclient.TestClient object at 0x000001A31A6B0F50>
+
+    def test_full_run_register_room_chat_offer_apply_replay(client):
+        t = tenant()
+        with tenancy.use(t):
+            w, _ = _build(953); slug = w["slug"]
+            pv = client.get(f"/s/{slug}/register"); assert pv.status_code == 200
+            W.request_publish(slug, OWNER); m = W.load(slug); hk = m["host_key"]
+        reg = client.get(f"/s/{slug}/register?utm_source=fb")
+        assert reg.status_code == 200 and "UK time" in reg.text and "Preview" not in reg.text
+        form = reg.text.split('id="register"', 1)[1].split("</form>", 1)[0]
+        assert set(re.findall(r'<input type="(?:text|email|tel)" name="(\w+)"', form)) == {"name", "email"}
+        _pub(reg.text)
+        r = client.post(f"/s/{slug}/submit", data={"_page": "register", "name": "Demo Registrant", "email": "demo.webinar@example.com", "utm_source": "fb"}, follow_redirects=False)
+        assert r.status_code == 303 and "/registered" in r.headers["location"]
+        tok = re.search(r"[?&]r=([^&]+)", r.headers["location"]).group(1)
+        c = client.get(r.headers["location"]); assert c.status_code == 200 and "/ics?r=" in c.text and "calendar" in c.text.lower()
+        ics = client.get(f"/s/{slug}/ics?r={tok}"); assert ics.status_code == 200 and "BEGIN:VCALENDAR" in ics.text and "VALARM" in ics.text
+        client.post(f"/s/{slug}/submit", data={"_page": "survey", "r": tok, "sv1": "Losing the last 5 kg", "sv2": "", "sv3": ""})
+        client.post(f"/s/{slug}/submit", data={"_page": "sms", "r": tok, "phone": "+447700900123", "consent": "1"})
+        # duplicate registration keeps one registrant
+        r2 = client.post(f"/s/{slug}/submit", data={"_page": "register", "name": "Demo Registrant", "email": "DEMO.webinar@example.com"}, follow_redirects=False)
+        assert tok in r2.headers["location"]
+        with tenancy.use(t):
+            qs = db.q("SELECT * FROM queue WHERE agent='webinar_run' AND kind!='webinar-publish'")
+            assert qs and all(x["status"] == "pending" for x in qs), [(x["kind"], x["status"]) for x in qs]
+            assert {x["channel"] for x in qs} == {"email"}   # no SMS sender: texts held, never drafted
+            assert any(x["kind"] == "webinar-confirmation" for x in qs) and any(x["kind"] == "webinar-reminder" for x in qs)
+            rr = W._reg(W.load(slug), tok); assert rr["drafts"].get("sms_held") and rr["survey"][0] == "Losing the last 5 kg"
+            lead = db.q("SELECT * FROM leads WHERE source=?", (f"webinar:{slug}",), one=True); assert lead and "registered" in lead["message"].lower()
+        # before start: room shows the countdown, chat closed
+        room = client.get(f"/s/{slug}/room?r={tok}"); assert room.status_code == 200 and 'id="cd"' in room.text and "/x/room.js" in room.text
+        assert "badge live" not in room.text and "Waiting room" in room.text
+        assert "script-src 'self'" in room.headers["content-security-policy"]
+        assert client.post(f"/s/{slug}/x/chat?r={tok}", json={"text": "hi"}).json().get("error")
+        assert client.get(f"/s/{slug}/x/state").status_code == 403
+        # host starts it (simulated clock)
+        assert client.post(f"/s/{slug}/x/host", json={"action": "start"}).status_code == 403
+        st = client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "start"}).json(); assert st["phase"] == "live" and st["counts"]["registered"] == 1
+        s = client.get(f"/s/{slug}/x/state?r={tok}").json(); assert s["phase"] == "live" and not s["offer"] and "counts" not in s
+        lr = client.get(f"/s/{slug}/room?r={tok}").text; assert "badge live" not in lr and "Slide presentation" in lr and "seats" not in lr.lower() and "recorded training" not in lr   # never called live; no counters
+        assert client.post(f"/s/{slug}/x/ping?r={tok}", json={"view": "room"}).json()["ok"]
+        assert client.post(f"/s/{slug}/x/chat?r={tok}", json={"text": "Great point, see https://spam.example"}).json()["ok"]
+        assert client.post(f"/s/{slug}/x/chat?r={tok}", json={"text": "again"}).json().get("error")   # rate limit
+        chat = client.get(f"/s/{slug}/x/state?r={tok}").json()["chat"]; assert chat[-1]["text"].endswith("[link removed]") and chat[-1]["name"] == "Demo"
+        client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "next"})
+        st = client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "offer"}).json(); assert st["offer"]
+        assert client.get(f"/s/{slug}/x/state?r={tok}").json()["offer"]
+        assert client.post(f"/s/{slug}/x/offer?r={tok}").json()["ok"]
+        a = client.get(f"/s/{slug}/apply?w={tok}", follow_redirects=False); assert a.status_code == 303 and "apply?t=" in a.headers["location"]
+        assert client.get(a.headers["location"]).status_code == 200
+        with tenancy.use(t):
+            mm = W.load(slug); assert W.phase(mm) == "live" and mm["run"].get("live_at")
+        st = client.post(f"/s/{slug}/x/host?k={hk}", json={"action": "end"}).json(); assert st["phase"] == "replay"
+        rp = client.get(f"/s/{slug}/replay?r={tok}"); assert rp.status_code == 200 and "Replay available until" in rp.text; _pub(rp.text)
+        assert client.get(f"/s/{slug}/replay").status_code == 200   # email gate for strangers
+        assert client.post(f"/s/{slug}/x/ping?r={tok}", json={"view": "replay"}).json()["ok"]
+        with tenancy.use(t):
+>           mm = W.load(slug); rows = W.regs(mm)
+                                      ^^^^^^^^^^
+
+tests\test_webinarrun.py:121: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = {'slug': '42069c443ac7', 'kind': 'webr', 'title': 'Your business: webinar', 'tenant': 'xf239d16e', ...}
+
+    def regs(m):
+        _ensure(); out = []
+        for x in db.q("SELECT token FROM web_regs WHERE slug=? ORDER BY created DESC LIMIT 2000", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
+            st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
+            out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
+                        "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
+                        "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                        "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
+>                       "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\webinarrun.py:1245: ValueError
+_________ test_lifecycle_tick_runs_on_the_clock_and_noshow_followups __________
+
+client = <starlette.testclient.TestClient object at 0x000001A31A6B0F50>
+
+    def test_lifecycle_tick_runs_on_the_clock_and_noshow_followups(client):
+        t = tenant()
+        with tenancy.use(t):
+            w, _ = _build(954); slug = w["slug"]
+            W.request_publish(slug, OWNER); m = W.load(slug)
+            f = W.register(m, {"name": "Demo Noshow", "email": "demo.noshow@example.com"}, {})
+            st = m["event"]["starts"]
+            assert W.lifecycle_tick(st - 60) >= 1 and W.load(slug)["run"].get("opened_at")
+            W.lifecycle_tick(st + 600); assert W.load(slug)["run"].get("live_at")
+            W.lifecycle_tick(st + 81 * 60); mm = W.load(slug); assert mm["run"]["summary"]["attended"] == 0
+            post = [json.loads(x["meta"])["template"] for x in db.q("SELECT meta FROM queue WHERE kind='webinar-followup'")]
+            assert "noshow-1h" in post and "replay-final" in post
+            W.lifecycle_tick(st + 80 * 60 + 73 * 3600); assert W.load(slug)["run"].get("closed_at")
+>           assert W.regs(W.load(slug))[0]["status"] == "no-show"
+                   ^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinarrun.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = {'slug': '0ee57b70bc8c', 'kind': 'webr', 'title': 'Your business: webinar', 'tenant': 'x4aaf1be1', ...}
+
+    def regs(m):
+        _ensure(); out = []
+        for x in db.q("SELECT token FROM web_regs WHERE slug=? ORDER BY created DESC LIMIT 2000", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
+            st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
+            out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
+                        "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
+                        "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                        "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
+>                       "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\webinarrun.py:1245: ValueError
+__ test_stuck_running_job_goes_back_on_the_queue_or_fails_after_its_attempts __
+
+    def test_stuck_running_job_goes_back_on_the_queue_or_fails_after_its_attempts():
+        jobs.init()
+        a = jobs.enqueue("h2_probe", {}, "h2-stuck-a"); b = jobs.enqueue("h2_probe", {}, "h2-stuck-b", max_attempts=1)
+        old = time.time() - jobs.STALE_S - 5
+        db.x("UPDATE jobs SET status='running', started=?, attempts=1 WHERE id IN (?,?)", (old, a, b))
+        fresh = jobs.enqueue("h2_probe", {}, "h2-fresh"); db.x("UPDATE jobs SET status='running', started=?, attempts=1 WHERE id=?", (time.time(), fresh))
+        jobs._last_reap[0] = 0; jobs._reap_stale()
+        st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM jobs WHERE id IN (?,?,?)", (a, b, fresh))}
+>       assert st == {a: "queued", b: "failed", fresh: "running"}
+E       AssertionError: assert {1: 'running'... 3: 'running'} == {1: 'queued',... 3: 'running'}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {1: 'running'} != {1: 'queued'}
+E         Use -v to get more diff
+
+tests\test_hardening2_crash.py:15: AssertionError
+___________ test_reminders_do_not_wait_for_the_slow_workspace_sweep ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001A3187F6C80>
+
+    def test_reminders_do_not_wait_for_the_slow_workspace_sweep(monkeypatch):
+        """At 300+ members exec_hub's per-workspace sweep took minutes; reminders ran only after it. Now the reminder loop skips the hub
+        and the hub has its own loop."""
+        from operator_ai import agent_schedules as S, exec_hub
+        calls = []
+        monkeypatch.setattr(exec_hub, "tick", lambda now=None: calls.append(now) or 0)
+        S.tick(hub=False)
+>       assert calls == []
+E       assert [1794089523.1....1632228, ...] == []
+E         
+E         Left contains 35 more items, first extra item: 1794089523.1632228
+E         Use -v to get more diff
+
+tests\test_hardening2_crash.py:138: AssertionError
+_______ test_background_loops_run_in_exactly_one_process_and_fail_over ________
+
+    def test_background_loops_run_in_exactly_one_process_and_fail_over():
+        d = tempfile.mkdtemp(prefix="opai_leader_"); out = os.path.join(d, "starts.txt")
+        a = _spawn(d, out, 3)
+        time.sleep(1.0)
+        others = [_spawn(d, out, 6) for _ in range(3)]          # 4 workers on one data dir
+        time.sleep(1.5)
+        first = _lines(out)
+>       assert first == [str(a.pid)], first                      # only the first process started the loops; no double run
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['17912']
+E       assert ['17912'] == ['35072']
+E         
+E         At index 0 diff: '17912' != '35072'
+E         Use -v to get more diff
+
+tests\test_ent_multiprocess.py:35: AssertionError
+___________ test_rule_breaking_profile_claim_is_held_not_published ____________
+
+client = <starlette.testclient.TestClient object at 0x000001A31C44A8B0>
+
+    def test_rule_breaking_profile_claim_is_held_not_published(client):
+        bad = {**A, "result": "a guaranteed $10k a month", "pain": "late-night snacking"}
+>       t, _, m, mails = _member(bad, [], 983, ASK + "\nWhat will people learn?: how to lose fat without living in the gym")
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_webinarrun_personal.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_webinarrun_personal.py:46: in _member
+    W.request_publish(w["slug"], OWNER)
+operator_ai\webinarrun.py:1403: in request_publish
+    return state(load(slug))
+           ^^^^^^^^^^^^^^^^^
+operator_ai\webinarrun.py:1256: in state
+    rows = regs(m); qa = qa_score(m)
+           ^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+m = {'slug': '688a6a852a21', 'kind': 'webr', 'title': 'Demo Strong Dads Co: webinar', 'tenant': 'xd41468e2', ...}
+
+    def regs(m):
+        _ensure(); out = []
+        for x in db.q("SELECT token FROM web_regs WHERE slug=? ORDER BY created DESC LIMIT 2000", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            vl = V._lead(m, r.get("applied") or "") if r.get("applied") else None
+            st = "attended" if r.get("attended") else ("no-show" if ((m.get("run") or {}).get("ended_at") or phase(m) in ("replay", "closed")) else "registered")
+            out.append({"token": r["token"], "name": r["name"], "email": r["email"], "phone": r.get("phone") or "", "texts": bool(r.get("consent")), "status": st,
+                        "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
+                        "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
+                        "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
+>                       "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\webinarrun.py:1245: ValueError
+______________________ test_run_detail_checks_ownership _______________________
+
+    def test_run_detail_checks_ownership():
+        student, owner, coach, setter = client("student"), client("owner"), client("coach"), client("setter")
+        me = "student_demo"   # the seeded DEMO student signed in by the role switcher
+        mine, other_student, owners, sales = _mk_run("coach", me), _mk_run("coach", "student_demo_99"), _mk_run("coach", "owner_demo"), _mk_run("sales", "Lead X (DEMO)")
+>       assert student.get(f"/api/runs/{mine}").status_code == 200
+E       AssertionError: assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+E        +    where <Response [404 Not Found]> = get('/api/runs/3')
+E        +      where get = <starlette.testclient.TestClient object at 0x000001A31C44B240>.get
+
+tests\test_access_and_budget.py:32: AssertionError
+_________ test_positive_control_budget_above_zero_would_reach_the_ai __________
+
+ai_reachable = []
+
+    def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable):
+        """Proves the fixture really catches calls: with a budget set, the same ask attempts the (faked) xAI request."""
+        settings.put("ai_token_budget", 1000, "test")
+        try:
+            s = client("student")
+            r = s.post("/api/coach", json={"question": "How many reminder emails should go out before a webinar q8?"}).json()
+>           assert r["ai"] == "on"; _wait(s, r["run_id"])
+            ^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: assert 'off (budget 0)' == 'on'
+E             
+E             - on
+E             + off (budget 0)
+
+tests\test_access_and_budget.py:69: AssertionError
+__________ test_budget_zero_replays_a_saved_answer_with_a_clear_note __________
+
+ai_reachable = []
+
+    def test_budget_zero_replays_a_saved_answer_with_a_clear_note(ai_reachable):
+        q = "What is a good show rate for booked calls z5?"
+        db.x("INSERT INTO runs(agent,title,input,output,llm,status,started,finished,subject) VALUES(?,?,?,?,?,?,?,?,?)",
+             ("coach", "saved", json.dumps({"question": q}), json.dumps({"answer": "Aim for most booked calls to show [S1].", "covered": "yes", "citations": [], "related": []}),
+              json.dumps(["answer"]), "done", time.time() - 60, time.time() - 60, "student_demo"))
+        s = client("student"); out = _wait(s, s.post("/api/coach", json={"question": q}).json()["run_id"])
+        o = out["output"]
+>       assert ai_reachable == [] and o["replayed"] and "no new AI call" in o["replayed"]["label"] and o["budget_note"]
+                                      ^^^^^^^^^^^^^
+E       KeyError: 'replayed'
+
+tests\test_access_and_budget.py:81: KeyError
+________________ test_run_list_matches_detail_rule_for_setters ________________
+
+    def test_run_list_matches_detail_rule_for_setters():
+        sales, other = _mk_run("sales", "Lead Y (DEMO)"), _mk_run("coach", "student_demo")
+        ids = {r["id"] for r in client("setter").get("/api/runs?limit=500").json()}
+>       assert sales in ids and other not in ids
+E       assert (3 in {6})
+
+tests\test_access_and_budget.py:106: AssertionError
+_______ test_render_stitches_mocked_shots_with_hook_captions_and_voice ________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-2/test_render_stitches_mocked_sh0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001A318B69550>
+
+    def test_render_stitches_mocked_shots_with_hook_captions_and_voice(tmp_path, monkeypatch):
+        monkeypatch.setattr(C, "FILES", tmp_path)
+        p = CC.plan("video ad", "", chat=fake_chat); cut = CC.new_cut(p, "owner1")
+        started = []
+        def start(kind, aspect, prompt, user="-"):
+            jid = f"j{len(started)}"; _clip(tmp_path / f"{jid}.mp4", ["red", "green", "blue"][len(started)]); started.append(prompt)
+            return {"id": jid, "status": "queued", "file": f"{jid}.mp4"}
+        def tts(text):
+            a = tmp_path / "vo.mp3"; subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=440:d=4", str(a)], check=True); return a.read_bytes(), "audio/mpeg"
+>       out = CC.render(cut["id"], "owner1", start=start, wait=lambda j: {**j, "status": "done"}, tts=tts)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_creative_cut.py:36: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\creative_cut.py:188: in render
+    try: r = stitch(clips, pl, out, vo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\creative_cut.py:143: in stitch
+    _ff(["-stream_loop", "-1", "-i", clip, "-t", str(s["secs"]), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", part])
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ['-stream_loop', '-1', '-i', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-2\\test_render_stitches_mocked_sh0\\j0.mp4', '-t', '5', ...]
+timeout = 240
+
+    def _ff(args, timeout=240):
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], capture_output=True, text=True, timeout=timeout)
+>       if r.returncode != 0: raise RuntimeError("ffmpeg: " + r.stderr[-400:])
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       RuntimeError: ffmpeg: borderw=28:x=(w-text_w)/2:y=h*0.16:enable='lt(t,2.5)'' around: ,drawtext=fontfile=:textfile=C\:\Users\ramse\AppData\Local\Temp\tmpfg1jcmhj\hook.txt:fontsize=79:fontcolor=black:line_spacing=12:box=1:boxcolor=white@0.92:boxborderw=28:x=(w-text_w)/2:y=h*0.16:enable='lt(t,2.5)'
+E       Error opening output file C:\Users\ramse\AppData\Local\Temp\tmpfg1jcmhj\p0.mp4.
+E       Error opening output files: Invalid argument
+
+operator_ai\creative_cut.py:112: RuntimeError
+_______________________ test_backup_restore_round_trip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-2/test_backup_restore_round_trip0')
+
+    def test_backup_restore_round_trip(tmp_path):
+        data, bk = tmp_path / "data", tmp_path / "bk"
+        _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+>       subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+
+tests\test_backup_restore.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['bash', 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup.sh'],)
+kwargs = {'env': {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}, 'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['bash', 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup.sh']' returned non-zero exit status 49.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_agentic_fixes.py::test_fulfilment_model_uses_the_posted_goal_and_price
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_agentic_fixes.py::test_fulfilment_model_uses_the_posted_goal_and_price
+tests/test_agentic_fixes.py::test_fulfilment_model_uses_the_posted_goal_and_price
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_agentic_fixes.py::test_fulfilment_model_uses_the_posted_goal_and_price
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1186: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+26.95s call     tests/test_ad_research.py::test_tool_ad_research_emits_cited_card
+16.40s call     tests/test_agentic_fixes.py::test_fulfilment_model_uses_the_posted_goal_and_price
+8.18s setup    tests/test_edge_cases.py::test_expired_approval_closes_action_and_queue_card
+6.06s call     tests/test_webinarrun.py::test_full_run_register_room_chat_offer_apply_replay
+5.93s setup    tests/test_studio.py::test_catalogue_lists_seven_lines_and_students_are_refused
+5.77s call     tests/test_member_memory.py::test_memory_survives_logout_login_and_is_used_in_a_new_chat
+4.72s call     tests/test_ad_research.py::test_buyer_never_sees_programme_names
+4.51s call     tests/test_edge_cases.py::test_client_workspace_suspended_mid_project
+4.21s call     tests/test_ads_analysis.py::test_runs_are_tenant_isolated
+4.06s call     tests/test_ad_research.py::test_research_reader_error_never_raises
+3.82s call     tests/test_connect_security.py::test_platform_secrets_stay_out_of_workspace_vault
+3.66s call     tests/test_agent_meta.py::test_perf_pause_scale_daily
+3.56s call     tests/test_edge_cases.py::test_expired_approval_closes_action_and_queue_card
+3.46s call     tests/test_backup_restore.py::test_corrupt_backup_restores_nothing
+3.27s call     tests/test_access_and_budget.py::test_checkin_history_students_see_only_their_own
+=========================== short test summary info ===========================
+FAILED tests/test_agentic_fixes.py::test_background_threads_keep_the_member_workspace
+FAILED tests/test_webinarrun.py::test_full_run_register_room_chat_offer_apply_replay
+FAILED tests/test_webinarrun.py::test_lifecycle_tick_runs_on_the_clock_and_noshow_followups
+FAILED tests/test_hardening2_crash.py::test_stuck_running_job_goes_back_on_the_queue_or_fails_after_its_attempts
+FAILED tests/test_hardening2_crash.py::test_reminders_do_not_wait_for_the_slow_workspace_sweep
+FAILED tests/test_ent_multiprocess.py::test_background_loops_run_in_exactly_one_process_and_fail_over
+FAILED tests/test_webinarrun_personal.py::test_rule_breaking_profile_claim_is_held_not_published
+FAILED tests/test_access_and_budget.py::test_run_detail_checks_ownership - As...
+FAILED tests/test_access_and_budget.py::test_positive_control_budget_above_zero_would_reach_the_ai
+FAILED tests/test_access_and_budget.py::test_budget_zero_replays_a_saved_answer_with_a_clear_note
+FAILED tests/test_access_and_budget.py::test_run_list_matches_detail_rule_for_setters
+FAILED tests/test_creative_cut.py::test_render_stitches_mocked_shots_with_hook_captions_and_voice
+FAILED tests/test_backup_restore.py::test_backup_restore_round_trip - subproc...
+ERROR tests/test_webinarrun_personal.py::test_two_members_get_materially_different_webinars
+ERROR tests/test_webinarrun_personal.py::test_private_context_never_on_buyer_pages
+SKIPPED [1] tests\test_ad_design.py:56: needs chrome
+SKIPPED [1] tests\test_fix7_unit_economics.py:22: member computer venv not installed
+SKIPPED [1] tests\test_fix7_competitor.py:9: member computer venv not installed
+13 failed, 334 passed, 3 skipped, 5 warnings, 2 errors in 278.92s (0:04:38)
+
+EXIT 1 after 320s

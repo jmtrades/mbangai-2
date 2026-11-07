@@ -1,0 +1,700 @@
+FILES: tests\test_grokparity4.py tests\test_method_lab.py tests\test_fix5_routes.py tests\test_fix4_answers.py tests\test_youtube_mac.py tests\test_grokparity.py tests\test_diagnostic_critique.py tests\test_tenant_isolation_matrix.py tests\test_parity_v4.py tests\test_roles.py tests\test_funnel_live.py tests\test_outreach_loop.py tests\test_launch_signup.py tests\test_prospect_finder.py tests\test_topnames_layer.py tests\test_exec_publish.py tests\test_l48_security.py tests\test_exec_stripe.py tests\test_agentichard_adpolicy.py tests\test_live_proof.py tests\test_fix1.py tests\test_exec_sheets.py tests\test_api_exec.py tests\test_v1.py tests\test_agent_ops.py tests\test_video_ads_live.py tests\test_translate.py tests\test_public_lanes.py tests\test_speed.py tests\test_viktor_credits.py tests\test_personalise_unique.py tests\test_fix7_setup_msg.py tests\test_agent_ops_crm_read.py tests\test_agentichard_onboarding.py tests\test_creative_jobs_view.py
+.s.............F....F.........F......................................... [ 18%]
+F.F.....F.....................F......................................... [ 37%]
+.........F...............................FFFF.............F............. [ 56%]
+.........F.............................................................. [ 75%]
+.......................FF.........F................FF.F...F............. [ 94%]
+s......F...........                                                      [100%]
+================================== FAILURES ===================================
+_______________ test_carry_on_task_finds_the_first_runs_folder ________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1/test_carry_on_task_finds_the_f0')
+
+    def test_carry_on_task_finds_the_first_runs_folder(base):
+        k = "b" * 32; sb.store(k); _put(k, "booking_api/app.py", "booking_api/test_app.py")
+        c = _ctx(k, SCAFFOLD + "\n\nCarry on from where you stopped: carry on")
+>       assert runner._project_dir(c) == "booking_api"
+E       AssertionError: assert '' == 'booking_api'
+E         
+E         - booking_api
+
+tests\test_grokparity4.py:222: AssertionError
+______________________ test_research_summary_knows_today ______________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000201771E3C50>
+
+    def test_research_summary_knows_today(monkeypatch):
+        import datetime
+        from operator_ai import research, llm
+        from operator_ai import browser_service as bs
+        seen = {}
+        monkeypatch.setattr(llm, "available", lambda: True)
+        monkeypatch.setattr(bs, "ask_llm", lambda sys, user, **kw: seen.setdefault("sys", sys) and "Rate is X [1]. Bottom line: X [1]")
+        research.summarise("current UK NLW", [{"n": 1, "title": "t", "url": "u", "text": "x"}])
+>       assert datetime.date.today().strftime("%B %Y") in seen["sys"] and "in force on today's date" in seen["sys"]
+                                                          ^^^^^^^^^^^
+E       KeyError: 'sys'
+
+tests\test_grokparity4.py:277: KeyError
+____ test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000201751B48A0>
+
+    def test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files(monkeypatch):
+        from operator_ai import agent
+        monkeypatch.setattr(agent, "_file_exists", lambda n: n == "booking_api.zip")
+>       out = agent.unbacked_claims("Here is the full fixed project. Download booking_api.zip below.", [])
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_grokparity4.py:384: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\agent.py:2187: in unbacked_claims
+    if not made and any(_file_exists(m.group(0), user) for m in _FNAME.finditer(text)):   # gp9: a carry-on turn with no new work; the earlier files are still there
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <callable_iterator object at 0x00000201792B0C70>
+
+>   if not made and any(_file_exists(m.group(0), user) for m in _FNAME.finditer(text)):   # gp9: a carry-on turn with no new work; the earlier files are still there
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files.<locals>.<lambda>() takes 1 positional argument but 2 were given
+
+operator_ai\agent.py:2187: TypeError
+__________________________________ test_http __________________________________
+
+client = <starlette.testclient.TestClient object at 0x000002017F373ED0>
+
+    def test_http(client):
+        from fastapi.testclient import TestClient
+        from operator_ai.app import app
+        assert TestClient(app).post("/api/methodlab/hooks", json={"topic": "x"}).status_code == 401
+        c = client; B = "/api/methodlab"
+>       assert c.post(B + "/ad-check", json={"text": "Guaranteed results in 7 days"}).json()["score"] < 100
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'score'
+
+tests\test_method_lab.py:215: KeyError
+---------------------------- Captured stdout setup ----------------------------
+  blocked bitmap: deferred (4295 False; runtime filter active)
+______________ test_comment_dm_and_ladder_extraction_and_routes _______________
+
+    def test_comment_dm_and_ladder_extraction_and_routes():
+        import re
+        from operator_ai import agent_methodlab as ML
+        class T:
+            def __init__(s, t): s.user_text = t; s.said = []; s.tid = 0; s.attachments = []; s.deliverables = []
+            def say(s, x): s.said.append(x)
+            def __getattr__(s, k): return lambda *a, **kw: None
+        U = {"username": "mg-unit", "role": "member"}
+        t = T("Set up a comment-to-DM flow. When followers comment the word 'SMILE', they get a DM with our free 15-minute virtual consult.")
+        ML.t_comment_dm(t, "s", {}, U); assert "SMILE" in t.said[-1] and "free 15-minute virtual consult" in t.said[-1]
+        t = T("Hi, our core offer is 'Complete Roof Restoration Package' priced at £2,850. Can you make an entry offer and ladder?")
+>       ML.t_offer_ladder(t, "s", {}, U); assert "Offer ladder around: Complete Roof Restoration Package" in t.said[-1]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_method_lab.py:258: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+turn = <test_method_lab.test_comment_dm_and_ladder_extraction_and_routes.<locals>.T object at 0x000002017F2F0910>
+sid = 's', c = {}, user = {'username': 'mg-unit', 'role': 'member'}
+
+    def t_offer_ladder(turn, sid, c, user):
+        from . import parity_pack as PP
+        turn.step(sid, label="Building your offer ladder", tool="offer_ladder", status="running")
+        t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
+        core = c.get("offer") or b.get("offer") or ""
+        if not core:
+            named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t) or \
+                    re.search(r"\b(?:core offer|offer|programme|program|package|product)\s+of\s+['\"]([^'\"]{3,80})['\"]", t, re.I) or \
+                    re.search(r"['\"]([A-Z][^'\"]{2,60})['\"]\s*(?:which is |, )?priced", t) or \
+                    re.search(r"\baround (?:the |our |my )?(?:core )?(?:language tutor |coaching |service )?package\b", t, re.I)
+            if named:
+                core = (named.group(1) if named.lastindex else named.group(0)).strip()
+                if core.lower().startswith("around"): core = "language tutor package"
+        if not core:
+            m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
+                re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
+            if m and re.match(r"(?:I|My|Our|The|Hi|Hey|Can|Could)\s", m.group(1)): m = None
+            if not m:   # "the Back to Basics physio package we offer for £49" (lower-case joiners inside a name)
+                m = re.search(r"\b(?:the|our|my)\s+([A-Z][\w'&-]*(?:\s+[\w'&-]+){0,5}?\s+(?:programme|program|package|plan|course|coaching|bundle|membership|service|session|audit|kit|accelerator|intensive|mastermind|retainer|bootcamp|challenge|workshop))\b", t)
+        if not core and not m:
+            m = re.search(r"\b(?:for|around|above|below|on top of|under)\s+(?:my|our)\s+(.+?)(?=\s+(?:at|for|priced|which|that|costing)\b|[,.?!\n(]|$)", t, re.I) or \
+                re.search(r"\bi (?:sell|offer|run)\s+(?:an?\s+)?(.+?)(?=\s+(?:at|for|priced)\b|[,.?!\n(]|$)", t, re.I)
+            if not m:   # "my core offer is the Full Recovery Programme priced at £497" / "Full Recovery Programme (£497)" / "called X"
+                m = re.search(r"\b(?:offer|programme|program|package|service|product)\b(?:\s+for\s+[^,.?!\n]{1,40}?)?(?:,)?\s+(?:which\s+)?(?:is|called|named)\s+(?:the\s+|a\s+|an\s+|my\s+|our\s+)?[\"']?(.+?)[\"']?(?=\s+(?:at|for|priced|costing|which|that)\b|\s*[,.?!\n(]|$)", t, re.I) or \
+                    re.search(r"((?:[A-Z][\w'&-]*\s+){1,5}(?:Programme|Program|Package|Plan|Course|Coaching|Bundle|Membership|Service|Session|Audit|Kit|Accelerator|Intensive|Mastermind|Retainer))\b", t)
+            core = m.group(1).strip() if m else (str(pf.get("offer") or "") or b.get("topic", ""))
+>       elif m and not core: core = m.group(1).strip()
+             ^
+E       UnboundLocalError: cannot access local variable 'm' where it is not associated with a value
+
+operator_ai\agent_methodlab.py:599: UnboundLocalError
+______ test_ladder_affordable_starting_point_is_entry_and_bands_labelled ______
+
+saved = []
+
+    def test_ladder_affordable_starting_point_is_entry_and_bands_labelled(saved):
+        t = FakeTurn("Can you create a low-ticket entry offer based on our new core physio package called 'Movement Reset' which is priced at £197? I'd like a more affordable starting point around £47-£67")
+>       r = ML.t_offer_ladder(t, "s", {}, U); md = saved[-1][1]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_method_lab.py:302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+turn = <test_method_lab.FakeTurn object at 0x000002017F173450>, sid = 's'
+c = {}, user = {'username': 'm', 'role': 'student'}
+
+    def t_offer_ladder(turn, sid, c, user):
+        from . import parity_pack as PP
+        turn.step(sid, label="Building your offer ladder", tool="offer_ladder", status="running")
+        t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
+        core = c.get("offer") or b.get("offer") or ""
+        if not core:
+            named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t) or \
+                    re.search(r"\b(?:core offer|offer|programme|program|package|product)\s+of\s+['\"]([^'\"]{3,80})['\"]", t, re.I) or \
+                    re.search(r"['\"]([A-Z][^'\"]{2,60})['\"]\s*(?:which is |, )?priced", t) or \
+                    re.search(r"\baround (?:the |our |my )?(?:core )?(?:language tutor |coaching |service )?package\b", t, re.I)
+            if named:
+                core = (named.group(1) if named.lastindex else named.group(0)).strip()
+                if core.lower().startswith("around"): core = "language tutor package"
+        if not core:
+            m = re.search(r"\b(?:offer|programme|program|package|service|product)\b[^.?!\n]{0,40}?\b(?:is|called|named)\s+(?:the\s+)?[\"'“‘]([^\"'”’]{3,80})[\"'”’]", t, re.I) or \
+                re.search(r"\b((?:[A-Z][\w'&-]*\s+){1,5}(?:[Pp]rogramme|[Pp]rogram|[Pp]ackage|[Pp]lan|[Cc]ourse|[Cc]oaching|[Bb]undle|[Mm]embership|[Ss]ervice|[Ss]ession|[Aa]udit|[Kk]it|[Aa]ccelerator|[Ii]ntensive|[Mm]astermind|[Rr]etainer|[Bb]ootcamp|[Cc]hallenge|[Ww]orkshop))\b", t)
+            if m and re.match(r"(?:I|My|Our|The|Hi|Hey|Can|Could)\s", m.group(1)): m = None
+            if not m:   # "the Back to Basics physio package we offer for £49" (lower-case joiners inside a name)
+                m = re.search(r"\b(?:the|our|my)\s+([A-Z][\w'&-]*(?:\s+[\w'&-]+){0,5}?\s+(?:programme|program|package|plan|course|coaching|bundle|membership|service|session|audit|kit|accelerator|intensive|mastermind|retainer|bootcamp|challenge|workshop))\b", t)
+        if not core and not m:
+            m = re.search(r"\b(?:for|around|above|below|on top of|under)\s+(?:my|our)\s+(.+?)(?=\s+(?:at|for|priced|which|that|costing)\b|[,.?!\n(]|$)", t, re.I) or \
+                re.search(r"\bi (?:sell|offer|run)\s+(?:an?\s+)?(.+?)(?=\s+(?:at|for|priced)\b|[,.?!\n(]|$)", t, re.I)
+            if not m:   # "my core offer is the Full Recovery Programme priced at £497" / "Full Recovery Programme (£497)" / "called X"
+                m = re.search(r"\b(?:offer|programme|program|package|service|product)\b(?:\s+for\s+[^,.?!\n]{1,40}?)?(?:,)?\s+(?:which\s+)?(?:is|called|named)\s+(?:the\s+|a\s+|an\s+|my\s+|our\s+)?[\"']?(.+?)[\"']?(?=\s+(?:at|for|priced|costing|which|that)\b|\s*[,.?!\n(]|$)", t, re.I) or \
+                    re.search(r"((?:[A-Z][\w'&-]*\s+){1,5}(?:Programme|Program|Package|Plan|Course|Coaching|Bundle|Membership|Service|Session|Audit|Kit|Accelerator|Intensive|Mastermind|Retainer))\b", t)
+            core = m.group(1).strip() if m else (str(pf.get("offer") or "") or b.get("topic", ""))
+>       elif m and not core: core = m.group(1).strip()
+             ^
+E       UnboundLocalError: cannot access local variable 'm' where it is not associated with a value
+
+operator_ai\agent_methodlab.py:599: UnboundLocalError
+_______________ test_hooks_ask_builds_even_with_existing_piece ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000201750123C0>
+
+    def test_hooks_ask_builds_even_with_existing_piece(monkeypatch):
+        from operator_ai import agent
+        monkeypatch.setattr(agent, "_latest_deliverable", lambda tid: {"id": 1, "title": "x"}); monkeypatch.setattr(agent, "_hist", lambda tid, n=40: [])
+        with tenancy.use(tenant()):
+            out, how = agent.plan("Give me 5 scroll-stopping hooks for my ads.", 1, {"username": "boss", "role": "owner"})
+>           assert how == "fast" and out["calls"][0]["tool"] == "build" and out["calls"][0]["skill"] == "ads"
+E           AssertionError: assert ('methodlab' == 'fast'
+E             
+E             - fast
+E             + methodlab)
+
+tests\test_fix5_routes.py:211: AssertionError
+_______________________ test_publish_preview_and_serve ________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1/test_publish_preview_and_serve0')
+
+    def test_publish_preview_and_serve(base):
+        k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+        (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+>       os.symlink("/etc/passwd", d / "pw.css")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1\\test_publish_preview_and_serve0\\members\\eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\files\\site\\pw.css'
+
+tests\test_grokparity.py:98: OSError
+_______________ test_slack_events_link_dm_mention_and_signature _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002017510DBE0>
+
+    def test_slack_events_link_dm_mention_and_signature(monkeypatch):
+        calls = _no_ai(monkeypatch); o = client("owner"); stu = _stu()
+>       code = o.post("/api/channels/slack/link", json={"username": stu["username"]}).json()["code"]
+                                                                    ^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests\test_parity_v4.py:11: TypeError
+____________ test_email_channel_strips_quotes_commands_and_drafts _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002017E8DF380>
+
+    def test_email_channel_strips_quotes_commands_and_drafts(monkeypatch):
+        calls = _no_ai(monkeypatch); o = client("owner"); stu = _stu()
+>       code = o.post("/api/channels/email/link", json={"username": stu["username"]}).json()["code"]
+                                                                    ^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests\test_parity_v4.py:34: TypeError
+_____________ test_sms_and_phone_fictional_numbers_consent_first ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002017EB3E900>
+
+    def test_sms_and_phone_fictional_numbers_consent_first(monkeypatch):
+        calls = _no_ai(monkeypatch); o = client("owner"); stu = _stu()
+        assert o.post("/api/channels/sms/simulate", json={"from": "+447911123456", "text": "hi"}).status_code == 400   # real-looking UK mobile refused
+>       code = o.post("/api/channels/sms/link", json={"username": stu["username"]}).json()["code"]
+                                                                  ^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests\test_parity_v4.py:50: TypeError
+_____________ test_lead_magnet_mini_scope_limit_consent_and_embed _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002017EB3FE00>
+
+    def test_lead_magnet_mini_scope_limit_consent_and_embed(monkeypatch):
+        calls = _no_ai(monkeypatch); o = client("owner")
+        assert client("student").post("/api/minis", json={"name": "x", "topics": ["webinar"]}).status_code == 403
+        assert o.post("/api/minis", json={"name": "Show-rate checker"}).status_code == 400     # topics required
+        m = o.post("/api/minis", json={"name": "Show-rate checker", "intro": "Three free questions about show rates.", "topics": ["show rate", "webinar", "reminder"],
+                                        "max_questions": 2, "cta": "Book a free review call."}).json()
+        slug = m["slug"]; assert 'data-mini="' + slug in m["embed"] and m["go_live"].startswith("needs hosting")
+        pub = client(None)                                                                      # anonymous visitor
+>       off = pub.post(f"/api/mini/{slug}/ask", json={"question": "Write my tax return"}).json(); assert off["off_topic"]
+                                                                                                         ^^^^^^^^^^^^^^^^
+E       KeyError: 'off_topic'
+
+tests\test_parity_v4.py:73: KeyError
+______________________ test_edits_follow_ups_and_guards _______________________
+
+    def test_edits_follow_ups_and_guards():
+        t = tenant()
+        with tenancy.use(t):
+            s = sites.build("vsl", {"username": "boss", "role": "owner"}, MD, "VSL", thread_id=77)
+            assert _route("change the headline to Fill your calendar from one video", 77) == "funnel_edit"
+            assert _route("make it blue", 77) == "funnel_edit" and _route("make it blue", 5) is None or _route("make it blue", 5) != "funnel_edit"
+            assert _route("now publish it", 77) == "netlify_publish" and _route("put it on my own domain", 77) == "funnel_domain"
+            tn = T("change the headline to Fill your calendar from one video", 77); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
+            m = sites._meta(s["slug"]); assert m["copy"]["headline"] == "Fill your calendar from one video" and m["edits"]
+            tn = T("make the headline punchier", 77); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
+            assert sites._meta(s["slug"])["copy"]["headline"] == "See how one short video books your calls"
+            tn = T("make it green", 77); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
+            h = sites.finish(sites._meta(s["slug"]), sites.render("vsl", "watch", sites._meta(s["slug"])["copy"], lambda p: p))
+>           assert "--acc:#16a34a" in h
+E           assert '--acc:#16a34a' in '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-... template copy (AI writing was off): edit it anytime, before or after it goes live</span></div></footer></body></html>'
+
+tests\test_funnel_live.py:48: AssertionError
+_____________________ test_save_crm_and_queue_never_sent ______________________
+
+    def test_save_crm_and_queue_never_sent():
+        rows = pf.find(ICP, ["instagram"], limit=2, enrich_pages=False, search=fake_search)
+        out = pf.save(rows, USER, run="t-pf")
+>       assert all(o["queue_id"] for o in out) and all((o["crm"] or {}).get("mode") == "mock" for o in out)
+E       assert (True and False)
+E        +  where True = all(<generator object test_save_crm_and_queue_never_sent.<locals>.<genexpr> at 0x0000020121DD1700>)
+E        +  and   False = all(<generator object test_save_crm_and_queue_never_sent.<locals>.<genexpr> at 0x000002017E5FB780>)
+
+tests\test_prospect_finder.py:59: AssertionError
+______________ test_mock_pause_now_needs_tap_and_targeting_runs _______________
+
+    def test_mock_pause_now_needs_tap_and_targeting_runs():
+>       camp = actions.propose("ads", "create_campaign", {"name": "DEMO T", "objective": "LEADS"}, "t")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_agentichard_adpolicy.py:56: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\actions.py:93: in propose
+    a = _adapter(system, account)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\roles\media_buyer.py:29: in f
+    return orig(system, account)
+           ^^^^^^^^^^^^^^^^^^^^^
+operator_ai\actions.py:17: in _adapter
+    return ads_mod.get_adapter(account) if system == "ads" else MockCRM()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+account_id = None
+
+    def get_adapter(account_id=None):
+        """Default = mock. Meta only when the bound tenant's gates are all open (owner switch ON, allowlisted account, token +
+        app secret in the vault). The practice (mock) account exists only in the pitch demo database; on a real database with
+        the gates closed, ad tools explain what is missing instead of pretending."""
+        from .. import live_ops, connectors, connections, tenancy
+        from ..live import meta
+        g = meta.gates(account_id) if account_id else {"ok": False, "reasons": ["no ad account chosen"]}
+        if g["ok"]: return MetaGraphAdapter(account_id)
+        if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
+>           raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
+E           operator_ai.connectors.NeedsLogin: needs Meta Business Manager admin login (Meta is off: no ad account chosen; ad writes also need Junior's approval)
+
+operator_ai\adapters\ads.py:146: NeedsLogin
+_________________ test_execute_refuses_untapped_blocked_write _________________
+
+    def test_execute_refuses_untapped_blocked_write():
+>       a = actions.propose("ads", "create_campaign", {"name": "DEMO X", "objective": "LEADS"}, "t")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_agentichard_adpolicy.py:67: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\actions.py:93: in propose
+    a = _adapter(system, account)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\roles\media_buyer.py:29: in f
+    return orig(system, account)
+           ^^^^^^^^^^^^^^^^^^^^^
+operator_ai\actions.py:17: in _adapter
+    return ads_mod.get_adapter(account) if system == "ads" else MockCRM()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+account_id = None
+
+    def get_adapter(account_id=None):
+        """Default = mock. Meta only when the bound tenant's gates are all open (owner switch ON, allowlisted account, token +
+        app secret in the vault). The practice (mock) account exists only in the pitch demo database; on a real database with
+        the gates closed, ad tools explain what is missing instead of pretending."""
+        from .. import live_ops, connectors, connections, tenancy
+        from ..live import meta
+        g = meta.gates(account_id) if account_id else {"ok": False, "reasons": ["no ad account chosen"]}
+        if g["ok"]: return MetaGraphAdapter(account_id)
+        if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
+>           raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
+E           operator_ai.connectors.NeedsLogin: needs Meta Business Manager admin login (Meta is off: no ad account chosen; ad writes also need Junior's approval)
+
+operator_ai\adapters\ads.py:146: NeedsLogin
+___________ test_tenant_create_writes_password_file_never_prints_it ___________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x0000020122504850>
+
+    def test_tenant_create_writes_password_file_never_prints_it(capsys):
+        tid = f"c{uuid.uuid4().hex[:8]}"
+        assert MK.main([tid, "Fictional Client Ltd"]) == 0
+        f = tenancy.tenant_dir(tid) / "owner_password.txt"; pw = f.read_text().strip()
+>       assert stat.S_IMODE(os.stat(f).st_mode) == 0o600 and pw not in capsys.readouterr().out
+E       AssertionError: assert (438 == 384)
+E        +  where 438 = <built-in function S_IMODE>(33206)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   33206 = os.stat_result(st_mode=33206, st_ino=4222124652096666, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794089558, st_mtime=1794089558, st_ctime=1794089558).st_mode
+E        +      where os.stat_result(st_mode=33206, st_ino=4222124652096666, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794089558, st_mtime=1794089558, st_ctime=1794089558) = <built-in function stat>(WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_0cscta1f/tenants/cf1304315/owner_password.txt'))
+E        +        where <built-in function stat> = os.stat
+
+tests\test_live_proof.py:66: AssertionError
+---------------------------- Captured stdout call -----------------------------
+tenant cf1304315 (client, kb_scope=empty) created; owner 'owner' password in C:\Users\ramse\AppData\Local\Temp\opai_test_0cscta1f\tenants\cf1304315\owner_password.txt (mode 600, not printed)
+workspace: /t/cf1304315/...   Meta webhook: /t/cf1304315/webhooks/meta   live switches: OFF
+____________________ test_meta_adapter_refuses_by_default _____________________
+
+    def test_meta_adapter_refuses_by_default():
+        assert ads_mod.ALLOWLIST == set() and ads_mod.MODE == "mock"
+        with pytest.raises(ads_mod.RealAdsDisabled):
+            ads_mod.MetaGraphAdapter("act_494548479654484")
+>       assert isinstance(ads_mod.get_adapter("act_494548479654484"), ads_mod.MockAdsAdapter)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v1.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+account_id = 'act_494548479654484'
+
+    def get_adapter(account_id=None):
+        """Default = mock. Meta only when the bound tenant's gates are all open (owner switch ON, allowlisted account, token +
+        app secret in the vault). The practice (mock) account exists only in the pitch demo database; on a real database with
+        the gates closed, ad tools explain what is missing instead of pretending."""
+        from .. import live_ops, connectors, connections, tenancy
+        from ..live import meta
+        g = meta.gates(account_id) if account_id else {"ok": False, "reasons": ["no ad account chosen"]}
+        if g["ok"]: return MetaGraphAdapter(account_id)
+        if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
+>           raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
+E           operator_ai.connectors.NeedsLogin: needs Meta Business Manager admin login (Meta is off: owner switch live_meta_enabled is OFF; ad-account allowlist is empty; no Meta system-user token in this tenant's vault; no Meta app secret in this tenant's vault; ad writes also need Junior's approval)
+
+operator_ai\adapters\ads.py:146: NeedsLogin
+_ test_creates_are_paused_and_auto_on_mock_but_live_changes_need_approval_and_rollback _
+
+    def test_creates_are_paused_and_auto_on_mock_but_live_changes_need_approval_and_rollback():
+>       a = actions.propose("ads", "create_campaign", {"name": "T DEMO", "objective": "LEADS", "status": "ACTIVE"}, "test")
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_v1.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\actions.py:93: in propose
+    a = _adapter(system, account)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\roles\media_buyer.py:29: in f
+    return orig(system, account)
+           ^^^^^^^^^^^^^^^^^^^^^
+operator_ai\actions.py:17: in _adapter
+    return ads_mod.get_adapter(account) if system == "ads" else MockCRM()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+account_id = None
+
+    def get_adapter(account_id=None):
+        """Default = mock. Meta only when the bound tenant's gates are all open (owner switch ON, allowlisted account, token +
+        app secret in the vault). The practice (mock) account exists only in the pitch demo database; on a real database with
+        the gates closed, ad tools explain what is missing instead of pretending."""
+        from .. import live_ops, connectors, connections, tenancy
+        from ..live import meta
+        g = meta.gates(account_id) if account_id else {"ok": False, "reasons": ["no ad account chosen"]}
+        if g["ok"]: return MetaGraphAdapter(account_id)
+        if live_ops.real() or (tenancy.current() and not tenancy.current().get("legacy")):
+>           raise connectors.NeedsLogin(connections.needs("meta_ads") + " (Meta is off: " + "; ".join(g["reasons"]) + "; ad writes also need Junior's approval)")
+E           operator_ai.connectors.NeedsLogin: needs Meta Business Manager admin login (Meta is off: no ad account chosen; ad writes also need Junior's approval)
+
+operator_ai\adapters\ads.py:146: NeedsLogin
+________________________ test_backup_restore_roundtrip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1/test_backup_restore_roundtrip0')
+
+    def test_backup_restore_roundtrip(tmp_path):
+        root = Path(__file__).resolve().parent.parent
+        d = tmp_path / "data"; d.mkdir()
+        import sqlite3
+        c = sqlite3.connect(d / "operator.db"); c.execute("CREATE TABLE t(x)"); c.execute("INSERT INTO t VALUES (42)"); c.commit(); c.close()
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(d), "OPERATOR_BACKUP_DIR": str(tmp_path / "bk")}
+>       subprocess.run([str(root / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+
+tests\test_v1.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\mbangai\\operator-ai\\scr...>
+args = 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup.sh'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = None
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x0000020121C4B110>
+creationflags = 0, shell = False, p2cread = Handle(6756), p2cwrite = -1
+c2pread = 12, c2pwrite = Handle(6784), errread = 13, errwrite = Handle(4472)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    OSError: [WinError 193] %1 is not a valid Win32 application
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: OSError
+_____________________________ test_crm_write_mock _____________________________
+
+    def test_crm_write_mock():
+        r = O.crm_write(OWNER, "Sarah Jones", "booked", "interested", None)
+>       assert r["mode"] == "mock" and r["stage"] == "Call booked" and r["contact_id"]
+E       AssertionError: assert ('local' == 'mock'
+E         
+E         - mock
+E         + local)
+
+tests\test_agent_ops.py:34: AssertionError
+___________ test_rollover_off_by_default_and_one_month_fifo_when_on ___________
+
+app = <fastapi.applications.FastAPI object at 0x000002017955D400>
+boss = <starlette.testclient.TestClient object at 0x0000020128D74D10>
+
+    def test_rollover_off_by_default_and_one_month_fifo_when_on(app, boss):
+        assert credits.config()["rollover_months"] == 0
+>       c, tid = owner(app)
+                 ^^^^^^^^^^
+
+tests\test_viktor_credits.py:9: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+app = <fastapi.applications.FastAPI object at 0x000002017955D400>
+
+    def owner(app):
+        from operator_ai import buyer; buyer._RL.clear(); _n[0] += 1
+        c = TestClient(app); c.__enter__()
+        r = c.post("/api/signup", json={"invite": buyer.new_invite("test", 7, "test"), "business": f"Exec Co {_n[0]}", "display": "Boss", "username": f"ex-boss-{_n[0]}", "password": PW, "accept_terms": True})
+>       assert r.status_code == 200, r.text
+E       AssertionError: {"detail":"There's already an account with that email. Sign in instead, or reset your password."}
+E       assert 409 == 200
+E        +  where 409 = <Response [409 Conflict]>.status_code
+
+tests\test_api_exec.py:25: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_method_lab.py::test_http
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_method_lab.py::test_http
+tests/test_method_lab.py::test_http
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_method_lab.py::test_http
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1186: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:98: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+40.00s call     tests/test_roles.py::test_swarm_runs_in_a_bare_ticker_process
+17.67s setup    tests/test_method_lab.py::test_http
+14.73s call     tests/test_v1.py::test_retrieval_hit_rate_bm25_vs_hybrid
+9.95s call     tests/test_tenant_isolation_matrix.py::test_every_get_route_hides_other_workspace_and_owner
+5.91s call     tests/test_launch_signup.py::test_login_throttle_is_per_real_ip
+5.81s setup    tests/test_api_exec.py::test_auth_and_setup_card
+5.52s setup    tests/test_tenant_isolation_matrix.py::test_every_get_route_hides_other_workspace_and_owner
+5.21s call     tests/test_exec_publish.py::test_chat_routes_and_practice
+3.65s call     tests/test_exec_publish.py::test_other_tenant_site_refused_and_coach
+3.62s call     tests/test_tenant_isolation_matrix.py::test_object_routes_by_id_cannot_touch_other_workspace
+3.61s call     tests/test_api_exec.py::test_connect_checks_never_echoes_secrets_and_blank_keeps
+3.56s setup    tests/test_outreach_loop.py::test_draft_opener_is_one_blunt_money_sentence
+3.20s call     tests/test_launch_signup.py::test_reset_with_recovery_code_and_owner_code
+3.19s call     tests/test_diagnostic_critique.py::test_api_diagnostic_and_demo_label
+3.03s call     tests/test_exec_publish.py::test_domain_dns_and_validation
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity4.py::test_carry_on_task_finds_the_first_runs_folder
+FAILED tests/test_grokparity4.py::test_research_summary_knows_today - KeyErro...
+FAILED tests/test_grokparity4.py::test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files
+FAILED tests/test_method_lab.py::test_http - KeyError: 'score'
+FAILED tests/test_method_lab.py::test_comment_dm_and_ladder_extraction_and_routes
+FAILED tests/test_method_lab.py::test_ladder_affordable_starting_point_is_entry_and_bands_labelled
+FAILED tests/test_fix5_routes.py::test_hooks_ask_builds_even_with_existing_piece
+FAILED tests/test_grokparity.py::test_publish_preview_and_serve - OSError: [W...
+FAILED tests/test_parity_v4.py::test_slack_events_link_dm_mention_and_signature
+FAILED tests/test_parity_v4.py::test_email_channel_strips_quotes_commands_and_drafts
+FAILED tests/test_parity_v4.py::test_sms_and_phone_fictional_numbers_consent_first
+FAILED tests/test_parity_v4.py::test_lead_magnet_mini_scope_limit_consent_and_embed
+FAILED tests/test_funnel_live.py::test_edits_follow_ups_and_guards - assert '...
+FAILED tests/test_prospect_finder.py::test_save_crm_and_queue_never_sent - as...
+FAILED tests/test_agentichard_adpolicy.py::test_mock_pause_now_needs_tap_and_targeting_runs
+FAILED tests/test_agentichard_adpolicy.py::test_execute_refuses_untapped_blocked_write
+FAILED tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it
+FAILED tests/test_v1.py::test_meta_adapter_refuses_by_default - operator_ai.c...
+FAILED tests/test_v1.py::test_creates_are_paused_and_auto_on_mock_but_live_changes_need_approval_and_rollback
+FAILED tests/test_v1.py::test_backup_restore_roundtrip - OSError: [WinError 1...
+FAILED tests/test_agent_ops.py::test_crm_write_mock - AssertionError: assert ...
+FAILED tests/test_viktor_credits.py::test_rollover_off_by_default_and_one_month_fifo_when_on
+SKIPPED [1] tests\test_grokparity4.py:33: no member-computer venv on this box
+SKIPPED [1] tests\test_translate.py:39: AI budget off
+22 failed, 355 passed, 2 skipped, 8 warnings in 229.85s (0:03:49)
+
+EXIT 1 after 320s

@@ -1,0 +1,2842 @@
+FILES: tests\test_goals.py tests\test_agent.py tests\test_hardening3.py tests\test_capmap.py tests\test_demo_split.py tests\test_video_ads_chat.py tests\test_exec_email.py tests\test_growth_systems_t215.py tests\test_outcomes_and_plan.py tests\test_exec_tiktok.py tests\test_viktor_office.py tests\test_builder.py tests\test_agentichard_safety.py tests\test_watchdog_policy.py tests\test_realify.py tests\test_deep_review.py tests\test_perfect_inputs.py tests\test_calendar_live.py tests\test_provenance.py tests\test_video_ads_tiktok.py tests\test_tenancy.py tests\test_higgsfield_only.py tests\test_creative_gate.py tests\test_schedules.py tests\test_index_compact.py tests\test_fix5q_copy.py tests\test_brief.py tests\test_credits_concurrency.py tests\test_identity.py tests\test_builder_headless.py tests\test_data_layer.py tests\test_inhouse_ad.py tests\test_funnelpro_crm.py tests\test_fix3_setup_a11y.py
+.................................................FF..................... [ 22%]
+.......FFF...F...F.FFFF.FFFF.....................FF............F.......F [ 45%]
+....................FF....F.F...........F...FF...FF.FF.................. [ 67%]
+..............F........F...............F................................ [ 90%]
+..............F...sss....s.....                                          [100%]
+================================== FAILURES ===================================
+________ test_reaped_jobs_late_result_is_dropped_and_effects_run_once _________
+
+    def test_reaped_jobs_late_result_is_dropped_and_effects_run_once():
+        jobs.init(); seen = []
+        gate = threading.Event(); go = threading.Event()
+        def slow(p):
+            gate.set(); go.wait(10)
+            if jobs.effect_once(f"h3-send:{p['n']}"): seen.append("first-run")
+            return {"by": "old run"}
+        jobs.HANDLERS["h3_slow"] = slow
+        jid = jobs.enqueue("h3_slow", {"n": 1}, f"h3-slow-{uuid.uuid4().hex[:6]}", max_attempts=3)
+        j = jobs._claim("w-old"); assert j and j["id"] == jid and j["claim"]
+        def run():
+            tok = jobs._CUR.set({"id": j["id"], "claim": j["claim"]})
+            try:
+                res = jobs.HANDLERS[j["kind"]](json.loads(j["payload"]))
+                run.n = jobs._write("UPDATE jobs SET status='done', result=?, finished=?, claim=NULL WHERE id=? AND claim=?", (json.dumps(res), time.time(), j["id"], j["claim"]))
+            finally: jobs._CUR.reset(tok)
+        th = threading.Thread(target=run); th.start(); gate.wait(5)
+        assert jobs._recover(time.time(), stale_before=time.time() + 1) == 1                        # hung thread reaped
+>       r = db.q("SELECT status, claim FROM jobs WHERE id=?", (jid,), one=True); assert r["status"] == "queued" and r["claim"] is None
+                                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('running' == 'queued'
+E         
+E         - queued
+E         + running)
+
+tests\test_hardening3.py:130: AssertionError
+___________ test_start_recovery_leaves_a_live_processes_claim_alone ___________
+
+    def test_start_recovery_leaves_a_live_processes_claim_alone():
+        jobs.init()
+        a = jobs.enqueue("h3_x", {}, f"h3-live-{uuid.uuid4().hex[:6]}"); b = jobs.enqueue("h3_x", {}, f"h3-dead-{uuid.uuid4().hex[:6]}")
+        p = subprocess.Popen(["sleep", "0"]); p.wait()
+        db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{jobs.PROC}:w0:aa", a))
+        db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{p.pid}:{jobs._pstart(p.pid) or '1'}:w0:bb", b))
+        jobs._recover(time.time())
+        st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM jobs WHERE id IN (?,?)", (a, b))}
+>       assert st == {a: "running", b: "queued"}
+E       AssertionError: assert {2: 'queued', 3: 'queued'} == {2: 'running', 3: 'queued'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {2: 'queued'} != {2: 'running'}
+E         Use -v to get more diff
+
+tests\test_hardening3.py:150: AssertionError
+__________________ test_startup_seed_writes_only_the_demo_db __________________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x000001C96829DD30>, 'owner': <starlette.testclient.TestClient object ... object at 0x000001C975EA7240>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/live0')}
+
+    def test_startup_seed_writes_only_the_demo_db(env):
+        from operator_ai import db
+        assert db.split()
+        with db.use(db.DB):
+>           assert (db.q("SELECT COUNT(*) n FROM students", one=True)["n"]) == 0
+E           assert 2000 == 0
+
+tests\test_demo_split.py:60: AssertionError
+_________________ test_every_owner_get_has_zero_demo_markers __________________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x000001C96829DD30>, 'owner': <starlette.testclient.TestClient object ... object at 0x000001C975EA7240>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/live0')}
+
+    def test_every_owner_get_has_zero_demo_markers(env):
+        bad = {}
+        for p in owner_gets(env["app"]):
+            r = env["owner"].get(p)
+            n = len(MARK.findall(r.text))
+            if n: bad[p] = n
+>       assert not bad, f"demo markers on owner endpoints: {bad}"
+E       AssertionError: demo markers on owner endpoints: {'/api/audit': 4, '/api/clients': 10, '/api/dashboard': 100, '/api/leads': 75, '/api/students': 195}
+E       assert not {'/api/audit': 4, '/api/clients': 10, '/api/dashboard': 100, '/api/leads': 75, ...}
+
+tests\test_demo_split.py:74: AssertionError
+________________ test_owner_actions_stay_real_and_marker_free _________________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x000001C96829DD30>, 'owner': <starlette.testclient.TestClient object ... object at 0x000001C975EA7240>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/live0')}
+
+    def test_owner_actions_stay_real_and_marker_free(env):
+        o = env["owner"]
+        assert o.post("/api/owner/alerts/digest", json={}).status_code == 200
+        rid = o.post("/api/chain/webinar", json={}).json()["run_id"]; r = _wait(o, rid, 120)
+        assert r["status"] == "done" and not MARK.search(json.dumps(r["output"])) and "Test Op System" in json.dumps(r["output"])
+        rid = o.post("/api/webinar", json={"title": "Workshop", "registrants": 10, "attendees_csv": "email,minutes,chat_msgs,clicked_offer,applied\nx@y.z,70,3,yes,no\n"}).json()["run_id"]
+        r = _wait(o, rid, 120); out = json.dumps(r["output"])
+        assert r["status"] == "done" and "x@y.z" not in out and "att-" in out and not MARK.search(out)
+        w = [x for x in o.get("/api/workers").json() if x["skill"] == "lead_rescue"][0]
+        rid = o.post(f"/api/workers/{w['id']}/run", json={"from_connector": True}).json()["run_id"]
+        r = _wait(o, rid, 60); out = json.dumps(r["output"])
+        assert "Fictional Studio" not in out and not MARK.search(out)                   # anonymous ids, no fixtures
+        for p in ("/api/queue", "/api/runs", "/api/audit", "/api/owner/alerts", "/api/accountability/summary"):
+>           assert not MARK.search(o.get(p).text), p
+E           AssertionError: /api/audit
+E           assert not <re.Match object; span=(10163, 10169), match='_demo_'>
+E            +  where <re.Match object; span=(10163, 10169), match='_demo_'> = <built-in method search of re.Pattern object at 0x000001C9480A4AD0>('[{"id":107,"ts":1794089495.7280893,"actor":"worker","action":"run_finished","target":"run:12","detail":"done"},{"id":...1794089400.5274959,"actor":"system","action":"seeded_demo_data","target":"","detail":"5 DEMO students, 3 DEMO leads"}]')
+E            +    where <built-in method search of re.Pattern object at 0x000001C9480A4AD0> = re.compile('\\(DEMO\\)|\\.demo@example\\.invalid|act_DEMO|_DEMO_|DEMO \\||\\"demo\\":\\s*(?:true|1)\\b|fixture', re.IGNORECASE).search
+E            +    and   '[{"id":107,"ts":1794089495.7280893,"actor":"worker","action":"run_finished","target":"run:12","detail":"done"},{"id":...1794089400.5274959,"actor":"system","action":"seeded_demo_data","target":"","detail":"5 DEMO students, 3 DEMO leads"}]' = <Response [200 OK]>.text
+E            +      where <Response [200 OK]> = get('/api/audit')
+E            +        where get = <starlette.testclient.TestClient object at 0x000001C975EA47C0>.get
+
+tests\test_demo_split.py:89: AssertionError
+___________ test_vault_stores_keys_encrypted_and_never_returns_them ___________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x000001C96829DD30>, 'owner': <starlette.testclient.TestClient object ... object at 0x000001C975EA7240>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/live0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C94A18EE40>
+
+    def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
+        from operator_ai import connections, config
+        o = env["owner"]; secret = "xoxb-test-only-" + "9" * 20
+        r = o.post("/api/owner/connections/slack", json={"values": {"bot_token": secret, "signing_secret": "sig-test-only"}})
+        assert r.status_code == 200 and secret not in r.text and r.json()["ready"]
+        for p in ("/api/owner/connections", "/api/audit", "/api/settings", "/api/integrations"):
+            assert secret not in o.get(p).text, p
+        d = Path(config.DATA_DIR) / "secrets"
+>       assert stat.S_IMODE(d.stat().st_mode) == 0o700 and stat.S_IMODE((d / "vault.bin").stat().st_mode) == 0o600 and stat.S_IMODE((d / "vault.key").stat().st_mode) == 0o600
+E       AssertionError: assert (511 == 448)
+E        +  where 511 = <built-in function S_IMODE>(16895)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   16895 = os.stat_result(st_mode=16895, st_ino=281474978144288, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794089496, st_mtime=1794089496, st_ctime=1794089454).st_mode
+E        +      where os.stat_result(st_mode=16895, st_ino=281474978144288, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794089496, st_mtime=1794089496, st_ctime=1794089454) = stat()
+E        +        where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_0amjdguc/secrets').stat
+
+tests\test_demo_split.py:133: AssertionError
+______________ test_upload_streams_video_and_keeps_word_timings _______________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C975A4B230>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_upload_streams_video_and_0')}
+
+    def test_upload_streams_video_and_keeps_word_timings(env):
+        with tenancy.use(tenant()):
+>           m = _upload(env)
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:42: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_upload_streams_video_and_0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+_______ test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice ________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C96AAD3D90>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_cut_tool_emits_card_with_0')}
+
+    def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
+        with tenancy.use(tenant()):
+>           m = _upload(env)
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_cut_tool_emits_card_with_0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+_____________________ test_failed_video_upload_rolls_back _____________________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C97CF6A780>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_failed_video_upload_rolls0')}
+
+    def test_failed_video_upload_rolls_back(env):
+        with tenancy.use(tenant()):
+>           m = _upload(env); t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER); _fake_render(r["pkg"])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_failed_video_upload_rolls0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+___________________ test_short_or_broken_video_is_explained ___________________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C97CF6A190>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_short_or_broken_video_is_0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C97D04A0B0>
+
+    def test_short_or_broken_video_is_explained(env, monkeypatch):
+        with tenancy.use(tenant()):
+>           m = _upload(env, secs=30)
+                ^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_short_or_broken_video_is_0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+___________________ test_student_cannot_launch_but_can_cut ____________________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C975E4DD90>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_student_cannot_launch_but0')}
+
+    def test_student_cannot_launch_but_can_cut(env):
+        with tenancy.use(tenant()):
+>           m = _upload(env); t = T("cut this into ads", atts=[m])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_student_cannot_launch_but0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+_______ test_tiktok_hook_test_from_chat_practice_and_signed_file_route ________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C975F06690>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_tiktok_hook_test_from_cha0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C97EAF3700>
+
+    def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypatch):
+        from operator_ai import exec_hub as hub, oauth_connect
+        from fastapi.testclient import TestClient
+        from operator_ai.app import app
+        t0 = tenant()
+        with tenancy.use(t0):
+            hub.load_areas(); hub.set_practice("tiktok_ads", True, OWNER)   # real workspaces only simulate after the owner opts the area into practice
+>           m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_tiktok_hook_test_from_cha0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+_______ test_tiktok_live_without_public_address_says_so_before_queueing _______
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C975E3DD50>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_tiktok_live_without_publi0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C97D04B4D0>
+
+    def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeypatch):
+        from operator_ai import exec_hub as hub, oauth_connect
+        with tenancy.use(tenant()):
+>           m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:145: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_tiktok_live_without_publi0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+______ test_pending_approval_wording_says_waiting_and_where_it_will_run _______
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C975E3D150>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_pending_approval_wording_0')}
+
+    def test_pending_approval_wording_says_waiting_and_where_it_will_run(env):
+        from operator_ai import exec_hub as hub
+        with tenancy.use(tenant()):
+            hub.load_areas(); hub.set_practice("tiktok_ads", True, OWNER)   # real workspaces only simulate after the owner opts in
+>           m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_pending_approval_wording_0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+______________ test_tiktok_live_without_landing_page_asks_for_it ______________
+
+env = {'fake': <operator_ai.meta_graph.PracticeGraph object at 0x000001C97D1D5B80>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_tiktok_live_without_landi0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C97EAF37E0>
+
+    def test_tiktok_live_without_landing_page_asks_for_it(env, monkeypatch):
+        from operator_ai import exec_hub as hub, oauth_connect
+        with tenancy.use(tenant()):
+>           m = _upload(env); r = AV.t_video_ads(T("cut this into ads", atts=[m]), "s", {}, OWNER); _fake_render(r["pkg"])
+                ^^^^^^^^^^^^
+
+tests\test_video_ads_chat.py:165: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads_chat.py:37: in _upload
+    src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_tiktok_live_without_landi0\\src.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+________ test_link_ask_with_no_webinar_builds_one_instead_of_dead_end _________
+
+    def test_link_ask_with_no_webinar_builds_one_instead_of_dead_end():
+        t, r = _run("Give me the link to my webinar registration page")
+>       assert isinstance(r, str) and "webinar funnel" in r.lower()
+E       assert (False)
+E        +  where False = isinstance(True, str)
+
+tests\test_growth_systems_t215.py:84: AssertionError
+_____ test_webinar_registration_lands_in_leads_registrants_and_reminders ______
+
+    def test_webinar_registration_lands_in_leads_registrants_and_reminders():
+        from fastapi.testclient import TestClient
+        from operator_ai.app import app
+        from operator_ai import sites, agent, webinar_system as W
+        with TestClient(app) as c:
+            site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
+>           ev = agent._link_webinar_event(site, U)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_growth_systems_t215.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\agent.py:952: in _link_webinar_event
+    ev = W.create(f"Plan a webinar on {site['title']}", user, site=site, starts=st)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+_ test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once _
+
+    def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once():
+        from operator_ai import sites, agent, webinar_system as W
+        if not G._sites_of(U, "webinar"):
+            t, r = _run("Set up an automated email follow-up for my webinar no-shows.")
+            assert isinstance(r, str) and "webinar funnel" in r.lower()      # no webinar yet: builds one, no dead end
+        site = sites.build("webinar", U, "# Free training: calmer pets\nA DEMO webinar.", "DEMO Calm pets training", ask="build me a webinar funnel")
+>       ev = agent._link_webinar_event(site, U)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_growth_systems_t215.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+operator_ai\agent.py:952: in _link_webinar_event
+    ev = W.create(f"Plan a webinar on {site['title']}", user, site=site, starts=st)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\webinar_system.py:335: in create
+    ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
+                                                                                                                   ^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+starts_utc = 1794510000.0, tz = 'Europe/London'
+
+    def when_obj(starts_utc, tz):
+        z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
+>       return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\webinar_system.py:300: ValueError
+_____________________ test_frontend_byline_owner_vs_buyer _____________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_frontend_byline_owner_vs_0')
+
+    def test_frontend_byline_owner_vs_buyer(tmp_path):
+        """web/src/lib/scrub.ts neutralFor: owner instance keeps 'MBang AI ... MBang's method'; buyer tenants scrub every name."""
+        import shutil, subprocess, pathlib, pytest, json
+        web = pathlib.Path(__file__).resolve().parents[1] / "web"; esb = web / "node_modules/.bin/esbuild"
+        if not esb.exists() or not shutil.which("node"): pytest.skip("no esbuild/node")
+        out = tmp_path / "scrub.mjs"
+>       subprocess.run([str(esb), str(web / "src/lib/scrub.ts"), "--format=esm", f"--outfile={out}", "--log-level=error"], check=True)
+
+tests\test_outcomes_and_plan.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\mbangai\\operator-ai\\web...>
+args = 'C:\\Users\\ramse\\mbangai\\operator-ai\\web\\node_modules\\.bin\\esbuild C:\\Users\\ramse\\mbangai\\operator-ai\\web\...\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-4\\test_frontend_byline_owner_vs_0\\scrub.mjs --log-level=error'
+executable = None, preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = None, env = None
+startupinfo = <subprocess.STARTUPINFO object at 0x000001C97EBD9850>
+creationflags = 0, shell = False, p2cread = -1, p2cwrite = -1, c2pread = -1
+c2pwrite = -1, errread = -1, errwrite = -1, unused_restore_signals = True
+unused_gid = None, unused_gids = None, unused_uid = None, unused_umask = -1
+unused_start_new_session = False, unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    OSError: [WinError 193] %1 is not a valid Win32 application
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: OSError
+_________________ test_today_is_honest_on_an_empty_workspace __________________
+  + Exception Group Traceback (most recent call last):
+  |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 847, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    |     result: TResult | None = func()
+    |                              ~~~~^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    |     return self._hookexec(
+    |            ~~~~~~~~~~~~~~^
+    |         self.name, self._hookimpls.copy(), call_kwargs, firstresult
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    |     raise exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\logging.py", line 865, in pytest_runtest_call
+    |     yield
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    |     item.runtest()
+    |     ~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\python.py", line 1707, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    |     return self._hookexec(
+    |            ~~~~~~~~~~~~~~^
+    |         self.name, self._hookimpls.copy(), call_kwargs, firstresult
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    |     raise exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\python.py", line 167, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |   File "C:\Users\ramse\mbangai\operator-ai\tests\test_viktor_office.py", line 14, in test_today_is_honest_on_an_empty_workspace
+    |     j = c.get(O + "/today").json()
+    |         ~~~~~^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1053, in get
+    |     return self.request(
+    |            ~~~~~~~~~~~~^
+    |         "GET",
+    |         ^^^^^^
+    |     ...<7 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 457, in request
+    |     return super().request(
+    |            ~~~~~~~~~~~~~~~^
+    |         method,
+    |         ^^^^^^^
+    |     ...<11 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |         request,
+    |     ...<2 lines>...
+    |         history=[],
+    |     )
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |         request,
+    |         follow_redirects=follow_redirects,
+    |         history=history,
+    |     )
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 354, in handle_request
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 351, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 340, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 460, in result
+    |     return self.__get_result()
+    |            ~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 402, in __get_result
+    |     raise self._exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 265, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\domain_routes.py", line 107, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 79, in __call__
+    |     await responder(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 104, in __call__
+    |     await self.app(scope, receive, self.send_with_compression)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 1178, in _assist_alias
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 329, in _bind_db
+    |     resp = await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 279, in _metrics_mw
+    |     r = await call_next(request); status = r.status_code; return r
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 192, in _idem_mw
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 169, in _meter
+    |     resp = await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2809, in app
+    |     await route.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1837, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2892, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1863, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1326, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    |     result = context.run(func, *args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\api_office.py", line 19, in today
+    |     def today(u=Depends(R("office"))): return office.today(u)
+    |                                               ~~~~~~~~~~~~^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 81, in today
+    |     "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+    |             ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+    | ValueError: Invalid format string
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\tests\test_viktor_office.py", line 14, in test_today_is_honest_on_an_empty_workspace
+    j = c.get(O + "/today").json()
+        ~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1053, in get
+    return self.request(
+           ~~~~~~~~~~~~^
+        "GET",
+        ^^^^^^
+    ...<7 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 457, in request
+    return super().request(
+           ~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 354, in handle_request
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 351, in handle_request
+    portal.call(self.app, scope, receive, send)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 340, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 460, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 402, in __get_result
+    raise self._exception
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 265, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\domain_routes.py", line 107, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 1178, in _assist_alias
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 329, in _bind_db
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 279, in _metrics_mw
+    r = await call_next(request); status = r.status_code; return r
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 192, in _idem_mw
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 169, in _meter
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    result = context.run(func, *args)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\api_office.py", line 19, in today
+    def today(u=Depends(R("office"))): return office.today(u)
+                                              ~~~~~~~~~~~~^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 81, in today
+    "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+            ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+ValueError: Invalid format string
+
+The above exception was the direct cause of the following exception:
+
+app = <fastapi.applications.FastAPI object at 0x000001C96829DD30>
+
+    def test_today_is_honest_on_an_empty_workspace(app):
+        c, _ = owner(app)
+>       j = c.get(O + "/today").json()
+            ^^^^^^^^^^^^^^^^^^^
+
+tests\test_viktor_office.py:14: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx\_client.py:1053: in get
+    return self.request(
+.venv\Lib\site-packages\starlette\testclient.py:457: in request
+    return super().request(
+.venv\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\testclient.py:354: in handle_request
+    raise exc
+.venv\Lib\site-packages\starlette\testclient.py:351: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv\Lib\site-packages\anyio\from_thread.py:340: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py:460: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py:402: in __get_result
+    raise self._exception
+.venv\Lib\site-packages\anyio\from_thread.py:265: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\applications.py:1216: in __call__
+    await super().__call__(scope, receive, send)
+.venv\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+operator_ai\domain_routes.py:107: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\gzip.py:79: in __call__
+    await responder(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:1178: in _assist_alias
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:329: in _bind_db
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:279: in _metrics_mw
+    r = await call_next(request); status = r.status_code; return r
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:192: in _idem_mw
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:169: in _meter
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:2809: in app
+    await route.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\routing.py:745: in app
+    raw_response = await run_endpoint_function(
+.venv\Lib\site-packages\fastapi\routing.py:374: in run_endpoint_function
+    return await run_in_threadpool(
+.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2706: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1100: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+operator_ai\api_office.py:19: in today
+    def today(u=Depends(R("office"))): return office.today(u)
+                                              ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+user = {'id': 1, 'username': 'ex-boss-1', 'role': 'owner', 'display': 'Boss', ...}
+
+    def today(user):
+        w = waiting(user)
+        sug = suggestions(user)
+        return {"greeting": greeting(user), "caught_up": not w, "headline": "All caught up. Nothing waiting on you." if not w else
+                f"{sum(x['count'] for x in w)} thing{'s' if sum(x['count'] for x in w) != 1 else ''} waiting on you.",
+                "waiting": w, "feed": feed(user), "suggestions": sug[:4], "demo": bool(db.is_demo_db()),
+>               "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\office.py:81: ValueError
+_______________________ test_pipeline_crud_and_exports ________________________
+
+app = <fastapi.applications.FastAPI object at 0x000001C96829DD30>
+
+    def test_pipeline_crud_and_exports(app):
+        c, _ = owner(app)
+        assert c.post(O + "/deals", json={"name": ""}).status_code == 400
+        d = c.post(O + "/deals", json={"name": "=HYPERLINK(\"x\")", "value": 2500, "stage": "lead", "email": "a@b.co"}).json()
+        r = c.patch(f"{O}/deals/{d['id']}", json={"stage": "proposal"}); assert r.status_code == 200 and r.json()["stage"] == "proposal"
+        assert c.patch(f"{O}/deals/{d['id']}", json={"stage": "nonsense"}).status_code == 400
+        j = c.get(O + "/deals").json(); assert j["deals"][0]["id"] == d["id"]
+        pdf = c.get(O + "/export/pipeline.pdf"); assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF" and "attachment" in pdf.headers["content-disposition"]
+        x = c.get(O + "/export/pipeline.xlsx"); assert zipfile.ZipFile(io.BytesIO(x.content)).namelist()
+        csv = c.get(O + "/export/pipeline.csv").text; assert "'=HYPERLINK" in csv               # formula injection neutralised
+>       for n in ("pulse.pdf", "usage.xlsx", "usage.csv", "pulse.csv"): assert c.get(f"{O}/export/{n}").status_code == 200, n
+                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: pulse.pdf
+E       assert 400 == 200
+E        +  where 400 = <Response [400 Bad Request]>.status_code
+E        +    where <Response [400 Bad Request]> = get('/api/office/export/pulse.pdf')
+E        +      where get = <starlette.testclient.TestClient object at 0x000001C97EB48F30>.get
+
+tests\test_viktor_office.py:37: AssertionError
+___________________ test_wipe_is_flagged_guarded_and_works ____________________
+  + Exception Group Traceback (most recent call last):
+  |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 847, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 361, in from_call
+    |     result: TResult | None = func()
+    |                              ~~~~^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 250, in <lambda>
+    |     lambda: runtest_hook(item=item, **kwds),
+    |             ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    |     return self._hookexec(
+    |            ~~~~~~~~~~~~~~^
+    |         self.name, self._hookimpls.copy(), call_kwargs, firstresult
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    |     raise exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\logging.py", line 865, in pytest_runtest_call
+    |     yield
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\capture.py", line 900, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 167, in _multicall
+    |     teardown.throw(exception)
+    |     ~~~~~~~~~~~~~~^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\skipping.py", line 268, in pytest_runtest_call
+    |     return (yield)
+    |             ^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\runner.py", line 184, in pytest_runtest_call
+    |     item.runtest()
+    |     ~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\python.py", line 1707, in runtest
+    |     self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_caller.py", line 197, in __call__
+    |     return self._hookexec(
+    |            ~~~~~~~~~~~~~~^
+    |         self.name, self._hookimpls.copy(), call_kwargs, firstresult
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_manager.py", line 183, in _hookexec
+    |     return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    |            ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 195, in _multicall
+    |     raise exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\pluggy\_execution.py", line 147, in _multicall
+    |     res = hook_impl.function(*args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\_pytest\python.py", line 167, in pytest_pyfunc_call
+    |     result = testfunction(**testargs)
+    |   File "C:\Users\ramse\mbangai\operator-ai\tests\test_viktor_office.py", line 86, in test_wipe_is_flagged_guarded_and_works
+    |     assert c.get(O + "/today").status_code == 200                                       # still signed in: users/sessions kept
+    |            ~~~~~^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1053, in get
+    |     return self.request(
+    |            ~~~~~~~~~~~~^
+    |         "GET",
+    |         ^^^^^^
+    |     ...<7 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 457, in request
+    |     return super().request(
+    |            ~~~~~~~~~~~~~~~^
+    |         method,
+    |         ^^^^^^^
+    |     ...<11 lines>...
+    |         extensions=extensions,
+    |         ^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    |     return self.send(request, auth=auth, follow_redirects=follow_redirects)
+    |            ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    |     response = self._send_handling_auth(
+    |         request,
+    |     ...<2 lines>...
+    |         history=[],
+    |     )
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    |     response = self._send_handling_redirects(
+    |         request,
+    |         follow_redirects=follow_redirects,
+    |         history=history,
+    |     )
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    |     response = self._send_single_request(request)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    |     response = transport.handle_request(request)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 354, in handle_request
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 351, in handle_request
+    |     portal.call(self.app, scope, receive, send)
+    |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 340, in call
+    |     return cast(T_Retval, self.start_task_soon(func, *args).result())
+    |                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 460, in result
+    |     return self.__get_result()
+    |            ~~~~~~~~~~~~~~~~~^^
+    |   File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 402, in __get_result
+    |     raise self._exception
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 265, in _call_func
+    |     retval = await retval_or_awaitable
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    |     await super().__call__(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    |     await self.app(scope, receive, _send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\domain_routes.py", line 107, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 79, in __call__
+    |     await responder(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 104, in __call__
+    |     await self.app(scope, receive, self.send_with_compression)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 1178, in _assist_alias
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 329, in _bind_db
+    |     resp = await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 279, in _metrics_mw
+    |     r = await call_next(request); status = r.status_code; return r
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 192, in _idem_mw
+    |     return await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    |     response = await self.dispatch_func(request, call_next)
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 169, in _meter
+    |     resp = await call_next(request)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    |     raise app_exc from app_exc.__cause__ or app_exc.__context__
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    |     await self.app(scope, receive_or_disconnect, send_no_error)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    |     await self.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    |     await self.middleware_stack(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2809, in app
+    |     await route.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1837, in handle
+    |     await self.original_router.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2892, in handle
+    |     await included_router._handle_selected(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1863, in _handle_selected
+    |     await original_route.handle(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1326, in handle
+    |     await effective_context.app(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    |     raise exc
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    |     await app(scope, receive, sender)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    |     response = await f(request)
+    |                ^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    |     raw_response = await run_endpoint_function(
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     ...<3 lines>...
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    |     return await run_in_threadpool(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^
+    |         _run_sync_endpoint, function=dependant.call, arguments=values
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    |     return await anyio.to_thread.run_sync(func)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    |     return await get_async_backend().run_sync_in_worker_thread(
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |         func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |     )
+    |     ^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    |     return await future
+    |            ^^^^^^^^^^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    |     result = context.run(func, *args)
+    |   File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    |     return function(**arguments)
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\api_office.py", line 19, in today
+    |     def today(u=Depends(R("office"))): return office.today(u)
+    |                                               ~~~~~~~~~~~~^^^
+    |   File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 81, in today
+    |     "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+    |             ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+    | ValueError: Invalid format string
+    +------------------------------------
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\ramse\mbangai\operator-ai\tests\test_viktor_office.py", line 86, in test_wipe_is_flagged_guarded_and_works
+    assert c.get(O + "/today").status_code == 200                                       # still signed in: users/sessions kept
+           ~~~~~^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1053, in get
+    return self.request(
+           ~~~~~~~~~~~~^
+        "GET",
+        ^^^^^^
+    ...<7 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 457, in request
+    return super().request(
+           ~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\httpx\_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 354, in handle_request
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\testclient.py", line 351, in handle_request
+    portal.call(self.app, scope, receive, send)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 340, in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 460, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\ramse\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py", line 402, in __get_result
+    raise self._exception
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\from_thread.py", line 265, in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\applications.py", line 96, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\domain_routes.py", line 107, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 1178, in _assist_alias
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 329, in _bind_db
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 279, in _metrics_mw
+    r = await call_next(request); status = r.status_code; return r
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 192, in _idem_mw
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py", line 169, in _meter
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\routing.py", line 676, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\routing.py", line 374, in run_endpoint_function
+    return await run_in_threadpool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+        _run_sync_endpoint, function=dependant.call, arguments=values
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\starlette\concurrency.py", line 34, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\to_thread.py", line 65, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        func, args, abandon_on_cancel=abandon_on_cancel, limiter=limiter
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 2706, in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 1100, in run
+    result = context.run(func, *args)
+  File "C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\telemetry\_api.py", line 244, in _run_sync_endpoint
+    return function(**arguments)
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\api_office.py", line 19, in today
+    def today(u=Depends(R("office"))): return office.today(u)
+                                              ~~~~~~~~~~~~^^^
+  File "C:\Users\ramse\mbangai\operator-ai\operator_ai\office.py", line 81, in today
+    "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+            ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+ValueError: Invalid format string
+
+The above exception was the direct cause of the following exception:
+
+app = <fastapi.applications.FastAPI object at 0x000001C96829DD30>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C94A0AEC10>
+
+    def test_wipe_is_flagged_guarded_and_works(app, monkeypatch):
+        c, tid = owner(app)
+        c.post(O + "/deals", json={"name": "Keep me?", "value": 10})
+        monkeypatch.delenv("OPERATOR_VIKTOR_WIPE", raising=False)
+        assert c.post(O + "/workspace-data/wipe", json={"confirm": "WIPE MY WORKSPACE"}).status_code == 403
+        monkeypatch.setenv("OPERATOR_VIKTOR_WIPE", "1")
+        assert c.post(O + "/workspace-data/wipe", json={"confirm": "wipe it"}).status_code == 400
+        r = c.post(O + "/workspace-data/wipe", json={"confirm": "WIPE MY WORKSPACE"}); assert r.status_code == 200, r.text
+        assert c.get(O + "/deals").json()["deals"] == []
+>       assert c.get(O + "/today").status_code == 200                                       # still signed in: users/sessions kept
+               ^^^^^^^^^^^^^^^^^^^
+
+tests\test_viktor_office.py:86: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\httpx\_client.py:1053: in get
+    return self.request(
+.venv\Lib\site-packages\starlette\testclient.py:457: in request
+    return super().request(
+.venv\Lib\site-packages\httpx\_client.py:825: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:914: in send
+    response = self._send_handling_auth(
+.venv\Lib\site-packages\httpx\_client.py:942: in _send_handling_auth
+    response = self._send_handling_redirects(
+.venv\Lib\site-packages\httpx\_client.py:979: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\httpx\_client.py:1014: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\testclient.py:354: in handle_request
+    raise exc
+.venv\Lib\site-packages\starlette\testclient.py:351: in handle_request
+    portal.call(self.app, scope, receive, send)
+.venv\Lib\site-packages\anyio\from_thread.py:340: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py:460: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\concurrent\futures\_base.py:402: in __get_result
+    raise self._exception
+.venv\Lib\site-packages\anyio\from_thread.py:265: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\applications.py:1216: in __call__
+    await super().__call__(scope, receive, send)
+.venv\Lib\site-packages\starlette\applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\errors.py:186: in __call__
+    raise exc
+.venv\Lib\site-packages\starlette\middleware\errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+.venv\Lib\site-packages\fastapi\telemetry\_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+operator_ai\domain_routes.py:107: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\gzip.py:79: in __call__
+    await responder(scope, receive, send)
+.venv\Lib\site-packages\starlette\middleware\gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:1178: in _assist_alias
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:329: in _bind_db
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:279: in _metrics_mw
+    r = await call_next(request); status = r.status_code; return r
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:192: in _idem_mw
+    return await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+operator_ai\app.py:169: in _meter
+    resp = await call_next(request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\starlette\middleware\base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+.venv\Lib\site-packages\starlette\middleware\base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+.venv\Lib\site-packages\starlette\middleware\exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\middleware\asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+.venv\Lib\site-packages\starlette\routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:2809: in app
+    await route.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+.venv\Lib\site-packages\fastapi\routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+.venv\Lib\site-packages\starlette\_exception_handler.py:53: in wrapped_app
+    raise exc
+.venv\Lib\site-packages\starlette\_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+.venv\Lib\site-packages\fastapi\routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\routing.py:745: in app
+    raw_response = await run_endpoint_function(
+.venv\Lib\site-packages\fastapi\routing.py:374: in run_endpoint_function
+    return await run_in_threadpool(
+.venv\Lib\site-packages\starlette\concurrency.py:34: in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\to_thread.py:65: in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:2706: in run_sync_in_worker_thread
+    return await future
+           ^^^^^^^^^^^^
+.venv\Lib\site-packages\anyio\_backends\_asyncio.py:1100: in run
+    result = context.run(func, *args)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: in _run_sync_endpoint
+    return function(**arguments)
+           ^^^^^^^^^^^^^^^^^^^^^
+operator_ai\api_office.py:19: in today
+    def today(u=Depends(R("office"))): return office.today(u)
+                                              ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+user = {'id': 1, 'username': 'ex-boss-7', 'role': 'owner', 'display': 'Boss', ...}
+
+    def today(user):
+        w = waiting(user)
+        sug = suggestions(user)
+        return {"greeting": greeting(user), "caught_up": not w, "headline": "All caught up. Nothing waiting on you." if not w else
+                f"{sum(x['count'] for x in w)} thing{'s' if sum(x['count'] for x in w) != 1 else ''} waiting on you.",
+                "waiting": w, "feed": feed(user), "suggestions": sug[:4], "demo": bool(db.is_demo_db()),
+>               "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: Invalid format string
+
+operator_ai\office.py:81: ValueError
+________________ test_chat_pulse_plan_export_playbook_and_tool ________________
+
+app = <fastapi.applications.FastAPI object at 0x000001C96829DD30>
+
+    def test_chat_pulse_plan_export_playbook_and_tool(app):
+        c, _ = owner(app)
+>       tid, m = turn(c, "my business pulse"); assert "card:pulse" in kinds(m) and "card:files" in kinds(m)
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('card:pulse' in ['status', 'step', 'plan', 'question', 'step', 'done'])
+E        +  where ['status', 'step', 'plan', 'question', 'step', 'done'] = kinds({'id': 2, 'role': 'assistant', 'text': 'What do you want me to build or fix first?', 'created': 1794089584.4617398, ...})
+
+tests\test_viktor_office.py:99: AssertionError
+___________________ test_double_approve_runs_delivery_once ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C96AA52BA0>
+
+    def test_double_approve_runs_delivery_once(monkeypatch):
+        from operator_ai import channels_ext
+        calls = []
+        monkeypatch.setattr(channels_ext, "deliver", lambda r: calls.append(r["id"]) or "MOCK: recorded, not sent")
+        c = _client(); qid = _item()
+        a = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).json()
+        b = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).json()
+>       assert a["status"] == "approved" and calls == [qid]
+               ^^^^^^^^^^^
+E       KeyError: 'status'
+
+tests\test_agentichard_safety.py:25: KeyError
+_____________ test_delivery_failure_is_plain_saved_and_retryable ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C901D77EE0>
+
+    def test_delivery_failure_is_plain_saved_and_retryable(monkeypatch):
+        from operator_ai import channels_ext
+        state = {"fail": True, "n": 0}
+        def deliver(r):
+            state["n"] += 1
+            if state["fail"]: raise ConnectionError("HTTPSConnectionPool(host='api.secret-provider.example', port=443): Max retries exceeded")
+            return "MOCK: recorded, not sent"
+        monkeypatch.setattr(channels_ext, "deliver", deliver)
+        c = _client(); qid = _item()
+        r = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).json()
+>       assert r["delivery_ok"] is False and r["delivery"].startswith("NOT SENT:")
+               ^^^^^^^^^^^^^^^^
+E       KeyError: 'delivery_ok'
+
+tests\test_agentichard_safety.py:62: KeyError
+________________ test_retry_never_runs_for_pending_or_rejected ________________
+
+    def test_retry_never_runs_for_pending_or_rejected():
+        c = _client(); qid = _item()
+>       r = c.post(f"/api/queue/{qid}/retry-delivery"); assert r.status_code == 409 and r.json()["code"] == "not_approved"
+                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (404 == 409)
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\test_agentichard_safety.py:75: AssertionError
+________________ test_idempotency_replay_mismatch_and_bad_key _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C94A0B9550>
+
+    def test_idempotency_replay_mismatch_and_bad_key(monkeypatch):
+        from operator_ai import channels_ext
+        calls = []
+        monkeypatch.setattr(channels_ext, "deliver", lambda r: calls.append(1) or "MOCK")
+        c = _client(); qid = _item(); h = {"Idempotency-Key": "test-key-0001"}
+        a = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}, headers=h)
+        b = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}, headers=h)
+>       assert a.status_code == b.status_code == 200 and b.headers.get("Idempotent-Replay") == "true" and a.json() == b.json() and calls == [1]
+E       assert (404 == 200)
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests\test_agentichard_safety.py:104: AssertionError
+____________________ test_idempotency_keys_are_per_session ____________________
+
+    def test_idempotency_keys_are_per_session():
+        c1, c2 = _client(), _client(); q1 = _item(); q2 = _item()
+        h = {"Idempotency-Key": "shared-key-0002"}
+>       assert c1.post(f"/api/queue/{q1}/decide", json={"decision": "rejected"}, headers=h).status_code == 200
+E       AssertionError: assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+E        +    where <Response [404 Not Found]> = post('/api/queue/372/decide', json={'decision': 'rejected'}, headers={'Idempotency-Key': 'shared-key-0002'})
+E        +      where post = <starlette.testclient.TestClient object at 0x000001C900F6DF20>.post
+
+tests\test_agentichard_safety.py:112: AssertionError
+_ test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once _
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           assert False
+E            +  where False = _wait(<function test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once.<locals>.<lambda> at 0x000001C900F49080>)
+
+tests\test_watchdog_policy.py:50: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            assert "process not running" in read()
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            n0 = read().count("(re)starting")
+            Path(str(flag) + ".now").write_text("1")                                   # server alive but slow
+            assert _wait(lambda: "slow:" in read() and "(1/3)" in read())
+            assert read().count("(re)starting") == n0                                  # one miss: no restart
+            os.remove(str(flag) + ".now")                                              # recovers before the 3rd miss?
+            assert _wait(lambda: "health back after" in read() or read().count("(re)starting") > n0)
+            Path(str(flag) + ".now").write_text("1")
+            assert _wait(lambda: read().count("(re)starting") > n0, 60), read()        # stays slow: restarted after 3 misses
+            assert "(3/3)" in read() or "no /health answer" in read()
+            os.remove(str(flag) + ".now")
+            n1 = read().count("(re)starting"); time.sleep(3)
+            subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
+            assert _wait(lambda: read().count("(re)starting") > n1), read()           # killed -> restarted promptly
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:67: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-4\test_slow_server_needs_consecu0\app\scripts\watchdog.sh: line 32: flock: command not found
+_________ test_wedged_idle_server_is_restarted_after_two_quick_misses _________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+E           assert False
+E            +  where False = _wait(<function test_wedged_idle_server_is_restarted_after_two_quick_misses.<locals>.<lambda> at 0x000001C900F8F420>)
+
+tests\test_watchdog_policy.py:78: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-4/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            time.sleep(6)                                                              # let the watchdog finish its /readyz start-up wait
+            n0 = read().count("(re)starting"); Path(str(flag) + ".hang").write_text("1"); t0 = time.time()
+            assert _wait(lambda: read().count("(re)starting") > n0, 30), read()
+            assert "frozen: 2 missed checks" in read() and "slow:" not in read() and time.time() - t0 < 25
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:84: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-4\test_wedged_idle_server_is_res0\app\scripts\watchdog.sh: line 32: flock: command not found
+________ test_kb_documents_carry_provenance_and_default_to_unconfirmed ________
+
+    def test_kb_documents_carry_provenance_and_default_to_unconfirmed():
+        docs = corpus.list_documents()
+        assert docs and all(d.get("provenance") in (provenance.CONFIRMED, provenance.UNCONFIRMED) for d in docs)
+        by = {d["path"].rsplit("/", 1)[-1]: d["provenance"] for d in docs}
+>       assert by.get("Hammer_Them_Ad_Strategy_SOP_1_.txt") == provenance.UNCONFIRMED          # credited to his mentor (Live #39)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert None == 'source_unconfirmed'
+E        +  where None = <built-in method get of dict object at 0x000001C9688781C0>('Hammer_Them_Ad_Strategy_SOP_1_.txt')
+E        +    where <built-in method get of dict object at 0x000001C9688781C0> = {'C:\\Users\\ramse\\mbangai\\operator-ai\\data\\knowledge_store\\views\\current\\course\\transcripts\\0ayitm2bhk.txt':...i\\operator-ai\\data\\knowledge_store\\views\\current\\course\\transcripts\\18xjhqc3re.txt': 'source_unconfirmed', ...}.get
+E        +  and   'source_unconfirmed' = provenance.UNCONFIRMED
+
+tests\test_provenance.py:21: AssertionError
+__________ test_student_ask_about_hammer_them_has_no_ownership_claim __________
+
+    def test_student_ask_about_hammer_them_has_no_ownership_claim():
+        s = client("student")
+        top = (db.q("SELECT MAX(id) m FROM runs", one=True) or {}).get("m") or 0
+        try:
+            r = s.post("/api/coach", json={"question": "How does the hammer them retargeting strategy work, how many impressions per lead? (prov test)"}).json()
+            end = time.time() + 60
+            while time.time() < end:
+                out = s.get(f"/api/runs/{r['run_id']}").json()
+                if out.get("status") in ("done", "error"): break
+                time.sleep(0.2)
+            o = out["output"]
+            blob = json.dumps({"a": o.get("answer"), "m": [c.get("method") for c in (o.get("citations") or []) + (o.get("related") or [])]})
+            assert not OWNERSHIP.search(blob), blob[:400]
+            hammer = [c for c in (o.get("citations") or []) + (o.get("related") or []) if re.search(r"hammer", (c.get("title", "") + c.get("quote", "")), re.I)]
+>           assert all(c.get("provenance") == provenance.UNCONFIRMED and c.get("method") != provenance.OWN for c in hammer)
+E           assert False
+E            +  where False = all(<generator object test_student_ask_about_hammer_them_has_no_ownership_claim.<locals>.<genexpr> at 0x000001C97ED231D0>)
+
+tests\test_provenance.py:60: AssertionError
+___________________ test_no_other_generation_path_in_source ___________________
+
+    def test_no_other_generation_path_in_source():
+        hits = []
+        for base in ("operator_ai", "scripts"):
+            for p in (ROOT / base).rglob("*"):
+                rel = str(p.relative_to(ROOT))
+                if p.suffix not in (".py", ".sh", ".js", ".ts", ".tsx") or rel in ALLOWED or "/static/" in rel or "node_modules" in rel: continue
+                for i, line in enumerate(p.read_text(errors="ignore").splitlines(), 1):
+                    if FORBIDDEN.search(line): hits.append(f"{rel}:{i}: {line.strip()[:120]}")
+>       assert not hits, "non-Higgsfield generation path found:\n" + "\n".join(hits)
+E       AssertionError: non-Higgsfield generation path found:
+E         operator_ai\media_providers.py:5: which refuse any known non-Higgsfield image/video generation endpoint or model (xAI grok-imagine / grok image, OpenAI
+E         operator_ai\media_providers.py:6: images/videos/DALL-E/Sora, Stability, Replicate, fal, Runway, Midjourney, Ideogram, Leonardo, Luma, Pika, Google Imagen/
+E         operator_ai\media_providers.py:22: r"api\.dev\.runwayml\.com|runwayml\.com/v\d|api\.midjourney|api\.ideogram\.ai|cloud\.leonardo\.ai|api\.lumalabs\.ai|"
+E         operator_ai\media_providers.py:24: _MODEL = re.compile(r"imagine|grok-\d[\w.-]*-image|\bimage\b|-image\b|image-|video|dall-?e|sora|gpt-image|imagen|veo|flu
+E         operator_ai\media_providers.py:31: _XAI_IMG_URL = re.compile(r"^https://api\.x\.ai/v1/images/(?:generations|edits)$")
+E         operator_ai\media_providers.py:33: _XAI_VID_URL = re.compile(r"^https://api\.x\.ai/v1/videos/(?:generations|[\w-]{6,80})$")
+E         operator_ai\media_providers.py:34: XAI_IMAGE_MODEL_DEFAULT = "grok-imagine-image"
+E         operator_ai\media_providers.py:35: XAI_PRICE = {"grok-imagine-image": 0.02, "grok-imagine-image-2.0": 0.06, "grok-imagine-image-quality": 0.06}   # USD lis
+E         operator_ai\media_providers.py:114: url = "https://api.x.ai/v1/images/" + ("edits" if image_bytes else "generations")
+E         operator_ai\media_video.py:7: Prices (USD per second of output, xAI list price, Nov 2026): grok-imagine-video-1.5-lite 480p 0.02 / 720p 0.03; grok-ima
+E         operator_ai\media_video.py:8: 480p 0.05 / 720p 0.07; grok-imagine-video-1.5 480p 0.08 / 720p 0.14. Default: 1.5-lite at 480p, so a 6 s clip is about $
+E         operator_ai\media_video.py:15: API = "https://api.x.ai/v1/videos"
+E         operator_ai\media_video.py:16: PRICE = {("grok-imagine-video-1.5-lite", "480p"): 0.02, ("grok-imagine-video-1.5-lite", "720p"): 0.03,
+E         operator_ai\media_video.py:17: ("grok-imagine-video", "480p"): 0.05, ("grok-imagine-video", "720p"): 0.07,
+E         operator_ai\media_video.py:18: ("grok-imagine-video-1.5", "480p"): 0.08, ("grok-imagine-video-1.5", "720p"): 0.14,
+E         operator_ai\media_video.py:19: ("grok-imagine-video-1.5-lite", "1080p"): 0.14, ("grok-imagine-video-1.5", "1080p"): 0.25}
+E         operator_ai\media_video.py:20: DEFAULT_MODEL, DEFAULT_RES = "grok-imagine-video-1.5-lite", "480p"
+E       assert not ['operator_ai\\media_providers.py:5: which refuse any known non-Higgsfield image/video generation endpoint or model (x...dia_providers.py:33: _XAI_VID_URL = re.compile(r"^https://api\\.x\\.ai/v1/videos/(?:generations|[\\w-]{6,80})$")', ...]
+
+tests\test_higgsfield_only.py:24: AssertionError
+______ test_real_owner_brief_has_no_demo_marker_and_students_are_refused ______
+
+env = {'o': <starlette.testclient.TestClient object at 0x000001C9007FE580>, 'd': <starlette.testclient.TestClient object at ...0x000001C9007C78A0>, 'db': <module 'operator_ai.db' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\db.py'>}
+
+    def test_real_owner_brief_has_no_demo_marker_and_students_are_refused(env):
+>       r = env["o"].get("/api/owner/brief"); assert r.status_code == 200 and not MARK.search(json.dumps(r.json()))
+                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (200 == 200 and not <re.Match object; span=(371, 377), match='(DEMO)'>)
+E        +  where 200 = <Response [200 OK]>.status_code
+E        +  and   <re.Match object; span=(371, 377), match='(DEMO)'> = <built-in method search of re.Pattern object at 0x000001C94B312520>('{"day": "Sat 07 Nov", "items": [{"key": "queue", "screen": "queue", "weight": 90, "title": "474 drafts waiting for a ...a P505 (DEMO) (no check-in for 25 days). The accountability screen drafts the nudge; you approve it.", "sends": false}')
+E        +    where <built-in method search of re.Pattern object at 0x000001C94B312520> = re.compile('\\(DEMO\\)|\\.demo@example\\.invalid|act_DEMO|_DEMO_|DEMO \\||\\"demo\\":\\s*(?:true|1)\\b|fixture|fictional demo', re.IGNORECASE).search
+E        +    and   '{"day": "Sat 07 Nov", "items": [{"key": "queue", "screen": "queue", "weight": 90, "title": "474 drafts waiting for a ...a P505 (DEMO) (no check-in for 25 days). The accountability screen drafts the nudge; you approve it.", "sends": false}' = <function dumps at 0x000001C9474AE980>({'day': 'Sat 07 Nov', 'items': [{'key': 'queue', 'screen': 'queue', 'weight': 90, 'title': '474 drafts waiting for a d...la P505 (DEMO) (no check-in for 25 days). The accountability screen drafts the nudge; you approve it.', 'sends': False})
+E        +      where <function dumps at 0x000001C9474AE980> = json.dumps
+E        +      and   {'day': 'Sat 07 Nov', 'items': [{'key': 'queue', 'screen': 'queue', 'weight': 90, 'title': '474 drafts waiting for a d...la P505 (DEMO) (no check-in for 25 days). The accountability screen drafts the nudge; you approve it.', 'sends': False} = json()
+E        +        where json = <Response [200 OK]>.json
+
+tests\test_brief.py:41: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_agent.py::test_rules_routing_picks_the_right_tool
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_agent.py::test_rules_routing_picks_the_right_tool
+tests/test_agent.py::test_rules_routing_picks_the_right_tool
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_agent.py::test_rules_routing_picks_the_right_tool
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1186: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+41.13s call     tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+40.26s call     tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+25.74s call     tests/test_agent.py::test_rules_routing_picks_the_right_tool
+11.67s call     tests/test_schedules.py::test_schedule_from_chat_runs_in_app
+7.50s call     tests/test_growth_systems_t215.py::test_tick_queues_the_next_due_step_and_stops_on_booked
+6.29s setup    tests/test_builder.py::test_catalogue_presets_demo_only_and_access
+5.67s call     tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free
+5.52s call     tests/test_agent.py::test_build_turn_streams_steps_and_returns_a_deliverable
+4.94s call     tests/test_credits_concurrency.py::test_no_double_spend_no_negative_idempotent_topup
+4.67s call     tests/test_higgsfield_only.py::test_no_other_generation_path_in_source
+4.63s call     tests/test_agent.py::test_executor_sends_get_an_approval_card_not_the_blanket_refusal
+3.89s call     tests/test_growth_systems_t215.py::test_webinar_registration_lands_in_leads_registrants_and_reminders
+3.76s call     tests/test_capmap.py::test_how_do_i_set_up_coaches_then_offers_and_yes_builds
+3.34s call     tests/test_provenance.py::test_pitch_positioning_is_internal_and_names_no_other_coach
+3.33s call     tests/test_agent.py::test_threads_are_private_to_their_author
+=========================== short test summary info ===========================
+FAILED tests/test_hardening3.py::test_reaped_jobs_late_result_is_dropped_and_effects_run_once
+FAILED tests/test_hardening3.py::test_start_recovery_leaves_a_live_processes_claim_alone
+FAILED tests/test_demo_split.py::test_startup_seed_writes_only_the_demo_db - ...
+FAILED tests/test_demo_split.py::test_every_owner_get_has_zero_demo_markers
+FAILED tests/test_demo_split.py::test_owner_actions_stay_real_and_marker_free
+FAILED tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them
+FAILED tests/test_video_ads_chat.py::test_upload_streams_video_and_keeps_word_timings
+FAILED tests/test_video_ads_chat.py::test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice
+FAILED tests/test_video_ads_chat.py::test_failed_video_upload_rolls_back - su...
+FAILED tests/test_video_ads_chat.py::test_short_or_broken_video_is_explained
+FAILED tests/test_video_ads_chat.py::test_student_cannot_launch_but_can_cut
+FAILED tests/test_video_ads_chat.py::test_tiktok_hook_test_from_chat_practice_and_signed_file_route
+FAILED tests/test_video_ads_chat.py::test_tiktok_live_without_public_address_says_so_before_queueing
+FAILED tests/test_video_ads_chat.py::test_pending_approval_wording_says_waiting_and_where_it_will_run
+FAILED tests/test_video_ads_chat.py::test_tiktok_live_without_landing_page_asks_for_it
+FAILED tests/test_growth_systems_t215.py::test_link_ask_with_no_webinar_builds_one_instead_of_dead_end
+FAILED tests/test_growth_systems_t215.py::test_webinar_registration_lands_in_leads_registrants_and_reminders
+FAILED tests/test_growth_systems_t215.py::test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once
+FAILED tests/test_outcomes_and_plan.py::test_frontend_byline_owner_vs_buyer
+FAILED tests/test_viktor_office.py::test_today_is_honest_on_an_empty_workspace
+FAILED tests/test_viktor_office.py::test_pipeline_crud_and_exports - Assertio...
+FAILED tests/test_viktor_office.py::test_wipe_is_flagged_guarded_and_works - ...
+FAILED tests/test_viktor_office.py::test_chat_pulse_plan_export_playbook_and_tool
+FAILED tests/test_agentichard_safety.py::test_double_approve_runs_delivery_once
+FAILED tests/test_agentichard_safety.py::test_delivery_failure_is_plain_saved_and_retryable
+FAILED tests/test_agentichard_safety.py::test_retry_never_runs_for_pending_or_rejected
+FAILED tests/test_agentichard_safety.py::test_idempotency_replay_mismatch_and_bad_key
+FAILED tests/test_agentichard_safety.py::test_idempotency_keys_are_per_session
+FAILED tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+FAILED tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+FAILED tests/test_provenance.py::test_kb_documents_carry_provenance_and_default_to_unconfirmed
+FAILED tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+FAILED tests/test_higgsfield_only.py::test_no_other_generation_path_in_source
+FAILED tests/test_brief.py::test_real_owner_brief_has_no_demo_marker_and_students_are_refused
+SKIPPED [3] tests\test_builder_headless.py:31: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_inhouse_ad.py:19: needs chrome
+34 failed, 281 passed, 4 skipped, 5 warnings in 372.12s (0:06:12)
+
+EXIT 1 after 656s

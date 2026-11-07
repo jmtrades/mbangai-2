@@ -1,0 +1,826 @@
+........................................................................ [ 31%]
+........E....EFFFE..........ss.........................F.F...F........F. [ 62%]
+.........................................ssssss..........FF.F......F.... [ 93%]
+......F.....F.                                                           [100%]
+=================================== ERRORS ====================================
+_________________ ERROR at setup of test_probe_and_edge_cases _________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_probe_and_edge_cases0')
+
+    @pytest.fixture
+>   def clip(tmp_path): return _mk(tmp_path / "demo_test_clip.mp4", 30)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_probe_and_edge_cases0\\demo_test_clip.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+______ ERROR at setup of test_full_pipeline_renders_crops_lengths_thumbs ______
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_full_pipeline_renders_cro0')
+
+    @pytest.fixture
+>   def clip(tmp_path): return _mk(tmp_path / "demo_test_clip.mp4", 30)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_full_pipeline_renders_cro0\\demo_test_clip.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+__________________ ERROR at setup of test_transcript_cached ___________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_transcript_cached0')
+
+    @pytest.fixture
+>   def clip(tmp_path): return _mk(tmp_path / "demo_test_clip.mp4", 30)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:29: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=30', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=30', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_transcript_cached0\\demo_test_clip.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+================================== FAILURES ===================================
+_________________________ test_music_only_and_silent __________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_music_only_and_silent0')
+fake_stt = {'words': [], 'calls': 0}
+
+    def test_music_only_and_silent(tmp_path, fake_stt):
+        from operator_ai import tenancy
+        fake_stt["words"] = []
+        with tenancy.use(_tenant()):
+>           p = _pkg(_mk(tmp_path / "music.mp4", 20))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=20', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=20', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_music_only_and_silent0\\music.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+___________________ test_stt_off_falls_back_to_visual_cuts ____________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_stt_off_falls_back_to_vis0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022AAC97DE80>
+
+    def test_stt_off_falls_back_to_visual_cuts(tmp_path, monkeypatch):
+        from operator_ai import tenancy
+        def boom(mp3): raise VA.VideoError("Speech-to-text isn't connected right now.", "I'll cut on pauses instead.", "stt_off")
+        monkeypatch.setattr(VA, "STT", boom)
+        with tenancy.use(_tenant()):
+>           p = _pkg(_mk(tmp_path / "c.mp4", 12))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=12', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=12', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_stt_off_falls_back_to_vis0\\c.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+___________________________ test_all_claims_refuses ___________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-8/test_all_claims_refuses0')
+fake_stt = {'words': [{'w': 'I', 's': 0.5, 'e': 0.78}, {'w': 'made', 's': 0.84, 'e': 1.12}, {'w': '£10k', 's': 1.18, 'e': 1.46}, ...s': 1.52, 'e': 1.8}, {'w': 'month.', 's': 1.86, 'e': 2.14}, {'w': 'Guaranteed', 's': 3.0, 'e': 3.28}, ...], 'calls': 0}
+
+    def test_all_claims_refuses(tmp_path, fake_stt):
+        from operator_ai import tenancy
+        fake_stt["words"] = words_for([("I made £10k last month.", 0.5), ("Guaranteed results in a week.", 3.0), ("You'll earn 5 figures.", 6.0), ("Quit your job now.", 9.0)])
+        with tenancy.use(_tenant()):
+>           with pytest.raises(VA.VideoError) as e: _pkg(_mk(tmp_path / "c.mp4", 12))
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_video_ads.py:129: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_video_ads.py:14: in _mk
+    subprocess.run(cmd, check=True, capture_output=True); return path
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', ...],)
+kwargs = {'stdout': -1, 'stderr': -1}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=25:duration=12', '-f', 'lavfi', '-i', 'sine=frequency=330:duration=12', '-vf', "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='DEMO TEST VIDEO':fontsize=36:fontcolor=white:x=20:y=20", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-8\\test_all_claims_refuses0\\c.mp4']' returned non-zero exit status 3221225477.
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+____________ test_revise_edit_makes_new_version_and_keeps_original ____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022AF7952580>
+
+    def test_revise_edit_makes_new_version_and_keeps_original(monkeypatch):
+        c = client("owner"); did = _seed(c.get("/api/auth/me").json().get("username", "owner"))
+        monkeypatch.setattr(llm, "available", lambda: True)
+        monkeypatch.setattr(llm, "chat", lambda *a, **k: ({"edits": [{"find": "You get the core programme.", "replace": "You get the core programme, plus weekly live calls."}], "summary": "offer sharper"}, {}))
+        out = mbang.revise(did, "make the offer more aggressive", {"username": "owner", "role": "owner"}, "edit")
+        nid = out["deliverables"][0]["id"]; new = mbang.deliverable(nid)
+        assert nid != did and "weekly live calls" in new["markdown"] and new["meta"]["version"] == 2 and new["meta"]["root"] == did and new["meta"]["ai"] is True
+        assert "core programme." in mbang.deliverable(did)["markdown"]          # the original is untouched
+>       vs = c.get(f"/api/mbang/deliverables/{nid}/versions").json()["items"]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'items'
+
+tests\test_customise_ai.py:20: KeyError
+_______________________ test_revise_endpoint_validates ________________________
+
+    def test_revise_endpoint_validates():
+        c = client("owner"); did = _seed()
+>       assert c.post(f"/api/mbang/deliverables/{did}/revise", json={"instruction": "", "mode": "edit"}).status_code == 400
+E       AssertionError: assert 404 == 400
+E        +  where 404 = <Response [404 Not Found]>.status_code
+E        +    where <Response [404 Not Found]> = post('/api/mbang/deliverables/4/revise', json={'instruction': '', 'mode': 'edit'})
+E        +      where post = <starlette.testclient.TestClient object at 0x0000022AAC6097B0>.post
+
+tests\test_customise_ai.py:33: AssertionError
+_________________________ test_queue_draft_customise __________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022AFB88E660>
+
+    def test_queue_draft_customise(monkeypatch):
+        db.init() if hasattr(db, "init") else None
+        qid = db.enqueue(None, "sales", "reply", "instagram (mock)", "DEMO lead", "", "Hi {first name}, thanks for the message. Want the link?", {}, True)
+        c = client("owner"); st0 = db.q("SELECT status FROM queue WHERE id=?", (qid,), one=True)["status"]
+        with llm.offline():
+>           assert c.post(f"/api/queue/{qid}/revise", json={"instruction": "warmer"}).status_code == 503
+E           AssertionError: assert 404 == 503
+E            +  where 404 = <Response [404 Not Found]>.status_code
+E            +    where <Response [404 Not Found]> = post('/api/queue/31/revise', json={'instruction': 'warmer'})
+E            +      where post = <starlette.testclient.TestClient object at 0x0000022AAC9E9BF0>.post
+
+tests\test_customise_ai.py:75: AssertionError
+__________________ test_public_flow_routing_leads_and_drafts __________________
+
+client = <starlette.testclient.TestClient object at 0x0000022AAC9EFF00>
+
+    def test_public_flow_routing_leads_and_drafts(client):
+        t = tenant()
+        with tenancy.use(t):
+            f, _ = _build(902); slug = f["slug"]
+            V.request_publish(slug, OWNER)
+        w = client.get(f"/s/{slug}/watch?utm_source=fb&utm_campaign=c1")
+        assert w.status_code == 200 and "noindex" not in w.headers.get("x-robots-tag", "") and "Preview" not in w.text
+        assert "<script" not in w.text.lower()
+        a = client.get(f"/s/{slug}/apply?utm_source=fb"); assert a.status_code == 200 and 'name="email"' in a.text
+    
+        def apply(name, email, answers):
+            r = client.post(f"/s/{slug}/submit", data={"_page": "apply", "name": name, "email": email, "phone": "", "utm_source": "fb"}, follow_redirects=False)
+            assert r.status_code == 303; loc = r.headers["location"]; tok = re.search(r"[?&]t=([^&]+)", loc).group(1)
+            for i, (k, v) in enumerate(answers):
+                pg = client.get(loc); assert pg.status_code == 200 and "<script" not in pg.text.lower()
+                r = client.post(f"/s/{slug}/submit", data={"_page": "apply", "_step": str(i + 2), "t": tok, "a": v}, follow_redirects=False); loc = r.headers["location"]
+            return tok, loc
+        qa = V._questions(sites._meta(slug)["copy"])
+        good = [(q["key"], q["opts"][0] if q.get("opts") else "I keep restarting diets") for q in qa[1:]]
+        tok, loc = apply("Demo Lead A", "demo.a@example.com", good)
+        assert "/book" in loc, loc
+        r = client.post(f"/s/{slug}/submit", data={"_page": "book", "t": tok, "booked": "1"}, follow_redirects=False)
+        assert "/confirm" in r.headers["location"]
+        c = client.get(r.headers["location"]); assert c.status_code == 200 and "facebook.com/tr" not in c.text   # no pixel id set: no tracking tags at all
+        assert client.get(f"/s/{slug}/confirm").status_code in (302, 303, 307, 200) and "Your call is booked" not in client.get(f"/s/{slug}/confirm", follow_redirects=True).text
+        bad = [(q["key"], q["opts"][-1] if q.get("opts") else "just curious") for q in qa[1:]]
+        tok2, loc2 = apply("Demo Lead B", "demo.b@example.com", bad)
+        assert "/received" in loc2, loc2
+        with tenancy.use(t):
+>           L = V.leads(slug, OWNER); assert {l["email"] for l in L} == {"demo.a@example.com", "demo.b@example.com"}
+                ^^^^^^^^^^^^^^^^^^^^
+
+tests\test_vslfunnel.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+slug = '4ad037fada51', u = {'role': 'owner', 'username': 'boss'}
+
+    def leads(slug, u):
+        m = own(slug, u); _ensure()
+        rows = db.q("SELECT * FROM vsl_leads WHERE slug=? ORDER BY created DESC LIMIT 500", (slug,)) or []
+        out = []
+        for r in rows:
+            r = _lead(m, r["token"])
+            r["route_label"] = ROUTE_LABEL.get(r.get("route") or "", "Partial (didn't finish)")
+>           r["when"] = dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           ValueError: Invalid format string
+
+operator_ai\vslfunnel.py:1295: ValueError
+_________ test_member_asks_for_help_and_gets_an_approved_in_app_reply _________
+
+app = <fastapi.applications.FastAPI object at 0x0000022AFB8F9BE0>
+boss = <starlette.testclient.TestClient object at 0x0000022AAC850380>
+
+    def test_member_asks_for_help_and_gets_an_approved_in_app_reply(app, boss):
+        c, tid = owner(app)
+        assert c.get("/api/owner/support/queue").status_code in (401, 403)
+        assert c.post("/api/owner/support/act", json={"key": "x", "action": "resolve"}).status_code in (401, 403)
+        assert c.post("/api/support/ticket", json={"kind": "nope", "text": "hi there"}).status_code == 400
+        r = c.post("/api/support/ticket", json={"kind": "human", "text": "My funnel page will not publish, please help", "page": "funnels"})
+        assert r.status_code == 200, r.text; t = r.json(); assert t["sla_hours"] == 4
+        q = _fresh(boss)
+>       it = next(x for x in q["items"] if x["key"] == f"{tid}:t:{t['id']}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests\test_support_v1.py:21: StopIteration
+___________ test_thumbs_down_error_and_quiet_land_in_the_one_queue ____________
+
+app = <fastapi.applications.FastAPI object at 0x0000022AFB8F9BE0>
+boss = <starlette.testclient.TestClient object at 0x0000022AAC850380>
+
+    def test_thumbs_down_error_and_quiet_land_in_the_one_queue(app, boss):
+        c, tid = owner(app)
+        t = tenancy.get(tid); now = time.time()
+        with tenancy.use(t):
+            th = db.x("INSERT INTO threads(username, title) VALUES(?,?)", (f"cc-member", "t"))
+            db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (th, "user", "write my ad", "{}", now - 20 * 86400))
+            bad = db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (th, "assistant", "an answer",
+                       json.dumps({"agent": 1, "status": "done", "feedback": {"rating": -1, "note": "did not answer my question", "at": now}}), now - 3600))
+            err = db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (th, "assistant", "",
+                       json.dumps({"agent": 1, "status": "error"}), now - 7200))
+        keys = {x["key"]: x for x in _fresh(boss)["items"] if x["tid"] == tid}
+>       assert keys[f"{tid}:d:{bad}"]["summary"] == "did not answer my question"
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'cc-co-3c8ab8-6863:d:2'
+
+tests\test_support_v1.py:43: KeyError
+_________________ test_known_issue_banner_and_matching_reply __________________
+
+app = <fastapi.applications.FastAPI object at 0x0000022AFB8F9BE0>
+boss = <starlette.testclient.TestClient object at 0x0000022AAC850380>
+
+    def test_known_issue_banner_and_matching_reply(app, boss):
+        c, tid = owner(app)
+        assert c.post("/api/owner/support/issues", json={"title": "x"}).status_code in (401, 403)
+        r = boss.post("/api/owner/support/issues", json={"title": "Funnel publishing is slow today", "body": "Publishing funnels can take ten minutes."})
+        assert r.status_code == 200; iid = r.json()["id"]
+        assert any(i["id"] == iid for i in c.get("/api/support/status").json()["issues"])
+        t = c.post("/api/support/ticket", json={"kind": "bug", "text": "publishing my funnel is stuck"}).json()
+>       it = next(x for x in _fresh(boss)["items"] if x["key"] == f"{tid}:t:{t['id']}")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests\test_support_v1.py:77: StopIteration
+_________________ test_system_health_tiles_and_in_app_alerts __________________
+
+app = <fastapi.applications.FastAPI object at 0x0000022AFB8F9BE0>
+boss = <starlette.testclient.TestClient object at 0x0000022AAC44C5A0>
+
+    def test_system_health_tiles_and_in_app_alerts(app, boss):
+        from operator_ai import metrics
+        for i in range(40): metrics.record(500 if i < 10 else 200, 7000 if i < 5 else 20)
+        j = boss.get("/api/owner/command/system").json()
+        t = j["tiles"]
+        for k in ("error_rate_pct", "p95_ms", "queue_depth", "disk_free_mb", "mem_avail_mb", "backup_age_h", "workers_reporting", "role"): assert k in t
+        assert t["errors_5m"] >= 10 and j["status"] == "red"
+>       assert any(a["key"] == "errors" for a in j["alerts"])           # shown in the command centre; nothing is sent
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert False
+E        +  where False = any(<generator object test_system_health_tiles_and_in_app_alerts.<locals>.<genexpr> at 0x0000022AAF624110>)
+
+tests\test_owner_command.py:97: AssertionError
+____________ test_programme_member_gets_verified_lesson_citations _____________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000022AFB8DEB30>
+
+    def test_programme_member_gets_verified_lesson_citations(monkeypatch):
+        calls = _member(monkeypatch, ANS)
+        r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
+        out = coach._best_practice("How should I price my offer?", r)
+        assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # an unknown ref is stripped
+>       assert "PROGRAMME NOTES" in calls[0] and "[S1] (lesson: How To Raise The Value Of The Price)" in calls[0]
+E       assert ('PROGRAMME NOTES' in "QUESTION: How should I price my offer?\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, n...OP) on the sales call restate the cost of the problem before you name the price, then stop talking and let them answer" and '[S1] (lesson: How To Raise The Value Of The Price)' in "QUESTION: How should I price my offer?\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, n...OP) on the sales call restate the cost of the problem before you name the price, then stop talking and let them answer")
+
+tests\test_fix7_member_cites.py:34: AssertionError
+______________________ test_public_cites_never_leak_text ______________________
+
+    def test_public_cites_never_leak_text():
+        pc = member_method.public_cites(NOTES, ["S2", "S9"])
+>       assert pc == [{"ref": "S2", "title": "Sales Call SOP", "kind": "SOP", "method": "MBang's programme", "quote": ""}]
+E       assert [{'ref': 'S2'... notes', ...}] == [{'ref': 'S2'...gramme", ...}]
+E         
+E         At index 0 diff: {'ref': 'S2', 'label': 'Programme library: reference notes (sales calls)', 'title': 'Programme library: reference notes (sales calls)', 'group': 'Programme library: reference notes', 'note': "Reference notes kept in the programme library (books and outside material). Library material, not a programme lesson; explained in MBang AI's own words.", 'kind': 'SOP', 'preview': 'Library notes on sales calls, explained in our own words.', 'quote': 'Library notes on sales calls, explained in our own words.', '_origin': None, '_path': None, '_lines': None} != {'re...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+tests\test_fix7_member_cites.py:71: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery
+tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1186: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+14.24s call     tests/test_parity_v3.py::test_telegram_link_ask_checkin_group_and_mock_delivery
+2.82s call     tests/test_api_meta.py::test_launch_approve_perf_pause_scale
+2.31s call     tests/test_parity_v5.py::test_voice_clone_needs_owner_own_voice_and_exact_consent
+2.01s setup    tests/test_buyer_isolation.py::test_signup_needs_valid_unused_invite
+1.92s call     tests/test_vslfunnel.py::test_public_flow_routing_leads_and_drafts
+1.85s call     tests/test_parity_v3.py::test_voice_note_to_cited_deck_feeds_chain_and_canva_brief
+1.85s call     tests/test_owner_command.py::test_memo_reuses_until_a_workspace_changes
+1.82s call     tests/test_oauth_connect.py::test_google_all_four_areas
+1.61s call     tests/test_owner_command.py::test_owner_sees_live_counts_and_drill_in
+1.53s call     tests/test_oauth_connect.py::test_state_single_use_user_bound_and_expiry
+1.28s setup    tests/test_support_v1.py::test_member_asks_for_help_and_gets_an_approved_in_app_reply
+1.28s call     tests/test_parity_v3.py::test_skills_workers_triggers_connectors_and_approval
+1.26s setup    tests/test_api_meta.py::test_status_setup_card_and_auth
+1.25s call     tests/test_api_meta.py::test_token_assets_select_live_cap_disconnect
+1.10s call     tests/test_oauth_connect.py::test_tiktok_stripe_slack_exchanges
+=========================== short test summary info ===========================
+FAILED tests/test_video_ads.py::test_music_only_and_silent - subprocess.Calle...
+FAILED tests/test_video_ads.py::test_stt_off_falls_back_to_visual_cuts - subp...
+FAILED tests/test_video_ads.py::test_all_claims_refuses - subprocess.CalledPr...
+FAILED tests/test_customise_ai.py::test_revise_edit_makes_new_version_and_keeps_original
+FAILED tests/test_customise_ai.py::test_revise_endpoint_validates - Assertion...
+FAILED tests/test_customise_ai.py::test_queue_draft_customise - AssertionErro...
+FAILED tests/test_vslfunnel.py::test_public_flow_routing_leads_and_drafts - V...
+FAILED tests/test_support_v1.py::test_member_asks_for_help_and_gets_an_approved_in_app_reply
+FAILED tests/test_support_v1.py::test_thumbs_down_error_and_quiet_land_in_the_one_queue
+FAILED tests/test_support_v1.py::test_known_issue_banner_and_matching_reply
+FAILED tests/test_owner_command.py::test_system_health_tiles_and_in_app_alerts
+FAILED tests/test_fix7_member_cites.py::test_programme_member_gets_verified_lesson_citations
+FAILED tests/test_fix7_member_cites.py::test_public_cites_never_leak_text - a...
+ERROR tests/test_video_ads.py::test_probe_and_edge_cases - subprocess.CalledP...
+ERROR tests/test_video_ads.py::test_full_pipeline_renders_crops_lengths_thumbs
+ERROR tests/test_video_ads.py::test_transcript_cached - subprocess.CalledProc...
+SKIPPED [1] tests\test_mbang_method.py:25: course files not on this box
+SKIPPED [1] tests\test_mbang_method.py:38: course files not on this box
+SKIPPED [1] tests\test_browser_service.py:95: no chrome
+SKIPPED [1] tests\test_browser_service.py:102: no chrome
+SKIPPED [1] tests\test_browser_service.py:110: no chrome
+SKIPPED [1] tests\test_browser_service.py:116: no chrome
+SKIPPED [1] tests\test_browser_service.py:123: no chrome
+SKIPPED [1] tests\test_browser_service.py:132: no chrome
+13 failed, 206 passed, 8 skipped, 5 warnings, 3 errors in 78.67s (0:01:18)
+EXIT 1

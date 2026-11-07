@@ -1,0 +1,85 @@
+# Operator AI build evidence matrix (61 packages)
+
+Maintained by Claude Code during the Windows build session that started 2026-11-07 (Europe/London). One row per package in
+`CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md`. Evidence levels follow the handoff: **BUILT** (code/artifact exists, not exercised live),
+**CONTROLLED** (fixture/local tests pass; boundaries stated), **REAL VERIFIED** (permitted real execution with authenticated
+readback for the exact pin), **BLOCKED** (dependency, authority, failing test or missing proof). "Partial" rows are the audit's
+starting classification, kept until a row is accepted. Nothing here authorises sends, spend, merge or deployment.
+
+Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. Commands: see "Commands" at the end.
+
+| Pkg | Title | Stage | Level | Changed files (this session) | Proving tests | Blockers / open items |
+|---|---|---|---|---|---|---|
+| 00 | Pin and source-freshness verification | A | CONTROLLED | `.gitattributes`, `knowledge_store.get_flags`, `agentpc/apps.log_tail`, `scripts/knowledge_dataset.py` | corpus/ledger/LFS hash checks (session log), `knowledge_store verify` deep | Windows: `views/current` is a junction, not a symlink (git shows it deleted); mirror/replica paths absent on this box; `integrity.json` mirror-pack discrepancy unresolved |
+| 01 | Corpus integrity and authorship | A | Partial | | | |
+| 02 | SOP faithfulness AND member personalization | A | Partial | | | |
+| 03 | Coaching, uncertainty and source-free output | B | Partial | | | |
+| 04 | ICP, avatar and client-fit research | C | Partial | | | |
+| 05 | Offer, USP, mechanism and pricing reasoning | C | Partial | | | |
+| 06 | Reverse-engineered financial model | C | Partial (built component) | | | |
+| 07 | Bottleneck diagnosis and profitable-ad exception | C | Partial (built component) | | | |
+| 08 | Prospect discovery and qualification shortlist | C | Partial | | | |
+| 09 | Warm-introduction/Cuban Link/referral workflow | C | Partial | | | |
+| 10 | Personalized cold video/Loom pitch | C | Partial | | | |
+| 11 | Inbound lead scoring and routing | C | Partial | | | |
+| 12 | Real calendar availability and booking | C | Partial | | | |
+| 13 | Pre-call nurture, confirmation and show-rate stack | D | Partial | | | |
+| 14 | Value-led follow-up, cleaner role and reactivation | D | Partial | | | |
+| 15 | Segmented email/SMS/WhatsApp lifecycle | D | Partial | | | |
+| 16 | Rev-share terms, attribution and settlement | D | Missing | | | |
+| 17 | Invoices, recurring payment links and cash readback | B | Partial | | | |
+| 18 | No-code signup, activation, sessions and revocation | B | Partial | | | |
+| 19 | Member/client onboarding and phased roadmap | C | Partial | | | |
+| 20 | Durable member and per-client memory | C | Partial | | | |
+| 21 | Ad/copy/VSL scripting and creative diversification | D | Partial | | | |
+| 22 | Media review, actual creative generation and cuts | D | Partial | | | |
+| 23 | Cross-platform ad analytics and evidence-based fixes | D | Partial | | | |
+| 24 | Faithful Thunder Dome campaign construction | D | Partial | | | |
+| 25 | Hammer Them/Venus Fly Trap/Forester retargeting (+25-F, 25-H, 25-V/R) | D | Partial | | | |
+| 26 | Scaling, creative fatigue and budget allocation (+26-C cyclic) | D | Partial | | | |
+| 27 | Personalized hosted VSL/call funnels | D | Partial | | | |
+| 28 | Personalized webinar build/run/replay (+28-C/W) | D | Partial | | | |
+| 29 | Book/challenge funnels and offer ascension | D | Partial | | | |
+| 30 | Client fulfilment and task execution | D | Partial | | | |
+| 31 | Reporting, KPIs, financial exports and EOD cadence | E | Partial | | | |
+| 32 | Retention star, renewals, upsells and win-back | E | Partial | | | |
+| 33 | Hiring, scorecards, capacity and team management | E | Partial | | | |
+| 34 | Sales-call review and coaching loop | E | Partial | | | |
+| 35 | Objection drills and spaced repetition | E | Partial (built component) | | | |
+| 36 | Content calendar, repurposing and social publishing | E | Partial | | | |
+| 37 | Owner command centre and operational visibility | E | Partial | | | |
+| 38 | Durable multi-agent planning and action orchestration | B | Partial | | | |
+| 39 | Per-member native computer/browser | E | Partial | | | |
+| 40 | Voice conversations and native voice tools | E | Partial | | | |
+| 41 | All outgoing approvals, receipts and no-replay safety | B | Partial | | | |
+| 42 | Paid xAI evaluation readiness and authoritative ledger | B | Partial | | | |
+| 43 | Public production, backups/restores and 700-user capacity | F | Partial | | | |
+| 44 | Actual Grok Bot product embedding/API parity | E | Missing (unverified rights) | | | |
+| 45 | Accountability, check-ins and escalation | C | Partial | | | |
+| 46 | Member-owned integrations and connection lifecycle | C | Partial | | | |
+| 47 | Enterprise UI, mobile and accessible member journey | E | Partial | | | `npm run check` fails 4 pre-existing rules |
+| 48 | Qualified conversion/pixel conditioning and staged cyclic campaigns | D | Partial | | | |
+| 49 | Operational capacity/growth mapping beyond revenue math | C | Partial | | | |
+| 50 | Ethical profile funnel, positioning and market-awareness loop | D | Partial | | | |
+| 51 | Thinking-time facilitation, priority and time-blocked execution | C | Partial | | | |
+| 52 | Lead magnets, audience-triggered value and verified fulfilment | D | Partial | | | |
+| 53 | Sales-team operating cadence, enablement and delegation QA | E | Partial | | | |
+| 54 | Cohort economics, minimum ROAS and cash-flow scale readiness | C | Partial | | | |
+| 55 | Ethical local SEO and service-area page workflow | E | Partial | | | |
+| 56 | Customer service, billing/refund triage and recovery | E | Partial | | | |
+| 57 | Controlled experiments and causal measurement | D | Partial | | | |
+| 58 | Ecommerce catalogue, truthful checkout and recovery | D | Missing | | | |
+| 59 | Actual community/group support and moderation | E | Partial | | | |
+| 60 | Non-clinical reflection, leadership and accountable practice | E | Partial | | | |
+| 61 | Faithful cross-platform funnel/CRM migration | D | Partial | | | |
+
+## Audit register G01-G75
+The separate G01-G75 audit register was not supplied to this session (searched `C:\Users\ramse\mbangai` and the repository).
+Dispositions are therefore mapped to the specification's own findings (the eight "Highest-priority findings", the per-package
+gaps and the final SOP-completion contracts). This evidence-link limitation is recorded here as the handoff requires.
+
+## Commands
+- Backend tests: `.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider tests\<file>` with `PYTHONUTF8=1`,
+  `OPERATOR_KS_NO_FLAGS=1`, `OPERATOR_KNOWLEDGE_STORE=<repo>\data\knowledge_store` (full suite: six parallel shards, see AGENT_LOG).
+- Frontend: `cd web && npm run build` (production build + door assets); `npm run check` (design/naming rules).
+- Store: `.venv\Scripts\python.exe -m operator_ai.knowledge_store verify` (writes `integrity.json`/`integrity.log` under the store root).

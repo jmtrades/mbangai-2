@@ -1,0 +1,10 @@
+
+> operator-ai-web@0.1.0 check
+> node scripts/check.mjs
+
+UI checks failed:
+- src/components/AgentPlus.tsx: gradient utility class
+- src/components/sources.tsx: banned name in UI code
+- src/views/Coach.tsx: banned name in UI code
+- views/SupportQueue.tsx: no DEMO label
+EXIT 1

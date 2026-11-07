@@ -1,0 +1,53 @@
+{
+ "ok": false,
+ "checked": "2026-11-07T22:13:30+00:00",
+ "seconds": 340.3,
+ "deep": true,
+ "entries": 16622,
+ "blobs": 11751,
+ "blob_bytes": 1912686704,
+ "view_files": 11096,
+ "problems": [
+  "no mirror HEAD.json"
+ ],
+ "warnings": [
+  "ledger is not append-only flagged (+a)",
+  "only 0/200 sampled blobs carry the immutable flag",
+  "no replica yet"
+ ],
+ "replica": {
+  "path": "\\var\\lib\\mbang-knowledge\\replica"
+ },
+ "mirror": {
+  "path": "\\cursor\\stores\\store-06a394ba-a9d1-4489-969b-8604c9c7e63a\\knowledge\\datacenter"
+ },
+ "records_by_source": {
+  "haynes": {
+   "records": 7455,
+   "bytes": 1962049031,
+   "blobs": 6930
+  },
+  "library-sop": {
+   "records": 10,
+   "bytes": 122290,
+   "blobs": 5
+  },
+  "library-sop-authored-by-haynes": {
+   "records": 35,
+   "bytes": 2062363,
+   "blobs": 19
+  },
+  "mbang": {
+   "records": 1279,
+   "bytes": 28967594,
+   "blobs": 1115
+  },
+  "third-party": {
+   "records": 4657,
+   "bytes": 22959416,
+   "blobs": 3759
+  }
+ },
+ "head": "01ece7aea1b1fdc57fe877df8cedc6fad84b0fa471233ea7d2c952d101bb7277"
+}
+EXIT 2
