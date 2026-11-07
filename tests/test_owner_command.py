@@ -1,6 +1,6 @@
 """Owner command centre (owner_command.py): owner-only, never reachable from a member workspace, counts match the dbs,
 log drill-in works, demo workspaces are badged. Plus the hard rule: outgoing/spend actions can't get standing (automatic) permission."""
-import time
+import json, time
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, db, auth, exec_hub as hub, owner_command as oc
@@ -47,10 +47,15 @@ def test_owner_sees_live_counts_and_drill_in(app, boss):
     assert d["totals"]["chats"] == sum((x.get("chats") or 0) for x in d["members"] if not x.get("inactive"))
     assert any(e["msg_id"] == mid and e["tid"] == tid and e["area"] == "build" and e["ms"] == 1234 for e in d["log"])
     for k in ("feed", "pipeline", "followups", "fulfilment", "reporting", "totals"): assert k in d
-    lg = boss.get("/api/owner/command/log", params={"tid": tid, "q": "dads"}).json()
-    assert lg["total"] >= 1 and lg["rows"][0]["msg_id"] == mid
+    # pkg37 policy: the owner log is searchable by thread title / member, never by message text, and the drill-in carries
+    # the thread title, timing and sizes of the turn: the request/response bodies are the member's private content.
+    lg = boss.get("/api/owner/command/log", params={"tid": tid, "q": "QA"}).json()
+    assert lg["total"] >= 1 and lg["rows"][0]["msg_id"] == mid and lg["rows"][0]["title"] == "QA" and "request" not in lg["rows"][0]
+    assert boss.get("/api/owner/command/log", params={"tid": tid, "q": "dads"}).json()["total"] == 0
     it = boss.get(f"/api/owner/command/log/{tid}/{mid}").json()
-    assert it["request"] == "build me a funnel for dads" and it["response"] == "Here is your funnel"
+    assert it["thread"] == "QA" and it["request_chars"] == len("build me a funnel for dads") and it["response_chars"] == len("Here is your funnel")
+    assert "request" not in it and "response" not in it and it["href"] == oc.href(tid, "reply", mid)
+    assert "build me a funnel for dads" not in json.dumps(d) and "Here is your funnel" not in json.dumps(d)
     assert boss.get("/api/owner/command/export.csv").text.startswith("workspace_id,")
 
 def test_demo_badge_rules():
@@ -89,6 +94,12 @@ def test_memo_reuses_until_a_workspace_changes(app, boss):
 
 def test_system_health_tiles_and_in_app_alerts(app, boss):
     from operator_ai import metrics
+    # pkg37 isolation fix: this worker's 5-minute window already holds every request earlier tests made (in the full suite,
+    # thousands), which dilutes 10 errors below the 2% threshold and made this test fail by test order. Start from an empty window.
+    with metrics._lk: metrics._q.clear()
+    for f in metrics._dir().glob("metrics-*.json"):
+        try: f.unlink()
+        except OSError: pass
     for i in range(40): metrics.record(500 if i < 10 else 200, 7000 if i < 5 else 20)
     j = boss.get("/api/owner/command/system").json()
     t = j["tiles"]
