@@ -1,8 +1,9 @@
 // Build checks for the preview UI: design rules + naming rules + provenance log. Run after `vite build` (npm run check).
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));   // not .pathname: that yields "/C:/..." on Windows
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const src = walk(join(root, "src")).filter((f) => /\.(tsx?|css)$/.test(f));
 const fail = [];
@@ -13,7 +14,7 @@ const GRADIENT_UTIL = /\b(?:bg-gradient-|bg-linear-|bg-radial-|from-\w+-\d|via-\
 const GLOW = /(?:shadow-\[0_0_\d+px|drop-shadow-\[|blur-(?:xl|2xl|3xl)|backdrop-blur-(?:lg|xl|2xl|3xl))/;
 const NAMES = /haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon/i;
 for (const f of src) {
-  const t = readFileSync(f, "utf8"), rel = relative(root, f);
+  const t = readFileSync(f, "utf8"), rel = relative(root, f).split("\\").join("/");   // forward slashes on Windows too, so the lib/ exemptions below match
   rule(!EMOJI.test(t), `${rel}: emoji character`);
   rule(!GRADIENT_UTIL.test(t), `${rel}: gradient utility class`);
   rule(!/linear-gradient\(|radial-gradient\(/.test(t), `${rel}: CSS gradient`);

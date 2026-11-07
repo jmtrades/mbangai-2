@@ -3,7 +3,8 @@
 // without a session, so the app's own screens, feature lists and route names never reach a non-member.
 import { readFileSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { join } from "node:path";
-const dist = new URL("../dist/", import.meta.url).pathname;
+import { fileURLToPath } from "node:url";
+const dist = fileURLToPath(new URL("../dist/", import.meta.url));   // not .pathname: that yields "/C:/..." on Windows
 const mf = JSON.parse(readFileSync(join(dist, ".vite/manifest.json"), "utf8"));
 const entry = Object.keys(mf).find((k) => k.endsWith("door.html"));
 if (!entry) { console.error("door-assets: no door.html entry in the manifest"); process.exit(1); }
