@@ -30,7 +30,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 17 | Invoices, recurring payment links and cash readback | B | Partial | | | |
 | 18 | No-code signup, activation, sessions and revocation | B | CONTROLLED / BLOCKED (real mail) | `buyer.py` (start/verify, reset-by-link, owner signups list/revoke, suspend ends sessions), `tenancy.py` (pending_signups), NEW `signup_mail.py` (off/dev/provider), `app.py` (reset bypass), `web/src/components/buyer.tsx` | `test_signup_nocode.py` (16), `test_launch_signup.py` (7) | Live mail transport = off (no provider wired; never claims delivery); public door bundle `web/src/door/Door.tsx` still shows invite-only forms (Package 47 to port); real mailbox/link/browser proof Builder-owned |
 | 19 | Member/client onboarding and phased roadmap | C | Partial | | | |
-| 20 | Durable member and per-client memory | C | Partial | | | |
+| 20 | Durable member and per-client memory | C | CONTROLLED | `member_memory.py` (provenance, versions, tombstones, caps, secret refusal, context_for), `client_memory.py`, `agent_memory.py` | `test_memory_durability.py` (11) + 18 existing | Generators not yet switched to `context_for` ids (owners of agent.py/coach.py); SECRETISH now refuses 32+ char tokens in auto-saved summaries (intended) |
 | 21 | Ad/copy/VSL scripting and creative diversification | D | Partial | | | |
 | 22 | Media review, actual creative generation and cuts | D | Partial | | | |
 | 23 | Cross-platform ad analytics and evidence-based fixes | D | Partial | | | |

@@ -6,7 +6,11 @@ tenant for every request), never expiring, filtered by username as well, so one 
   conversation  - one rolling summary per chat, so a new chat can recall past ones
 Retrieval: block(user, text) returns a bounded, relevance-ranked prompt block (facts + goals + matching past chats/coaching/deliverables).
 Auto-save: after_turn(turn) runs when a chat turn finishes. Zero AI: rule-based extraction, no extra spend. Nothing here is sent anywhere.
-Privacy: the member can list, edit and delete any row (api_agent /api/mbang/agent/memory*). Secrets (keys, passwords, card numbers) are refused."""
+Privacy: the member can list, edit and delete any row (api_agent /api/mbang/agent/memory*). Secrets (keys, passwords, card numbers) are refused.
+pkg20 (durability): every row carries provenance (source, thread, timestamp, key, version, lineage); a correction (same key, or edit) writes a new
+version and keeps the old one marked superseded (never recalled); delete removes the whole lineage and leaves a tombstone for the key so a
+write still in flight from a long turn is cancelled (save() checks tombstone()); per-member row/byte caps prune the oldest low-value rows with an
+audit line, never goals or corrections; context_for() returns the block plus the ids it used so generators can log provenance."""
 import json, re, threading, time
 from pathlib import Path
 from . import db
@@ -14,14 +18,39 @@ from . import db
 KINDS = ("fact", "preference", "goal", "progress", "coaching", "deliverable", "conversation", "recommendation")   # fix4: recommendation = worked money/metric advice (advice_math)
 ABOUT = ("fact", "preference", "goal", "progress")
 LIMITS = {"fact": 300, "preference": 100, "goal": 50, "progress": 200, "coaching": 300, "deliverable": 500, "conversation": 500, "recommendation": 50}
+# pkg20: resource caps per member (live rows / bytes of text). Oldest LOW-VALUE rows go first (conversation summaries, then coaching,
+# deliverables, progress, facts/preferences); goals and corrections (a row that superseded an earlier version, or an edit) are never pruned.
+ROW_CAP, BYTE_CAP, VERSIONS_KEPT = 2000, 600_000, 5
+VALUE = {"conversation": 0, "coaching": 1, "deliverable": 2, "progress": 3, "fact": 4, "preference": 4, "recommendation": 5, "goal": 6}
+PROTECTED_KINDS = ("goal",)
+TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
+EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
-          "CREATE INDEX IF NOT EXISTS member_memory_uk ON member_memory(username, kind, updated)"]
+          "CREATE INDEX IF NOT EXISTS member_memory_uk ON member_memory(username, kind, updated)",
+          # pkg20: versions. lineage = id of the first version; superseded_by points at the newer version (old row kept as history);
+          # prov = JSON provenance of the write (edited_from / corrected_from, who, when).
+          "CREATE TABLE IF NOT EXISTS member_memory_tombstones(username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY(username, kind, key))",
+          "CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT, target TEXT, detail TEXT)"]
+_COLS = (("version", "INTEGER DEFAULT 1"), ("lineage", "INTEGER"), ("superseded_by", "INTEGER"), ("superseded_at", "REAL"), ("prov", "TEXT"))
+LIVE = "superseded_by IS NULL"
 
 def _secret(t):
+    """Key / password / card-like text (agent_memory.SECRETY plus the agent's SECRETISH key-shape rule when importable)."""
     from .agent_memory import SECRETY
-    return bool(SECRETY.search(t or ""))
+    t = t or ""
+    if SECRETY.search(t): return True
+    try:
+        from .agent import SECRETISH
+        return bool(SECRETISH.search(t))
+    except Exception:
+        return bool(re.search(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b", t))
+
+def _audit(user, action, target="", detail=""):
+    """Audit line in the member's own workspace database. Never carries memory text (a refused secret must not land in the log)."""
+    try: db.audit(user, "memory." + action, target, detail)
+    except Exception: pass
 
 def ensure():
     p = str(db.path())
@@ -29,6 +58,12 @@ def ensure():
     with _RL:
         if p in _READY: return
         for s in SCHEMA: db.x(s)
+        have = {r["name"] for r in db.q("PRAGMA table_info(member_memory)")}
+        for c, typ in _COLS:
+            if c not in have: db.x(f"ALTER TABLE member_memory ADD COLUMN {c} {typ}")
+        db.x("UPDATE member_memory SET lineage=id WHERE lineage IS NULL")
+        db.x("UPDATE member_memory SET version=1 WHERE version IS NULL")
+        db.x("CREATE INDEX IF NOT EXISTS member_memory_lin ON member_memory(username, lineage)")
         _READY.add(p)
 
 def _migrate(user):
@@ -65,42 +100,130 @@ def scrub(t):
     if not PLACEHOLDER.search(str(t or "")): return t
     if placeholder_only(t): return None
     return re.sub(r"\s{2,}", " ", PLACEHOLDER.sub("", t)).strip(" ;,")
+def _prov(r):
+    try: extra = json.loads(r.get("prov") or "{}") if isinstance(r.get("prov"), str) else (r.get("prov") or {})
+    except Exception: extra = {}
+    return {"source": r.get("source"), "thread": r.get("thread_id"), "timestamp": r.get("updated") or r.get("created"), "key": r.get("key"),
+            "version": r.get("version") or 1, "lineage": r.get("lineage") or r.get("id"), "superseded_by": r.get("superseded_by"), **extra}
 def _row(r): return {"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
-                     "at": r["updated"] or r["created"], "created": r["created"]}
+                     "at": r["updated"] or r["created"], "created": r["created"], "key": r.get("key"), "version": r.get("version") or 1,
+                     "lineage": r.get("lineage") or r["id"], "superseded_by": r.get("superseded_by"), "provenance": _prov(r)}
+
+def _head(user, kind, key):
+    """The live row for (user, kind, key), or None."""
+    return db.q(f"SELECT * FROM member_memory WHERE username=? AND kind=? AND key=? AND {LIVE} ORDER BY version DESC, id DESC LIMIT 1", (user, kind, key), one=True)
+
+def _supersede(user, old, text, source, tid, now, prov=None):
+    """Write version n+1 of `old` and mark `old` superseded (kept, never returned by list_/relevant/block). -> new id."""
+    v = (old.get("version") or 1) + 1
+    lin = old.get("lineage") or old["id"]
+    p = {"corrected_from": old["id"], **(prov or {})}
+    nid = db.x("INSERT INTO member_memory(username,kind,key,text,source,thread_id,created,updated,version,lineage,prov) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               (user, old["kind"], old.get("key"), text, source, tid if tid is not None else old.get("thread_id"), now, now, v, lin, json.dumps(p)))
+    db.x("UPDATE member_memory SET superseded_by=?, superseded_at=? WHERE id=? AND username=?", (nid, now, old["id"], user))
+    # bounded history per lineage: the oldest superseded versions beyond VERSIONS_KEPT go, with an audit line
+    gone = db.q("SELECT id FROM member_memory WHERE username=? AND lineage=? AND superseded_by IS NOT NULL ORDER BY version DESC, id DESC LIMIT -1 OFFSET ?",
+                (user, lin, VERSIONS_KEPT))
+    if gone:
+        db.x(f"DELETE FROM member_memory WHERE username=? AND id IN ({','.join('?' * len(gone))})", (user, *[g["id"] for g in gone]))
+        _audit(user, "prune_versions", f"lineage:{lin}", f"{len(gone)} old version(s) beyond {VERSIONS_KEPT} removed")
+    return nid
 
 def _insert(user, kind, text, source, tid, key=None, at=None):
     now = at or time.time()
-    db.x("INSERT INTO member_memory(username,kind,key,text,source,thread_id,created,updated) VALUES(?,?,?,?,?,?,?,?)", (user, kind, key, text, source, tid, now, now))
-    lim = LIMITS.get(kind, 300)   # keep the newest N per kind (bounded growth; nothing expires by time)
-    db.x("DELETE FROM member_memory WHERE username=? AND kind=? AND id NOT IN (SELECT id FROM member_memory WHERE username=? AND kind=? ORDER BY updated DESC, id DESC LIMIT ?)",
-         (user, kind, user, kind, lim))
+    old = _head(user, kind, key) if key else None
+    if old:
+        nid = _supersede(user, old, text, source, tid, now)
+    else:
+        nid = db.x("INSERT INTO member_memory(username,kind,key,text,source,thread_id,created,updated,version,prov) VALUES(?,?,?,?,?,?,?,?,1,NULL)", (user, kind, key, text, source, tid, now, now))
+        db.x("UPDATE member_memory SET lineage=id WHERE id=?", (nid,))
+    _cap(user, kind)
+    return nid
 
-def save(user, kind, text, source="chat", tid=None, key=None):
-    """Add or (when the same key already exists: 'my niche', one summary per chat) replace a memory. Returns the row id or None."""
+def _protected(r):
+    """Goals and corrections (a later version, or an explicit edit) are never pruned by the caps."""
+    return r["kind"] in PROTECTED_KINDS or (r.get("version") or 1) > 1 or r.get("source") == "edited"
+
+def _prune(user, rows, why):
+    if not rows: return 0
+    ids = [r["id"] for r in rows]
+    ph = ','.join('?' * len(ids))
+    db.x(f"DELETE FROM member_memory WHERE username=? AND (id IN ({ph}) OR lineage IN ({ph}))", (user, *ids, *ids))
+    kinds = {}
+    for r in rows: kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
+    _audit(user, "prune", why, json.dumps({"removed": len(ids), "kinds": kinds, "oldest": min(r["updated"] or 0 for r in rows), "protected_kept": True}))
+    return len(ids)
+
+def _cap(user, kind=None):
+    """Per-kind newest-N, then the per-member row and byte caps. Oldest lowest-value live rows go first; goals and corrections stay."""
+    if kind:
+        lim = LIMITS.get(kind, 300)
+        rows = db.q(f"SELECT id, kind, updated, version, source FROM member_memory WHERE username=? AND kind=? AND {LIVE} ORDER BY updated DESC, id DESC", (user, kind))
+        if len(rows) > lim:
+            extra = [r for r in rows[lim:] if not _protected(r)]
+            _prune(user, extra, f"kind-cap:{kind}>{lim}")
+    rows = db.q(f"SELECT id, kind, updated, version, source, length(text) n FROM member_memory WHERE username=? AND {LIVE}", (user,))
+    total, nbytes = len(rows), sum(r["n"] or 0 for r in rows)
+    if total <= ROW_CAP and nbytes <= BYTE_CAP: return 0
+    cands = sorted((r for r in rows if not _protected(r)), key=lambda r: (VALUE.get(r["kind"], 3), r["updated"] or 0, r["id"]))
+    gone = []
+    for r in cands:
+        if total <= ROW_CAP and nbytes <= BYTE_CAP: break
+        gone.append(r); total -= 1; nbytes -= r["n"] or 0
+    return _prune(user, gone, f"member-cap rows>{ROW_CAP} or bytes>{BYTE_CAP}")
+
+# ---------------- tombstones: a deletion cancels writes still in flight for that key ----------------
+def _tomb(user, kind, key, now=None):
+    now = now or time.time()
+    db.x("INSERT OR REPLACE INTO member_memory_tombstones(username,kind,key,at) VALUES(?,?,?,?)", (user, kind, key, now))
+
+def tombstone(user, key, kind=None):
+    """When was (user, key) deleted, if within TOMBSTONE_TTL? -> timestamp or None. save() checks this so a long research/agent turn that
+    started before the member deleted the fact cannot write it back. Expired tombstones are swept."""
+    if not user or not key: return None
+    ensure(); now = time.time()
+    db.x("DELETE FROM member_memory_tombstones WHERE at < ?", (now - TOMBSTONE_TTL,))
+    if kind: r = db.q("SELECT at FROM member_memory_tombstones WHERE username=? AND kind=? AND key=?", (user, kind, key), one=True)
+    else: r = db.q("SELECT max(at) at FROM member_memory_tombstones WHERE username=? AND key=?", (user, key), one=True)
+    return r["at"] if r and r["at"] else None
+
+def _untomb(user, kind, key): db.x("DELETE FROM member_memory_tombstones WHERE username=? AND kind=? AND key=?", (user, kind, key))
+
+def save(user, kind, text, source="chat", tid=None, key=None, started=None):
+    """Add or (when the same key already exists: 'my niche', one summary per chat) correct a memory: the new version wins, the old row is
+    kept with a superseded marker. Returns the row id, or None when nothing was stored (template slot, or the key was deleted while this
+    turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
     text = scrub(text)
     if text is None: return None   # a policy placeholder / template slot, not something the member said
     if len(text) < 3: raise ValueError("Nothing to remember.")
-    if _secret(text): raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
+    if _secret(text):
+        _audit(user, "refused_secret", kind, json.dumps({"source": source, "thread": tid, "key": key, "len": len(text)}))
+        raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     now = time.time()
     if key:
-        r = db.q("SELECT id FROM member_memory WHERE username=? AND kind=? AND key=? ORDER BY id DESC LIMIT 1", (user, kind, key), one=True)
-        if r:
-            db.x("UPDATE member_memory SET text=?, source=?, thread_id=COALESCE(?, thread_id), updated=? WHERE id=? AND username=?", (text, source, tid, now, r["id"], user))
-            return r["id"]
-    dup = db.q("SELECT id FROM member_memory WHERE username=? AND kind=? AND lower(text)=lower(?) LIMIT 1", (user, kind, text), one=True)
+        ts = tombstone(user, key, kind)
+        if ts and (source not in EXPLICIT_SOURCES or (started and started < ts)):
+            _audit(user, "write_cancelled", f"{kind}:{key}", json.dumps({"source": source, "thread": tid, "deleted_at": ts, "started": started}))
+            return None
+        if ts: _untomb(user, kind, key)   # the member said it again explicitly: that beats the deletion
+        old = _head(user, kind, key)
+        if old:
+            if old["text"].lower() == text.lower():
+                db.x("UPDATE member_memory SET updated=?, source=?, thread_id=COALESCE(?, thread_id) WHERE id=? AND username=?", (now, source, tid, old["id"], user)); return old["id"]
+            nid = _supersede(user, old, text, source, tid, now); _cap(user, kind); return nid
+    dup = db.q(f"SELECT id FROM member_memory WHERE username=? AND kind=? AND lower(text)=lower(?) AND {LIVE} LIMIT 1", (user, kind, text), one=True)
     if dup:
         db.x("UPDATE member_memory SET updated=? WHERE id=? AND username=?", (now, dup["id"], user)); return dup["id"]
-    _insert(user, kind, text, source, tid, key)
-    r = db.q("SELECT max(id) id FROM member_memory WHERE username=? AND kind=?", (user, kind), one=True)
-    return r and r["id"]
+    return _insert(user, kind, text, source, tid, key)
 
 def list_(user, kinds=None, limit=500):
+    """Live rows only: superseded versions and deleted rows never come back."""
     ensure(); _migrate(user)
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
-    rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
+    rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
     for r in rows:   # never surface a template slot (rows saved before the save-time filter)
         x = _row(r); t = scrub(x["text"])
@@ -108,31 +231,57 @@ def list_(user, kinds=None, limit=500):
         x["text"] = x["fact"] = t; out.append(x)
     return out
 
+def history(user, mid):
+    """Every version in the lineage of `mid` (oldest first), superseded ones marked, so a correction can be audited. Only the owner's rows."""
+    ensure(); r = db.q("SELECT lineage FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
+    if not r: return []
+    rows = db.q("SELECT * FROM member_memory WHERE username=? AND lineage=? ORDER BY version, id", (user, r["lineage"] or mid))
+    return [{**_row(x), "superseded": x.get("superseded_by") is not None} for x in rows]
+
 def get(user, mid):
     ensure(); r = db.q("SELECT * FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
     return _row(r) if r else None
 
 def edit(user, mid, text):
+    """The member's correction: a new version (provenance: edited_from=mid, source='edited') supersedes the live head of that lineage.
+    Returns the new row, or None for someone else's / a missing row."""
     ensure()
-    if not get(user, mid): return None   # someone else's (or a missing) row: same answer either way
+    cur = db.q("SELECT * FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
+    if not cur: return None   # someone else's (or a missing) row: same answer either way
     text = _clean(text, 600)
     if PLACEHOLDER.search(text): raise ValueError("That reads like a template slot, not something to remember. Write it in your own words.")
     if len(text) < 3: raise ValueError("Nothing to remember.")
-    if _secret(text): raise ValueError("I don't store passwords, keys, card numbers or codes.")
-    ensure()
-    if not get(user, mid): return None
-    db.x("UPDATE member_memory SET text=?, source='edited', updated=? WHERE id=? AND username=?", (text, time.time(), mid, user))
-    return get(user, mid)
+    if _secret(text):
+        _audit(user, "refused_secret", f"edit:{mid}", json.dumps({"len": len(text)}))
+        raise ValueError("I don't store passwords, keys, card numbers or codes.")
+    head = db.q(f"SELECT * FROM member_memory WHERE username=? AND lineage=? AND {LIVE} ORDER BY version DESC, id DESC LIMIT 1", (user, cur["lineage"] or cur["id"]), one=True) or cur
+    now = time.time()
+    if cur.get("key"): _untomb(user, cur["kind"], cur["key"])
+    nid = _supersede(user, head, text, "edited", None, now, prov={"edited_from": mid, "edited_at": now, "by": user})
+    _audit(user, "edit", f"{cur['kind']}:{nid}", json.dumps({"from": mid, "lineage": cur.get("lineage") or cur["id"]}))
+    return get(user, nid)
 
 def delete(user, mid):
+    """Remove the whole lineage of `mid` (every version) and leave a tombstone for its key, so a write still in flight for that key is
+    cancelled. True when something of the member's was deleted."""
     ensure()
-    if not get(user, mid): return False
-    db.x("DELETE FROM member_memory WHERE id=? AND username=?", (mid, user)); return True
+    cur = db.q("SELECT id, kind, key, lineage FROM member_memory WHERE id=? AND username=?", (mid, user), one=True)
+    if not cur: return False
+    lin = cur["lineage"] or cur["id"]; now = time.time()
+    n = len(db.q("SELECT id FROM member_memory WHERE username=? AND (lineage=? OR id=?)", (user, lin, mid)))
+    db.x("DELETE FROM member_memory WHERE username=? AND (lineage=? OR id=?)", (user, lin, mid))
+    if cur.get("key"): _tomb(user, cur["kind"], cur["key"], now)
+    _audit(user, "delete", f"{cur['kind']}:{mid}", json.dumps({"versions": n, "key": cur.get("key")}))
+    return True
 
 def delete_all(user, kinds=None):
     ensure(); n = len(list_(user, kinds, 100000))
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
-    db.x(f"DELETE FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))})", (user, *kinds)); return n
+    ph = ','.join('?' * len(kinds)); now = time.time()
+    for r in db.q(f"SELECT DISTINCT kind, key FROM member_memory WHERE username=? AND kind IN ({ph}) AND key IS NOT NULL", (user, *kinds)): _tomb(user, r["kind"], r["key"], now)
+    db.x(f"DELETE FROM member_memory WHERE username=? AND kind IN ({ph})", (user, *kinds))
+    _audit(user, "delete_all", ",".join(kinds), json.dumps({"removed": n}))
+    return n
 
 # ---------------- auto-save: rule-based, zero AI ----------------
 _TOPIC = r"(niche|offer|price|pricing|close rate|closing rate|show rate|conversion rate|audience|market|business|company|brand|budget|ad budget|revenue|mrr|" \
@@ -228,36 +377,41 @@ def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))
     return [r for _, r in sc[:k]]
 
-def block(user, text, tid=None, limit=1600):
-    """Bounded prompt block: what the member told us (facts, preferences, goals, progress), plus the past chats, coaching and deliverables
-    that match this message. '' when there's nothing. Each line is tagged so the model can say where it came from."""
+def context_for(user, text, tid=None, limit=1600):
+    """Profile-to-generator interface: {'block': <same text block() returns>, 'ids': [row ids the block used]} so a generator can log which
+    memories shaped an answer. Only live rows (never superseded or deleted) are ever used. '' / [] when there's nothing."""
     try:
-        if not user: return ""
+        if not user: return {"block": "", "ids": []}
         about = relevant(user, text, ABOUT, k=6)
         goals = [r for r in list_(user, ["goal"], 2) if r not in about]
         prefs = [r for r in list_(user, ["preference"], 3) if r not in about]   # preferences apply to everything
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
-        told = [f"- [{r['kind']}] {r['text']}" for r in about + goals + prefs]
-        earlier = [f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}" for r in past]
-        if not told and not earlier: return ""
+        told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
+        earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]
+        if not told and not earlier: return {"block": "", "ids": []}
         def fit(ls, n0):
             out, n = [], n0
-            for l in ls:
+            for i, l in ls:
                 if n + len(l) > limit: break
-                out.append(l); n += len(l) + 1
+                out.append((i, l)); n += len(l) + 1
             return out, n
         t_out, n = fit(told, 0); e_out, _ = fit(earlier, n)
         # fix3: past coaching gists are the ASSISTANT's earlier advice, not facts the member gave. Labelled apart, so answers stop saying
         # "from what you told me before, your offer is priced by working backwards..." (that was our own earlier answer).
         parts = []
         if t_out: parts.append("MEMBER MEMORY (what this member told you in earlier chats; true for them; use their exact figures; when you rely on one of "
-                               "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(t_out))
+                               "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(l for _, l in t_out))
         if e_out: parts.append("EARLIER CHATS (context only: advice YOU gave or things you built before. Never present these as something the member told you, "
                                "don't repeat that advice unless asked; mention a past build only if it helps. The niche or audience named in a past build or chat "
-                               "was for that one request only: it is NOT the member's own business, which comes from their profile and MEMBER MEMORY):\n" + "\n".join(e_out))
-        return "\n\n".join(parts)
+                               "was for that one request only: it is NOT the member's own business, which comes from their profile and MEMBER MEMORY):\n" + "\n".join(l for _, l in e_out))
+        return {"block": "\n\n".join(parts), "ids": [i for i, _ in t_out + e_out]}
     except Exception:
-        return ""
+        return {"block": "", "ids": []}
+
+def block(user, text, tid=None, limit=1600):
+    """Bounded prompt block: what the member told us (facts, preferences, goals, progress), plus the past chats, coaching and deliverables
+    that match this message. '' when there's nothing. Each line is tagged so the model can say where it came from."""
+    return context_for(user, text, tid, limit)["block"]
 
 LAST_TIME = re.compile(r"\b(?:what did (?:we|i) (?:talk|chat) about|last (?:time|chat|session)|(?:our|my) (?:past|previous|last|earlier) (?:chats?|conversations?|sessions?)|what (?:do|did) you remember(?: about me)?|what have we (?:done|worked on))\b", re.I)
 def recall_answer(user, tid=None):

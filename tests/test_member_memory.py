@@ -1,6 +1,6 @@
 """Per-member long-term memory (member_memory): durable rows in the member's own workspace DB, auto-saved from chats, recalled in a new
 chat after logging out and in again, editable/deletable by the member, and strictly private (member A never sees member B)."""
-import secrets
+import secrets, time
 from pathlib import Path
 from operator_ai import db, member_memory as MM, agent_memory
 from tests.test_parity_v3 import client, _no_ai
@@ -47,7 +47,11 @@ def test_memory_survives_logout_login_and_is_used_in_a_new_chat(monkeypatch):
     _no_ai(monkeypatch)
     s = client("student")
     tid1, m1 = turn(s, "Quick context about me. My niche is dental clinics in Leeds. My goal is to sign 5 clinics by January. I prefer short punchy copy.")
-    items = s.get(f"{A}/memory/all").json()["items"]
+    # after_turn runs just after the turn's status flips to done, so give the chat summary a moment to land (pkg20: was a race)
+    for _ in range(50):
+        items = s.get(f"{A}/memory/all").json()["items"]
+        if any(i["kind"] == "conversation" and i["thread_id"] == tid1 for i in items): break
+        time.sleep(0.1)
     texts = " | ".join(i["text"] for i in items)
     assert "dental clinics" in texts and "5 clinics" in texts and "short punchy" in texts, texts
     assert any(i["kind"] == "conversation" and i["thread_id"] == tid1 for i in items)

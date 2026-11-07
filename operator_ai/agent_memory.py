@@ -30,8 +30,10 @@ def add(user, fact):
     fact = re.sub(r"\s+", " ", fact or "").strip().rstrip(".")[:240]
     fact = re.sub(r"^(?:this|the following|these)\s*(?:about\s+|:\s*)(?=\S)", "", fact, flags=re.I)   # "remember this about my client X: ..."
     if len(fact) < 3: raise ValueError("Nothing to remember.")
-    if SECRETY.search(fact): raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     from . import member_memory
+    if SECRETY.search(fact) or member_memory._secret(fact):
+        member_memory._audit(user, "refused_secret", "fact", '{"source": "remembered"}')
+        raise ValueError("I don't store passwords, keys, card numbers or codes. Keep those in your password manager.")
     member_memory.save(user, "fact", fact, "remembered")
     return fact
 def forget(user, what=None):
@@ -87,7 +89,7 @@ def relevant(user, text, k=4, min_hits=1):
         if hits < min_hits: continue
         cl = sorted(((len(q & set(_toks(c))), c) for c in _clauses(f)), key=lambda t: -t[0])
         best = [c for h, c in cl if h and h == cl[0][0]] or [f]
-        out.append({"fact": f, "hits": hits, "clauses": best, "at": x.get("at", 0)})
+        out.append({"fact": f, "hits": hits, "clauses": best, "at": x.get("at", 0), "id": x.get("id"), "provenance": x.get("provenance")})
     out.sort(key=lambda r: (-r["hits"], -r["at"]))
     return out[:k]
 
@@ -116,20 +118,26 @@ def direct(user, text):
             if c not in lines: lines.append(c)
     return "; ".join(lines[:3]), [r["fact"] for r in rel]
 
-def block(user, text, k=4):
-    """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none), plus the profile of any client
-    the message mentions (client_memory: per user, per workspace)."""
-    cb = ""
+def context_for(user, text, k=4, tid=None, limit=1600):
+    """Profile-to-generator interface (pkg20): {'block': <exactly what block() returns>, 'ids': [member_memory row ids + 'client:...' ids used]}
+    so a generator can log which memories shaped an answer. Deleted / superseded rows never appear (member_memory.list_ returns live rows only)."""
+    cb, ids = "", []
     try:
         from . import client_memory
-        cb = client_memory.block(user, text)
+        cx = client_memory.context_for(user, text); cb = cx["block"]; ids += cx["ids"]
     except Exception: cb = ""
     try:
         from . import member_memory
-        mb = member_memory.block(user, text)   # past chats, coaching, deliverables, goals, preferences (bounded)
+        mx = member_memory.context_for(user, text, tid, limit); mb = mx["block"]; ids += mx["ids"]   # past chats, coaching, deliverables, goals, preferences (bounded)
     except Exception: mb = ""
     if mb: cb = (cb + "\n" if cb else "") + mb
     rel = relevant(user, text, k=k)
-    if not rel: return cb
-    return (cb + "\n" if cb else "") + "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " + \
-           " | ".join(r["fact"] for r in rel)
+    if not rel: return {"block": cb, "ids": ids}
+    ids += [r["id"] for r in rel if r.get("id") is not None and r["id"] not in ids]
+    return {"block": (cb + "\n" if cb else "") + "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " +
+            " | ".join(r["fact"] for r in rel), "ids": ids}
+
+def block(user, text, k=4):
+    """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none), plus the profile of any client
+    the message mentions (client_memory: per user, per workspace)."""
+    return context_for(user, text, k=k)["block"]
