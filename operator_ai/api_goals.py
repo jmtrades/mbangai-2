@@ -41,6 +41,15 @@ def book(rid: str, body: dict = Body(...), u=Depends(R("ads"))):
         if isinstance(e, exec_hub.ExError): raise HTTPException(402 if e.kind == "credits" else 400, str(e))
         _err(e)
 
+@router.post(P + "/{rid}/resolve_unknown")
+def resolve_unknown(rid: str, p: dict = Body(...), u=Depends(R("ads"))):
+    """Package 38: a step whose side effect has an unknown outcome is settled only by an explicit human decision (done | retry)."""
+    if (u or {}).get("role") != "owner": raise HTTPException(403, "Only the workspace owner can resolve an unknown step")
+    sid, res = str(p.get("step_id") or ""), str(p.get("resolution") or "")
+    if not sid or res not in ("done", "retry"): raise HTTPException(400, "step_id and resolution (done|retry) are required")
+    try: return goals.control(rid, "resolve_unknown", u, sid, res)
+    except Exception as e: _err(e)
+
 @router.post(P + "/{rid}/{action}")
 def act(rid: str, action: str, u=Depends(R("ads"))):
     if action not in ("pause", "resume", "cancel"): raise HTTPException(404, "Not found")

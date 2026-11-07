@@ -9,21 +9,65 @@ after every step, so a run survives restarts (stale 'running' steps are re-queue
 Hard rules: outward steps (DMs, follow-ups, booking asks) never send. They become items in the ONE approval queue (db.enqueue,
 guardrail-checked) and the step waits in 'waiting_approval' until the owner decides; approved DMs go through the existing
 outreach transport (practice/mock unless a live channel is connected). Nothing is spent. Budgets per run: wall time, steps,
-browser seconds, AI tokens (rules-only when the workspace AI budget is 0). Everything is audited."""
+browser seconds, AI tokens (rules-only when the workspace AI budget is 0). Everything is audited.
+
+Durability (pkg38): every tool is classified in TOOL_META as pure (safe to retry: nothing outside this run changes) or
+side-effecting (it creates records other people see: approval-queue items, leads, funnels, deliverables). A side-effecting
+step takes an atomic CLAIM (INSERT OR IGNORE into goal_claims, key = sha256(run, step, plan hash, canonical args)) before it
+runs. A later worker or a restarted process that finds the claim already taken never re-executes the tool: it RECONCILES
+from the artifacts the first attempt left behind (queue rows carrying run_id/step_id, leads, board entries) and, when there
+is neither an artifact nor a completion marker, marks the step 'unknown'. Unknown steps are never auto-replayed; the report
+lists them and the owner resolves each one explicitly (control(rid, "resolve_unknown", user, step_id, "done"|"retry")).
+Every step checks the run is still live right before its side effect, so cancel/pause stops it; cancelling a run expires its
+pending approval items. Runs are bound to actor, tenant and plan hash; a tenant mismatch or an edited payload is refused."""
 from __future__ import annotations
-import contextvars, json, re, threading, time, traceback, uuid
+import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
 from . import db
 
 SCHEMA = [
     """CREATE TABLE IF NOT EXISTS goal_runs(id TEXT PRIMARY KEY, username TEXT, goal TEXT, kind TEXT, status TEXT, thread_id INTEGER,
-       budget TEXT, used TEXT, report TEXT, error TEXT, created REAL, updated REAL, finished REAL, test INTEGER DEFAULT 0)""",
+       budget TEXT, used TEXT, report TEXT, error TEXT, created REAL, updated REAL, finished REAL, test INTEGER DEFAULT 0,
+       actor TEXT, tenant TEXT, plan_hash TEXT)""",
     """CREATE TABLE IF NOT EXISTS goal_steps(id TEXT PRIMARY KEY, run_id TEXT, idx INTEGER, role TEXT, tool TEXT, label TEXT, args TEXT,
        depends_on TEXT, status TEXT, attempts INTEGER DEFAULT 0, max_attempts INTEGER DEFAULT 3, not_before REAL DEFAULT 0,
-       output TEXT, error TEXT, started REAL, finished REAL, heartbeat REAL)""",
+       output TEXT, error TEXT, started REAL, finished REAL, heartbeat REAL, claim_key TEXT, plan_hash TEXT)""",
     """CREATE TABLE IF NOT EXISTS goal_board(id INTEGER PRIMARY KEY, run_id TEXT, role TEXT, key TEXT, value TEXT, ts REAL)""",
+    """CREATE TABLE IF NOT EXISTS goal_claims(key TEXT PRIMARY KEY, run_id TEXT, step_id TEXT, tool TEXT, state TEXT, at REAL, updated REAL,
+       owner TEXT, artifact TEXT)""",
     "CREATE INDEX IF NOT EXISTS goal_steps_run ON goal_steps(run_id, status)",
+    "CREATE INDEX IF NOT EXISTS goal_claims_step ON goal_claims(step_id)",
 ]
+# columns added after the first release (ALTER TABLE when an older workspace database lacks them)
+MIGRATIONS = [("goal_runs", "actor", "TEXT"), ("goal_runs", "tenant", "TEXT"), ("goal_runs", "plan_hash", "TEXT"),
+              ("goal_steps", "claim_key", "TEXT"), ("goal_steps", "plan_hash", "TEXT")]
+
+# pkg38: what each tool does to the world. side_effects=False -> pure computation/reads: any exception retries with backoff.
+# side_effects=True -> it creates records (approval items, leads, funnels, deliverables): it runs under a claim and is never
+# replayed blindly. idempotent=True -> the tool itself re-checks what it already made (so a re-entry after an exception is safe).
+TOOL_META = {"brief": {"side_effects": False, "idempotent": True}, "research": {"side_effects": False, "idempotent": True},
+             "review_funnel": {"side_effects": False, "idempotent": True}, "review_ads": {"side_effects": False, "idempotent": True},
+             "openers": {"side_effects": False, "idempotent": True}, "draft_job": {"side_effects": False, "idempotent": True},
+             "find_candidates": {"side_effects": False, "idempotent": True}, "draft_ads": {"side_effects": False, "idempotent": True},
+             "report": {"side_effects": False, "idempotent": True},
+             "prospects": {"side_effects": True, "idempotent": True},          # saves leads (checks for its own lead first)
+             "build_funnel": {"side_effects": True, "idempotent": True},       # creates/publishes a site (re-uses the board's funnel)
+             "queue_openers": {"side_effects": True, "idempotent": False},     # approval items
+             "followups": {"side_effects": True, "idempotent": False},
+             "queue_listing": {"side_effects": True, "idempotent": False},
+             "queue_ads": {"side_effects": True, "idempotent": False},         # a meta_actions proposal
+             "booking": {"side_effects": True, "idempotent": False},
+             # roles/chat.py swarm members (deliverables / rendered images)
+             "role_media_plan": {"side_effects": True, "idempotent": False}, "role_copy": {"side_effects": True, "idempotent": False},
+             "role_ideas": {"side_effects": True, "idempotent": False}, "role_design": {"side_effects": True, "idempotent": False},
+             "role_edit": {"side_effects": True, "idempotent": False}}
+UNKNOWN_TOOL_META = {"side_effects": True, "idempotent": False}   # an unregistered plug-in tool is treated as side-effecting
+# where a side-effecting tool leaves its artifact when it is not an approval item: board key -> reconciled as 'done'
+ARTIFACT_BOARD = {"build_funnel": "funnel", "role_media_plan": "media_plan", "role_copy": "ad_copy", "role_ideas": "ideas", "role_design": "creatives"}
+QUEUE_TOOLS = ("queue_openers", "followups", "queue_listing", "booking")   # artifact = approval-queue rows -> reconciled as waiting_approval
+LIVE = ("queued", "running", "waiting_approval")   # run statuses in which a step may still act
+
+def tool_meta(tool): return TOOL_META.get(tool) or UNKNOWN_TOOL_META
 ROLES = {"strategist": "Strategist", "researcher": "Researcher", "prospector": "Prospector", "reviewer": "Reviewer",
          "copywriter": "Copywriter", "setter": "Setter", "followup": "Follow-up", "reporter": "Reporter", "recruiter": "Recruiter", "builder": "Funnel builder", "media_buyer": "Media buyer"}
 DEFAULT_BUDGET = {"max_secs": 3600 * 24 * 7, "active_secs": 900, "max_steps": 40, "browser_secs": 300, "ai_tokens": 0, "prospects": 10,
@@ -43,9 +87,27 @@ def _bump(rid, **inc):
 
 def init():
     for s in SCHEMA: db.x(s)
+    for table, col, typ in MIGRATIONS:
+        if col not in {r["name"] for r in db.q(f"PRAGMA table_info({table})")}: db.x(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 def _ensure():
-    try: db.q("SELECT 1 FROM goal_runs LIMIT 1")
+    try: db.q("SELECT claim_key, plan_hash FROM goal_steps LIMIT 1"); db.q("SELECT tenant FROM goal_runs LIMIT 1"); db.q("SELECT 1 FROM goal_claims LIMIT 1")
     except Exception: init()
+
+def _tenant_id():
+    try:
+        from . import tenancy; t = tenancy.current()
+        return (t or {}).get("id") or None
+    except Exception: return None
+
+def plan_hash(steps):
+    """Stable fingerprint of a plan: [(role, tool, label, deps)]. Stored on the run and on every step; part of every claim key."""
+    return hashlib.sha256(json.dumps([[r, t, l, list(d)] for r, t, l, d in steps], sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
+
+def claim_key(run, step):
+    """sha256(run id, step id, plan hash, canonical args). Attempt-independent: a retry of the same step has the same key; an
+    edited payload (args) or a changed plan has a different one and is refused once a claim was taken."""
+    args = json.dumps(_j(step.get("args")), sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(f"{run['id']}|{step['id']}|{step.get('plan_hash') or run.get('plan_hash') or ''}|{args}".encode()).hexdigest()
 
 def _j(s, d=None):
     try: return json.loads(s) if s else (d if d is not None else {})
@@ -215,14 +277,16 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     except Exception as e: why = f"AI planner error ({type(e).__name__})"
     planner = "ai" if steps_ else "rules"
     rid = "g_" + uuid.uuid4().hex[:10]; now = time.time()
-    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-         (rid, user.get("username") or "owner", goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": ai_used, "active_secs": 0, "planner": planner, "planner_note": why}), now, now, int(bool(test))))
+    steps_ = steps_ or plan(goal, kind); ph = plan_hash(steps_); actor = user.get("username") or "owner"
+    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (rid, actor, goal, kind, "queued", thread_id, json.dumps(b), json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": ai_used, "active_secs": 0, "planner": planner, "planner_note": why}),
+          now, now, int(bool(test)), actor, _tenant_id(), ph))
     ids = []
-    for i, (role, tool, label, deps) in enumerate(steps_ or plan(goal, kind)):
+    for i, (role, tool, label, deps) in enumerate(steps_):
         sid = f"{rid}_{i}"; ids.append(sid)
-        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status) VALUES(?,?,?,?,?,?,?,?,?)",
-             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued"))
-    db.audit(user.get("username") or "owner", "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
+        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
+    db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     return get(rid)
 
 def get(rid):
@@ -244,7 +308,7 @@ def team(run):
     for s in run["steps"]:
         r = t.setdefault(s["role"], {"role": s["role"], "label": ROLES.get(s["role"], s["role"]), "steps": 0, "done": 0, "status": "idle", "now": ""})
         r["steps"] += 1; r["done"] += s["status"] in ("done", "skipped")
-        if s["status"] in ("running", "waiting_approval", "failed") or (s["status"] == "queued" and r["status"] == "idle"):
+        if s["status"] in ("running", "waiting_approval", "failed", "unknown") or (s["status"] == "queued" and r["status"] == "idle"):
             o = s["output"] if isinstance(s["output"], dict) else {}
             r["status"] = "scheduled" if s["status"] == "waiting_approval" and o.get("due") and not o.get("queue") else s["status"]; r["now"] = s["label"]
             if r["status"] == "scheduled": r["due"] = o["due"]
@@ -264,18 +328,39 @@ def list_runs(limit=20):
     return [{**r, "progress": db.q("SELECT SUM(status IN ('done','skipped')) d, COUNT(*) n FROM goal_steps WHERE run_id=?", (r["id"],), one=True)}
             for r in db.q("SELECT id,goal,kind,status,created,updated,finished,thread_id,username FROM goal_runs ORDER BY created DESC LIMIT ?", (limit,))]
 
-def control(rid, action, user):
+def control(rid, action, user, step_id=None, resolution=None):
+    """pause / resume / cancel a run; resolve_unknown(step_id, 'done'|'retry') is the owner's explicit decision about a
+    side-effecting step whose outcome the system could not establish (never taken automatically)."""
+    _ensure()
     r = db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)
     if not r: raise KeyError(rid)
     if user.get("role") not in ("owner", "coach"): raise PermissionError("Only the owner or a coach can steer a goal run.")
-    now = time.time()
-    if action == "pause" and r["status"] in ("queued", "running", "waiting_approval"): db.x("UPDATE goal_runs SET status='paused', updated=? WHERE id=?", (now, rid))
+    now = time.time(); actor = user.get("username") or "owner"; detail = ""
+    if action == "pause" and r["status"] in LIVE: db.x("UPDATE goal_runs SET status='paused', updated=? WHERE id=?", (now, rid))
     elif action == "resume" and r["status"] == "paused": db.x("UPDATE goal_runs SET status='running', updated=? WHERE id=?", (now, rid))
     elif action == "cancel" and r["status"] in ACTIVE:
         db.x("UPDATE goal_runs SET status='cancelled', updated=?, finished=? WHERE id=?", (now, now, rid))
-        db.x("UPDATE goal_steps SET status='skipped' WHERE run_id=? AND status IN ('queued','waiting_approval')", (rid,))
+        db.x("UPDATE goal_steps SET status='skipped', error=COALESCE(error,'run cancelled') WHERE run_id=? AND status IN ('queued','waiting_approval')", (rid,))
+        # pkg38: approvals this run put in front of the owner are void now (nothing of a cancelled run may still be approved and sent)
+        n = db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='run cancelled' WHERE agent=? AND status IN ('pending','blocked_guardrail')", (now, actor, f"goal:{rid}"))
+        detail = f"{n} approval item(s) expired"
+    elif action == "resolve_unknown":
+        st = db.q("SELECT * FROM goal_steps WHERE id=? AND run_id=?", (step_id, rid), one=True)
+        if not st or st["status"] != "unknown": raise ValueError("That step isn't waiting for a decision (only 'unknown' steps can be resolved).")
+        if resolution == "done":
+            out = {**(_j(st["output"], None) or {}), "resolved": "done", "resolved_by": actor, "resolved_at": now, "note": "owner confirmed the effect happened"}
+            db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=? AND status='unknown'", (json.dumps(out, default=str), now, step_id))
+            db.x("UPDATE goal_claims SET state='done', updated=?, artifact=? WHERE step_id=?", (now, json.dumps(out, default=str), step_id))
+        elif resolution == "retry":   # explicit human replay: the old claim is released, the step starts again from scratch
+            db.x("DELETE FROM goal_claims WHERE step_id=?", (step_id,))
+            db.x("UPDATE goal_steps SET status='queued', claim_key=NULL, error=NULL, not_before=0, output=NULL WHERE id=? AND status='unknown'", (step_id,))
+        else: raise ValueError("Resolve an unknown step as 'done' or 'retry'.")
+        # the interim report that listed this step is superseded: the reporter runs again once the rest has finished
+        db.x("UPDATE goal_steps SET status='queued', output=NULL, finished=NULL, not_before=0 WHERE run_id=? AND tool='report' AND status='done'", (rid,))
+        if r["status"] == "waiting_approval": db.x("UPDATE goal_runs SET status='running', updated=? WHERE id=?", (now, rid))
+        detail = f"{step_id} -> {resolution}"
     else: raise ValueError(f"Can't {action} a run that is {r['status']}.")
-    db.audit(user.get("username") or "owner", f"goal_{action}", rid, "")
+    db.audit(actor, f"goal_{action}", rid, detail)
     return get(rid)
 
 def post(rid, role, key, value):
@@ -289,6 +374,24 @@ def board(rid, key=None):
 # ---------------- role tools ----------------
 class Wait(Exception):
     def __init__(self, output, not_before=0): super().__init__("wait"); self.output, self.not_before = output, not_before
+
+class Cancelled(Exception):
+    """The run was cancelled/paused while this step was in flight; raised BEFORE any side effect, so nothing happened."""
+
+def run_status(rid):
+    r = db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)
+    return (r or {}).get("status")
+
+def effect_guard(run):
+    """Call right before a side effect (enqueue, lead insert, build, proposal): re-reads the run and refuses when it is no
+    longer live. The step then stops without having changed anything outside the run."""
+    st = run_status(run["id"])
+    if st not in LIVE: raise Cancelled(st or "missing")
+
+def _artifact_meta(run, step):
+    """Traceability fields every approval item of a goal step carries (owner sees which plan/step/actor asked for it)."""
+    return {"goal_run": run["id"], "step": step["id"], "run_id": run["id"], "step_id": step["id"], "plan_hash": step.get("plan_hash") or run.get("plan_hash"),
+            "actor": run.get("actor") or run.get("username"), "tenant": run.get("tenant")}
 
 def _prof(username):
     try:
@@ -374,6 +477,7 @@ def tool_prospects(run, step):
         if not name: continue
         src = f"goal {run['id']} · {r.get('platform') or 'web'} public profile · {r.get('url', '')}"[:300]
         ex = db.q("SELECT id FROM leads WHERE name=? AND source LIKE ?", (name, f"goal {run['id']}%"), one=True)
+        if not ex: effect_guard(run)
         lid = ex["id"] if ex else db.x("INSERT INTO leads(name,email,source,message,answers,score,tier,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
                                         (name, "", src, (r.get("fit") or "")[:500], json.dumps({k: r.get(k) for k in ("platform", "url", "niche", "followers", "offer")}),
                                          None, "prospect", "new", time.time(), int(bool(run.get("test")))))
@@ -448,9 +552,10 @@ def _queue_wait(run, step, items, kind):
     out = _j(step.get("output"), None) or {}
     if not out.get("queue"):
         qids = []
+        if items: effect_guard(run)
         for it in items:
             qids.append(db.enqueue(None, f"goal:{run['id']}", kind, it.get("platform") or "instagram", it["name"], kind, it["body"],
-                                   meta={"goal_run": run["id"], "step": step["id"], "url": it.get("url"), "lead_id": it.get("lead_id")}, demo=bool(run.get("test"))))
+                                   meta={**_artifact_meta(run, step), "url": it.get("url"), "lead_id": it.get("lead_id")}, demo=bool(run.get("test"))))
         out = {"queue": qids, "queued_at": time.time()}
         if not qids: return {"queue": [], "note": "Nothing to put on approval."}
         db.audit("goal", "goal_queued", run["id"], f"{len(qids)} {kind} on approval")
@@ -491,6 +596,7 @@ def tool_build_funnel(run, step):
     from . import sites
     prev = board(run["id"], "funnel")
     if prev and prev.get("slug"): return prev
+    effect_guard(run)
     u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
     md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
     from . import vslfunnel, webinarrun
@@ -531,6 +637,7 @@ def tool_queue_ads(run, step):
     out = _j(step.get("output"), None) or {}
     if not out.get("action"):
         spec = board(run["id"], "ads_spec") or {}
+        effect_guard(run)
         pub = meta_ads.propose("launch", spec, meta_ads.summary(spec), _user(run["username"]), run.get("thread_id"))
         out = {"action": pub["id"], "queued_at": time.time(), "mode": spec.get("mode")}
         db.audit("goal", "goal_ads_proposed", run["id"], f"meta action {pub['id']} on approval")
@@ -595,8 +702,9 @@ def tool_booking(run, step):
         slots, src = _slots()
         bk = outreach_loop.draft_booking(brand, [s["label"] for s in slots] or None)
         if bk["guard"]["blocked"]: out["offered"][t["name"]] = {"blocked": True}; continue
+        effect_guard(run)
         qid = db.enqueue(None, f"goal:{run['id']}", "Call booking (DM)", "instagram", t["name"], "Call booking (DM)", bk["body"],
-                         meta={"goal_run": run["id"], "step": step["id"], "lead_id": t["lead_id"], "slots": slots or bk["slots"], "slots_source": src,
+                         meta={**_artifact_meta(run, step), "lead_id": t["lead_id"], "slots": slots or bk["slots"], "slots_source": src,
                                "prior_contact": True, "book_via": f"/api/mbang/goals/{run['id']}/book"}, demo=bool(run.get("test")))
         out["offered"][t["name"]] = {"qid": qid, "lead_id": t["lead_id"], "slots": slots or [{"label": x} for x in bk["slots"]], "slots_source": src}
         out["queue"].append(qid)
@@ -629,8 +737,13 @@ def tool_report(run, step):
         o = _j(s["output"]) or {}
         if s["status"] == "waiting_approval" and o.get("due") and not o.get("queue"):
             return "scheduled for " + time.strftime("%a %d %b %H:%M", time.localtime(o["due"])) + " (they'll land in your approval queue)"
-        return {"waiting_approval": "waiting for your approval", "done": "done", "failed": "failed", "skipped": "skipped", "queued": "not started"}.get(s["status"], s["status"])
+        return {"waiting_approval": "waiting for your approval", "done": "done", "failed": "failed", "skipped": "skipped", "queued": "not started",
+                "unknown": "outcome unknown (needs your decision)"}.get(s["status"], s["status"])
     lines += ["## What the team did"] + [f"- {ROLES.get(s['role'], s['role'])}: {s['label']} — {_state(s)}" + (f" ({(s['error'] or '')[:100]})" if s["error"] else "") for s in steps if s["label"] != step["label"]]
+    unk = [s for s in steps if s["status"] == "unknown"]
+    if unk:
+        lines += ["", "## Needs your decision: outcome unknown"] + [f"- {ROLES.get(s['role'], s['role'])}: {s['label']} — it started but never confirmed what it did ({(s['error'] or '')[:120]}). "
+                  "Check your approval queue / leads for it, then resolve it as done or retry. It will not be re-run on its own." for s in unk]
     if b.get("research_summary"):
         lines += ["", "## Summary", str(b["research_summary"])]
     if b.get("job"):
@@ -684,9 +797,10 @@ def _finish_if_done(rid):
     st = {r["status"] for r in rows}; now = time.time()
     if st <= {"done", "skipped"}:
         db.x("UPDATE goal_runs SET status='done', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid)); return "done"
-    if "failed" in st and not (st & {"queued", "running", "waiting_approval"}):
+    if "failed" in st and not (st & {"queued", "running", "waiting_approval", "unknown"}):
         db.x("UPDATE goal_runs SET status='failed', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid)); return "failed"
-    wait = "waiting_approval" in st and "running" not in st and not [r for r in ready_steps(rid) if r["status"] == "queued"]
+    # an 'unknown' step waits for the owner exactly like an approval does (nothing in the run can finish it on its own)
+    wait = bool(st & {"waiting_approval", "unknown"}) and "running" not in st and not [r for r in ready_steps(rid) if r["status"] == "queued"]
     db.x("UPDATE goal_runs SET status=?, updated=? WHERE id=? AND status IN ('queued','running','waiting_approval')", ("waiting_approval" if wait else "running", now, rid))
     return None
 
@@ -699,20 +813,142 @@ def _over_budget(run):
     if b.get("ai_tokens", 0) and u.get("ai_tokens", 0) > b["ai_tokens"]: return "the AI token budget"
     return None
 
+def _refuse(rid, sid, msg, actor="goal"):
+    """A binding check failed (tenant, plan, payload): the step fails without running and its dependants are skipped."""
+    db.x("UPDATE goal_steps SET status='failed', error=?, finished=? WHERE id=?", (msg, time.time(), sid))
+    _skip_dependants(rid, sid)
+    db.audit(actor, "goal_step_refused", rid, f"{sid}: {msg[:160]}")
+
+def _claim_state(key, state, artifact=None):
+    db.x("UPDATE goal_claims SET state=?, updated=?, artifact=COALESCE(?, artifact) WHERE key=?", (state, time.time(), json.dumps(artifact, default=str) if artifact is not None else None, key))
+
+def _step_claim(sid):
+    return db.q("SELECT * FROM goal_claims WHERE step_id=? ORDER BY at DESC LIMIT 1", (sid,), one=True)
+
+def _queue_artifacts(rid, sid):
+    """Approval-queue rows this step created (its meta carries run_id/step_id), oldest first."""
+    out = []
+    for r in db.q("SELECT id, recipient, meta, created, status FROM queue WHERE agent=? ORDER BY id", (f"goal:{rid}",)):
+        m = _j(r["meta"])
+        if m.get("step_id") == sid or m.get("step") == sid: out.append({**r, "meta": m})
+    return out
+
+def _artifacts(run, step):
+    """What a side-effecting step left behind, or None when nothing can be found. Read-only."""
+    rid, sid, tool = run["id"], step["id"], step["tool"]
+    if tool in QUEUE_TOOLS or tool not in TOOL_META:
+        rows = _queue_artifacts(rid, sid)
+        if rows: return {"kind": "queue", "rows": rows}
+    if tool == "prospects":
+        leads = db.q("SELECT id, name, message, answers FROM leads WHERE source LIKE ? ORDER BY id", (f"goal {rid}%",))
+        if leads: return {"kind": "leads", "rows": leads}
+    if tool == "queue_ads":
+        out = _j(step.get("output"), None) or {}
+        if out.get("action") and db.q("SELECT id FROM meta_actions WHERE id=?", (out["action"],), one=True): return {"kind": "output", "output": out}
+    key = ARTIFACT_BOARD.get(tool)
+    if key is not None:
+        val = board(rid, key)
+        if val: return {"kind": "board", "key": key, "value": val}
+    return None
+
+def _recover_queue(run, step, out):
+    """Continuation of a waiting step: fold in queue rows the previous pass created but died before recording."""
+    rows = _queue_artifacts(run["id"], step["id"])
+    if not rows: return out
+    have = set(out.get("queue") or [])
+    extra = [r for r in rows if r["id"] not in have]
+    if not extra: return out
+    out = dict(out); out["queue"] = list(out.get("queue") or []) + [r["id"] for r in extra]
+    out.setdefault("queued_at", min(r["created"] or time.time() for r in rows))
+    if "offered" in out:
+        for r in extra:
+            if r["recipient"] not in out["offered"]:
+                out["offered"][r["recipient"]] = {"qid": r["id"], "lead_id": r["meta"].get("lead_id"), "slots": r["meta"].get("slots") or [], "slots_source": r["meta"].get("slots_source") or "recovered"}
+    out["recovered"] = len(extra)
+    return out
+
+def _reconcile(rid, sid, run, step, claim):
+    """A side-effecting step was claimed earlier but this pass did not take the claim (restart, second worker, stale heartbeat).
+    Nothing is re-executed: the step is settled from what the first attempt left behind, or marked 'unknown'."""
+    now = time.time()
+    if claim and claim["state"] == "done":
+        out = {**(_j(claim["artifact"], None) or {}), "reconciled": True}
+        db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), now, sid))
+        db.audit("goal", "goal_step_reconciled", rid, f"{sid}: completion marker found -> done"); return "done"
+    art = _artifacts(run, step)
+    if art is None:
+        msg = "outcome unknown: the step took its claim but never recorded a result and left no artifact; not re-run (resolve it as done or retry)"
+        db.x("UPDATE goal_steps SET status='unknown', error=?, not_before=0 WHERE id=?", (msg, sid))
+        db.audit("goal", "goal_step_unknown", rid, f"{sid} ({step['tool']})"); return "unknown"
+    prev = _j(step.get("output"), None) or {}
+    if art["kind"] == "queue":   # the approval items exist: carry on waiting for the owner's decisions, never enqueue again
+        out = _recover_queue(run, step, {**prev, "queue": list(prev.get("queue") or [])}); out["reconciled"] = True
+        if step["tool"] == "booking": out.setdefault("offered", {}); out.setdefault("until", now + _j(run["budget"]).get("reply_window_h", 120) * 3600)
+        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, error=NULL, not_before=0 WHERE id=?", (json.dumps(out, default=str), sid))
+        _claim_state(claim["key"], "waiting", out); st = "waiting_approval"
+    elif art["kind"] == "leads":
+        saved = [{"lead_id": l["id"], "name": l["name"], "observation": (l["message"] or "")[:160], **{k: (_j(l["answers"]) or {}).get(k) for k in ("platform", "url", "niche", "followers", "offer")}} for l in art["rows"]]
+        if not board(rid, "prospects"): post(rid, "prospector", "prospects", saved)
+        out = {"found": len(saved), "snapshot": "recovered from saved leads", "note": "Public business info only. Nobody contacted.", "reconciled": True}
+        db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), now, sid))
+        _claim_state(claim["key"], "done", out); st = "done"
+    elif art["kind"] == "output":
+        out = {**art["output"], "reconciled": True}
+        db.x("UPDATE goal_steps SET status='waiting_approval', output=?, error=NULL, not_before=0 WHERE id=?", (json.dumps(out, default=str), sid))
+        _claim_state(claim["key"], "waiting", out); st = "waiting_approval"
+    else:   # board
+        out = {**(art["value"] if isinstance(art["value"], dict) else {art["key"]: art["value"]}), "reconciled": True}
+        db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), now, sid))
+        _claim_state(claim["key"], "done", out); st = "done"
+    db.audit("goal", "goal_step_reconciled", rid, f"{sid}: {art['kind']} artifact found -> {st}")
+    return st
+
 def _exec_step(rid, sid):
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
     step = db.q("SELECT * FROM goal_steps WHERE id=?", (sid,), one=True)
-    t0 = time.time()
+    t0 = time.time(); meta = tool_meta(step["tool"]); key = None; fresh = False
     if step["tool"] not in TOOLS: _plugins()
     try:
+        # ---- binding: the run belongs to one tenant and one plan; the payload is the one that was claimed
+        tid = _tenant_id()
+        if (run.get("tenant") or None) != tid:
+            _refuse(rid, sid, f"tenant mismatch: run belongs to {run.get('tenant') or 'the legacy workspace'}, executing as {tid or 'the legacy workspace'}"); return
+        if run.get("plan_hash") and step.get("plan_hash") and run["plan_hash"] != step["plan_hash"]:
+            _refuse(rid, sid, "plan changed: the step's plan hash differs from the run's"); return
+        if meta["side_effects"]:
+            key = claim_key(run, step)
+            if step.get("claim_key") and step["claim_key"] != key:
+                _refuse(rid, sid, "payload changed after claim: the step's arguments differ from the ones it was claimed with"); return
+            fresh = db.xn("INSERT OR IGNORE INTO goal_claims(key,run_id,step_id,tool,state,at,updated,owner,artifact) VALUES(?,?,?,?,'claimed',?,?,?,NULL)",
+                          (key, rid, sid, step["tool"], t0, t0, f"{run.get('actor') or run['username']}@{threading.get_ident()}")) == 1
+            if fresh: db.x("UPDATE goal_steps SET claim_key=? WHERE id=?", (key, sid))
+            else:
+                claim = db.q("SELECT * FROM goal_claims WHERE key=?", (key,), one=True)
+                if not claim or claim["state"] not in ("waiting", "retrying"):   # started elsewhere and never settled: never replay
+                    _reconcile(rid, sid, run, step, claim); return
+                if claim["state"] == "waiting":   # continuation of a waiting step: make sure nothing it made is forgotten
+                    out0 = _recover_queue(run, step, _j(step.get("output"), None) or {})
+                    if out0.get("recovered"): step = {**step, "output": json.dumps(out0, default=str)}
+        effect_guard(run)   # cancelled or paused meanwhile: stop before doing anything
         out = TOOLS[step["tool"]](run, step)
         db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), time.time(), sid))
+        if key: _claim_state(key, "done", out)
+    except Cancelled as c:
+        if fresh: db.x("DELETE FROM goal_claims WHERE key=?", (key,))   # nothing happened under this claim
+        if str(c) == "paused": db.x("UPDATE goal_steps SET status='queued', not_before=0 WHERE id=?", (sid,))
+        else: db.x("UPDATE goal_steps SET status='skipped', error='run cancelled' WHERE id=?", (sid,))
     except Wait as w:
         db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
+        if key: _claim_state(key, "waiting", w.output)
     except Exception as e:
         tries = (step["attempts"] or 0) + 1
         msg = f"{type(e).__name__}: {str(e)[:200]}"
-        if tries < step["max_attempts"]:
+        if meta["side_effects"] and not meta["idempotent"]:
+            # it may or may not have acted before failing: the honest state is unknown, and only the owner may replay it
+            db.x("UPDATE goal_steps SET status='unknown', attempts=?, error=?, not_before=0 WHERE id=?", (tries, f"outcome unknown after an error ({msg}); not re-run (resolve it as done or retry)", sid))
+            db.audit("goal", "goal_step_unknown", rid, f"{sid} ({step['tool']}): {msg[:120]}")
+        elif tries < step["max_attempts"]:
+            if key: _claim_state(key, "retrying")
             db.x("UPDATE goal_steps SET status='queued', attempts=?, error=?, not_before=? WHERE id=?", (tries, msg, time.time() + BACKOFF(tries), sid))
         else:
             db.x("UPDATE goal_steps SET status='failed', attempts=?, error=?, finished=? WHERE id=?", (tries, msg, time.time(), sid))
@@ -737,26 +973,39 @@ def ready_steps(rid, now=None):
     now = now or time.time()
     rows = db.q("SELECT * FROM goal_steps WHERE run_id=? ORDER BY idx", (rid,))
     st = {r["id"]: r["status"] for r in rows}
+    # a queued step whose ancestry holds an 'unknown' step can't move until the owner resolves it: for the report it counts
+    # as settled, so the owner gets an interim report that lists what needs their decision (the report re-runs after resolution)
+    held = {}
+    for r in rows:
+        deps = _j(r["depends_on"], [])
+        held[r["id"]] = r["status"] == "unknown" or (r["status"] == "queued" and any(held.get(d) for d in deps))
     out = []
     for r in rows:
         if r["status"] not in ("queued", "waiting_approval") or (r["not_before"] or 0) > now: continue
         deps = _j(r["depends_on"], [])
-        ok = all(st.get(d) in ("done", "skipped", "failed") for d in deps) if r["tool"] == "report" else all(st.get(d) == "done" for d in deps)
+        ok = all(st.get(d) in ("done", "skipped", "failed", "unknown") or held.get(d) for d in deps) if r["tool"] == "report" else all(st.get(d) == "done" for d in deps)
         if ok: out.append(r)
     return out
 
 def step_run(rid, now=None, wait=True):
     """One orchestrator pass for a run: requeue stale steps, start every ready step up to the workspace cap (in parallel)."""
+    _ensure()
     run = db.q("SELECT * FROM goal_runs WHERE id=?", (rid,), one=True)
-    if not run or run["status"] not in ("queued", "running", "waiting_approval"): return 0
+    if not run or run["status"] not in LIVE: return 0
     why = _over_budget(run)
     if why:
         db.x("UPDATE goal_steps SET status='skipped', error=? WHERE run_id=? AND status IN ('queued','waiting_approval') AND tool!='report'", (f"stopped: {why}", rid))
     stale = time.time() - 600
-    for r in db.q("SELECT id FROM goal_steps WHERE run_id=? AND status='running' AND COALESCE(heartbeat,0) < ?", (rid, stale)):
+    for r in db.q("SELECT * FROM goal_steps WHERE run_id=? AND status='running' AND COALESCE(heartbeat,0) < ?", (rid, stale)):
         with _LOCK:
-            if r["id"] in _INFLIGHT: continue
-        db.x("UPDATE goal_steps SET status='queued' WHERE id=?", (r["id"],))        # resumed after a restart
+            if r["id"] in _INFLIGHT: continue        # genuinely running in this process (just slow)
+        if tool_meta(r["tool"])["side_effects"]:
+            cl = _step_claim(r["id"])
+            if cl and cl["state"] not in ("waiting", "retrying"):   # it had started acting: never a second execution
+                _reconcile(rid, r["id"], run, r, cl); continue
+            if cl and cl["state"] == "waiting":   # it was continuing a wait (its items exist): back to waiting, not to a fresh start
+                db.xn("UPDATE goal_steps SET status='waiting_approval', not_before=0 WHERE id=? AND status='running'", (r["id"],)); continue
+        db.xn("UPDATE goal_steps SET status='queued' WHERE id=? AND status='running'", (r["id"],))   # pure, or never got to act: resume after the restart
     with _LOCK: inflight_here = sum(1 for k in _INFLIGHT if k.startswith(rid))
     tenant_busy = db.q("SELECT COUNT(*) n FROM goal_steps WHERE status='running'", one=True)["n"]
     room = max(0, cap() - tenant_busy)
@@ -765,7 +1014,10 @@ def step_run(rid, now=None, wait=True):
         with _LOCK:
             if r["id"] in _INFLIGHT: continue
             _INFLIGHT[r["id"]] = time.time()
-        db.x("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=?", (time.time(), time.time(), r["id"]))
+        # the start transition is atomic: of several workers/threads passing at once, exactly one gets to run this step
+        if db.xn("UPDATE goal_steps SET status='running', started=COALESCE(started, ?), heartbeat=? WHERE id=? AND status IN ('queued','waiting_approval')", (time.time(), time.time(), r["id"])) != 1:
+            with _LOCK: _INFLIGHT.pop(r["id"], None)
+            continue
         ctx = contextvars.copy_context()
         futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"]))
     if wait:
