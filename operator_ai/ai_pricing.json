@@ -1,0 +1,10 @@
+{
+  "version": "xai-pricing-2026-11-07-v1",
+  "currency": "USD",
+  "unit": "per 1k tokens",
+  "note": "Price table bound into the paid-evaluation activation record (operator_ai/ai_ledger.py). Figures are the Builder-supplied list prices to confirm against the provider's published pricing BEFORE a human writes an activation record naming this version; a mismatch in `version` holds the ledger. Any model not listed here cannot be estimated and is HELD.",
+  "models": {
+    "grok-4.20-0309-non-reasoning": {"prompt": 0.003, "completion": 0.015},
+    "grok-4": {"prompt": 0.003, "completion": 0.015}
+  }
+}

@@ -52,7 +52,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 39 | Per-member native computer/browser | E | Partial | | | |
 | 40 | Voice conversations and native voice tools | E | Partial | | | |
 | 41 | All outgoing approvals, receipts and no-replay safety | B | Partial | | | |
-| 42 | Paid xAI evaluation readiness and authoritative ledger | B | Partial | | | |
+| 42 | Paid xAI evaluation readiness and authoritative ledger | B | BUILT / BLOCKED (activation) | NEW `ai_ledger.py`, `ai_pricing.json`; `llm.py` reserve/commit/unknown hooks (enforce only with OPERATOR_AI_LEDGER=1) | `test_ai_ledger.py` (15) | HELD by construction until a human writes the activation record (candidate/model/provider/pricing/rubric); pricing figures are placeholders for Builder to confirm; no rubric executor; no paid call made |
 | 43 | Public production, backups/restores and 700-user capacity | F | Partial | | | |
 | 44 | Actual Grok Bot product embedding/API parity | E | Missing (unverified rights) | | | |
 | 45 | Accountability, check-ins and escalation | C | Partial | | | |
