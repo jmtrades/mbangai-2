@@ -100,7 +100,11 @@ def script(d, kind="cold_60"):
     top, aud, out, prob, mech, adv = b["topic"], b["audience"], b["outcome"], b["problem"], b["mechanism"], b["common_advice"]
     cta = HL._clean(d.get("cta")) or "Tap the button below to book a call"
     proof = b["proof"]
-    hook = next((h["hook"] for h in HL.hooks(d, per_angle=2)["hooks"] if h["angle"] in ("problem", "contrarian", "curiosity")), f"Most {aud} get {top} wrong. Here's the fix.")
+    from . import creative_brief as CB
+    # Package 21: the hook must carry the one reason the body argues: the problem + mechanism (expert: the topic gap + mechanism; contrarian: the advice it flips + mechanism)
+    r_anchors = CB._anchors({"expert": f"{top} {mech}", "contrarian": f"{adv} {mech}"}.get(kind, f"{prob} {mech}"))
+    hook = next((h["hook"] for h in HL.hooks(d, per_angle=2)["hooks"] if h["angle"] in ("problem", "contrarian", "curiosity") and any(a in h["hook"].lower() for a in r_anchors)),
+                f"Still dealing with {prob}? Here's what changes for {aud}.")
     beats = {
      "cold_60": [(0, 5, "Hook", hook), (5, 15, "Problem", f"If you're one of the {aud} dealing with {prob}, it's usually not effort. It's the setup behind your {top}."),
                  (15, 35, "What changes", f"The fix is {HL._art(mech)}: you stop {adv} and put the effort where it moves {out}."),
@@ -133,7 +137,12 @@ def script(d, kind="cold_60"):
         lines.append({"from": s, "to": e, "beat": name, "line": line, "compliance": AC.check(line)["score"]})
     full = " ".join(x["line"] for x in lines)
     secs = beats[-1][1]
+    # Package 21: one intended action in the CTA beat, and hook/body/CTA held to the brief's one reason (its problem + mechanism anchors)
+    cta_lines = [x["line"] for x in lines if "call to action" in x["beat"].lower() or x["beat"] == "Qualified CTA"]
+    reason = {"id": "brief", "anchors": r_anchors}
+    body_txt = " ".join(x["line"] for x in lines[1:-1])
     return {"version": VERSION, "kind": kind, "title": KINDS[kind], "seconds": secs, "beats": lines, "words": len(_words(full)),
+            "one_action": CB.one_action_check(*cta_lines), "reason_continuity": CB.continuity(lines[0]["line"], body_txt, " ".join(cta_lines), reason),
             "format": [FORMAT["main"] if secs >= 60 else FORMAT["story"], FORMAT["film"], FORMAT["set"]] + ([FORMAT["story"]] if secs >= 60 else []),
             "proof_used": bool(proof), "note": "" if proof else "No results or case studies are claimed. Add your own real proof (proof: ...) and I'll place it before the call to action."}
 

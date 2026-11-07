@@ -170,6 +170,39 @@ def hooks(d, per_angle=5):
             "qc": ["names the topic", "8-14 words", "has a verb", "makes sense on its own", "not just a call to action", "passes the ad compliance check"],
             "how_to_use": "Pair each hook with a body that argues the same one reason to buy (don't bolt many hooks onto one body). Launch several angles, not rewordings of one."}
 
+# ---------------- hook claim scan (Package 21) ----------------
+AUTHORITY = re.compile(r"#\s?1\b|\b(?:number one|no\.?\s?1|leading|award[- ]winning|world[- ]class|top[- ]rated|best[- ]selling|certified|trusted by|recommended by|"
+                       r"featured in|as seen (?:on|in)|experts?|industry leader|years of experience|as (?:a|an) (?:[a-z-]+ )?[a-z-]+(?:ist|ant|or|er|ian))\b", re.I)
+
+def claim_scan(line, evidence_text="", authority=""):
+    """Reject the things a hook may not assert without the member's evidence: a number not in the evidence, an authority claim not in the
+    member's stated authority, and any scarcity/urgency the compliance and house rules flag. -> {ok, rejections[]}"""
+    t = line or ""; out, review = [], []
+    ev = {x.strip(".,").replace(",", "") for x in re.findall(r"\d[\d,.]*", evidence_text or "")}
+    for n in re.findall(r"\d[\d,.]*", t):
+        k = n.strip(".,").replace(",", "")
+        if k and k not in ev: out.append({"type": "unverified_number", "match": n, "fix": "Use only a figure that is in your profile or proof, or drop it."})
+    auth_words = set(re.findall(r"[a-z]{4,}", (authority or "").lower()))
+    for m in AUTHORITY.finditer(t):
+        words = set(re.findall(r"[a-z]{4,}", m.group(0).lower())) - {"seen", "featured", "trusted", "recommended", "years", "experience", "leading"}
+        if not authority or not (words and words <= auth_words):
+            out.append({"type": "unverified_authority", "match": m.group(0), "fix": "Say what you do and for whom; add credentials only from your profile's authority line."})
+    c = AC.check(t)
+    for i in c["issues"]:
+        if i["rule"] == "fake_scarcity": out.append({"type": "scarcity", "match": (i["quotes"] or [t])[0][:80], "fix": i["fix"]})
+    try:
+        from . import guardrails as _G
+        for f in _G.deception_flags(t):
+            if f["rule"] == _G.T_SCARCE: out.append({"type": "scarcity", "match": f["match"], "fix": "Only a true deadline or limit with its basis stated."})
+        for f in _G.review_flags(t):
+            if f["rule"] == _G.REVIEW_RULE: review.append({"type": "deadline_needs_basis", "match": f["match"], "fix": "A person confirms this deadline or limit is real and states its basis before approval."})
+    except Exception: pass
+    seen, dedup = set(), []
+    for r in out:
+        k = (r["type"], r["match"].lower())
+        if k not in seen: seen.add(k); dedup.append(r)
+    return {"ok": not dedup, "rejections": dedup, "review": review}
+
 # ---------------- headlines ----------------
 JARGON = re.compile(r"\b(?:synerg\w*|leverag\w*|paradigm|holistic|ecosystem|integrators?|ninja|guru|rockstar|disrupt\w*|next[- ]level|game[- ]chang\w*|10x|unlock(?:ing)? your|quantum|alchemy|blueprint to (?:abundance|freedom))\b", re.I)
 HL_T = [
