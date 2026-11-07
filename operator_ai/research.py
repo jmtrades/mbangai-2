@@ -61,7 +61,7 @@ def summarise(goal, sources):
         ctx = "\n\n".join(f"[{s['n']}] {s['title']} ({s['url']})\n{s['text'][:3500]}" for s in sources)
         try:
             import datetime as _dt
-            today = _dt.date.today().strftime("%-d %B %Y")   # gp6: without today's date the model called last year's rate "current"
+            today = (lambda d: f"{d.day} {d:%B %Y}")(_dt.date.today())   # gp6: without today's date the model called last year's rate "current"
             out = bs.ask_llm(f"Today is {today}. You are a careful research assistant. Answer the goal ONLY from the numbered sources. Cite every claim with [n]. "
                            "For 'current' or 'now' questions, the figure in force on today's date is the current one: a rate that started on or before today "
                            "replaces the older one, even if a source still calls it future or planned. "

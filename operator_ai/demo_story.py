@@ -192,7 +192,7 @@ def reset_cohort(by="owner", backup=None):
         from .agents import accountability
         t0 = _t.time(); sc = accountability.score_all(); took = round(_t.time() - t0, 2)
         a = db.q("SELECT MIN(ts) ts FROM audit WHERE action='seeded_scale_demo'", one=True)
-        tested = _dt.datetime.fromtimestamp(a["ts"]).strftime("%-d %b %Y") if a and a["ts"] else None
+        tested = _dt.datetime.fromtimestamp(a["ts"]).strftime("%d %b %Y").lstrip("0") if a and a["ts"] else None
         _settings.put("scale_test", {"students": len(sc), "checkins": db.q("SELECT COUNT(*) n FROM checkins", one=True)["n"],
                                      "risk_scoring_s": took, "recorded": today.isoformat(), "tested": tested, "backup": backup,
                                      "note": "Load test on fictional data: proves the workspace handles a 2,000-student programme. Not results."}, by)

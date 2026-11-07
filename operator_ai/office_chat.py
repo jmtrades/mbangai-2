@@ -64,7 +64,7 @@ def credits_turn(turn, user):
     spent = "; ".join(f"{f['label']} {f['credits']:,.0f} ({f['share']:.0f}%)" for f in top) or "nothing metered yet"
     if u["charged"]:
         fc = u["forecast"]
-        renew = datetime.fromtimestamp(u["cycle_end"], TZ).strftime("%-d %b")
+        renew = datetime.fromtimestamp(u["cycle_end"], TZ).strftime("%d %b").lstrip("0")
         lines = [f"You have **{u['balance']:,.0f} credits** left on {u.get('plan_label') or 'your plan'}: {u['allowance_left']:,.0f} monthly and {u['topup_left']:,.0f} top-up.",
                  f"Last 30 days you used {u['total']:,.0f}: {spent}.",
                  (f"At your current pace (~{fc['daily_rate']:,.0f}/day) that lasts about {fc['days_left']:.0f} days; your allowance refreshes on {renew}."
@@ -277,7 +277,7 @@ def remove_person(by, name):
 
 def _fmt_range(o):
     a, b = datetime.fromisoformat(o["from"]), datetime.fromisoformat(o["to"])
-    return a.strftime("%a %-d %b") + ("" if a == b else " to " + b.strftime("%a %-d %b"))
+    return f"{a:%a} {a.day} {a:%b}" + ("" if a == b else f" to {b:%a} {b.day} {b:%b}")
 
 def team_turn(turn, text, user):
     turn.step("td", label="Reading your team directory", tool="team_directory", status="running")

@@ -7,6 +7,7 @@ import csv, hashlib, io, json, re, threading, time, uuid
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from . import db, agent_memory
+from .thinking_time import day_label   # portable date label: %-d is glibc-only and raises on Windows
 
 TZ = ZoneInfo("Europe/London")
 _L = threading.Lock()
@@ -78,7 +79,7 @@ def today(user):
     return {"greeting": greeting(user), "caught_up": not w, "headline": "All caught up. Nothing waiting on you." if not w else
             f"{sum(x['count'] for x in w)} thing{'s' if sum(x['count'] for x in w) != 1 else ''} waiting on you.",
             "waiting": w, "feed": feed(user), "suggestions": sug[:4], "demo": bool(db.is_demo_db()),
-            "date": datetime.now(TZ).strftime("%A %-d %B"), "clock": "Europe/London"}
+            "date": day_label(datetime.now(TZ)), "clock": "Europe/London"}
 
 # ======================================================================== business pulse
 def _ads_section():
@@ -159,7 +160,7 @@ def pulse(user, with_finance=True):
     why = []
     if ads["status"] == "ok" and ads["high_findings"]: why.append(f"Ads: {ads['high_findings'][0]['title']}")
     if pipe["status"] == "ok" and pipe["stale"]: why.append("Pipeline: deals going cold without a next step.")
-    return {"date": datetime.now(TZ).strftime("%A %-d %B %Y"), "clock": "Europe/London", "demo": bool(db.is_demo_db()), "tiles": tiles, "moved": moved, "why": why,
+    return {"date": day_label(datetime.now(TZ), with_year=True), "clock": "Europe/London", "demo": bool(db.is_demo_db()), "tiles": tiles, "moved": moved, "why": why,
             "work": work, "ads": ads, "pipeline": pipe, "finance": fin, "credits": cred, "approvals": approvals,
             "sources": {"ads": ads["status"], "pipeline": pipe["status"], "finance": fin.get("status"), "credits": cred["status"]}}
 
@@ -185,8 +186,12 @@ def plan_day(user):
     _safe(lambda: _plan_kpi(user, items))
     if not items:
         items.append({"title": "Build the next growth asset", "why": "You're clear. Use the time on something that brings in leads.", "prompt": "What should I build next to get more booked calls?", "href": "#/agent?ask=What should I build next to get more booked calls?", "minutes": 20})
-    total = sum(int(i.get("minutes") or 0) for i in items)
-    return {"greeting": greeting(user), "caught_up": not w, "items": items[:7], "minutes": total, "date": datetime.now(TZ).strftime("%A %-d %B")}
+    total = sum(int(i.get("minutes") or 0) for i in items); items = items[:7]
+    # Package 51: each item gets a PROPOSED time block inside working hours (proposal only, never a calendar write). The app keeps no
+    # timed calendar of the member's day yet, so commitments=[] here; the plan's returned shape is unchanged.
+    from . import thinking_time as TT
+    _safe(lambda: TT.plan_items(items, working_hours=("09:00", "17:00"), commitments=[]))
+    return {"greeting": greeting(user), "caught_up": not w, "items": items, "minutes": total, "date": day_label(datetime.now(TZ))}
 
 def _plan_kpi(user, items):
     from . import scaling_plan as SP
