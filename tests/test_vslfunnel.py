@@ -118,3 +118,38 @@ def test_implied_track_record_is_dropped():
     assert v.clean_line("One simple change that helped a dad lose the first 3 kg.", c) == ""
     assert v.clean_line("One client of mine dropped 4 kg. Try this.", c) == "Try this."
     assert v.clean_line("This habit can help you lose the first 3 kg.", c) != ""
+
+
+def test_request_windows_never_say_booked_on_the_public_route(client):
+    """Package 13: a request-a-time lead (no calendar embed) is a REQUEST on every path the public route touches: the confirm page says
+    'Request received' (never booked), the pixel fires no Schedule/CompleteRegistration, the drafts are 'request received' (no
+    confirmation / selfie prompt), and there is no ICS to download. (This was the submit->_queue_finish 'booked' wording defect.)"""
+    t = tenant()
+    with tenancy.use(t):
+        f, _ = _build(904); slug = f["slug"]
+        V.settings_(slug, OWNER, {"pixel": "123456789012345", "booking_url": ""}); V.request_publish(slug, OWNER)
+        qa = V._questions(sites._meta(slug)["copy"]); ws = V.windows(sites._meta(slug)["copy"])[:2]
+    r = client.post(f"/s/{slug}/submit", data={"_page": "apply", "name": "Demo Req", "email": "demo.req@example.com", "phone": ""}, follow_redirects=False)
+    loc = r.headers["location"]; tok = re.search(r"[?&]t=([^&]+)", loc).group(1)
+    for i, q in enumerate(qa[1:]):
+        r = client.post(f"/s/{slug}/submit", data={"_page": "apply", "_step": str(i + 2), "t": tok, "a": q["opts"][0] if q.get("opts") else "I keep restarting diets"}, follow_redirects=False)
+    assert "/book" in r.headers["location"]
+    b = client.get(r.headers["location"]); assert "Request my call" in b.text and "I&#39;ve booked" not in b.text
+    r = client.post(f"/s/{slug}/submit", data={"_page": "book", "t": tok, "w": [ws[0], ws[1]]}, follow_redirects=False)
+    assert "/confirm" in r.headers["location"]
+    c = client.get(r.headers["location"]); assert c.status_code == 200
+    assert "Request received" in c.text and "Your call is booked" not in c.text and "Thanks for booking" not in c.text and "nothing is booked until then" in c.text.lower()
+    assert "ev=PageView" in c.text and "ev=Lead" in c.text and "ev=Schedule" not in c.text and "ev=CompleteRegistration" not in c.text
+    assert client.get(f"/s/{slug}/ics?t={tok}").status_code == 404
+    with tenancy.use(t):
+        lead = V._lead(sites._meta(slug), tok); assert lead["windows"] == ws and not lead["booked"] and not lead["px"].get("sched") and lead["px"].get("lead")
+        assert V.booking_truth(lead)["state"] == "requested"
+        rows = [dict(x) for x in db.q("SELECT * FROM queue WHERE agent='vsl_funnel' AND meta LIKE ?", (f'%"lead": "{tok}"%',))]
+        kinds = {x["kind"] for x in rows}
+        assert "vsl-request-received" in kinds and "vsl-time-request" in kinds and "vsl-confirmation" not in kinds and "vsl-selfie-prompt" not in kinds and "vsl-reminder" not in kinds
+        assert all(x["status"] in ("pending", "blocked_guardrail") for x in rows)
+        for x in rows:
+            assert "Thanks for booking" not in x["body"] and "Your call is booked" not in (x["subject"] or "")   # value emails say nothing about a booking either way
+        assert "Nothing is booked yet" in [x for x in rows if x["kind"] == "vsl-request-received"][0]["body"]
+        crm = db.q("SELECT message FROM leads WHERE id=?", (lead["lead_id"],), one=True); assert "requested, not yet confirmed" in crm["message"]
+        L = V.leads(slug, OWNER); me = [l for l in L if l["token"] == tok][0]; assert me["booking"]["state"] == "requested" and me["when"].endswith("UK time")

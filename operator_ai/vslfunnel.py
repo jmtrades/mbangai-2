@@ -9,7 +9,10 @@ card (prefilled from the profile / memory, only the offer is required), then BUI
 Every applicant (partials included) lands in the funnel's lead inbox and the workspace leads table, with route, score, UTM, consent and a
 speed-to-lead timer. Follow-ups are DRAFTS in the approval queue (confirmation text, selfie-video prompt, 24h/2h/10min reminders, quadrant
 value emails, no-show re-book, nurture): approving one never sends it. The Meta pixel (if the member pastes an ID) fires PageView everywhere,
-Lead on application submit and Schedule/CompleteRegistration on `confirm` for qualified bookings only, never on `received`.
+Lead only for a QUALIFIED applicant (never on `received`, never for a soft/hard fail) and Schedule/CompleteRegistration on `confirm` only for a
+CONFIRMED qualified booking: a request-a-time lead fires neither (EVENT_MATRIX / pixel_events). Package 13: booking_truth() is the one place
+that says whether a lead's call is requested, confirmed, cancelled or unknown (operator_ai.booking_state when a booking is linked); every copy
+path (public page, every draft, ICS, pixel, CRM note) reads it, so a request never says booked. Reminders are reminder_ladder.draft_ladder.
 The SPEC section 6 scorecard is the publish gate (hard fail or <70 blocks; 70-84 publish with fix list; >=85 ready); publishing is an
 approval-queue item the member taps. Nothing here invents proof, prices, results, scarcity or names a real person: proof slots stay marked
 placeholders (hidden on the live page) until the member supplies real results. Spec: /workspace/launch-e2e/vslfunnel/SPEC.md."""
@@ -19,7 +22,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode, urlparse, parse_qs
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, FileResponse
-from . import auth, config, db, llm, sites, tenancy
+from . import auth, config, db, llm, sites, tenancy, booking_state
 
 router = APIRouter()
 R = auth.require
@@ -29,7 +32,7 @@ for _k, _v in (("book", "Booking"), ("received", "Received (not booked)"), ("wat
 _LOCK = threading.Lock()
 e = sites.e
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid")
-STATUSES = ["New", "Contacted", "Booked", "Showed", "No-show", "Won", "Lost"]
+STATUSES = ["New", "Contacted", "Booked", "Showed", "No-show", "Won", "Lost", "Cancelled", "Opted out"]
 Q4_OPTS = ["Now", "In the next 30 days", "In the next 90 days", "Just looking"]
 Q5_OPTS = ["Yes", "With a payment plan", "Not right now"]
 Q2_OPTS = ["Yes, that's me", "No, not really"]
@@ -243,6 +246,18 @@ def _ensure():
          "answers TEXT, route TEXT, score INTEGER, partial INTEGER DEFAULT 1, step INTEGER DEFAULT 0, utm TEXT, status TEXT DEFAULT 'New', booked INTEGER DEFAULT 0, "
          "booked_at TEXT, windows TEXT, survey TEXT, created REAL, updated REAL, contacted_at REAL, demo INTEGER DEFAULT 0, px TEXT DEFAULT '', drafts TEXT DEFAULT '')")
     db.x("CREATE INDEX IF NOT EXISTS vsl_leads_slug ON vsl_leads(slug, created)")
+    _add_cols("vsl_leads", ("booking_id TEXT", "personal_video TEXT", "opted_out INTEGER DEFAULT 0"))
+
+def _add_cols(table, defs):
+    """Idempotent ALTER TABLE ... ADD COLUMN (Package 13 columns: linked booking, consented personal video, opt-out flag)."""
+    import sqlite3
+    try: cols = {r["name"] for r in db.q(f"PRAGMA table_info({table})")}
+    except Exception: cols = set()
+    for c in defs:
+        if c.split()[0] in cols: continue
+        try: db.x(f"ALTER TABLE {table} ADD COLUMN {c}")
+        except sqlite3.OperationalError as ex:
+            if "duplicate column" not in str(ex).lower(): raise
 
 def _pending(tid):
     if not tid: return None
@@ -551,6 +566,56 @@ def _pixel(c, events):
     if not pid: return ""
     return "".join(f'<img alt="" height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={pid}&amp;ev={ev}&amp;noscript=1">' for ev in events)
 
+# Package 13/48: the explicit pixel event matrix. page -> route (Q qualified / S soft fail / H not a fit) -> booking state -> events.
+# Lead is a QUALIFIED-applicant event: it never fires on `received` or for S/H. Schedule/CompleteRegistration fire only for a CONFIRMED
+# qualified booking: a request-a-time lead (state 'requested'), an unknown outcome or a cancelled booking fires none of them.
+EVENT_MATRIX = {
+    "watch": ["PageView"], "apply": ["PageView"], "book": ["PageView"],
+    "confirm": {"Q": {"confirmed": ["PageView", "Lead", "Schedule", "CompleteRegistration"], "requested": ["PageView", "Lead"], "unknown": ["PageView", "Lead"],
+                      "none": ["PageView", "Lead"], "cancelled": ["PageView"]},
+                "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
+    "received": {"Q": {"*": ["PageView"]}, "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
+}
+def pixel_events(page, route, state, px=None):
+    """Events for one render, from EVENT_MATRIX, minus the once-only events this lead already fired (px flags)."""
+    spec = EVENT_MATRIX.get(page, ["PageView"])
+    if isinstance(spec, list): return list(spec)
+    by = spec.get(route or "", spec[""]); evs = list(by.get(state) or by.get("*") or ["PageView"])
+    px = px or {}
+    if px.get("lead"): evs = [x for x in evs if x != "Lead"]
+    if px.get("sched"): evs = [x for x in evs if x not in ("Schedule", "CompleteRegistration")]
+    return evs
+
+TRUTH_LABEL = {"requested": "call requested, not yet confirmed", "confirmed": "call confirmed", "rescheduled": "call confirmed (moved)",
+               "cancelled": "call cancelled", "unknown": "booking outcome unknown, being checked", "none": ""}
+def booking_truth(lead, rec=None):
+    """The ONE place that says what is true about a funnel lead's call. Reads the linked Package 12 booking record when there is one
+    (lead['booking_id'] -> operator_ai.booking_state: requested / confirmed / rescheduled / cancelled / unknown); otherwise:
+    the lead clicked 'I've booked' on the member's own calendar embed, or the owner set a time -> 'confirmed'; ticked request-a-time
+    windows -> 'requested' (nothing is on a calendar, nobody was invited); else 'none'. `booked` is True only for a confirmed booking,
+    so a request never reads as booked anywhere (page, drafts, ICS, pixel, CRM note)."""
+    lead = lead or {}
+    if rec is None and lead.get("booking_id"):
+        try: rec = booking_state.get(lead["booking_id"])
+        except Exception: rec = None
+    base = {"rec": rec, "label": "", "headline": None, "reminders": False}
+    if rec:
+        w = booking_state.wording(rec); st = rec["state"]
+        return {**base, "state": st, "booked": bool(w["booked"]) and booking_state.is_confirmed(rec), "requested": st in ("requested", "unknown"), "cancelled": st == "cancelled",
+                "guest_line": w["guest_line"], "headline": w["headline"], "when": w["when"], "tz": rec.get("tz") or "Europe/London", "start_utc": rec["start_utc"],
+                "source": "booking_state", "reminders": booking_state.reminders_allowed(rec), "label": TRUTH_LABEL[st]}
+    if lead.get("booked") or lead.get("booked_at"):
+        at = _parse_at(lead.get("booked_at")); when = sites.when_label(dt.datetime.fromtimestamp(at, sites.UK)).replace(" UK time", " (UK time)") if at else None
+        return {**base, "state": "confirmed", "booked": True, "requested": False, "cancelled": False, "when": when, "tz": "Europe/London",
+                "guest_line": f"Your call is booked for {when}." if when else "Your call is booked.", "start_utc": booking_state.iso_utc(dt.datetime.fromtimestamp(at, dt.timezone.utc)) if at else None,
+                "source": "owner_set" if lead.get("booked_at") else "calendar_embed", "reminders": bool(at), "label": TRUTH_LABEL["confirmed"]}
+    if lead.get("windows"):
+        ws = "; ".join(lead.get("windows") or [])
+        return {**base, "state": "requested", "booked": False, "requested": True, "cancelled": False, "when": ws + " (UK time)", "tz": "Europe/London", "start_utc": None,
+                "guest_line": "Request received: we'll confirm one of your times by " + ("text or " if lead.get("consent") else "") + "email. Nothing is booked until you hear from us.",
+                "source": "request", "label": TRUTH_LABEL["requested"]}
+    return {**base, "state": "none", "booked": False, "requested": False, "cancelled": False, "when": None, "tz": "Europe/London", "start_utc": None, "guest_line": "", "source": "none"}
+
 def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     c = m["copy"]; live = bool(m.get("published")) or ctx.get("download")
     acc = c.get("accent") or "#2f5bff"
@@ -725,15 +790,21 @@ def _book_page(m, ctx):
 
 def _confirm_page(m, ctx):
     c = m["copy"]; cf = c.get("confirm") or {}; lead = ctx.get("lead") or {}
-    requested = bool(lead) and not lead.get("booked") and bool(lead.get("windows"))
-    head = ("Request received: we'll confirm your time by " + ("text or " if lead.get("consent") else "") + "email") if requested else (cf.get("headline") or "Your call is booked: 2 quick steps before we speak")
+    truth = booking_truth(lead) if lead else booking_truth({})
+    requested = truth["requested"]; cancelled = truth["cancelled"]
+    if requested: head = "Request received: we'll confirm your time by " + ("text or " if lead.get("consent") else "") + "email"
+    elif cancelled: head = "Your call has been cancelled"
+    else: head = cf.get("headline") or "Your call is booked: 2 quick steps before we speak"
     vid = _player(m, "confirm", ctx)
     if not vid and not (m.get("published") or ctx.get("download")):
         vid = '<div class="ph"><b>[Welcome video]</b> Record a 1–3 minute welcome video (script in your funnel card) and it plays here. Until then your welcome note shows as text on the live page.</div>'
-    wt = ("Thanks for applying. We'll confirm your time shortly. " if requested else "Thanks for booking. ") + "Before we speak, here are quick answers to the questions people ask most, so you get the most from the call."
+    wt = ("Thanks for applying. Nothing is booked yet: we'll confirm one of your times shortly. " if requested else
+          "Your call is no longer booked. Reply to our message if you'd like a new time. " if cancelled else "Thanks for booking. ") + \
+         "Before we speak, here are quick answers to the questions people ask most, so you get the most from the call."
     welcome = "" if has_video(c, "confirm") else f'<div class="card" style="margin-top:14px"><p style="font-size:17px">{e(wt)}</p></div>'
-    ics = f"/s/{m['slug']}/ics" + _qs({}, t=lead.get("token")) if lead.get("booked_at") else ""
-    steps = [(("Look out for our message confirming your time" if requested else "Add the call to your calendar" + ("" if ics else " (the invite is in your booking email)")), ics),
+    status_line = f'<p class="sub" style="margin:8px auto 0">{e(truth["guest_line"])}</p>' if truth.get("guest_line") and truth["state"] != "none" else ""
+    ics = f"/s/{m['slug']}/ics" + _qs({}, t=lead.get("token")) if truth["booked"] and truth.get("start_utc") else ""
+    steps = [(("Look out for our message confirming your time (nothing is booked until then)" if requested else "Add the call to your calendar" + ("" if ics else " (the invite is in your booking email)")), ics),
              ("Reply READY to our " + ("text or " if lead.get("consent") else "") + "email, so we know it reached you", ""),
              ("Check your spam or promotions folder for our email", ""), (("Watch the short videos" if any(b.get("video") for b in (cf.get("breakouts") or [])[:4]) else "Read the answers") + " below before the call", "")]
     checks = "".join(f'<div><span></span>{(f"<a href={chr(34)}{e(u)}{chr(34)}>" + e(t) + "</a>") if u else e(t)}</div>' for t, u in steps)
@@ -754,16 +825,14 @@ def _confirm_page(m, ctx):
     resched = c.get("reschedule") or c.get("booking_url") or ""
     rs = f'<p class="fine">Need a different time? <a href="{e(resched)}" target="_blank" rel="noopener">Reschedule here</a>.</p>' if resched.startswith("https://") else \
          '<p class="fine">Need a different time? Reply to our email or text and we&#39;ll move it.</p>'
-    body = (f'<header class="hero2"><div class="wrap center"><div class="check">✓</div><h1 style="font-size:clamp(28px,4vw,44px)">{e(head)}</h1></div>'
+    body = (f'<header class="hero2"><div class="wrap center"><div class="check">✓</div><h1 style="font-size:clamp(28px,4vw,44px)">{e(head)}</h1>{status_line}</div>'
             f'<div class="wrap vwrap">{vid}{welcome}<div class="checks">{checks}</div></div></header>'
             f'<section><div class="wrap"><h2>{"Watch these" if anyv else "Quick answers"} before we speak</h2><div class="grid4">{"".join(bos)}</div></div></section>'
             f'<section><div class="wrap narrow">{svform}</div></section>' + _proof_block(m, ctx, "range") +
             (f'<section><div class="wrap narrow"><h2>Do your research</h2><div class="res">{res}</div></div></section>' if res else "") +
             f'<section><div class="wrap narrow">{rs}</div></section>')
-    px = lead.get("px") or {}
-    ev = ["PageView"] + (["Lead"] if lead and not px.get("lead") else []) + \
-         (["Schedule", "CompleteRegistration"] if lead.get("route") == "Q" and (lead.get("booked") or lead.get("windows")) and not px.get("sched") else [])
-    return _shell(m, ctx, "You're booked" if not requested else "Request received", body, None, events=ev)
+    ev = pixel_events("confirm", lead.get("route"), truth["state"], lead.get("px") or {}) if lead else ["PageView"]
+    return _shell(m, ctx, "Request received" if requested else "Call cancelled" if cancelled else "You're booked", body, None, events=ev)
 
 def _received_page(m, ctx):
     c = m["copy"]; rc = c.get("received") or {}; lead = ctx.get("lead") or {}
@@ -774,7 +843,7 @@ def _received_page(m, ctx):
     body = (f'<header class="hero2"><div class="wrap center"><div class="check">✓</div><h1 style="font-size:clamp(28px,4vw,44px)">{e(rc.get("headline") or "Thanks, we have your application")}</h1>'
             f'<p class="sub" style="margin:0 auto">{e(line)}</p></div></header>'
             + (f'<section><div class="wrap narrow"><h2>{e(r.get("title"))}</h2><div class="list">{pts}</div></div></section>' if pts else ""))
-    ev = ["PageView"] + (["Lead"] if lead and not (lead.get("px") or {}).get("lead") else [])
+    ev = pixel_events("received", lead.get("route"), booking_truth(lead)["state"] if lead else "none", lead.get("px") or {}) if lead else ["PageView"]
     return _shell(m, ctx, "Application received", body, None, events=ev)
 
 # ---------------------------------------------------------------- leads, routing, drafts ------------------------------------------------------
@@ -796,14 +865,14 @@ def _lead(m, tok):
     _ensure(); r = db.q("SELECT * FROM vsl_leads WHERE token=? AND slug=?", (tok, m["slug"]), one=True)
     if not r: return None
     r = dict(r)
-    for k in ("answers", "utm", "windows", "survey", "px", "drafts"):
-        try: r[k] = json.loads(r.get(k) or ("{}" if k in ("answers", "utm", "px", "drafts") else "[]")) if r.get(k) not in (None, "") else ({} if k in ("answers", "utm", "px", "drafts") else [])
-        except Exception: r[k] = {} if k in ("answers", "utm", "px", "drafts") else []
+    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video"):
+        try: r[k] = json.loads(r.get(k) or ("{}" if k in ("answers", "utm", "px", "drafts", "personal_video") else "[]")) if r.get(k) not in (None, "") else ({} if k in ("answers", "utm", "px", "drafts", "personal_video") else [])
+        except Exception: r[k] = {} if k in ("answers", "utm", "px", "drafts", "personal_video") else []
     return r
 
 def _upd(tok, **kw):
     kw["updated"] = time.time()
-    for k in ("answers", "utm", "windows", "survey", "px", "drafts"):
+    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video"):
         if k in kw and not isinstance(kw[k], str): kw[k] = json.dumps(kw[k])
     db.x(f"UPDATE vsl_leads SET {', '.join(k + '=?' for k in kw)} WHERE token=?", (*kw.values(), tok))
 
@@ -841,35 +910,43 @@ def _first(lead): return (lead.get("name") or "there").split(" ")[0][:40]
 def _sig(c): return f"{c['rep']}, {c['brand']}" if c.get("rep") else f"The {c['brand']} team"
 def _ch(lead): return ("sms", lead["phone"]) if lead.get("consent") and lead.get("phone") else ("email", lead.get("email") or "")
 
-def _queue_finish(m, lead):
-    """Qualified finish: confirmation text, selfie-video prompt (to the member), quadrant value emails, call notes. All drafts."""
-    c = m["copy"]; done = lead.get("drafts") or {}
-    if done.get("finish"): return
-    ids = []; nm = _first(lead); ch, to = _ch(lead)
-    when = f" for {lead['booked_at']}" if lead.get("booked_at") else ""
-    body = (f"Hi {nm}, it's {_sig(c)}. Thanks for booking your call{when}. Please reply READY so I know this reached you, and send me any questions before we speak. "
-            f"Your prep page: {{confirm_link}}" + (" Reply STOP to opt out." if ch == "sms" else ""))
-    ids.append(_q(m, lead, "vsl-confirmation", ch, to, "Your call is booked", body, "confirmation"))
-    ids.append(_q(m, lead, "vsl-selfie-prompt", "internal", m["username"], f"Record a 30-second hello for {nm}",
-                  f"{nm} just booked. Record a 30-second selfie video: say their name, thank them, and tell them one thing you'll cover on the call "
-                  f"(their biggest challenge: \"{_plain((lead.get('answers') or {}).get('q3'), 200)}\"). Then send it from your own phone.", "selfie", internal=True))
-    for i, em in enumerate((c.get("emails") or [])[:4]):
-        ids.append(_q(m, lead, "vsl-quadrant-email", "email", lead.get("email") or "", em["subject"],
-                      em["body"].replace("{first_name}", nm) + f"\n\n{_sig(c)}", f"quadrant-{i + 1}", send_at=time.time() + 3600 * (2 + 20 * i)))
-    done["finish"] = [x for x in ids if x]; _upd(lead["token"], drafts=done)
+def _queue_finish(m, lead, truth=None):
+    """Finish drafts, worded from booking_truth(): a REQUEST gets 'we've got your request, nothing is booked yet' (no congratulations,
+    no selfie prompt yet); a CONFIRMED booking gets the confirmation text and the selfie-video prompt (to the member). The quadrant value
+    emails go once in either state (pre-call education says nothing about a booking). All drafts in the approval queue; nothing is sent."""
+    from . import reminder_ladder as RL
+    c = m["copy"]; done = lead.get("drafts") or {}; truth = truth or booking_truth(lead)
+    if truth["state"] in ("none", "cancelled", "unknown"): return
+    if RL.suppression_reason(lead): return
+    key = "finish_request" if truth["requested"] else "finish"
+    if done.get(key): return
+    ids = []; nm = _first(lead); ch, to = _ch(lead); stop = " Reply STOP to opt out." if ch == "sms" else ""
+    if truth["requested"]:
+        body = (f"Hi {nm}, it's {_sig(c)}. Thanks for asking for a call; you picked {truth['when']}. Nothing is booked yet: we'll confirm one of those times by "
+                f"{'text or ' if lead.get('consent') else ''}email and you'll get a calendar invite then. Meanwhile your prep page has quick answers to the questions people ask most: "
+                f"{{confirm_link}}" + stop)
+        ids.append(_q(m, lead, "vsl-request-received", ch, to, "We've got your call request", body, "request-received"))
+    else:
+        when = f" for {truth['when']}" if truth.get("when") else ""
+        body = (f"Hi {nm}, it's {_sig(c)}. Thanks for booking your call{when}. Please reply READY so I know this reached you, and send me any questions before we speak. "
+                f"Your prep page: {{confirm_link}}" + stop)
+        ids.append(_q(m, lead, "vsl-confirmation", ch, to, "Your call is booked", body, "confirmation"))
+        ids.append(_q(m, lead, "vsl-selfie-prompt", "internal", m["username"], f"Record a 30-second hello for {nm}",
+                      f"{nm} just booked. Record a 30-second selfie video: say their name, thank them, and tell them one thing you'll cover on the call "
+                      f"(their biggest challenge: \"{_plain((lead.get('answers') or {}).get('q3'), 200)}\"). Then send it from your own phone, or attach it to the lead "
+                      f"with consent so the 24-hour reminder can link it. Until a real video exists, no message mentions one.", "selfie", internal=True))
+    if not done.get("quadrant"):
+        for i, em in enumerate((c.get("emails") or [])[:4]):
+            ids.append(_q(m, lead, "vsl-quadrant-email", "email", lead.get("email") or "", em["subject"],
+                          em["body"].replace("{first_name}", nm) + f"\n\n{_sig(c)}", f"quadrant-{i + 1}", send_at=time.time() + 3600 * (2 + 20 * i)))
+        done["quadrant"] = 1
+    done[key] = [x for x in ids if x]; _upd(lead["token"], drafts=done)
 
-def _queue_reminders(m, lead):
-    c = m["copy"]; done = lead.get("drafts") or {}
-    if done.get("rem") == lead.get("booked_at"): return
-    nm = _first(lead); ch, to = _ch(lead); ids = []
-    at = _parse_at(lead.get("booked_at"))
-    for lab, hrs in (("24 hours", 24), ("2 hours", 2), ("10 minutes", 10 / 60)):
-        t = f"in {lab}" if hrs > 1 else "in 10 minutes"
-        body = (f"Hi {nm}, a quick reminder: our call is {t} ({lead['booked_at']} UK time). " +
-                ("Here's the link to join: {call_link}. " if hrs < 1 else "If you haven't yet, watch the short videos on your prep page: {confirm_link}. ") +
-                f"Add it to your calendar: {{ics_link}}. {_sig(c)}" + (" Reply STOP to opt out." if ch == "sms" else ""))
-        ids.append(_q(m, lead, "vsl-reminder", ch, to, f"Reminder: our call {t}", body, f"reminder-{lab.replace(' ', '')}", send_at=(at - hrs * 3600) if at else None))
-    done["rem"] = lead.get("booked_at"); done["rem_ids"] = [x for x in ids if x]; _upd(lead["token"], drafts=done)
+def _queue_reminders(m, lead, now=None, pre_education=False):
+    """24h / 2h / 10min reminder drafts via reminder_ladder: only for a confirmed live booking, past-due steps skipped (never a catch-up
+    burst), suppression re-checked before each step, a personal video mentioned only when a real consented one is attached."""
+    from . import reminder_ladder as RL
+    return RL.draft_ladder(m, lead, now=now, pre_education=pre_education)
 
 def _queue_noshow(m, lead):
     c = m["copy"]; done = lead.get("drafts") or {}
@@ -911,7 +988,8 @@ def _sync_leads_row(lead):
     qs = _questions({"who": "", "offer": ""})
     ans = [{"q": q["key"], "a": (lead.get("answers") or {}).get(q["key"])} for q in qs[1:] if (lead.get("answers") or {}).get(q["key"])]
     try:
-        db.x("UPDATE leads SET answers=?, message=? WHERE id=?", (json.dumps(ans), f"VSL funnel: {ROUTE_LABEL.get(lead.get('route'), 'application in progress')} · score {lead.get('score') or 0}", lead["lead_id"]))
+        truth = booking_truth(lead); note = f" · {truth['label']}" if truth.get("label") else ""
+        db.x("UPDATE leads SET answers=?, message=? WHERE id=?", (json.dumps(ans), f"VSL funnel: {ROUTE_LABEL.get(lead.get('route'), 'application in progress')} · score {lead.get('score') or 0}{note}", lead["lead_id"]))
         try: db.x("UPDATE leads SET score=?, tier=? WHERE id=?", (lead.get("score") or 0, ROUTE_LABEL.get(lead.get("route"), "partial"), lead["lead_id"]))
         except Exception: pass
     except Exception as ex: print("vslfunnel leads sync failed:", type(ex).__name__)
@@ -971,7 +1049,7 @@ async def submit(m, request):
                 _q(m, lead, "vsl-time-request", "internal", m["username"], f"{_first(lead)} asked for a call: pick a time",
                    f"{lead.get('name')} ({lead.get('email')}) asked for one of: {'; '.join(ws)} (UK time). Open your funnel's lead inbox, set the time, and the confirmation, "
                    f"calendar file and reminders are drafted for you to approve.", "time-request", internal=True)
-            lead = _lead(m, tok); _queue_finish(m, lead)
+            lead = _lead(m, tok); _queue_finish(m, lead, booking_truth(lead)); _sync_leads_row(lead)
             return _go(m, "confirm", utm, t=tok)
         if page == "survey":
             sv = [_plain(form.get(f"sv{i}"), 800) for i in (1, 2, 3)]
@@ -990,14 +1068,20 @@ def _csp(m, c):
             + (f"; frame-src {' '.join(fr)}" if fr else ""))
 
 def ics(m, lead):
-    at = _parse_at(lead.get("booked_at")) if lead else None
-    if not at: raise HTTPException(404, "not found")
+    """The calendar file says the TRUE state: a linked booking record renders through booking_state.ics (TENTATIVE for a request,
+    CONFIRMED, or METHOD:CANCEL); a request without a record has no ICS at all (404); a confirmed time gets STATUS:CONFIRMED."""
+    truth = booking_truth(lead) if lead else None
+    if not truth or truth["state"] == "none": raise HTTPException(404, "not found")
+    hdr = {"Content-Disposition": 'attachment; filename="call.ics"', **{k: v for k, v in sites._HDR.items() if k != "Content-Security-Policy"}}
+    if truth["rec"] is not None: return Response(booking_state.ics(truth["rec"]), media_type="text/calendar", headers=hdr)
+    at = _parse_at(lead.get("booked_at")) if truth["booked"] else None
+    if not at: raise HTTPException(404, "not found")   # a request-a-time lead is not on any calendar: nothing to add
     st = dt.datetime.fromtimestamp(at, dt.timezone.utc); en = st + dt.timedelta(minutes=45); f = "%Y%m%dT%H%M%SZ"
     c = m["copy"]; esc = lambda v: re.sub(r"[,;\\\n]", " ", v or "")
-    body = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//funnel//EN\r\nBEGIN:VEVENT\r\n"
-            f"UID:{lead['token']}@{m['slug']}\r\nDTSTAMP:{dt.datetime.now(dt.timezone.utc).strftime(f)}\r\nDTSTART:{st.strftime(f)}\r\nDTEND:{en.strftime(f)}\r\n"
+    body = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//funnel//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n"
+            f"UID:{lead['token']}@{m['slug']}\r\nDTSTAMP:{dt.datetime.now(dt.timezone.utc).strftime(f)}\r\nDTSTART:{st.strftime(f)}\r\nDTEND:{en.strftime(f)}\r\nSTATUS:CONFIRMED\r\n"
             f"SUMMARY:Call with {esc(c['brand'])}\r\nDESCRIPTION:Your call about {esc(c.get('offer') or 'the programme')}.\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
-    return Response(body, media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="call.ics"', **{k: v for k, v in sites._HDR.items() if k != "Content-Security-Policy"}})
+    return Response(body, media_type="text/calendar", headers=hdr)
 
 def page(m, page, request):
     s = m["slug"]
@@ -1026,9 +1110,9 @@ def page(m, page, request):
         h = render_page(m, page, ctx)
         if isinstance(h, Response): return h
         if lead and page in ("confirm", "received"):
-            px = dict(lead.get("px") or {})
-            px["lead"] = 1
-            if page == "confirm" and lead.get("route") == "Q" and (lead.get("booked") or lead.get("windows")): px["sched"] = 1
+            px = dict(lead.get("px") or {}); fired = pixel_events(page, lead.get("route"), booking_truth(lead)["state"], px)
+            if "Lead" in fired: px["lead"] = 1
+            if "Schedule" in fired: px["sched"] = 1   # only a CONFIRMED qualified booking; a request fires nothing booking-shaped
             if px != (lead.get("px") or {}): _upd(lead["token"], px=px)
         _count_view(s, page)
     return HTMLResponse(h, headers={**sites._HDR, "X-Robots-Tag": "noindex" if not m.get("published") else "all", "Content-Security-Policy": _csp(m, m["copy"])})
@@ -1292,7 +1376,9 @@ def leads(slug, u):
     for r in rows:
         r = _lead(m, r["token"])
         r["route_label"] = ROUTE_LABEL.get(r.get("route") or "", "Partial (didn't finish)")
-        r["when"] = dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"
+        w = dt.datetime.fromtimestamp(r["created"], sites.UK)
+        r["when"] = f"{w.strftime('%a')} {w.day} {w.strftime('%b')}, {w.strftime('%H:%M')} UK time"   # %-d is glibc-only (fails on Windows)
+        r["booking"] = {k: v for k, v in booking_truth(r).items() if k != "rec"}
         r["wait_mins"] = int(((r.get("contacted_at") or time.time()) - r["created"]) // 60)
         r.pop("px", None)
         out.append(r)
@@ -1313,11 +1399,31 @@ def set_lead(slug, tok, u, p):
             v = sites.when_label(dt.datetime.fromtimestamp(at, sites.UK)).replace(" UK time", "") if hasattr(sites, "when_label") else v
             kw.update(booked_at=dt.datetime.fromtimestamp(at, sites.UK).isoformat(timespec="minutes"), booked=1)
             kw.setdefault("status", "Booked")
+    from . import reminder_ladder as RL
+    if "booking_id" in p:
+        bid = str(p.get("booking_id") or "").strip()[:40]
+        rec = booking_state.get(bid) if bid else None
+        if bid and not rec: raise HTTPException(404, "No booking with that id in this workspace.")
+        kw["booking_id"] = bid or None
+        if rec and booking_state.is_confirmed(rec):
+            kw["booked"] = 1; kw["booked_at"] = booking_state.local_start(rec).astimezone(sites.UK).isoformat(timespec="minutes"); kw.setdefault("status", "Booked")
+        elif rec and rec["state"] == "cancelled": kw["booked"] = 0; kw.setdefault("status", "Cancelled")
+        elif rec: kw["booked"] = 0; kw["booked_at"] = None   # requested / unknown: nothing is booked
+    if "personal_video" in p:
+        pv = p.get("personal_video") or {}
+        url = str(pv.get("url") or "").strip() if isinstance(pv, dict) else ""
+        if url and (not url.startswith("https://") or not pv.get("consent")):
+            raise HTTPException(400, "A personal video needs an https:// link to the real recording AND your consent to send it; nothing is attached otherwise.")
+        kw["personal_video"] = {"url": url, "consent": True, "recorded_by": _plain(pv.get("recorded_by"), 40) or u.get("username"), "at": time.time()} if url else {}
+    if p.get("opted_out") is True or st == "Opted out": kw["opted_out"] = 1; kw["consent"] = 0; kw["status"] = "Opted out"
     if kw: _upd(tok, **kw)
-    lead = _lead(m, tok)
-    if kw.get("booked_at"):
-        _queue_finish(m, lead); lead = _lead(m, tok); _queue_reminders(m, lead)
-    if kw.get("status") == "No-show": _queue_noshow(m, lead)
+    lead = _lead(m, tok); truth = booking_truth(lead)
+    if kw.get("opted_out") or kw.get("status") == "Cancelled" or truth["cancelled"]:
+        RL.stop_ladder(m, lead, "lead opted out" if kw.get("opted_out") else "booking cancelled", by=u.get("username") or "owner")
+    elif kw.get("booked_at") or "booking_id" in kw:
+        _queue_finish(m, lead, truth); lead = _lead(m, tok); _queue_reminders(m, lead)
+    _sync_leads_row(lead)
+    if kw.get("status") == "No-show" and not RL.suppression_reason(lead): _queue_noshow(m, lead)
     try:
         if lead.get("lead_id") and kw.get("status"): db.x("UPDATE leads SET status=? WHERE id=?", (kw["status"].lower(), lead["lead_id"]))
     except Exception: pass
