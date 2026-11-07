@@ -103,7 +103,7 @@ def sock(tok): return _run() / tok / "app.sock"
 def log_tail(tok, n=3000):
     p = _run() / tok / "app.log"
     try:   # the sandbox writes this file: never follow a link it might plant
-        fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))   # Windows lacks both flags
         try:
             st = os.fstat(fd)
             if __import__("stat").S_ISREG(st.st_mode):

@@ -6,3 +6,6 @@ data/knowledge_store/blobs/ec/ecfc556ae8088c37a9ea0e5d61d39f4c2673f9d2c3b90ccd50
 data/knowledge_store/blobs/c5/c54ec67b2eb6f8fd07df3a43e9051dfde3035de27f4b7dcd610b58f4a170e59e filter=lfs diff=lfs merge=lfs -text
 data/knowledge_store/blobs/7f/7f00598c0230a5948ec574bfc543f6ea56295f604f5daca42b35b6424f37990a filter=lfs diff=lfs merge=lfs -text
 data/knowledge_store/blobs/ef/efd9b7cb215d1f31f01e92a8ec5a426c8a4ae2b170bfc0fe46c84d6ce380cc91 filter=lfs diff=lfs merge=lfs -text
+
+# Knowledge store is content-addressed: never convert line endings on checkout (CRLF would break every blob/view hash on Windows)
+data/knowledge_store/** -text

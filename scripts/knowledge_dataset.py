@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 REPO = HERE.parents[1] if (HERE.parents[1] / "operator_ai").is_dir() else Path("/workspace/operator-ai")
 ROOT = Path(os.environ.get("KD_ROOT", "/workspace/operator-ai/data/knowledge_dataset"))
-MIRRORS = [Path(p) for p in os.environ.get("KD_MIRRORS", "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge").split(":") if p]
+MIRRORS = [Path(p) for p in os.environ.get("KD_MIRRORS", "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge").split(os.pathsep) if p]   # os.pathsep: on Windows ":" would split "C:\..." into a stray "C" mirror
 SOURCES = {"transcripts": Path(os.environ.get("KD_TRANSCRIPTS", "/workspace/course/transcripts")),
            "sops": Path(os.environ.get("KD_SOPS", "/workspace/sops")),
            "method": Path(os.environ.get("KD_METHOD", str(REPO / "operator_ai" / "method_data" / "mbang_method.json")))}

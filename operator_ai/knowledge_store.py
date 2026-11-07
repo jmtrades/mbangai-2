@@ -159,7 +159,7 @@ def set_flag(paths, op="+i"):
 
 def get_flags(p):
     try:
-        fd = os.open(str(p), os.O_RDONLY | os.O_NOFOLLOW)
+        fd = os.open(str(p), os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))   # Windows has no O_NOFOLLOW; the ext4 flags are Linux-only anyway (None there)
         try: return struct.unpack("i", fcntl.ioctl(fd, 0x80086601, b"\0" * 8)[:4])[0]
         finally: os.close(fd)
     except OSError: return None
