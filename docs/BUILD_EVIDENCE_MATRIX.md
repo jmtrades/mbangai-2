@@ -59,7 +59,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 46 | Member-owned integrations and connection lifecycle | C | Partial | | | |
 | 47 | Enterprise UI, mobile and accessible member journey | E | Partial | | | `npm run check` fails 4 pre-existing rules |
 | 48 | Qualified conversion/pixel conditioning and staged cyclic campaigns | D | Partial | | | |
-| 49 | Operational capacity/growth mapping beyond revenue math | C | Partial | | | |
+| 49 | Operational capacity/growth mapping beyond revenue math | C | CONTROLLED | NEW `capacity_model.py`; `hiring.capacity_need` adapter | `test_capacity_model.py` (10) | Proposal-only (no hire/fire/pay fields); no UI wiring yet (Package 33/37); fixtures are labelled DEMO figures |
 | 50 | Ethical profile funnel, positioning and market-awareness loop | D | Partial | | | |
 | 51 | Thinking-time facilitation, priority and time-blocked execution | C | Partial | | | |
 | 52 | Lead magnets, audience-triggered value and verified fulfilment | D | Partial | | | |

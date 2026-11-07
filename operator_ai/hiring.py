@@ -206,3 +206,14 @@ def find_candidates(jd, limit=8, search=None, on_step=None):
     out = [r for r in out if r["fit"] > 0]
     out.sort(key=lambda r: -r["fit"])
     return out[:limit]
+
+def capacity_need(model):
+    """cap49 adapter: read a capacity_model.build() result into what hiring cares about. Proposals only: which roles the model
+    thinks are short, why, and by when; never a listing, a hire or a dismissal. `need` is hiring_need / enablement / demand / none / unknown."""
+    model = model or {}
+    roles = [{"role": p.get("role"), "additional_people": p.get("additional_people"), "hire_by_days_from_now": p.get("hire_by_days_from_now"),
+              "budget": (p.get("budget") or {}).get("note") if isinstance(p.get("budget"), dict) else p.get("budget"), "reason": p.get("reason")}
+             for p in model.get("proposals") or [] if p.get("kind") == "proposal" and p.get("role")]
+    return {"need": model.get("finding") or "unknown", "bottleneck": model.get("bottleneck"), "roles": roles,
+            "reasons": list(model.get("reasons") or []), "unknown": list(model.get("unknown") or []),
+            "decision": "owner (proposal only; nothing posted, hired or paid)"}
