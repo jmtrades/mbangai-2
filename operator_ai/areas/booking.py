@@ -1,9 +1,15 @@
 """Calendar booking on Google Calendar (reuses the 'google_calendar' connection: OAuth client + refresh token + calendar id).
-Ungated: read free slots (freeBusy). Gated ("send"): create the event with a Meet link and email the invite (sendUpdates=all).
-The slot is re-checked against freeBusy at run time, so an approval can never double-book."""
+Ungated: read free slots (freeBusy). Gated ("send"): create the event with a Meet link and email the invite (sendUpdates=all);
+cancel (emails the cancellation) and reschedule (emails the update) are gated the same way.
+
+Every booking is a row in booking_state (one account-bound state model): the approval card is a REQUEST; the row becomes
+CONFIRMED only when Google returns the event (id + readback). Before any create the slot is re-checked against freeBusy AND the
+workspace's own held bookings, so an approval can never double-book. A local time that doesn't exist / happens twice on a DST day
+is a clarification question, never a guess. The calendar account the request was made on must be the one it is confirmed on. A
+create that times out is held as UNKNOWN with its request id: never a blind second create."""
 import datetime as dt, re, uuid
 from zoneinfo import ZoneInfo
-from .. import connections, exec_hub as hub
+from .. import connections, exec_hub as hub, booking_state as BS
 
 B = "https://www.googleapis.com/calendar/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -18,6 +24,18 @@ def _tok(h, c):
 
 def _cal(ctx): return (ctx["conn"].get("calendar_id") or "primary") if ctx["mode"] == "live" else "practice"
 def _z(p): return ZoneInfo(p.get("tz") or "Europe/London")
+def _acct(ctx): return BS.account_fingerprint(ctx.get("conn"), ctx.get("mode"))
+def _ex(e: BS.BookingError): return hub.ExError(str(e), e.fix, e.kind)
+
+def _start(p, key="start"):
+    """Aware start time from the payload. Naive values resolve in the payload's tz; a DST gap/overlap asks instead of guessing."""
+    try: return BS.parse_start(p[key], p.get("tz"), p.get("fold"))
+    except BS.BookingError as e: raise _ex(e)
+    except (KeyError, TypeError, ValueError): raise hub.ExError("The booking needs a start time.", "Say when, e.g. 'tomorrow at 3pm'.", "invalid")
+
+def _label(p):
+    try: return BS.when_label({"start_utc": BS.iso_utc(BS.parse_start(p["start"], p.get("tz"), p.get("fold"))), "tz": p.get("tz") or "Europe/London"})
+    except Exception: return str(p.get("start"))
 
 def busy(h, ctx, hd, start, end):
     j = h.req("POST", f"{B}/freeBusy", headers=hd, json_body={"timeMin": start.isoformat(), "timeMax": end.isoformat(), "items": [{"id": _cal(ctx)}]}) or {}
@@ -27,62 +45,207 @@ def busy(h, ctx, hd, start, end):
         out += [(dt.datetime.fromisoformat(b["start"].replace("Z", "+00:00")), dt.datetime.fromisoformat(b["end"].replace("Z", "+00:00"))) for b in cal.get("busy") or []]
     return [(bs, be) for bs, be in out if bs < end and be > start]
 
+def held(ctx, start, end, exclude=None):
+    """The workspace's own held bookings (requested/confirmed/unknown) as busy time, same account only."""
+    return [(BS._p(r["start_utc"]), BS._p(r["end_utc"])) for r in BS.holds(start, end, exclude, _acct(ctx)[0])]
+
 def free_slots(busy_list, start, days, minutes, z, hours=(9, 17), n=8):
+    """Working-hour slots in zone z. Wall-clock hours are kept across a DST change (09:00 local stays 09:00 local)."""
     out, d = [], start.astimezone(z)
     for i in range(days + 1):
         day = (d + dt.timedelta(days=i)).date()
         if day.weekday() >= 5: continue
-        s = dt.datetime.combine(day, dt.time(hours[0]), z)
-        while s + dt.timedelta(minutes=minutes) <= dt.datetime.combine(day, dt.time(hours[1]), z):
-            e = s + dt.timedelta(minutes=minutes)
-            if s > start + dt.timedelta(hours=2) and not any(s < be and e > bs for bs, be in busy_list): out.append(s)
+        s = dt.datetime.combine(day, dt.time(hours[0]), z); close = dt.datetime.combine(day, dt.time(hours[1]), z)
+        while BS.add_minutes(s, minutes) <= close:
+            e = BS.add_minutes(s, minutes)
+            if s > start + dt.timedelta(hours=2) and BS.classify_local(s.replace(tzinfo=None), z) == "ok" and not any(s < be and e > bs for bs, be in busy_list): out.append(s)
             if len(out) >= n: return out
-            s += dt.timedelta(minutes=30)
+            s = (s.astimezone(dt.timezone.utc) + dt.timedelta(minutes=30)).astimezone(z)   # absolute 30 minutes, so DST days have no phantom/missing slot
     return out
 
 def run_slots(h, p, ctx):
     z = _z(p); now = dt.datetime.fromisoformat(p["now"]) if p.get("now") else dt.datetime.now(dt.timezone.utc)
     days, mins = int(p.get("days") or 5), int(p.get("minutes") or 30)
-    b = busy(h, ctx, _tok(h, ctx["conn"]), now, now + dt.timedelta(days=days + 1))
+    end = now + dt.timedelta(days=days + 1)
+    b = busy(h, ctx, _tok(h, ctx["conn"]), now, end) + held(ctx, now, end)
     sl = free_slots(b, now, days, mins, z)
     return {"rows": [{"when": s.strftime("%a %d %b %H:%M"), "start": s.isoformat(), "minutes": mins} for s in sl], "tz": str(z)}
 
+def _result(rec):
+    w = BS.wording(rec)
+    return {"booking_id": rec["id"], "state": rec["state"], "event_id": rec.get("provider_event_id"), "link": rec.get("link"), "meet": rec.get("meet"),
+            "start": BS.local_start(rec).isoformat(), "invited": rec["attendee"] if rec["state"] in BS.LIVE else None, "when": w["when"], "wording": w["line"], "status_word": w["status_word"]}
+
+def _bound(p, ctx):
+    """The account this was proposed on (stamped by propose_book / chat) must be the account it runs on."""
+    acct, gen = _acct(ctx)
+    if p.get("account") and (p["account"], p.get("conn_gen")) != (acct, gen):
+        raise hub.ExError("The calendar account changed after this was requested, so nothing was booked.",
+                          "Check the Calendar booking connection, then ask again on the right account.", "gate")
+    return acct, gen
+
+def _record(p, ctx, s, e, acct, gen, title):
+    """The booking row this run works on: the payload's booking_id, an existing request by the same guest for that slot, or a new request."""
+    rec = BS.get(p["booking_id"]) if p.get("booking_id") else None
+    if p.get("booking_id") and not rec: raise hub.ExError("That booking doesn't exist in this workspace.", "Check the booking id.", "not_found")
+    if not rec:
+        rec = next((r for r in BS.holds(s, e, account=acct) if r["state"] == "requested" and r["attendee"] == p["email"].lower() and r["start_utc"] == BS.iso_utc(s)), None)
+    if not rec:
+        try: BS.collision(s, e, account=acct)
+        except BS.BookingError as ex: raise _ex(ex)
+        rec = BS.request_window(p["email"], s, int(p.get("minutes") or 30), str(_z(p)), title, account_id=acct, generation=gen, mode=ctx["mode"],
+                                action_id=ctx.get("action"), note=p.get("notes"), check_collision=False)
+    return rec
+
 def run_book(h, p, ctx):
     if not EMAIL.fullmatch(p.get("email") or ""): raise hub.ExError("The booking needs the guest's email address.", "Add it and ask again.", "invalid")
-    s = dt.datetime.fromisoformat(p["start"])
-    if s.tzinfo is None: s = s.replace(tzinfo=_z(p))
-    e = s + dt.timedelta(minutes=int(p.get("minutes") or 30))
+    s = _start(p); e = BS.add_minutes(s, p.get("minutes") or 30)
+    if s < dt.datetime.now(dt.timezone.utc) and not p.get("_allow_past"): raise hub.ExError("That time has already passed.", "Pick a future time.", "invalid")
+    acct, gen = _bound(p, ctx)
+    rec = _record(p, ctx, s, e, acct, gen, p.get("title") or "Call")
+    try: BS.check_account(rec, acct, gen)
+    except BS.BookingError as ex: raise _ex(ex)
+    if rec["state"] == "unknown":
+        raise hub.ExError(f"An earlier attempt for this booking had an unknown outcome (request {rec['request_id'] or rec['id']}), so I won't create a second event.",
+                          "Check the calendar for that event first; cancel the held booking or confirm it, then ask again.", "held")
+    if rec["state"] == "cancelled": raise hub.ExError("That booking was cancelled.", "Make a new request instead.", "invalid")
+    if rec["state"] in BS.LIVE: return _result(rec)      # already confirmed earlier (retry / double tap): no second event, no second invite
+    hd = _tok(h, ctx["conn"])
+    if busy(h, ctx, hd, s, e): raise hub.ExError(f"You're no longer free at {s.strftime('%a %d %b %H:%M')}.", "Ask for free slots and pick another.", "invalid")
+    try: BS.collision(s, e, exclude=rec["id"], account=acct)
+    except BS.BookingError as ex: raise _ex(ex)
+    rid = f"opai-{rec['id']}"; BS.set_request_id(rec["id"], rid)
+    body = {"summary": rec["title"], "description": ((p.get("notes") or "") + "\n\n" + NOTE).strip(),
+            "start": {"dateTime": s.isoformat(), "timeZone": str(_z(p))}, "end": {"dateTime": e.isoformat(), "timeZone": str(_z(p))},
+            "attendees": [{"email": p["email"]}], "conferenceData": {"createRequest": {"requestId": rid, "conferenceSolutionKey": {"type": "hangoutsMeet"}}},
+            "reminders": {"useDefault": True}}
+    try: j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": "all", "conferenceDataVersion": 1}) or {}
+    except hub.ExError as ex:
+        if ex.kind == "unknown":
+            BS.mark_unknown(rec["id"], rid, str(ex))
+            raise hub.ExError(f"{ex} Booking {rec['id']} is held as UNKNOWN (request {rid}); I won't create a second event.", ex.fix, "unknown")
+        raise
+    if not j.get("id"):
+        BS.mark_unknown(rec["id"], rid, "no event id in the reply")
+        raise hub.ExError("Google answered without an event id, so it's unknown whether the event exists; the booking is held, not confirmed.",
+                          "Check the calendar before trying again.", "unknown")
+    try: rec = BS.confirm(rec["id"], j["id"], j, account_id=acct, generation=gen, link=j.get("htmlLink"), meet=j.get("hangoutLink"), action_id=ctx.get("action"))
+    except BS.BookingError as ex: raise _ex(ex)
+    return _result(rec)
+
+def readback_book(h, p, ctx, row=None):
+    """exec_hub.reconcile() for a held 'unknown' create: GET the calendar's events around the slot (never a second insert). The event is
+    ours when the guest is an attendee and it starts at the requested time; then the booking is confirmed from that readback."""
+    s = _start(p); e = BS.add_minutes(s, p.get("minutes") or 30); acct, gen = _acct(ctx)
+    rec = BS.get(p["booking_id"]) if p.get("booking_id") else next((r for r in BS.list_bookings(state="unknown", attendee=p.get("email")) if r["start_utc"] == BS.iso_utc(s)), None)
+    if not rec or rec["state"] != "unknown": return None
+    th = hub.Http("booking", h.mode, h.action); hd = _tok(th, ctx["conn"]); h.calls += th.calls   # the token exchange is a POST in form only (nothing is sent); audited with the readback
+    j = h.req("GET", f"{B}/calendars/{_cal(ctx)}/events", headers=hd,
+              params={"timeMin": BS.iso_utc(s - dt.timedelta(minutes=1)), "timeMax": BS.iso_utc(e), "singleEvents": "true", "q": p["email"]}) or {}
+    want = s.astimezone(dt.timezone.utc)
+    for ev in j.get("items") or []:
+        if ev.get("status") == "cancelled" or not ev.get("id"): continue
+        st = (ev.get("start") or {}).get("dateTime")
+        if not st or BS._p(st).astimezone(dt.timezone.utc) != want: continue
+        if p["email"].lower() not in [(a.get("email") or "").lower() for a in ev.get("attendees") or []]: continue
+        try: rec = BS.confirm(rec["id"], ev["id"], ev, account_id=acct, generation=gen, link=ev.get("htmlLink"), meet=ev.get("hangoutLink"), action_id=ctx.get("action"))
+        except BS.BookingError as ex: raise _ex(ex)
+        return _result(rec)
+    return None
+
+def _live_rec(p, ctx):
+    rec = BS.get(p.get("booking_id") or "")
+    if not rec: raise hub.ExError("That booking doesn't exist in this workspace.", "Check the booking id.", "not_found")
+    acct, gen = _bound(p, ctx)
+    try: BS.check_account(rec, acct, gen)
+    except BS.BookingError as ex: raise _ex(ex)
+    return rec, acct, gen
+
+def run_cancel(h, p, ctx):
+    rec, acct, gen = _live_rec(p, ctx)
+    if rec["state"] == "cancelled": return _result(rec)
+    note = ""
+    if rec["state"] in BS.LIVE:
+        h.req("DELETE", f"{B}/calendars/{_cal(ctx)}/events/{rec['provider_event_id']}", headers=_tok(h, ctx["conn"]), params={"sendUpdates": "all"})
+    elif rec["state"] == "unknown": note = " The create had an unknown outcome, so check the calendar for a stray event."
+    rec = BS.cancel(rec["id"], p.get("reason") or "", by=ctx.get("action"), provider_readback=rec["state"] in BS.LIVE)
+    r = _result(rec); r["wording"] += note; return r
+
+def run_reschedule(h, p, ctx):
+    rec, acct, gen = _live_rec(p, ctx)
+    if rec["state"] == "cancelled": raise hub.ExError("That booking was cancelled.", "Make a new request instead.", "invalid")
+    if rec["state"] == "unknown": raise hub.ExError("That booking's create had an unknown outcome, so it can't be moved yet.", "Check the calendar first.", "held")
+    pp = {**p, "tz": p.get("tz") or rec["tz"]}
+    s = _start(pp); mins = int(p.get("minutes") or rec["minutes"] or 30); e = BS.add_minutes(s, mins)
     if s < dt.datetime.now(dt.timezone.utc) and not p.get("_allow_past"): raise hub.ExError("That time has already passed.", "Pick a future time.", "invalid")
     hd = _tok(h, ctx["conn"])
     if busy(h, ctx, hd, s, e): raise hub.ExError(f"You're no longer free at {s.strftime('%a %d %b %H:%M')}.", "Ask for free slots and pick another.", "invalid")
-    body = {"summary": p.get("title") or "Call", "description": ((p.get("notes") or "") + "\n\n" + NOTE).strip(),
-            "start": {"dateTime": s.isoformat(), "timeZone": str(_z(p))}, "end": {"dateTime": e.isoformat(), "timeZone": str(_z(p))},
-            "attendees": [{"email": p["email"]}], "conferenceData": {"createRequest": {"requestId": uuid.uuid4().hex, "conferenceSolutionKey": {"type": "hangoutsMeet"}}},
-            "reminders": {"useDefault": True}}
-    j = h.req("POST", f"{B}/calendars/{_cal(ctx)}/events", headers=hd, json_body=body, params={"sendUpdates": "all", "conferenceDataVersion": 1}) or {}
-    return {"event_id": j.get("id"), "link": j.get("htmlLink"), "meet": j.get("hangoutLink"), "start": s.isoformat(), "invited": p["email"]}
+    try:
+        BS.collision(s, e, exclude=rec["id"], account=acct)
+        j = None
+        if rec["state"] in BS.LIVE:
+            j = h.req("PATCH", f"{B}/calendars/{_cal(ctx)}/events/{rec['provider_event_id']}", headers=hd, params={"sendUpdates": "all"},
+                      json_body={"start": {"dateTime": s.isoformat(), "timeZone": pp["tz"]}, "end": {"dateTime": e.isoformat(), "timeZone": pp["tz"]}}) or {}
+        rec = BS.reschedule(rec["id"], s, mins, pp["tz"], readback=j, account_id=acct, generation=gen, by=ctx.get("action"))
+    except BS.BookingError as ex: raise _ex(ex)
+    return _result(rec)
 
 def practice(method, url, body):
     if url.endswith("/freeBusy"):
         t = dt.datetime.fromisoformat(body["timeMin"]); d = (t + dt.timedelta(days=1)).date()
         bs = dt.datetime.combine(d, dt.time(9), dt.timezone.utc)
         return {"calendars": {"practice": {"busy": [{"start": bs.isoformat(), "end": (bs + dt.timedelta(hours=2)).isoformat()}]}}}
-    if "/events" in url: eid = f"practice_ev_{uuid.uuid4().hex[:6]}"; return {"id": eid, "htmlLink": "", "hangoutLink": ""}
+    if "/events/" in url:
+        eid = url.rsplit("/", 1)[1]
+        return {} if method == "DELETE" else {"id": eid, "status": "confirmed", "htmlLink": "", "hangoutLink": ""}
+    if url.endswith("/events"):
+        if method == "GET": return {"items": []}
+        eid = f"practice_ev_{uuid.uuid4().hex[:6]}"; return {"id": eid, "status": "confirmed", "htmlLink": "", "hangoutLink": ""}
     return {}
 
 def _t(c):
     h = hub.Http("booking", "live"); hd = _tok(h, c)
     j = h.req("GET", f"{B}/calendars/{c.get('calendar_id') or 'primary'}", headers=hd); return True, f"calendar readable ({j.get('timeZone', '?')})"
 
+def _d_book(p):
+    return (f"REQUEST to book '{p.get('title') or 'Call'}' with {p.get('email')} for {_label(p)}. Not booked yet: it becomes CONFIRMED only when Google returns "
+            f"the event, and only then is the invite (Meet link) emailed")
+def _d_cancel(p):
+    r = BS.get(p.get("booking_id") or "")
+    return f"Cancel the {r['state']} booking with {r['attendee']} on {BS.when_label(r)} and email the cancellation" if r else "Cancel a booking"
+def _d_move(p):
+    r = BS.get(p.get("booking_id") or "")
+    return (f"Move the {r['state']} booking with {r['attendee']} from {BS.when_label(r)} to {_label({**p, 'tz': p.get('tz') or r['tz']})} and email the update"
+            if r else "Reschedule a booking")
+
 hub.area("booking", "Calendar booking", "google_calendar", {
     "slots": {"gate": None, "run": run_slots, "describe": lambda p: f"Read free {p.get('minutes') or 30}-min slots for the next {p.get('days') or 5} working days"},
-    "book": {"gate": "send", "run": run_book, "describe": lambda p: f"Book '{p.get('title') or 'Call'}' with {p.get('email')} at {p.get('start')} and email them the invite (Meet link)"},
+    "book": {"gate": "send", "run": run_book, "describe": _d_book, "readback": readback_book},
+    "cancel": {"gate": "send", "run": run_cancel, "describe": _d_cancel},
+    "reschedule": {"gate": "send", "run": run_reschedule, "describe": _d_move},
 }, practice, live_note="Invites go to real people: try it with your own second email first.", test=_t)
+
+def stamp_account(payload):
+    """Bind a booking payload to the calendar account it is proposed on (run_book refuses if the account changed by run time)."""
+    acct, gen = _acct(hub.ctx_for("booking", hub.mode("booking")))
+    return {**payload, "account": acct, "conn_gen": gen}
+
+def propose_book(payload, user, thread_id=None):
+    """Other packages: propose a booking (gated: owner tap). The card says REQUEST; the result says CONFIRMED only after readback."""
+    return hub.propose("booking", "book", stamp_account(payload), user, thread_id)
+def propose_cancel(booking_id, user, thread_id=None, reason=""):
+    return hub.propose("booking", "cancel", stamp_account({"booking_id": booking_id, "reason": reason}), user, thread_id)
+def propose_reschedule(booking_id, start, user, thread_id=None, minutes=None, tz=None, fold=None):
+    p = {"booking_id": booking_id, "start": start.isoformat() if isinstance(start, dt.datetime) else start}
+    if minutes: p["minutes"] = int(minutes)
+    if tz: p["tz"] = tz
+    if fold is not None: p["fold"] = fold
+    return hub.propose("booking", "reschedule", stamp_account(p), user, thread_id)
 
 # ------------------------------------------------------------------ time parsing (shared with social_schedule)
 TIME = re.compile(r"\b(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b|\b(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\b|\bat\s+(\d{1,2})\b", re.I)
 def parse_when(text, z=None, now=None):
-    """'tomorrow at 3pm', 'thursday 10:30', '2026-11-03 14:00' -> aware datetime, or None."""
+    """'tomorrow at 3pm', 'thursday 10:30', '2026-11-03 14:00' -> aware datetime, or None. (DST gap/overlap: see clarify_when.)"""
     z = z or ZoneInfo("Europe/London"); now = (now or dt.datetime.now(z)).astimezone(z)
     m = re.search(r"\b(20\d\d-\d\d-\d\d)[ t](\d{1,2}):(\d{2})\b", text)
     if m: return dt.datetime.fromisoformat(f"{m.group(1)}T{int(m.group(2)):02d}:{m.group(3)}").replace(tzinfo=z)
@@ -102,6 +265,12 @@ def parse_when(text, z=None, now=None):
     else: hh, mm = int(t.group(6)), 0; hh = hh + 12 if hh < 8 else hh
     if hh > 23 or mm > 59: return None
     return dt.datetime.combine(day, dt.time(hh, mm), z)
+
+def clarify_when(when):
+    """None when the parsed wall time is fine; otherwise the question to ask (DST gap or overlap) instead of guessing."""
+    if when is None: return None
+    try: BS.resolve_local(when.replace(tzinfo=None), when.tzinfo); return None
+    except BS.BookingError as e: return f"{e} {e.fix}"
 
 # ------------------------------------------------------------------ chat
 _NAME = re.compile(r"\bwith\s+((?:DEMO\s+)?[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?)")
@@ -123,7 +292,7 @@ def _lookup_email(name):
     return None
 
 def _book_by_name(X, turn, sid, user, name, when):
-    """No email on file: log the call in the pipeline (internal), draft the confirmation, and ask for the email. Nothing is sent."""
+    """No email on file: log the call REQUEST in the pipeline (internal), draft the confirmation, and ask for the email. Nothing is sent."""
     from .. import office
     first = name.replace("DEMO ", "").split()[0]
     wl = when.strftime("%A %d %b at %H:%M").replace(" 0", " ") if when else "the time you agree"
@@ -132,18 +301,18 @@ def _book_by_name(X, turn, sid, user, name, when):
         office._deals_init()
         from .. import db
         r = db.q("SELECT id FROM office_deals WHERE lower(name)=lower(?) ORDER BY updated DESC LIMIT 1", (name,), one=True)
-        p = {"name": name, "stage": "call_booked", "next_step": f"Sales call {wl}", "source": "chat"}
+        p = {"name": name, "stage": "call_booked", "next_step": f"Sales call {wl} (requested, not yet on the calendar)", "source": "chat"}
         if when: p["due"] = when.date().isoformat()
         d = office.update_deal(user, r["id"], p) if r else office.add_deal(user, p)
-        note = f"Logged in your pipeline: **{name}** is now at *Call booked* ({wl}). [Open pipeline](#/pipeline)"
+        note = f"Logged in your pipeline: **{name}** is now at *Call booked* ({wl}, requested: no calendar event yet). [Open pipeline](#/pipeline)"
     except Exception: note = "I couldn't update the pipeline just now, so add it there when you get a sec."
-    turn.step(sid, label=f"Call with {name} logged ({wl})", status="done")
-    draft = (f"Hey {first}, great chatting. You're booked in for {wl} (UK time). It's a relaxed 30-minute call: we'll look at where you are now, "
-             f"what's got in the way before, and whether the programme's a fit. No pressure either way. "
+    turn.step(sid, label=f"Call with {name} requested ({wl})", status="done")
+    draft = (f"Hey {first}, great chatting. I've pencilled in {wl} (UK time) for our call and I'll send the calendar invite to confirm it. It's a relaxed 30-minute call: "
+             f"we'll look at where you are now, what's got in the way before, and whether the programme's a fit. No pressure either way. "
              f"Reply here if the time stops working and I'll move it. Speak then!")
     turn.say(f"{note}\n\n**Confirmation message (draft, not sent):**\n\n> {draft}\n\n"
-             f"I don't have {first}'s email, so no calendar invite yet. Add it (e.g. 'book {name} {first.lower()}@example.com {when.strftime('%a %H:%M') if when else 'Tue 7pm'}') "
-             f"and I'll prepare the invite for your approval. Nothing goes out until you tap Approve.")
+             f"I don't have {first}'s email, so no calendar invite yet: this is a request, not a confirmed booking. Add it (e.g. 'book {name} {first.lower()}@example.com "
+             f"{when.strftime('%a %H:%M') if when else 'Tue 7pm'}') and I'll prepare the invite for your approval. Nothing goes out until you tap Approve.")
     return {"tool": "booking_book", "status": "drafted", "final": True}
 
 def chat(X):
@@ -163,6 +332,8 @@ def chat(X):
     def t_book(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Booking calls"): return {"tool": "booking_book", "final": True}
         em = EMAIL.findall(turn.user_text); when = parse_when(turn.user_text)
+        q = clarify_when(when)
+        if q: turn.step(sid, label="Which time did you mean?", status="done"); turn.say(q + " Nothing has been booked."); return {"tool": "booking_book", "final": True}
         if not em:
             nm = _who_named(turn.user_text)
             hit = _lookup_email(nm) if nm else None
@@ -174,8 +345,8 @@ def chat(X):
         m = re.search(r"\b(discovery|strategy|sales|onboarding|intro|demo|consultation)\b", turn.user_text, re.I)
         if m: title = m.group(1).title() + (" call" if m.group(1).lower() not in ("demo", "consultation") else "")
         mins = int((re.search(r"\b(15|20|30|45|60)[ -]?min", turn.user_text) or [None, 30])[1])
-        a = X.propose_and_report(turn, sid, user, "booking", "book", {"email": em[0], "start": when.isoformat(), "minutes": mins, "title": title}, "Calendar invite",
-                                 lambda a: f"Booked and invited under your standing permission. {X.mode_line('booking')}")
+        a = X.propose_and_report(turn, sid, user, "booking", "book", stamp_account({"email": em[0], "start": when.isoformat(), "minutes": mins, "title": title}), "Calendar invite",
+                                 lambda a: f"{(a.get('result') or {}).get('wording') or 'Confirmed.'} {X.mode_line('booking')}")
         return {"tool": "booking_book", "status": a["status"], "final": True}
 
     def fast(t, tid, user):
@@ -186,4 +357,4 @@ def chat(X):
         if R_SLOTS.search(t): return go("booking_slots")
         if R_BOOK.search(t) and EMAIL.search(t): return go("booking_book")
     X.add_area_chat({"booking_slots": t_slots, "booking_book": t_book}, "Calendar", fast,
-                    "- booking_slots: free 30-min slots on the owner's Google Calendar. booking_book: book a call with someone by email at a time and send the invite (one-tap). args: none")
+                    "- booking_slots: free 30-min slots on the owner's Google Calendar. booking_book: request a call with someone by email at a time; the invite is sent only after the owner's tap and the booking is confirmed only when the calendar returns the event. args: none")

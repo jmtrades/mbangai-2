@@ -102,6 +102,18 @@ class GoogleCalendar:
             ev = self.get_event(eid); dup = True                    # already created by an earlier attempt: no second invite
         return {"id": ev.get("id"), "html_link": ev.get("htmlLink"), "status": ev.get("status"), "duplicate": dup, "mode": self.mode,
                 "invite_sent": send_updates == "all" and not dup}
+    def update_event(self, eid, start, end, tz, send_updates="all"):
+        """Move an event (PATCH start/end). Returns the provider's readback of the moved event."""
+        r = net.request("PATCH", f"{self._cal()}/events/{eid}", tenant=self.tenant, idempotent=True, headers=self._h(), params={"sendUpdates": send_updates},
+                        json={"start": {"dateTime": _iso(start), "timeZone": tz}, "end": {"dateTime": _iso(end), "timeZone": tz}})
+        ev = r.json(); return {"id": ev.get("id"), "status": ev.get("status"), "start": (ev.get("start") or {}).get("dateTime"), "mode": self.mode, "update_sent": send_updates == "all"}
+    def delete_event(self, eid, send_updates="all"):
+        """Cancel an event (DELETE, cancellation emailed when send_updates='all'). A 404/410 counts as already gone, not an error."""
+        try: net.request("DELETE", f"{self._cal()}/events/{eid}", tenant=self.tenant, idempotent=True, headers=self._h(), params={"sendUpdates": send_updates})
+        except net.LiveError as e:
+            if e.status not in (404, 410): raise
+            return {"id": eid, "status": "cancelled", "already_gone": True, "mode": self.mode, "cancel_sent": False}
+        return {"id": eid, "status": "cancelled", "already_gone": False, "mode": self.mode, "cancel_sent": send_updates == "all"}
 
 def _q(s):
     from urllib.parse import quote
@@ -124,6 +136,14 @@ class LocalCalendar:
         if ex: return {"id": eid, "html_link": None, "status": ex["status"], "duplicate": True, "mode": self.mode, "invite_sent": False}
         self.db.x("INSERT INTO calendar_events VALUES(?,?,?,?,?,?,?,?,?)", (eid, summary, description, _iso(start), _iso(end), tz, attendee, "confirmed", time.time()))
         return {"id": eid, "html_link": None, "status": "confirmed", "duplicate": False, "mode": self.mode, "invite_sent": False}
+    def update_event(self, eid, start, end, tz, send_updates="none"):
+        if not self.get_event(eid): raise SlotTaken("no such local event")
+        self.db.x("UPDATE calendar_events SET start=?, end=?, tz=? WHERE id=?", (_iso(start), _iso(end), tz, eid))
+        return {"id": eid, "status": "confirmed", "start": _iso(start), "mode": self.mode, "update_sent": False}
+    def delete_event(self, eid, send_updates="none"):
+        ex = self.get_event(eid)
+        if ex: self.db.x("UPDATE calendar_events SET status='cancelled' WHERE id=?", (eid,))
+        return {"id": eid, "status": "cancelled", "already_gone": not ex or ex["status"] == "cancelled", "mode": self.mode, "cancel_sent": False}
 
 def offer_slots(cal, n=2, days=10, now=None):
     """Next n free slots inside the tenant's working hours (setting calendar_hours, calendar_timezone), weekdays only,

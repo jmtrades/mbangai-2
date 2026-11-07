@@ -89,3 +89,22 @@ def test_local_calendar_conflicts_and_idempotency():
         r1 = cal.create_event("abc12", "s", "d", st, en, "Europe/London", "x@example.org"); r2 = cal.create_event("abc12", "s", "d", st, en, "Europe/London", "x@example.org")
         assert not r1["duplicate"] and r2["duplicate"] and not r1["invite_sent"]
         assert not gcal.is_free(cal, st, en)
+
+def test_cancel_and_move_events_local_and_google(wire):
+    t = f"g{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "Local")
+    with tenancy.use(t):
+        cal = gcal.for_tenant(); st = dt.datetime(2026, 11, 18, 14, tzinfo=dt.timezone.utc); en = st + dt.timedelta(minutes=30)
+        cal.create_event("mv123", "s", "d", st, en, "Europe/London", "x@example.org")
+        assert not gcal.is_free(cal, st, en)
+        m = cal.update_event("mv123", st + dt.timedelta(hours=2), en + dt.timedelta(hours=2), "Europe/London")
+        assert m["id"] == "mv123" and gcal.is_free(cal, st, en) and not gcal.is_free(cal, st + dt.timedelta(hours=2), en + dt.timedelta(hours=2))
+        c = cal.delete_event("mv123"); assert c["status"] == "cancelled" and not c["already_gone"] and not c["cancel_sent"]
+        assert gcal.is_free(cal, st + dt.timedelta(hours=2), en + dt.timedelta(hours=2)) and cal.delete_event("mv123")["already_gone"]
+    g = mk(wire)
+    with tenancy.use(g):
+        cal = gcal.for_tenant(); eid = gcal.event_id(g, "booking-9"); st = dt.datetime(2026, 11, 18, 14, tzinfo=dt.timezone.utc)
+        cal.create_event(eid, "Call", "d", st, st + dt.timedelta(minutes=30), "Europe/London", "lead@example.org")
+        r = cal.delete_event(eid)
+    assert r["status"] == "cancelled" and r["cancel_sent"] and r["mode"] == "google"
+    dl = [x for x in wire.google.requests if x["method"] == "DELETE"]
+    assert len(dl) == 1 and dl[0]["path"].endswith(f"/events/{eid}") and dl[0]["query"]["sendUpdates"] == "all"
