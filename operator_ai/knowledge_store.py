@@ -13,7 +13,7 @@ Guarantees (see /workspace/launch-e2e/KNOWLEDGE_STORE.md):
 Stdlib only, so cron can run it with any python3.
 
 CLI:  python -m operator_ai.knowledge_store {sync|ingest --source haynes <dir|manifest.jsonl>|import-legacy|verify|
-      restore-drill|replicate|mirror|stats|history RID|get RID [--ver N]|reindex|seal}
+      restore-drill|replicate|mirror|stats|history RID|get RID [--ver N]|reindex|seal|audit-authorship}
 """
 import argparse, contextlib, datetime as dt, fcntl, hashlib, io, json, os, re, shutil, sqlite3, struct, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
@@ -70,29 +70,106 @@ def _want(spec, rel):
     return ext in TEXT_EXT
 
 # ---- source / authorship tagging ----
+# These headers are ATTRIBUTION only (who the title page says presented the text, which record the project signed). They are
+# never authentication and never commercial rights: licence / provenance status lives in operator_ai/provenance.py.
 SIGNED_BY_MBANG = {"cold_video_pitch", "show_rate_sales_guide", "mastering_vsls", "5_Point_Client_Retention_Strategy_SOP"}
 BOOK_DIGESTS = {"boron_letters", "breakthrough_advertising", "cashvertising", "copywriting_secrets", "advanced_language_patterns"}
 HAYNES_COURSE_PDFS = {"Hammer_Them_Ad_Strategy_SOP_1_", "Direct_Response_Ad_Creation_Framework_SOP", "Direct_Response_Ad_Creation_Framework_SOP_Expanded"}
 MBANG_CORPORA = {"owner_public", "kajabi", "owner_notes", "owner_guest", "owner_pending", "owner_calls"}
 
-def _haynes_marked(text): return bool(re.search(r"\bhaynes\b", text or "", re.I))
+# Evidence classes (authorship-v2). The old rule tagged ANY mention of "Haynes" in the first 200 KB as authorship, so an SOP
+# that merely borrowed from him (sops/usp_creation.txt:9) was filed as his. Now only explicit evidence attributes a text:
+#   (a) a title-page byline in the first TITLE_PAGE_LINES non-blank lines ("Presented by <name>", "by <name>", or a title line
+#       that opens with a known author's name)                        -> attributed to that name
+#   (b) the project's signature record (SIGNED_BY_MBANG)              -> mbang-signed
+#   (c) a book digest (BOOK_DIGESTS)                                  -> third-party
+#   (d) "Borrowed from ..." lines or body mentions                    -> library-sop, UNATTRIBUTED, with an `influences` list
+#   (e) course PDFs keep their file-name rule (HAYNES_COURSE_PDFS)
+TITLE_PAGE_LINES = 8
+KNOWN_AUTHORS = (   # key, label, pattern a name must match to be that author
+    ("haynes", "jeremy-haynes", re.compile(r"\bhaynes\b", re.I)),
+    ("mbang", "mbang", re.compile(r"\bmbang\b", re.I)),
+)
+_BYLINE_RE = re.compile(r"^\W*(?:presented|written|created|authored|compiled|taught)?\s*by[:\s]+(?P<name>[^\n]{2,80}?)[\s.]*$", re.I)
+_INFLUENCE_RE = re.compile(r"\b(?:borrowed|adapted|adopted|inspired|drawn)\s+from\b[:\s]*(?P<names>[^\n)]{2,200})", re.I)
+_NAME_RE = re.compile(r"(?:[A-Z][\w.'’-]*\s?){1,4}")   # an influence is a proper name ("Eugene Schwartz"), not a clause
+_TITLE_NAME_RE = re.compile(r"^\W*(?P<name>jeremy\s+haynes|(?:jo[eë]l\s+|daniel\s+)*mbang)\b", re.I)
+
+def _haynes_marked(text): return bool(re.search(r"\bhaynes\b", text or "", re.I))   # kept for callers; no longer decides authorship
+
+def _author_key(name):
+    for key, label, rx in KNOWN_AUTHORS:
+        if rx.search(name or ""): return key, label
+    return None, None
+
+def _split_names(blob):
+    parts = re.split(r",|;|\band\b|&|/", blob or "")
+    names = [re.sub(r"\s+", " ", x).strip(" .:-") for x in parts]
+    return [n for n in names if n and _NAME_RE.fullmatch(n)]
+
+def authorship_evidence(data, title_lines=TITLE_PAGE_LINES):
+    """Read-only scan of one text. -> {"byline": {"name", "line", "how"}|None, "influences": [...], "body_mentions": [{"name","line"}...]}.
+    Lines are 1-based over the first 200 KB; the title page is the first `title_lines` non-blank lines."""
+    text = (data or b"")[:200000].decode("utf-8", "ignore").replace("\ufeff", "")
+    lines = text.split("\n")
+    byline = None; influences = []; mentions = []; seen_title = 0
+    for i, raw in enumerate(lines, 1):
+        line = raw.strip()
+        if not line: continue
+        m = _INFLUENCE_RE.search(line)
+        if m:
+            for n in _split_names(m.group("names")):
+                if n not in influences: influences.append(n)
+        on_title_page = seen_title < title_lines; seen_title += 1
+        if on_title_page and byline is None and not m:
+            b = _BYLINE_RE.match(line)
+            if b: byline = {"name": b.group("name").strip(), "line": i, "how": "byline"}
+            else:
+                t = _TITLE_NAME_RE.match(line)
+                if t: byline = {"name": t.group("name"), "line": i, "how": "title line"}
+        if not on_title_page or m:
+            for key, label, rx in KNOWN_AUTHORS:
+                if rx.search(line) and len(mentions) < 50: mentions.append({"name": label, "line": i})
+    return {"byline": byline, "influences": influences, "body_mentions": mentions}
+
+def _sop_tag(stem, data):
+    """Evidence-class tagging of one library SOP (see classes above). -> (source, authorship, extra)."""
+    ev = authorship_evidence(data); extra = {}
+    if ev["influences"]: extra["influences"] = ev["influences"]
+    if ev["byline"]:
+        extra["byline"] = ev["byline"]["name"]; extra["byline_line"] = ev["byline"]["line"]
+    if stem in SIGNED_BY_MBANG:
+        extra["authorship_evidence"] = "project signature record (SIGNED_BY_MBANG)" + (f"; {ev['byline']['how']} line {ev['byline']['line']}" if ev["byline"] else "")
+        return "mbang", "mbang-signed", extra
+    if stem in BOOK_DIGESTS:
+        extra["authorship_evidence"] = "book digest (BOOK_DIGESTS)"
+        return "third-party", "book-digest", extra
+    if ev["byline"]:
+        key, label = _author_key(ev["byline"]["name"]); where = f"{ev['byline']['how']} line {ev['byline']['line']}"
+        extra["authorship_evidence"] = where
+        if key == "haynes": return "library-sop-authored-by-haynes", f"jeremy-haynes ({where})", extra
+        if key == "mbang": return "mbang", f"mbang ({where})", extra
+        return "third-party", f"{ev['byline']['name']} ({where})", extra
+    if ev["influences"]: extra["authorship_evidence"] = "no byline; influences named only"
+    elif ev["body_mentions"]: extra["authorship_evidence"] = f"no byline; body mention line {ev['body_mentions'][0]['line']} is not authorship"
+    else: extra["authorship_evidence"] = "no byline"
+    return "library-sop", "programme-library-unattributed", extra
 
 def tag(spec_name, rel, data, kbmeta=None):
     """-> (source, authorship, kind, title, cite-extra). source is one of: mbang | haynes | library-sop-authored-by-haynes |
-    library-sop | third-party."""
-    stem = Path(rel).stem; head = data[:200000].decode("utf-8", "ignore")
+    library-sop | third-party. Attribution only; see the evidence classes above."""
+    stem = Path(rel).stem
     if spec_name == "course":
         if rel.startswith("transcripts/"): return "mbang", "mbang-course-transcript", "transcript", stem, {}
         if rel.startswith("summaries/"): return "mbang", "derived-summary-of-mbang-course", "summary", stem, {}
-        if any(stem.startswith(h) for h in HAYNES_COURSE_PDFS): return "library-sop-authored-by-haynes", "jeremy-haynes (course PDF)", "sop", stem, {}
-        if stem in SIGNED_BY_MBANG: return "mbang", "mbang-signed", "sop", stem, {}
+        if any(stem.startswith(h) for h in HAYNES_COURSE_PDFS):
+            return "library-sop-authored-by-haynes", "jeremy-haynes (course PDF)", "sop", stem, {"authorship_evidence": "course PDF file name (HAYNES_COURSE_PDFS)"}
+        if stem in SIGNED_BY_MBANG: return "mbang", "mbang-signed", "sop", stem, {"authorship_evidence": "project signature record (SIGNED_BY_MBANG)"}
         return "mbang", "mbang-course-material", "index" if stem in ("media_ids", "summarise_plan") else "course-doc", stem, {}
     if spec_name == "sops":
         if stem in ("INDEX", "ids"): return "mbang", "library-index", "index", stem, {}
-        if stem in SIGNED_BY_MBANG: return "mbang", "mbang-signed", "sop", stem, {}
-        if stem in BOOK_DIGESTS: return "third-party", "book-digest", "sop", stem, {}
-        if _haynes_marked(head): return "library-sop-authored-by-haynes", "jeremy-haynes (named in the SOP)", "sop", stem, {}
-        return "library-sop", "programme-library-unattributed", "sop", stem, {}
+        source, auth, extra = _sop_tag(stem, data)
+        return source, auth, "sop", stem, extra
     if spec_name == "method": return "mbang", "method-layer (cited frameworks)", "method", stem, {}
     if spec_name == "refs":
         top = rel.split("/", 1)[0]
@@ -891,6 +968,30 @@ def display_path(p):
     m = re.search(r"/views/c\d+/(.*)$", s)
     return m.group(1) if m else s.replace("/workspace/", "")
 
+def audit_authorship(view_dir=None, index_path=None):
+    """Read-only audit: re-derive the authorship tag of every SOP in the hydrated view and compare it with what the index stores.
+    -> [{rid, file, stored_source, stored_authorship, derived_source, derived_authorship, evidence, drift, authorship_drift}].
+    drift = the stored `source` class differs from the one the evidence rules derive now. Writes nothing."""
+    view_dir = Path(view_dir) if view_dir else view_root() / "sops"
+    index_path = Path(index_path) if index_path else ROOT / "index.sqlite"
+    stored = {}
+    if index_path.exists():
+        c = sqlite3.connect(f"file:{index_path.as_posix()}?mode=ro", uri=True)
+        try:
+            for rid, src, auth in c.execute("select rid, source, authorship from records where rid like 'sops:%' and seq in "
+                                            "(select max(seq) from records where rid like 'sops:%' group by rid)"):
+                stored[rid] = (src, auth)
+        finally: c.close()
+    rows = []
+    for p in sorted(view_dir.iterdir()) if view_dir.is_dir() else []:
+        if not p.is_file() or p.suffix.lower() not in TEXT_EXT: continue
+        rid = f"sops:{p.name}"; src, auth, kind, title, extra = tag("sops", p.name, p.read_bytes())
+        s_src, s_auth = stored.get(rid, (None, None))
+        rows.append({"rid": rid, "file": p.name, "stored_source": s_src, "stored_authorship": s_auth, "derived_source": src,
+                     "derived_authorship": auth, "evidence": extra, "drift": s_src is not None and s_src != src,
+                     "authorship_drift": s_auth is not None and s_auth != auth})
+    return rows
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m operator_ai.knowledge_store")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -903,7 +1004,12 @@ def main(argv=None):
     s = sub.add_parser("history"); s.add_argument("rid")
     s = sub.add_parser("get"); s.add_argument("rid"); s.add_argument("--ver")
     s = sub.add_parser("daily", help="sync + replicate + mirror + verify (cron)")
-    a = ap.parse_args(argv); st = Store().init()
+    s = sub.add_parser("audit-authorship", help="read-only: re-derive SOP authorship tags from the view and report drift vs the index")
+    s.add_argument("--view"); s.add_argument("--index")
+    a = ap.parse_args(argv)
+    if a.cmd == "audit-authorship":   # before Store().init(): this command must not write anything to the store
+        rows = audit_authorship(a.view, a.index); print(json.dumps({"rows": rows, "drift": [r["file"] for r in rows if r["drift"]]}, indent=1)); return 0
+    st = Store().init()
     if a.cmd == "sync": print(json.dumps({"new_versions": sync(st, a.only)}))
     elif a.cmd == "ingest":
         n = ingest_haynes(a.path, st); print(json.dumps({"new_versions": n, **{k: v for k, v in stats(st).items() if k.startswith("haynes")}}))

@@ -11,7 +11,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | Pkg | Title | Stage | Level | Changed files (this session) | Proving tests | Blockers / open items |
 |---|---|---|---|---|---|---|
 | 00 | Pin and source-freshness verification | A | CONTROLLED | `.gitattributes`, `knowledge_store.get_flags`, `agentpc/apps.log_tail`, `scripts/knowledge_dataset.py` | corpus/ledger/LFS hash checks (session log), `knowledge_store verify` deep | Windows: `views/current` is a junction, not a symlink (git shows it deleted); mirror/replica paths absent on this box; `integrity.json` mirror-pack discrepancy unresolved |
-| 01 | Corpus integrity and authorship | A | Partial | | | |
+| 01 | Corpus integrity and authorship | A | CONTROLLED | `knowledge_store.py` (tag evidence classes: byline / signature record / book digest / influences; `audit_authorship`, CLI `audit-authorship`, read-only) | `test_knowledge_store_authorship.py` (16) | Store not re-synced (forbidden): stored tag for `usp_creation.txt` stays until the owner re-syncs; audit shows exactly that one drift. Headers = attribution only, not rights |
 | 02 | SOP faithfulness AND member personalization | A | Partial | | | |
 | 03 | Coaching, uncertainty and source-free output | B | Partial | | | |
 | 04 | ICP, avatar and client-fit research | C | Partial | | | |
