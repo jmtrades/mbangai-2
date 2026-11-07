@@ -2,6 +2,22 @@
 
 You are working on **Operator AI**, the white-label, fully agentic AI being built in this repository.
 
+## Setup
+These are setup instructions for the receiving machine, not a request to run setup now.
+
+1. Install the **Git LFS client binary** first if missing, using the official distribution for your OS (https://git-lfs.com/). `git lfs install` initializes Git integration; it does **not** install the client binary.
+2. Run `git lfs install` **before cloning**.
+3. For a fresh checkout, choose an unused directory. For example, only if `/workspace/operator-ai` does not already exist:
+   ```sh
+   cd /workspace
+   git clone --branch master https://github.com/jmtrades/mbangai-2.git operator-ai
+   cd /workspace/operator-ai
+   git lfs pull
+   ```
+   If that checkout already exists, do not clone over it: inspect its branch and dirty files first, preserve all work, and coordinate any safe update before running `git lfs pull` from the checkout. Never force or overwrite existing work.
+4. Verify `data/knowledge_store` is populated, not merely a dangling symlink or LFS pointer files. The published store contains 44,991 regular files (~2.3 GB), including all versions, knowledge collections, indexes and embeddings. Verify `data/knowledge_store/views/current/course/transcripts` has 100 `.txt` transcripts and `data/knowledge_store/views/current/sops` has 31 SOP files (30 `.txt` and one `.md`); retain the internal `views/current` symlink and its resolved content.
+5. Verify all eight LFS-tracked files are hydrated (actual binary contents, not pointer text; combined size 1,014,928,142 bytes, ~1.015 GB). Inspect `git lfs ls-files --size`; optionally run `git lfs fsck` for integrity verification. Do not claim the corpus is ready from metadata alone.
+
 ## Get oriented
 - Local project: `/workspace/operator-ai`.
 - Repository: https://github.com/jmtrades/mbangai-2 — branch **master**. For future setup, clone if absent or pull only after reviewing the existing checkout; preserve dirty work, never force or overwrite it. These instructions do not request an immediate clone/pull.
