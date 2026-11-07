@@ -2,7 +2,9 @@
 Answers are written ONCE into the member's own profile (workers.profiles, keyed by username inside their own workspace database), mirrored
 into the workspace business settings and the member's long-term memory, so every builder, coach answer and worker reads the same facts.
 It never re-asks: answers already given anywhere (Get started, Profile, earlier steps) are prefilled, a finished or skipped flow is never
-shown again, and everything stays editable on the Profile page. Zero AI, nothing sent anywhere."""
+shown again, and everything stays editable on the Profile page. Zero AI, nothing sent anywhere.
+Package 19: the answers also drive a phased roadmap (build_roadmap) with named owners, BLOCKED phases when a host/booking/ad account is
+absent, an explicit `missing` list of required intake, and no invented dates; it re-derives whenever a step is re-posted."""
 import time
 from fastapi import APIRouter, Body, Depends, HTTPException
 from . import auth, db, settings, tenancy, workers
@@ -31,12 +33,138 @@ STEPS = [
     {"id": "goals", "title": "Goals", "why": "Plans and workers focus on what matters to you this quarter.", "fields": [
         ("goal_90d", "90-day goal", "text", True, "e.g. 10 new clients a month"),
         ("bottleneck", "What feels stuck", "text", False, "e.g. people book calls but don't show"),
-        ("channels", "Where your clients come from", "text", False, "e.g. Instagram, referrals, Facebook ads")]},
+        ("channels", "Where your clients come from", "text", False, "e.g. Instagram, referrals, Facebook ads"),
+        ("team", "Who's on your team", "text", False, "Name and role, e.g. Dana (editor), Raj (setter). Leave blank if it's just you"),
+        ("funnel", "How people reach you", "text", False, "e.g. call funnel, webinar, DM, VSL"),
+        ("calendar", "Booking tool", "text", False, "e.g. Calendly, Cal.com, a booking page. Leave blank if none yet"),
+        ("capacity", "Clients you can take on a month", "number", False, "Numbers only; sets the ceiling the roadmap scales to")]},
 ]
 IDS = [s["id"] for s in STEPS]
 FIELDS = {f[0]: f for s in STEPS for f in s["fields"]}
 CAP = {"text": 300, "number": 30, "area": 800, "long": 3000}
 MEM_SKIP = {"voice_samples", "links", "website"}
+REQUIRED = [(f[0], f[1], s["id"]) for s in STEPS for f in s["fields"] if f[3]]
+
+def missing(a):
+    """Required intake fields still empty: explicit list, never silently skipped (the 'done' check and the roadmap both read it)."""
+    return [{"id": k, "label": label, "step": step} for k, label, step in REQUIRED if not str(a.get(k, "") or "").strip()]
+
+# ---------------------------------------------------------------- phased roadmap
+# S15 (otf8md29en 117-128): assets go to a NAMED owner, intake form first, then "specific time line and who does what" on the kickoff.
+# 8xsfb6vgag 71-122: day zero -> departments assigned -> launch -> optimisation/bottleneck -> scale; the diagram itself is not in the
+# source, so phases below are derived from the member's own fields, never from an invented template. esbupucpql 50-55: onboarding is
+# setting expectations honestly; the REVISED assets-ready-before-invoice order is used, the earlier admitted-failure order is not.
+import re as _re
+_ROLES = [("editor", "assets"), ("video", "assets"), ("designer", "assets"), ("copywriter", "message"), ("writer", "message"), ("marketer", "message"),
+          ("marketing", "message"), ("setter", "funnel"), ("closer", "funnel"), ("media buyer", "traffic"), ("ads manager", "traffic"), ("ad manager", "traffic"),
+          ("va", "intake"), ("assistant", "intake")]
+_PAID = ("ads", "facebook", "meta", "google", "tiktok", "youtube ads", "paid")
+
+def _team(text):
+    """'Dana (editor), Raj (setter)' -> {'assets': 'Dana (editor)', 'message': 'Dana (editor)', 'funnel': 'Raj (setter)'}; '1 setter' -> {'funnel': 'your setter (unnamed)'}."""
+    out = {}
+    for chunk in _re.split(r"[,;\n]|\band\b|\+", str(text or "")):
+        c = chunk.strip()
+        if not c: continue
+        low = c.lower()
+        for role, phase in _ROLES:
+            if _re.search(r"\b" + _re.escape(role) + r"s?\b", low):
+                name = _re.sub(r"(?i)\b" + _re.escape(role) + r"s?\b", "", c)
+                name = _re.sub(r"[()\[\]:\-/]+", " ", name)
+                name = " ".join(w for w in name.split() if not w.isdigit() and w.lower() not in ("a", "an", "one", "my", "our", "the", "x"))
+                owner = f"{name[:40]} ({role})" if name else f"your {role} (unnamed)"
+                for ph in ([phase] + (["message"] if phase == "assets" else [])):
+                    out.setdefault(ph, owner)
+                break
+    return out
+
+def _s(f, k): return str(f.get(k, "") or "").strip()
+
+def build_roadmap(f, who="you"):
+    """Phases and responsibilities derived from THIS member's answers: real assets, named team owners, readiness and resource limits.
+    No launch dates or fixed durations are invented; a phase whose required host/page, booking tool or ad budget is absent is BLOCKED
+    with the reason instead of being scheduled. The course's 'within the first 24 hours' is the admin handover of assets that already
+    exist, never a universal build duration. Pure function: nothing is read from or written to a database, nothing is sent."""
+    f = dict(f or {}); miss = missing(f); team = _team(_s(f, "team")); solo = not team
+    own = lambda ph: team.get(ph, who)
+    you_have = "have" if who == "you" else "has"
+    assets, chans, funnel = _s(f, "assets"), _s(f, "channels"), _s(f, "funnel")
+    chan_low, fun_low, links_low = chans.lower(), funnel.lower(), _s(f, "links").lower()
+    paid = any(w in chan_low or w in fun_low for w in _PAID)
+    has_page = bool(_s(f, "website") or _s(f, "links"))
+    has_cal = bool(_s(f, "calendar")) or any(w in links_low for w in ("cal.", "calendly", "book"))
+    needs_booking = any(w in fun_low for w in ("call", "webinar", "book", "appointment")) or any(w in _s(f, "bottleneck").lower() for w in ("show", "book", "call"))
+    unknown = lambda *ks: [FIELDS[k][1] if k in FIELDS else k for k in ks if not _s(f, k)]
+    phases = []
+    # 0 intake and expectations (owner: the member, or a named VA/assistant)
+    tasks = [(f"{who}: finish the intake: " + ", ".join(m["label"] for m in miss)) if miss else f"Intake complete: {_s(f, 'business_name')} sells {_s(f, 'offer')[:80]}",
+             "Set expectations honestly" + (f" around '{_s(f, 'result')[:60]}'" if _s(f, "result") else "") + ": only real results"
+             + (" (proof on file)" if _s(f, "proof") else " (no proof on file yet, so none is claimed)") + "; no outcome is promised"]
+    if _s(f, "timeframe_days"): tasks.append(f"Agree what '{_s(f, 'timeframe_days')} days' covers and what it does not, before any work starts")
+    phases.append({"id": "intake", "title": "Intake and expectations", "owner": own("intake"), "status": "done" if not miss else "ready",
+                   "missing": [m["label"] for m in miss], "tasks": tasks, "unknown": unknown("price", "result"), "after": None})
+    # 1 assets ready (owner: named editor/designer if any)
+    if assets:
+        tasks = [f"{own('assets')}: collect and edit the assets {who} already {you_have}: {assets[:160]}",
+                 "Admin handover of these existing assets is the quick part; anything new is scoped separately with its owner, no duration assumed"]
+        st = "ready"
+    else:
+        tasks = [f"{own('assets')}: list what already exists (videos, case studies, lead magnet, list) before anything new is built; nothing is assumed"]
+        st = "needs_input"
+    if _s(f, "brand_style"): tasks.append(f"Keep every asset inside the brand rules: {_s(f, 'brand_style')[:80]}")
+    phases.append({"id": "assets", "title": "Assets ready", "owner": own("assets"), "status": st, "tasks": tasks, "unknown": unknown("assets", "brand_style"), "after": "intake"})
+    # 2 offer and message (owner: named copywriter/marketer if any)
+    t = f"{own('message')}: write the offer for {_s(f, 'avatar')[:80] or 'the audience (not given yet)'}"
+    if _s(f, "tone"): t += f" in a {_s(f, 'tone')[:50]} tone"
+    if _s(f, "voice_samples"): t += ", in the member's own words from the pasted samples"
+    tasks = [t, f"Lead with real proof: {_s(f, 'proof')[:80]}" if _s(f, "proof") else "No client results on file: the message runs without proof claims until real ones exist"]
+    phases.append({"id": "message", "title": "Offer and message", "owner": own("message"), "status": "ready" if _s(f, "avatar") else "needs_input",
+                   "tasks": tasks, "unknown": unknown("avatar", "tone", "proof"), "after": "assets"})
+    # 3 funnel and booking: BLOCKED without a host/page, or without a booking tool when a call step is implied
+    reason = None
+    if not has_page: reason = "no website or hosted page is recorded, so there is nowhere to send people yet (add Website or Other links)"
+    elif needs_booking and not has_cal: reason = "a call/booking step is implied but no booking tool is recorded (add Booking tool), so calls cannot be scheduled"
+    tasks = [f"{own('funnel')}: set up the {funnel or 'funnel (type not given)'} on {_s(f, 'website') or 'the linked page'}"]
+    if has_cal: tasks.append(f"Booking runs through {_s(f, 'calendar') or 'the booking link given'}; follow-ups owned by {own('funnel')}")
+    if _s(f, "crm"): tasks.append(f"Every lead lands in {_s(f, 'crm')}")
+    phases.append({"id": "funnel", "title": "Funnel and booking", "owner": own("funnel"), "status": "blocked" if reason else "ready", "blocked_reason": reason,
+                   "tasks": tasks, "unknown": unknown("funnel", "website", "calendar", "crm"), "after": "message"})
+    # 4 traffic: BLOCKED without a channel, or paid traffic without a recorded ad budget/account
+    reason = None
+    if not chans: reason = "no channel is named (add 'Where your clients come from'), so nothing can be launched"
+    elif paid and not _s(f, "ad_spend"): reason = f"paid traffic is named ({chans[:60]}) but no monthly ad spend or ad account is recorded, so ads cannot start"
+    if chans:
+        tasks = [f"{own('traffic')}: run {chans[:100]}" + (f" at the recorded {_s(f, 'ad_spend')}/month, no increase without approval" if paid and _s(f, "ad_spend") else "")]
+        if not paid: tasks.append("Organic only: results depend on posting consistency, so no lead volume is promised")
+    else: tasks = [f"{own('traffic')}: name the channel first"]
+    phases.append({"id": "traffic", "title": "Traffic", "owner": own("traffic"), "status": "blocked" if reason else "ready", "blocked_reason": reason,
+                   "tasks": tasks, "unknown": unknown("channels") + (unknown("ad_spend") if paid else []), "after": "funnel"})
+    # 5 optimise and bottleneck review (after first real numbers; no date)
+    opt_owner = own("funnel") if needs_booking else who
+    tasks = [f"{opt_owner}: review the bottleneck named in the intake: {_s(f, 'bottleneck')[:80]}" if _s(f, "bottleneck") else f"{who}: name the bottleneck once the first numbers exist; none was given"]
+    for k, label in (("show_rate", "show rate"), ("close_rate", "close rate")):
+        if _s(f, k): tasks.append(f"Baseline {label} {_s(f, k)}%: the review measures against this, not an invented target")
+    phases.append({"id": "optimise", "title": "Optimise and bottleneck review", "owner": opt_owner, "status": "later", "tasks": tasks,
+                   "unknown": unknown("bottleneck", "show_rate", "close_rate"), "after": "traffic"})
+    # 6 scale, capped by delivery capacity
+    cap = _s(f, "capacity")
+    tasks = [f"Scale only up to {cap} clients a month (the delivery ceiling given)" if cap else "Capacity not given: scaling waits until the delivery ceiling is known"]
+    if _s(f, "goal_90d"): tasks.append(f"Measured against the 90-day goal written in the intake: {_s(f, 'goal_90d')[:80]}")
+    phases.append({"id": "scale", "title": "Scale", "owner": who, "status": "later", "tasks": tasks, "unknown": unknown("capacity", "goal_90d"), "after": "optimise"})
+    for ph in phases: ph.setdefault("blocked_reason", None)
+    first = next((ph for ph in phases if ph["status"] in ("ready", "needs_input")), None)
+    cons = [f"solo: {who} {'wear' if who == 'you' else 'wears'} every hat, so phases run one at a time"] if solo else [f"team: {', '.join(sorted(set(team.values())))}"]
+    if cap: cons.append(f"capacity {cap} clients/month")
+    if _s(f, "hours_per_week"): cons.append(f"hours/week {_s(f, 'hours_per_week')}")
+    return {"phases": phases, "first_phase": first["id"] if first else None, "first_owner": first["owner"] if first else None,
+            "blocked": [{"phase": ph["id"], "reason": ph["blocked_reason"]} for ph in phases if ph["status"] == "blocked"],
+            "owners": sorted(set(ph["owner"] for ph in phases)), "missing": [m["id"] for m in miss], "constraints": cons,
+            "note": "Phases finish when their owner finishes them: no launch date is promised and no fixed build duration is assumed."}
+
+def roadmap(user):
+    """Roadmap for THIS member, re-derived from the current answers every time (a corrected step changes it; nothing cached, nothing sent)."""
+    f = dict(workers.get_profile(user)["data"]); f.update({k: v for k, v in answers(user).items() if str(v).strip()})
+    return build_roadmap(f)
 
 def _sample():
     t = tenancy.current() or {}
@@ -80,7 +208,7 @@ def state(u):
                       "fields": [{"id": f[0], "label": f[1], "kind": f[2], "required": f[3], "hint": f[4], "max": CAP[f[2]]} for f in s["fields"]]})
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
-    return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")),
+    return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
             "needed": in_tenant and not finished and not _sample(),
             "next": next((s["id"] for s in steps if not s["done"]), None),
             "filled": sum(1 for k in FIELDS if str(a.get(k, "")).strip()), "total": len(FIELDS),
@@ -136,8 +264,12 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
     step = str(p.get("step") or ""); user = u["username"]; mine = _mine(user)
     if step in ("done", "skip"):
         a = answers(user)
-        if step == "done" and not (str(a.get("business_name", "")).strip() and str(a.get("offer", "")).strip()):
-            raise HTTPException(400, "Add your business name and what you sell first. That's the one thing every feature needs.")
+        if step == "done":
+            miss = missing(a)
+            if miss:   # required fields are never silently skipped: the explicit list blocks "done" (skip stays available)
+                head = ("Add your business name and what you sell first. That's the one thing every feature needs. "
+                        if any(m["id"] in ("business_name", "offer") for m in miss) else "A few required answers are still empty. ")
+                raise HTTPException(400, head + "Missing: " + ", ".join(m["label"] for m in miss))
         mine["done"] = time.time(); mine["skipped"] = step == "skip"
         _put_mine(user, mine, user); db.audit(user, "onboard_" + step, f"onboard:{user}", "")
         return state(u)

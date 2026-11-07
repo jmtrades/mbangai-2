@@ -1,4 +1,7 @@
-"""Onboarding Agent: student intake -> 30/60/90 plan grounded in the course's launch/fulfilment material -> welcome + kickoff drafts queued."""
+"""Onboarding Agent: student intake -> 30/60/90 plan grounded in the course's launch/fulfilment material -> welcome + kickoff drafts queued.
+Package 19: the plan carries the member roadmap (phases, named owners, BLOCKED phases with reasons, no invented dates); the no-AI fallback
+cites the student's own intake and names what is unknown; milestones and the welcome draft are created once per student (stable keys);
+the kickoff calendar item is a REQUEST placeholder, never a confirmed booking (real booking belongs to areas/booking)."""
 from .. import mbang_method as _mm
 import json
 from .. import llm, tools, db
@@ -12,6 +15,55 @@ def _first_name(n):
     w = _re.sub(r"<[^>]*>", " ", str(n or "")).split()
     w = _re.sub(r"[^\w'\-]", "", w[0], flags=_re.U)[:30] if w else ""
     return w or "there"
+
+_MONEY = __import__("re").compile(r"[$£€]\s?\d[\d,.]*\s?[kKmM]?|\b\d[\d,.]*\s?[kK]\b|\b\d[\d,.]*\s?(?:dollars|pounds|euros|usd|gbp|eur)\b|\bguaranteed?\b", __import__("re").I)
+def _no_money(t):
+    """A goal with an income figure or 'guaranteed' is cited as an activity target, never echoed as a promise."""
+    t = str(t or "").strip()
+    return "" if not t else ("the goal you wrote (held as an activity target, no income figure repeated)" if _MONEY.search(t) else t)
+
+def _roadmap(intake):
+    """Package 19: the same phased roadmap members get (member_onboard.build_roadmap), fed from the intake fields the student actually gave."""
+    from .. import member_onboard as _mo
+    f = {"business_name": intake.get("business") or intake.get("name"), "offer": intake.get("offer"), "avatar": intake.get("niche"), "goal_90d": _no_money(intake.get("goal")),
+         "assets": intake.get("assets"), "team": intake.get("team"), "channels": intake.get("channels"), "funnel": intake.get("funnel"), "website": intake.get("website"),
+         "links": intake.get("links"), "calendar": intake.get("calendar"), "ad_spend": intake.get("ad_spend"), "capacity": intake.get("capacity"),
+         "bottleneck": intake.get("bottleneck"), "proof": intake.get("proof"), "hours_per_week": intake.get("hours_per_week")}
+    return _mo.build_roadmap({k: v for k, v in f.items() if v not in (None, "")}, who=_first_name(intake.get("name")))
+
+def _fallback_plan(intake, gap):
+    """AI unavailable: a plan that cites THIS student's intake (niche, offer, goal, experience, assets, team, channels) and says plainly what
+    is unknown or BLOCKED, instead of a generic template. Phases keep their owners; no launch date, no '24h build' duration, no income figure."""
+    first = _first_name(intake.get("name")); rm = _roadmap(intake)
+    niche, offer, exp = str(intake.get("niche") or "").strip(), str(intake.get("offer") or "").strip(), str(intake.get("experience") or "").strip()
+    hours, goal = str(intake.get("hours_per_week") or "").strip(), _no_money(intake.get("goal"))
+    unknown = [k for k, v in (("niche", niche), ("offer", offer), ("goal", goal), ("experience", exp), ("hours a week", hours),
+                              ("assets", intake.get("assets")), ("team", intake.get("team")), ("channels", intake.get("channels"))) if not str(v or "").strip()]
+    by_id = {ph["id"]: ph for ph in rm["phases"]}
+    def phase_lines(*ids):
+        out = []
+        for i in ids:
+            ph = by_id[i]
+            if ph["status"] == "blocked": out.append(f"BLOCKED - {ph['title']}: {ph['blocked_reason']}")
+            else: out += [f"{ph['title']} ({ph['owner']}): {t[len(ph['owner']) + 2:] if t.startswith(ph['owner'] + ': ') else t}" for t in ph["tasks"][:2]]
+        return out
+    d30 = [f"Readiness gaps from the intake: {', '.join(gap)}" + (f"; experience noted: {exp[:80]}" if exp else "; experience: not given")]
+    d30 += phase_lines("intake", "assets", "message")
+    if hours: d30.append(f"Paced to the {hours} hours a week given; nothing is scheduled beyond that")
+    d60 = phase_lines("funnel", "traffic")
+    d90 = phase_lines("optimise", "scale")
+    kpis = ["intake fields still empty: " + (", ".join(unknown) if unknown else "none")] + \
+           ([f"assets handed to {by_id['assets']['owner']}"] if intake.get("assets") else ["assets listed (none given yet)"]) + \
+           ([f"{intake.get('channels')} activity per week"] if intake.get("channels") else ["channel named (none given yet)"]) + ["calls booked and shown (only once a booking tool exists)"]
+    about = f"your {niche} offer" if niche and not offer else f"{offer}" + (f" for {niche}" if niche else "") if offer else "your offer (niche and offer still to be filled in)"
+    fp = by_id.get(rm["first_phase"]) if rm["first_phase"] else None
+    step = f"{fp['title'].lower()}, owned by {fp['owner']}" if fp else "finishing the intake"
+    welcome = (f"Welcome in, {first}. Your plan is built around {about}" + (f" and {goal}" if goal else "") +
+               f". First step: {step}. Nothing is dated yet: phases finish when their owner finishes them, and the kickoff call is requested, not booked.")
+    summary = (f"Plan built from {first}'s intake without AI. Known: " + (", ".join(k for k, v in (("niche", niche), ("offer", offer), ("goal", goal), ("experience", exp)) if v) or "nothing beyond the name")
+               + ". Unknown: " + (", ".join(unknown) if unknown else "nothing required") + ". Blocked: "
+               + ("; ".join(f"{b['phase']} ({b['reason']})" for b in rm["blocked"]) if rm["blocked"] else "none") + f". Constraints: {'; '.join(rm['constraints'])}.")
+    return {"summary": summary, "days_30": d30, "days_60": d60, "days_90": d90, "weekly_kpis": kpis, "welcome_message": welcome, "unknown": unknown, "blocked": rm["blocked"]}
 
 @_mm.applies(kind='onboarding', text=0)
 def run(intake, _started=None):
@@ -56,9 +108,8 @@ def run(intake, _started=None):
             f"INTAKE: {json.dumps(intake)}\nGAPS TO PRIORITISE: {gap}\n\nEVIDENCE:\n{tools.fmt_evidence(ev, 600)}", json_mode=True, max_tokens=1600), plan_idx=3, summarize=lambda o: list(o[0].keys()))
         r.llm_used.append("plan")
     except llm.LLMError:
-        plan = {"summary": "Template plan (AI unavailable).", "days_30": ["Finish core training modules", "Define niche + offer", "Build lead list of 100", "Start daily outreach"],
-                "days_60": ["Run discovery calls", "Land first client", "Set up reporting"], "days_90": ["Deliver results for client 1", "Systemise fulfilment", "Add client 2"],
-                "weekly_kpis": ["outreach sent", "calls booked", "calls shown", "clients"], "welcome_message": f"Welcome in, {_first_name(intake.get('name'))}. Your 30/60/90 plan is ready. First move: book your kickoff call so we lock in week one. Let's go."}
+        plan = _fallback_plan(intake, gap)
+    plan["roadmap"] = _roadmap(intake)
     for k in ("days_30", "days_60", "days_90", "weekly_kpis"):
         plan[k] = [tools.verify_citations(str(x), ev)[0] for x in plan.get(k, [])]
     def assign():
@@ -68,14 +119,17 @@ def run(intake, _started=None):
         try: db.x("UPDATE students SET coach=? WHERE id=?", (coach, sid))
         except Exception: pass
         db.x("CREATE TABLE IF NOT EXISTS coach_tasks(id INTEGER PRIMARY KEY, coach TEXT, student_id INTEGER, title TEXT, status TEXT DEFAULT 'open', ts REAL)")
-        if db.q("SELECT 1 FROM coach_tasks WHERE student_id=? AND title='Day 30 review' AND status='open'", (sid,), one=True):
+        if db.q("SELECT 1 FROM coach_tasks WHERE student_id=? AND title='Day 30 review'", (sid,), one=True):
             return {"coach": coach, "tasks": 0, "note": "milestones already set"}   # agentichard: re-onboarding doesn't duplicate tasks
         from .. import action_safety as _ASm
-        if not _ASm.once(f"onboarding_milestones:{sid}"):                       # agentichard: concurrent onboarding of one student creates them once
-            return {"coach": coach, "tasks": 0, "note": "milestones already set"}
-        for label in ("Day 7 check: " + str((plan.get("days_30") or ["first milestone"])[0])[:120], "Day 30 review", "Day 60 review", "Day 90 review"):
-            db.x("INSERT INTO coach_tasks(coach,student_id,title,ts) VALUES(?,?,?,?)", (coach, sid, label, time.time()))
-        return {"coach": coach, "tasks": 4}
+        rm = plan.get("roadmap") or {}
+        first = next((ph for ph in rm.get("phases", []) if ph["id"] == rm.get("first_phase")), None)
+        head = f"Kickoff check: {first['title']} (owner: {first['owner']})" if first else "Kickoff check: " + str((plan.get("days_30") or ["first milestone"])[0])[:100]
+        n = 0
+        for key, label in (("kickoff", head[:120]), ("d30", "Day 30 review"), ("d60", "Day 60 review"), ("d90", "Day 90 review")):
+            if not _ASm.once(f"onboarding_milestone:{sid}:{key}"): continue   # stable key per student/phase: repeats and races never duplicate
+            db.x("INSERT INTO coach_tasks(coach,student_id,title,ts) VALUES(?,?,?,?)", (coach, sid, label, time.time())); n += 1
+        return {"coach": coach, "tasks": n, **({} if n else {"note": "milestones already set"})}
     asg = r.tool("assign_coach_and_milestones", {}, assign, plan_idx=4)
     slots = next_slots(2)
     from .. import action_safety as _AS
@@ -84,12 +138,15 @@ def run(intake, _started=None):
     def _queue():
         # agentichard: drafts only, one welcome + kickoff per student per day (double submits / races / restarts), never to a never-contact address
         if _AS.never_contact(_to): db.audit("onboarding", "onboarding_draft_skipped", f"student:{sid}", "never-contact address: no welcome/kickoff drafted"); return []
-        if not _AS.once(f"onboard-q:{_AS._canon(intake.get('email') or '') or 'sid'}:{sid}:{int(_t.time() // 86400)}", "onboarding"):
-            db.audit("onboarding", "onboarding_duplicate_skipped", f"student:{sid}", "welcome/kickoff already drafted today"); return []
+        if not _AS.once(f"onboard-q:{_AS._canon(intake.get('email') or '') or 'sid'}:{sid}", "onboarding") or \
+           db.q("SELECT 1 FROM queue WHERE agent='onboarding' AND kind='welcome' AND (meta LIKE ? OR meta LIKE ?)", (f'%"student_id": {sid},%', f'%"student_id": {sid}}}%'), one=True):
+            db.audit("onboarding", "onboarding_duplicate_skipped", f"student:{sid}", "welcome/kickoff already drafted for this student"); return []
         return _queue_now()
     _queue_now = lambda: [
         db.enqueue(r.id, "onboarding", "welcome", "email", intake.get("email") or intake.get("name"), "Welcome aboard", plan.get("welcome_message", ""), {"student_id": sid}, bool(intake.get("demo"))),
-        db.enqueue(r.id, "onboarding", "booking", "calendar (placeholder)", intake.get("email") or intake.get("name"), "Kickoff call", f"Proposed: {', '.join(slots)}", {"student_id": sid}, bool(intake.get("demo")))]
+        db.enqueue(r.id, "onboarding", "booking", "calendar (placeholder)", intake.get("email") or intake.get("name"), "Kickoff call (requested, not booked)",
+                   f"Requested slots to offer: {', '.join(slots)}. This is a request placeholder, not a confirmed booking: a person confirms the time in the booking tool.",
+                   {"student_id": sid, "booking_status": "requested"}, bool(intake.get("demo")))]
     qids = r.tool("queue_for_approval", {}, _queue, plan_idx=5)
     db.x("UPDATE students SET profile=? WHERE id=?", (json.dumps({**intake, "plan": plan}), sid))
     return r.finish({"student_id": sid, "gaps": gap, "assignment": asg, "plan": plan, "queued": qids, "evidence": ev})
